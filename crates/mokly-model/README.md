@@ -80,6 +80,10 @@ Ready included entries carry it even when their usage workspace is unavailable.
 `ReadError::Contract` carries a typed `ContractViolation`. Version failures
 print the supplied integer or explain its absence.
 
+`element_map::read` reads map bytes. It checks the format number before it
+decodes the records. It returns `ReadError::Version` for another version.
+It decodes version 1 records as supplied.
+
 Receivers use `readers::index_lenient` and `readers::detail_lenient` before
 accepting an upload. These readers check versions, known field types,
 relationships, and union field placement. They ignore additive unknown
@@ -124,7 +128,7 @@ actual-instance `implementation` reason does not alter own view states.
 
 `material` owns the catalogue, historical snapshot, props, instance, and slot digest preimages.
 `routes` owns Rust artifact routes and portable relative URL operations,
-including comparison generation, snapshot-side, and removed-preview paths.
+including element maps, comparison generations, snapshot sides, and removed previews.
 
 `inference::infer` builds closed schemas from own and merged variant props.
 `data::merge_props` replaces top-level keys only. `wire_props` and `wire_decode`
@@ -207,6 +211,11 @@ with the `test-support` feature in their dev-dependencies.
   private in-memory catalogue that the projection reads.
 - [`src/deployment.rs`](./src/deployment.rs) defines `DeploymentFileV1`, the
   static deployment identity file.
+- [`src/element_map.rs`](./src/element_map.rs) defines `ElementMapV1`,
+  its tuple records, the `read` version gate, and the shared FNV-1a hash
+  functions. `ElementMapV1::encode_canonical` writes a map within a byte budget.
+- [`src/routes.rs`](./src/routes.rs) derives the element map path from a
+  document key and reads the key back from the path.
 - [`src/public_index.rs`](./src/public_index.rs) and
   [`src/public_detail.rs`](./src/public_detail.rs) define the public roots
   `CatalogueReadModel`, `EntryDetailV4`, and `LiveDescriptorV3`.
@@ -243,6 +252,7 @@ with the `test-support` feature in their dev-dependencies.
 
 - [Catalogue model and public shapes](../../docs/protocol/mokly-catalogue.md).
 - [Serialization](../../docs/protocol/mokly-catalogue-serialization.md).
+- [Element maps](../../docs/protocol/mokly-element-map.md).
 - [Entry props](../../docs/protocol/mokly-entry-props.md).
 - [Component props](../../docs/protocol/mokly-component-props.md).
 - [Format inventory](../../docs/protocol/mokly-format-versions.md).

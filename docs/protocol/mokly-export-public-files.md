@@ -1,7 +1,5 @@
 # Static Build Public Files And Package Boundary
 
-Status: The output holds no element maps yet. [Milestone 4 of the element inspection plan](../../plans/element-inspection.md#milestone-4-map-delivery) adds them to the inventories.
-
 Continuation of [Static Build](./mokly-export.md).
 
 ## Output Inventory

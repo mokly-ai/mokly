@@ -7,7 +7,7 @@
   2026-11-01.
 - **Location:** `crates/mokly-model/src/projection_records.rs:47`,
   `crates/mokly-model/src/usage_schemas.rs:24-36`, and
-  `docs/protocol/mokly-format-versions.md:7`.
+  `docs/protocol/mokly-format-versions.md:9`.
 - **Reason:** The fix changes the catalogue index format, and the user has
   not chosen an option.
 

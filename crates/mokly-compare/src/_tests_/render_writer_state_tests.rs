@@ -32,6 +32,7 @@ fn delayed_contention_records_keep_complete_idle_state_at_the_highest_sequence()
     cache.insert(
         NodeKey("document".into()),
         Arc::new(Artifact {
+            elements: None,
             bytes: b"complete".to_vec(),
             content_type: "text/html".into(),
             fragment: None,

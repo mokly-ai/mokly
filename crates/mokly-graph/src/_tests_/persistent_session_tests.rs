@@ -23,6 +23,7 @@ use crate::session::Session;
 
 pub(super) fn artifact() -> Arc<Artifact> {
     Arc::new(Artifact {
+        elements: None,
         bytes: b"exact saved bytes\0\xff".to_vec(),
         content_type: "text/html; charset=utf-8".into(),
         fragment: None,

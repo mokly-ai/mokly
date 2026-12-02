@@ -11,6 +11,7 @@ and the JavaScript fragment boundary. `mokly-catalogue` prepares definitions.
 - Coerce component attributes with the shared prop schemas.
 - Apply substitutions, conditions, viewports, slots, and ignore scopes.
 - Attach instance, slot, root, and ignore regions as tree nodes.
+- Number the normalized body of a view for its element map.
 - Adapt catalogue controls and rewrite logical links to portable URLs.
 - Render Markdown and apply its independent final safety allowlist.
 - Rebuild the root JavaScript request of a store-served view without
@@ -225,6 +226,8 @@ aligned byte must equal its source byte or be an LF from a CR.
 
 ### Key Code
 
+- [`src/element_map.rs`](./src/element_map.rs) builds the element map from
+  the normalized tree and its usage ranges.
 - [`src/composition.rs`](./src/composition.rs) defines `Composer` and
   `HtmlComposer`, which compose a screen, component, or page from a
   `ComposeRequest` into a `Composed` document. `Composer::prepare_root` and
@@ -298,5 +301,6 @@ aligned byte must equal its source byte or be an LF from a CR.
 - [Markdown documents](../../docs/protocol/mokly-documents.md).
 - [Link controls](../../docs/protocol/mokly-link-controls.md).
 - [Comparison tree](../../docs/protocol/mokly-comparison.md).
+- [Element maps](../../docs/protocol/mokly-element-map.md).
 - [Document safety](../../docs/protocol/mokly-document-safety.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

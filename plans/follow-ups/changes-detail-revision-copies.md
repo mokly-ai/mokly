@@ -389,6 +389,15 @@
     CPU cuts of the pass.
   - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md): the
     retained core RSS that decides whether H with I can come back.
+  - [canonical-json-builds-a-value-tree.md](./canonical-json-builds-a-value-tree.md):
+    the same encoder. Option E here removed the second value tree of the
+    canonical encoder on 2026-11-22. Its option C removes the first, the
+    `serde_json::Value` that `canonical::to_string` builds for each encode of
+    the index (`encode_index`, `crates/mokly-server/src/snapshot.rs:254`) and
+    that `canonical::detail_preimage` builds for each detail encode
+    (`crates/mokly-server/src/detail_encoding.rs:30`). So it changes the
+    detail encodes, which took 37 to 46 ms of the first edit in the split of
+    2026-11-22.
 - **Recommendation:** H with I, only if an allocator change removes the
   retained core RSS that the item
   [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md)

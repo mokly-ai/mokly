@@ -90,6 +90,7 @@ impl GraphDocuments {
             files,
             document,
             usage,
+            elements: rendered.artifact.elements.clone(),
         })
     }
 }

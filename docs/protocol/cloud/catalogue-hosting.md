@@ -1,6 +1,6 @@
 # Catalogue Hosting
 
-Status: Publications hold no element maps yet, until [Milestone 4 of the element inspection plan](../../../plans/element-inspection.md#milestone-4-map-delivery) writes them.
+Status: The app's viewer reads no element maps yet. [Milestone 7 of the element inspection plan](../../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds those reads.
 
 The catalogue server serves user-authored catalogues from a wildcard
 catalogue domain, never from the API or app origin. It serves the exact

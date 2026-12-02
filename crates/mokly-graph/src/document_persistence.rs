@@ -16,16 +16,18 @@ use crate::document_store_metadata::StoredMetadata;
 use crate::document_weight;
 use crate::export_memory::{ExportBuffer, ExportObserver, Observation};
 
-const PREFIX: usize = 48;
+const MAGIC: &[u8; 8] = b"MKDOC002";
+const PREFIX: usize = 56;
 const MAX_RECORD: usize = 2 * 1024 * 1024;
 const MAX_RESTORE: usize = 16 * 1024 * 1024;
 
-fn valid(bytes: usize, tree: usize, records: usize, metadata: usize) -> bool {
+fn valid(bytes: usize, tree: usize, records: usize, metadata: usize, elements: usize) -> bool {
     records <= tree
         && records
             .checked_mul(mem::size_of::<FlatNode>())
             .and_then(|value| value.checked_add(bytes))
             .and_then(|value| value.checked_add(tree))
+            .and_then(|value| value.checked_add(elements))
             .and_then(|value| value.checked_add(metadata.saturating_mul(8)))
             .is_some_and(|value| value <= MAX_RESTORE)
 }
@@ -44,6 +46,7 @@ impl EncodedView {
                 self.tree_len,
                 self.record_count,
                 self.metadata_bytes,
+                self.elements_len,
             )
         {
             return Ok(None);
@@ -76,13 +79,14 @@ impl EncodedView {
         if writer.write_all(&self.payload).is_err() {
             return Ok(None);
         }
-        writer.bytes[..8].copy_from_slice(b"MKDOC001");
+        writer.bytes[..8].copy_from_slice(MAGIC);
         for (slot, value) in [
             self.bytes_len,
             self.tree_len,
             self.record_count,
             metadata_len,
             self.payload.len(),
+            self.elements_len,
         ]
         .into_iter()
         .enumerate()
@@ -95,10 +99,10 @@ impl EncodedView {
 
     /// Decode checked private data before restoring any document allocation.
     pub fn from_stored(bytes: &[u8]) -> Result<Self> {
-        if bytes.len() < PREFIX || bytes.len() > MAX_RECORD || &bytes[..8] != b"MKDOC001" {
+        if bytes.len() < PREFIX || bytes.len() > MAX_RECORD || &bytes[..8] != MAGIC {
             return Err(CodecInternalError::InvalidLength.into());
         }
-        let mut lengths = [0usize; 5];
+        let mut lengths = [0usize; 6];
         for (index, slot) in lengths.iter_mut().enumerate() {
             let mut value = [0; 8];
             value.copy_from_slice(&bytes[8 + index * 8..16 + index * 8]);
@@ -107,12 +111,24 @@ impl EncodedView {
             };
             *slot = value;
         }
-        let [bytes_len, tree_len, record_count, metadata_len, payload_len] = lengths;
-        if !valid(bytes_len, tree_len, record_count, metadata_len)
-            || PREFIX
-                .checked_add(metadata_len)
-                .and_then(|size| size.checked_add(payload_len))
-                != Some(bytes.len())
+        let [
+            bytes_len,
+            tree_len,
+            record_count,
+            metadata_len,
+            payload_len,
+            elements_len,
+        ] = lengths;
+        if !valid(
+            bytes_len,
+            tree_len,
+            record_count,
+            metadata_len,
+            elements_len,
+        ) || PREFIX
+            .checked_add(metadata_len)
+            .and_then(|size| size.checked_add(payload_len))
+            != Some(bytes.len())
         {
             return Err(CodecInternalError::InvalidLength.into());
         }
@@ -139,13 +155,20 @@ impl EncodedView {
             warnings,
         };
         let metadata_bytes = document_weight::metadata(&document);
-        if !valid(bytes_len, tree_len, record_count, metadata_bytes) {
+        if !valid(
+            bytes_len,
+            tree_len,
+            record_count,
+            metadata_bytes,
+            elements_len,
+        ) {
             return Err(CodecInternalError::InvalidLength.into());
         }
         Ok(Self {
             payload: bytes[PREFIX + metadata_len..].into(),
             bytes_len,
             tree_len,
+            elements_len,
             record_count,
             metadata: Metadata {
                 content_type: metadata.content_type,

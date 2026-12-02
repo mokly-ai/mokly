@@ -1,7 +1,5 @@
 # Static Build Browser And Identity
 
-Status: `build` writes no element maps yet. [Milestone 4 of the element inspection plan](../../plans/element-inspection.md#milestone-4-map-delivery) adds them to the output and its identity.
-
 This page supplements [Static Delivery](./mokly-export-delivery.md) with the
 standalone browser inventory and the deployment identity algorithm that the
 [shell delivery contract](./mokly-shell-delivery.md#identity) names.

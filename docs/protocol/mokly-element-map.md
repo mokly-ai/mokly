@@ -1,6 +1,6 @@
 # Element Map
 
-Status: Not built yet. [Milestone 3 of the element inspection plan](../../plans/element-inspection.md#milestone-3-element-maps-in-the-core) writes the maps, and [Milestone 4](../../plans/element-inspection.md#milestone-4-map-delivery) delivers them.
+Status: The viewer reads no maps yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds the reads.
 
 An element map lists the elements of one view, so that the viewer and a frame
 can name an element by its number. The
@@ -31,8 +31,9 @@ The element numbers count every element of the tree under `body`, in tree
 order, from 0. The `body` element has no number. HTML, SVG, and MathML
 elements count.
 
-- A `template` element counts, but its content does not, because a browser
-  keeps that content outside the tree.
+- The numbering skips HTML `template` elements and their content.
+  The skip applies whether the browser attaches a shadow root or leaves the
+  template in the light DOM.
 - A `noscript` element counts, but its content does not. A frame that runs
   scripts parses that content as text, and a frame without scripts parses it
   as elements, so the numbers must not depend on it.
@@ -53,8 +54,13 @@ parse at build time, because the composed tree is already the parse of the
 served bytes.
 
 A view with more than 1,000,000 elements gets no map, because the wire bounds
-each element number. The build reports no warning for such a view. Decision:
-no warning, because a new warning fails `build --strict`.
+each element number. A view whose map exceeds the 64 MiB
+[regular-file limit](./mokly-export.md#assembly-and-installation) gets no map
+in any delivery path. Serve, build, and publication continue to deliver the view
+when its map exceeds a limit. The build reports no warning for an omitted
+map. Decision: a map that exceeds a limit is left out, not an error, because a
+view without a map is already normal. Decision: no warning, because a new
+warning fails `build --strict`.
 
 ## Format
 
@@ -144,9 +150,9 @@ basis is 2166136261 and the prime is 16777619, and each value is an unsigned
   element-number order, with one zero byte after each tag.
 - The text digest hashes the UTF-8 bytes of the element's own text. The own
   text joins the element's child text nodes in tree order. Each run of ASCII
-  whitespace becomes one space, and the leading and trailing spaces go. A
-  `template` or `noscript` element has no own text. An element without own
-  text has the digest of the empty string, 2166136261.
+  whitespace becomes one space, and the leading and trailing spaces go. An
+  HTML `noscript` element has no own text. An element without own text has
+  the digest of the empty string, 2166136261.
 
 Decision: a short non-cryptographic hash, because the frame probe computes
 the tag checksum and has no room for SHA-256, and the frame is not trusted
@@ -181,8 +187,8 @@ files of the output.
 
 A temporary render of the
 [component controls](./mokly-component-controls.md#rendering-boundary)
-carries the map of its temporary document in its response, beside its usage,
-so element inspection works on edited props too.
+carries the map of its temporary document beside its usage when the map fits
+the preview budget.
 
 ## Reads
 

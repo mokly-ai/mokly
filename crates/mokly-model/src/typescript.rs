@@ -6,6 +6,7 @@ use ts_rs::{Config, TS};
 
 use crate::catalogue::CatalogueModel;
 use crate::deployment::DeploymentFileV1;
+use crate::element_map::ElementMapV1;
 use crate::public_detail::{EntryDetailV4, LiveDescriptorV3};
 use crate::public_index::CatalogueReadModel;
 use crate::snapshot::{CatalogueChangeSnapshotV4, RemovedPagePreview};
@@ -43,9 +44,10 @@ pub fn generate() -> String {
     format!("{}\n", lines.join("\n"))
 }
 
-/// Generate transitive catalogue, public index, detail and live type modules.
+/// Generate the catalogue and public wire type modules.
 pub fn catalogue_modules() -> BTreeMap<String, String> {
     let mut modules = TypeModules::default();
+    modules.add_readonly::<ElementMapV1>(element_map_tuple_labels);
     modules.add::<CatalogueModel>();
     modules.add::<CatalogueReadModel>();
     modules.add::<DeploymentFileV1>();
@@ -62,4 +64,22 @@ pub fn catalogue_modules() -> BTreeMap<String, String> {
         *capability = capability.replacen(header, &format!("{header}{import}"), 1);
     }
     files
+}
+
+fn element_map_tuple_labels(name: &str) -> &'static [&'static str] {
+    match name {
+        "ElementRow" => &[
+            "tag",
+            "namespace",
+            "parent",
+            "region",
+            "id",
+            "className",
+            "source",
+            "text",
+        ],
+        "ElementRegion" => &["kind", "key", "placement"],
+        "ElementSource" => &["path", "line", "column"],
+        _ => &[],
+    }
 }

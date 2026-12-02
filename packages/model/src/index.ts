@@ -69,6 +69,11 @@ export type { DeploymentFileV1 } from "./generated/catalogue/DeploymentFileV1.js
 export type { DetailEntry } from "./generated/catalogue/DetailEntry.js";
 export type { DetailView } from "./generated/catalogue/DetailView.js";
 export type { DocumentKey } from "./generated/catalogue/DocumentKey.js";
+export type { ElementMapV1 } from "./generated/catalogue/ElementMapV1.js";
+export type { ElementRegion } from "./generated/catalogue/ElementRegion.js";
+export type { ElementRegionKind } from "./generated/catalogue/ElementRegionKind.js";
+export type { ElementRow } from "./generated/catalogue/ElementRow.js";
+export type { ElementSource } from "./generated/catalogue/ElementSource.js";
 export type { EntryChangeReason } from "./generated/catalogue/EntryChangeReason.js";
 export type { EntryContent } from "./generated/catalogue/EntryContent.js";
 export type { EntryDetailV4 } from "./generated/catalogue/EntryDetailV4.js";

@@ -1,0 +1,209 @@
+//! Mocked render generations with current and removed view maps.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use mokly_compare::comparison_types::ComparisonResult;
+use mokly_graph::key::NodeKey;
+use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock};
+use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
+use mokly_model::catalogue::{EntryContent, ModelEntry, VisualEntry};
+use mokly_model::element_map::{
+    ElementMapV1, ElementRow, ElementSource, FNV1A_OFFSET_BASIS, checksum_tag,
+};
+use mokly_model::output::artifact::File;
+use mokly_model::output::ownership::Ownership;
+use mokly_model::output::validation::{INDEX, MARKER};
+use mokly_model::public_index::CatalogueReadModel;
+use mokly_model::public_metadata::ChangesStatus;
+use mokly_model::snapshot_records::{EntryRecord, RecordVisual};
+use mokly_model::{canonical, routes, versions};
+use unimock::{MockFn, Unimock, matching};
+
+use crate::assembly::Assembler;
+use crate::assembly_support::{assembler, config, request};
+use crate::changes::ChangeState;
+use crate::stage_support::{active, writer};
+
+use super::support::{artifact, catalogue, result_with};
+
+struct Ready(ComparisonResult);
+
+impl ChangeState for Ready {
+    fn status(&self) -> ChangesStatus {
+        ChangesStatus::Ready
+    }
+
+    fn base(&self) -> Option<&str> {
+        Some(&self.0.snapshot.base_ref)
+    }
+
+    fn ready(&self) -> Option<&ComparisonResult> {
+        Some(&self.0)
+    }
+}
+
+pub(super) fn map(line: usize) -> Vec<u8> {
+    canonical::to_string(&ElementMapV1 {
+        schema_version: versions::ELEMENT_MAP,
+        count: 1,
+        tag_checksum: checksum_tag(FNV1A_OFFSET_BASIS, "p"),
+        strings: vec!["p".into(), "specs/page.page.html".into()],
+        regions: vec![],
+        rows: vec![ElementRow(
+            0,
+            0,
+            None,
+            None,
+            None,
+            None,
+            Some(ElementSource(1, line, 1)),
+            FNV1A_OFFSET_BASIS,
+        )],
+    })
+    .unwrap()
+    .into_bytes()
+}
+
+fn generation(
+    entries: Vec<(ModelEntry, Option<usize>)>,
+    first_key: usize,
+) -> Arc<dyn RenderGeneration> {
+    let mut catalogue = catalogue("placeholder");
+    catalogue.model.entries.clear();
+    let mut plans = BTreeMap::new();
+    let mut maps = BTreeMap::new();
+    let scheme = ColorScheme::Light;
+    for (entry, (model, line)) in entries.into_iter().enumerate() {
+        let path = &model.metadata.path;
+        let viewports = match model.content.kind() {
+            EntryKind::Screen | EntryKind::Component => {
+                &[Some(Viewport::Mobile), Some(Viewport::Desktop)][..]
+            }
+            _ => &[None][..],
+        };
+        for viewport in viewports {
+            let route = viewport.map_or_else(
+                || routes::document(path, scheme),
+                |viewport| routes::view(path, viewport, scheme),
+            );
+            let key = NodeKey(format!("{:064x}", first_key + plans.len()));
+            plans.insert(
+                route.clone(),
+                DocumentPlan {
+                    resource_key: key.0.clone(),
+                    route: route.clone(),
+                    key,
+                    entry,
+                    viewport: *viewport,
+                    color_scheme: scheme,
+                    stylesheets: vec![],
+                },
+            );
+            maps.insert(route, line.map(|line| Arc::<[u8]>::from(map(line))));
+        }
+        catalogue.model.entries.push(model);
+    }
+    Arc::new(Unimock::new((
+        RenderGenerationMock::catalogue
+            .each_call(matching!())
+            .returns(catalogue),
+        RenderGenerationMock::plans
+            .each_call(matching!())
+            .returns(plans),
+        RenderGenerationMock::render
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, route: &str| {
+                let mut rendered = artifact(true);
+                Arc::make_mut(&mut rendered).elements = maps[route].clone();
+                Ok(rendered)
+            })),
+        RenderGenerationMock::resource_routes
+            .each_call(matching!())
+            .returns(Vec::<String>::new()),
+        RenderGenerationMock::public_files
+            .each_call(matching!())
+            .returns(BTreeSet::<String>::new()),
+    )))
+}
+
+pub(super) fn build(line: usize) -> (CatalogueReadModel, Ownership, Vec<File>) {
+    let visual = VisualEntry {
+        color_schemes: vec![ColorScheme::Light],
+        prop_schema: serde_json::from_str(
+            r#"{"type":"object","properties":{},"additionalProperties":false}"#,
+        )
+        .unwrap(),
+        props: Default::default(),
+        controls: BTreeMap::new(),
+        control_order: vec![],
+    };
+    let screen = EntryContent::Screen {
+        visual: visual.clone(),
+        address: None,
+        use_case_paths: vec![],
+    };
+    let entry = |path: &str, content| ModelEntry {
+        metadata: catalogue(path).model.entries.remove(0).metadata,
+        content,
+    };
+    let current = generation(
+        vec![
+            (entry("current", screen.clone()), Some(line)),
+            (entry("mapless", screen.clone()), None),
+            (
+                entry(
+                    "component",
+                    EntryContent::Component {
+                        visual: visual.clone(),
+                        element: None,
+                        slots: vec![],
+                        supplied_slots: vec![],
+                    },
+                ),
+                Some(3),
+            ),
+            (entry("page", EntryContent::Page), None),
+            (
+                entry(
+                    "document",
+                    EntryContent::Document {
+                        color_schemes: vec![ColorScheme::Light],
+                        resources: vec![],
+                    },
+                ),
+                None,
+            ),
+        ],
+        1,
+    );
+    let before = generation(vec![(entry("old", screen), Some(7))], 100);
+    let mut result = result_with(before, current.clone());
+    result.entries[0].kind = EntryKind::Screen;
+    let removed = &mut result.snapshot.removed_entries[0];
+    removed.entry = EntryRecord::Screen {
+        metadata: removed.entry.metadata().clone(),
+        visual: RecordVisual {
+            variant_of: None,
+            color_schemes: visual.color_schemes,
+            prop_schema: visual.prop_schema,
+            props: BTreeMap::new(),
+            controls: visual.controls,
+        },
+        address: None,
+        use_case_paths: vec![],
+    };
+
+    let changes = Ready(result);
+    let config = config();
+    let mut input = request(&config, current.as_ref());
+    input.changes = &changes;
+    let (stage, writes) = writer(active());
+    let artifact = assembler().assemble(input, stage).unwrap();
+    let mut writes = writes.lock().unwrap();
+    let files = writes.sorted();
+    let index = serde_json::from_slice(files[INDEX]).unwrap();
+    let marker = Ownership::parse(files[MARKER]).unwrap();
+    assert_eq!(marker.files, artifact.ownership.files);
+    (index, marker, std::mem::take(&mut writes.files))
+}

@@ -1,6 +1,6 @@
 # Portable Viewer Namespace And Version Gates
 
-Status: No receiver rejects `usage` or `resourceEvidence` in an index yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. No route answers under `elements/` yet, until [Milestone 4 of the element inspection plan](../../plans/element-inspection.md#milestone-4-map-delivery) adds the maps.
+Status: No receiver rejects `usage` or `resourceEvidence` in an index yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
 
 ## Paths And Single Ownership
 

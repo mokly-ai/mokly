@@ -1,0 +1,39 @@
+# Readers keep separate version gates
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`, review item 79: the wider fix that the branch split off.
+- **Location:** `crates/mokly-model/src/readers.rs:126-163` (`decode_with_mode`, the version gate at lines 132-143), `crates/mokly-model/src/element_map.rs` (`read`, `Version`, and `decode`), `crates/mokly-model/src/_tests_/reader_tests.rs` (`all_versioned_boundaries_reject_versions_before_payloads`), `crates/mokly-model/src/_tests_/element_map_reader_tests.rs` (`returns_a_version_error_before_decoding_payload_fields`), `crates/mokly-model/README.md` (the reader paragraphs), `docs/protocol/mokly-format-versions.md` (section "Rejection Before Interpretation").
+- **Reason:** The fix changes the version step of the index, detail, deployment, and live descriptor readers, which goes past the purpose of the branch that found the problem.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Version gate:** the step of a reader that checks `schemaVersion` before it decodes any payload field. `docs/protocol/mokly-format-versions.md`, section "Rejection Before Interpretation", requires it.
+  - **`ReadError::Version`:** the typed reader error for an unsupported or absent format number (`readers.rs:21-32`). Its `received` field is `None` when the version is missing or is not an integer.
+- **Background:**
+  - `crates/mokly-model` has two version gates for the readers that return `ReadError`:
+    - `decode_with_mode` (`readers.rs:126-163`) parses the whole text into a `serde_json::Value`, reads `schemaVersion` from it, and then decodes the payload. The index, detail, deployment, and live descriptor readers, strict and lenient, use it.
+    - `element_map::read` scans the bytes for `schemaVersion` with a borrowed `RawValue` and decodes the map records only after the check (`element_map.rs`, `read` and `Version`). It avoids the `Value` tree, because a map can hold 1,000,000 rows.
+  - The test `all_versioned_boundaries_reject_versions_before_payloads` (`reader_tests.rs:8`) checks each reader against every version below its current one, the next version, and 999, and then against three text cases: no version, the current version as a string, and the current version as a decimal (`reader_tests.rs:55` and lines 69-73). So each reader gets its current version plus five cases: 14 for each index reader, strict and lenient (version 9), 9 for each detail reader, strict and lenient (version 4), 8 for the live descriptor reader (version 3), and 6 each for the deployment file reader and the map reader (version 1). For the map reader, the cases are 0, 2, 999, no version, a string, and a decimal. The branch that found the problem added the map reader to this table in commit `bfe7a01c4`. Its assertions now name the reader and the input.
+  - With the `Value` gate, a document with a wrong version and a payload number out of range, such as `1e400`, fails the whole parse and gives `ReadError::Invalid`. The scan of the map reader gives `ReadError::Version` for such a document (`returns_a_version_error_before_decoding_payload_fields` in `element_map_reader_tests.rs`).
+  - `crates/mokly-model/README.md` says that the readers gate the version before they decode payload fields, and that `element_map::read` checks the format number before it decodes the records.
+- **Problem:** Two gates decide the version result of the readers that return `ReadError`. The shared table pins the same kinds of cases for both: each version below the current one, the next version, 999, no version, a string, and a decimal. The gates can still differ in other cases, such as a payload number out of range. Each new reader must also join the table by hand. Before the branch added the map reader to the table, a change of the map gate could lose its typed missing-version error with no failed test.
+- **Impact if no action:** A reader can give another error than its siblings for the same document, and a new reader can copy either gate.
+- **Root question:** How does every reader that returns `ReadError` get its version result from one gate, so that a new reader or a new case cannot make two readers disagree?
+- **Options:**
+  - **A.** Move the scanning gate of the map reader into `readers.rs` as the one version gate of every reader that returns `ReadError`, and keep the map reader in the table. The gate must give the same results as the current `Value` gate for a duplicate `schemaVersion` key and for a document that is not an object, so it needs a hand-written serde visitor. One result changes in every reader: a wrong version beside a payload number out of range, such as `1e400`, gives `ReadError::Version`, not `ReadError::Invalid`. The map case with `1e400` can then move into the table. Effort: Medium.
+- **Left out:** The item has one option, because `readers.rs` is the module that every reader of `ReadError` already uses, so it is the one place for one gate.
+  - Keeping two gates with the shared table, as the branch did. A new reader must join the table by hand, and the gates can still differ outside the cases of the table.
+  - A copy of the scan in `decode_with_mode`, because two copies can drift.
+  - The `Value` gate for the map reader, because it builds a tree of up to 1,000,000 rows.
+  - A test of the private scan, because it misses the public readers.
+  - A property test over generated `schemaVersion` values, because the table is better on every point.
+- **Wider fix:** A. One gate gives every reader the same version result, and a new reader gets it with no new test row.
+- **Previous examples:** The index, detail, deployment, and live descriptor readers already share the `Value` gate of `decode_with_mode` and the table of `reader_tests.rs`.
+- **Related:**
+  - `plans/follow-ups/alignment-invalid-owner-gives-certain-match.md`: the same code. Its options C and D add content checks to `element_map::read`, which must run after the version check and keep the missing-version case.
+  - `plans/follow-ups/receiver-buffered-decode-lint.md`: the same code. `decode_with_mode` builds a whole `Value` tree before it types a document. A removes the tree from the version step only, and the decode step still builds one.
+  - `plans/follow-ups/receiver-read-model-validation.md`: a post-merge task that runs `index_lenient` and `detail_lenient` on uploads, through the version step of `decode_with_mode` that A replaces. After A, a document with a wrong version and a payload number out of range, such as `1e400`, gives `ReadError::Version`, not `ReadError::Invalid`. The receiver answers 426 for an unsupported version and 400 or 422 for a failed check. So whichever of the two items lands second must check the answer that each reader error gets, such as for a detail with a wrong version and `1e400`.
+- **Recommendation:** A. It gives every reader one version gate and removes the second copy of the rule.
+- **Action:** fix after merge, apply A, because it changes the version step of the index, detail, deployment, and live descriptor readers, which goes past the purpose of the branch that found the problem.

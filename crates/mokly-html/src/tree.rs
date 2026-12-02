@@ -29,8 +29,11 @@ pub struct Element {
     pub origin: Option<String>,
     /// Package-written logical destination, absent on consumer-authored metadata.
     pub navigation: Option<Reference>,
-    /// Authored invocation coordinate, absent on implied or package-owned elements.
+    /// Authored start tag coordinate, absent on implied or package-owned elements.
     pub source: Option<SourceLocation>,
+    /// Link-control invocation override used before normalization.
+    /// A present, empty override marks an invocation without an authored source.
+    pub link_control_source: Option<Box<Option<SourceLocation>>>,
     /// Local tag name; HTML names are lowercase.
     pub name: String,
     /// Namespace URI, preserved for SVG and MathML.
@@ -42,6 +45,14 @@ pub struct Element {
 }
 
 impl Element {
+    /// Location for link diagnostics during composition.
+    pub(crate) fn link_source(&self) -> Option<&SourceLocation> {
+        self.link_control_source
+            .as_deref()
+            .unwrap_or(&self.source)
+            .as_ref()
+    }
+
     /// Read one attribute without changing its position.
     pub fn get(&self, name: &str) -> Option<&str> {
         self.attributes
@@ -175,6 +186,7 @@ impl Node {
             origin: element.origin.take(),
             navigation: element.navigation.take(),
             source: element.source.take(),
+            link_control_source: element.link_control_source.take(),
             name: mem::take(&mut element.name),
             namespace: mem::take(&mut element.namespace),
             attributes: mem::take(&mut element.attributes),
@@ -213,6 +225,7 @@ pub fn element(name: &str, attributes: &[(&str, &str)], children: Vec<Node>) -> 
         origin: None,
         navigation: None,
         source: None,
+        link_control_source: None,
         name: name.into(),
         namespace: "http://www.w3.org/1999/xhtml".into(),
         attributes: attributes

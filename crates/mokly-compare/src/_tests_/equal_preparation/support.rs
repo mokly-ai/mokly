@@ -41,6 +41,7 @@ impl DocumentRestorer for CountedRestorer {
 pub(super) fn artifact() -> Artifact {
     let html = "<p class=\"content\">Same</p>";
     Artifact {
+        elements: None,
         bytes: html.as_bytes().to_vec(),
         content_type: "text/html".into(),
         fragment: None,

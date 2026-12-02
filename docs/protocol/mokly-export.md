@@ -1,7 +1,5 @@
 # Static Build
 
-Status: `build` writes no element maps yet. [Milestone 4 of the element inspection plan](../../plans/element-inspection.md#milestone-4-map-delivery) adds them.
-
 ## Scope
 
 `mokly build` validates the catalogue, renders every view in memory, and

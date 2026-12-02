@@ -53,6 +53,7 @@
   work under option B moved to the post-merge set. On 2026-10-26 the user
   chose one tokenizer run for the catalogue checks and the tree. `3c90b1e1`
   landed it, so html5ever's tree builder now chooses every text mode.
+- **Related:** `plans/follow-ups/nested-noscript-changes-element-numbers.md` changes the same `serialize.rs` and `text_mode.rs`, whose `noscript` guard option B here replaces. `plans/follow-ups/element-map-parser-copies-take-authored-source.md` changes the same `normalization::reparse`, and option B here adds a parse that its copy mark must survive.
 - **Recommendation:** B. The user chose it, and it removes the last place
   where Mokly predicts a parser decision.
 - **Action:** fix after merge, apply B, because the user chose B on

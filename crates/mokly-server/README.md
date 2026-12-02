@@ -13,7 +13,7 @@ and temporary prop previews. `mokly-graph` owns rendering and resource closure.
 - Deliver an atomic index, current entry details, and live descriptor.
 - Compress JSON for clients that accept gzip.
 - Revalidate stylesheets and assets with strong `ETag` values.
-- Render generated documents on request through an injected graph adapter.
+- Deliver generated documents and element maps through the on-demand graph adapter.
 - Read only reached authored resources through confined file handles.
 - Authenticate live prop edits and retain previews in bounded process memory.
 - Hold a write lease of the render store during render jobs, captures, and
@@ -102,6 +102,11 @@ The [HTTP delivery](./delivery.md) page holds the guidance for the routes, the
 generated and authored assets, the cache headers, JSON compression, the
 comparison generations, and the temporary previews.
 
+An [element map](../../docs/protocol/mokly-element-map.md#routes) request uses
+the current view's document key. The document and map share foreground render
+admission and usage completion. A successful control render carries the map
+of its temporary document with the usage.
+
 Each `GraphDocuments` captures a `dyn RenderWarnings` hook from its owning
 Serve attempt. Saved and temporary renders deliver private composition
 warnings before returning their result, including retained warnings on
@@ -165,6 +170,8 @@ immutable generation files and the `no-store` root and selection.
   `BoundServer`, and `TokioServer`, the loopback transport.
 - [`src/application.rs`](./src/application.rs) defines `Application`, which
   dispatches every HTTP route over the current publication.
+- [`src/generated_routes.rs`](./src/generated_routes.rs) delivers generated
+  documents, assets, and maps from the pinned render generation.
 - [`src/publication.rs`](./src/publication.rs) defines `Publications`,
   `FixedPublication`, and `SharedPublication`, the atomic public state and its
   ordered updates, and `Delivery`, the snapshot of one publication with its
@@ -197,6 +204,7 @@ See [Serve modules](./code.md) for more entry points.
 ### Related Docs
 
 - [Shell delivery](../../docs/protocol/mokly-shell-delivery.md).
+- [Element maps](../../docs/protocol/mokly-element-map.md).
 - [On-demand Serve](../../docs/protocol/mokly-on-demand.md), its
   [background pass](../../docs/protocol/mokly-on-demand-background.md), and
   [eager base preparation](../../docs/protocol/mokly-eager-base-preparation.md).

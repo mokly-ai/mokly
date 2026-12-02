@@ -9,8 +9,8 @@ use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::types::{DocumentPlan, RenderGeneration};
 use mokly_graph::workers::ComparisonTask;
 use mokly_model::catalogue::CatalogueModel;
-use mokly_model::namespace;
 use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::{namespace, routes};
 
 use crate::error::{Error, InternalError, Result};
 use crate::frame_probe;
@@ -142,6 +142,11 @@ impl Writes<'_, '_> {
         self.writer.write(
             &namespace::generated(&plan.route),
             &frame_probe::inject(document, &plan.route)?,
-        )
+        )?;
+        if let Some(elements) = &rendered.elements {
+            self.writer
+                .write(&routes::element_map(&plan.key.0), elements)?;
+        }
+        Ok(())
     }
 }

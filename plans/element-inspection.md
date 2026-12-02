@@ -932,26 +932,38 @@ Depends on: 2
 Build the map of each screen and component view from the normalized composed
 tree, and keep it with its document. Nothing delivers it yet.
 
-- [ ] Add the element map type to `crates/mokly-model`, regenerate the
+- [x] Add the element map type to `crates/mokly-model`, regenerate the
       TypeScript types with `cargo xtask generate-types`, and check them with
       `cargo xtask check-generated-types`.
-- [ ] Build the rows after `normalization::composed` in
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Build the rows after `normalization::composed` in
       `crates/mokly-graph/src/rendering.rs`, under the numbering rules: tag,
       namespace, parent, owner region from the region annotations, `id`,
       `class`, and `Element.source`.
-  - [ ] Skip `template` content and `noscript` content.
-  - [ ] Leave out the map of a view with more than 1,000,000 elements.
-- [ ] Compute the element count and the tag checksum.
-- [ ] Add the 32-bit digest of each element's own text to its row, and the
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+  - [x] Skip `template` content and `noscript` content.
+        Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+  - [x] Leave out the map of a view with more than 1,000,000 elements.
+        Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Compute the element count and the tag checksum.
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Add the 32-bit digest of each element's own text to its row, and the
       region table to the map, as decision 3 needs.
-- [ ] Keep the map in the document's `Artifact`
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Keep the map in the document's `Artifact`
       (`crates/mokly-graph/src/cache.rs:20`) and in the render store entry,
       and raise the render store entry version.
-- [ ] Add tests for the numbering rules, the owner regions, HTML and React
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Add tests for the numbering rules, the owner regions, HTML and React
       sources, saved slots, foster-parented content, and repeated
       placements.
-- [ ] Measure the cost on the example and with `npm run benchmark:large`.
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Measure the cost on the example and with `npm run benchmark:large`.
       Save the numbers under `.context/element-inspection/`.
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+
+Evidence: `.context/element-inspection/milestone-3/measurements.md` and
+`.context/element-inspection/milestone-3/test-evidence.md`.
 
 ## Milestone 4: Map delivery
 
@@ -959,20 +971,25 @@ Depends on: 3
 
 Serve, `build`, and `publish` deliver the maps, and the cloud fixtures follow.
 
-- [ ] Add the map route helpers to `crates/mokly-model/src/routes.rs` and
-      `@mokly/model`.
-- [ ] Answer `mokly-viewer/elements/<documentKey>.json` in Serve, beside the
+- [x] Add the map route helper to `crates/mokly-model/src/routes.rs`.
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Answer `mokly-viewer/elements/<documentKey>.json` in Serve, beside the
       route dispatch of `crates/mokly-server/src/application.rs`, with
       rendering on request and 404 for unknown keys.
-- [ ] Write the maps in the static build, beside the documents in
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Write the maps in the static build, beside the documents in
       `crates/mokly-static/src/assembly.rs`, with the ownership inventory
       and the deployment identity.
-- [ ] Carry the map of a control preview with its usage.
-- [ ] Add a reader for the map to `@mokly/model`, with its version gate and
-      the content check that decision 9 chooses.
-- [ ] Regenerate the cloud contract fixtures with `cargo xtask mokly-fixtures`,
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Carry the map of a control preview with its usage.
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Regenerate the cloud contract fixtures with `cargo xtask mokly-fixtures`,
       and commit them.
-- [ ] Add tests for the routes, the static output, and the reader.
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Add tests for the routes and the static output.
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+
+Evidence: `.context/element-inspection/milestone-4/`.
 
 ## Milestone 5: Same-origin element inspection
 
@@ -1084,20 +1101,27 @@ Depends on: 3
 Add the one implementation of the map alignment of decision 3, for hosts
 such as Mokly Cloud's server. No Mokly path runs it.
 
-- [ ] Add the crate `crates/mokly-element-match`, which depends only on
+- [x] Add the crate `crates/mokly-element-match`, which depends only on
       `mokly-model`, with its README in the order of the `documentation`
       skill. Build it.
-- [ ] Pair regions by key and placement.
-- [ ] Inside each pair, anchor unchanged runs of rows, accept one changed row
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Pair regions by key and placement.
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Inside each pair, anchor unchanged runs of rows, accept one changed row
       between two anchors, then pair unique `id`s, then unique tag and text
       digests, then accept a scored guess above the minimum and with the
       lead.
-- [ ] Give each earlier element one result: present, present with a changed
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Give each earlier element one result: present, present with a changed
       row, moved, matched with its score, changed, or missing. Serve each
       later element at most once.
-- [ ] Add a test corpus of map pairs with their expected results: an
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Add a test corpus of map pairs with their expected results: an
       inserted row, swapped sibling text, a class change, a moved element, a
       removed owner, and repeated slot placements.
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+
+Evidence: `.context/element-inspection/milestone-9/`.
 
 ## Milestone 10: Host transport for the viewer's own reads
 

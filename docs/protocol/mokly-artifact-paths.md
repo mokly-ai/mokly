@@ -1,7 +1,5 @@
 # Path-Derived Artifact Paths
 
-Status: No element map exists at its path yet. [Milestone 4 of the element inspection plan](../../plans/element-inspection.md#milestone-4-map-delivery) adds the maps and their route helpers.
-
 ## Layout
 
 Every entry owns one directory named by its path under the

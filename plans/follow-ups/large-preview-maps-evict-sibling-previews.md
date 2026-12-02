@@ -1,0 +1,45 @@
+# Large preview maps evict sibling previews
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`, found by the check of review item 80.
+- **Location:** `crates/mokly-server/src/preview.rs` (`MemoryPreviews::prepare`, the charge near line 185, and `MemoryPreviews::insert`, the eviction loop near lines 206-217), `packages/viewer/src/shell/component_controls.tsx:111-171` (`render`) and lines 209-215 (`expire`), `packages/viewer/src/shell/component_preview_expiration.ts:29-43` (`check`, the call of `onExpired` at line 39), `packages/viewer/src/shell/component_controls_state.ts:132-136` (`withExpiredPreview`), `docs/protocol/mokly-component-controls.md:137-138` and lines 227-232.
+- **Reason:** Every option changes how the budget of the controls contract counts or evicts a bundle, or what a render request carries, and no recorded decision covers that.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Control render:** the temporary render that Serve makes for one view of an entry when a reader edits its props in the controls panel. Serve keeps its files as a bundle in the preview store, `MemoryPreviews` in `preview.rs`, and answers with a preview URL.
+  - **Preview budget:** at most sixteen bundles and 32 MiB of encoded document, metadata, and resource bytes. A bundle expires after five minutes, and a valid expired id answers 410 (`docs/protocol/mokly-component-controls.md:227-232`).
+  - **Element map:** the JSON that lists the numbered elements of one rendered view.
+- **Background:**
+  - One edit sends one render request for each view context, a viewport and a colour scheme, all at once (`render` in `component_controls.tsx:111-171`, `Promise.all` over `contexts`). The viewer accepts the results together, and then each preview frame loads its preview URL.
+  - `prepare` charges each bundle for its file paths, file bytes, and content types, and for its response bytes, which hold the map. `insert` evicts the oldest bundles until the new bundle fits (`state.bytes > self.max_bytes - bytes`). The store does not keep the response after `insert` returns it.
+  - When a preview frame loads, the viewer asks whether its preview URL expired (`component_preview_expiration.ts:29-43`). For an expired preview it calls `onExpired`, and `withExpiredPreview` drops every preview of the editor and shows the "expired" notice (`component_controls_state.ts:132-136`).
+  - Before the branch that found the problem, the charge held the response without a map. That branch added the map to the response and to the charge.
+  - A design call of 2026-12-02 says that an element map never fails the delivery of its view: a control preview leaves out a map that would pass its 32 MiB budget.
+  - A second design call of 2026-12-02 keeps a control render's map as a file of its preview bundle, charged like the other files. The response then carries no map. The bundle leaves out the file when the bundle would pass the budget, and the viewer reads the file on the first element interaction of the preview's frame. Milestone 7 of the element inspection plan builds it and updates the controls contract and the map contract. The plan `plans/element-inspection.md` records the call under "Design calls of the core maps review", and the task under Milestone 7.
+- **Problem:**
+  - Today: each response counts toward the shared 32 MiB budget with its map. For a large view, the bundles of one edit can pass the budget together, so the later bundles evict the earlier bundles of the same edit before their frames load. Those frames then get 410, and the viewer drops every preview of the edit. A view of 500,000 elements can take about 4 MB of HTML and 25 MB of map JSON, so its second view context already evicts the first.
+  - Under the design call of the map as a bundle file: the map is a charged file that the store keeps, so the same eviction happens.
+  - The review check traced this in the code and did not run it.
+- **Impact if no action:** An edit of a large view with several frames shows "expired" and loses all its previews, although each preview fits the budget alone. The maps take the room of the documents that the frames need.
+- **Root question:** How does each preview of one edit stay loadable until its frame loads, when the maps of the edit's bundles pass the 32 MiB budget together?
+- **Options:**
+  - **A.** Maps leave before documents. To admit a bundle, the store first drops kept map files, oldest first, and evicts a whole bundle only when the documents and resources alone do not fit. Until Milestone 7 the store keeps no map, so the response map stops counting toward eviction, and the omission rule against the 32 MiB budget stays. A frame whose map file was dropped still loads. Its map read then fails, and the reader of Milestone 7 must show no element details for it, not an expired preview. It changes the budget and eviction text of the controls contract. Effort: Medium.
+  - **B.** A separate budget for maps. The store keeps map files under their own byte budget, beside the 32 MiB of documents and resources, so a map evicts only older maps. Until Milestone 7, the response map counts only toward the map budget. It adds a second number to the controls contract, and the memory that Serve can keep rises by that budget. Effort: Small.
+  - **C.** Admit the views of one edit together. The viewer sends one edit id with each render request of an edit, and the store never evicts a bundle of an edit for another bundle of the same edit. When the bundles of an edit do not fit together, the store leaves out their maps, and it answers 429 only when the documents alone do not fit. It changes the request contract, the store, and the viewer. Effort: Medium.
+- **Left out:**
+  - Charging a bundle only for the bytes that the store keeps, because it fixes only today's code. Under the design call the store keeps the map file. A includes this step for today's code.
+  - Rendering only the expired view again when its frame finds it expired, because bundles that do not fit together then evict each other in turn.
+  - Rendering the views of one edit one after another, each after the frame before it loads. Each edit then waits for every render in turn, and a map file can still leave before its first element interaction.
+  - A larger budget, because a map can reach 64 MiB. A larger budget only moves the failure and raises the memory that Serve keeps.
+  - The map as a bundle file, because the second design call already chose it, and the problem holds under it.
+  - Change nothing, because an edit of a large view keeps losing all its previews.
+- **Wider fix:** A. One eviction order keeps every document ahead of every map, whatever the number of views of an edit.
+- **Previous examples:** None found. The first design call gives the same priority inside one bundle: a map that would pass the budget is left out, and the preview goes on.
+- **Related:**
+  - `plans/follow-ups/preview-store-keeps-uncharged-bytes.md`: the same code. That item keeps the charge equal to the bytes that the store keeps, and each option here changes what `prepare` charges or what `insert` evicts. Do the two together or in order.
+  - `plans/follow-ups/canonical-json-builds-a-value-tree.md`: the same code. Its options A and C change how `MemoryPreviews::prepare` encodes the metadata of the response, through `canonical::to_string` near line 166 today, and each option here changes what `prepare` charges for that response. Do the two together or in order.
+- **Recommendation:** A. It keeps one budget number and gives up maps first, as the first design call already does inside one bundle, and it needs no new request field.
+- **Action:** ask the user, because every option changes how the budget of the controls contract counts or evicts a bundle, or what a render request carries, and no recorded decision covers that.

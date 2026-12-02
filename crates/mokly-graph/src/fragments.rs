@@ -94,6 +94,7 @@ impl FragmentRenderer for MemoFragments {
                         self.cache.insert(
                             key.clone(),
                             Arc::new(Artifact {
+                                elements: None,
                                 bytes: Vec::new(),
                                 document: None,
                                 fragment: Some(fragment.clone()),

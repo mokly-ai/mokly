@@ -1,0 +1,42 @@
+# Alignment indexes rows that already paired
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`, review item 77.
+- **Location:** `crates/mokly-element-match/src/identities.rs:8-39` (`IdentityPairs::new`) and lines 86-113 (`pairs_by` and `unique`), `crates/mokly-element-match/src/alignment.rs:95-125` (`Alignment::record_certain`), `crates/mokly-element-match/src/anchors.rs:147-192` (`ordered_runs`, the only other reader of `IdentityPairs`), `crates/mokly-element-match/src/scoring.rs` (`guesses` and `CandidateIndex::new`), `crates/mokly-element-match/src/_tests_/scoring_tests.rs:91` and line 113, `crates/mokly-element-match/src/_tests_/crossing_run_tests.rs:169`.
+- **Reason:** No host runs `align` yet, the severity is Low with no change of any result, and C builds on the anchor change that the branch that found the problem made in the same stages.
+
+- **Source:** Review.
+- **Category:** Performance.
+- **Terms:**
+  - **Alignment:** the crate `crates/mokly-element-match`. `align` takes the earlier and the later element map of one view and returns one result for each earlier element. In each pair of owner regions it runs the anchors, the reservations of unique identities, a pair by position between two anchors, and last a scored guess.
+  - **Identity index:** a lookup that records whether an `id`, a text identity, or the tag and namespace of a row without own text occurs exactly once in an owner region. `pairs_by` builds one for each side with `unique` (`identities.rs:86-113`).
+- **Background:**
+  - The design calls of 2026-12-02 count uniqueness over the whole region. The alignment reserves each unique `id` pair first, then each unique text pair, then each pair of the rule for rows without own text. A row without own text pairs only when its tag and namespace occur once among all rows without own text of each region, anchored rows included. The plan `plans/element-inspection.md` records the calls under "Design calls of the core maps review", and the section "Alignment" of `docs/protocol/mokly-element-references.md` states them.
+  - The fix of the crossing runs in commit `bfe7a01c4` gave the alignment two of the review's options for this problem:
+    - Option A: `record_certain` returns before the reservation stage when the anchors pair every row of one side (`alignment.rs:114-116`). Identical maps, and insertions or deletions that pair every row of one side, build no identity evidence.
+    - The idea of option E: `IdentityPairs::new` builds one identity table for each region pair, on first need, through a `OnceCell` in `record_certain` (`alignment.rs:101-103`). The chain weight of `ordered_runs`, the reservations, and the moves share it.
+  - `IdentityPairs::new` calls `pairs_by` three times, for `Signature::id`, `Signature::text_identity`, and `Signature::textless_tag`. Each call indexes every row of both sides of the region in a `BTreeMap`.
+  - The scored stage already builds its candidate index on the first `Changed` row only, and that index holds only unused later rows (`guesses` and `CandidateIndex::new` in `scoring.rs`).
+  - Tests that guard the counts over the whole region: `ids_on_anchored_rows_still_make_duplicate_ids_ambiguous` and `digests_on_anchored_rows_still_make_duplicate_text_a_guess` (`scoring_tests.rs:91` and line 113), and `an_anchored_textless_duplicate_prevents_a_certain_move` (`crossing_run_tests.rs:169`).
+- **Problem:** When one row of a large region changes, the anchors leave rows unpaired on both sides, so `record_certain` builds the whole identity table. It indexes the `id`, the text identity, and the textless key of every row of both sides, although only the few unpaired rows can still form a pair.
+- **Impact if no action:** A large view with a small edit pays extra allocations and tree lookups, at most n log n for each region, for keys that cannot add a result. By estimate this stays well under a millisecond at the view sizes of the example catalogue, a median of 222 and at most 786 elements (`plans/element-inspection.md`, section "Size and cost").
+- **Root question:** How can the stages after the anchors do work in proportion to the rows that can still pair, while uniqueness stays counted over the whole region?
+- **Options:**
+  - **C.** Build the identity table only for the keys that can still produce a pair. First collect the keys of the unpaired rows of both sides. Then count only those keys over all rows of the region, so that a duplicate on an anchored row still makes a key ambiguous. `ordered_runs` can ask for the table during the anchor stage, before the unpaired rows are known, so C must give it the counts of the keys of its candidate runs in another way. Effort: Medium.
+- **Left out:** The letter follows the review record, whose other options leave only C open.
+  - Option A and the idea of option E are in the code, as Background says.
+  - Option B gives the later stages work only while both sides have unpaired rows. That is the condition of option A, and the scored stage already starts on the first `Changed` row.
+  - Option D returns `Present` for each row of two equal maps before the grouping of rows and the anchors. It does nothing for one changed element, the case that stays, and it can go with C.
+  - Counting identities only among the unpaired rows would let an anchored duplicate turn another row into a false unique match. That breaks the reservation step and the design call for rows without own text.
+  - Change nothing fails the goal.
+- **Wider fix:** C. Only C keeps its saving when a few rows stay unpaired.
+- **Previous examples:** Commit `9fb9ad1f9` skipped duplicate comparison work for equal documents. Commit `34a6fe7ff` removed repeated candidate scoring in this crate.
+- **Related:**
+  - `plans/follow-ups/alignment-call-has-no-work-bound.md`: the same code. No option here waits for it. If its budget option lands, its charge for each stage sits at the same stage boundaries.
+  - `plans/follow-ups/competing-guesses-lead-in-one-direction.md`: the same code. Under C, its reverse lookup must index only the earlier rows that are still `Changed`.
+  - `plans/follow-ups/alignment-invalid-owner-gives-certain-match.md`: the same code. If that item takes invalid `id`, class, or owner indexes out of the evidence, C must skip those rows when it collects keys.
+  - `plans/follow-ups/alignment-stages-check-evidence-separately.md`: the same code. Its option C rewrites `record_certain` and the interface of `identities.rs`, which C here changes. Do one after the other.
+  - `plans/follow-ups/alignment-gap-without-unique-run-loses-anchors.md`: the same code. Its option B replaces the run selection of `ordered_runs` (`anchors.rs:147-192`), which reads `IdentityPairs` for its chain weight, with an alignment of all rows of a gap. That alignment must keep the chain preference, so it needs the identity pair of each row of the gap during the anchor stage, before the unpaired rows are known. C here must then give that alignment its counts in another way, as it must for `ordered_runs` today. Do one after the other.
+- **Recommendation:** C. Only C keeps its saving when a few rows stay unpaired, and it keeps each result, because it still counts over the whole region.
+- **Action:** fix after merge, apply C, because no host runs `align` yet, the severity is Low with no change of any result, and C builds on the anchor change of the branch that found it.

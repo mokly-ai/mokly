@@ -1,7 +1,5 @@
 # Static Delivery
 
-Status: The output holds no element maps yet, until [Milestone 4 of the element inspection plan](../../plans/element-inspection.md#milestone-4-map-delivery) writes them.
-
 ## Hosting Contract
 
 Deploy the output directory's contents as the HTTP(S) origin's document root.

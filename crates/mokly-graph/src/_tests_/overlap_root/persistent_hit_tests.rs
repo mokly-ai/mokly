@@ -57,6 +57,7 @@ fn stored_background_views_record_served_inputs_without_root_render_or_handoff()
         ))
         .no_verify_in_drop();
         let saved = Arc::new(Artifact {
+            elements: None,
             bytes: b"exact stored background bytes\0\xff".to_vec(),
             content_type: "text/html; charset=utf-8".into(),
             fragment: None,

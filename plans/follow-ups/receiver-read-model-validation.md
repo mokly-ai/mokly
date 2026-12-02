@@ -235,6 +235,13 @@
   that link this item are gone from the Mokly pages and from the five cloud
   pages that the Location names.
 - **Related:**
+  - [cloud-compatibility-stale-version-claims.md](./cloud-compatibility-stale-version-claims.md)
+    fixes two sentences of the section "Version Boundary" that this task
+    names.
+  - [cloud-element-comments-alignment-step.md](./cloud-element-comments-alignment-step.md)
+    owns a clause of the status line of
+    `docs/protocol/cloud/mokly-artifact-compatibility.md`. When step 9 removes
+    the receiver clauses of that line, keep that clause.
   - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md) confirms
     that uploads reuse unchanged detail Blobs. This task checks those reused
     Blobs again against each new index.
@@ -252,3 +259,12 @@
   - [index-parse-copies-titles.md](./index-parse-copies-titles.md) shares
     the parser: the second index parse that this task adds must fit the
     memory bound that that item chooses.
+  - [readers-keep-separate-version-gates.md](./readers-keep-separate-version-gates.md)
+    changes the same readers: its option A replaces the version step of
+    `decode_with_mode` in `crates/mokly-model/src/readers.rs`, through which
+    `index_lenient` and `detail_lenient` read each upload of this task. After
+    A, a document with a wrong version and a payload number out of range,
+    such as `1e400`, gives `ReadError::Version`, not `ReadError::Invalid`.
+    This task answers 426 for an unsupported version and 400 or 422 for a
+    failed check. So whichever of the two items lands second must check the
+    answer that each reader error gets.

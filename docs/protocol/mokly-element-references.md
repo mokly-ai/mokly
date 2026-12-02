@@ -1,6 +1,6 @@
 # Element References
 
-Status: Not built yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds `ElementRef` to the viewer, and [Milestone 9](../../plans/element-inspection.md#milestone-9-element-reference-alignment) adds the alignment crate.
+Status: The viewer takes no `ElementRef` yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds it.
 
 An element reference is what a host keeps of a chosen element, such as the
 element of a comment. This page defines the reference, the alignment that
@@ -72,12 +72,33 @@ works region by region:
 2. Inside each pair of regions, it anchors runs of equal rows first. Two rows
    are equal when their tag, namespace, `id`, `class`, and text digest are
    equal. A source location does not count, so a line shift changes no row.
-3. It accepts one changed row between two anchors as the same element.
-4. It pairs each remaining row with a unique `id` in both regions, and then
-   each remaining row with a unique tag and text digest in both regions.
+   When edits prevent either side of a gap from fitting in order within the
+   other, a run can anchor if it occurs once and has the same length on both
+   sides. The alignment chooses chains of these runs that keep their order on
+   both sides. It first maximizes the number of rows without an identity pair.
+   Among chains with the same count, it maximizes the total number of rows.
+   Only runs shared by every best chain anchor. Identity pairs use the rules
+   for unique `id`, text, and rows without own text below.
+3. It reserves available pairs with a non-empty `id` unique in both regions.
+   It then reserves available pairs with a unique text identity, followed by
+   available pairs under the rule for rows without own text. It accepts one
+   changed row between two anchors when neither row has a reservation that
+   points elsewhere. Both rows need a known tag and the same known namespace.
+   If the tags differ, the pair needs a unique `id` reservation, the same
+   non-empty own text digest, or a common anchored child. To count, that child
+   must be the anchor immediately after the pair on both sides. Class gives
+   no evidence of continuity across a tag change.
+4. It uses the reservations for the remaining rows. A text identity requires
+   the same tag, namespace, and digest of non-empty own text. Two rows without
+   own text can pair when their `id` and class agree and their tag and namespace
+   occur once among all rows without own text in each region. The count
+   includes anchored rows.
 5. Last, it scores the remaining candidates of each row. It accepts the best
    candidate only when its score reaches the minimum and leads the next score
-   by at least the lead.
+   by at least the lead. If several rows qualify for the same later element,
+   the strongest claim must lead all the other claims by at least the lead.
+   When no claim has that lead, all the rows that made those claims stay
+   `changed`.
 
 Each later element serves at most one earlier element. The weights, the
 minimum, and the lead are integers, so every platform gives the same answer.
@@ -89,10 +110,10 @@ of [region pairing](./mokly-comparison-region-pairing.md#counterpart-algorithm).
 Each element of the earlier map gets exactly one result:
 
 - `present`: a row of an anchored run. The result names the later element.
-- `present-changed`: the one changed row between two anchors. The result
-  names the later element.
-- `moved`: a pair by a unique `id`, or by a unique tag and text digest. The
-  result names the later element.
+- `present-changed`: a single changed row between anchors with the required
+  evidence of continuity. The result names the later element.
+- `moved`: a pair by a unique `id`, a unique text identity, or the rule for
+  rows without own text. The result names the later element.
 - `matched`: the scored guess. The result names the later element and gives
   its integer score, and a host shows it as a guess.
 - `changed`: no later element, while the owner region has a pair.
