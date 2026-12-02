@@ -1706,10 +1706,14 @@ decisions 13 to 22.
 Design call (2026-12-02): pull request #642 on `main` took wire version 5
 for the canvas pan over inactive frames, and keeps a version 4 session for a
 page that an earlier Mokly built. The element messages go into the first wire
-version that no release has shipped when this milestone merges: version 5
-while no release has shipped it, else version 6. The adapter keeps every
-earlier session that the wire page keeps, and such a session gets no element
-inspection, as a version 4 session gets no plain-wheel pan.
+version that no release has shipped when the pull request of this plan
+merges into `main`: version 5 while no release has shipped it, else
+version 6. The adapter keeps every earlier session that the wire page keeps,
+and such a session gets no element inspection, as a version 4 session gets
+no plain-wheel pan. On 2026-12-02 the orchestrator changed "when this
+milestone merges" to the merge into `main`, because a release ships only
+from `main`. Milestone 12 checks the latest release before that pull
+request.
 
 - [ ] Add the element requests and events to `packages/frame/src/probe/schema.ts`
       and `packages/frame/src/probe/values.ts`, in the wire version of the
@@ -2148,6 +2152,9 @@ milestone has no visible UI. It waits for decisions 15 to 17.
 
 Depends on: every other milestone
 
+- [ ] Check the latest Mokly release with `gh release list`. When a release
+      has shipped frame wire version 5 without the element messages, move
+      them to version 6, as the design call of Milestone 6 says.
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the
