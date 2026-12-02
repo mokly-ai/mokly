@@ -1,5 +1,11 @@
 //! Static output and private directory boundaries for the publish command.
 
+use std::env;
+use std::ffi::OsStr;
+use std::fs;
+use std::io;
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -55,58 +61,103 @@ pub trait Directories: Send + Sync {
     fn remove(&self, directory: &Path) -> Result<()>;
 }
 
-/// Host directory allocator. Failed publications retain their output for recovery.
+/// Host directory allocator. On Linux, tries `/var/tmp` first when `TMPDIR` is unset or empty.
+/// Failed publications retain their output for recovery.
 pub struct SystemDirectories;
 
 impl Directories for SystemDirectories {
     fn create(&self, repository_root: &Path) -> Result<PathBuf> {
-        let requested: PathBuf = std::env::temp_dir().components().collect();
-        let parent = match dunce::canonicalize(&requested) {
-            Ok(parent) => parent,
-            Err(source) => return Err(directory_error(requested, source)),
+        let (tmpdir, linux_roots) = if cfg!(target_os = "linux") {
+            (
+                env::var_os("TMPDIR"),
+                Some([Path::new("/var/tmp"), Path::new("/tmp")]),
+            )
+        } else {
+            (None, None)
         };
-        let repository_root = match dunce::canonicalize(repository_root) {
-            Ok(root) => root,
-            Err(source) => return Err(directory_error(parent, source)),
-        };
-        if parent.starts_with(&repository_root) {
-            return Err(Error::Directory {
-                temporary_root: parent,
-                reason: DirectoryFailure::InsideRepository,
-            });
-        }
-        let directory = match tempfile::Builder::new()
-            .prefix("mokly-publish-")
-            .tempdir_in(&parent)
-        {
-            Ok(directory) => directory,
-            Err(source) => return Err(directory_error(parent, source)),
-        };
-        let real = match dunce::canonicalize(directory.path()) {
-            Ok(directory) => directory,
-            Err(source) => return Err(directory_error(parent, source)),
-        };
-        if real.starts_with(&repository_root) {
-            return Err(Error::Directory {
-                temporary_root: parent,
-                reason: DirectoryFailure::InsideRepository,
-            });
-        }
-        let _retained = directory.keep();
-        Ok(real)
+        let system_root = env::temp_dir();
+        let roots = temporary_roots(tmpdir.as_deref(), linux_roots, &system_root);
+        create_in_roots(roots, &mut |root| create_in_root(root, repository_root))
     }
 
     fn remove(&self, directory: &Path) -> Result<()> {
-        if let Err(source) = std::fs::remove_dir_all(directory) {
+        if let Err(source) = fs::remove_dir_all(directory) {
             return Err(directory_error(directory.into(), source));
         }
         Ok(())
     }
 }
 
-fn directory_error(temporary_root: PathBuf, source: std::io::Error) -> Error {
+fn temporary_roots<'a>(
+    tmpdir: Option<&OsStr>,
+    linux_roots: Option<[&'a Path; 2]>,
+    system_root: &'a Path,
+) -> (Option<&'a Path>, &'a Path) {
+    if let Some([preferred, fallback]) = linux_roots
+        && tmpdir.is_none_or(OsStr::is_empty)
+    {
+        return (Some(preferred), fallback);
+    }
+    (None, system_root)
+}
+
+fn create_in_roots(
+    (preferred, final_root): (Option<&Path>, &Path),
+    attempt: &mut dyn FnMut(&Path) -> Result<PathBuf>,
+) -> Result<PathBuf> {
+    if let Some(root) = preferred
+        && let Ok(directory) = attempt(root)
+    {
+        return Ok(directory);
+    }
+    attempt(final_root)
+}
+
+fn create_in_root(root: &Path, repository_root: &Path) -> Result<PathBuf> {
+    let requested: PathBuf = root.components().collect();
+    let parent = match dunce::canonicalize(&requested) {
+        Ok(parent) => parent,
+        Err(source) => return Err(directory_error(requested, source)),
+    };
+    let repository_root = match dunce::canonicalize(repository_root) {
+        Ok(root) => root,
+        Err(source) => return Err(directory_error(parent, source)),
+    };
+    if parent.starts_with(&repository_root) {
+        return Err(Error::Directory {
+            temporary_root: parent,
+            reason: DirectoryFailure::InsideRepository,
+        });
+    }
+    let mut builder = tempfile::Builder::new();
+    builder.prefix("mokly-publish-");
+    #[cfg(unix)]
+    builder.permissions(fs::Permissions::from_mode(0o700));
+    let directory = match builder.tempdir_in(&parent) {
+        Ok(directory) => directory,
+        Err(source) => return Err(directory_error(parent, source)),
+    };
+    let real = match dunce::canonicalize(directory.path()) {
+        Ok(directory) => directory,
+        Err(source) => return Err(directory_error(parent, source)),
+    };
+    if real.starts_with(&repository_root) {
+        return Err(Error::Directory {
+            temporary_root: parent,
+            reason: DirectoryFailure::InsideRepository,
+        });
+    }
+    let _retained = directory.keep();
+    Ok(real)
+}
+
+fn directory_error(temporary_root: PathBuf, source: io::Error) -> Error {
     Error::Directory {
         temporary_root,
         reason: DirectoryFailure::Unavailable { source },
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/build_tests.rs"]
+mod build_tests;

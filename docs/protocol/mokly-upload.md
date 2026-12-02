@@ -54,8 +54,19 @@ is ambiguous and fails as a missing value; use the assigned form instead.
 `publish` has no `--out` option: it builds into an output directory inside
 its own private directory outside the repository. The `Mokly publish build` line of the
 [terminal errors contract](./mokly-terminal-errors.md) names that output, under the
-[static build contract](./mokly-export.md) and its ownership rules. `--config`
-uses normal discovery. Comparisons are included by default: `--base` overrides
+[static build contract](./mokly-export.md) and its ownership rules.
+
+On Unix, only its owner can read the private directory. On Linux, when `TMPDIR`
+is not set or is empty, `publish` creates the private directory in `/var/tmp`.
+When it cannot create the directory there, and on Linux with a `TMPDIR`, it uses
+the system temporary directory, as on every other platform: `TMPDIR` or `/tmp`
+on Unix, and `TMP` or `TEMP` on Windows. Decision: stage in `/var/tmp`, the
+directory for large temporary files. Rejected: the system temporary directory,
+because many Linux systems keep `/tmp` in memory, so the staged output takes
+memory that the build needs. Rejected: a probe for a memory file system, because
+`/var/tmp` needs no probe.
+
+`--config` uses normal discovery. Comparisons are included by default: `--base` overrides
 `review.base` (default `origin/main`). `--no-changes` skips base lookup and
 comparison generation, including removed entries and comparison assets and
 controls. It rejects an explicit `--base`. Both modes build and validate the

@@ -1,11 +1,12 @@
 //! Publish validates clean checkout, configuration, and private build allocation.
 
 use std::fs;
-use std::path::Path;
-use std::process::{Command, Output};
-
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
 #[cfg(windows)]
 use std::os::windows::fs::OpenOptionsExt;
+use std::path::Path;
+use std::process::{Command, Output};
 
 fn git(directory: &Path, args: &[&str]) {
     let output = Command::new("git")
@@ -34,8 +35,9 @@ fn checkout() -> tempfile::TempDir {
     directory
 }
 
-fn run(directory: &Path, args: &[&str], mode: &str) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mokly"))
+fn publish_command(directory: &Path, args: &[&str], mode: &str) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_mokly"));
+    command
         .current_dir(directory)
         .arg("publish")
         .args(args)
@@ -43,16 +45,19 @@ fn run(directory: &Path, args: &[&str], mode: &str) -> Output {
         .env_remove("MOKLY_SIDECARS")
         .env_remove("MOKLY_ENDPOINT")
         .env_remove("MOKLY_TOKEN")
-        .env_remove("GITHUB_ACTIONS")
-        .output()
-        .unwrap()
+        .env_remove("GITHUB_ACTIONS");
+    command
+}
+
+fn run(directory: &Path, args: &[&str], mode: &str) -> Output {
+    publish_command(directory, args, mode).output().unwrap()
 }
 
 #[test]
 fn clean_current_only_publish_reports_one_directory_then_the_real_build_failure() {
     let directory = checkout();
     for mode in ["plain", "rich"] {
-        let output = run(
+        let mut command = publish_command(
             directory.path(),
             &[
                 "--endpoint=https://example.com/plan?x=1=2",
@@ -62,6 +67,11 @@ fn clean_current_only_publish_reports_one_directory_then_the_real_build_failure(
             ],
             mode,
         );
+        #[cfg(target_os = "linux")]
+        for variable in ["TMPDIR", "TMP", "TEMP"] {
+            command.env_remove(variable);
+        }
+        let output = command.output().unwrap();
         assert_eq!(output.status.code(), Some(1));
         let error = String::from_utf8(output.stderr).unwrap();
         assert!(error.contains("[mokly/config-invalid]"), "{error}");
@@ -72,16 +82,26 @@ fn clean_current_only_publish_reports_one_directory_then_the_real_build_failure(
             .filter_map(|line| line.strip_prefix("Mokly publish build: "))
             .collect();
         assert_eq!(directories.len(), 1);
-        let path = directories[0];
-        let path = Path::new(path);
+        let path = Path::new(directories[0]);
+        let private_directory = path.parent().unwrap();
         assert!(path.is_absolute());
         assert_eq!(path.file_name().unwrap(), "site");
         assert!(!path.exists());
-        assert!(path.parent().unwrap().is_dir());
+        assert!(private_directory.is_dir());
         assert!(!path.to_string_lossy().starts_with(r"\\?\"));
         assert!(!path.starts_with(directory.path()));
         assert_eq!(fs::read_dir(directory.path()).unwrap().count(), 2);
-        fs::remove_dir(path.parent().unwrap()).unwrap();
+        #[cfg(unix)]
+        let permissions = fs::metadata(private_directory).unwrap().permissions();
+        fs::remove_dir(private_directory).unwrap();
+        #[cfg(unix)]
+        assert_eq!(permissions.mode() & 0o777, 0o700);
+        let name = private_directory.file_name().unwrap().to_string_lossy();
+        assert!(name.starts_with("mokly-publish-"));
+        #[cfg(target_os = "linux")]
+        let temporary_root = dunce::canonicalize("/var/tmp").unwrap();
+        #[cfg(target_os = "linux")]
+        assert_eq!(private_directory.parent().unwrap(), temporary_root);
     }
 }
 

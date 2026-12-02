@@ -39,6 +39,8 @@ that starts with a hyphen. `--base` conflicts with `--no-changes`. Publish
 accepts `--base-install-scripts` or `--no-base-install-scripts` with
 `--no-changes`, but the flag has no effect, because no base install runs.
 Publish chooses its own private output directory outside the repository.
+On Linux it uses `/var/tmp` when `TMPDIR` is not set, because many systems
+keep `/tmp` in memory. Set `TMPDIR` to choose another directory.
 
 ## Keep the token safe
 
@@ -93,7 +95,9 @@ private directory that remains, while the publication stays successful.
 
 A build error stops publication before upload. Warnings stop publication only
 with `--strict`. A failed upload
-keeps the complete local build at the printed directory. Cancellation exits
+keeps the complete local build at the printed directory.
+On Linux without `TMPDIR`, it stays after a restart.
+Delete the directory when you no longer need it. Cancellation exits
 `1` and reports that publication was cancelled. A recovery failure keeps its
 own error category and names the directory that needs recovery.
 
