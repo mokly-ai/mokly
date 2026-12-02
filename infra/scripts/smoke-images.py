@@ -40,7 +40,7 @@ def publication_fixture():
     assert envelope["moklyVersion"] == fixture_mokly_version(ROOT)
     assert json.loads(files[MARKER])["schemaVersion"] == 3
     index = json.loads(files[INDEX])
-    assert index["schemaVersion"] == 9
+    assert index["schemaVersion"] == 10
     assert re.fullmatch(r"mokly-viewer/diffs/generations/[a-f0-9]{64}/", index["comparisonUrl"])
     assert index["baseCommit"] == envelope["baseSha"]
     assert "comparisonPath" not in envelope

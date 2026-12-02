@@ -92,7 +92,7 @@ const start = (id: string, options: HostOptions = {}) => {
       if (
         typeof host.props.index === "object" &&
         !(host.props.index instanceof URL) &&
-        host.props.index.schemaVersion === 9
+        host.props.index.schemaVersion === 10
       )
         host.details = browserDetails(host.props.index, host.details);
       const node = <MoklyViewer {...host.props} ref={ref} />;

@@ -8,7 +8,7 @@ import {
   detailPairs,
   rawDetailFixtures,
   rawIndexFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_v10_fixture.js";
 import {
   heldEmbeddedMarkup,
   type HeldEmbeddedMarkupOptions,

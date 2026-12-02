@@ -8,7 +8,7 @@
 
 - **Terms:**
   - **Read model:** the JSON that the Mokly core writes for the viewer: the
-    catalogue index v9 at `mokly-viewer/index.json`, and one entry detail v4
+    catalogue index v10 at `mokly-viewer/index.json`, and one entry detail v4
     for each entry.
   - **Receiver:** a catalogue service that accepts the uploads of
     `mokly publish`, such as Mokly Cloud. `docs/protocol/mokly-upload-exchange.md`

@@ -17,8 +17,9 @@ import {
   initialState,
   publish,
   republished,
-  variantKey,
-  withRemovedVariant,
+  folderKey,
+  nestedFolderKey,
+  withAddedFolder,
 } from "./disclosure_evidence_fixture.js";
 
 function persistedStore(catalogue: Catalogue, initial: ShellState) {
@@ -47,7 +48,7 @@ function persistedStore(catalogue: Catalogue, initial: ShellState) {
   return { store, state: () => state };
 }
 
-test("a publication adding a Removed variant reconciles Collapse all and v4 saves", (context) => {
+test("a publication adding a folder reconciles Collapse all and v4 saves", (context) => {
   const saved = new Map<string, string>();
   const previousStorage = Object.getOwnPropertyDescriptor(
     globalThis,
@@ -75,10 +76,10 @@ test("a publication adding a Removed variant reconciles Collapse all and v4 save
 
   const base = baseModel();
   const state = initialState(base, "/view/product/browse/home/");
-  assert.equal(Object.hasOwn(state.disclosures, variantKey), false);
-  const added = withRemovedVariant(base, base.revision + 1);
+  assert.equal(Object.hasOwn(state.disclosures, folderKey), false);
+  const added = withAddedFolder(base, base.revision + 1);
   const adopted = publish(initialSnapshot(base), state, added);
-  assert.equal(adopted.state.disclosures[variantKey], true);
+  assert.equal(adopted.state.disclosures[folderKey], true);
   assert.deepEqual(
     Object.keys(adopted.state.disclosures).sort(),
     Object.keys(
@@ -93,15 +94,15 @@ test("a publication adding a Removed variant reconciles Collapse all and v4 save
     adopted.state,
   );
   currentStore.store.collapseAll();
-  assert.equal(currentStore.state().disclosures[variantKey], false);
+  assert.equal(currentStore.state().disclosures[folderKey], false);
   assert.equal(
-    JSON.parse(saved.get("mokly:nav-disclosure:v4") ?? "{}")?.[variantKey],
+    JSON.parse(saved.get("mokly:nav-disclosure:v4") ?? "{}")?.[folderKey],
     false,
   );
 
   const removed = republished(base, added.revision + 1);
   const retracted = publish(adopted.snapshot, currentStore.state(), removed);
-  assert.equal(Object.hasOwn(retracted.state.disclosures, variantKey), false);
+  assert.equal(Object.hasOwn(retracted.state.disclosures, folderKey), false);
   assert.deepEqual(
     Object.keys(retracted.state.disclosures).sort(),
     Object.keys(
@@ -119,7 +120,7 @@ test("a publication adding a Removed variant reconciles Collapse all and v4 save
   assert.equal(
     Object.hasOwn(
       JSON.parse(saved.get("mokly:nav-disclosure:v4") ?? "{}"),
-      variantKey,
+      folderKey,
     ),
     false,
   );
@@ -132,16 +133,19 @@ test("a filtered publication reconciles current and pre-filter baseline independ
     ...initial.selection,
     search: "Home",
   });
-  const added = withRemovedVariant(base, base.revision + 1);
+  const added = withAddedFolder(base, base.revision + 1, true);
   const adopted = publish(initialSnapshot(base), state, added);
-  assert.equal(adopted.state.disclosures[variantKey], true);
-  assert.equal(adopted.state.filterBaseline?.[variantKey], false);
+  assert.equal(adopted.state.disclosures[nestedFolderKey], true);
+  assert.equal(adopted.state.filterBaseline?.[nestedFolderKey], false);
 
   const removed = republished(base, added.revision + 1);
   const retracted = publish(adopted.snapshot, adopted.state, removed);
-  assert.equal(Object.hasOwn(retracted.state.disclosures, variantKey), false);
   assert.equal(
-    Object.hasOwn(retracted.state.filterBaseline ?? {}, variantKey),
+    Object.hasOwn(retracted.state.disclosures, nestedFolderKey),
+    false,
+  );
+  assert.equal(
+    Object.hasOwn(retracted.state.filterBaseline ?? {}, nestedFolderKey),
     false,
   );
 });
@@ -159,8 +163,8 @@ test("a publication preserves a collapsed active folder with and without new nav
   const unchanged = publish(initialSnapshot(base), collapsed, unchangedModel);
   assert.equal(unchanged.state.disclosures[activeFolder], false);
 
-  const added = withRemovedVariant(base, unchangedModel.revision + 1);
+  const added = withAddedFolder(base, unchangedModel.revision + 1);
   const changed = publish(unchanged.snapshot, unchanged.state, added);
   assert.equal(changed.state.disclosures[activeFolder], false);
-  assert.equal(changed.state.disclosures[variantKey], true);
+  assert.equal(changed.state.disclosures[folderKey], true);
 });

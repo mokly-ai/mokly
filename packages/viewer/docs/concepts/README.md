@@ -6,7 +6,7 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It explains 
 
 `MoklyViewer` reads two shapes of the
 [shell delivery contract](../../../../docs/protocol/mokly-shell-delivery.md): the
-catalogue index, read model v9, and one entry detail v4 per entry. Each index
+catalogue index, read model v10, and one entry detail v4 per entry. Each index
 record carries the detail's content `detailId`.
 
 | Prop     | Accepts                                                 | Rule                                                                                |

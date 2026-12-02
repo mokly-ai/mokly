@@ -73,7 +73,7 @@ def marker_rejections(api, project, secret, files):
         changed = marker(files, schemaVersion=version)
         refused = plan(api, project, secret, plan_archive(changed), 426)
         assert reason(refused) == "upload-unsupported-version"
-        assert refused["error"]["message"] == "Update Mokly to 0.18.0 and publish again."
+        assert refused["error"]["message"] == "Update Mokly to 0.25.0 and publish again."
         assert "data" not in refused["error"]
     entry = {"path": "index.html", "sha256": "0" * 64, "size": 1}
     for entries in [[dict(entry, path="p" + str(index) + ".html") for index in range(60_000)],
@@ -102,7 +102,7 @@ def content_rejections(api, project, secret, files):
             for version in [5, 8]]:
         refused = plan(api, project, secret, body, 426)
         assert reason(refused) == "upload-unsupported-version"
-        assert refused["error"]["message"] == "Update Mokly to 0.18.0 and publish again."
+        assert refused["error"]["message"] == "Update Mokly to 0.25.0 and publish again."
         assert "data" not in refused["error"]
     extra = archive(dict({name: files[name] for name in names}, **{"index.html": files["index.html"]}))
     invalid = [extra, plan_archive(envelope(files, branch="unlisted-digest"))]

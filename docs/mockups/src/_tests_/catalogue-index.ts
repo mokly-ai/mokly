@@ -2,7 +2,7 @@
  * The built catalogue's public read model: the catalogue index and the entry
  * details that `npm run mockups:build` writes under `mokly-static/`, read
  * through the viewer's own readers. Each reader gates its version first,
- * index 9 and detail 4, and returns a copy of the producer data.
+ * index 10 and detail 4, and returns a copy of the producer data.
  */
 
 import assert from "node:assert/strict";

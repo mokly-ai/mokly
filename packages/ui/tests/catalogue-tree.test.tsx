@@ -168,7 +168,7 @@ test("a row link carries its entry, its route, its marks, and the changed wordin
   );
 });
 
-test("each entry kind and each variant row has its own glyph", () => {
+test("each entry kind has its own glyph", () => {
   const glyphs = (rows: NavigationRow[]) => {
     const { container, unmount } = render(
       <CatalogueTree {...tree({ sections: [specs(rows)] })} />,
@@ -199,22 +199,4 @@ test("each entry kind and each variant row has its own glyph", () => {
     ],
   );
   assert.equal(new Set(kinds.map(([, svg]) => svg)).size, 5);
-  const variants = glyphs([
-    leaf(link("card", { kind: "component" }), {
-      open: true,
-      variants: [link("card/small", { kind: "component" })],
-    }),
-    leaf(link("home"), { open: true, variants: [link("home/empty")] }),
-  ]);
-  assert.deepEqual(
-    variants.map(([className]) => className),
-    [
-      "mbk-nav-ico mbk-reset",
-      "mbk-nav-ico variant mbk-reset",
-      "mbk-nav-ico mbk-reset",
-      "mbk-nav-ico variant mbk-reset",
-    ],
-  );
-  assert.notEqual(variants[1]?.[1], variants[3]?.[1]);
-  assert.notEqual(variants[1]?.[1], kinds[3]?.[1]);
 });
