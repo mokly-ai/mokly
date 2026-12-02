@@ -67,7 +67,6 @@ fn desktop_release_events_and_platforms_cover_both_package_modes() {
             "rust-toolchain.toml",
             "package.json",
             "package-lock.json",
-            "infra/docker/app-build-config.mjs",
             "infra/scripts/render-values.py",
             "infra/scripts/build_values.py",
             "fixtures/desktop-origin.json",

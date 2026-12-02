@@ -32,7 +32,7 @@ class AppBuildConfigTests(unittest.TestCase):
 
     def run_config(self, environment, check=True):
         return subprocess.run(
-            ["node", str(ROOT / "infra/docker/app-build-config.mjs")],
+            ["node", str(ROOT / "packages/app/scripts/app-build-config.mjs")],
             env=environment,
             capture_output=True,
             text=True,
@@ -146,6 +146,68 @@ class AppServerTests(unittest.TestCase):
         request = Request(f"http://127.0.0.1:{port}{path}", method=method)
         with build_opener(NoRedirect()).open(request, timeout=3) as response:
             return response.status, response.headers, response.read()
+
+    def generate_pages(self, *, check=True):
+        return subprocess.run(
+            [
+                "node",
+                str(ROOT / "packages/app/scripts/app-pages.mjs"),
+                str(self.root),
+                str(self.config),
+            ],
+            capture_output=True,
+            text=True,
+            check=check,
+            timeout=10,
+        )
+
+    def test_pages_files_and_header_rules_match_the_app_server(self):
+        nested_asset = "/assets/logo.0123456789abcdef.png"
+        (self.root / "assets").mkdir()
+        (self.root / nested_asset[1:]).write_bytes(b"test logo")
+        with self.running() as port:
+            server_csp = self.fetch(port, "/")[1]["Content-Security-Policy"]
+
+        self.generate_pages()
+
+        self.assertEqual((self.root / "_headers").read_text().splitlines(), [
+            "/*",
+            f"  Content-Security-Policy: {server_csp}",
+            "  X-Content-Type-Options: nosniff",
+            "  Cache-Control: no-cache",
+            "/_health",
+            "  ! Cache-Control",
+            "  Cache-Control: no-store",
+            "  Content-Type: application/json",
+            "/_config",
+            "  ! Cache-Control",
+            "  Cache-Control: no-store",
+            "  Content-Type: application/json",
+            nested_asset,
+            "  ! Cache-Control",
+            "  Cache-Control: public, max-age=31536000, immutable",
+            self.asset,
+            "  ! Cache-Control",
+            "  Cache-Control: public, max-age=31536000, immutable",
+        ])
+        self.assertEqual((self.root / "build-config.json").read_bytes(), self.config.read_bytes())
+        self.assertEqual((self.root / "_config").read_bytes(), self.config.read_bytes())
+        self.assertEqual((self.root / "_health").read_text(), '{"status":"ok"}\n')
+        self.assertEqual((self.root / "404.html").read_bytes(), b"")
+        self.assertEqual((self.root / nested_asset[1:]).read_bytes(), b"test logo")
+
+    def test_pages_accepts_100_header_rules_and_rejects_101(self):
+        for index in range(96):
+            (self.root / f"asset-{index:016x}.js").touch()
+        self.generate_pages()
+        rules = (self.root / "_headers").read_text().splitlines()
+        self.assertEqual(sum(line.startswith("/") for line in rules), 100)
+
+        (self.root / "extra-0000000000000000.js").touch()
+        result = self.generate_pages(check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Cloudflare Pages allows 100 _headers rules, but this build needs 101", result.stderr)
+        self.assertEqual((self.root / "_headers").read_text().splitlines(), rules)
 
     def test_root_deep_routes_assets_and_health_are_served(self):
         with self.running() as port:

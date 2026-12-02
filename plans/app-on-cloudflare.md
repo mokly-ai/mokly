@@ -505,22 +505,22 @@ Depends on: 1 and 2
 
 Build each environment's app as a Pages-ready folder, not a container image.
 
-- [ ] Move `infra/docker/app-build-config.mjs` to `packages/app/scripts/` and
+- [x] Move `infra/docker/app-build-config.mjs` to `packages/app/scripts/` and
       update `packages/desktop/scripts/build.mjs` and the
       `desktop-release.yml` path filter.
-- [ ] Add, beside `infra/scripts/build-app.sh`, a build that writes
+- [x] Add, beside `infra/scripts/build-app.sh`, a build that writes
       `.context/app/<environment>/`: the export, `build-config.json`,
       `_config`, `_health`, an empty `404.html`, and a `_headers` file with
       the CSP from `build-config.json`, `X-Content-Type-Options` and
       `no-cache` on `/*`, then one exact rule per hashed file that detaches
       `Cache-Control` with `! Cache-Control` and sets `immutable`, and
       `no-store` with `application/json` for `_health` and `_config`. `build-release.sh` builds one per environment.
-- [ ] Add tests of the new build and its generated `_headers`. Keep
+- [x] Add tests of the new build and its generated `_headers`. Keep
       `infra/tests/test_app_server.py` and the app archive cases of
       `test_release.py` while the app image stays.
-- [ ] Give the `_headers` generator and `infra/docker/app-server.mjs` one
+- [x] Give the `_headers` generator and `infra/docker/app-server.mjs` one
       shared CSP function, so the desktop CSP contract test covers both.
-- [ ] Add the Pages build to the `cloud-infrastructure` suite. Keep the app
+- [x] Add the Pages build to the `cloud-infrastructure` suite. Keep the app
       image in `check-image.sh` and the suite: decision 2 keeps the GKE app
       until `plans/follow-ups/app-router-switch-to-pages.md` removes it.
 

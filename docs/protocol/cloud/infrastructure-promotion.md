@@ -1,6 +1,6 @@
 # Infrastructure Promotion
 
-Status: The Deploy run still builds and publishes an app image and deploys no app build to Pages. [Milestone 4](../../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) adds the app builds, [Milestone 5](../../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) deploys them before each rollout and adds the rollback after a failed release, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) removes the app image.
+Status: The Deploy run still builds and publishes an app image beside the app builds and deploys no app build to Pages. [Milestone 5](../../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) deploys them before each rollout and adds the rollback after a failed release, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) removes the app image.
 
 This contract defines how a protected `main` push or a manual Deploy dispatch
 at `refs/heads/main` authorizes stable Terraform changes without a second

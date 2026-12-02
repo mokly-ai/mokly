@@ -80,23 +80,23 @@ pub(super) fn site_commands(shard: Option<Shard>) -> Vec<CommandSpec> {
 }
 
 /// The infrastructure suite runs the contract and storage tests, then builds
-/// the API, catalogue, and app images.
+/// the API, catalogue, and app images and the app Pages folder.
 ///
 /// With two or more shards, the suite has three parts: the tests, the API and
-/// catalogue images, and the app image. Part `p`, counted from 0, belongs to
-/// shard `p % N + 1`. The two Rust images stay in one part, because they share
-/// one cached build stage. A shard after the third runs nothing. One shard, or
-/// none, runs the complete suite.
+/// catalogue images, and both app builds. Part `p`, counted from 0, belongs to
+/// shard `p % N + 1`. The two Rust images share one cached build stage. The
+/// app builds share the Expo export. A shard after the third runs nothing.
+/// One shard, or none, runs the complete suite.
 pub(super) fn infrastructure_commands(shard: Option<Shard>) -> Vec<CommandSpec> {
     let Some(shard) = shard.filter(|shard| shard.total() > 1) else {
         let mut commands = infrastructure_tests();
-        commands.push(images(&[]));
+        commands.extend([images(&[]), app_pages()]);
         return commands;
     };
     let parts = [
         infrastructure_tests(),
         vec![images(&["api", "catalogue"])],
-        vec![images(&["app"])],
+        vec![images(&["app"]), app_pages()],
     ];
     (0_u64..)
         .zip(parts)
@@ -118,6 +118,20 @@ fn images(selection: &[&str]) -> CommandSpec {
     CommandSpec::new("bash")
         .args(["infra/scripts/check-image.sh"])
         .args(selection.iter().copied())
+}
+
+fn app_pages() -> CommandSpec {
+    CommandSpec::new("bash")
+        .args(["infra/scripts/build-app.sh", "--pages", "check"])
+        .with_environment(
+            "EXPO_PUBLIC_MKC_API_ORIGIN",
+            Some("https://api.build.invalid"),
+        )
+        .with_environment("EXPO_PUBLIC_MKC_APP_ORIGIN", Some("https://build.invalid"))
+        .with_environment(
+            "MKC_CATALOGUE_BASE_DOMAIN",
+            Some("catalogues.build.invalid"),
+        )
 }
 
 fn mockups(script: &str) -> CommandSpec {

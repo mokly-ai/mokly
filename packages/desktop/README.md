@@ -97,7 +97,7 @@ are dropped.
 
 `npm run build` runs the app's `build:web` and `verify:web`, copies its export
 into `bundle/web`, writes `bundle/build-config.json` through the app image's
-configuration writer, `infra/docker/app-build-config.mjs`, generates site
+configuration writer, `packages/app/scripts/app-build-config.mjs`, generates site
 segments and compiles `src` into `dist`.
 It uses `EXPO_PUBLIC_MKC_API_ORIGIN`, `EXPO_PUBLIC_MKC_APP_ORIGIN`,
 `MKC_CATALOGUE_BASE_DOMAIN`, `MKC_BUILD_SHA` and `MKC_DESKTOP_UPDATES`. Only

@@ -54,6 +54,7 @@ fn complete_gate_covers_the_native_build_and_tests_without_repeating_them() {
         "node xtask/scripts/strict-command.mjs cargo xtask openapi --check",
         "node xtask/scripts/strict-command.mjs cargo xtask openapi-lint",
         "node xtask/scripts/strict-command.mjs bash infra/scripts/check-image.sh",
+        "node xtask/scripts/strict-command.mjs bash infra/scripts/build-app.sh --pages check",
     ] {
         assert_eq!(
             commands

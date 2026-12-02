@@ -1,6 +1,6 @@
 # Preview Script Interfaces
 
-Status: The release scripts still build and push an app image, and deploy still requires `MKC_APP_IMAGE`. PR previews do not deploy or delete an app build on `mokly-app-preview` yet, and their comment does not report a kept build. [Milestone 4](../../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) adds the app builds, [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploys and deletes them and adds the comment line, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) removes the app image.
+Status: The release scripts still build and push an app image, and deploy still requires `MKC_APP_IMAGE`. PR previews do not deploy or delete an app build on `mokly-app-preview` yet, and their comment does not report a kept build. [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploys and deletes them and adds the comment line, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) removes the app image.
 
 These scripts implement [PR previews](./pr-preview-environments.md).
 `capture-catalogue.py` runs from the PR checkout in the unprivileged capture

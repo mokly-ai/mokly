@@ -97,7 +97,8 @@ cargo xtask check --suite cloud-infrastructure
 cargo xtask check
 ```
 
-The `cloud-infrastructure` suite also builds the workload images. Use
+The `cloud-infrastructure` suite also builds the workload images and a Pages
+folder for the app. Use
 `cargo xtask check --suite cloud-origin-router` for the standalone Worker
 typecheck and tests.
 
@@ -137,12 +138,14 @@ diagnostics around each image because earlier checks also consume the
 runner filesystem. `check-image.sh` uses explicit nonproduction build origins;
 `build-release.sh ENVIRONMENT...` requires `MKC_DOMAIN` and
 `MKC_CATALOGUE_BASE_DOMAIN`, derives the public app and API origins from the
-environment naming contract and builds the three product images for stable
-and PR environments alike. When BuildKit is installed, the storage smoke also
+environment naming contract and builds the workload image archives under
+`.context/images/`. It also writes `.context/app/<environment>/` for each
+stable or PR environment. Both app outputs use the same Expo export and
+build configuration. When BuildKit is installed, the storage smoke also
 requires `mkfs.ext4` from e2fsprogs, mount/umount and passwordless sudo; CI
 installs the package explicitly.
-The `cloud-infrastructure` suite runs these contracts, the storage smoke and
-the three image builds. The other
+The `cloud-infrastructure` suite runs these contracts, the storage smoke,
+the three image builds and the app Pages build. The other
 [cloud suites](../docs/protocol/ci-verification.md#cloud-suites) run the
 Terraform, Helm and origin-router checks. Required CI rejects a failed,
 cancelled or skipped cloud job. Local `cargo xtask check` is the complete
@@ -256,7 +259,7 @@ the PR comment, evidence, costs and cleanup.
 
 - `toolchains.json` — the pinned versions of Terraform, Helm, BuildKit, crane, gcloud, the cert-manager and ingress-nginx charts and the Postgres image digest that every script and chart reads.
 - `docker/mkc-api.Dockerfile`, `docker/mkc-catalogue-server.Dockerfile` and `docker/app.Dockerfile` — the three workload images. The `MKC_BUILD_SHA` build argument bakes the revision. `docker/entrypoint.sh` and `docker/catalogue-entrypoint.sh` load mounted secrets before they exec the binary. The API entrypoint accepts a mounted preview verifier with the `$scrypt$` prefix and warns when it ignores another format.
-- `docker/app-server.mjs` and `docker/app-build-config.mjs` — the Node server for the Expo export, which asserts the baked origins, serves `/`, `/_health` and `/_config`, marks every document `noindex` and sends the Content Security Policy whose catalogue sources come from the `MKC_CATALOGUE_BASE_DOMAIN` that the build configuration records beside the baked origins.
+- `docker/app-server.mjs` — the Node server for the Expo export. It checks the baked origins and serves `/`, `/_health` and `/_config`. The [app package](../packages/app/README.md#key-code) owns the build configuration writer and the Content Security Policy.
 - `e2b/build/e2b.Dockerfile` and `e2b/build/e2b.toml` — the credential-free cloud build sandbox image and its versioned template definition.
 - [e2b/build/build-template.mjs](./e2b/build/build-template.mjs) — the operator script that builds one template release through the E2B SDK with the team key and writes its local `e2b.toml`.
 - `e2b/tests/assert_build_template.py` — the candidate assertion that checks a fresh build template through the workload's streaming-process boundary.
@@ -268,7 +271,8 @@ the PR comment, evidence, costs and cleanup.
 - `scripts/terraform-plan-policy.py`, `scripts/terraform_plan_roots.py` and `scripts/terraform_approval_format.py` — the destructive-action policy whose `approval` command generates the committed document, the Terraform roots and foundation trust set that it checks, and the module that formats the generated approval JSON for the repository's Prettier check.
 - `scripts/foundation-gate.py` — the Deploy wait for the Foundation run of the same commit.
 - `scripts/smoke.py` — the post-rollout HTTP checks and their redacted JSON report.
-- `scripts/check-image.sh`, `scripts/build-release.sh`, `scripts/push-images.sh` and `scripts/smoke-images.py` — the local image gate, the release image builds, the push that writes the image references, and the chroot image smoke.
+- `scripts/build-app.sh` — builds the app image by default. `--pages OUTPUT_NAME` exports a Pages folder to `.context/app/OUTPUT_NAME/`.
+- `scripts/check-image.sh`, `scripts/build-release.sh`, `scripts/push-images.sh` and `scripts/smoke-images.py` — the local image gate, the release builds, the push that writes the image references, and the chroot image smoke.
 - `scripts/start-buildkit.sh` and `scripts/report-buildkit-capacity.sh` — the standalone BuildKit launcher and its capacity diagnostics.
 - `scripts/deploy-origin-router.sh` — reads the Worker token from Secret Manager into a private file and runs Wrangler.
 - `scripts/credential-gate.sh` — decides whether a workflow's cloud identity and preview configuration are complete, partial or wholly absent.

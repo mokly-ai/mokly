@@ -299,6 +299,8 @@ follows cloud builds in its stage, and how the tests cover them.
 - `src/_tests_/data/resource-key.spec.ts` — the real React probe for the resource hook. It imports the `esbuild` API, which this package declares as an exact dev dependency.
 - `scripts/dev.mjs` — `npm run dev:cloud`, the one-command local stack. `dev-stack.mjs` holds the start order and the shutdown rules, and `dev-processes.mjs` starts each server in its own process group with prefixed output and stops the whole group, and `dev-settings.mjs` reads the database address from `MKC_DATABASE_URL` without printing it.
 - `scripts/build-web.mjs` and `scripts/serve-dist.mjs` — the verified export and the local static server; `sync-styles.mjs` copies the stylesheets and `verify-web-build.mjs` proves the stylesheet, font and bundle bytes.
+- `scripts/app-build-config.mjs` — writes the baked origins, catalogue base domain and Git revision for the image, Pages and desktop builds.
+- `scripts/app-pages.mjs` — adds the Pages metadata, empty `404.html` and `_headers` to the verified export. `scripts/app-headers.mjs` defines the Content Security Policy and hashed asset cache rule that Pages and the app image share.
 - `metro.config.js` — Expo's resolver with the two npm workspace module roots and hierarchical lookup disabled.
 - `playwright.config.ts` — the browser suite's one worker, ports, servers and global setup, and the shard that `MKC_APP_SHARD` selects; `src/_tests_/browser-shards.ts` places the spec files on shards by their measured seconds; `src/_tests_/api-server.ts` is the shared app and desktop harness entry point, with `catalogue-server.ts`, `publication-runtime.ts` and `server-process.ts` for the catalogue process, the isolated database and blobs, and process shutdown.
 

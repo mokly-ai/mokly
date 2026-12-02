@@ -1,6 +1,6 @@
 # Repository Verification
 
-Status: The `cloud-infrastructure` suite still builds the app image and no app Pages build. [Milestone 4](../../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) replaces the image with the Pages build.
+Status: The `cloud-infrastructure` suite still builds the app image beside the app Pages build. The [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) removes the image.
 
 This is the verification sub-contract of
 [Repository layout](./repository-layout.md).
@@ -136,7 +136,8 @@ Playwright's even split by test count.
 
 CI runs the `cloud-infrastructure` suite as three jobs, one for each of its
 three shards. The suite has three parts, in this order: the contract and
-storage tests, the API and catalogue images, and the app Pages build. With `N`
+storage tests, the API and catalogue images, and the app Pages build with
+the app image. With `N`
 shards, where `N` is at least 2, the part at position `p`, counted from 0,
 belongs to shard `p % N + 1`. A shard after the third runs nothing. One shard,
 or none, runs the complete suite. The API and catalogue images stay in one

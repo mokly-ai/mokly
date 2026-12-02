@@ -1,6 +1,6 @@
 # Publication Viewer
 
-Status: The app's Content Security Policy still comes from its GKE static server. [Milestone 4](../../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) writes it into each build's `_headers` file, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves it from there.
+Status: The app's Content Security Policy still reaches readers from its GKE static server; each Pages build carries the same policy in its `_headers` file. The [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves it from there.
 
 The viewer is the application: once signed in with a project, the user is
 always inside it, and one viewer serves standalone browsing and pull request

@@ -1,6 +1,6 @@
 # Web Application
 
-Status: A GKE workload still serves the app and checks its origins and revision at start. [Milestone 4](../../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) adds the Pages builds, [Milestone 5](../../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) deploys the stable builds with the release check and the rollback, [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploys the PR builds with the release check, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves them and deletes the workload.
+Status: A GKE workload still serves the app and checks its origins and revision at start. [Milestone 5](../../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) deploys the stable builds with the release check and the rollback, [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploys the PR builds with the release check, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves them and deletes the workload.
 
 `packages/app` is the Expo application that serves Mokly Cloud's account entry and
 its logged-in product. It targets the web. The account and settings surfaces

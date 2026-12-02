@@ -48,13 +48,23 @@ class ReleaseTests(unittest.TestCase):
                 (scripts / f"build-{name}.sh").write_text(
                     f"#!/usr/bin/env bash\necho {name} >> \"$MKC_TEST_BUILD_CALLS\"\n")
             (scripts / "build-app.sh").write_text(
-                "#!/usr/bin/env bash\necho app >> \"$MKC_TEST_BUILD_CALLS\"\n"
+                "#!/usr/bin/env bash\n"
+                "if [[ $1 == --pages ]]; then\n"
+                "  mkdir -p \".context/app/$2\"\n"
+                "  printf '%s\\n' \"$EXPO_PUBLIC_MKC_API_ORIGIN\" \"$EXPO_PUBLIC_MKC_APP_ORIGIN\" "
+                "\"$MKC_CATALOGUE_BASE_DOMAIN\" \"$MKC_REVISION\" > \".context/app/$2/inputs\"\n"
+                "  exit\n"
+                "fi\n"
+                "echo app >> \"$MKC_TEST_BUILD_CALLS\"\n"
                 "mkdir -p .context/images; touch .context/images/app.tar\n")
             (scripts / "render-values.py").write_text(
-                "#!/usr/bin/env python3\nprint('https://api.example.com\\nhttps://example.com')\n")
+                "#!/usr/bin/env python3\nimport sys\n"
+                "print(f'https://api-{sys.argv[2]}.example.com\\nhttps://{sys.argv[2]}.example.com')\n")
             calls = root / "calls"
+            revision = "a" * 40
             variables = dict(os.environ, MKC_DOMAIN="example.com",
                              MKC_CATALOGUE_BASE_DOMAIN="catalogues.net",
+                             MKC_REVISION=revision,
                              MKC_TEST_BUILD_CALLS=str(calls))
             for environments, expected in [
                 (["main-preview"], ["api", "catalogue", "app"]),
@@ -67,6 +77,15 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(calls.read_text().splitlines(), expected)
                 self.assertEqual(sorted(path.name for path in (root / ".context/images").iterdir()),
                                  sorted(f"app-{environment}.tar" for environment in environments))
+                pages = root / ".context/app"
+                self.assertEqual(sorted(path.name for path in pages.glob("*")), sorted(environments))
+                for environment in environments:
+                    self.assertEqual((pages / environment / "inputs").read_text().splitlines(), [
+                        f"https://api-{environment}.example.com",
+                        f"https://{environment}.example.com",
+                        "catalogues.net",
+                        revision,
+                    ])
             calls.unlink()
             result = subprocess.run(["bash", str(scripts / "build-release.sh"), "invalid"],
                                     env=variables, capture_output=True, text=True, timeout=15)

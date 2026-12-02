@@ -144,7 +144,7 @@ fn site_shards_split_the_browser_suite_and_check_units_and_links_once() {
 }
 
 #[test]
-fn infrastructure_shards_split_the_tests_the_rust_images_and_the_app_image() {
+fn infrastructure_shards_keep_the_app_image_and_pages_build_together() {
     let tests = [
         "node xtask/scripts/require-postgres-tools.mjs",
         "python3 infra/scripts/run-infrastructure-tests.py contracts",
@@ -152,12 +152,13 @@ fn infrastructure_shards_split_the_tests_the_rust_images_and_the_app_image() {
     ];
     let rust_images = "bash infra/scripts/check-image.sh api catalogue";
     let app_image = "bash infra/scripts/check-image.sh app";
+    let app_pages = "bash infra/scripts/build-app.sh --pages check";
     let suite = VerificationSuite::CloudInfrastructure;
     assert_eq!(displays(suite, Some("1/3")), tests);
     assert_eq!(displays(suite, Some("2/3")), [rust_images]);
-    assert_eq!(displays(suite, Some("3/3")), [app_image]);
+    assert_eq!(displays(suite, Some("3/3")), [app_image, app_pages]);
     let mut first_of_two = tests.to_vec();
-    first_of_two.push(app_image);
+    first_of_two.extend([app_image, app_pages]);
     assert_eq!(displays(suite, Some("1/2")), first_of_two);
     assert_eq!(displays(suite, Some("2/2")), [rust_images]);
     assert!(displays(suite, Some("4/4")).is_empty());
@@ -170,6 +171,7 @@ fn one_infrastructure_shard_and_no_shard_run_the_complete_suite() {
         "python3 infra/scripts/run-infrastructure-tests.py contracts",
         "python3 infra/scripts/run-infrastructure-tests.py storage",
         "bash infra/scripts/check-image.sh",
+        "bash infra/scripts/build-app.sh --pages check",
     ];
     for shard in [None, Some("1/1")] {
         assert_eq!(

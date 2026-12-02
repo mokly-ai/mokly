@@ -4,6 +4,12 @@ import { createServer } from "node:http";
 import { basename, extname, resolve, sep } from "node:path";
 import process from "node:process";
 
+import {
+  appContentSecurityPolicy,
+  hasAppAssetHash,
+  IMMUTABLE_CACHE_CONTROL,
+} from "../../packages/app/scripts/app-headers.mjs";
+
 const root = resolve(process.env.MKC_APP_DIRECTORY ?? "/app/dist");
 const config = JSON.parse(
   await readFile(
@@ -25,25 +31,11 @@ if (
 }
 await stat(resolve(root, "index.html"));
 
-// JavaScript, packaged images and CSS load from the app origin. Expo embeds
-// some image assets as data URLs, React Native Web emits required inline
-// layout styles, and Inter is the bundled same-origin font. The app/API
-// origins are the baked browser endpoints; publication frames, grant exchange,
-// confirmation and read-model requests use isolated catalogue subdomains.
-// The viewer renders removed previews and comparison panes as script-disabled
-// srcdoc documents, which inherit this policy: their stylesheets, images and
-// fonts load from the publication's catalogue host, and their generated
-// inline styles need the 'unsafe-inline' the app already allows.
-const catalogueSource = `https://*.${config.catalogueBaseDomain}`;
-const contentSecurityPolicy = [
-  "default-src 'self'",
-  `frame-src 'self' ${config.appOrigin} ${config.apiOrigin} ${catalogueSource}`,
-  `connect-src 'self' ${config.appOrigin} ${config.apiOrigin} ${catalogueSource}`,
-  `img-src 'self' data: ${catalogueSource}`,
-  `font-src 'self' ${catalogueSource}`,
-  `style-src 'self' 'unsafe-inline' ${catalogueSource}`,
-  "frame-ancestors 'none'",
-].join("; ");
+const contentSecurityPolicy = appContentSecurityPolicy(
+  config.appOrigin,
+  config.apiOrigin,
+  config.catalogueBaseDomain,
+);
 const types = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -113,9 +105,7 @@ const server = createServer(async (request, response) => {
     response.setHeader("Content-Length", info.size);
     response.setHeader(
       "Cache-Control",
-      /[-.][a-f0-9]{16,}\./.test(basename(file))
-        ? "public, max-age=31536000, immutable"
-        : "no-cache",
+      hasAppAssetHash(basename(file)) ? IMMUTABLE_CACHE_CONTROL : "no-cache",
     );
     if (request.method === "HEAD") {
       response.end();

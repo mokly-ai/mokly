@@ -60,7 +60,7 @@ export function readConfiguration(
   };
 }
 
-/** Match app-server.mjs exactly; 'self' resolves to the desktop scheme origin. */
+/** Match app-headers.mjs. The 'self' source resolves to the desktop origin. */
 export function contentSecurityPolicy(
   config: BuildConfig,
   catalogueSource: string,

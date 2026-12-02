@@ -32,10 +32,10 @@ environment.MKC_BUILD_SHA ??= run(
   repository,
   true,
 ).trim();
-// Use the image's writer so its validation and metadata shape have one owner.
+// Use the web app's writer so validation and build metadata have one owner.
 const config = run(
   process.execPath,
-  ["infra/docker/app-build-config.mjs"],
+  ["packages/app/scripts/app-build-config.mjs"],
   repository,
   true,
 );

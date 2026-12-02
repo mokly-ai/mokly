@@ -1,6 +1,6 @@
 # Architecture
 
-Status: The app still runs on its own GKE workload behind the router. [Milestone 4](../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) adds its Pages builds, [Milestone 5](../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) and [Milestone 6](../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploy them, and the [router switch item](../../plans/follow-ups/app-router-switch-to-pages.md) serves them and deletes the workload.
+Status: The app still runs on its own GKE workload behind the router. [Milestone 5](../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) and [Milestone 6](../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploy them, and the [router switch item](../../plans/follow-ups/app-router-switch-to-pages.md) serves them and deletes the workload.
 
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud

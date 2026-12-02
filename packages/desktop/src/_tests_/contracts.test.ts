@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { runInNewContext } from "node:vm";
 
 import { SITE_FIRST_SEGMENTS as workerSegments } from "../../../../apps/worker/src/site-segments.js";
+import { appContentSecurityPolicy } from "../../../app/scripts/app-headers.mjs";
 import { contentSecurityPolicy } from "../config.js";
 import { DESKTOP_ORIGIN } from "../origin.js";
 import { SITE_FIRST_SEGMENTS } from "../site-segments.js";
@@ -34,21 +34,19 @@ test("both harness servers inherit desktop admission from one shared setting", (
   }
 });
 
-test("the production policy stays byte-identical to the app server's policy", () => {
-  const appServer = source("../../../../infra/docker/app-server.mjs");
-  const policy = appServer.slice(
-    appServer.indexOf("const catalogueSource"),
-    appServer.indexOf("const types"),
-  );
+test("the production policy stays byte-identical to the web app policy", () => {
   const config = {
     apiOrigin: "https://api.mokly.example",
     appOrigin: "https://mokly.example",
     catalogueBaseDomain: "catalogue.example",
     revision: "a".repeat(40),
   };
-  const actual = runInNewContext(policy + "contentSecurityPolicy", { config });
   assert.equal(
     contentSecurityPolicy(config, "https://*.catalogue.example"),
-    actual,
+    appContentSecurityPolicy(
+      config.appOrigin,
+      config.apiOrigin,
+      config.catalogueBaseDomain,
+    ),
   );
 });
