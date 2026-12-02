@@ -6,32 +6,36 @@ use mokly_css::parsed_cache::{MemoryParsedCss, ParsedCssCache};
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::canonical;
 use mokly_model::review::ReviewState;
+use mokly_test_support::capture::Trace;
 
 use crate::comparison::Engine;
-use crate::comparison_types::Comparison;
+use crate::comparison_policy::UncapturedPreparation;
 use crate::moves::Detector;
 
-use super::mixed_fixture;
-use crate::comparison_types::ComparisonRequest;
+use super::{mixed_fixture, policy_support};
 
 #[test]
 fn real_pool_and_sequential_default_keep_mixed_results_warnings_and_exact_work_equal() {
-    let run = |parallel| {
+    let run = |parallel, policy| {
         let css = Arc::new(MemoryParsedCss::new(65536));
-        let result = Engine {
-            moves: Arc::new(Detector),
-            css: css.clone(),
-        }
-        .compare_prepared(
-            &ComparisonRequest {
-                base_ref: "base".into(),
-                base_commit: "b".repeat(40),
-                catalogue_identity: "a".repeat(64),
-            },
-            mixed_fixture::generation(false, parallel),
-            mixed_fixture::generation(true, parallel),
-        )
-        .unwrap();
+        let trace = Trace::default();
+        let result = trace
+            .in_scope(|| {
+                policy_support::compare(
+                    &Engine {
+                        moves: Arc::new(Detector),
+                        css: css.clone(),
+                    },
+                    mixed_fixture::generation(false, parallel),
+                    mixed_fixture::generation(true, parallel),
+                    policy,
+                )
+            })
+            .unwrap();
+        let admitted_views: usize =
+            trace.closed("review.compare-views")[0].fields["admitted_views"]
+                .parse()
+                .unwrap();
         assert_eq!(
             result
                 .entries
@@ -96,7 +100,7 @@ fn real_pool_and_sequential_default_keep_mixed_results_warnings_and_exact_work_e
         assert_eq!(css.stats().parses, 2);
         assert_eq!(result.resource_work.diffs, 1);
         eprintln!(
-            "mixed parallel={parallel}: work={:?}, css={:?}, affected_lookups={}",
+            "mixed parallel={parallel}, policy={policy:?}: work={:?}, css={:?}, affected_lookups={}",
             result.resource_work,
             css.stats(),
             result.affected_lookups
@@ -116,7 +120,19 @@ fn real_pool_and_sequential_default_keep_mixed_results_warnings_and_exact_work_e
             format!("{:?}", result.resource_work),
             format!("{:?}", css.stats()),
             result.affected_lookups,
+            admitted_views,
         )
     };
-    assert_eq!(run(true), run(false));
+    let expected = run(false, UncapturedPreparation::Ordered);
+    for (parallel, policy) in [
+        (true, UncapturedPreparation::Ordered),
+        (false, UncapturedPreparation::Workers),
+        (true, UncapturedPreparation::Workers),
+    ] {
+        assert_eq!(
+            run(parallel, policy),
+            expected,
+            "parallel={parallel}, policy={policy:?}"
+        );
+    }
 }

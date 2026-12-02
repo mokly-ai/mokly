@@ -1,5 +1,6 @@
 //! The reservation attaches the full content type to each publication path.
 
+use std::collections::HashMap;
 use std::io::{Read, empty};
 use std::sync::Arc;
 
@@ -11,20 +12,12 @@ use mkc_mokly_contract::inventory::MARKER_PATH;
 use mkc_mokly_contract::limits::Limits;
 use mkc_mokly_contract::manifest::UploadManifest;
 use mkc_mokly_contract::scanned_archive::ScannedArchive;
-use mkc_store_interface::blob::BlobsMock;
-use mkc_store_interface::publication::PublicationsMock;
-use mkc_store_interface::publication_event::PublicationEventsMock;
 use serde_json::{Value, json};
-use unimock::{MockFn, Unimock, matching};
 
-use crate::ingest::PublicationIngest;
-use crate::policy::AccessPolicyMock;
-use crate::reservation::Reservation;
-use crate::tests::support::{
-    PROJECT, PUBLICATION, bundle, project, publication, runtime, token, transactions,
-};
+use crate::tests::reservation_fixture::record_queries;
+use crate::tests::support::{bundle, declared_reservation_paths};
 
-use super::{authorization, distinct_hashes};
+use super::{assert_batch_calls, distinct_hashes, reserve};
 
 const IMAGE: &str = "static/mokly-generated/assets/photo.pjp";
 const TEXT: &str = "static/notice.txt";
@@ -76,60 +69,28 @@ fn bundle_with_assets() -> PlanBundle {
 #[test]
 fn reservation_stores_declared_types_and_charset_parameters() {
     let bundle = bundle_with_assets();
-    let hash_count = distinct_hashes(&bundle).len();
-    let expected_types = [
+    let snapshot = HashMap::new();
+    let (ingest, calls) = record_queries(snapshot.clone());
+    reserve(&ingest, &bundle);
+
+    let calls = calls.lock().unwrap();
+    let files = assert_batch_calls(&calls, &snapshot, &bundle);
+    assert_eq!(
+        calls.project_blobs[0].1.len(),
+        distinct_hashes(&bundle).len()
+    );
+    assert_eq!(files.len(), declared_reservation_paths(&bundle).len());
+    for (path, expected) in [
         (IMAGE, "image/jpeg"),
         (TEXT, "text/plain; charset=utf-8"),
         ("index.html", "text/html; charset=utf-8"),
         ("mokly-viewer/index.json", "application/json; charset=utf-8"),
-    ];
-    let queries = Unimock::new((
-        PublicationsMock::validate_publication
-            .some_call(matching!(&PUBLICATION, _))
-            .returns(Ok(true)),
-        PublicationsMock::publication_by_identity
-            .some_call(matching!(&PROJECT, _, _))
-            .returns(Ok(None)),
-        BlobsMock::blob
-            .each_call(matching!(&PROJECT, _))
-            .answers(&|_, _, _| Ok(None))
-            .n_times(hash_count),
-        BlobsMock::insert_blob
-            .each_call(matching!(_))
-            .answers(&|_, _| Ok(()))
-            .n_times(hash_count),
-        BlobsMock::insert_publication_file.stub(|inserts| {
-            for (path, expected) in expected_types {
-                inserts
-                    .call(&|matching| matching.func(move |file, _| file.path == path))
-                    .answers_arc(Arc::new(move |_, file| {
-                        assert_eq!(file.content_type, expected, "{path}");
-                        Ok(())
-                    }))
-                    .once();
-            }
-            inserts
-                .call(matching!(_))
-                .answers(&|_, _| Ok(()))
-                .n_times(bundle.inventory().files.len() + 1 - expected_types.len());
-        }),
-        PublicationEventsMock::insert_publication_event
-            .some_call(matching!(_))
-            .returns(Ok(())),
-    ));
-    let ingest = PublicationIngest {
-        transactions: transactions(queries),
-        runtime: runtime(),
-        policy: Arc::new(Unimock::new(
-            AccessPolicyMock::token
-                .some_call(matching!(_, &PROJECT, _))
-                .returns(Ok((project(), token()))),
-        )),
-        validator: Arc::new(Unimock::new(())),
-        writer: Arc::new(Unimock::new(())),
-        files: Arc::new(Unimock::new(())),
-    };
-    ingest
-        .reserve(&authorization(), &publication(), &bundle)
-        .unwrap();
+    ] {
+        let content_types: Vec<_> = files
+            .iter()
+            .filter(|file| file.path == path)
+            .map(|file| file.content_type.as_str())
+            .collect();
+        assert_eq!(content_types, [expected], "{path}");
+    }
 }

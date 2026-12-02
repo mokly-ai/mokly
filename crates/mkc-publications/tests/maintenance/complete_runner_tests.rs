@@ -1,5 +1,6 @@
 //! The complete runner keeps successful files and reclaims unreachable objects.
 
+use std::slice;
 use std::sync::Arc;
 
 use bytes::Bytes;
@@ -69,7 +70,7 @@ fn complete_runner_preserves_ready_history_until_parent_deletion() {
         .transaction(&mut Callback(&mut |q| {
             q.insert_user(&user)?;
             for object in [&retained, &private, &separate, &released, &unreferenced] {
-                q.insert_blob(object)?;
+                q.reserve_blobs(slice::from_ref(object))?;
                 assert!(q.mark_blob_stored(&object.key)?);
             }
             for (row, content) in [
@@ -81,12 +82,12 @@ fn complete_runner_preserves_ready_history_until_parent_deletion() {
                 q.insert_publication(row)?;
                 let mut reference = file(row.project_id, row.id, content.key.clone());
                 reference.size = content.size;
-                q.insert_publication_file(&reference)?;
+                q.insert_publication_files(slice::from_ref(&reference))?;
             }
             let mut metadata = file(owner.id, old.id, private.key.clone());
             metadata.path = ENVELOPE_PATH.into();
             metadata.size = private.size;
-            q.insert_publication_file(&metadata)?;
+            q.insert_publication_files(slice::from_ref(&metadata))?;
             for row in [&old, &latest, &independent] {
                 assert!(q.ready_publication(row.id, Changes::NoComparison)?);
             }
@@ -143,9 +144,27 @@ fn complete_runner_preserves_ready_history_until_parent_deletion() {
                 );
             }
             assert_eq!(q.publication_files(old.id)?.len(), 2);
-            assert_eq!(q.blob(owner.id, &retained.key.hash)?.unwrap().ref_count, 2);
-            assert_eq!(q.blob(owner.id, &private.key.hash)?.unwrap().ref_count, 1);
-            assert_eq!(q.blob(other.id, &separate.key.hash)?.unwrap().ref_count, 1);
+            assert_eq!(
+                q.project_blobs(owner.id, slice::from_ref(&retained.key.hash))?
+                    .pop()
+                    .unwrap()
+                    .ref_count,
+                2
+            );
+            assert_eq!(
+                q.project_blobs(owner.id, slice::from_ref(&private.key.hash))?
+                    .pop()
+                    .unwrap()
+                    .ref_count,
+                1
+            );
+            assert_eq!(
+                q.project_blobs(other.id, slice::from_ref(&separate.key.hash))?
+                    .pop()
+                    .unwrap()
+                    .ref_count,
+                1
+            );
             let identity = old.metadata.as_ref().unwrap();
             assert_eq!(
                 q.publication_by_identity(owner.id, &identity.head_sha, &identity.config_path)?
@@ -205,7 +224,13 @@ fn complete_runner_preserves_ready_history_until_parent_deletion() {
     store
         .read(&mut Callback(&mut |q| {
             assert!(q.publications(owner.id)?.is_empty());
-            assert_eq!(q.blob(other.id, &separate.key.hash)?.unwrap().ref_count, 1);
+            assert_eq!(
+                q.project_blobs(other.id, slice::from_ref(&separate.key.hash))?
+                    .pop()
+                    .unwrap()
+                    .ref_count,
+                1
+            );
             Ok(())
         }))
         .unwrap();

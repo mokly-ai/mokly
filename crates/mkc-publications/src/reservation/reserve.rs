@@ -1,6 +1,6 @@
 //! Blob reference reservation and ready-winner discovery.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
 use mkc_domain::blob::{BlobHash, BlobKey};
@@ -27,6 +27,10 @@ impl Reservation for PublicationIngest {
         bundle: &PlanBundle,
     ) -> Result<Prepared> {
         let candidates = self.candidates(attempt, bundle)?;
+        let groups: Vec<_> = candidates
+            .chunk_by(|left, right| left.key.hash == right.key.hash)
+            .collect();
+        let distinct_hashes = groups.len();
         let now = self.runtime.now();
         let event = PublicationEvent {
             id: self.runtime.id(),
@@ -39,11 +43,6 @@ impl Reservation for PublicationIngest {
             kind: EventKind::Failed,
             ..event.clone()
         };
-        let distinct_hashes = candidates
-            .iter()
-            .map(|candidate| &candidate.key.hash)
-            .collect::<HashSet<_>>()
-            .len();
         let mut prepared = Prepared {
             files: Vec::new(),
             pending: Vec::new(),
@@ -84,7 +83,7 @@ impl Reservation for PublicationIngest {
                 authorized.touch_token(queries, now)?;
                 return Ok(());
             }
-            reserve_candidates(queries, &candidates, now, &mut prepared)?;
+            reserve_candidates(queries, &groups, now, &mut prepared)?;
             queries
                 .insert_publication_event(&event)
                 .context("record validated index reservation")?;
@@ -94,68 +93,78 @@ impl Reservation for PublicationIngest {
     }
 }
 
-/// Read or insert the project's blob row for each hash, then attach every
-/// path for that hash. A row another in-flight upload created is reused and
-/// stays pending until its marker is set; a declared size that differs from
-/// the row is an invalid bundle; a row the collector is deleting makes the
-/// plan unavailable.
+/// A rejection in the first snapshot decides the plan without reserving blobs
+/// or attaching paths. Check the snapshot rows in hash order before either
+/// write. Supply a fresh row for each hash to the ordered reserve call because
+/// Postgres checks each proposed insert before handling conflicts. Use the
+/// snapshot row when it exists to attach paths and identify pending work.
 fn reserve_candidates(
     queries: &mut dyn Queries,
-    candidates: &[PublicationFile],
+    groups: &[&[PublicationFile]],
     now: DateTime<Utc>,
     prepared: &mut Prepared,
 ) -> Result<()> {
-    let mut start = 0;
-    while start < candidates.len() {
-        let candidate = &candidates[start];
-        let end = start
-            + candidates[start..].partition_point(|value| value.key.hash == candidate.key.hash);
-        let blob = match queries
-            .blob(candidate.project_id, &candidate.key.hash)
-            .context("read project blob reservation")?
-        {
-            Some(blob) => blob,
-            None => {
-                let blob = Blob {
-                    project_id: candidate.project_id,
-                    key: candidate.key.clone(),
-                    size: candidate.size,
-                    content_type: candidate.content_type.clone(),
-                    ref_count: 0,
-                    deleting: false,
-                    unreferenced_at: Some(now),
-                    stored_at: None,
-                };
-                queries
-                    .insert_blob(&blob)
-                    .context("reserve new blob before external write")?;
-                blob
-            }
+    let Some(first_group) = groups.first() else {
+        return Ok(());
+    };
+    let hashes: Vec<_> = groups
+        .iter()
+        .map(|group| group[0].key.hash.clone())
+        .collect();
+    let snapshot = queries
+        .project_blobs(first_group[0].project_id, &hashes)
+        .context("read project blob reservations")?;
+    let existing: HashMap<_, _> = snapshot.iter().map(|blob| (&blob.key.hash, blob)).collect();
+    let mut proposed_rows = Vec::with_capacity(groups.len());
+    for group in groups {
+        let candidate = &group[0];
+        let proposed = Blob {
+            project_id: candidate.project_id,
+            key: candidate.key.clone(),
+            size: candidate.size,
+            content_type: candidate.content_type.clone(),
+            ref_count: 0,
+            deleting: false,
+            unreferenced_at: Some(now),
+            stored_at: None,
         };
+        let blob = existing
+            .get(&proposed.key.hash)
+            .copied()
+            .unwrap_or(&proposed);
         if blob.deleting {
             return Err(Error::Unavailable);
         }
-        if candidates[start..end].iter().any(|c| c.size != blob.size) {
+        if group.iter().any(|candidate| candidate.size != blob.size) {
             return Err(Error::InvalidBundle {
                 reason: Rejection::ArtifactDigest,
             });
         }
-        let pending = blob.stored_at.is_none();
-        for (offset, candidate) in candidates[start..end].iter().enumerate() {
+        proposed_rows.push(proposed);
+    }
+    queries
+        .reserve_blobs(&proposed_rows)
+        .context("reserve project blobs")?;
+
+    for (group, proposed) in groups.iter().zip(&proposed_rows) {
+        let blob = existing
+            .get(&proposed.key.hash)
+            .copied()
+            .unwrap_or(proposed);
+        for (offset, candidate) in group.iter().enumerate() {
             let file = PublicationFile {
                 key: blob.key.clone(),
                 ..candidate.clone()
             };
-            queries
-                .insert_publication_file(&file)
-                .context("attach reserved publication path")?;
-            if pending && offset == 0 {
+            if offset == 0 && blob.stored_at.is_none() {
                 prepared.pending.push(file.clone());
             }
             prepared.files.push(file);
         }
-        start = end;
     }
+    queries
+        .insert_publication_files(&prepared.files)
+        .context("attach reserved publication paths")?;
     Ok(())
 }
 
@@ -168,10 +177,9 @@ trait Candidates {
 }
 
 impl Candidates for PublicationIngest {
-    /// Every declared file plus the private marker, in canonical hash-then-path
-    /// order. Reservation reads or inserts one blob row per hash and attaches
-    /// every path for that hash before it advances, so inserts and locks share
-    /// the canonical order: a new hash's insert can wait on a concurrent inserter.
+    /// Every declared file plus the private marker, in bytewise hash and path
+    /// order for this project. Reservation groups by hash for the snapshot read
+    /// and the ordered reserve call, then attaches all paths in one batch call.
     fn candidates(
         &self,
         attempt: &Publication,

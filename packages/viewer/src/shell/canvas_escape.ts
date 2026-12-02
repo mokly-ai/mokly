@@ -1,0 +1,61 @@
+/**
+ * The Escape of the canvas, which clears the canvas selection and ends the
+ * active frame. It acts on the whole document of a standalone shell and only
+ * on an embedded root, so the host page keeps its own keys. A frame's
+ * document forwards an Escape that neither its own listeners nor its text
+ * fields took, and that Escape acts under the same rule. A text field keeps
+ * its Escape, and Highlight components and a host pick end first: an Escape
+ * that ends them does nothing more.
+ */
+
+import { useEffect, useRef } from "react";
+
+import { listenForShellKeys } from "./canvas_input.js";
+import { useOptionalShellFrameRegistry } from "./frame_registry.js";
+import { useShellRoot } from "./root_context.js";
+import { useShellStore } from "./store_context.js";
+
+/** Whether a key press belongs to a text field, which keeps its Escape. */
+function inTextField(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest("input, select, textarea, [contenteditable]") !== null
+  );
+}
+
+/** Run `onEscape` for each Escape of the canvas, until the caller unmounts. */
+export function useCanvasEscape(onEscape: () => void): void {
+  const store = useShellStore();
+  const registry = useOptionalShellFrameRegistry();
+  const root = useShellRoot()?.elements.root;
+  const embedded = store.context.embedded ?? false;
+  const latest = useRef(onEscape);
+  latest.current = onEscape;
+  useEffect(() => {
+    const element = root?.current;
+    if (!element) return;
+    const target: EventTarget = embedded ? element : element.ownerDocument;
+    const escape = () => {
+      const active = registry?.inspection.getSnapshot().active?.kind;
+      if (active === "workspace" || active === "pick") return;
+      latest.current();
+    };
+    const keydown = (event: Event) => {
+      if (
+        (event as KeyboardEvent).key !== "Escape" ||
+        event.defaultPrevented ||
+        inTextField(event.target)
+      )
+        return;
+      escape();
+    };
+    target.addEventListener("keydown", keydown);
+    const stop = listenForShellKeys(target, (key) => {
+      if (key === "escape") escape();
+    });
+    return () => {
+      target.removeEventListener("keydown", keydown);
+      stop();
+    };
+  }, [embedded, registry, root]);
+}

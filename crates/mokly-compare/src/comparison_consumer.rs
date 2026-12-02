@@ -17,7 +17,7 @@ use crate::comparison_address::address;
 use crate::comparison_preparation::{self, PreparedView};
 use crate::comparison_resources::{self, ResourceInput};
 use crate::comparison_types::{DocumentComparison, ViewKey};
-use crate::comparison_views::{ImmutableView, PairViews, PendingView, UsageView};
+use crate::comparison_views::{ImmutableView, InstanceLink, PairViews, PendingView, UsageView};
 use crate::error::Result;
 use crate::instance_policy::Transparency;
 use crate::instance_proof::ProofInput;
@@ -225,7 +225,7 @@ impl ViewConsumer for Consumer<'_> {
                         entry: address(entry),
                         component: matches!(entry.content, EntryContent::Component { .. }),
                         key,
-                        usage: document.usage.clone(),
+                        instances: InstanceLink::of(&document.usage),
                     });
                 }
             }

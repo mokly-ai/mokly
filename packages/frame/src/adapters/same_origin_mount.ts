@@ -29,6 +29,7 @@ interface LocalOperations {
   boxModel(key: string): InstanceBoxModel | null;
   contentBox(): Box | null;
   subscribe(enabled: boolean): void;
+  canvasScroll(forward: boolean): void;
   dispose(): void;
 }
 
@@ -211,6 +212,7 @@ export function mountLocalDocument(
         scrollTo: (key) => run(() => operations!.scroll(key)),
         boxModel: (key) => run(() => operations!.boxModel(key)),
         contentBox: () => run(() => operations!.contentBox()),
+        canvasScroll: (forward) => run(() => operations!.canvasScroll(forward)),
         subscribe(listener) {
           if (disposed) throw new FrameError("disposed");
           if (initialSubscription === listener) {

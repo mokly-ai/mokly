@@ -3,7 +3,10 @@ import type { Box, FrameEvent } from "./frame_adapter.js";
 import { contentBox } from "./probe/content_box.js";
 import { unavailableMetadata } from "./probe/metadata.js";
 import { probeRuntime } from "./probe/runtime.js";
-import type { ProbeEnvironment } from "./probe/runtime_types.js";
+import type {
+  ProbeEnvironment,
+  ProbeRuntimeEvent,
+} from "./probe/runtime_types.js";
 import { CANVAS_EVENTS } from "./probe/values.js";
 
 export { FrameError };
@@ -28,31 +31,45 @@ export type CanvasInputEvent = Extract<
   { type: (typeof CANVAS_EVENTS)[number] }
 >;
 
-/** Forward canvas input from a same-origin document without an adapter. */
+/** The forwarding of one document's canvas input. */
+export interface CanvasInputForwarding {
+  /** Stop forwarding, and remove every listener. */
+  dispose(): void;
+  /**
+   * Choose whether the plain wheel goes to the canvas as `canvas-scroll`, in
+   * place of the document's own scroll.
+   */
+  scroll(forward: boolean): void;
+}
+
+const isCanvasEvent = (event: ProbeRuntimeEvent): event is CanvasInputEvent =>
+  CANVAS_EVENTS.some((name) => name === event.type);
+
+/**
+ * Forward canvas input from a same-origin document without an adapter. The
+ * plain wheel keeps the document's own scroll until `scroll` asks for it.
+ */
 export function listenForCanvasInput(
   doc: Document,
   listener: (event: CanvasInputEvent) => void,
   environment: ProbeEnvironment = window,
-): () => void {
-  if (!doc.defaultView) return () => {};
+): CanvasInputForwarding {
+  if (!doc.defaultView) return { dispose: () => {}, scroll: () => {} };
   const runtime = probeRuntime(
     doc.defaultView,
     unavailableMetadata("unavailable"),
     environment,
     () => undefined,
     (event) => {
-      if (
-        event.type === "canvas-wheel" ||
-        event.type === "canvas-pinch" ||
-        event.type === "canvas-key" ||
-        event.type === "canvas-focus" ||
-        event.type === "canvas-blur"
-      )
-        listener(event);
+      if (isCanvasEvent(event)) listener(event);
     },
   );
-  runtime.__subscribe(CANVAS_EVENTS);
-  return runtime.__dispose;
+  const subscribe = (forward: boolean) =>
+    runtime.__subscribe(
+      CANVAS_EVENTS.filter((type) => forward || type !== "canvas-scroll"),
+    );
+  subscribe(false);
+  return { dispose: runtime.__dispose, scroll: subscribe };
 }
 
 export function measureContentBox(doc: Document): Box | null {

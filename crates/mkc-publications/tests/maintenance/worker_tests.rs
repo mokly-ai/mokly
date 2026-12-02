@@ -1,5 +1,6 @@
 //! Real cleanup preserves historical check behavior and fences later reuse.
 
+use std::slice;
 use std::sync::Arc;
 
 use bytes::Bytes;
@@ -66,8 +67,8 @@ fn historical_expiry_keeps_rerequests_and_collects_released_and_orphan_objects()
         .unwrap();
     store
         .transaction(&mut Callback(&mut |q| {
-            q.insert_blob(&old_blob)?;
-            q.insert_blob(&retained_blob)?;
+            q.reserve_blobs(slice::from_ref(&old_blob))?;
+            q.reserve_blobs(slice::from_ref(&retained_blob))?;
             for value in [&old, &latest, &default, &pull] {
                 q.insert_publication(value)?;
                 let reference = file(
@@ -79,7 +80,7 @@ fn historical_expiry_keeps_rerequests_and_collects_released_and_orphan_objects()
                         retained_blob.key.clone()
                     },
                 );
-                q.insert_publication_file(&reference)?;
+                q.insert_publication_files(slice::from_ref(&reference))?;
                 assert!(q.ready_publication(value.id, Changes::NoComparison)?);
             }
             q.insert_publication(&abandoned)?;
@@ -118,11 +119,15 @@ fn historical_expiry_keeps_rerequests_and_collects_released_and_orphan_objects()
             );
             assert!(q.publication_files(old.id)?.is_empty());
             assert_eq!(
-                q.blob(project.id, &old_blob.key.hash)?.unwrap().ref_count,
+                q.project_blobs(project.id, slice::from_ref(&old_blob.key.hash))?
+                    .pop()
+                    .unwrap()
+                    .ref_count,
                 0
             );
             assert_eq!(
-                q.blob(project.id, &retained_blob.key.hash)?
+                q.project_blobs(project.id, slice::from_ref(&retained_blob.key.hash))?
+                    .pop()
                     .unwrap()
                     .ref_count,
                 3
@@ -182,10 +187,15 @@ fn historical_expiry_keeps_rerequests_and_collects_released_and_orphan_objects()
     );
     store
         .transaction(&mut Callback(&mut |q| {
-            assert!(q.blob(project.id, &old_blob.key.hash)?.is_none());
+            assert!(
+                q.project_blobs(project.id, slice::from_ref(&old_blob.key.hash))?
+                    .pop()
+                    .is_none()
+            );
             q.delete_organization(project.organization_id)?;
             assert_eq!(
-                q.blob(project.id, &retained_blob.key.hash)?
+                q.project_blobs(project.id, slice::from_ref(&retained_blob.key.hash))?
+                    .pop()
                     .unwrap()
                     .ref_count,
                 0

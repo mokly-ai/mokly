@@ -138,6 +138,7 @@ fn compare(equal: bool) {
         paths_preserved: true,
         probes: Some(&probes),
         recording: Some(&AtomicBool::new(true)),
+        reads: None,
     };
     let ViewInput::Ready(prepared) = preparation
         .retained(Some(ROUTE), Some(ROUTE), false)

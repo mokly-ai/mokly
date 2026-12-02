@@ -9,12 +9,14 @@ use mokly_graph::types::RenderGeneration;
 use mokly_model::catalogue::EntryContent;
 use mokly_model::review::ReviewEntryAddress;
 use mokly_model::review_affected::ReviewSide;
-use mokly_model::usage::CatalogueUsage;
+use mokly_model::usage::{CatalogueUsage, ComponentInputOwner};
 
 use crate::comparison_consumer::Consumer;
 use crate::comparison_error::CompareResult;
 use crate::comparison_pipeline::ViewStream;
+use crate::comparison_policy::UncapturedPreparation;
 use crate::comparison_preparation::{Preparation, ViewPreparation};
+use crate::comparison_read_limit::SideReadLimit;
 use crate::comparison_routes;
 use crate::comparison_slots::Slots;
 use crate::comparison_types::{DocumentComparison, ViewKey};
@@ -28,12 +30,52 @@ use crate::resource_memo::ResourceMemo;
 use crate::reuse_collection::Collection;
 use crate::reuse_digest;
 
+/// View address and compact usage retained until affected-consumer collection.
 pub(crate) struct UsageView {
+    /// Side that supplied the instance links.
     pub(crate) side: ReviewSide,
+    /// Original view entry address on that side.
     pub(crate) entry: ReviewEntryAddress,
+    /// Whether the entry supplies a component context.
     pub(crate) component: bool,
+    /// Axes of this usage view.
     pub(crate) key: ViewKey,
-    pub(crate) usage: CatalogueUsage,
+    /// Ready usage keeps its links in instance order. Other usage keeps none.
+    pub(crate) instances: Option<Vec<InstanceLink>>,
+}
+
+/// The only usage instance fields that affected-consumer collection reads.
+pub(crate) struct InstanceLink {
+    /// Instance identity within its view.
+    pub(crate) key: String,
+    /// Component path on the view's own side.
+    pub(crate) component_id: String,
+    /// Input owner's instance key, absent for entry-owned inputs.
+    pub(crate) parent: Option<String>,
+}
+
+impl InstanceLink {
+    /// Keep ready instance links without slot, range, or input payloads.
+    pub(crate) fn of(usage: &CatalogueUsage) -> Option<Vec<Self>> {
+        let CatalogueUsage::Ready { instances, .. } = usage else {
+            return None;
+        };
+        Some(
+            instances
+                .iter()
+                .map(|instance| Self {
+                    key: instance.key.clone(),
+                    component_id: instance.component_id.clone(),
+                    parent: match &instance.owner {
+                        ComponentInputOwner::Instance { instance_key } => {
+                            Some(instance_key.clone())
+                        }
+                        ComponentInputOwner::Entry => None,
+                    },
+                })
+                .collect(),
+        )
+    }
 }
 
 pub(crate) struct PendingView {
@@ -74,13 +116,14 @@ pub(crate) struct PairViews {
 /// Keep entry outputs and every memo call in pairing and view order.
 pub(crate) fn collect(
     pairing: &Pairing,
-    before: Arc<dyn RenderGeneration>,
-    after: Arc<dyn RenderGeneration>,
+    generations: [Arc<dyn RenderGeneration>; 2],
     paths: &BTreeMap<String, String>,
     memo: &dyn ResourceMemo,
     plans: [&PlanIndex<'_>; 2],
     mut reuse: Option<&mut Collection>,
+    policy: UncapturedPreparation,
 ) -> Result<Vec<PairViews>> {
+    let [before, after] = generations;
     let pairs = &pairing.entries;
     let paths_preserved =
         pairing.preserves_document_paths(&before.catalogue().model, &after.catalogue().model);
@@ -100,7 +143,10 @@ pub(crate) fn collect(
             transparent.each_ref().map(|policy| policy.cache_identity()),
         ));
     }
+    let reads = (policy == UncapturedPreparation::Workers)
+        .then(|| SideReadLimit::new(before.capture_parallelism()));
     let preparation: &dyn ViewPreparation = &Preparation {
+        reads: reads.as_ref(),
         probes: probes.as_ref(),
         recording: recording.as_deref(),
         before: before.as_ref(),
@@ -144,6 +190,7 @@ pub(crate) fn collect(
         after.as_ref(),
         before.comparison_parallelism().max(1).saturating_mul(2),
         probes.as_deref(),
+        policy,
     );
     let (outcome, admitted_views) = {
         let mut stream = ViewStream {

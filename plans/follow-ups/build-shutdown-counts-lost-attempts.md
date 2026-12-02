@@ -30,6 +30,7 @@
 - **Related:**
   - `plans/follow-ups/flaky-mkc-api-build-request-refusals.md`: the same claim callback in `crates/mkc-publications/src/build_worker/claim.rs`, the same build claim loop in `crates/mkc-api/src/build_runtime.rs`, and the same `tokio::select!` in `crates/mkc-api/src/application_server.rs`, with a different cause. A change to the claim or to these loops for one item must keep the fix of the other. Neither item waits for the other.
   - [build-worker-shares-api-process.md](./build-worker-shares-api-process.md): a shared trigger, because each API deploy stops the build worker in the API process. A separate build deployment, option B of that item, keeps the cause of this item, a shutdown with no requeue.
+  - [transaction-callbacks-keep-outer-state.md](./transaction-callbacks-keep-outer-state.md): the same file. Its option B moves the claim callback of `crates/mkc-publications/src/build_worker/claim.rs`, which holds the lines that this item points at.
 - **Recommendation:** B. The review recommended it, and the user chose to fix it after the merge.
 - **Action:** fix after merge, apply B, because the user moved the finding to post-merge follow-up. B changes the counting rule of `docs/protocol/cloud/cloud-build-lifecycle.md`, and the deferral chose no design. Before the implementation, ask the user to approve a retry-neutral shutdown rule, because condition 1 holds.
 

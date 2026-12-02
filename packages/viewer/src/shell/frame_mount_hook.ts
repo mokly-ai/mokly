@@ -49,6 +49,12 @@ interface MountedFrameInput {
    * focus state ends with its document: disposal itself sends nothing.
    */
   onCanvasInput?: CanvasInputListener | undefined;
+  /**
+   * With `onCanvasInput`, whether the frame's document forwards its plain
+   * wheel to the canvas in place of its own scroll, because the frame is
+   * not the canvas's active frame. A change reaches the mounted document.
+   */
+  forwardScroll?: boolean | undefined;
   onEvent?(event: FrameEvent): void;
   /**
    * Hears once for each document that the frame mounts, when the document's
@@ -83,6 +89,9 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   const active = useRef<ActiveSession | undefined>(undefined);
   const latestEvent = useRef(input.onEvent);
   const latestCanvas = useRef(input.onCanvasInput);
+  const forwardScroll = input.forwardScroll ?? false;
+  const latestScroll = useRef(forwardScroll);
+  latestScroll.current = forwardScroll;
   const latestReady = useRef(input.onReady);
   const latestLayout = useRef(input.layout);
   const latestSources = useRef(input.sources);
@@ -156,11 +165,15 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       registry.baseUrl ?? element.ownerDocument.baseURI,
     );
     let mountedUsageRevision = session.usageRevision;
+    let mountedScroll = latestScroll.current;
     void Promise.resolve()
       .then(() => {
         mountedUsageRevision = session.usageRevision;
+        mountedScroll = latestScroll.current;
         return (input.adapter ?? registry.adapter).mount(element, {
-          ...(canvasInput ? { canvasInput: true } : {}),
+          ...(canvasInput
+            ? { canvasInput: true, canvasScroll: mountedScroll }
+            : {}),
           onEvent: receive,
           signal: controller.signal,
           url,
@@ -176,6 +189,9 @@ export function useMountedShellFrame(input: MountedFrameInput): {
           return;
         }
         session.mounted = mounted;
+        // The frame became active, or stopped being active, while it mounted.
+        if (canvasInput && latestScroll.current !== mountedScroll)
+          void mounted.canvasScroll?.(latestScroll.current).catch(() => {});
         session.appliedUsageRevision = mountedUsageRevision;
         session.unsubscribe = mounted.subscribe(receive);
         registry.changed();
@@ -211,6 +227,12 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     registry,
     replacement,
   ]);
+
+  useEffect(() => {
+    const mounted = active.current?.mounted;
+    if (mounted && latestCanvas.current)
+      void mounted.canvasScroll?.(forwardScroll).catch(() => {});
+  }, [forwardScroll]);
 
   useEffect(() => {
     const session = active.current;

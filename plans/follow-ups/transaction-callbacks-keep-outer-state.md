@@ -1,28 +1,39 @@
 # Transaction callbacks keep their results outside
 
-- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-25, the wider fix of finding 5 of the review of the branch `calummoore/builds-log-why-an-attempt-ends-as-9iep`, split off from its direct fix.
-- **Location:** `crates/mkc-publications/src/transaction.rs`, `crates/mkc-publications/src/build_worker/claim.rs:43-160`, `crates/mkc-publications/src/build_worker/finalize.rs:33-89`.
+- **Location:** `crates/mkc-publications/src/transaction.rs:12-19`, `crates/mkc-publications/src/build_worker/claim.rs:46-163`, `crates/mkc-publications/src/build_worker/finalize.rs:35-89`, `crates/mkc-publications/src/reservation/reserve.rs:46-92`, `crates/mkc-publications/src/reservation/finish.rs:60-62`, `crates/mkc-publications/src/access.rs:128-130`, `crates/mkc-publications/src/garbage_collection.rs:62-64`, `crates/mkc-publications/src/retention.rs:62-64`, `crates/mkc-publications/src/preflight.rs:92-94`.
 - **Reason:** The structural fix changes the shared transaction seam and claim code that was on `origin/main` before the branch, outside the files of its diff.
 
 - **Terms:**
-  - **Transaction callback:** The closure that `Transactions::run` runs inside one database transaction. The store can run it again after a rolled-back commit, such as a serialization failure in `crates/mkc-store-pg/src/retry.rs`.
+  - **Transaction callback:** The closure that `Transactions::run` runs inside one database transaction. The store runs it again after a serialization or uniqueness failure at any statement, in `crates/mkc-store-pg/src/retry.rs`.
   - **Outer state:** Variables outside the closure, such as `claimed`, `handled`, `recovered` and `settled`, that the closure sets so that the caller can read the result after the run.
+  - **Rerun:** one more run of a callback after the store rolled back the previous run.
+  - **Replay winner:** a ready publication with the same project, head and config path that a repeated plan finds, so that the plan reuses it.
 - **Background:**
-  - `Transactions::run` returns only `Result<()>`. A callback that must hand back a value writes it into outer state.
-  - Each such variable needs a reset at the start of the callback. Otherwise a replay that finds nothing to do leaves the value of a rolled-back run.
-  - The claim and finalization callbacks in `crates/mkc-publications/src/build_worker/` reset `claimed`, `handled`, `recovered` and `settled` by hand.
-  - `crates/mkc-publications/src/_tests_/build_worker/warning_replay_tests.rs` replays the finalization and the lease-recovery callbacks and checks that no warning stays. No test replays the claim callback to check the `claimed = None` reset, so a removed reset could start a runner for a rolled-back attempt start.
-- **Problem:** Every new output of a callback needs a hand-written reset, and only a replay test catches a missing one.
-- **Impact if no action:** A later edit can drop a reset. A replayed transaction then reports a result that the database rolled back, such as a warning or a claimed attempt.
+  - `Transactions::run` returns only `Result<()>` (`transaction.rs:12-19`). A callback that must hand back a value writes it into outer state.
+  - Each such variable needs a reset at the start of the callback. Otherwise a rerun that finds nothing to do leaves the value of a rolled-back run.
+  - The claim and finalization callbacks in `crates/mkc-publications/src/build_worker/` reset `claimed`, `handled`, `recovered` (`claim.rs:51-53`) and `settled` (`finalize.rs:44`) by hand.
+  - `crates/mkc-publications/src/_tests_/build_worker/warning_replay_tests.rs` reruns the finalization callback (`finalization_replay_that_finds_the_attempt_settled_does_not_warn`, line 36) and the lease-recovery branch of the claim callback (`lease_recovery_replay_that_claims_nothing_does_not_warn`, line 100; the branch is `claim.rs:62-81`). They check that no warning stays and that the `handled` and `recovered` resets work. No test checks the `claimed = None` reset, so a removed reset could start a runner for a rolled-back attempt start.
+  - The upload plan reservation callback in `crates/mkc-publications/src/reservation/reserve.rs:53-91` fills the outer `prepared` value: the reserved files, the pending uploads and a replay winner. It resets them at its start. Three unit tests in `crates/mkc-publications/src/_tests_/reservation_partition_tests.rs` rerun it: `transaction_retries_rebuild_files_and_pending_without_duplicates` (line 163) guards the `files` and `pending` resets, and `transaction_retry_uses_fresh_key_when_snapshot_row_disappears` (line 210) and `transaction_retry_uses_pending_key_from_another_plan` (line 238) fail the first run with a serialization failure, give the second run a different snapshot, and check that the pending upload carries the key of the run that commits. No test reruns a run that found a replay winner, so the `existing = None` reset at `reserve.rs:56` has no test.
+  - Five more write callbacks keep a value outside and reset it by hand, or not at all: `result` in `crates/mkc-publications/src/reservation/finish.rs:60-62`, `user` in `crates/mkc-publications/src/access.rs:128-130`, `claimed` in `crates/mkc-publications/src/garbage_collection.rs:62-64`, `delta` in `crates/mkc-publications/src/retention.rs:62-64`, and `attempt.deadline` in `crates/mkc-publications/src/preflight.rs:92-94`, which a run lowers with no reset.
+  - These write callbacks set their variable on every run, so they need no reset: `crates/mkc-publications/src/build_check_worker.rs:50`, `:63` and `:81`; `crates/mkc-publications/src/check_worker.rs:55`, `:75` and `:94`; `crates/mkc-publications/src/check_recovery.rs:45`; `crates/mkc-publications/src/build_maintenance.rs:32` and `:44`; `crates/mkc-publications/src/garbage_collection.rs:83`; and `renewed` in `crates/mkc-publications/src/build_worker/execution.rs:32`. Read-only runs execute once, so they need no reset either.
+  - No test double of `Transactions` returns `Ok` without running the callback today.
+- **Problem:** Every new output of a callback needs a hand-written reset, and only a rerun test catches a missing one.
+- **Impact if no action:** A later edit can drop a reset. A rerun transaction then reports a result that the database rolled back, such as a warning or a claimed attempt.
 - **Root question:** How can a caller get the result of the transaction run that committed, without outer state?
 - **Options:**
-  - **A.** Add replay tests for every remaining callback with outer state, starting with the claim callback. Effort: Small.
-  - **B.** Add a function next to `Transactions` that runs a callback that returns a value, and returns the value of the run that committed. Move the claim and finalization callbacks to it, and delete their outer variables. A double that returns `Ok` without running the callback gives no value, so the function then returns an internal error. Effort: Medium.
+  - **A.** Add rerun tests for every remaining callback with outer state: the claim callback, the reservation run that finds a replay winner, and the five callbacks of the Background list. Start with the claim callback. Cost: seven more tests, and each new callback with outer state needs one more. Effort: Small.
+  - **B.** Add a function next to `Transactions` that runs a callback that returns a value, and returns the value of the run that committed. Move the claim, finalization and upload plan reservation callbacks and the five callbacks of the Background list to it, and delete their outer variables. A double that returns `Ok` without running the callback would give no value, so the function then returns an internal error. Cost: eight callbacks in eight files change, and their tests follow. Effort: Medium.
 - **Left out:** A lint on outer variables of callbacks, because syntax cannot show that every run sets a variable; the `renewed` variable in `execution.rs` is correct without a reset. A generic method on the `Transactions` trait, because the code uses it as `dyn Transactions`.
 - **Wider fix:** B. The value of a rolled-back run can no longer reach the caller.
-- **Previous examples:** `crates/mkc-publications/src/_tests_/build_worker/claim_clock_tests.rs` runs the claim callback twice to check its clock reads.
-- **Related:** `plans/follow-ups/flaky-mkc-api-build-request-refusals.md`: the same claim callback in `crates/mkc-publications/src/build_worker/claim.rs`. That item suspects that the claim conflicts with a build request that supersedes the same build. A change to the claim for one item must keep the fix of the other. Neither item waits for the other.
-- **Recommendation:** B. It removes the class, and the existing replay tests keep guarding it.
+- **Previous examples:** None found. `crates/mkc-publications/src/_tests_/build_worker/claim_clock_tests.rs` runs the claim callback twice to check its clock reads; it is a rerun test, not an earlier case of the defect.
+- **Related:**
+  - `plans/follow-ups/transaction-callbacks-can-hide-store-failures.md`: the same seam. Its option B builds on the value-returning function of option B here, so that store failures and rejections get separate types. Do the two together.
+  - `plans/follow-ups/rejected-plan-skips-race-retry.md`: the same reservation callback. Its option A changes `reserve_candidates`, which the reservation callback calls; option B here moves that callback. Do the two in one branch, or rebase the second onto the first.
+  - `plans/follow-ups/build-warning-lost-when-attempt-task-stops.md`: the same review found both. Both fixes change how the finalization warning, the `settled` value, reaches the log.
+  - `plans/follow-ups/build-shutdown-counts-lost-attempts.md`: the same file. It points at `crates/mkc-publications/src/build_worker/claim.rs:54-68`, inside the claim callback that option B moves.
+  - `plans/follow-ups/flaky-mkc-api-build-request-refusals.md`: the same claim callback in `crates/mkc-publications/src/build_worker/claim.rs`. That item suspects that the claim conflicts with a build request that supersedes the same build. A change to the claim for one item must keep the fix of the other. Neither item waits for the other.
+- **Recommendation:** B. It removes the class, and the existing rerun tests keep guarding it.
 - **Action:** fix after merge, apply B, because it changes the shared transaction seam outside the branch that found it.

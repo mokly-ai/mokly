@@ -13,9 +13,9 @@
   `crates/mokly-cli/src/serve_eager.rs:79` to line 118,
   `crates/mokly-cli/src/serve_eager_task.rs:108` to line 140,
   `crates/mokly-cli/src/serve_eager_sources.rs:28` to line 151,
-  `crates/mokly-cli/src/changes_base_sources.rs:56` to line 159,
+  `crates/mokly-cli/src/changes_base_sources.rs:58` to line 165,
   `crates/mokly-cli/src/serve_eager_source_gate.rs:91` to line 108,
-  `crates/mokly-cli/src/changes_base.rs:101` to line 236,
+  `crates/mokly-cli/src/changes_base.rs:103` to line 258,
   `crates/mokly-cli/src/serve_gate.rs:134` to line 140,
   `crates/mokly-git/src/source_key.rs:25` to line 80,
   `crates/mokly-compare/src/extraction.rs:99` to line 113, and the Start
@@ -102,17 +102,17 @@
       follows. Its source key runs the same three Git commands again, at
       `crates/mokly-git/src/source_key.rs:70` to line 80.
     - Then the base configuration loads through the historical source tree,
-      at `crates/mokly-cli/src/changes_base_sources.rs:88` to line 103.
+      at `crates/mokly-cli/src/changes_base_sources.rs:90` to line 105.
     - **Warm source reads** can run before readiness only with a complete lease.
       `SourceWait::enter` waits for the latch only for an unleased start.
       With a complete lease, discovery, the extraction, and the clean
       dependency identity reads run at once. The code is
-      `crates/mokly-cli/src/changes_base_sources.rs:104` to line 125.
+      `crates/mokly-cli/src/changes_base_sources.rs:106` to line 131.
     - A pure HTML configuration has no lease probe. So its discovery always
       waits for the first readiness.
     - **Adopted-head validation** starts when the source phase has ended and
       the adopted head exists. `NativeBase::prepare_generation`, in
-      `crates/mokly-cli/src/changes_base.rs:101` to line 236, selects and
+      `crates/mokly-cli/src/changes_base.rs:103` to line 258, selects and
       prepares the base dependencies. Then it validates the base catalogue,
       with the base bundle, and prepares the base graph.
     - Base catalogue validation waits for the classification unless the
@@ -244,3 +244,7 @@
     a shared cost: the snapshot reads of #456 can also slow the warm
     `serve.ready` span. The two tasks cannot share rounds, because no arm of
     that task holds the eager base preparation of #461.
+  - [git-scratch-inside-checkout.md](./git-scratch-inside-checkout.md): the
+    same function. Its option D salts the source key of a filtered checkout
+    with a random value, at `crates/mokly-git/src/source_key.rs:62` to line
+    80, where option D here derives the key from one settings sample.

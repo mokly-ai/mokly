@@ -13,6 +13,7 @@ use mokly_model::review_order;
 
 use crate::comparison_attribution::{self, ViewInput};
 use crate::comparison_error::CompareResult;
+use crate::comparison_policy::UncapturedPreparation;
 use crate::comparison_types::{Comparison, ComparisonCounts, ComparisonRequest, ComparisonResult};
 use crate::comparison_views;
 use crate::error::Result;
@@ -55,15 +56,17 @@ impl Engine {
         before: Arc<dyn RenderGeneration>,
         after: Arc<dyn RenderGeneration>,
     ) -> Result<ComparisonResult> {
-        self.compare_reusing(request, before, after, None)
+        self.compare_reusing(request, before, after, None, UncapturedPreparation::Workers)
     }
 
+    /// Compare with the caller's reuse state and uncaptured-input policy.
     pub(crate) fn compare_reusing(
         &self,
         request: &ComparisonRequest,
         before: Arc<dyn RenderGeneration>,
         after: Arc<dyn RenderGeneration>,
         mut reuse: Option<&mut Collection>,
+        preparation: UncapturedPreparation,
     ) -> Result<ComparisonResult> {
         if let Some(reuse) = &mut reuse {
             let previous = reuse
@@ -126,12 +129,12 @@ impl Engine {
         let paths = pairing.paths(before_model, after_model);
         let pairs = comparison_views::collect(
             &pairing,
-            before.clone(),
-            after.clone(),
+            [before.clone(), after.clone()],
             &paths,
             memo.as_ref(),
             [&before_plans, &after_plans],
             reuse,
+            preparation,
         )?;
         let mut warnings: Vec<_> = before
             .catalogue()

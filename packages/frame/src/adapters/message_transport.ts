@@ -1,10 +1,12 @@
 import type { FrameErrorCode } from "../frame_adapter.js";
+import { validMessage } from "../probe/frame_messages.js";
 import {
   encodeMessage,
   envelope,
-  validMessage,
+  WIRE_VERSION,
   type Message,
   type MessageBody,
+  type WireVersion,
 } from "../probe/schema.js";
 import {
   boundedJson,
@@ -43,12 +45,13 @@ export function messageTransport(
   const pending = new Map<number, Pending>();
   let next = 0;
   let disposed = false;
+  let version: WireVersion = WIRE_VERSION;
   const send = (body: MessageBody) => {
     if (disposed) throw new FrameError("disposed");
-    const json = encodeMessage(nonce, body);
+    const json = encodeMessage(nonce, body, version);
     if (new TextEncoder().encode(json).length > BYTE_LIMIT)
       throw new FrameError("limit");
-    if (!validMessage(boundedJson(json), nonce))
+    if (!validMessage(boundedJson(json), nonce, version))
       throw new FrameError("invalid-message");
     post(json);
   };
@@ -61,6 +64,14 @@ export function messageTransport(
     else item.resolve(message!);
   };
   return {
+    /** The wire version that the session speaks. */
+    get version(): WireVersion {
+      return version;
+    },
+    /** Speak an earlier wire version, whose probe answered the handshake. */
+    useVersion(earlier: WireVersion) {
+      version = earlier;
+    },
     send,
     request(body: Request): Promise<Message> {
       if (disposed) return Promise.reject(new FrameError("disposed"));
@@ -97,10 +108,10 @@ export function messageTransport(
     },
     receive(data: unknown): Message | undefined {
       const raw = boundedJson(data);
-      if (!envelope(raw, nonce)) return;
+      if (!envelope(raw, nonce, version)) return;
       const id = typeof raw.requestId === "number" ? raw.requestId : undefined;
       const item = id === undefined ? undefined : pending.get(id);
-      if (!validMessage(raw, nonce)) {
+      if (!validMessage(raw, nonce, version)) {
         if (item) settle(id!, undefined, "invalid-message");
         return;
       }

@@ -30,6 +30,8 @@
 - **Left out:** Not recorded.
 - **Wider fix:** E. It is the structural fix, because the cleanup leaves the smoke bodies. B is a direct fix. C is a detection fix, and it stays blocked because it adds a lint.
 - **Previous examples:** Commit `6235e16e` on the PR #77 branch is the shadowing bug itself. PR #77 also renamed the browser helper `workspace()` to `publishedProject()` and the mockup fixture `workspace` to `sample` for the same class. `scripts/cloud/_tests_/publication_smoke_cli_tests.py:61` still names a directory `workspace`.
-- **Related:** `plans/follow-ups/smoke-refusals-skip-recorded-capture.md`, same code in `publication_smoke_cli.py`. Its re-land changes `cli_smoke` and moves these unit tests to a new file. A capture test then needs the fixed CLI version or the patch that its test-isolation choice gives.
+- **Related:**
+  - `plans/follow-ups/smoke-refusal-failures-hide-cli-output.md`, same code in `publication_smoke_cli.py`. The Mokly 0.18.0 upgrade applied the refusal-capture change and left the refusal output choice open in that item. Use the fixed CLI or the test isolation in the current smoke unit tests for a capture test.
+  - `plans/follow-ups/publication-smoke-timeout-loses-output.md`, same code. Its options A and D add step names and limits to `cli_smoke` and `smoke_publications.smoke`, which option E here also changes.
 - **Recommendation:** E. It moves the cleanup that failed in `6235e16e` out of the smoke bodies that E names, and it still lands the capture test. The first pass recommended B, which renames a parameter that never collided.
 - **Action:** ask the user, because condition 6 holds: findings about missing tests wait for the user.

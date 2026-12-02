@@ -31,21 +31,21 @@
   fails. They are at:
   - `README.md:166` and `:173`, and `docs/guides/start/build.md:52`.
   - `docs/guides/cli/check.md:16`, `docs/guides/cli/build.md:26`, and
-    `docs/guides/cli/publish.md:33` and `:95`.
+    `docs/guides/cli/publish.md:33` and `:97-98`.
   - `docs/guides/cli/serve.md:70`, `docs/guides/authoring/screens.md:236`,
-    and `docs/guides/cli/options-and-exit-status.md:34` and `:51`.
-  - `docs/protocol/mokly-upload.md:63`, `docs/protocol/README.md:19`, and
+    and `docs/guides/cli/options-and-exit-status.md:34` and `:51-52`.
+  - `docs/protocol/mokly-upload.md:83`, `docs/protocol/README.md:19`, and
     `docs/protocol/mokly-export.md:37`, `:128`, and `:241`, in the sections
     [Command](../../docs/protocol/mokly-export.md#command),
     [Output Transaction](../../docs/protocol/mokly-export.md#output-transaction),
     and [Publish](../../docs/protocol/mokly-export.md#publish).
-  - `docs/protocol/mokly-runtime.md:102`, `docs/protocol/mokly-package.md:90`,
+  - `docs/protocol/mokly-runtime.md:102`, `docs/protocol/mokly-package.md:92`,
     and `docs/protocol/mokly-terminal-help.md:84` and `:120`.
   - `examples/basic/specs/design/library/README.md:354-355`, and
     `docs/protocol/cloud/mockup-links-and-flows.md:19-20`, which says that
     warnings must be fixed in source under `--strict`.
-  - The CLI help in `grammar.rs`. The `publish` help says "Fail on every
-    build warning before uploading.".
+  - The CLI help in `crates/mokly-cli/src/grammar.rs:111` and `:137`. The
+    `publish` help says "Fail on every build warning before uploading.".
 - **Impact if no action:** A user can expect a failed exit when only a
   `base-dependencies` warning exists.
 - **Root question:** How should each summary of strict mode stay true to
