@@ -27,7 +27,7 @@
     after the calling thread consumed the oldest one, and it keeps at most
     twice the worker count of views started and not consumed. The worker
     count is one for each logical CPU
-    (`crates/mokly-cli/src/render_runtime.rs:188-189`), so the window is 8 on
+    (`crates/mokly-cli/src/render_runtime.rs:182-183`), so the window is 8 on
     4 CPUs.
   - **Capture window:** `capture_window::parallel` in
     `crates/mokly-graph/src/capture_window.rs`. It starts a new view when any

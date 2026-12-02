@@ -44,7 +44,7 @@
   `crates/mokly-static/src/comparison_details.rs` skip when the command
   signal is set or an earlier path failed (`Projections::run`); collection
   jobs check through `Session::input`
-  (`crates/mokly-graph/src/collection_jobs.rs:42`); prefetch jobs check at
+  (`crates/mokly-graph/src/collection_jobs.rs:91`); prefetch jobs check at
   `crates/mokly-graph/src/session_prefetch.rs:26-29`. Render-key jobs,
   `ExporterKeys::run` at `crates/mokly-graph/src/render_exporters.rs:49-63`,
   run through `comparison_tasks` with no check.

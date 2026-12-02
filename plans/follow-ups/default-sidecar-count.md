@@ -31,7 +31,7 @@
   - **Head capture:** the in-memory store of rendered views, at most 256 MiB,
     that `mokly build` and `mokly publish` fill once before they write output.
   - **Render cache:** the separate in-memory cache of rendered documents, at
-    most 256 MiB, at `crates/mokly-cli/src/render_runtime.rs:42`
+    most 256 MiB, at `crates/mokly-cli/src/render_runtime.rs:41`
     (`RENDER_CACHE_BYTES`).
   - **Assembly:** the step of `mokly build` and `mokly publish` that writes
     every output file, in `crates/mokly-static/src/assembly.rs`.
@@ -70,12 +70,12 @@
     admission. The first render pass then ended at 214 and 216 s. With
     `MOKLY_SIDECARS=4`, it ended at 180 and 200 s. An explicit count also
     turns off memory admission, at
-    `crates/mokly-cli/src/render_runtime.rs:184-187` (`Services::with_profile`).
+    `crates/mokly-cli/src/render_runtime.rs:178-181` (`Services::with_profile`).
   - Since #639 merged on 2026-12-01, assembly reads its views through a window
     of twice the worker count, under
     `docs/protocol/mokly-comparison-serving.md#base-and-head-capture`. That
     worker count is the number of logical CPUs that the process can use, at
-    `crates/mokly-cli/src/render_runtime.rs:188-190` (`Services::with_profile`). A
+    `crates/mokly-cli/src/render_runtime.rs:182-184` (`Services::with_profile`). A
     lower default limit does not change it. A view that neither the head
     capture nor the render cache holds renders again. The sidecar capacity
     limits how many JavaScript views render at once. Memory admission can hold

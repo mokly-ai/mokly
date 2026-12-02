@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from the round 1 check of finding 5 in the review of
   the branch `calummoore/conductive-captures-at-full-cpu-75ve`.
-- **Location:** `crates/mokly-cli/tests/changes_names_tests.rs:25-66` and
+- **Location:** `crates/mokly-cli/tests/changes_names_tests.rs:26-63` and
   `crates/mokly-cli/tests/design_attribution_tests.rs:9-54`.
 - **Reason:** The branch does not change how test crates include source files.
 

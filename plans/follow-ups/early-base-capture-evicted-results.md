@@ -61,7 +61,7 @@
     misses too. The insert at `evaluation.rs:120` keeps a restored key compact,
     as `cache.rs:194` shows.
   - The render cache has a fixed bound of 256 MiB, at
-    `crates/mokly-cli/src/render_runtime.rs:42`. It keeps 16 MiB for transit,
+    `crates/mokly-cli/src/render_runtime.rs:41`. It keeps 16 MiB for transit,
     the tiers share 240 MiB, and the compact tier takes at most 128 MiB.
   - The full tier keeps at least 112 MiB. Each tier evicts in its own access
     order, and inserts never wait, by `docs/protocol/mokly-runtime.md:49` to
@@ -86,10 +86,11 @@
     until that render ends, at `prefetch_state.rs:96` to line 103.
   - The ordered capture already bounds its waiting results. The charge of each
     encoded result joins the queue when the window reports its completion, at
-    `crates/mokly-graph/src/collection_jobs.rs:92`. Its consumer keeps a worker
+    `crates/mokly-graph/src/collection_jobs.rs:152`. Its consumer keeps a worker
     slot until the queued charge fits the room left, at
-    `crates/mokly-graph/src/session_collection.rs:50`. A result that can never
-    fit that room frees its slot at once.
+    `crates/mokly-graph/src/collection_jobs.rs:188`. A result that can never
+    fit that room, at its report, while it waits, or at its turn, frees its slot
+    at once.
   - `docs/protocol/mokly-base-preparation.md:72` to line 74 require early
     renders to start at once, with a limit from one to the sidecar capacity. By
     line 75 to line 78, the capture takes each result at the view's turn and
