@@ -8,6 +8,7 @@ import { repositoryRoot } from "../helpers/fixture.js";
 import { serveStaticFiles } from "../helpers/static_server.js";
 
 import { deliveryRequests } from "./comparison_delivery_assertions.js";
+import { currentPanePath } from "./comparison_frames.js";
 import {
   comparisonPaths,
   copiedComparisonDirectory,
@@ -41,7 +42,7 @@ test("a copied comparison without a pane document never falls back to a live com
       await fs.readFile(path.join(root, "mokly-viewer/index.json"), "utf8"),
     );
     // The copy lost the current side of the changed screen's mobile view.
-    const document = `${index.comparisonUrl}snapshots/after/mokly-generated/${comparisonPaths.changed}/index.mobile.html`;
+    const document = currentPanePath(comparisonPaths.changed, "mobile");
     await fs.rm(path.join(root, document));
     host = await serveStaticFiles(root);
     const missing = new URL(document, `${host.url}/`).href;
@@ -55,12 +56,13 @@ test("a copied comparison without a pane document never falls back to a live com
     await expect(
       page.locator("iframe[data-mokly-comparison-frame]"),
     ).toHaveCount(0);
-    // The panes read only the pinned generation's documents.
+    // The comparison requests the missing current document and uses the
+    // pinned generation for the before side.
     const generation = new URL(index.comparisonUrl, `${host.url}/`).href;
     const diffs = traffic.urls.filter((url) => url.includes("/diffs/"));
-    expect(diffs).toContain(missing);
+    expect(traffic.paneDocuments).toContain(missing);
     for (const url of diffs)
-      expect(url.startsWith(`${generation}snapshots/`)).toBe(true);
+      expect(url.startsWith(`${generation}snapshots/before/`)).toBe(true);
     traffic.assert();
   } finally {
     await close();

@@ -7,8 +7,8 @@
 - **Location:** `scripts/dev-preparation.mjs:42`,
   `scripts/verification/prepared.mjs:5`,
   `packages/viewer/scripts/build.mjs:42`,
-  `crates/mokly-server/src/assets.rs:45`,
-  `crates/mokly-server/src/assets.rs:92`,
+  `crates/mokly-server/src/assets.rs:44-45`,
+  `crates/mokly-server/src/assets.rs:91-97`,
   `packages/mokly/scripts/build.mjs:44`, `xtask/src/artifacts.rs:44`.
 - **Reason:** Only an interrupted `npm run build` causes the problem, and
   one `npm run build` recovers from it.
@@ -99,7 +99,13 @@
   runtime output list for every package. E also covers every root-build stage,
   but changes the recorded build trigger.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/installed-docs-link-unshipped-pages.md` adds a link rewrite next to the docs-copy filter of `packages/mokly/scripts/build.mjs:44`.
+- **Related:**
+  - `plans/follow-ups/installed-docs-link-unshipped-pages.md` adds a link
+    rewrite next to the docs-copy filter at `packages/mokly/scripts/build.mjs:44`.
+  - [mixed-case-public-html.md](./mixed-case-public-html.md): another part of
+    the same file, `crates/mokly-server/src/assets.rs`, whose `content_type`
+    at line 138 that item can move to a shared function. There is no shared
+    cause or fix, so neither item waits for the other.
 - **Recommendation:** B. It detects incomplete runtime output under the existing
   dev-preparation requirement. Its wider package-build work affects effort, not
   approval. The record first recommended D.

@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import test from "node:test";
 
-import { viteChangesFixture, viteSnapshot } from "./fixtures/vite_changes.js";
+import {
+  viteChangesFixture,
+  viteComparisonDocument,
+} from "./fixtures/vite_changes.js";
 import { reportDuration } from "./helpers/durations.js";
 import { build } from "./helpers/static_changes.js";
 
@@ -20,11 +23,19 @@ test("Vite Changes compiles the extracted base with its own setup and the select
         [{ path: "vite", status: "ready", included: true, kind: "changed" }],
       );
       const before = await fs.readFile(
-        viteSnapshot(result.output, result.index.comparisonUrl, "before"),
+        viteComparisonDocument(
+          result.output,
+          result.index.comparisonUrl,
+          "before",
+        ),
         "utf8",
       );
       const after = await fs.readFile(
-        viteSnapshot(result.output, result.index.comparisonUrl, "after"),
+        viteComparisonDocument(
+          result.output,
+          result.index.comparisonUrl,
+          "after",
+        ),
         "utf8",
       );
       assert.match(

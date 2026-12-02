@@ -12,7 +12,12 @@ import {
 } from "./fixtures/storybook_vite.js";
 import { consumer } from "./helpers/mokly_serve.js";
 import { link } from "./helpers/native_resolution.js";
-import { build, git, write } from "./helpers/static_changes.js";
+import {
+  build,
+  git,
+  staticComparisonRoots,
+  write,
+} from "./helpers/static_changes.js";
 import { command } from "./helpers/static_publication.js";
 
 test("Changes loads each checkout's optional Vite file through its CLI configuration", async (context) => {
@@ -67,18 +72,13 @@ test("Changes loads each checkout's optional Vite file through its CLI configura
   );
   assert.equal(index.baseCommit, base, stderr);
   assert.ok(index.comparisonUrl, stderr);
+  const roots = staticComparisonRoots(index.comparisonUrl);
   for (const [side, label] of [
     ["before", "base app"],
     ["after", "head Storybook override"],
   ] as const) {
     const html: string = await fs.readFile(
-      path.join(
-        output,
-        index.comparisonUrl,
-        "snapshots",
-        side,
-        "mokly-generated/card/index.mobile.html",
-      ),
+      path.join(output, roots[side], "card/index.mobile.html"),
       "utf8",
     );
     assert.ok(

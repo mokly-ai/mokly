@@ -301,5 +301,41 @@ list.
   on `@mokly/ui` imports above says.
 - Update each receiver that validates catalogue versions before you deploy a
   catalogue of this release. Mokly Cloud accepts index version 10 only.
-- Rebuild and republish every hosted catalogue, because a published index 9
-  catalogue no longer opens in this viewer.
+- Rebuild and republish hosted catalogues that use an earlier index version.
+  A published index 9 catalogue cannot open in this viewer.
+
+## Upgrade to comparisons that reuse current pages
+
+With Changes enabled, `mokly build` and `mokly publish` omit after snapshots
+from `mokly-viewer/diffs/generations/{generation}/`. The after pane fetches the
+current page under `static/mokly-generated/`.
+
+The generation stores before snapshots for documents that other before
+documents or public files embed. It also stores them for moved, renamed, and
+removed entries. For other views, pages, and Markdown documents, Mokly omits
+the before snapshot when both sides render the same document bytes. The
+generation holds all before stylesheets, assets, and public files.
+
+The catalogue uses index version 10 and entry detail version 4. A view with
+`sameDocument: true` has matching document bytes.
+
+A viewer of an earlier release that reads index version 10 requests an after
+snapshot for every view except a removed one. This release omits after
+snapshots, so that viewer shows "The comparison could not be loaded.". Its
+comparisons of removed components and variants still load. They read only the
+before snapshots of removed entries, which the generation keeps. A viewer that
+reads only index version 9 cannot open the catalogue, as the section above
+says.
+
+- When you upgrade the CLI, upgrade `@mokly/viewer` in each embedding
+  application to the same release.
+- If the catalogue and the embedding application use different origins, check
+  the headers on HTML under `static/mokly-generated/**`. Send the same CORS
+  headers as for comparison HTML under `mokly-viewer/diffs/generations/**`.
+  Use `X-Content-Type-Options: nosniff` and `Content-Type: text/html`.
+  See [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).
+- If your integration shows comparisons from entry details, read each view's
+  optional `sameDocument` field. When it is `true`, load the current page for
+  the before pane. Use the before snapshot path as the base for its resources.
+- You can keep publications that already use index version 10 and entry
+  detail version 4. The upgraded viewer can show their comparisons.

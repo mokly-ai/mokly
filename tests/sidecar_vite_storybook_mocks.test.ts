@@ -21,7 +21,12 @@ import {
 } from "./fixtures/storybook_vite.js";
 import { viteFixtureWorker } from "./fixtures/vite/support.js";
 import { generated } from "./fixtures/vite_stylesheets.js";
-import { build, git, write } from "./helpers/static_changes.js";
+import {
+  build,
+  git,
+  staticComparisonRoots,
+  write,
+} from "./helpers/static_changes.js";
 
 const sessionStory = storySource(
   "session()",
@@ -134,18 +139,13 @@ test("Changes uses the real module on a base without a mock and the mock on the 
     context.signal,
   );
   assert.ok(index.comparisonUrl, stderr);
+  const roots = staticComparisonRoots(index.comparisonUrl);
   for (const [side, label] of [
     ["before", "real session"],
     ["after", "mock session"],
   ] as const) {
     const html: string = await fs.readFile(
-      path.join(
-        output,
-        index.comparisonUrl,
-        "snapshots",
-        side,
-        "mokly-generated/card/index.mobile.html",
-      ),
+      path.join(output, roots[side], "card/index.mobile.html"),
       "utf8",
     );
     assert.ok(html.includes(`<output>${label}</output>`), `${side}: ${html}`);

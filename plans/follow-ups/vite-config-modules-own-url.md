@@ -50,7 +50,7 @@
     2026-11-18 and `docs/protocol/mokly-vite-adapter.md:95-96` state it.
   - On the base side, the location of a config module is in the base
     extraction, which has no `node_modules`, as
-    `tests/vite_changes.test.ts:32` shows. So that location alone cannot
+    `tests/vite_changes.test.ts:41-44` shows. So that location alone cannot
     resolve a package. Packages come from the side's selected installation.
   - One Node resolve hook gives the package lookups of config modules the
     side's lookup, at

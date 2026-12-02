@@ -185,6 +185,9 @@ propSchema: {type: object, additionalProperties: false, properties: {}}
   await git(root, "add", "-A");
   await git(root, "commit", "-qm", "base stories and usage");
   await git(root, "branch", "fixture-base");
+  const route = currentDocumentPath(viewRoute("Paths", "mobile", "light"));
+  const base = await build(root, ["--no-changes"], "plain", context.signal);
+  const before = await fs.readFile(path.join(base.output, route));
   await write(
     root,
     "specs/Paths.stories.tsx",
@@ -212,16 +215,18 @@ propSchema: {type: object, additionalProperties: false, properties: {}}
   );
   const view = detail.views.find(({ viewport }) => viewport === "mobile");
   assert.ok(view);
-  const snapshot = (side: "before" | "after") =>
-    fs.readFile(
+  assert.equal(view.sameDocument, true);
+  await assert.rejects(
+    fs.stat(
       path.join(
         built.output,
-        built.index.comparisonUrl!,
-        snapshotViewPath(side, "Paths", view.viewport, view.colorScheme),
+        built.index.comparisonUrl,
+        snapshotViewPath("before", "Paths", view.viewport, view.colorScheme),
       ),
-    );
-  const before = await snapshot("before");
-  const after = await snapshot("after");
+    ),
+    { code: "ENOENT" },
+  );
+  const after = await fs.readFile(path.join(built.output, route));
   assert.deepEqual(after, before);
   const reason = [
     "Source specs/Paths.stories.tsx or specs/file with spaces.txt",

@@ -91,6 +91,6 @@
     fails while a Serve fixture starts, the fixture drops the error today. That
     item keeps it and the directory. Neither waits for the other.
   - `plans/follow-ups/flaky-serve-binary-kill-sigint.md`: the same `stop` in `scripts/verification/serve-process.mjs` and the same Node worker. That item records a failed stop in another test, where the SIGINT of `stop` ended the Node worker. Its option C changes `stop` for both items. Neither item waits for the other.
-- **Recommendation:** A. B, the earlier recommendation, was applied on 2026-11-26, and A is the only option left that fixes the failure.
+- **Recommendation:** A. The initial recommendation was A. The 21 clean repetitions of 2026-11-19 gave no failure to study, so the recommendation changed to B to capture the exit code and signal in CI. The user chose B on 2026-11-26, and `calummoore/ci-speed-flaky-decisions-a` applied it. A remains the fix once a recurrence provides that evidence or a reproduction identifies the cause.
 - **Action:** fix after merge, apply A when a CI failure gives the exit code and the signal, because the user chose B on 2026-11-26 to get that evidence first.
 - **Applied:** On 2026-11-26, `tests/browser/hosts.ts` started to name the exit code and the signal in the error, for example `Example Serve did not stop cleanly, exit code 1, signal null:`. `tests/browser_host_parent_death.test.ts` checks that text. A SIGKILL from the 10-second stop guard of `scripts/verification/serve-process.mjs` shows as `signal SIGKILL`.

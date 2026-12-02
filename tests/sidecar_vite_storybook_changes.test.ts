@@ -11,7 +11,12 @@ import {
   storySource,
 } from "./fixtures/storybook_vite.js";
 import { completed, serve } from "./helpers/mokly_serve.js";
-import { build, git, write } from "./helpers/static_changes.js";
+import {
+  build,
+  git,
+  staticComparisonRoots,
+  write,
+} from "./helpers/static_changes.js";
 
 test("Changes uses each commit's Storybook setup and dotenv values", async (context) => {
   const main = `${folder}/main.ts`;
@@ -61,18 +66,13 @@ test("Changes uses each commit's Storybook setup and dotenv values", async (cont
   );
   assert.equal(index.baseCommit, base, stderr);
   assert.ok(index.comparisonUrl, stderr);
+  const roots = staticComparisonRoots(index.comparisonUrl);
   for (const [side, label] of [
     ["before", "base"],
     ["after", "head"],
   ] as const) {
     const html: string = await fs.readFile(
-      path.join(
-        output,
-        index.comparisonUrl,
-        "snapshots",
-        side,
-        "mokly-generated/card/index.mobile.html",
-      ),
+      path.join(output, roots[side], "card/index.mobile.html"),
       "utf8",
     );
     assert.ok(
@@ -118,18 +118,13 @@ test("Changes reads each side's production dotenv for Next.js Storybook", async 
     { NODE_ENV: "production" },
   );
   assert.ok(index.comparisonUrl, stderr);
+  const roots = staticComparisonRoots(index.comparisonUrl);
   for (const [side, value] of [
     ["before", "base-production"],
     ["after", "head-production"],
   ] as const) {
     const html: string = await fs.readFile(
-      path.join(
-        output,
-        index.comparisonUrl,
-        "snapshots",
-        side,
-        "mokly-generated/card/index.mobile.html",
-      ),
+      path.join(output, roots[side], "card/index.mobile.html"),
       "utf8",
     );
     assert.ok(html.includes(`<output>${value}</output>`), `${side}: ${html}`);

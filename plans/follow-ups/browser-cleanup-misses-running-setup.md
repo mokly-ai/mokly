@@ -22,7 +22,7 @@
     - `tests/browser/component_fragment_fixture.ts:38`
     - `packages/viewer/tests/standalone_fixture.ts:57`
     - `tests/browser/catalogue_fixture.ts:37`
-    - `tests/browser/static_comparison_malformed.spec.ts:37`
+    - `tests/browser/static_comparison_malformed.spec.ts:38`
     - `tests/browser/review_snapshot_fixture.ts:22`
     - `tests/browser/static_embedded_fixture.ts:22`
     - `tests/browser/storybook_links_fixture.ts:38`, `storybookLinksFixture`

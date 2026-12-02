@@ -30,6 +30,8 @@
   - Since 2026-11-25, Serve and the Mokly Cloud reservation take every content
     type from the content type rule. So a generated `.ico`, `.otf`, or `.woff`
     asset gets the type of the extension table, as the contract says.
+    The earlier Serve lookup used `mime_guess` 2.0.5, which gave those assets
+    `image/x-icon`, `application/font-sfnt`, and `application/font-woff`.
   - The CSS compiler accepts only the extensions of the stylesheet asset
     table, and a JavaScript import only the extensions of the imported types.
     Neither table holds JSON.
@@ -68,9 +70,15 @@
   nobody can write an encoding branch for a generated JSON asset again.
 - **Previous examples:** `d148edc50` removed an unreachable fallback from the
   capture path of generated assets.
-- **Related:** [asset-resource-plan-variants.md](asset-resource-plan-variants.md)
-  drops the unread content type of asset plans. B can carry the closed type in
-  the asset variant of that item, so one branch can do both.
+- **Related:**
+  - [asset-resource-plan-variants.md](asset-resource-plan-variants.md)
+    drops the unread content type of asset plans. B can carry the closed
+    type in the asset variant of that item, so one branch can do both.
+  - [mixed-case-public-html.md](./mixed-case-public-html.md): both touch
+    delivery media types. Its option D shares the authored-file type lookup
+    with the closure walk. B here changes the type of generated
+    assets. Neither item waits for the other, because they change different
+    lookups.
 - **Recommendation:** B. It makes a generated JSON branch impossible to write.
 - **Action:** fix after merge, apply B, because it reaches three crates
   outside the diff of the branch and corrects no output.

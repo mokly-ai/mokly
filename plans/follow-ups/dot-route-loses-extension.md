@@ -108,7 +108,7 @@
       `later_renderer_folder_routes_escape_only_rejected_segments` in
       `crates/mokly-css/src/_tests_/compiler_tests.rs` expects
       `dot-storybook` and `dot-mokly-roots`, and the routes at
-      `tests/storybook_renderer_styles.test.ts:34` and `:117` and
+      `tests/storybook_renderer_styles.test.ts:45` and `:123-129` and
       `tests/fixtures/storybook_renderer_styles.ts:23-24` hold
       `dot-storybook`, so they change too. The test "a mapped
       preview stylesheet collides with a real dot-storybook route" in

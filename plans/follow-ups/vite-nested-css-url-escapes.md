@@ -28,7 +28,7 @@
     URL suffix on the delivered route. See
     `docs/protocol/mokly-imported-styles-assets.md:18`.
   - A host that meets the hosting contract finds files without the query.
-    See `docs/protocol/mokly-export-delivery.md:7`. Serve finds a file by its
+    See `docs/protocol/mokly-export-delivery.md:9`. Serve finds a file by its
     path only, at `crates/mokly-server/src/application.rs:121`. So a doubled
     `%` gets the same asset bytes.
   - Vite inlines each nested import before Mokly sees its URLs. An

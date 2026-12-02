@@ -12,8 +12,8 @@
   `crates/mokly-render/src/bundle_finish.rs:23`,
   `crates/mokly-cli/src/build_prepare.rs:43`,
   `crates/mokly-cli/src/static_build.rs:215`,
-  `crates/mokly-css/src/vite.rs:127`, and the section "Input Fingerprint" of
-  `docs/protocol/mokly-export.md`.
+  `crates/mokly-css/src/vite.rs:127`, and
+  [Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md).
 - **Reason:** Every option except A adds a new cause of the `export-invalid`
   rejection and a rule for Vite inputs, and the export page lists no Vite
   inputs.
@@ -30,21 +30,19 @@
   - **Late read baseline:** An evidence entry whose baseline is the digest
     that the sidecar consumed, not a later read by the core.
 - **Background:**
-  - The section "Input Fingerprint" of `docs/protocol/mokly-export.md`
+  - [Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md)
     fingerprints the inventoried sources, the configuration, the renderer,
-    the configured stylesheets, the authored closure, and the root
-    membership. An edit to a fingerprinted input during the build aborts with
-    `export-invalid`, so the earlier output stays in place instead of mixing
-    generations.
-  - The same section lists no Vite input. It excludes ancestor
+    the configured stylesheets, the authored closure, Storybook discovery
+    inputs, and root membership. An edit to a fingerprinted input during the
+    build aborts with `export-invalid`. The earlier output stays in place.
+  - That page lists no Vite input. It excludes ancestor
     `tsconfig.json` files, ancestor `package.json` files that PostCSS module
-    resolution does not name, and missing resolution candidates. It says that
-    an edit to one of these during a build is not detected. Its decision
+    resolution does not name, and other missing resolution candidates. It
+    includes absent `main.*` candidates from Storybook discovery. Its decision
     rejects a walk of every repository file, because unrelated edits would
     then stop builds.
   - The baseline of a bundled JavaScript module is the digest of the bytes
-    that the sidecar bundled. The baseline of every other input is its first
-    captured digest.
+    that the sidecar bundled. Ordinary reads keep the first captured digest.
   - `docs/protocol/mokly-vite-adapter-inputs.md:13` makes the Vite config,
     its imports, the env files, the PostCSS config candidates, the `rebuild`
     rule matches, and the files that plugins report inputs of a Vite compile.

@@ -100,6 +100,15 @@
     - `plans/follow-ups/slot-marker-free-text.md` itself kept "another
       control character" in its title, its test case, and its **Done when**,
       so a test with a tab could close it.
+  - A later case, from round 2 of the review of the branch
+    `calummoore/comparison-copies-by-reference-nvrk` on 2026-12-02: a change
+    of that branch added to `plans/follow-ups/viewer-credential-rule.md` the
+    user decision of 2026-11-12, which keeps same-origin credentials for the
+    standalone shell. The item kept a Recommendation that omitting every
+    credential costs nothing in behaviour, an option that covered only live
+    Serve requests, and the Kind, the Reason, and the Action of a question
+    that the user had answered. It told the reader to check its options again
+    in place of a fix. The same review rewrote every field of the item.
 - **Problem:** A change that adds facts to an item can leave its other fields,
   its causes, and its links out of date, and no rule asks the writer to check
   them. A status line can also drift from the cases of the item that it
@@ -139,14 +148,17 @@
 - **Left out:** A check over item text or over status lines, because the
   `testing` skill says plans never get a test apart from the link check, and
   no test asserts the words of a protocol page.
-- **Wider fix:** D. B keeps the fields of an item true, and C keeps each
-  status line that links the item true.
+- **Wider fix:** D. B gives every writer who adds a fact one rule to keep
+  the item current, so reviews need not find the same gaps again. C keeps
+  each status line that links the item true.
 - **Previous examples:** On 2026-11-22,
   `plans/follow-ups/serve-edit-background-pass-split.md` missed the cuts of
   its own branch, and
   [experiment-records-related-lines.md](./experiment-records-related-lines.md)
   records missing **Related** lines. On 2026-12-01, the status lines of the
   commit `7d883475f` drifted from their items, as the **Background** says.
+  The item `plans/follow-ups/viewer-credential-rule.md` kept fields that its
+  added decision contradicted on 2026-12-02, as the **Background** says.
 - **Related:**
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
     another rule for "Keeping an item current", for lists of code places. The

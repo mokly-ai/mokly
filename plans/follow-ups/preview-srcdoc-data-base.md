@@ -5,9 +5,9 @@
 - **Added:** 2026-11-25, from the branch
   `calummoore/storybook-asset-follow-ups-cibm`, review round 2, a problem
   that the review found outside the scope.
-- **Location:** `packages/viewer/src/previews/presentation_document.ts:32-34`
+- **Location:** `packages/viewer/src/previews/presentation_document.ts:34-36`
   (`prepareDocument`), `packages/viewer/src/previews/presentation_url.ts:21-30`
-  (`relativeAddress`), and `docs/protocol/mokly-removed-previews.md:188-190`.
+  (`relativeAddress`), and `docs/protocol/mokly-removed-previews.md:189-191`.
 - **Reason:** The review found the problem in viewer code that the branch did
   not change, and the fix changes a rule that
   `docs/protocol/mokly-removed-previews.md` states.
@@ -44,8 +44,8 @@
     when there is none or it does not resolve." An `<iframe srcdoc>` document
     uses the outer effective base in place of the document address.
   - `prepareDocument` in
-    `packages/viewer/src/previews/presentation_document.ts:26-45` applies that
-    rule. Line 32 takes `doc.querySelector("base[href]")`, and line 34
+    `packages/viewer/src/previews/presentation_document.ts:28-47` applies that
+    rule. Line 34 takes `doc.querySelector("base[href]")`, and line 36
     resolves its `href` with `new URL`. It checks no scheme. A CSS type
     selector matches an element in any namespace, so the selector also
     returns an SVG `base` element.

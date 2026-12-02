@@ -4,7 +4,12 @@ import path from "node:path";
 import test from "node:test";
 
 import { consumer } from "./helpers/mokly_serve.js";
-import { build, git, write } from "./helpers/static_changes.js";
+import {
+  build,
+  git,
+  staticComparisonRoots,
+  write,
+} from "./helpers/static_changes.js";
 
 test("Changes renders a story with the Storybook folder of each checkout", async (context) => {
   const config = (storybook: string) =>
@@ -45,18 +50,13 @@ export const Primary = {};
   );
   assert.equal(index.baseCommit, base, stderr);
   assert.ok(index.comparisonUrl, stderr);
+  const roots = staticComparisonRoots(index.comparisonUrl);
   for (const [side, label] of [
     ["before", "base folder"],
     ["after", "head folder"],
   ] as const) {
     const markup: string = await fs.readFile(
-      path.join(
-        output,
-        index.comparisonUrl,
-        "snapshots",
-        side,
-        "mokly-generated/card/index.mobile.html",
-      ),
+      path.join(output, roots[side], "card/index.mobile.html"),
       "utf8",
     );
     assert.ok(markup.includes(`<output>${label}</output>`), side);

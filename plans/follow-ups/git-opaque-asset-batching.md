@@ -102,7 +102,9 @@
     Git. Commit `d148edc50` closed that item on 2026-11-01 with one shared
     copy for concurrent requests of one generation and asset route.
   - `plans/follow-ups/asset-copies-retain-payloads.md`, the same cause: the
-    streamed delivery of A removes one of its two whole-blob copies.
+    streamed delivery of A removes one of its two whole-blob copies. It also
+    lets a base public file stream, because `GitTree::open_stream` calls
+    `opaque_stream`.
   - `plans/follow-ups/css-base-imports-read-one-at-a-time.md`, the same cost
     class: its base stylesheet walk starts Git processes for each imported
     file through `GitTree`.

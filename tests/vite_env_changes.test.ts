@@ -46,11 +46,7 @@ test("Vite Changes shares ignored env files and preserves base and index precede
       new RegExp(`<h1>${before}</h1>`),
     );
     assert.match(
-      await envSnapshot(
-        output,
-        `${index.comparisonUrl}/snapshots/after`,
-        screen,
-      ),
+      await envSnapshot(output, "static", screen),
       new RegExp(`<h1>${after}</h1>`),
     );
   }
@@ -158,11 +154,7 @@ for (const linkedDirectory of [false, true]) {
         new RegExp(`<h1>${before}</h1>`),
       );
       assert.match(
-        await envSnapshot(
-          output,
-          `${index.comparisonUrl}/snapshots/after`,
-          screen,
-        ),
+        await envSnapshot(output, "static", screen),
         new RegExp(`<h1>${after}</h1>`),
       );
     }

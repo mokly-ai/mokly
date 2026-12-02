@@ -221,8 +221,8 @@
       `crates/mokly-sidecar/src/bundle_params.rs:79-88` has no cache path.
       Only the core has it, at `crates/mokly-compare/src/locations.rs:48-66`.
     - `vite-static-build-input-evidence.md`: the export page also checks the
-      Storybook discovery inputs, at `docs/protocol/mokly-export.md:146-148`
-      and `:180-181`, which bears on G. The inputs list also names the
+      Storybook discovery inputs, at `docs/protocol/mokly-export-fingerprint.md:5-7`
+      and `:39-40`, which bears on G. The inputs list also names the
       optional file, the Storybook folder candidates, the files of a loaded
       Storybook setup, and `__mocks__` files, so D must name those that take
       part, and G must say that the absent `main.*` candidates are checked.

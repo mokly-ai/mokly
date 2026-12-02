@@ -14,7 +14,12 @@ import {
 import { mockPreview } from "./fixtures/storybook_mocks.js";
 import { storyMain } from "./fixtures/storybook_vite.js";
 import { completed, consumer, serve } from "./helpers/mokly_serve.js";
-import { build, git, write } from "./helpers/static_changes.js";
+import {
+  build,
+  git,
+  staticComparisonRoots,
+  write,
+} from "./helpers/static_changes.js";
 
 test("Serve selects the first default Storybook setup when its folder is added", async (context) => {
   const source = "specs/home.mockup.tsx";
@@ -191,19 +196,14 @@ test("Changes uses both base graphs and resolves their working installation", as
   );
   assert.equal(index.baseCommit, base, stderr);
   assert.ok(index.comparisonUrl, stderr);
+  const roots = staticComparisonRoots(index.comparisonUrl);
   for (const [side, revision] of [
     ["before", "initial"],
     ["after", "head"],
   ] as const) {
     const read = (entry: string) =>
       fs.readFile(
-        path.join(
-          output,
-          index.comparisonUrl!,
-          "snapshots",
-          side,
-          `mokly-generated/${entry}/index.mobile.html`,
-        ),
+        path.join(output, roots[side], entry, "index.mobile.html"),
         "utf8",
       );
     assert.match(

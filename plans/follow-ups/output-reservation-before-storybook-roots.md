@@ -2,8 +2,8 @@
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
-- **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 451 and its check. The check added the sentence of `docs/protocol/mokly-export.md:124-127`.
-- **Location:** `crates/mokly-cli/src/static_runtime.rs:85-91`, where the build opens the output admission, `:121-156`, where `prepare` runs the setup and then `expand`, `:209-239`, the `expand` function, which resolves the Storybook roots and calls `protect_roots`, `crates/mokly-cli/src/static_setup.rs:34`, the Git pin, `crates/mokly-cli/src/static_admission.rs:50-64`, where the boundary is built and the transaction opens, `crates/mokly-static/src/location.rs:26-51`, the `Boundary::catalogue` function, `crates/mokly-static/src/reservation.rs:25-66`, the `acquire` function, `crates/mokly-static/src/transaction.rs:32` and `:171`, the `protect_roots` method, `crates/mokly-cli/src/_tests_/static_build/interrupt_tests.rs:44-46`, a test double that implements `protect_roots`, `docs/protocol/mokly-export-safety.md:10-29`, section "Output Ownership And Confinement", and `docs/protocol/mokly-export.md:124-127`, section "Output Transaction".
+- **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 451 and its check. The check added the sentence of `docs/protocol/mokly-export.md:127-130`.
+- **Location:** `crates/mokly-cli/src/static_runtime.rs:85-91`, where the build opens the output admission, `:121-156`, where `prepare` runs the setup and then `expand`, `:209-239`, the `expand` function, which resolves the Storybook roots and calls `protect_roots`, `crates/mokly-cli/src/static_setup.rs:34`, the Git pin, `crates/mokly-cli/src/static_admission.rs:50-64`, where the boundary is built and the transaction opens, `crates/mokly-static/src/location.rs:26-51`, the `Boundary::catalogue` function, `crates/mokly-static/src/reservation.rs:25-66`, the `acquire` function, `crates/mokly-static/src/transaction.rs:35` and `:174`, the `protect_roots` method, `crates/mokly-cli/src/_tests_/static_build/interrupt_tests.rs:44-46`, a test double that implements `protect_roots`, `docs/protocol/mokly-export-safety.md:10-29`, section "Output Ownership And Confinement", and `docs/protocol/mokly-export.md:127-130`, section "Output Transaction".
 - **Reason:** Only an output path inside a source directory that Storybook's `main.*` selects meets the bug, and the build still refuses to install there.
 
 - **Source:** Review.
@@ -29,7 +29,7 @@
     contained by a root directory: the `dir` of a configured root or the
     directory of a root from `main.*`. It also says that a retarget of a link
     ancestor during the build cannot redirect installation.
-  - `docs/protocol/mokly-export.md:124-127` says that `build` validates the
+  - `docs/protocol/mokly-export.md:127-130` says that `build` validates the
     output boundary and the ownership marker, and reserves the output,
     before it resolves Git or renders.
   - The user chose on 2026-11-20 that a sidecar runs `main.*` before
@@ -50,7 +50,7 @@
     reads `main.*`. When Storybook selects `specs` and `--out` names
     `specs/generated/catalogue`, the first check passes. The overlap check
     then runs after those writes.
-  - The sentence of `docs/protocol/mokly-export.md:124-127` is also not met:
+  - The sentence of `docs/protocol/mokly-export.md:127-130` is also not met:
     the build checks the output against the roots from `main.*` only after
     the Git pin.
   - Commit `2741e4e0a` added roots without `dir`, and no test covers an
@@ -62,14 +62,14 @@
 - **Options:**
   - **A.** Allow early reservations in the protocol, and document the files
     that a rejected build can leave. A also changes the sentence of
-    `mokly-export.md:124-127` to say that the check of the roots from
+    `mokly-export.md:127-130` to say that the check of the roots from
     `main.*` comes after the Git pin. A changes a requirement of the safety
     page, so it needs the user. Effort: Small.
   - **B.** Check the whole boundary before the first write:
     - Run the read-only destination checks first.
     - Start the sidecar and resolve the roots from `main.*` before the
       reservation. Keep the Git pin after the reservation, so the sentence of
-      `mokly-export.md:124-127` holds.
+      `mokly-export.md:127-130` holds.
     - `main.*` is consumer code, and it can retarget a link ancestor of the
       output. So the read-only check records the identity of the
       destination, and the reservation compares it.

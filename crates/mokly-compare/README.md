@@ -313,7 +313,7 @@ pass adds its shared evidence, its warnings, and the current usage of both
 sides. Call
 `ReuseAttempt::accept` after the Ready publication and `discard` after a
 failure. `ReuseWork` returns the work and the charges of the timing span. The
-[reuse rules](../../docs/protocol/mokly-comparison-serving.md#view-comparison-reuse)
+[reuse rules](../../docs/protocol/mokly-comparison-reuse.md)
 own the admission, the invalidation, and the bound.
 
 The [comparison contract](../../docs/protocol/mokly-comparison.md) owns

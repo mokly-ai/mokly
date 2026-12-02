@@ -3,7 +3,7 @@ import path from "node:path";
 import type { TestContext } from "node:test";
 
 import type { BundleParams } from "../../packages/mokly/src/generated/sidecar/BundleParams.js";
-import { git } from "../helpers/static_changes.js";
+import { git, staticComparisonRoots } from "../helpers/static_changes.js";
 
 import { viteFixture } from "./vite/support.js";
 
@@ -83,16 +83,11 @@ export async function viteChangesFixture(context: TestContext): Promise<{
   return { ...fixture, base };
 }
 
-export function viteSnapshot(
+export function viteComparisonDocument(
   output: string,
   comparison: string,
   side: "before" | "after",
 ) {
-  return path.join(
-    output,
-    comparison,
-    "snapshots",
-    side,
-    "mokly-generated/vite/index.mobile.html",
-  );
+  const roots = staticComparisonRoots(comparison);
+  return path.join(output, roots[side], "vite/index.mobile.html");
 }

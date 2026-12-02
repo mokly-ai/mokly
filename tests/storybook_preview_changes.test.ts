@@ -6,7 +6,12 @@ import test from "node:test";
 import { reactViteMain } from "./fixtures/storybook_vite.js";
 import { component, htmlScreen } from "./fixtures/vite_stylesheets.js";
 import { consumer } from "./helpers/mokly_serve.js";
-import { build, git, write } from "./helpers/static_changes.js";
+import {
+  build,
+  git,
+  staticComparisonRoots,
+  write,
+} from "./helpers/static_changes.js";
 
 const packagePreview = "styles/packages/ui/dot-storybook/preview.tsx.css";
 const story = `
@@ -73,19 +78,13 @@ for (const vite of [false, true]) {
       ],
     );
     assert.ok(index.comparisonUrl, stderr);
+    const roots = staticComparisonRoots(index.comparisonUrl);
     for (const [side, color] of [
       ["before", "teal"],
       ["after", "maroon"],
     ] as const) {
       const css = await fs.readFile(
-        path.join(
-          output,
-          index.comparisonUrl,
-          "snapshots",
-          side,
-          "mokly-generated",
-          packagePreview,
-        ),
+        path.join(output, roots[side], packagePreview),
         "utf8",
       );
       assert.match(

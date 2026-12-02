@@ -14,7 +14,7 @@
     Changes, in `crates/mokly-compare`.
   - Completion order: the order in which the workers finish their jobs.
 - **Background:** The comparison prepares views on workers and consumes them in
-  pairing and view order (`crates/mokly-compare/src/comparison_views.rs:72`,
+  pairing and view order (`crates/mokly-compare/src/comparison_views.rs:69-74`,
   `crates/mokly-compare/src/comparison_routes.rs:17`). When two views fail, it
   must return the error of the earlier view. The test
   `later_preparation_failure_finishes_first_but_the_earlier_view_keeps_error_priority`
@@ -46,7 +46,7 @@
   and kept single-property tests.
 - **Previous examples:** Review finding 2 of 2026-12-01 on branch
   `calummoore/cpu-performance-issue-59gf`, the same gap in the static assembly
-  test, fixed in commit `c742f15ea`.
+  test, fixed in commit `d2155653a` (#639), which squashed that branch.
 - **Related:**
   - `plans/follow-ups/rust-test-assertions-in-branches.md`: it removes assertions inside branches on a case, so option A must not add one.
   - `plans/follow-ups/capture-batch-test-ignores-workers.md`: the same class, `mokly-compare` test cases that name more schedules than they run.

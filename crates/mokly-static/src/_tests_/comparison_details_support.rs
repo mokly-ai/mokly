@@ -210,6 +210,7 @@ pub(super) fn details() -> BTreeMap<String, EntryDetailV4> {
             state: None,
             ignored_ids: None,
             resource_evidence: None,
+            same_document: None,
         }];
     }
     let references = details

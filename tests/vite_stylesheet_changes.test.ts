@@ -9,7 +9,12 @@ import {
   stylesheetConfig,
 } from "./fixtures/vite_stylesheets.js";
 import { consumer } from "./helpers/mokly_serve.js";
-import { build, git, write } from "./helpers/static_changes.js";
+import {
+  build,
+  git,
+  staticComparisonRoots,
+  write,
+} from "./helpers/static_changes.js";
 
 test("Vite's lightningcss class maps agree with CSS on both sides of Changes", async (context) => {
   const card = (text: string) =>
@@ -39,24 +44,19 @@ test("Vite's lightningcss class maps agree with CSS on both sides of Changes", a
   await write(root, "src/card.mockup.tsx", card("After"));
   const built = await build(root, ["--sidecars=1"]);
   assert.ok(built.index.comparisonUrl, built.stderr);
+  const roots = staticComparisonRoots(built.index.comparisonUrl);
   const classes = [];
-  for (const side of ["before", "after"]) {
-    const snapshot = path.join(
-      built.output,
-      built.index.comparisonUrl,
-      "snapshots",
-      side,
-      "mokly-generated",
-    );
+  for (const side of ["before", "after"] as const) {
+    const directory = path.join(built.output, roots[side]);
     const html = await fs.readFile(
-      path.join(snapshot, "card/index.mobile.html"),
+      path.join(directory, "card/index.mobile.html"),
       "utf8",
     );
     const scoped = /class="(mokly_[A-Za-z\d_-]+_card)"/.exec(html)?.[1];
     assert.ok(scoped, html);
     assert.doesNotMatch(scoped, /^mokly_[a-f\d]{12}_card$/);
     const css = await fs.readFile(
-      path.join(snapshot, "styles/src/card.mockup.tsx.css"),
+      path.join(directory, "styles/src/card.mockup.tsx.css"),
       "utf8",
     );
     assert.ok(css.includes(`.${scoped} {`), css);

@@ -40,7 +40,9 @@ previous version is delivered with its detail under the generation that the
 index's `comparisonUrl` names, under
 [removed previews](./mokly-removed-previews.md). Current browsing never
 requests comparison documents. A static build requests no selection: it
-resolves every compared row's documents against its packaged `comparisonUrl`.
+resolves every compared row's before snapshot addresses against its packaged
+`comparisonUrl`, and each after document is a
+[current document](./mokly-comparison-panes.md#presentation).
 Its shell checks the
 [deployment file](./mokly-export-delivery.md#static-navigation) once for each
 change, when it opens the comparison or changes the shown views or the mode,

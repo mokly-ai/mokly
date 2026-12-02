@@ -178,7 +178,7 @@
       is clearly best, but the **Recommendation** ranks C first. The condition
       that holds is that C changes a requirement. It removes three required
       index fields, which "Versions" at
-      `mokly-catalogue-serialization.md:101-103` gives a new number. C also
+      `mokly-catalogue-serialization.md:101-105` gives a new number. C also
       changes the six files of `packages/viewer/src/shell` that read the
       fields: `control_values.ts`, `public_compared.ts`,
       `component_controls_state.ts`, `component_controls_panel.tsx`,

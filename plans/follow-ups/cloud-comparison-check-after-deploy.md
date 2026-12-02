@@ -1,0 +1,206 @@
+# Check Cloud comparisons after the copy change
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Post-merge task.
+- **Added:** 2026-12-02, from the plan of the branch
+  `calummoore/comparison-copies-by-reference-nvrk`: an unchecked post-merge
+  task of the plan that the branch deleted.
+- **Location:** None.
+- **Reason:** The check needs Mokly Cloud deployed with the merged viewer and
+  a publication that the merged CLI built.
+
+- **Terms:**
+  - **Comparison generation:** the folder
+    `mokly-viewer/diffs/generations/{generation}/` that a build with Changes
+    writes, which the index's `comparisonUrl` names.
+  - **Pinned comparison:** a comparison that reads the comparison generation,
+    as a static build, Mokly Cloud, and an embedded viewer do.
+  - **Current document:** the rendered page of a view under
+    `static/mokly-generated/{viewRoute}`, beside the comparison generation.
+  - **Marked view:** a view whose entry detail carries `sameDocument: true`,
+    because its before bytes equal its current page, under
+    `docs/protocol/mokly-comparison-panes.md:57-65`.
+  - **main-preview:** the Mokly Cloud environment that each push to `main`
+    deploys.
+- **Background:**
+  - Since the branch merged, a build with Changes writes no "after" copy in
+    its comparison generation. It writes no "before" copy of a view whose
+    before bytes equal its current page, and it marks that view.
+  - In a pinned comparison, the "after" pane fetches the current document
+    from the origin root of the publication. The "before" pane of a view that
+    is not marked fetches `snapshots/before/mokly-generated/{viewRoute}` from
+    the comparison generation.
+  - The "before" pane of a marked view fetches the current document too, once
+    for both panes. It presents that document against the before snapshot
+    address, so its stylesheets load from `snapshots/before/` of the
+    comparison generation. `docs/protocol/mokly-comparison-panes.md`
+    (Presentation) states these rules.
+  - The previous version of a removed screen reads the removed entry detail
+    and the before snapshots from the comparison generation, under
+    `docs/protocol/mokly-removed-previews.md:74-82` and `:162-173`.
+  - A stylesheet change alone keeps the markup of each view, so the build
+    marks each view that the change reaches.
+    `tests/static_changes_same_document.test.ts:72-81` shows this. A
+    stylesheet address names the repository path of the stylesheet, not its
+    bytes, under `docs/protocol/mokly-imported-styles.md:32-40`. So the setup
+    below also changes the markup of one screen.
+  - A stylesheet change counts only on the views whose elements the changed
+    rule matches, under `docs/guides/catalogue/changes.md:25-33`.
+  - The app does not show the marker. To find a marked view, read
+    `sameDocument` in `mokly-viewer/entries/{path}.json` on the publication
+    host.
+  - A link to a missing entry fails the build, under
+    `docs/guides/authoring/links.md:38`. Each example screen has links to it,
+    so the setup adds a screen in a base commit and deletes it in the head
+    commit.
+  - The Mokly Cloud app hosts the workspace `@mokly/viewer`. Each push to
+    `main` deploys main-preview. Production deploys only when the repository
+    variable `MKC_PRODUCTION_ENABLED` is exactly `true`, under
+    `docs/protocol/cloud/deployment-smoke-checks.md:41-43`.
+  - On main-preview, the app is `https://br-main.preview.D` and the API is
+    `https://br-main.preview.api.D`. `D` is the app and API domain, under
+    `docs/ops/environment.md:13-15` and `:49-53`.
+  - The catalogue server serves each publication at
+    `p-{publication UUID}.{catalogue domain}`, under
+    `docs/protocol/cloud/catalogue-hosting.md:17`. The app has another
+    origin, so each pane fetch needs a CORS answer. The CORS layer wraps each
+    catalogue route, at `crates/mkc-catalogue-server/src/router.rs:50-51`.
+    `docs/protocol/cloud/catalogue-delivery.md:28-29` allows CORS with
+    credentials only for the exact app origin and the admitted desktop
+    origin.
+  - The embedded viewer sends its comparison and removed-preview reads
+    without credentials. So a private catalogue answers them with 401, under
+    `docs/protocol/cloud/catalogue-hosting.md:182-185`.
+    [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md)
+    records that gap. So the check needs a public project.
+  - On the free plan, a new project is public. On the Team plan, a new
+    project is private by default, under
+    `docs/protocol/cloud/billing-plan-gates.md:18`.
+  - The upload must name the repository and the exact config path of the
+    project, under `docs/protocol/cloud/publication-ingest.md:19-21`. Both
+    are read-only after creation, under
+    `docs/protocol/cloud/product-accounts-and-roles.md:150-153`. A workspace
+    holds one project for each repository and config path, under
+    `docs/protocol/cloud/platform-model.md:205-207`.
+  - Released CLIs write "after" copies until an npm release holds the merge.
+    The Publish Proof section of `docs/ops/deploy.md` installs
+    `@mokly/mokly@latest`, at line 756. So this check publishes with the
+    workspace CLI of this repository.
+  - The automatic tests run the viewer against local hosts, not against the
+    deployed cloud.
+- **Task:**
+  1. Wait until the Deploy workflow passes for the merge commit, or for a
+     later commit of `main`. Then use main-preview.
+  2. In a clone of `mokly-ai/mokly`, create the base commit:
+     - Run `git fetch origin` and `git switch -c cloud-check-base origin/main`.
+     - Add `examples/basic/specs/example/screens/removed-check.screen.html`
+       with this content:
+
+       ```text
+       ---
+       title: Removed check
+       description: A screen that the head commit deletes.
+       ---
+       <main><h1>Removed check</h1></main>
+       ```
+
+     - Commit the file.
+  3. Create the head commit on top of the base commit:
+     - Run `git switch -c cloud-check`.
+     - Delete `removed-check.screen.html`. No entry links to it, so the
+       deletion breaks no link. The build then lists the removed screen
+       `example/screens/removed-check`.
+     - In `examples/basic/specs/catalogue.tsx`, change the heading text
+       `Welcome to Mokly` at line 39. The changed view
+       `example/screens/welcome` then keeps its before copy.
+     - In `examples/basic/workspace.css`, change `font-size: 26px` of the
+       `.app-head h1` rule to `40px`. The rule changes how the screens
+       `example/team/members` and `example/team/invite` look, but not their
+       markup. So they change, and the build marks their views.
+     - Commit the changes. Publish needs a committed HEAD and a clean
+       checkout, under `docs/guides/cli/publish.md:60-63`.
+     - Keep both branches local.
+  4. In the main-preview app, get a public project and a token:
+     - Create a project with the repository `mokly-ai/mokly` and the config
+       path `examples/basic/mokly.config.json`. When the workspace already
+       has this project, use it.
+     - On the Team plan, set the visibility of the project to public in the
+       project pane of the settings dialog.
+     - Create a publishing token in the tokens pane.
+  5. Build and publish from the head commit:
+     - Run `npm ci` and `npm run build`.
+     - Set `MOKLY_ENDPOINT` to
+       `https://br-main.preview.api.D/v1/projects/{projectId}/publications`.
+       Set `MOKLY_TOKEN` to the token.
+     - Run
+       `npx mokly publish --strict --config examples/basic/mokly.config.json --base cloud-check-base`.
+       Publish prints the viewer URL on its own line.
+     - Do not use the publish command of `docs/ops/deploy.md` (Publish
+       Proof). Its `@mokly/mokly@latest` writes "after" copies until an npm
+       release holds the merge.
+  6. Open the viewer URL in a desktop browser with the developer tools open.
+     In the network panel, check the entry details:
+     - Each view in `mokly-viewer/entries/example/team/members.json` carries
+       `"sameDocument": true`.
+     - No view in `mokly-viewer/entries/example/screens/welcome.json` carries
+       the marker.
+  7. Open `example/screens/welcome`, then `example/team/members`. For each,
+     open the Changes tab of the right panel. Choose Side by side, then
+     Overlay. The keys 2 and 3 choose them, under
+     `docs/guides/catalogue/changes.md:132-138`.
+  8. In the network panel and the console, check each comparison:
+     - Both panes load. No pane request fails, and the console shows no CORS
+       error.
+     - For the Desktop frame, the before pane of `example/screens/welcome`
+       reads
+       `snapshots/before/mokly-generated/example/screens/welcome/index.desktop.html`
+       from the comparison generation. Its after pane reads
+       `static/mokly-generated/example/screens/welcome/index.desktop.html`
+       from the publication host.
+     - The panes of `example/team/members` read its current document. No
+       request reads a before snapshot of that screen.
+     - The before pane of `example/team/members` loads
+       `snapshots/before/mokly-generated/styles/examples/basic/workspace.css`
+       from the comparison generation, and it shows the 26-pixel heading.
+     - The after pane of `example/team/members` loads
+       `static/mokly-generated/styles/examples/basic/workspace.css`, and it
+       shows the 40-pixel heading.
+  9. Choose the Changes filter above the tree, and open
+     `example/screens/removed-check`. Check that its previous version loads
+     with the label "Showing previous version", not "Previous version
+     unavailable".
+- **Impact if no action:** A failure that only the deployed cloud shows, such
+  as a missing CORS header on a current document, stays hidden until a user
+  opens a comparison.
+- **Needs:** main-preview deployed with the merge. An account on main-preview
+  that can use a public project for `mokly-ai/mokly` and
+  `examples/basic/mokly.config.json`, with a publishing token. A clone of
+  `mokly-ai/mokly` that can run `npm run build`. A desktop browser with
+  developer tools.
+- **Done when:** On main-preview, both panes load in Side by side and in
+  Overlay for the changed view `example/screens/welcome` and for the marked
+  view `example/team/members`, and no pane request fails. The before pane of
+  `example/team/members` loads the before stylesheet from the comparison
+  generation and shows the 26-pixel heading. The previous version of the
+  removed screen `example/screens/removed-check` loads.
+- **Related:**
+  - [cloud-removed-detail-source.md](./cloud-removed-detail-source.md): a
+    post-merge task that opens the previous version of a removed screen in
+    deployed Mokly Cloud and checks the `detail` source of the app. The
+    publication of this task has the removed screen
+    `example/screens/removed-check`, so one publication serves both tasks.
+    Neither item waits for the other.
+  - [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md):
+    it holds the cause that makes this check need a public project. The
+    embedded viewer reads comparisons and removed previews without
+    credentials. Neither item waits for the other.
+  - [stable-publish-proof-incomplete.md](./stable-publish-proof-incomplete.md):
+    a weak link. It publishes to main-preview through the Publish Proof of
+    `docs/ops/deploy.md`, whose `@mokly/mokly@latest` command this task must
+    not use. Neither item waits for the other.
+  - [desktop-release-before-layout-release.md](./desktop-release-before-layout-release.md):
+    a weak link with the same cause, the new layout. The pull-request package
+    of the desktop app targets main-preview, under
+    `docs/protocol/cloud/desktop-distribution.md:14-16`. So the macOS hand
+    smoke test of the desktop release can open the publication of this task
+    before the npm release. Neither item waits for the other.

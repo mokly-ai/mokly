@@ -150,7 +150,7 @@
       [Changes in Serve](../../docs/protocol/mokly-changes.md#changes-in-serve).
     - A classification that reuses comparisons publishes the same bytes,
       counts, warnings, and diagnostics as a full comparison. Source:
-      [View Comparison Reuse](../../docs/protocol/mokly-comparison-serving.md#view-comparison-reuse).
+      [View Comparison Reuse](../../docs/protocol/mokly-comparison-reuse.md).
     - Each step that combines views or entries runs again over every view in
       each classification, with the current usage of both sides. Source:
       [Proven view reuse](../../docs/protocol/mokly-changes-serving.md#proven-view-reuse).

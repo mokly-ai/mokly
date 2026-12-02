@@ -93,14 +93,14 @@
     `crates/mokly-graph/src/collection_jobs.rs:192`. A result that can never
     fit that room, at its report, while it waits, or at its turn, frees its slot
     at once.
-  - `docs/protocol/mokly-base-preparation.md:72` to line 74 require early
+  - `docs/protocol/mokly-base-preparation.md:71-75` require early
     renders to start at once, with a limit from one to the sidecar capacity. By
-    line 75 to line 78, the capture takes each result at the view's turn and
+    lines 76-79, the capture takes each result at the view's turn and
     waits for a running early render.
   - By line 23 of that page, memory use stays bounded independently of
-    repository size. By line 187 to line 189, each early render ends before its
+    repository size. By lines 194-195, each early render ends before its
     classification ends.
-  - By `docs/protocol/mokly-comparison-serving.md:41` to line 46, the base
+  - By `docs/protocol/mokly-comparison-serving.md:50` to line 53, the base
     capture has its own 256 MiB bound beside the render cache. By
     `docs/protocol/mokly-comparison-capture.md:34` to line 38, the capture
     window takes the smaller of the worker count and the sidecar capacity. The
@@ -198,7 +198,7 @@
       budget, such as half of the full tier's 112 MiB minimum. Charge bytes,
       not a count, because documents vary in size.
     - One early render can always start, so the limit rule at
-      `docs/protocol/mokly-base-preparation.md:73` holds. A hard stop at zero
+      `docs/protocol/mokly-base-preparation.md:74-75` holds. A hard stop at zero
       would change that rule.
     - No memory leaves the cache charge, and no cache rule changes. Other cache
       pressure can still evict a result, and the compact restore serves it.
@@ -250,7 +250,7 @@
     keeps, and the window at `docs/protocol/mokly-comparison-capture.md:34`
     uses route order.
   - Early renders inside the capture window. The decision at
-    `docs/protocol/mokly-base-preparation.md:79` and line 80 rejected it,
+    `docs/protocol/mokly-base-preparation.md:80-81` rejected it,
     because listed views would wait for the rest of preparation.
   - Change nothing. It keeps the re-reads that the user deferred to this item.
 - **Assumptions:** All options share these, unless a line says otherwise.
@@ -258,8 +258,8 @@
     `docs/protocol/mokly-comparison-capture.md:61` and `cache.md:69`.
   - Early renders start at once, and between one and the sidecar capacity run.
     The capture takes each result at the view's turn. Source:
-    `docs/protocol/mokly-base-preparation.md:72` to line 78.
-  - No early result outlives its classification. Source: line 187 to line 189
+    `docs/protocol/mokly-base-preparation.md:71-79`.
+  - No early result outlives its classification. Source: lines 194-195
     of that page.
   - Memory does not grow beyond the step 1 runtime. Source: the 2% limit of the
     user decision of 2026-11-19, and the exception of 2026-11-21.

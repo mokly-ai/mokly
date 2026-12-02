@@ -181,7 +181,7 @@ export function useRemovedPreview({
           key,
           loader: createSnapshotPresentationLoader(
             value.generation,
-            ["before"],
+            "removed-preview",
             delivery,
             snapshotPresentationEnvironment(environment),
           ),

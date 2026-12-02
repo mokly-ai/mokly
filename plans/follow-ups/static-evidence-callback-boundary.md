@@ -9,13 +9,13 @@
   boundary as the wider fix.
 - **Location:** `crates/mokly-cli/src/base_render_admission.rs:15` to line
   38, `crates/mokly-cli/src/changes_static.rs:16`,
-  `crates/mokly-cli/src/changes_base.rs:174` to line 181,
-  `crates/mokly-graph/src/types.rs:111`,
-  `crates/mokly-graph/src/document_composition.rs:16`,
-  `crates/mokly-graph/src/session_render.rs:47`,
-  `crates/mokly-graph/src/temporary.rs:114`,
-  `docs/protocol/mokly-export.md:184-185`, in the section "Input
-  Fingerprint", and `docs/protocol/mokly-base-preparation.md:70`.
+  `crates/mokly-cli/src/changes_base.rs:53-58` and `:212-221`,
+  `crates/mokly-graph/src/types.rs:132`,
+  `crates/mokly-graph/src/document_composition.rs:18`,
+  `crates/mokly-graph/src/session_lookup.rs:66`,
+  `crates/mokly-graph/src/temporary.rs:135`,
+  `docs/protocol/mokly-export-fingerprint.md:43-44`, and
+  `docs/protocol/mokly-base-preparation.md:70`.
 - **Reason:** No current path breaks the rule, and a check at the callback
   boundary needs its own proof that output and error precedence stay equal.
 
@@ -36,12 +36,12 @@
     `crates/mokly-cli/src/changes_static.rs` verifies the source evidence.
     `ImmediateBaseRenders`, the policy of Serve, checks nothing.
   - **Composition function:** `document_composition::document` in
-    `crates/mokly-graph/src/document_composition.rs:16`, which composes each
+    `crates/mokly-graph/src/document_composition.rs:18`, which composes each
     document and runs its callback.
 - **Background:**
-  - The rule in force is at `docs/protocol/mokly-export.md:184-185`, in the
-    section
-    [Input Fingerprint](../../docs/protocol/mokly-export.md#input-fingerprint):
+  - The rule in force is in
+    [Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md),
+    at lines 43-44:
     "Bundled modules and PostCSS witnesses are compared before document
     callbacks run." `docs/protocol/mokly-base-preparation.md:70` adds: "Static
     commands verify their source evidence before early renders start."
@@ -54,11 +54,11 @@
     callbacks" in `tests/static_postcss_base_evidence.test.ts:83`. A base
     callback ran before the check.
   - On 2026-11-19 the branch chose to inject a policy at the common start.
-    `NativeBase` calls `BaseRenderAdmission::admit` after `graph.prepare`, at
-    `crates/mokly-cli/src/changes_base.rs:178`. `admit` runs `check`, and
+    `NativeBase` calls `BaseRenderAdmission::admit` after graph preparation, at
+    `crates/mokly-cli/src/changes_base.rs:53-58`. `admit` runs `check`, and
     then it starts early renders through
     `RenderGeneration::prefetch_comparison`, at
-    `crates/mokly-cli/src/base_render_admission.rs:23`. `build` and
+    `crates/mokly-cli/src/base_render_admission.rs:24`. `build` and
     `publish` use `StaticBase`. Serve uses `ImmediateBaseRenders`.
   - That choice kept four facts of `main`. For `build` and `publish`, the
     check runs once, on the classification thread, after graph preparation
@@ -69,11 +69,13 @@
     callback before the static check.
   - The guard sits at the start, not at the callback.
     `prefetch_comparison` is a public method of `RenderGeneration` at
-    `crates/mokly-graph/src/types.rs:111`. `admit` is a provided method, so a
+    `crates/mokly-graph/src/types.rs:132`. `admit` is a provided method, so a
     new policy can override it and skip `check`.
-  - Every base callback passes the composition function. Two paths reach
-    it: `Session::raw` at `crates/mokly-graph/src/session_render.rs:47`, and
-    temporary documents at `crates/mokly-graph/src/temporary.rs:114`.
+  - Every static base callback passes the composition function. The saved
+    view calls `document` at `crates/mokly-graph/src/session_lookup.rs:66`.
+    The temporary preview also calls it at
+    `crates/mokly-graph/src/temporary.rs:135`. Only Serve uses the separate
+    background path at `crates/mokly-graph/src/background_render.rs:60`.
   - Today a failed check returns a `BasePreparationError`. `Changes` gives a
     recorded base source failure precedence over it.
     `crates/mokly-cli/src/build_changes.rs` maps a changed input to
@@ -145,22 +147,22 @@
     adds a gate or a test for the class, which the rules reserve for the
     user.
   - Removing the static check. It breaks the rule at
-    `docs/protocol/mokly-export.md:184-185`, in the section
-    [Input Fingerprint](../../docs/protocol/mokly-export.md#input-fingerprint).
+    `docs/protocol/mokly-export-fingerprint.md:43-44`.
   - Delaying the Serve early renders until the capture. It breaks their start
     point in `docs/protocol/mokly-base-preparation.md`.
 - **Wider fix:** B. Every callback passes its check, so a new start cannot
   bypass it. C is the same structural fix with the check moved, at the cost
   of the error timing.
 - **Previous examples:** The checking-wrapper notes on `RenderGeneration` at
-  `crates/mokly-graph/src/types.rs:98` and line 121 record forwarded calls
+  `crates/mokly-graph/src/types.rs:146-157` and `:181-182` record forwarded calls
   that bypass the checks of a wrapper. The static PostCSS evidence test found
   the first early-render case on 2026-11-19.
 - **Related:** `plans/follow-ups/scripts-off-flag-record.md` changes how
   `BasePreparationError` carries the scripts-off flag. `admit` builds that
-  error. `NativeBase` drops its flag at
-  `crates/mokly-cli/src/changes_base.rs:180` and adds it again at line 60. A
-  fix of either item touches the same code.
+  error. `NativeBase` passes
+  the flag from `PreparedBase` to `admit` at
+  `crates/mokly-cli/src/changes_base.rs:53-58`. A fix of either item touches
+  the same code.
 - **Recommendation:** B. It covers every callback path, and it keeps the
   check point, the thread, the typed errors, and the failure order of every
   current path. C is simpler, but it changes when and where a static build

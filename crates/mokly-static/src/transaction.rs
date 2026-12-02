@@ -12,6 +12,9 @@ use crate::location::{self, Boundary};
 use crate::stage_writer::StageWriter;
 use crate::{ownership, reservation};
 
+/// The production memory limit for before documents held until the embed scan finishes.
+pub(crate) const BEFORE_DOCUMENT_MEMORY_LIMIT: usize = 16 * 1024 * 1024;
+
 /// Command cancellation; the commit rename and cleanup never consult it.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = CancellationMock))]
 pub trait Cancellation: Send + Sync {
@@ -180,6 +183,7 @@ impl Transaction for OutputTransaction {
             self.rename.clone(),
             cancellation,
             self.stage_complete.clone(),
+            BEFORE_DOCUMENT_MEMORY_LIMIT,
         )
     }
     #[tracing::instrument(name = "output.install", skip_all, err)]

@@ -19,7 +19,7 @@
     that builds one fixture in two folders and compares its keys.
   - `examples/basic/mokly.config.json`, the example catalogue of option E.
   - `docs/protocol/mokly-rendering.md:208` and
-    `docs/protocol/mokly-shell-delivery.md:84-87`, the rules that the check
+    `docs/protocol/mokly-shell-delivery.md:70-73`, the rules that the check
     tests.
 - **Reason:** A test for the class waits for the user, and the branch that
   found the class fixed only the names of local fonts.
@@ -44,7 +44,7 @@
   - Two rules forbid output that depends on the checkout folder:
     - `docs/protocol/mokly-rendering.md:208` says that identical inputs give
       identical bytes on every platform.
-    - `docs/protocol/mokly-shell-delivery.md:84-87` says that the checkout
+    - `docs/protocol/mokly-shell-delivery.md:70-73` says that the checkout
       folder is not an input of the document key. Two checkouts of one
       commit with equal installed dependencies give equal document keys.
       Builds of both checkouts with the same options and base commit give

@@ -28,7 +28,7 @@
     itself supplies (`ComponentInputOwner::Entry`), not an enclosing
     component.
   - **View comparison:** the `review.compare-views` step, declared at
-    `crates/mokly-compare/src/comparison.rs:39` and
+    `crates/mokly-compare/src/comparison.rs:39-40` and
     `crates/mokly-compare/src/comparison_reuse.rs:121`. It reads both sides of
     every paired view.
 - **Background:** With Changes, `mokly build` and `mokly publish` project the
@@ -98,8 +98,6 @@
     counterpart map that C reads and B needs at the comparison.
   - `plans/follow-ups/changes-detail-revision-copies.md`: it makes Serve's
     projection cheaper, which B also affects.
-  - `plans/follow-ups/skip-equal-before-snapshots.md`: it changes
-    `Consumer::consume` in `comparison_consumer.rs`, which B extends.
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the same cause,
     a capture that drops views, for the head side.
   - `plans/follow-ups/indexed-results-helper.md`: with B, the projection reads

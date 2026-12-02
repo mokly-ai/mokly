@@ -6,7 +6,13 @@ import test from "node:test";
 import type { EntryDetailV4 } from "../packages/model/dist/index.js";
 
 import { consumer, serve } from "./helpers/mokly_serve.js";
-import { build, git, json, write } from "./helpers/static_changes.js";
+import {
+  build,
+  git,
+  staticComparisonRoots,
+  json,
+  write,
+} from "./helpers/static_changes.js";
 import { files } from "./helpers/static_faults.js";
 import { command, publicationFixture } from "./helpers/static_publication.js";
 
@@ -179,13 +185,13 @@ test(
       detail.views.find(({ viewport }) => viewport === "mobile")?.state,
       "changed",
     );
-    const prefix = built.index.comparisonUrl;
-    assert.equal(typeof prefix, "string");
+    assert.ok(built.index.comparisonUrl);
+    const roots = staticComparisonRoots(built.index.comparisonUrl);
     for (const [side, bytes] of [
       ["before", png],
       ["after", editedPng],
     ] as const) {
-      const route = `${prefix}snapshots/${side}/mokly-generated/assets/media/logo.png`;
+      const route = path.join(roots[side], "assets/media/logo.png");
       assert.deepEqual(
         await fs.readFile(path.join(built.output, route)),
         bytes,
