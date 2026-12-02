@@ -55,6 +55,15 @@ User decisions:
   contract becomes "`TMPDIR` on Unix, or `TMP` or `TEMP` on Windows, and
   otherwise the platform default, which is `/tmp` on Linux", because the
   approved list was not exact on macOS and Windows without these variables.
+- 2026-12-02, the performance orchestrator, on review round 1: the contract
+  sentence on the private directory's mode becomes "On Unix, `publish` creates
+  the private directory with mode 0700, so that only its owner can read it. A
+  volume that ignores Unix modes, such as VFAT, applies its own mode instead."
+  Rejected for this branch: a check that refuses a directory whose mode the
+  volume ignores, because that is a new rejection, which needs Cal's decision;
+  a follow-up item records it. On Windows, the contract names the operating
+  system's temporary-directory lookup and links Microsoft's `GetTempPath2`
+  rules, because a `SYSTEM` process ignores `TMP` and `TEMP`.
 
 Design calls:
 
@@ -190,11 +199,17 @@ case without disk access. The existing integration tests keep the explicit
       Unix the private directory has mode 0700.
 - [x] Update `crates/mokly-cli/README.md` when an entry point changes. No entry
       point changed.
-- [ ] Prove the same published files and bytes on Conductive PR #709 and on
-      `examples/basic` against `main`. `examples/basic` is done: only
-      `mokly-upload.json`, by its `exportedAt` timestamp, and its marker entry
-      differ. Evidence: `.context/publish-memory-headroom/basic-proof/`.
-- [ ] Measure the change in `mokly-build-v11` against `main`.
+- [x] Prove the same published files and bytes on Conductive PR #709 and on
+      `examples/basic` against `main`. In both, only `mokly-upload.json`, by
+      its `exportedAt` timestamp, and its marker entry differ; the `build`
+      output of Conductive is identical. Evidence:
+      `.context/publish-memory-headroom/basic-proof/` and
+      `.context/publish-memory-headroom/final-pairs.txt`.
+- [x] Measure the change in `mokly-build-v11` against `main`: two same-sandbox
+      `publish` pairs gave +510 and +276 MiB at the lowest MemAvailable, swap
+      from 205 and 285 MiB to 0, and a build part −0.88% on the mean. Evidence:
+      `.context/publish-memory-headroom/final-pairs.txt`. The orchestrator's
+      official check runs separately.
 
 ## Milestone 3: Memory split near the end of a publish
 

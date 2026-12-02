@@ -30,10 +30,10 @@
   fails. On `main` they are at:
   - `README.md:153` and `:160`, and `docs/guides/start/build.md:52`.
   - `docs/guides/cli/check.md:16`, `docs/guides/cli/build.md:26`, and
-    `docs/guides/cli/publish.md:33` and `:96`.
+    `docs/guides/cli/publish.md:33` and `:97`.
   - `docs/guides/cli/serve.md:70`, `docs/guides/authoring/screens.md:235`,
     and `docs/guides/cli/options-and-exit-status.md:51`.
-  - `docs/protocol/mokly-upload.md:75`, `docs/protocol/README.md:19`, and
+  - `docs/protocol/mokly-upload.md:80`, `docs/protocol/README.md:19`, and
     `docs/protocol/mokly-export.md:33`, `:124`, and `:223`.
   - `docs/protocol/mokly-runtime.md:99`, `docs/protocol/mokly-package.md:86`,
     and `docs/protocol/mokly-terminal-help.md:84` and `:120`.

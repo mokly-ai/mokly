@@ -56,12 +56,17 @@ its own private directory outside the repository. The `Mokly publish build` line
 [terminal errors contract](./mokly-terminal-errors.md) names that output, under the
 [static build contract](./mokly-export.md) and its ownership rules.
 
-On Unix, only its owner can read the private directory. On Linux, when `TMPDIR`
+On Unix, `publish` creates the private directory with mode 0700, so that only
+its owner can read it. A volume that ignores Unix modes, such as VFAT, applies
+its own mode instead. On Linux, when `TMPDIR`
 is not set or is empty, `publish` creates the private directory in `/var/tmp`.
 When it cannot create the directory there, and on Linux with a `TMPDIR`, it uses
-the system temporary directory, as on every other platform: `TMPDIR` on Unix, or
-`TMP` or `TEMP` on Windows, and otherwise the platform default, which is `/tmp`
-on Linux. Decision: stage in `/var/tmp`, the
+the system temporary directory, as on every other platform: `TMPDIR` on Unix,
+and otherwise the platform default, which is `/tmp` on Linux. On Windows, the
+system temporary directory is the result of the temporary-directory lookup of
+the operating system, which follows the
+[`GetTempPath2` rules](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettemppath2w).
+Decision: stage in `/var/tmp`, the
 directory for large temporary files. Rejected: the system temporary directory,
 because many Linux systems keep `/tmp` in memory, so the staged output takes
 memory that the build needs. Rejected: a probe for a memory file system, because

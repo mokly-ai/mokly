@@ -118,6 +118,22 @@
   - `plans/follow-ups/publish-cleanup-waits-for-reads.md`: the same private
     directory of publish. That item makes its cleanup wait for abandoned
     reads.
+  - `plans/follow-ups/empty-tmpdir-puts-scratch-in-checkout.md`: the same
+    writers and the same section No Writes. With an empty `TMPDIR`, `build`
+    and `serve` put these entries in the working directory. That item keeps
+    them outside the repository, where the rule of this item places them.
+  - `plans/follow-ups/git-conversion-directory-follows-umask.md`: the same
+    `mokly-git-converted-` directory. The Background here calls it private,
+    after its code comment, but its mode follows the umask until that item
+    lands.
+  - `plans/follow-ups/publish-private-directory-mode-unchecked.md`: the same
+    private directory of publish. Its option B can move the build away from
+    an explicit `TMPDIR`, which changes where this rule says that publish
+    writes.
+  - `plans/follow-ups/windows-shared-tmp-exposes-publish-build.md`: the same
+    private directory of publish and the same section CLI of
+    `docs/protocol/mokly-upload.md`. Its options add a Windows rule for the
+    access to that directory.
 - **Recommendation:** C. It states one rule that is true for every current
   writer, and the owner pages already give each lifetime. D does not name the
   Git and publish writers, so it cannot replace C, and it fits with the item

@@ -22,7 +22,7 @@
 - **Background:**
   - `mokly publish` reads each Blob's file from the installed output when the Blob starts, through `InstalledBlobs`. `InstalledBlobs` holds a directory handle of the installed output, opened once. `cap-primitives` 4.0.3 opens directory handles on Windows without `FILE_SHARE_DELETE`, because it implements many directory operations with paths (`src/windows/fs/dir_utils.rs:62-71`). `cap-std` offers no option to change that flag.
   - Each Blob reads in a Tokio `spawn_blocking` task, wrapped in `AbortOnDropHandle`. Dropping the handle stops a task that has not started, but a started `read_to_end` runs to its end.
-  - After a successful or already-published response, the command removes the whole private directory (`docs/protocol/mokly-upload.md:78-83`). If removal fails, it warns with the directory path and keeps the publication successful.
+  - After a successful or already-published response, the command removes the whole private directory (`docs/protocol/mokly-upload.md:83-88`). If removal fails, it warns with the directory path and keeps the publication successful.
 - **Problem:** When one Blob gets `410` while another Blob's read is running, the round drops the running job, but its read continues, and its `Blob::Installed` keeps a clone of the `Arc` of `InstalledBlobs` alive. If a concurrent publisher completes the same catalogue, the fresh Plan needs no Blobs, and the command reaches cleanup after only a Plan request and a Complete request. On Windows, the still-open directory handle can make `remove_dir_all` fail.
 - **Impact if no action:** A successful publication on Windows can leave a partly removed private build directory and print the retained-directory warning. The user must remove the files.
 - **Root question:** How can a successful publication remove its private output only after every read has released it?
@@ -40,5 +40,6 @@
 - **Related:**
   - `plans/follow-ups/runtime-write-rule-temporary-storage.md`: the same private directory and its `SystemDirectories` cleanup in `crates/mokly-cli/src/publication/build.rs`.
   - `plans/follow-ups/publish-render-cache-lifetime.md`: the same `command.rs` block and adapter. Both are about what the build keeps alive during the upload.
+  - `plans/follow-ups/windows-shared-tmp-exposes-publish-build.md`: the same private directory on Windows. When the removal fails after a successful publish, the directory stays, so other accounts can read it there when `TMP` is shared.
 - **Recommendation:** D. It fixes the visible defect at the resource that causes it, in the files that hold the source.
 - **Action:** fix after merge, apply D, because the rule defers a rare product bug that is not High.

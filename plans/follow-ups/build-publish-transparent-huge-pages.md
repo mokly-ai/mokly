@@ -7,7 +7,7 @@
 - **Location:** `MimallocPurgeDelay` in
   `crates/mokly-cli/src/allocator.rs:59-71`, the pattern that a switch follows,
   `entry_build::run` at `crates/mokly-cli/src/entry_build.rs:20`, and
-  `entry_publish::run` at `crates/mokly-cli/src/entry_publish.rs:40`.
+  `entry_publish::run` at `crates/mokly-cli/src/entry_publish.rs:41`.
 - **Reason:** THP off missed the time bar of 2026-12-02 by 0.14 percentage
   points, and nothing needs the memory that it frees yet. The pairs timed
   `MIMALLOC_ALLOW_THP=0` on the released 0.24.0 core, not the switch.
@@ -189,7 +189,7 @@
       same way.
     - A call at the very start of `entry_build::run` at
       `crates/mokly-cli/src/entry_build.rs:20` and of `entry_publish::run` at
-      `crates/mokly-cli/src/entry_publish.rs:40`. It comes before the render
+      `crates/mokly-cli/src/entry_publish.rs:41`. It comes before the render
       cache and before any child process.
     - A debug-only probe in
       `crates/mokly-cli/src/test_faults/allocator_probe.rs` under the fault
@@ -332,6 +332,10 @@
     the same Conductive cloud build and the same runner code at
     `crates/mkc-build-sandbox/src/command.rs:36`. A time cost of option D would
     show in its times.
+  - [empty-tmpdir-puts-scratch-in-checkout.md](./empty-tmpdir-puts-scratch-in-checkout.md):
+    the same code. Its option B moves `configure_temporary_files` out of the
+    start of `entry_publish::run`, where a THP switch of this item goes. The
+    two changes do not depend on each other.
 - **Recommendation:** D. It keeps today's `publish` time while nothing needs
   the memory, and it frees about 900 MiB for the change that does.
 - **Action:** ask the user, because A and D trade about 1.1% of `publish` time
