@@ -236,6 +236,17 @@
     - The helpers isolate only the changes that fixtures make. Another writer
       can still make a capture not durable. It can write in `target` or in a
       folder above it, such as the checkout folder, the home folder, or `/`.
+    - A traced case on 2026-12-02: CI run 46901711832 failed
+      `editor_file_removals_keep_checked_plans_and_native_results` in
+      `crates/mokly-render/tests/integration/plan_candidate_tests.rs` with
+      `remove=true` at line 39, where it expects a sent plan. A concurrent
+      test of the same binary ran `mokly build` with the host cache home. On a
+      machine without `~/.cache`, that build creates the folder in the home
+      folder. A local loop that made and removed a folder in the home folder
+      during the test failed it at the same line in 6 of 6 runs. Without the
+      loop, 6 of 6 runs passed. The branch
+      `calummoore/mokly-storybook-integration` gave that build its own cache
+      home.
     - A checkout or worktree inside a `.context` folder still has that
       `.context` folder and its task folder as ancestors of `target`. Agents
       run many worktrees there. The helpers cannot isolate those ancestors
@@ -310,6 +321,10 @@
   - [sequential-evidence-capture-cost.md](./sequential-evidence-capture-cost.md):
     the same capture code, because a narrower witness rule from this task
     changes the cold capture cost that it records.
+  - [non-serve-process-cache-homes.md](./non-serve-process-cache-homes.md):
+    test children that use the host cache home. Such a child can add a folder
+    to the home folder during another test's capture, as in the traced case
+    above.
   - [capture-mount-root-match.md](./capture-mount-root-match.md): the same
     ancestor witnesses. On Windows, a mounted folder on the walk keeps the
     compilations of its volume out of the bundle cache.
