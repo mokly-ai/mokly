@@ -5,14 +5,15 @@
 - **Added:** 2026-11-22, from branch `calummoore/mokly-core-allocator-purge-zlcf`,
   review finding 4.
 - **Location:** The call in `Source::finished` in
-  `crates/mokly-cli/src/serve_changes.rs:178`, the completion after the
-  publication in `crates/mokly-server/src/changes_execution.rs:63-72`, the
-  sentence of `crates/mokly-cli/README.md:35` that names the trigger, the module
-  and trait docs of `crates/mokly-cli/src/allocator.rs`, and the definition in
+  `crates/mokly-cli/src/serve_changes.rs:179` (`return_freed_memory_sooner`),
+  the completion after the publication in
+  `crates/mokly-server/src/changes_execution.rs:63-72`, the sentence of
+  `crates/mokly-cli/README.md:35` that names the trigger, the Key Code entry of
+  `src/allocator.rs` in `crates/mokly-cli/README.md:331-334`, the module and
+  trait docs of `crates/mokly-cli/src/allocator.rs`, and the definition in
   `plans/follow-ups/purge-delay-unmeasured-platforms.md:35-41`.
-- **Reason:** The race needs a cancellation in the short interval between a
-  ready publication and its completion, and its worst case keeps the delay of
-  `main`, so it waits under the rule for rare product bugs.
+- **Reason:** The fix rule of the `decisions-and-findings` skill defers this
+  Rare product bug, because it is not High and gets no harder later.
 
 - **Terms:**
   - **Serve:** the `mokly serve` command, which hosts a catalogue and compares
@@ -26,10 +27,12 @@
   - **Purge delay:** the mimalloc option `purge_delay`, the time after which a
     freed memory range becomes due for its return to the operating system.
 - **Background:**
+  - The core is the `mokly` Rust process of the crate `mokly-cli`. Its
+    sidecars are Node processes that render the entries.
   - After Serve's first ready Changes, the core sets the default purge delay of
     its allocator, mimalloc, from 1,000 ms to 30 ms, once for each process.
     `Source::finished` makes this call through the `PurgeDelay` boundary when
-    its result is `Ok`.
+    its result is `Ok`. #482 merged this switch into `main` on 2026-11-22.
   - `ChangesPass` installs the ready publication and sends an update to
     clients. Then `cancel.commit` checks the cancellation token again, and it
     calls `Source::finished` only when the attempt is not cancelled.
@@ -47,6 +50,8 @@
   - The unit test `only_ready_changes_reduce_the_allocator_purge_delay` in
     `crates/mokly-cli/src/_tests_/serve_changes_tests.rs` calls
     `Source::finished` directly, so it does not cover this sequence.
+  - The performance orchestrator was the coordinating session of the Serve
+    speed work of 2026-11-18 to 2026-11-24.
   - On 2026-11-22, the performance orchestrator of the change kept the switch
     in `Source::finished`, which its performance check measured, and chose a
     follow-up item for this case.
@@ -54,9 +59,9 @@
   publication, the switch waits for the next completed ready Changes, and the
   docs do not say so. A session that completes no later ready Changes keeps
   1,000 ms.
-- **Impact if no action:** In this rare case, the core keeps the delay of
-  `main` for longer, and so up to about 100 MiB more memory. The docs promise a
-  switch that does not come at that point.
+- **Impact if no action:** In this rare case, the core keeps the mimalloc
+  default of 1,000 ms for longer. It then keeps up to about 100 MiB more
+  memory. The docs promise a switch that does not come at that point.
 - **Root question:** Which event counts as Serve's first ready Changes for the
   switch, and how do the code and the docs agree on it when Serve replaces a
   comparison right after its ready publication?
@@ -66,10 +71,13 @@
     path of `mokly-server`, and a test that cancels right after a real ready
     publication. Effort: Small.
   - **B.** Notify the Changes source from the successful state swap in
-    `SharedPublication` (`crates/mokly-server/src/publication.rs:213`). This
-    puts the publication and its notification in one place. It adds work under
-    the lock that every Changes publication takes, in a file with 294 of its
-    300 allowed lines. Effort: Medium.
+    `SharedPublication`, at `crates/mokly-server/src/shared_publication.rs:117`
+    (`state.publish`) inside `cancel.commit`. This puts the publication and its
+    notification in one place. It adds work under the lock that every Changes
+    publication takes. On 2026-11-22, this code was in `publication.rs`. That
+    file had 294 of its 300 allowed lines. On 2026-11-23, #485 moved
+    `SharedPublication` to `shared_publication.rs`. That file had 155 lines on
+    2026-12-01. Effort: Medium.
   - **C.** Subscribe from Serve before the comparison starts, and keep a signal
     for the first ready publication. This adds a listener and state that
     survives missed updates. Effort: Medium.
@@ -79,8 +87,11 @@
     `crates/mokly-cli/README.md` that starts with "After Serve publishes its
     first ready Changes", the module and trait docs of `allocator.rs`, and the
     definition and Background of
-    `plans/follow-ups/purge-delay-unmeasured-platforms.md`. Keep the rule of
-    the README: state the setting, not a time. Effort: Small.
+    `plans/follow-ups/purge-delay-unmeasured-platforms.md`. Also edit the Key
+    Code entry of `src/allocator.rs` in `crates/mokly-cli/README.md:331-334`.
+    It says that `Source::finished` calls the switch "after each ready Changes
+    result". Keep the rule of the README: state the setting, not a time.
+    Effort: Small.
   - **E.** Keep `mokly-server` unchanged. In
     `crates/mokly-cli/src/serve_delivery.rs:148`, give `ChangesPass` a CLI
     wrapper around the shared publications. It forwards each `Publications`
@@ -108,10 +119,10 @@
   - [mimalloc-v3-7-upgrade.md](./mimalloc-v3-7-upgrade.md) removes the data
     race of the run-time write that every option here keeps. The two items do
     not conflict.
+  - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md) uses
+    the same switch, because its option F adds a forced purge right after it.
 - **Recommendation:** D. It adds no code and matches the measured design and
   the other completion effects of Serve. If the switch must come at the
   publication, A is a better code fix than B.
-- **Action:** fix after merge, apply D, because the race needs a cancellation
-  in the short interval between a ready publication and its completion, and
-  its worst case keeps the 1,000 ms of `main` until the next completed ready
-  Changes.
+- **Action:** fix after merge, apply D, because the race is rare, and at worst
+  the core keeps the mimalloc default of 1,000 ms.

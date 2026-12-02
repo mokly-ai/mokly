@@ -18,5 +18,7 @@
 - **Left out:** A test that runs the whole report on the committed file and rejects every note is a test for the class, which needs the user's approval, and B is structural.
 - **Wider fix:** B.
 - **Previous examples:** `7a14afd32` added the `cache` assertion. Branch `calummoore/ci-speed-shard-balance-tooling-nnht` added the `shardGroups` assertion.
+- **Related:**
+  - [shard-spread-budget-values.md](./shard-spread-budget-values.md): the same code. Its option C changes the `shardGroups` field, whose parser and committed-file test this item covers.
 - **Recommendation:** B. A new optional field is then tested by default.
 - **Action:** fix after merge, apply B, because it reshapes how the report reads its fields.

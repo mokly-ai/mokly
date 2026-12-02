@@ -6,13 +6,18 @@
   `calummoore/mokly-edit-comparison-cost-bo07`, at the request of the
   performance orchestrator, after a control run of unchanged `main` at
   `793d0c77d`.
-- **Location:** `packages/mokly/src/sidecar/bundle-recipe.ts:141` to line 151
-  (`bundleRecipe`, the salt and the identity inputs),
-  `crates/mokly-render/src/graph.rs:149` to line 161,
-  `crates/mokly-graph/src/graph.rs:269` to line 279,
-  `crates/mokly-server/src/changes_execution.rs:133` to line 143,
-  `crates/mokly-render/src/persistent_identity.rs:6`, and the section "Reuse
-  And Identity" of `docs/protocol/mokly-sidecar-recipes.md`.
+- **Location:**
+  - `packages/mokly/src/sidecar/bundle-recipe.ts:206` to line 215 and line 283
+    to line 291 (`bundleRecipe`): the salt, the identity inputs, and the late
+    salt.
+  - `crates/mokly-render/src/graph.rs:149` to line 161.
+  - `crates/mokly-graph/src/graph.rs:250` to line 258
+    (`Graph::prepare_generation`).
+  - `crates/mokly-server/src/changes_execution.rs:141` to line 150
+    (`ChangesPass::prepare`).
+  - `crates/mokly-render/src/persistent_identity.rs:6`.
+  - The section "Reuse And Identity" of
+    `docs/protocol/mokly-sidecar-recipes.md`.
 - **Reason:** On 2026-11-21 the user kept the product identity unchanged and
   asked for this separate item. The branch that found it changes only head
   closure validation.
@@ -41,6 +46,10 @@
     `full` compiles. A marked Serve edit compile carries
     `uncaptured: "serveEdit"`. A later Serve edit request of the same process
     can reuse it, with its generation id, under the live checks.
+  - The live checks require equal settings, resolved roots, and toolchain
+    identity, and unchanged inputs, directory membership, and private lookup
+    files. Source:
+    [Reuse And Identity](../../docs/protocol/mokly-sidecar-recipes.md#reuse-and-identity).
   - The identity chain on `main` at `793d0c77d1b096eb988e681963be4bca7a8df353`:
     - `packages/mokly/src/sidecar/bundle.ts:185` makes a new runtime key for
       each compile attempt. `bundle-recipe.ts:137` to line 138 hashes it into
@@ -48,6 +57,8 @@
     - Lines 214 to 222 do the same when the frame limit drops the evidence. A
       Serve edit compile records no capture evidence, so it always gets the
       salt.
+    - The frame limit is the 64 MiB cap on the JSON bytes of one sidecar
+      frame, under [Transport](../../docs/protocol/mokly-sidecar.md#transport).
     - `generationId` at `packages/mokly/src/sidecar/compiled.ts:31` hashes the
       identity. `crates/mokly-render/src/graph.rs:149` to line 161 hashes the
       generation id, the class maps, and the bindings into the whole-bundle key.
@@ -62,6 +73,8 @@
     - A static build names its generation from its files, at
       `crates/mokly-static/src/comparison_output.rs:67`. Serve captures
       snapshots on demand, so it hashes the classification inputs instead.
+      On 2026-11-30, #629 moved that naming to `PendingComparison::finish`,
+      at `crates/mokly-static/src/stage_writer.rs:175`.
   - The purpose of the salt:
     - The recipe rules give each incomplete compilation a fresh identity at
       each compile. Then the binary never reuses the definitions of an earlier
@@ -83,8 +96,15 @@
       candidates, the `extends` targets, and the resolved peer manifests.
     - They also include the `tsconfig.json` and `package.json` candidates above
       the source root, present or absent, from `physical-inputs.ts:87`.
-    - A Serve edit compile records none of them. So the removal of the salt
-      alone would not make a warm root and a fresh root equal.
+      On 2026-11-24, #501 added the workspace lookup files that the compile
+      observes, present or absent.
+    - A Serve edit compile leaves all of them out of its identity, at
+      `bundle-recipe.ts:210` (`bundleRecipe`). A marked one still keeps the
+      workspace lookup files that it observes in its private lookup files,
+      for the live checks only. `bundleRecipe` adds them at line 126, through
+      `packages/mokly/src/sidecar/workspace-lookups.ts:210`
+      (`WorkspaceLookups.marked`). So the removal of the salt alone would not
+      make a warm root and a fresh root equal.
   - `crates/mokly-graph/src/render_inputs.rs:141` to line 165 gives the
     whole-bundle key to each module without its own key:
     - Stories files use it when the module graph does not name the preview.
@@ -119,12 +139,33 @@
       state of either compile. So it cannot tell whether the salt or the
       identity inputs caused the different roots.
   - Cache effects across a restart, by code reading. Nobody measured them:
-    - No cache that outlives a Serve process holds an entry under a salted
-      identity. So the salt alone loses no reuse across a restart.
-    - Every Serve response is `no-store`, under
-      [Routes](../../docs/protocol/mokly-runtime.md#routes). Each process has
-      its own `deploymentId`, from `crates/mokly-cli/src/serve_delivery.rs:78`,
-      so an open shell reloads the whole page after a restart.
+    - Until 2026-11-23, no cache that outlived a Serve process held an entry
+      under a salted identity. So the salt alone lost no reuse across a
+      restart.
+    - Until 2026-11-23, every Serve response was `no-store`, under
+      [Routes](../../docs/protocol/mokly-runtime.md#routes). Since then, #485
+      sends the files of a comparison generation with
+      `Cache-Control: private, max-age=31536000, immutable`. Generated
+      stylesheets and assets and authored assets revalidate with an `ETag`.
+    - `route` sets that header at
+      `crates/mokly-server/src/comparison_routes.rs:86`. The path of each
+      comparison file starts with the comparison root of its generation.
+    - Serve installs the files of a classification under its comparison root,
+      at `crates/mokly-server/src/comparison_files.rs:28` (`install`). A new
+      head generation key gives a new root and new file paths.
+    - So a browser can keep these files across a restart. It can reuse them
+      only when the new process publishes an equal root.
+    - A restart on the edited tree gives a different root, as the control
+      above shows. Then the browser cannot use its cached files of the old
+      root. The limits above apply: the salt or the identity inputs can cause
+      the difference.
+    - A selected comparison gets a random id in each process, at
+      `crates/mokly-server/src/comparison_requests.rs:206` (`retain`). So its
+      files never match across a restart, with or without the salt.
+    - Each process has its own `deploymentId`, from
+      `crates/mokly-cli/src/serve_delivery.rs:101` (`states`). So an open
+      shell reloads the whole page after a restart. A reload keeps the browser
+      cache. So the reload does not prevent that reuse.
     - The sidecar part of a render store key hashes the toolchain and the
       metadata identity, from `persistent_identity.rs:6`. That part exists
       only for captured, durable evidence, under the store's
@@ -216,6 +257,8 @@
       an editor file in a consumed-module directory.
     - Then restart on the edited tree. Count the render store reads, writes,
       and skips by reason, and the bundle cache result.
+    - After the restart, also count the comparison file requests of the
+      browser.
     - Run the four-entry fixture above, `examples/basic`, and the default React
       variant of the [large fixture](../../tests/fixtures/large/README.md).
     - Also run a catalogue with a linked `.storybook` folder, as
@@ -233,7 +276,9 @@
     - It changes the choice of 2026-10-27 for the Changes identity. It needs a
       proof that classifications with one shared name capture equal bytes.
     - It inherits the render input key gap of `jsconfig-resolution-input.md`.
-      It saves no cache reuse across a restart.
+      Since #485, an equal root also lets a browser reuse its cached
+      comparison files after a restart. A selected comparison keeps its random
+      id.
   - **D.** Give each Serve edit compile complete and stable evidence, by
     capture or by promotion with proven evidence. Effort: Large.
     - The compile then keeps a deterministic identity. The render store also
@@ -263,7 +308,8 @@
     `fallback-keys-checkout-folder.md` proposes. For an incomplete compile,
     such a key misses the unrecorded inputs, so it is not a complete proof.
   - Keep comparisons across restarts. The decision in force keeps them in
-    memory only, and an open shell reloads after a restart anyway.
+    memory only. Since #485, option C can get some of that reuse from the
+    browser cache instead.
 - **Assumptions:**
   - Each incomplete compilation gets a fresh identity at each compile, and
     each reuse keeps a complete proof. Source: the recipe rules and the
@@ -291,8 +337,21 @@
     the same cause in `full` compiles. B measures such a catalogue.
   - [jsconfig-resolution-input.md](./jsconfig-resolution-input.md): render
     input keys omit some configuration files. C inherits that gap.
+  - [serve-edit-bundle-split.md](./serve-edit-bundle-split.md): the same
+    identity code, because its option G of 2026-11-22 made the salt the only
+    fresh part of a Serve edit identity.
+  - [sequential-evidence-capture-cost.md](./sequential-evidence-capture-cost.md):
+    the same code, the compilation identity in `bundleRecipe`. Its option C
+    must keep the fresh identity that this salt gives an incomplete
+    compilation, or record a new identity rule first.
+  - [serve-editor-files-disk-cache.md](./serve-editor-files-disk-cache.md): a
+    shared trigger: in one process, an editor file in a consumed-module
+    directory gives the next Serve edit compile a new salt. Of the options of
+    that item, only option B would remove this salt case.
 - **Recommendation:** B. No option is clearly best until a count shows work
-  that only the salt repeats. Code reading finds no loss across a restart, and
-  B checks both cases without a product change.
+  that only the salt repeats. Since #485, code reading finds one possible loss
+  across a restart: the browser cannot reuse comparison files under a new root.
+  B counts that loss and the cases within one process, without a product
+  change.
 - **Action:** fix after merge, apply B, because the user asked on 2026-11-21
   for this separate item and kept the product identity unchanged.
