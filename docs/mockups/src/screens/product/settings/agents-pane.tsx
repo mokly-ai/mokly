@@ -18,6 +18,7 @@ import { failureReference } from "../../../fixtures/product-states";
 import { Action, Pending, Section, StateMessage } from "../page-parts";
 import { ControlPlaceholder, TextBar } from "../placeholders";
 
+import { memberHiddenPanes } from "./panes";
 import { SettingsSurface } from "./surface";
 
 /**
@@ -178,6 +179,7 @@ export function AgentsPane({
       title="Agents"
       screen={screen}
       modal={modal}
+      hidden={reader === "member" ? memberHiddenPanes : []}
     >
       {state === "error" ? (
         <StateMessage

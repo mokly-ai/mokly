@@ -100,4 +100,8 @@ login pays for a turn.
 - When a Free workspace's minutes are spent, a notice takes the composer's
   place until the pool resets: "Sessions resume on {date}" and "This workspace
   used its {minutes} session minutes for {month}.". An owner gets
-  **Upgrade to Team**.
+  **Upgrade to Team**. A starter who is not an owner reads "Ask an owner to
+  upgrade to Team." in its place.
+- When a Team workspace's Mokly credits and overage limit are both spent, a
+  turn that no login of the member's own or of the workspace's can run gets
+  the notice of [Agent logins](./agent-logins.md#login-order).

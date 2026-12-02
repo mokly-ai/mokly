@@ -171,3 +171,24 @@ for (const viewport of productViewports)
       },
     );
   }
+
+test("the rail of a drawing that a member or a reviewer reads leaves out Billing", async ({
+  page,
+}) => {
+  const { url, size } = productRun("desktop", "light");
+  await page.setViewportSize(size);
+  const rail = page.getByRole("navigation", { name: "Settings sections" });
+  const link = (name: string) => rail.getByRole("link", { name, exact: true });
+  // An owner's drawing of the same pane keeps Billing, so the rule is the
+  // reader's and not the pane's.
+  for (const [screen, billing] of [
+    ["product/settings/github", 1],
+    ["product/settings/github/member", 0],
+    ["product/settings/workspace-agents/member", 0],
+    ["product/settings/workspace/plan-member", 0],
+  ] as const) {
+    await page.goto(url(screen));
+    await expect(link("Billing"), screen).toHaveCount(billing);
+    await expect(link("Members"), screen).toHaveCount(1);
+  }
+});

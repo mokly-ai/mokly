@@ -58,4 +58,5 @@ the two Agents panes.
   panel's composer: "Connect {agent} to send a message", with
   **Connect {agent}**, which opens the member's Agents pane. On Free, its
   line says "Your trial credit is used." when the member's trial credit is
-  spent.
+  spent. On Team, its line says "This workspace reached its overage limit
+  for {month}." when the Mokly credits and the overage limit are both spent.
