@@ -1,5 +1,6 @@
 //! A real admitted comparison, durable reference, build and upload grant.
 
+use std::slice;
 use std::sync::Arc;
 
 use chrono::{DateTime, Duration, Utc};
@@ -123,15 +124,15 @@ impl Upload {
             q.start_build(build.id, &attempt).unwrap().unwrap();
             assert!(q.mint_build_grant(&grant).unwrap());
             q.insert_publication(&publication).unwrap();
-            q.insert_blob(&blob).unwrap();
-            q.insert_publication_file(&PublicationFile {
+            q.reserve_blobs(slice::from_ref(&blob)).unwrap();
+            q.insert_publication_files(slice::from_ref(&PublicationFile {
                 publication_id: publication.id,
                 project_id: f.project.id,
                 path: path.into(),
                 key: blob.key.clone(),
                 size: blob.size,
                 content_type: blob.content_type.clone(),
-            })
+            }))
             .unwrap();
             assert!(q.mark_blob_stored(&blob.key).unwrap());
         });

@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::io::Cursor;
+use std::slice;
 use std::sync::Arc;
 
 use chrono::Utc;
@@ -130,7 +131,7 @@ fn seed_size_conflict(store: &dyn Store, project_id: ProjectId, bundle: &PlanBun
     };
     store
         .transaction(&mut Callback(&mut |queries| {
-            queries.insert_blob(&conflicting)
+            queries.reserve_blobs(slice::from_ref(&conflicting))
         }))
         .unwrap();
     absent

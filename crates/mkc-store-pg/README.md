@@ -50,9 +50,11 @@ ready-identity uniqueness, exact path-to-hash reads, one-use grants and
 incarnation-fenced collection. Blob rows are keyed by project and hash, so
 equal bytes in two projects have separate incarnations and durability, and
 every reference-releasing query locks the referenced blobs in one canonical
-order before its cascade runs. Releasing the files of a ready publication is
-refused, so a published catalogue keeps its file list until its project or
-workspace is deleted. The outbox queries return due events, optionally scoped
+order before its cascade runs. Reservation inserts or locks each blob row in
+the same order, at most 1,000 rows per statement. Releasing the files of a
+ready publication is refused, so a published catalogue keeps its file list
+until its project or workspace is deleted. The outbox queries return due
+events, optionally scoped
 to one project before the batch limit, and fence retries and requeues with a
 version. Retention candidates are unfinished attempts past their deadline and
 failed attempts past the age cutoff, never ready or expired rows. Retention and
@@ -194,7 +196,7 @@ and provider calls stay in the service.
 - [publication.rs](./src/publication.rs), [retention_candidates.sql](./src/retention_candidates.sql) and [garbage_candidates.sql](./src/garbage_candidates.sql) — the conditional lifecycle transitions; `expire_publication`, the historical transition that also deletes the publication's grants and screen selections and that no scheduled cleanup calls; `delete_failed_publication`; and the bounded reads of unfinished and failed attempts and collectible blobs, whose predicates match their partial indexes.
 - [github_retention.rs](./src/github_retention.rs), [github_oauth_retention.sql](./src/github_oauth_retention.sql) and [github_delivery_retention.sql](./src/github_delivery_retention.sql) — the bounded `GitHubRetention` deletes of expired OAuth flows and terminal webhook deliveries.
 - [publication_event.rs](./src/publication_event.rs) and [pending_publication_events.sql](./src/sql/pending_publication_events.sql) — the check-delivery outbox: due events with the optional project scope, version-fenced retries and requeues, the dead-letter count and the one-use grant queries.
-- [blob.rs](./src/blob.rs) — blob reservation, the project-scoped and exact lookups, the durability marker confirmation that keeps its first timestamp, and the fenced collection queries.
+- [blob.rs](./src/blob.rs) and [blob_reservation.rs](./src/blob_reservation.rs) — blob reservation, whose batch calls send at most 1,000 rows per statement in canonical order, the project-scoped and exact lookups, the durability marker confirmation that keeps its first timestamp, and the fenced collection queries.
 - [blob_locks.rs](./src/blob_locks.rs) — the canonical pre-lock queries: publication release, failed build upload pruning, and project and organization deletion lock every referenced blob in ascending project and hash order before their cascades run.
 - [build queries](./src/build/mod.rs), [log queries](./src/build_log/mod.rs) and [build_check.rs](./src/build_check.rs) — the build scheduling, claim, start, lease, supersession and outcome statements, the log appends with their locked per-build sequence allocator, and the build check state bumps, live claims and retry-fenced delivery outcomes.
 - [build schema tests](./src/_tests_/build_pg/schema_tests.rs) — check lifecycle constraints and undo dependent failure-cause migrations before checking the original build defaults.
