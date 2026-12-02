@@ -10,12 +10,13 @@ use crate::closure::{Closure, ClosureBuilder, ClosureObserver, Walker};
 use crate::error::{GraphError, Result};
 use crate::head_validation::{ClosureFacts, Unrecorded, ValidationRecorder};
 use crate::head_walks::{PassRecorder, WalkRecord};
+use crate::resource_digests;
 use crate::session::Session;
+use crate::session_checked_artifact::CheckedArtifact;
 use crate::session_lookup::DocumentRead;
 use crate::types::DocumentPlan;
 use crate::viewer_fonts::ViewerFonts;
 use crate::workers::ArtifactWorker;
-use crate::{resource_digests, validation};
 
 impl Session {
     pub(crate) fn preview_walker(&self) -> Walker {
@@ -62,24 +63,34 @@ impl Session {
         }
     }
 
-    pub(crate) fn read_comparison_document(&self, route: &str) -> Result<Arc<Artifact>> {
+    /// Check the final composition before any optional fallback work.
+    pub(crate) fn read_comparison_document(&self, route: &str) -> Result<CheckedArtifact> {
         let (artifact, fresh) = self.read_composition(route)?;
-        let mut closure = None;
-        if let Some(document) = &artifact.document {
-            if fresh && self.writes_during_capture() {
-                let Ok(walked) = self.walk_document(route, document, &Unrecorded) else {
-                    self.take_fresh_key(route);
-                    return Ok(artifact);
-                };
-                closure = Some(walked);
-            }
-            if let Err(error) = validation::links(self, &document.links) {
-                if closure.is_some() {
+        let walk_fallback = fresh && artifact.document.is_some() && self.writes_during_capture();
+        let checked = match CheckedArtifact::check(self, artifact) {
+            Ok(checked) => checked,
+            Err(error) => {
+                if walk_fallback {
                     self.take_fresh_key(route);
                 }
                 return Err(error);
             }
-        }
+        };
+        self.retain_comparison_document(route, &checked, walk_fallback);
+        Ok(checked)
+    }
+
+    fn retain_comparison_document(&self, route: &str, checked: &CheckedArtifact, walk: bool) {
+        let artifact = checked.artifact();
+        let closure = if let Some(document) = artifact.document.as_ref().filter(|_| walk) {
+            let Ok(closure) = self.walk_document(route, document, &Unrecorded) else {
+                self.take_fresh_key(route);
+                return;
+            };
+            Some(closure)
+        } else {
+            None
+        };
         self.state
             .cache
             .insert(self.state.plans[route].key.clone(), artifact.clone());
@@ -87,15 +98,15 @@ impl Session {
             self.record_closure_files(route, &closure);
             self.offer_comparison_document(route);
         }
-        Ok(artifact)
     }
 
+    /// Walk the closure, check the final links, and retain the finished composition.
     pub(crate) fn finish_artifact(
         &self,
         route: &str,
         composed: Arc<Artifact>,
         finish: Finish,
-    ) -> Result<Arc<Artifact>> {
+    ) -> Result<CheckedArtifact> {
         let recorder = (finish == Finish::Background && self.state.plans[route].viewport.is_some())
             .then(|| PassRecorder::new(self));
         let walk: &dyn ValidationRecorder = match &recorder {
@@ -116,16 +127,19 @@ impl Session {
             }
         };
         let artifact = with_closure_warnings(composed.clone(), &closure);
-        let document = artifact
-            .document
-            .as_ref()
-            .expect("rendered document artifacts carry their composed tree");
-        if let Err(source) = validation::links(self, &document.links) {
-            return Err(GraphError::Attempt {
-                failures: vec![source],
-                warnings: document.warnings.clone(),
-            });
-        }
+        let checked = match CheckedArtifact::check(self, artifact.clone()) {
+            Ok(checked) => checked,
+            Err(source) => {
+                return Err(GraphError::Attempt {
+                    failures: vec![source],
+                    warnings: artifact
+                        .document
+                        .as_ref()
+                        .map(|document| document.warnings.clone())
+                        .unwrap_or_default(),
+                });
+            }
+        };
         // Both sides share cache entries, so the entry keeps only the composition.
         // Each read adds the closure warnings of its own side's sources.
         self.state
@@ -143,7 +157,7 @@ impl Session {
                 .walks
                 .insert(route, WalkRecord { steps, closure });
         }
-        Ok(artifact)
+        Ok(checked)
     }
 
     fn walk_document(
@@ -196,7 +210,9 @@ impl ArtifactWorker for Session {
     }
     fn artifact(&self, route: &str) -> Result<Arc<Artifact>> {
         let composed = self.raw(route)?;
-        self.finish_artifact(route, composed, Finish::Foreground)
+        Ok(self
+            .finish_artifact(route, composed, Finish::Foreground)?
+            .into_artifact())
     }
 }
 

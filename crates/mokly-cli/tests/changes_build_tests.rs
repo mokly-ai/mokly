@@ -1,10 +1,17 @@
 //! The native CLI computes HTML Changes and preserves invalid-base diagnostics.
 
+use std::collections::BTreeMap;
 use std::fs;
+use std::path::Path;
 use std::process::Command;
 
+use mokly_model::output::ownership::Ownership;
+use mokly_model::output::validation::MARKER;
+use serde_json::Value;
+use tempfile::TempDir;
+
 mod changes_support;
-use changes_support::{base, run, run_with_node, write};
+use changes_support::{base, run, run_configured_with_cache, run_with_node, write};
 
 #[test]
 fn ready_counts_use_entry_membership_and_base_override_and_no_changes_stays_git_free() {
@@ -203,4 +210,59 @@ fn html_only_changes_need_neither_node_nor_an_extraction_cache() {
         !stderr.contains("\"stage\":\"review.base-extraction\""),
         "{stderr}"
     );
+}
+
+#[test]
+fn repeated_build_with_changes_reuses_both_head_and_base_documents() {
+    let directory = base(&[(
+        "specs/home.page.html",
+        "---\ntitle: Home\n---\n<!doctype html><html><head></head><body><p>Before</p></body></html>",
+    )]);
+    let root = directory.path();
+    write(
+        root,
+        "specs/home.page.html",
+        "---\ntitle: Home\n---\n<!doctype html><html><head></head><body><p>After</p></body></html>",
+    );
+    let cache = TempDir::new().unwrap();
+    let site = "mokly-static";
+    let build = |no_changes| {
+        let mut arguments = vec!["build", "--debug-timings", "--out", site];
+        if no_changes {
+            arguments.push("--no-changes");
+        }
+        let output = run_configured_with_cache(root, &arguments, None, &[], "rich", &cache);
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(output.status.code(), Some(0), "{stderr}");
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        assert_eq!(
+            stdout.contains("Changes ready · 1 change"),
+            !no_changes,
+            "{stdout}"
+        );
+        let state = stderr
+            .lines()
+            .filter_map(|line| line.strip_prefix("[mokly:timing] "))
+            .map(|record| serde_json::from_str::<Value>(record).unwrap())
+            .filter(|record| record["stage"] == "render.store" && record["event"] == "state")
+            .max_by_key(|record| record["sequence"].as_u64().unwrap())
+            .expect("the build must emit render.store state records");
+        ["hits", "misses", "writes"].map(|name| state[name].as_u64().unwrap())
+    };
+    assert_eq!(build(true), [0, 1, 1], "head only: hits, misses, writes");
+    assert_eq!(build(false), [1, 1, 1], "cold base: hits, misses, writes");
+    let with_changes = installed_files(&root.join(site));
+    assert_eq!(build(false), [2, 0, 0], "warm base: hits, misses, writes");
+    assert_eq!(installed_files(&root.join(site)), with_changes);
+}
+
+fn installed_files(root: &Path) -> BTreeMap<String, Vec<u8>> {
+    let marker = fs::read(root.join(MARKER)).unwrap();
+    let ownership = Ownership::parse(&marker).unwrap();
+    ownership
+        .files
+        .into_iter()
+        .map(|entry| (entry.path.clone(), fs::read(root.join(entry.path)).unwrap()))
+        .chain([(MARKER.into(), marker)])
+        .collect()
 }

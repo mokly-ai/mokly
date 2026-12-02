@@ -190,7 +190,7 @@ impl RenderGeneration for Session {
         self.state.workers.comparison_tasks(count, task);
     }
     fn comparison_document(&self, route: &str) -> Result<Arc<Artifact>> {
-        self.read_comparison_document(route)
+        Ok(self.read_comparison_document(route)?.into_artifact())
     }
     fn resource_bytes(&self, route: &str) -> Result<Option<Vec<u8>>> {
         self.read_resource(route)

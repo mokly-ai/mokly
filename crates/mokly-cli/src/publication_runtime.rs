@@ -17,7 +17,7 @@ use mokly_publish::runtime;
 use mokly_publish::snapshot::Prepared;
 use mokly_sidecar::pool::SidecarPool;
 
-use crate::render_store_runtime::{self, CommandDocuments};
+use crate::render_store_runtime::CommandDocuments;
 use crate::static_runtime::{self, Context, PublicationInput};
 
 pub(super) struct Output {
@@ -75,10 +75,14 @@ impl StaticOutput for Output {
     }
 
     fn complete(&self) {
-        render_store_runtime::finish(&self.documents, true, self.cancellation.as_ref());
+        self.documents.complete(self.cancellation.as_ref());
     }
 }
 
 pub(super) fn config(path: &Option<String>) -> Option<PathBuf> {
     path.as_ref().map(PathBuf::from)
 }
+
+#[cfg(test)]
+#[path = "_tests_/publication_completion_tests.rs"]
+mod publication_completion_tests;

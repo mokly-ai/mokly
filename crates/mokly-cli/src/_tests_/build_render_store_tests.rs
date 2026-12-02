@@ -17,10 +17,10 @@ use serde_json::Value;
 use tempfile::TempDir;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::entry_build::build;
 use crate::one_shot::{Lines, command_output};
 use crate::render_runtime;
-use crate::render_store_runtime;
-use crate::static_runtime::{Context, run};
+use crate::static_runtime::Context;
 use crate::terminal::TerminalMock;
 
 use super::serve_trace_tests::capture_cache;
@@ -97,13 +97,7 @@ impl Fixture {
         };
         let mut output = BTreeMap::new();
         let timings = capture_cache(cache, || {
-            let result = run(self.repository.path(), &options, &context, None);
-            render_store_runtime::finish(
-                &context.documents,
-                result.is_ok(),
-                context.cancellation.as_ref(),
-            );
-            let (artifact, _) = result.unwrap();
+            let (artifact, _) = build(self.repository.path(), &options, &context).unwrap();
             for path in artifact
                 .ownership
                 .files

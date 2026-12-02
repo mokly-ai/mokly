@@ -21,7 +21,7 @@ use mokly_compare::render_writer_control::Startup;
 use mokly_compare::storage::SystemStorage;
 use mokly_git::control::{self, SystemClock, Token};
 use mokly_graph::cache::RenderCache;
-use mokly_graph::document_store::{ReadOutcome, StoreKey, StoreStats};
+use mokly_graph::document_store::{DocumentStore, ReadOutcome, StoreKey, StoreStats};
 use mokly_graph::write_activity::WriteReadiness;
 use mokly_model::public_metadata::ChangesStatus;
 use mokly_platform::flush::SystemFlush;
@@ -35,13 +35,33 @@ pub(super) enum Lifetime {
     OneShot,
 }
 
-pub(super) type CommandDocuments = OnceLock<Arc<DocumentWriter>>;
+/// The render store of a build or publication, held through command completion.
+#[derive(Default)]
+pub(super) struct CommandDocuments(OnceLock<Arc<DocumentWriter>>);
 
-pub(super) fn finish(documents: &CommandDocuments, success: bool, cancellation: &dyn Cancellation) {
-    if let Some(writer) = documents.get() {
-        if success && !cancellation.requested() {
-            writer.finish();
-        } else {
+impl CommandDocuments {
+    /// Open the store only after the command has its rendering services.
+    pub(super) fn get_or_init(
+        &self,
+        open: impl FnOnce() -> Arc<DocumentWriter>,
+    ) -> &Arc<DocumentWriter> {
+        self.0.get_or_init(open)
+    }
+
+    /// Drain the writes of a successful command and retain its entry holds.
+    pub(super) fn complete(&self, cancellation: &dyn Cancellation) {
+        if let Some(writer) = self.0.get() {
+            if cancellation.requested() {
+                writer.stop();
+            } else {
+                writer.drain();
+            }
+        }
+    }
+
+    /// End the command's hold, discard any queued work, and trim the store.
+    pub(super) fn release(&self) {
+        if let Some(writer) = self.0.get() {
             writer.shutdown();
         }
     }

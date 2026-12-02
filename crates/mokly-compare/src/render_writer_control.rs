@@ -1,9 +1,9 @@
 //! Command-owned writer startup, identity preparation, bootstrap, and join.
 
-use std::sync::atomic::Ordering;
+use std::mem;
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
-use std::thread;
+use std::thread::{self, JoinHandle};
 
 use mokly_graph::cache::RenderCache;
 use mokly_graph::document_store::{DocumentStore, ReadOutcome};
@@ -36,6 +36,20 @@ impl Startup {
 pub(crate) enum Preparation {
     Serve(Startup),
     OneShot(Startup),
+}
+
+/// The worker thread and its command's pending lease release.
+pub(crate) struct Worker {
+    thread: Option<JoinHandle<()>>,
+    needs_release: bool,
+}
+
+impl Worker {
+    fn join(&mut self) {
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
 }
 
 impl DocumentWriter {
@@ -95,9 +109,10 @@ impl DocumentWriter {
         )
     }
 
-    /// Start the writer. The writer thread owns `idle` and sends on it each
-    /// time that it waits for new work, so that it holds no pending lock.
-    /// The sender drops when the thread cannot start or ends.
+    /// Start the writer. For a one-shot command, wait until the writer first
+    /// waits for work or exits. This keeps the first offer from racing the
+    /// writer's initial check of the pending queue.
+    /// The writer sends on `idle` each time it waits without the pending lock.
     pub(crate) fn start(
         backend: Arc<dyn DocumentBackend>,
         cache: Arc<dyn RenderCache>,
@@ -172,40 +187,52 @@ impl DocumentWriter {
                     );
                 })
             });
-        let (worker, unavailable) = match worker {
-            Ok(worker) => {
-                if let Some(started) = started {
-                    let _ = started.recv();
-                }
-                (Some(worker), false)
-            }
-            Err(_) => {
-                observer.warning(StoreWarning::Directory);
-                (None, true)
-            }
-        };
-        if unavailable {
-            shared.disabled.store(true, Ordering::Release);
+        let worker = worker.ok();
+        if let (Some(_), Some(started)) = (&worker, started) {
+            let _ = started.recv();
+        }
+        if worker.is_none() && shared.disable(observer.as_ref()) {
+            observer.warning(StoreWarning::Directory);
         }
         Self {
             backend,
             limits,
             shared,
             observer,
-            worker: Mutex::new(worker),
+            worker: Mutex::new(Worker {
+                needs_release: one_shot && worker.is_some(),
+                thread: worker,
+            }),
             startup,
             one_shot,
         }
     }
 
-    /// Join the already stopped writer at its command lifetime boundary.
+    /// Drop pending writes, join the worker, and release any command leases.
     pub fn shutdown(&self) {
         self.stop();
-        self.join(false);
+        let release = {
+            let mut worker = self
+                .worker
+                .lock()
+                .unwrap_or_else(|error| error.into_inner());
+            worker.join();
+            mem::take(&mut worker.needs_release)
+        };
+        if release && self.backend.finish().is_err() && self.shared.disable(self.observer.as_ref())
+        {
+            self.observer.warning(StoreWarning::Directory);
+        }
     }
 
-    /// Finish admitted work before joining the writer and releasing command leases.
+    /// Drain admitted writes and release any command leases.
     pub fn finish(&self) {
+        self.drain();
+        self.shutdown();
+    }
+
+    /// Finish admitted writes and join the worker while the command keeps its leases.
+    pub fn drain(&self) {
         {
             let mut pending = self
                 .shared
@@ -218,27 +245,11 @@ impl DocumentWriter {
             }
         }
         self.shared.admission.notify();
-        self.join(true);
-    }
-
-    fn join(&self, drained: bool) {
-        let worker = self
-            .worker
+        self.worker
             .lock()
             .unwrap_or_else(|error| error.into_inner())
-            .take();
-        if let Some(worker) = worker {
-            let _ = worker.join();
-            if drained {
-                self.stop();
-            }
-            if self.one_shot
-                && self.backend.finish().is_err()
-                && !self.shared.disabled.swap(true, Ordering::AcqRel)
-            {
-                self.observer.warning(StoreWarning::Directory);
-            }
-        }
+            .join();
+        self.stop();
     }
 }
 
@@ -270,7 +281,7 @@ fn initialize(
         ReadOutcome::Unavailable
             | ReadOutcome::HitWithStoreFault(_)
             | ReadOutcome::RejectedWithStoreFault(_)
-    ) && !shared.disabled.swap(true, Ordering::AcqRel)
+    ) && shared.disable(observer)
     {
         observer.warning(StoreWarning::Directory);
     }

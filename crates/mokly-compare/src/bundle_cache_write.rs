@@ -55,7 +55,7 @@ impl DiskCache {
         let stage = namespace.join("staging").join(key);
         let result = (|| {
             if let Some(leases) = leases
-                && !leases.hold(self, key, receipt.publication)?
+                && !leases.hold(key, receipt.publication)?
             {
                 return Ok(Mutation::Skipped(SkipReason::Contended));
             }

@@ -1,19 +1,21 @@
 //! Build command entry with signals, a static transaction, and terminal completion.
 
 use std::env;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Instant;
 
+use mokly_cli::build::BuildError;
 use mokly_cli::build_output;
 use mokly_cli::codes::Code;
 use mokly_cli::grammar::Build;
 use mokly_cli::output::Style;
 use mokly_cli::redaction::Redactor;
+use mokly_model::output::artifact::Artifact;
 
 use crate::interrupts::Interrupts;
 use crate::one_shot::{Lines, command_output};
-use crate::render_store_runtime::{self, CommandDocuments};
 use crate::static_runtime::{self, Context};
 use crate::terminal::Terminal;
 use crate::{command_diagnostics, render_runtime, serve_trace};
@@ -66,14 +68,9 @@ pub(super) fn run(
         pool: interrupts.pool.clone(),
         phases: lines.clone(),
         cache,
-        documents: Arc::new(CommandDocuments::new()),
+        documents: Arc::default(),
     };
-    let result = static_runtime::run(&cwd, options, &context, None);
-    render_store_runtime::finish(
-        &context.documents,
-        result.is_ok(),
-        context.cancellation.as_ref(),
-    );
+    let result = build(&cwd, options, &context);
     lines.clear();
     match result {
         Ok((artifact, root)) => {
@@ -88,4 +85,18 @@ pub(super) fn run(
             ExitCode::FAILURE
         }
     }
+}
+
+/// Run a build and settle its render store before reporting the result.
+pub(super) fn build(
+    cwd: &Path,
+    options: &Build,
+    context: &Context,
+) -> Result<(Artifact, PathBuf), BuildError> {
+    let result = static_runtime::run(cwd, options, context, None);
+    if result.is_ok() {
+        context.documents.complete(context.cancellation.as_ref());
+    }
+    context.documents.release();
+    result
 }

@@ -34,7 +34,7 @@ use mokly_publish::snapshot::Prepared;
 use crate::interrupts::Interrupts;
 use crate::one_shot::{Lines, command_output};
 use crate::publication_runtime;
-use crate::render_store_runtime::{self, CommandDocuments};
+use crate::render_store_runtime::CommandDocuments;
 use crate::terminal::Terminal;
 use crate::{command_diagnostics, render_runtime, serve_trace};
 
@@ -126,7 +126,7 @@ pub(super) fn run(
             return ExitCode::FAILURE;
         }
     };
-    let documents = Arc::new(CommandDocuments::new());
+    let documents = Arc::new(CommandDocuments::default());
     let command: &dyn Publish = &Command {
         checkout: Arc::new(GitCheckout {
             hints: Arc::new(SystemOutputHints),
@@ -174,9 +174,7 @@ pub(super) fn run(
         }
     };
     let result = runtime.block_on(command.run(&options, &settings, &cancellation));
-    if result.is_err() {
-        render_store_runtime::finish(&documents, false, interrupts.cancellation.as_ref());
-    }
+    documents.release();
     lines.clear();
     match result {
         Ok(receipt) => {

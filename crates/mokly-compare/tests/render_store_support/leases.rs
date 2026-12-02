@@ -1,8 +1,10 @@
 //! Command lease acquisitions and release under the real storage layout.
 
 use std::fs;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, mpsc};
+use std::thread;
+use std::time::Duration;
 
 use mokly_compare::bundle_cache_types::{Mutation, RawRead, entries_path};
 use mokly_compare::render_store::{
@@ -10,7 +12,7 @@ use mokly_compare::render_store::{
 };
 use mokly_graph::document_store::ReadOutcome;
 use mokly_platform::error::Error;
-use mokly_platform::locks::{Locks, LocksMock, SystemLocks};
+use mokly_platform::locks::{FileLock, Locks, LocksMock, SystemLocks};
 use mokly_sidecar::bundle_outcomes::SkipReason;
 use mokly_sidecar::bundle_store::RecordToken;
 use unimock::{MockFn, Unimock, matching};
@@ -123,6 +125,118 @@ fn a_stripe_releases_only_after_its_last_matching_publication_is_rejected() {
         competing.invalidate(&first, Some(first_token)).unwrap(),
         Mutation::Invalidated
     );
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PausedLease {
+    Acquisition,
+    Rejection,
+}
+
+struct Pause {
+    started: mpsc::Sender<()>,
+    released: Mutex<mpsc::Receiver<()>>,
+}
+
+impl Pause {
+    fn wait(&self) {
+        self.started.send(()).unwrap();
+        self.released.lock().unwrap().recv().unwrap();
+    }
+}
+
+struct HeldFile {
+    _file: Box<dyn FileLock>,
+    pause: Arc<Pause>,
+}
+
+impl FileLock for HeldFile {}
+
+impl Drop for HeldFile {
+    fn drop(&mut self) {
+        self.pause.wait();
+    }
+}
+
+fn read_during_lease_file_work(operation: PausedLease) {
+    let temporary = tempfile::tempdir().unwrap();
+    let mut cache = support::cache(temporary.path().canonicalize().unwrap().join("cache"));
+    let (started, file_work) = mpsc::channel();
+    let (release, released) = mpsc::channel();
+    let pause = Arc::new(Pause {
+        started,
+        released: Mutex::new(released),
+    });
+    cache.locks = Arc::new(Unimock::new((
+        LocksMock::try_lock
+            .each_call(matching!(_))
+            .answers(&|_, path| SystemLocks.try_lock(path)),
+        LocksMock::try_lock_shared
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, path| {
+                if path.file_name().is_none_or(|name| name != "lease-aa.lock") {
+                    return SystemLocks.try_lock_shared(path);
+                }
+                match operation {
+                    PausedLease::Acquisition => {
+                        pause.wait();
+                        SystemLocks.try_lock_shared(path)
+                    }
+                    PausedLease::Rejection => Ok(Box::new(HeldFile {
+                        _file: SystemLocks.try_lock_shared(path)?,
+                        pause: pause.clone(),
+                    })),
+                }
+            })),
+    )));
+    let cache = Arc::new(cache);
+    let capacity = 1024 * 1024;
+    let slow = "a".repeat(64);
+    let ready = "b".repeat(64);
+    let command = RenderDisk::new(cache.clone(), capacity).with_command_leases(cache);
+    assert_eq!(
+        command.replace(&ready, b"ready").unwrap(),
+        Mutation::Written
+    );
+    let ready_token = command.retained_publication(&ready).unwrap();
+    if operation == PausedLease::Rejection {
+        assert_eq!(command.replace(&slow, b"slow").unwrap(), Mutation::Written);
+    }
+    let slow_token = command.retained_publication(&slow);
+    let (read, settled) = mpsc::channel();
+    let (hit, mutation) = thread::scope(|scope| {
+        let changing = scope.spawn(|| match operation {
+            PausedLease::Acquisition => command.replace(&slow, b"slow"),
+            PausedLease::Rejection => command.invalidate(&slow, slow_token),
+        });
+        file_work.recv().unwrap();
+        scope.spawn(|| {
+            let result = command.read(&ready).unwrap();
+            read.send(matches!(result, RawRead::Entry(entry) if entry.token == ready_token))
+                .unwrap();
+        });
+        let hit = settled.recv_timeout(Duration::from_secs(10));
+        release.send(()).unwrap();
+        (hit, changing.join().unwrap().unwrap())
+    });
+    assert_eq!(
+        mutation,
+        match operation {
+            PausedLease::Acquisition => Mutation::Written,
+            PausedLease::Rejection => Mutation::Invalidated,
+        },
+    );
+    assert!(hit.expect("the other stripe must settle before lease file work resumes"));
+}
+
+#[test]
+fn reads_settle_while_another_stripe_opens_its_first_write_lease() {
+    read_during_lease_file_work(PausedLease::Acquisition);
+}
+
+#[test]
+fn reads_settle_while_another_stripe_closes_its_rejected_lease() {
+    read_during_lease_file_work(PausedLease::Rejection);
 }
 
 #[test]

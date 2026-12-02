@@ -1,9 +1,7 @@
 //! Bounded document-key admission and one optional off-path writer.
 
 use std::mem;
-use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
-use std::thread::JoinHandle;
 
 use mokly_graph::cache::RenderCache;
 use mokly_graph::document_store::{DocumentStore, OfferOutcome, ReadOutcome, StoreKey, StoreStats};
@@ -15,7 +13,7 @@ use crate::render_pending::{PendingState, Request, Shared, StoreObserver, StoreW
 use crate::render_segment::MAX_DOCUMENTS;
 use crate::render_segment_buffer::SegmentBuffer;
 use crate::render_store::DocumentBackend;
-use crate::render_writer_control::Startup;
+use crate::render_writer_control::{Startup, Worker};
 
 /// Internal fixed resource limits, injectable for small boundary tests.
 #[derive(Clone, Copy)]
@@ -44,7 +42,7 @@ pub struct DocumentWriter {
     pub(crate) limits: WriterLimits,
     pub(crate) shared: Arc<Shared>,
     pub(crate) observer: Arc<dyn StoreObserver>,
-    pub(crate) worker: Mutex<Option<JoinHandle<()>>>,
+    pub(crate) worker: Mutex<Worker>,
     pub(crate) startup: Option<Startup>,
     pub(crate) one_shot: bool,
 }
@@ -54,7 +52,7 @@ impl DocumentStore for DocumentWriter {
         self.startup.as_ref()?.current()
     }
     fn contains(&self, key: &StoreKey) -> bool {
-        !self.shared.disabled.load(Ordering::Acquire) && self.backend.contains(key)
+        !self.shared.disabled() && self.backend.contains(key)
     }
     fn writes_during_capture(&self) -> bool {
         self.one_shot
@@ -64,7 +62,7 @@ impl DocumentStore for DocumentWriter {
     }
     #[tracing::instrument(name = "render.store.read", skip_all)]
     fn load(&self, key: &StoreKey) -> ReadOutcome {
-        let outcome = if self.shared.disabled.load(Ordering::Acquire) {
+        let outcome = if self.shared.disabled() {
             ReadOutcome::Miss
         } else {
             self.backend.load(key)
@@ -81,7 +79,7 @@ impl DocumentStore for DocumentWriter {
             return OfferOutcome::Present;
         }
         if pending.state != PendingState::Open
-            || self.shared.disabled.load(Ordering::Acquire)
+            || self.shared.disabled()
             || pending.keys.len() >= self.limits.keys
             || request.bytes > self.limits.key_bytes.saturating_sub(pending.bytes)
         {
@@ -105,23 +103,7 @@ impl DocumentStore for DocumentWriter {
         self.shared.stats()
     }
     fn stop(&self) {
-        let mut pending = self
-            .shared
-            .pending
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        if pending.state == PendingState::Stopped {
-            return;
-        }
-        pending.state = PendingState::Stopped;
-        while let Some(request) = pending.queue.pop_front() {
-            pending.release(&request);
-            pending.stats.drops += 1;
-        }
-        pending.stats.queued = 0;
-        pending.sample();
-        self.shared.emit(pending.stats, self.observer.as_ref());
-        self.shared.admission.close();
+        self.shared.stop(self.observer.as_ref());
     }
 }
 
@@ -140,7 +122,7 @@ impl DocumentWriter {
                 | ReadOutcome::HitWithStoreFault(_)
                 | ReadOutcome::RejectedWithStoreFault(_)
         );
-        let directory = directory && !self.shared.disabled.swap(true, Ordering::AcqRel);
+        let directory = directory && self.shared.disable(self.observer.as_ref());
         {
             let mut state = self.shared.read_state();
             match &outcome {
@@ -197,6 +179,9 @@ pub(crate) fn run(
                 .pending
                 .lock()
                 .unwrap_or_else(|error| error.into_inner());
+            if shared.disabled() {
+                return;
+            }
             if pending.queue.is_empty() {
                 if pending.state != PendingState::Open {
                     return;
@@ -252,7 +237,7 @@ pub(crate) fn run(
             pending.sample();
             shared.emit(pending.stats, observer.as_ref());
         }
-        if unavailable && !shared.disabled.swap(true, Ordering::AcqRel) {
+        if unavailable && shared.disable(observer.as_ref()) {
             observer.warning(StoreWarning::Directory);
         }
     }

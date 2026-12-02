@@ -76,7 +76,9 @@ impl CacheOperation for Batch<'_> {
 
 impl Batch<'_> {
     fn ready(&self) -> bool {
-        !self.cancellation.is_some_and(NativeIdentity::cancelled) && self.admission.ready()
+        !self.cancellation.is_some_and(NativeIdentity::cancelled)
+            && self.admission.ready()
+            && !self.shared.disabled()
     }
 
     #[tracing::instrument(name = "render.store.write", skip_all)]

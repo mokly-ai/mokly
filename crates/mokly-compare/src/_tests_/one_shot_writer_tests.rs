@@ -1,6 +1,6 @@
 //! A command's result controls the pending keys while the current write finishes.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 
@@ -12,7 +12,7 @@ use mokly_model::usage::CatalogueUsage;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::render_identity::NativeIdentityMock;
-use crate::render_pending::StoreObserverMock;
+use crate::render_pending::{StoreObserverMock, StoreWarning};
 use crate::render_store::DocumentBackendMock;
 use crate::render_store::WriteOutcome;
 use crate::render_writer_control::{Preparation, Startup};
@@ -47,7 +47,7 @@ fn one_shot_constructor_accepts_an_immediate_offer() {
     assert_eq!(offered, OfferOutcome::Queued);
 }
 
-fn end_command(success: bool) -> (usize, usize) {
+fn end_command(success: bool, first_save_unavailable: bool) -> (usize, usize, usize) {
     let cache = Arc::new(MemoryCache::new(256 * 1024 * 1024, 128 * 1024 * 1024));
     let artifact = Arc::new(Artifact {
         bytes: b"document".to_vec(),
@@ -70,6 +70,8 @@ fn end_command(success: bool) -> (usize, usize) {
     let (saving, started) = mpsc::channel();
     let (release, released) = mpsc::channel();
     let pause = Mutex::new(Some(released));
+    let saves = Arc::new(AtomicUsize::new(0));
+    let save_calls = saves.clone();
     let backend = Arc::new(Unimock::new((
         DocumentBackendMock::version
             .each_call(matching!())
@@ -77,9 +79,13 @@ fn end_command(success: bool) -> (usize, usize) {
         DocumentBackendMock::save
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, batch| {
+                save_calls.fetch_add(1, Ordering::Relaxed);
                 if let Some(released) = pause.lock().unwrap().take() {
                     saving.send(()).unwrap();
                     let _ = released.recv();
+                    if first_save_unavailable {
+                        return WriteOutcome::Unavailable;
+                    }
                 }
                 WriteOutcome::Written(batch.documents())
             })),
@@ -91,15 +97,24 @@ fn end_command(success: bool) -> (usize, usize) {
     let ending = Arc::new(AtomicBool::new(false));
     let signal = ending.clone();
     let (sealed, stopped) = mpsc::channel();
-    let observer = Arc::new(Unimock::new(
-        StoreObserverMock::state
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, _| {
-                if signal.swap(false, Ordering::SeqCst) {
-                    sealed.send(()).unwrap();
-                }
-            })),
-    ));
+    let states = StoreObserverMock::state
+        .each_call(matching!(_))
+        .answers_arc(Arc::new(move |_, _| {
+            if signal.swap(false, Ordering::SeqCst) {
+                sealed.send(()).unwrap();
+            }
+        }));
+    let observer = Arc::new(if first_save_unavailable {
+        Unimock::new((
+            states,
+            StoreObserverMock::warning
+                .some_call(matching!(StoreWarning::Directory))
+                .returns(())
+                .once(),
+        ))
+    } else {
+        Unimock::new(states)
+    });
     let writer = DocumentWriter::start(
         backend,
         cache,
@@ -132,11 +147,16 @@ fn end_command(success: bool) -> (usize, usize) {
     });
     let stats = writer.stats();
     assert_eq!((stats.queued, stats.active), (0, 0));
-    (stats.writes, stats.drops)
+    (stats.writes, stats.drops, saves.load(Ordering::Relaxed))
 }
 
 #[test]
 fn cancelled_command_discards_its_queue_and_successful_command_finishes_it() {
-    assert_eq!(end_command(false), (1, 1));
-    assert_eq!(end_command(true), (2, 0));
+    assert_eq!(end_command(false, false), (1, 1, 1));
+    assert_eq!(end_command(true, false), (2, 0, 2));
+}
+
+#[test]
+fn a_store_fault_drops_the_next_queued_write_before_saving_it() {
+    assert_eq!(end_command(true, true), (0, 2, 1), "writes, drops, saves");
 }

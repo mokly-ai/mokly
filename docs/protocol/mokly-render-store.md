@@ -81,8 +81,6 @@ store announces the cache directory, also when the store holds no entry. The
 [cache output rule](./mokly-terminal-cache.md#cache-directory) decides when
 that line prints: a line from Serve's startup waits for its ready output. The
 preparation never waits for the line.
-In `build` and `publish`, rendering starts after the writer first waits for
-work or exits.
 
 Each command reads the store after a render cache miss and before it renders
 the document, on both sides. So in `build` and `publish`, a view that the head
@@ -120,8 +118,8 @@ a Serve publication never wait for a store write.
 When `build` or `publish` renders a view again outside a capture, the new
 composition passes its own closure walk and link checks before it enters the
 render cache. Its successful checks add the files it reaches to the public
-closure. A failed closure walk returns the composition for the current read
-and skips cache insertion and the offer.
+closure. If the closure walk fails, the read returns the composition that
+passed its link checks and skips cache insertion and the offer.
 
 In Serve, the writer may write only after Serve completes its first Changes
 result, ready or unavailable. After that, it starts a new encoding or save only

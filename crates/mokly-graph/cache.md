@@ -101,12 +101,15 @@ only after it passes its checks. When `DocumentStore::writes_during_capture`
 holds, as for the store of `build` and `publish`, a capture offers a view with
 no fragment link as soon as its closure walk passes. A view with a fragment
 link needs the anchors of its side, so it waits until the whole side passes,
-as every view of a capture does for any other store. When
-`DocumentStore::writes_during_capture` holds, `comparison_document` walks
-each fresh composition and checks its links before caching it and recording
-its closure files. A previous side validation also lets the new composition
-be offered. A failed walk returns the composition without caching it, so an
-earlier queued key cannot save it. No generation waits for the write.
+as every view of a capture does for any other store. `comparison_document`
+checks the links of every composition it reads. When
+`DocumentStore::writes_during_capture` holds, the read walks each fresh
+composition after its link checks. A successful walk lets the read cache the
+composition and record its closure files. A previous side validation also
+lets the read offer the new composition. If the walk fails, the read returns
+the link-checked composition and skips the cache insert and the offer. An
+earlier queued key then cannot save that composition. No generation waits
+for the write.
 Serve calls `DocumentStore::resume` after each completed Changes result,
 so its store writes nothing before the first one. `RenderCache::with_encoded`
 lends a writer one encoded document without a promotion, a refresh, or a count.

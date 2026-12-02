@@ -83,6 +83,7 @@ mod routing_inputs;
 mod routing_records;
 mod session;
 mod session_build;
+mod session_checked_artifact;
 mod session_head;
 mod session_lookup;
 mod session_proof;

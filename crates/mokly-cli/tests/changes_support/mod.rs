@@ -58,6 +58,17 @@ pub fn run_configured(
     mode: &str,
 ) -> Output {
     let cache = TempDir::new().unwrap();
+    run_configured_with_cache(root, arguments, node, environment, mode, &cache)
+}
+
+pub fn run_configured_with_cache(
+    root: &Path,
+    arguments: &[&str],
+    node: Option<&Path>,
+    environment: &[(&str, &str)],
+    mode: &str,
+    cache: &TempDir,
+) -> Output {
     let cache_root = dunce::canonicalize(cache.path()).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_mokly"));
     command

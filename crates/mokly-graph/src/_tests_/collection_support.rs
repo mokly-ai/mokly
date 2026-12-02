@@ -39,6 +39,7 @@ pub(super) struct Probe {
 pub(super) struct Options {
     pub(super) invalid: BTreeSet<String>,
     pub(super) cross_link: bool,
+    pub(super) missing_resource: bool,
     pub(super) cancel_on: Option<String>,
 }
 
@@ -96,8 +97,11 @@ pub(super) fn probe_with_cache(
             let content = if options.invalid.contains(path) { "<a href='#missing'>Invalid</a>" }
                 else if options.cross_link && path == "page-000" { "<a href='mock:page-003#missing'>Target</a>" }
                 else { "" };
+            let image = if options.missing_resource && path == "page-000" {
+                "<img src='../assets/missing.png'>"
+            } else { "" };
             Ok(Composed {
-                tree: parse::html(DeliveredHtml::document(&format!("<!doctype html><html><head><title>{path}</title></head><body><p id=anchor>{path}</p>{content}</body></html>"))),
+                tree: parse::html(DeliveredHtml::document(&format!("<!doctype html><html><head><title>{path}</title></head><body><p id=anchor>{path}</p>{content}{image}</body></html>"))),
                 usage: CatalogueUsage::Unavailable, warnings: vec![warning(path)], resources: vec![], components: vec![], links: vec![],
             })
         })),

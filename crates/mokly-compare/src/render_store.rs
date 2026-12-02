@@ -91,7 +91,8 @@ pub enum WriteOutcome {
 pub trait SegmentCache: Send + Sync {
     /// Completed segments in oldest-first order, or none when initialization is contended.
     fn entries(&self) -> Result<Option<Vec<String>>>;
-    /// Lease one segment without waiting for a lock.
+    /// Read one segment and lease it when command holds are enabled.
+    /// A contended entry file lock ends the read without a wait.
     fn read(&self, key: &str) -> Result<RawRead>;
     /// Read segment metadata without changing its access order.
     fn inspect(&self, key: &str) -> Result<RawRead>;
@@ -134,7 +135,7 @@ impl RenderDisk {
 
     /// Hold the entries used by one command, with a cache for final cleanup.
     pub fn with_command_leases(mut self, cleanup: Arc<DiskCache>) -> Self {
-        self.leases = Some(RenderLeases::new(cleanup));
+        self.leases = Some(RenderLeases::new(self.cache.clone(), cleanup));
         self
     }
 }

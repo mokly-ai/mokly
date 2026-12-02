@@ -32,16 +32,14 @@ impl SegmentCache for RenderDisk {
             .cache
             .raw_read(key, Kind::Renders, self.capacity, true)?;
         match (read, &self.leases) {
-            (RawRead::Entry(mut entry), Some(leases)) => {
-                match leases.hold(&self.cache, key, entry.token) {
-                    Ok(true) => Ok(RawRead::Entry(entry)),
-                    Ok(false) => Ok(RawRead::Contended),
-                    Err(error) => {
-                        entry.maintenance.get_or_insert(error);
-                        Ok(RawRead::Entry(entry))
-                    }
+            (RawRead::Entry(mut entry), Some(leases)) => match leases.hold(key, entry.token) {
+                Ok(true) => Ok(RawRead::Entry(entry)),
+                Ok(false) => Ok(RawRead::Contended),
+                Err(error) => {
+                    entry.maintenance.get_or_insert(error);
+                    Ok(RawRead::Entry(entry))
                 }
-            }
+            },
             (read, _) => Ok(read),
         }
     }

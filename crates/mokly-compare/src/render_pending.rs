@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeSet, VecDeque};
 use std::mem;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use mokly_graph::document_store::{EntryFault, StoreKey, StoreStats};
@@ -118,7 +118,7 @@ impl ReadState<'_> {
 pub(crate) struct Shared {
     pub(crate) pending: Mutex<Pending>,
     pub(crate) admission: Arc<Admission>,
-    pub(crate) disabled: AtomicBool,
+    disabled: AtomicBool,
     publication: Mutex<Publication>,
 }
 
@@ -146,6 +146,38 @@ impl Shared {
                 contended_drops: 0,
             }),
         }
+    }
+
+    /// Whether a store fault prevents new reads and writes.
+    pub(crate) fn disabled(&self) -> bool {
+        self.disabled.load(Ordering::Acquire)
+    }
+
+    /// Stop work on a store fault and report whether this was the first fault.
+    pub(crate) fn disable(&self, observer: &dyn StoreObserver) -> bool {
+        let first = !self.disabled.swap(true, Ordering::AcqRel);
+        self.stop(observer);
+        first
+    }
+
+    /// Close admission and drop the writes that the worker has yet to start.
+    pub(crate) fn stop(&self, observer: &dyn StoreObserver) {
+        let mut pending = self
+            .pending
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        if pending.state == PendingState::Stopped {
+            return;
+        }
+        pending.state = PendingState::Stopped;
+        while let Some(request) = pending.queue.pop_front() {
+            pending.release(&request);
+            pending.stats.drops += 1;
+        }
+        pending.stats.queued = 0;
+        pending.sample();
+        self.emit(pending.stats, observer);
+        self.admission.close();
     }
 
     /// Keep ordinary loads on their existing blocking accounting path.

@@ -137,8 +137,10 @@ scans the kind to make room under the bound.
 `RenderDisk::with_command_leases` gives the render kind of a `build` or
 `publish` the command leases of the private `render_leases` module. The
 command holds a shared lease on each segment that it reads or publishes until
-it ends or a store fault turns off the store. Reads and writes share one open
-handle per held stripe. Each segment has a separate publication token.
+it ends or a store fault turns off the store. Reads and writes retain one
+handle per held stripe. If two operations open that stripe at once, the
+operation that finds a retained handle closes its extra handle. Each segment
+has a separate publication token.
 Rejection removes its matching hold, and the last hold closes the stripe.
 Eviction, replacement, and rejected-entry removal take the stripe exclusively.
 They skip each segment whose stripe the command holds. When held stripes
@@ -170,12 +172,14 @@ returns after the writer first waits for work or exits. The writer admits
 each write at once. Through
 `DocumentStore::writes_during_capture`, it lets a capture offer a view before
 the whole side passes validation, and it lets a comparison read offer a view
-that renders again, under the offer rules of `mokly-graph`. The
-writer stops at a command cancellation before each encode and each save.
-`DocumentWriter::finish` drains the writes that a successful command holds,
-and `DocumentWriter::shutdown` drops them. For a one-shot writer, both join
-the writer and then call `DocumentBackend::finish`, and a failure there gives
-the directory warning once. `ImageIdentity` reads the identity once
+that renders again, under the offer rules of `mokly-graph`. The writer checks
+for cancellation and store faults before it starts each encode or save. A
+store fault drops pending writes and closes admission.
+`DocumentWriter::drain` finishes admitted writes and joins the worker while
+the command keeps its leases. `DocumentWriter::shutdown` drops any pending
+writes, joins the worker, and releases the leases. `DocumentWriter::finish`
+does both steps. A release failure gives the directory warning once.
+`ImageIdentity` reads the identity once
 through `SystemImage`. On Linux, it digests the embedded build nonce and the
 running image through `/proc/self/exe`, and it gives no identity when the image
 changes during the read. On other targets, it digests the nonce alone.
@@ -717,8 +721,8 @@ dependencies, and no test uses the internet.
   the one-shot writer startup, which prepares them before the command renders
   and waits for the writer to reach its first idle state. It also defines
   `DocumentWriter::activity`, `DocumentWriter::bind_readiness`,
-  `DocumentWriter::finish`, which drains the held writes, and
-  `DocumentWriter::shutdown`, which drops them.
+  `DocumentWriter::drain`, `DocumentWriter::finish`, and
+  `DocumentWriter::shutdown`.
 - [`src/render_identity.rs`](./src/render_identity.rs) defines
   `NativeIdentity`, the native build identity that the writer prepares, and
   [`src/render_image.rs`](./src/render_image.rs) defines `ImageIdentity`,

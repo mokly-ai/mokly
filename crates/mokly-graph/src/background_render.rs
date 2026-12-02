@@ -80,7 +80,7 @@ impl BackgroundWorker for Read<'_> {
             DocumentRead::Hit(artifact) => self
                 .session
                 .finish_artifact(route, artifact, Finish::Background)
-                .map(BackgroundRead::Complete),
+                .map(|checked| BackgroundRead::Complete(checked.into_artifact())),
             DocumentRead::Miss(key) => Ok(BackgroundRead::Miss(Box::new(Miss {
                 session: self.session.clone(),
                 route: route.into(),
@@ -171,8 +171,10 @@ impl ArtifactWorker for Prepared<'_> {
         let composed = self
             .session
             .compose_miss(route, attempt.key, attempt.prepared)?;
-        self.session
-            .finish_artifact(route, composed, Finish::Background)
+        Ok(self
+            .session
+            .finish_artifact(route, composed, Finish::Background)?
+            .into_artifact())
     }
 
     fn closure_job(&self, route: &str) -> Result<Closure> {

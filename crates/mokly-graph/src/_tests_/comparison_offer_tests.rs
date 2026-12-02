@@ -77,7 +77,30 @@ fn comparison_rerender_offers_again_after_closure_and_link_checks() {
     ));
     assert_eq!(*offers.lock().unwrap(), [ROUTE]);
 
-    probe.options.lock().unwrap().cross_link = false;
+    probe.options.lock().unwrap().missing_resource = true;
+    assert!(matches!(
+        probe.session.render(ROUTE),
+        Err(GraphError::Attempt { failures, .. }) if matches!(
+            failures.as_slice(), [GraphError::Invalid { message, .. }]
+                if message.ends_with("missing target ../assets/missing.png")
+        )
+    ));
+    let fallback = probe.session.comparison_document(ROUTE);
+    assert!(
+        matches!(
+            &fallback,
+            Err(GraphError::Invalid { message, .. })
+                if message == "page-000/index.html: logical fragment \"missing\" is missing from page-003/index.html"
+        ),
+        "a fallback with a missing resource must still reject its missing logical fragment"
+    );
+    assert_eq!(*offers.lock().unwrap(), [ROUTE]);
+
+    {
+        let mut options = probe.options.lock().unwrap();
+        options.cross_link = false;
+        options.missing_resource = false;
+    }
     probe.session.comparison_document(ROUTE).unwrap();
     assert_eq!(*offers.lock().unwrap(), [ROUTE, ROUTE]);
 }

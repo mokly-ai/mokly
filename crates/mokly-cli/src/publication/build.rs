@@ -50,7 +50,7 @@ pub trait StaticOutput: Send + Sync {
         cancellation: &dyn Cancellation,
     ) -> Result<Arc<Prepared>>;
 
-    /// Finish the optional writes held by a confirmed publication.
+    /// Drain the optional writes of a confirmed publication while it holds the store entries.
     fn complete(&self);
 }
 
