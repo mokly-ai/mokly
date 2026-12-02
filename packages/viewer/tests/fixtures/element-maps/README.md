@@ -19,6 +19,8 @@ in `text`. A broken map has one rule name. A map marked `valid` must pass.
 | `checksum`  | Tag checksum equals the checksum of rows |
 | `reference` | String and region indexes                |
 | `parent`    | Parent comes before its child            |
+| `placement` | Zero-based order by region kind and key  |
+| `path`      | Repository-relative source paths         |
 
 If a case has an `expansion`, replace the single `@repeat@` marker in
 `text` with `expansion.text` repeated `expansion.times` times. The file

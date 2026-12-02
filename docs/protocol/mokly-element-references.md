@@ -152,11 +152,13 @@ show no host markers, so they need no alignment. Decision: one implementation
 in a crate of its own, so that every host gives the same answer and a server
 can check a reference.
 
-The alignment reads only maps that keep the
-[rules of a valid map](./mokly-element-map.md#valid-maps). A host reads both
-maps with the map reader that the alignment crate gives. That reader checks
-these rules. When a map of the pair breaks a rule, the host follows no
-reference across that pair. It shows that it cannot follow the reference.
+A host reads both maps with the map reader that the alignment crate gives.
+The alignment reads only maps that this reader checked. The reader checks
+every [rule of a valid map](./mokly-element-map.md#valid-maps) except the
+comparison of the region table with the view's
+[usage records](./mokly-component-usage-records.md). Only the viewer can make
+that comparison. When the reader rejects a map of the pair, the host follows
+no reference across that pair. It shows that it cannot follow the reference.
 
 ## Related Docs
 

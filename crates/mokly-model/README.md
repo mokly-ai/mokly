@@ -82,9 +82,11 @@ print the supplied integer or explain its absence.
 
 `element_map::read` checks the map's byte limit before it parses the JSON.
 It checks the format number before it decodes the records. It returns
-`ReadError::Version` for another version. A map that passes the
-[map rules](../../docs/protocol/mokly-element-map.md#valid-maps) gives a
-`CheckedElementMap`. Use its `as_map` method to borrow the records.
+`ReadError::Version` for another version. The
+[map checks](../../docs/protocol/mokly-element-map.md#valid-maps) include
+region placement order by kind and key and repository-relative source paths.
+A map that passes these checks gives a `CheckedElementMap`. Use its `as_map`
+method to borrow the records.
 
 Receivers use `readers::index_lenient` and `readers::detail_lenient` before
 accepting an upload. These readers check versions, known field types,
@@ -220,6 +222,8 @@ The map reader tests read the shared corpus in
   `CheckedElementMap`, the checked reader, and the shared FNV-1a hash functions.
 - [`src/element_map_validation.rs`](./src/element_map_validation.rs) checks
   map rules that the wire types cannot express.
+- [`src/paths.rs`](./src/paths.rs) provides `is_repository_path`, which checks
+  the paths of invocation sources and element sources.
 - [`src/element_map_encoding.rs`](./src/element_map_encoding.rs) implements
   `ElementMapV1::encode_canonical` with a byte limit.
 - [`src/routes.rs`](./src/routes.rs) derives the element map path from a

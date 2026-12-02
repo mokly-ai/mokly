@@ -205,4 +205,10 @@ pub enum ContractViolation {
     /// An element row names a parent that does not come before it.
     #[error("parent must precede its child")]
     ElementParent,
+    /// A region's placement disagrees with the order of its kind and key.
+    #[error("region placement does not match region order")]
+    ElementPlacement,
+    /// An element source path violates the repository-relative path grammar.
+    #[error("invalid element source path")]
+    ElementSourcePath,
 }

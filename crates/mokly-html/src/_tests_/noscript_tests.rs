@@ -182,10 +182,10 @@ fn nested_noscript_from_composition_keeps_element_numbers_in_both_modes() {
                 ))
         );
         assert!(walk(&document.tree).any(|node| {
-            matches!(node, Node::Element(element) if element.get("id") == Some("inner") && element.name == "span")
+            matches!(node, Node::Element(element) if element.get("id") == Some("inner") && element.name == "applet")
         }));
         assert!(
-            published.contains("<span id=\"inner\"><p>inner</p></span>"),
+            published.contains("<applet id=\"inner\"><p>inner</p></applet>"),
             "{published}"
         );
         assert_eq!(serialize::html(&off), published);

@@ -32,9 +32,9 @@ impl<'a> Tag<'a> {
     }
 
     /// Keep the element when it can close without writing an inner noscript end tag.
-    /// Otherwise write a container that renders the children as the element does
-    /// with scripting off: an unknown SVG element renders no child, as `defs`, and
-    /// an unknown MathML element lays its children out as `mrow` does.
+    /// HTML `applet` preserves the list-item boundary. An unknown SVG element
+    /// keeps its children and their resources inactive. MathML `mrow` lays out
+    /// its children as an unknown MathML element does.
     pub(crate) fn nested(element: &'a Element, namespace: Namespace, following: Closers) -> Self {
         let name = element.name.as_str();
         if following.closes(namespace) {
@@ -50,8 +50,8 @@ impl<'a> Tag<'a> {
             };
         }
         Self::paired(match namespace {
-            Namespace::Html => "span",
-            Namespace::Svg => "defs",
+            Namespace::Html => "applet",
+            Namespace::Svg => "mokly-noscript",
             Namespace::Math => "mrow",
         })
     }

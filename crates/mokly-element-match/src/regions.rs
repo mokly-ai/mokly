@@ -5,7 +5,6 @@ use std::mem;
 
 use mokly_model::element_map::{ElementMapV1, ElementRegion, ElementRegionKind};
 
-use crate::identities::unique;
 use crate::rows::Row;
 use crate::strings::{self, StringId};
 use crate::work::{AlignError, Work};
@@ -34,11 +33,8 @@ pub(super) fn pairs(
     }];
     for (key, earlier_index) in earlier_keys {
         work.charge(1)?;
-        let Some(earlier_index) = earlier_index else {
-            continue;
-        };
         work.lookup(later_keys.len())?;
-        if let Some(&Some(later_index)) = later_keys.get(&key) {
+        if let Some(&later_index) = later_keys.get(&key) {
             pairs.push(RegionPair {
                 earlier: mem::take(&mut old.owned[earlier_index]),
                 later: mem::take(&mut new.owned[later_index]),
@@ -54,15 +50,13 @@ fn region_keys(
     regions: &[ElementRegion],
     ids: &[StringId],
     work: &mut Work,
-) -> Result<BTreeMap<RegionKey, Option<usize>>, AlignError> {
-    unique(
-        regions
-            .iter()
-            .zip(ids)
-            .map(|(region, &id)| key(region, id))
-            .zip(0..),
-        work,
-    )
+) -> Result<BTreeMap<RegionKey, usize>, AlignError> {
+    let mut keys = BTreeMap::new();
+    for (index, (region, &id)) in regions.iter().zip(ids).enumerate() {
+        work.lookup(keys.len() + 1)?;
+        keys.insert(key(region, id), index);
+    }
+    Ok(keys)
 }
 
 fn key(region: &ElementRegion, id: StringId) -> RegionKey {

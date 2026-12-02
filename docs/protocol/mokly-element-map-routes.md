@@ -28,10 +28,9 @@ one, at the same path below the output directory. Removed entries and
 comparison generations hold no map. `publish` uploads the maps with the other
 files of the output.
 
-A temporary render of the
-[component controls](./mokly-component-controls.md#rendering-boundary)
-carries the map of its temporary document beside its usage when the map fits
-the preview budget.
+The
+[component controls contract](./mokly-component-controls.md#rendering-boundary)
+defines how a temporary render delivers the map of its temporary document.
 
 ## Related Docs
 

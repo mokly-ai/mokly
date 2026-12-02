@@ -76,6 +76,8 @@ enum Rule {
     Checksum,
     Reference,
     Parent,
+    Placement,
+    Path,
     Valid,
 }
 
@@ -155,6 +157,8 @@ fn result_rule(result: &Result<(), ReadError>) -> Option<Rule> {
             ContractViolation::ElementChecksum => Some(Rule::Checksum),
             ContractViolation::ElementReference => Some(Rule::Reference),
             ContractViolation::ElementParent => Some(Rule::Parent),
+            ContractViolation::ElementPlacement => Some(Rule::Placement),
+            ContractViolation::ElementSourcePath => Some(Rule::Path),
             _ => None,
         },
         _ => None,

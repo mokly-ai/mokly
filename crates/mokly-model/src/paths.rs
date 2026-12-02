@@ -30,6 +30,14 @@ pub fn is_entry_path(value: &str) -> bool {
             .is_some_and(|first| first.eq_ignore_ascii_case(namespace::GENERATED_DIRECTORY))
 }
 
+/// Check a repository-relative POSIX path for an authored source location.
+pub fn is_repository_path(path: &str) -> bool {
+    !path.is_empty()
+        && !path.starts_with('/')
+        && !path.contains(['\\', ':', '\0'])
+        && !path.split('/').any(|part| matches!(part, "" | "." | ".."))
+}
+
 /// Consistent title fallback for valid slugs.
 pub fn title_from_slug(slug: &str) -> String {
     let spaced = slug.replace(['-', '_'], " ");

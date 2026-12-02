@@ -212,17 +212,20 @@ invalid as a whole.
   of its tag, its `id`, its `className`, and its source path. Every region
   index is less than the number of regions.
 - Every parent number is less than the element number of its row.
+- The placement of each region equals the number of earlier regions in the
+  table with the same kind and key.
+- Each source path follows the path rules of the
+  [invocation source](./mokly-instances.md#optional-invocation-source).
 
 The viewer also checks the region table against the view's
 [usage records](./mokly-component-usage-records.md). The table holds one
 region for each range `r-n`, at index `n`, with the kind and the key of that
-range, and with the placement that the [format](#format) defines. Only the
-viewer checks this rule, because the map reader of a host has no usage
-records. The canonical form of the format, with its key order and each string
-once in the order of its first use, is a rule for the writer, and no reader
-checks it. One corpus of invalid maps and of maps that the core writes tests
-every reader against these rules. A host that aligns two maps follows no
-reference across a pair with an invalid map, under the
+range. Only the viewer checks this rule, because the map reader of a host has
+no usage records. The canonical form of the format, with its key order and
+each string once in the order of its first use, is a rule for the writer, and
+no reader checks it. One corpus of invalid maps and of maps that the core
+writes tests every reader against these rules. A host that aligns two maps
+follows no reference across a pair with an invalid map, under the
 [element references contract](./mokly-element-references.md#implementation).
 
 Decision: every reader checks each map of a supported version. Without the

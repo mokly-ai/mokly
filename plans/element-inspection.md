@@ -408,7 +408,7 @@ core's real output runs against both readers.
   in the runtime checksum, was not chosen.
 - Review item 44 of the core maps branch follows this answer: `align` gets
   a map that the Rust reader checked
-  (`plans/follow-ups/alignment-invalid-owner-gives-certain-match.md`).
+  ([its follow-up item at commit `96906d35b`](https://github.com/mokly-ai/mokly/blob/96906d35be6e3f3d2c3fa23d9bda55b711b26635/plans/follow-ups/alignment-invalid-owner-gives-certain-match.md)).
 - The record of the question follows.
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium.

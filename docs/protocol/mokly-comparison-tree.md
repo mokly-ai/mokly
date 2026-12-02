@@ -60,15 +60,17 @@ omits the inner end tag when an end tag of an enclosing element closes the
 inner element, with no other node or marker between them, so the parse keeps
 the authored tree. Otherwise an empty SVG or MathML element named `noscript`
 closes in its start tag. Any other inner element becomes an element of the
-same namespace, with the same attributes and children: an HTML `span`, an SVG
-`defs`, or a MathML `mrow`. Each renders its children as the inner element
-does in a browser without scripts: an unknown SVG element renders no child,
-and an unknown MathML element lays out its children as a row. Browsers with
-and without scripts then end the outer `noscript` at the same point, and
-parse the same elements outside it. Decision: one serialization rule, not a
-flattened tree, which changes the selectors that match the `noscript` content
-and does not cover SVG and MathML elements, and not a build warning, because
-a new warning fails `build --strict`.
+same namespace, with the same attributes and children: an HTML `applet`, the
+unknown SVG element `mokly-noscript`, or a MathML `mrow`. The parser stops a
+new list item at `applet` as at `noscript`, and the `applet` start tag closes
+no open element. An unknown SVG element renders no child and keeps its
+resources inactive, as the authored unknown element does. A MathML `mrow`
+lays out its children as a row, as the authored unknown element does.
+Browsers with and without scripts then end the outer `noscript` at the same
+point, and parse the same elements outside it. Decision: one serialization
+rule, not a flattened tree, which changes the selectors that match the
+`noscript` content and does not cover SVG and MathML elements, and not a build
+warning, because a new warning fails `build --strict`.
 
 Serialization omits private markers and attributes inside plaintext mode. Other
 HTML text modes follow the parser-context namespace, including component grafts

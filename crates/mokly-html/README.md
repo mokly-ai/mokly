@@ -93,9 +93,10 @@ with case preserved, so scripting-enabled browsers cannot expose its payload.
 The guard spans adjacent raw-text writes. The serializer omits the end tag of
 a nested element named `noscript` when an enclosing end tag closes it before
 the next node or marker. An empty foreign `noscript` can close in its start tag.
-Otherwise the serializer keeps the attributes and children in an HTML `span`,
-an SVG `defs`, or a MathML `mrow`, which render their children as the replaced
-element does with scripting off. The outer HTML `noscript` then ends at the
+Otherwise the serializer keeps the attributes and children in an HTML `applet`,
+an SVG `mokly-noscript`, or a MathML `mrow`. The HTML replacement preserves the
+parents of list items with scripting off. The SVG replacement keeps its children
+and their resources inactive. The outer HTML `noscript` then ends at the
 same point in both scripting modes for
 [element numbering](../../docs/protocol/mokly-element-map.md#element-numbers).
 Serialization and metadata repair share the parser-context state. Foreign
