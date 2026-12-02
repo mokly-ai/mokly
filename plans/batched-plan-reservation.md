@@ -159,7 +159,7 @@ Depends on: 2
 
 ## Milestone 4: Verification, commit, review, and pull request
 
-Depends on: 2, 3, 5
+Depends on: 2, 3, 5, 6
 
 - [x] Prove that the reserved rows and the answers to the CLI stay the same for the same plans, on `main` and on the branch. Save the proof under `.context/batched-upload-plan/`. Evidence: `.context/batched-upload-plan/reports/equivalence-main-vs-branch.txt`.
 - [x] Measure 11,030, 26,070 and 60,000 files on the branch with the method of the baseline. The goal is under 10 s at 26,070 files. Evidence: `.context/batched-upload-plan/reports/series-branch.txt` and `.context/batched-upload-plan/reports/repeat-series.txt`. The baseline is `.context/batched-upload-plan/reports/baseline-main.txt`, and the statement costs are in `.context/batched-upload-plan/measure/explain.txt`.
@@ -180,3 +180,15 @@ The first review round found four items to fix now. The findings file of the bra
 - [x] Item 2: a unit case in which the retried attempt reads a new snapshot and the pending upload carries the fresh key.
 - [x] Item 3: one sort-then-split helper for the three store calls, and a Postgres test that logs every proposed row and checks the statement bound and the order across statements.
 - [x] Item 1: state the rule of the user decision in the doc comment of `reserve_candidates`.
+
+## Milestone 6: Review round 2 fixes
+
+Depends on: 5
+
+The second and last review round found five items to fix now. Its check removed a sixth. The findings file of the branch holds them.
+
+- [x] Item 6: the shared recorder fails one write of one attempt with a serialization failure through the real transaction adapter, at the path insert and at the blob upsert. The wider fix is the follow-up item `plans/follow-ups/transaction-callbacks-can-hide-store-failures.md`.
+- [x] Item 7: a statement count shows one read for 1,000 hashes and two reads for 1,001.
+- [x] Item 8: rejection rows for two sizes of one new hash, and for a deleting lower hash before that conflict. The unstated protocol rule is the follow-up item `plans/follow-ups/plan-size-conflict-rule-unstated.md`.
+- [x] Item 9: one grouping before the transaction gives the hash count and the groups of every attempt, and a test reads the count.
+- [x] Item 10: the publications README entry no longer states the write order, and the store interface README entry of `blob.rs` keeps the style of the list.

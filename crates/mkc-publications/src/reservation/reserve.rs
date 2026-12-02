@@ -1,6 +1,6 @@
 //! Blob reference reservation and ready-winner discovery.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
 use mkc_domain::blob::{BlobHash, BlobKey};
@@ -26,6 +26,10 @@ impl Reservation for PublicationIngest {
         bundle: &PlanBundle,
     ) -> Result<Prepared> {
         let candidates = self.candidates(attempt, bundle)?;
+        let groups: Vec<_> = candidates
+            .chunk_by(|left, right| left.key.hash == right.key.hash)
+            .collect();
+        let distinct_hashes = groups.len();
         let now = self.runtime.now();
         let event = PublicationEvent {
             id: self.runtime.id(),
@@ -38,11 +42,6 @@ impl Reservation for PublicationIngest {
             kind: EventKind::Failed,
             ..event.clone()
         };
-        let distinct_hashes = candidates
-            .iter()
-            .map(|candidate| &candidate.key.hash)
-            .collect::<HashSet<_>>()
-            .len();
         let mut prepared = Prepared {
             files: Vec::new(),
             pending: Vec::new(),
@@ -83,7 +82,7 @@ impl Reservation for PublicationIngest {
                 authorized.touch_token(queries, now)?;
                 return Ok(());
             }
-            reserve_candidates(queries, &candidates, now, &mut prepared)?;
+            reserve_candidates(queries, &groups, now, &mut prepared)?;
             queries
                 .insert_publication_event(&event)
                 .context("record validated index reservation")?;
@@ -100,26 +99,23 @@ impl Reservation for PublicationIngest {
 /// snapshot row when it exists to attach paths and identify pending work.
 fn reserve_candidates(
     queries: &mut dyn Queries,
-    candidates: &[PublicationFile],
+    groups: &[&[PublicationFile]],
     now: DateTime<Utc>,
     prepared: &mut Prepared,
 ) -> Result<()> {
-    let Some(first) = candidates.first() else {
+    let Some(first_group) = groups.first() else {
         return Ok(());
     };
-    let groups: Vec<_> = candidates
-        .chunk_by(|left, right| left.key.hash == right.key.hash)
-        .collect();
     let hashes: Vec<_> = groups
         .iter()
         .map(|group| group[0].key.hash.clone())
         .collect();
     let snapshot = queries
-        .project_blobs(first.project_id, &hashes)
+        .project_blobs(first_group[0].project_id, &hashes)
         .context("read project blob reservations")?;
     let existing: HashMap<_, _> = snapshot.iter().map(|blob| (&blob.key.hash, blob)).collect();
     let mut proposed_rows = Vec::with_capacity(groups.len());
-    for group in &groups {
+    for group in groups {
         let candidate = &group[0];
         let proposed = Blob {
             project_id: candidate.project_id,
@@ -149,7 +145,7 @@ fn reserve_candidates(
         .reserve_blobs(&proposed_rows)
         .context("reserve project blobs")?;
 
-    for (group, proposed) in groups.into_iter().zip(&proposed_rows) {
+    for (group, proposed) in groups.iter().zip(&proposed_rows) {
         let blob = existing
             .get(&proposed.key.hash)
             .copied()

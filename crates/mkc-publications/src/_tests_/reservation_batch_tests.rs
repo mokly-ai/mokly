@@ -7,7 +7,7 @@ use mkc_store_interface::blob::Blob;
 use crate::error::Error;
 use crate::reservation::Reservation;
 
-use super::reservation_fixture::record_queries;
+use super::reservation_fixture::{plan_with_conflicting_lengths, record_queries};
 use super::support::{
     PROJECT, PUBLICATION, bundle, declared_reservation_paths, now, publication,
     reservation_authorization, reservation_blob_rows,
@@ -26,7 +26,7 @@ fn reservation_uses_one_batch_call_per_step_with_canonical_rows_and_paths() {
     );
     let mut existing = reservation_blob_rows(&bundle, Some(now()));
     existing.retain(|hash, _| hash == &hashes[0] || Some(hash) == hashes.last());
-    let (ingest, [calls]) = record_queries([existing.clone()]);
+    let (ingest, calls) = record_queries(existing.clone());
 
     ingest
         .reserve(&reservation_authorization(), &publication(), &bundle)
@@ -105,26 +105,51 @@ fn reservation_rejects_the_first_bad_hash_without_writing_blobs_or_paths() {
         "fixture must have a good hash before two checked hashes"
     );
 
-    for (label, states, expected) in [
-        ("deleting", [(true, 0), (false, 0)], Rejected::Unavailable),
+    let (conflicting, new_hash) = plan_with_conflicting_lengths(&bundle);
+    assert!(!valid.contains_key(&new_hash));
+    assert!(hashes[1] < new_hash);
+
+    for (label, bundle, states, expected) in [
+        (
+            "deleting",
+            &bundle,
+            [(true, 0), (false, 0)],
+            Rejected::Unavailable,
+        ),
         (
             "size mismatch",
+            &bundle,
             [(false, 1), (false, 0)],
             Rejected::ArtifactDigest,
         ),
         (
             "deleting before size mismatch",
+            &bundle,
             [(true, 0), (false, 1)],
             Rejected::Unavailable,
         ),
         (
             "size mismatch before deleting",
+            &bundle,
             [(false, 1), (true, 0)],
             Rejected::ArtifactDigest,
         ),
         (
             "deleting and size mismatch on one hash",
+            &bundle,
             [(true, 1), (false, 0)],
+            Rejected::Unavailable,
+        ),
+        (
+            "conflicting lengths for a new hash",
+            &conflicting,
+            [(false, 0), (false, 0)],
+            Rejected::ArtifactDigest,
+        ),
+        (
+            "deleting before conflicting lengths for a new hash",
+            &conflicting,
+            [(true, 0), (false, 0)],
             Rejected::Unavailable,
         ),
     ] {
@@ -138,8 +163,8 @@ fn reservation_rejects_the_first_bad_hash_without_writing_blobs_or_paths() {
                 row.unreferenced_at = Some(now());
             }
         }
-        let (ingest, [calls]) = record_queries([rows]);
-        let answer = match ingest.reserve(&reservation_authorization(), &publication(), &bundle) {
+        let (ingest, calls) = record_queries(rows);
+        let answer = match ingest.reserve(&reservation_authorization(), &publication(), bundle) {
             Err(Error::Unavailable) => Some(Rejected::Unavailable),
             Err(Error::InvalidBundle {
                 reason: Rejection::ArtifactDigest,

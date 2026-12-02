@@ -1,6 +1,11 @@
 //! Record the statement boundaries and row order that Postgres receives.
 
-use diesel::connection::SimpleConnection;
+use std::cell::RefCell;
+use std::thread_local;
+
+use diesel::connection::{
+    Instrumentation, InstrumentationEvent, SimpleConnection, set_default_instrumentation,
+};
 use diesel::dsl::sql;
 use diesel::prelude::*;
 use diesel::result::Error;
@@ -8,11 +13,52 @@ use diesel::sql_types::{self, BigInt, Nullable, Text};
 use mkc_store_interface::store::Callback;
 use uuid::Uuid;
 
-use super::blob_reservation_fixtures::{blob, insert_blob};
+use super::blob_reservation_fixtures::{blob, hash, insert_blob};
 use super::fixtures::database;
 use super::records::{file, validating_publication};
 
 const ROWS: usize = 2_501;
+
+thread_local! {
+    static STATEMENTS: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
+}
+
+fn instrumentation() -> Option<Box<dyn Instrumentation>> {
+    Some(Box::new(|event: InstrumentationEvent<'_>| {
+        if let InstrumentationEvent::StartQuery { query, .. } = event {
+            STATEMENTS.with_borrow_mut(|statements| {
+                if let Some(statements) = statements {
+                    statements.push(query.to_string());
+                }
+            });
+        }
+    }))
+}
+
+#[test]
+fn project_blobs_caps_reads_at_one_thousand_hashes() {
+    set_default_instrumentation(instrumentation).unwrap();
+    let Some(db) = database() else { return };
+    let project = validating_publication(&db).project_id;
+
+    db.store
+        .transaction(&mut Callback(&mut |queries| {
+            for (count, expected) in [(1_000, 1), (1_001, 2)] {
+                let hashes: Vec<_> = (0..count).map(hash).collect();
+                STATEMENTS.with_borrow_mut(|value| *value = Some(Vec::new()));
+                let result = queries.project_blobs(project, &hashes);
+                let statements = STATEMENTS.with_borrow_mut(Option::take).unwrap();
+                assert!(result?.is_empty());
+                assert_eq!(
+                    statements.len(),
+                    expected,
+                    "project_blobs read count for {count} missing hashes"
+                );
+            }
+            Ok(())
+        }))
+        .unwrap();
+}
 
 #[derive(Debug, QueryableByName)]
 struct InsertLogRow {
