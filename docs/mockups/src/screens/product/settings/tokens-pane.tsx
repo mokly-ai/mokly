@@ -6,7 +6,8 @@ import type { RowMenuContent } from "../../../components/responsive-menu";
 import { MenuSheet } from "../../../components/responsive-menu";
 import { Badge } from "../../../entries/design/badge.mockup";
 import { ResponsiveMenu } from "../../../entries/design/responsive-menu.mockup";
-import { token } from "../../../fixtures/product";
+import { publishingTokens, token } from "../../../fixtures/product";
+import type { PublishingToken } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { failureReference } from "../../../fixtures/product-states";
 import { Action, Pending, Section, StateMessage } from "../page-parts";
@@ -16,33 +17,56 @@ import { ControlPlaceholder } from "../placeholders";
 import { BadgePlaceholder, MenuTriggerPlaceholder } from "./row-placeholders";
 import { SettingsSurface } from "./surface";
 
-/** The token row's own actions, which its trigger and its open sheet share. */
-const tokenMenu: RowMenuContent = {
-  accessibilityLabel: "Actions for " + token.name,
-  title: token.name,
-  entries: [{ id: "revoke", label: "Revoke", danger: true }],
-};
+/** One token row's own actions, which its trigger and its open sheet share. */
+function tokenMenu(row: PublishingToken): RowMenuContent {
+  return {
+    accessibilityLabel: "Actions for " + row.name,
+    title: row.name,
+    entries: [{ id: "revoke", label: "Revoke", danger: true }],
+  };
+}
 
 /**
  * One publishing token, with its own actions gathered behind a single
  * three-dot trigger. A list of rows carries one control each rather than a line
- * of competing buttons, and the destructive row is named by what it does.
+ * of competing buttons, and the destructive row is named by what it does. A
+ * token that writes the shared cache says so, with its one branch, between its
+ * prefix and its dates: that right is what sets it apart from an ordinary
+ * token, and it is fixed when the token is made, so the row offers no way to
+ * change it.
  */
-function TokenRow({ menuOpen = false }: { menuOpen?: boolean }) {
+function TokenRow({
+  row,
+  menuOpen = false,
+}: {
+  row: PublishingToken;
+  menuOpen?: boolean;
+}) {
   return (
     <div className="fo-note">
       <div className="fo-note-actions">
         <div className="fo-note-facts">
           <div className="fo-note-head">
-            <span className="fo-note-title">{token.name}</span>
-            <Badge label="Active" tone="success" dot />
+            <span className="fo-note-title">{row.name}</span>
+            <Badge
+              moklyInstance={"token-status-" + row.id}
+              label="Active"
+              tone="success"
+              dot
+            />
           </div>
-          <code className="mono-value">{token.prefix}</code>
-          <span className="fo-note-detail numeric">{token.detail}</span>
+          <code className="mono-value">{row.prefix}</code>
+          {row.sharedCacheBranch !== undefined && (
+            <span className="fo-note-detail">
+              Writes the shared cache from{" "}
+              <code className="mono-value">{row.sharedCacheBranch}</code>
+            </span>
+          )}
+          <span className="fo-note-detail numeric">{row.detail}</span>
         </div>
         <ResponsiveMenu
-          moklyInstance="token-actions"
-          {...tokenMenu}
+          moklyInstance={"token-actions-" + row.id}
+          {...tokenMenu(row)}
           open={menuOpen}
           hostedSheet
         />
@@ -60,7 +84,9 @@ const createTokenWidth = 121;
  * token shows the heading and the section's control, so both wait in their own
  * places, and one placeholder row stands for the tokens, with a bar for the
  * name, the prefix and the dates, each in its own line box, and placeholders
- * for the status badge and the row's menu.
+ * for the status badge and the row's menu. Only a token with the shared cache
+ * right has a line for it, so the placeholder row draws none. An open menu is
+ * the row menu of `token`, the token that the revoke question names.
  */
 function ActiveTokens({
   menuOpen = false,
@@ -93,7 +119,13 @@ function ActiveTokens({
             end={<MenuTriggerPlaceholder />}
           />
         ) : (
-          <TokenRow menuOpen={menuOpen} />
+          publishingTokens.map((row) => (
+            <TokenRow
+              key={row.id}
+              row={row}
+              menuOpen={menuOpen && row.id === token.id}
+            />
+          ))
         )}
       </Section>
     </div>
@@ -121,7 +153,11 @@ export function TokensPane({
   screen?: string;
 }) {
   const overlay =
-    menuOpen && viewport === "mobile" ? <MenuSheet {...tokenMenu} /> : modal;
+    menuOpen && viewport === "mobile" ? (
+      <MenuSheet {...tokenMenu(token)} />
+    ) : (
+      modal
+    );
   return (
     <SettingsSurface
       pane="tokens"

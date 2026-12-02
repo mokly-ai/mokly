@@ -1,5 +1,7 @@
 # Publication Upload Lifecycle
 
+Status: The render cache exception to grant outcomes is not built yet. The [render cache receiver milestone](../../../plans/remote-render-cache.md#milestone-6-stage-2-the-render-cache-in-mokly-cloud) adds it.
+
 This sub-contract of [Publication ingest](./publication-ingest.md) defines
 preflight, blob upload, completion and build-token uploads. Ingest owns the
 shared HTTP authorization, attempt states and atomic visibility rules.
@@ -141,6 +143,8 @@ while receiving a body also records nothing; a timeout still records
 `accepted` first, then `rejected` and `plan-required`, then `unavailable`; a
 later outcome replaces the recorded one only when it ranks at least as high,
 so a refusal survives a retried 503 or an aborted sibling blob request.
+A request of the [render cache](./render-cache.md) records no outcome, because a
+cache fault never changes the publication result.
 
 | Grant outcome   | Answers that record it                                                                                                                                        |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |

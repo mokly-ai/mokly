@@ -1,5 +1,7 @@
 # Settings Dialog
 
+Status: The shared cache right of the tokens pane is not built yet. The [token screens milestone](../../../plans/remote-render-cache.md#milestone-7-stage-2-the-writer-right-in-the-token-screens) adds it.
+
 Settings for the account, the workspace and the project are panes of one
 dialog layered over the viewer the user is in, in the `settings` slot of the
 [package host](./viewer-host.md#package-host). Opening settings never
@@ -101,17 +103,17 @@ preserves byte for byte.
 
 ## Sections And Panes
 
-| Section   | Pane        | Contents                                                                     |
-| --------- | ----------- | ---------------------------------------------------------------------------- |
-| You       | `account`   | Name, email, GitHub connection, sign out                                     |
-| Workspace | `workspace` | Name, plan, slug/address, GitHub accounts fact, projects overview            |
-| Workspace | `github`    | GitHub accounts, account actions and connection states                       |
-| Workspace | `members`   | Members and roles, pending invitations, invite form, member details          |
-| Workspace | `billing`   | Plan, seats in use, renewal and trial facts, Upgrade to Team, Manage billing |
-| Project   | `project`   | Name, slug/address, repository and config path, visibility, Automatic builds |
-| Project   | `tokens`    | Publishing tokens, a three-dot row menu, modal create/reveal/revoke          |
-| Project   | `access`    | Inherited workspace access and project grants                                |
-| Project   | `danger`    | Delete project with name confirmation                                        |
+| Section   | Pane        | Contents                                                                                                        |
+| --------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| You       | `account`   | Name, email, GitHub connection, sign out                                                                        |
+| Workspace | `workspace` | Name, plan, slug/address, GitHub accounts fact, projects overview                                               |
+| Workspace | `github`    | GitHub accounts, account actions and connection states                                                          |
+| Workspace | `members`   | Members and roles, pending invitations, invite form, member details                                             |
+| Workspace | `billing`   | Plan, seats in use, renewal and trial facts, Upgrade to Team, Manage billing                                    |
+| Project   | `project`   | Name, slug/address, repository and config path, visibility, Automatic builds                                    |
+| Project   | `tokens`    | Publishing tokens, a three-dot row menu, modal create/reveal/revoke, and the shared cache right with its branch |
+| Project   | `access`    | Inherited workspace access and project grants                                                                   |
+| Project   | `danger`    | Delete project with name confirmation                                                                           |
 
 Repository and config path are read-only. The `project` pane's Automatic
 builds switch is defined in

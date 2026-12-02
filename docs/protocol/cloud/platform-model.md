@@ -1,5 +1,7 @@
 # Platform Model
 
+Status: A project token has no writer right yet. The [render cache receiver milestone](../../../plans/remote-render-cache.md#milestone-6-stage-2-the-render-cache-in-mokly-cloud) adds it.
+
 The platform is the account and workspace boundary of the
 [REST API](./rest-api.md). [GitHub App](./github-app.md) defines installation
 authorization within this workspace and project model.
@@ -19,7 +21,7 @@ clients. Timestamps are UTC RFC 3339. Mutable resources carry an integer
 | Project        | UUID, workspace, repository identity, repository-relative config path, optional repository link, name, current slug, visibility, version       |
 | Project slug   | Workspace, project and current or retired slug claim unique within that workspace                                                              |
 | Project grant  | Project and existing user, role, version; additive to workspace membership                                                                     |
-| Project token  | Project, name, public prefix, hash, creation/last-use time, revocation time                                                                    |
+| Project token  | Project, name, public prefix, hash, optional writer right that names one branch, creation/last-use time, revocation time                       |
 | Build          | Project, reference, head SHA and lifecycle state of one [cloud build](./cloud-builds.md)                                                       |
 | Magic link     | Email, secret hash, return destination, expiry; consumed atomically once                                                                       |
 | Desktop grant  | User, secret hash, challenge, return destination, expiry, inherited session deadline; consumed atomically once                                 |
@@ -155,6 +157,11 @@ have editable grant IDs and versions. Grant-list cursors carry an internal
 source identifier for stable pagination without presenting it as a grant ID.
 Only effective project admins manage grants, tokens, settings and deletion.
 Only workspace owners/admins read the email-bearing member directory.
+
+An effective project admin sets the writer right of a project token when the
+admin creates the token. Nobody can change the right later, and a new token
+replaces a wrong one. [Render cache](./render-cache.md#writer-right) defines
+what the right allows.
 
 Every project response carries `publishingAllowed`. It is always true for a
 public project and, for a private project, is derived from the owning

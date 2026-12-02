@@ -1,12 +1,17 @@
 # REST Requests And Responses
 
+Status: The API does not accept render cache bodies yet. The [render cache receiver milestone](../../../plans/remote-render-cache.md#milestone-6-stage-2-the-render-cache-in-mokly-cloud) adds them.
+
 This is the transport sub-contract of [REST API](./rest-api.md).
 
 JSON objects reject unknown fields. Invalid JSON, path IDs, cursors, body
 limits and validation failures return the typed envelope, never Axum's plain
 text rejection. JSON command bodies are limited to 16 KiB, except signed GitHub
-deliveries (2 MiB); streaming publication uploads use the separate limits in
-[Publication ingest](./publication-ingest.md). `Content-Type` must be
+deliveries (2 MiB) and the lookup, upload request, and commit bodies of the
+[render cache](./render-cache.md#checks-and-limits) (16 MiB); streaming
+publication uploads and render cache pack writes use the separate limits in
+[Publication ingest](./publication-ingest.md) and
+[Render cache](./render-cache.md#checks-and-limits). `Content-Type` must be
 `application/json` for body-bearing commands. UUID path inputs are parsed
 before store access. Entity generation uses UUID v7.
 

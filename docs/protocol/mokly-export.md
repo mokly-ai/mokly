@@ -1,9 +1,12 @@
 # Static Build
 
+Status: `build` and `publish` do not read or write the render store yet. The [stage 1 render store milestone](../../plans/remote-render-cache.md#milestone-3-stage-1-the-render-store-in-build-and-publish) adds it.
+
 ## Scope
 
-`mokly build` validates the catalogue, renders every view in memory, and
-writes one complete static catalogue into an output directory. The output
+`mokly build` validates the catalogue, renders every view in memory or reads it
+from the [render store](./mokly-render-store.md), and writes one complete
+static catalogue into an output directory. The output
 holds the Browse shell, every screen, component, use case, page, and Markdown
 document, and the comparison the catalogue is configured for. A static host
 serves it without a Mokly process, the consumer's source tree, Node.js, or Git.
@@ -128,7 +131,10 @@ renders. It resolves the base commit without changing the checkout. With
 `build` writes each output file to its private stage as soon as it makes the
 file. Output assembly holds the bytes of one resource or public file at a time,
 while it writes that file. It holds at most twice the worker count of rendered
-views, which wait for their turn in route order. It keeps a record of each
+views, which wait for their turn in route order. It reads the head views under
+the [capture rules](./mokly-comparison-serving.md#base-and-head-capture), so a
+view that the head capture drops renders again only when neither the render
+cache nor the render store holds it. It keeps a record of each
 written file, its path, size, and digest, until it writes the ownership marker.
 It keeps the catalogue index and the entry details until it fixes the
 deployment identity. The memory of assembly therefore grows with the number of
@@ -196,39 +202,9 @@ captured baseline aborts with the input-change outcome above.
 
 ### Assembly And Installation
 
-Every route and resource enters one collision-checked inventory. Each path
-must pass the marker's
-[portable-path rule](./mokly-export-ownership.md#file-contract) when it
-enters. A regular file over 64 MiB fails the build with `export-invalid`. The
-[deployment identity](./mokly-export-browser.md#deployment-identity) covers
-every file except the marker and the publication metadata that `publish`
-declares. The marker hashes the exact final bytes of every file. Before
-installation, `build` verifies internal references, ownership, every route
-and directory-prefix collision including the marker path, and the complete
-local dependency closure. The sidecars stop before installation. Installation
-replaces the owned output with rollback protection.
-
-Failure, SIGINT, or SIGTERM before installation restores the captured earlier
-output when recovery is safe. A destination recreated during the operation is
-preserved beside the retained backup instead of being overwritten. A
-post-installation cleanup failure keeps the installed site and names the
-remaining recovery paths. The [recovery contract](./mokly-export-recovery.md)
-defines captured-backup validation, the commit point, bounded deletion,
-restoration conflicts, and the precedence of primary and cleanup errors.
-There is no cross-process atomicity guarantee for arbitrary edits to the
-repository or to the private reservation namespace.
-
-A non-portable candidate fails with this exact message, where `<path>` is the
-path written as a JSON string so that invisible characters are visible and no
-file content is exposed:
-
-```text
-[mokly/export-invalid] The output path "<path>" is not portable. Rename that file or folder, then build again.
-```
-
-JSON permits DEL and the C1 controls as literal characters, so any category
-Cc character still present in that string is written as lowercase `\uXXXX`
-before it reaches the terminal.
+[Static Build Assembly And Installation](./mokly-export-installation.md)
+gives the output inventory, the checks before installation, installation with
+rollback, recovery, and the message for a non-portable path.
 
 ## Publish
 

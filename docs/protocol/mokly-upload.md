@@ -1,5 +1,7 @@
 # Catalogue Upload v3
 
+Status: `publish` does not accept `--cache-endpoint` or `MOKLY_CACHE_ENDPOINT` yet. The [stage 2 cache exchange milestone](../../plans/remote-render-cache.md#milestone-5-stage-2-the-cache-exchange-in-mokly-publish) adds them.
+
 ## Boundary
 
 Receivers, hosted or self-hosted, need only the published `@mokly/mokly`
@@ -44,6 +46,10 @@ behavior. `--upload-concurrency <n>` bounds parallel Blob requests to an
 integer from 1 through 32 (default 8); another value, or the option on another
 command, fails as `cli-invalid`. The composite action forwards no concurrency
 input.
+
+`--cache-endpoint <url>` and `MOKLY_CACHE_ENDPOINT` name a receiver of the
+[render cache exchange](./mokly-render-cache-exchange.md#configuration), which
+gives their rules. The option on another command fails as `cli-invalid`.
 
 Value options also accept `--name=value`. Use `--token=-TOKEN` for a credential
 beginning with `-`, or set `MOKLY_TOKEN`. Split only at the first `=`, preserving
@@ -234,4 +240,6 @@ supports publish. It installs that package in runner temporary storage and
 executes its CLI directly, independent of the consumer's local CLI version.
 Endpoint, token, config and base are forwarded through environment values and
 quoted arguments. Consumer dependencies and Git history must already be
-installed. The action exposes no upload-concurrency input.
+installed. The action exposes no upload-concurrency input. A user of the
+action sets `MOKLY_CACHE_ENDPOINT` in the job environment, and the action has
+no input for a cache endpoint.

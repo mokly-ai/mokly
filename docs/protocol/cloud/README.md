@@ -215,7 +215,10 @@ Change a doc only when a requirement or a decision changes.
   [template](./cloud-build-template.md), the
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
-- [Retention](./retention.md) — successful publications kept until parent deletion, attempt and grant cleanup, and fenced content collection.
+- [Retention](./retention.md) — successful publications kept until parent deletion, attempt and grant cleanup, fenced content collection and render cache collection.
+- [Render cache](./render-cache.md) — the receiver of the render cache
+  exchange: routes, authorization, scopes, the writer right of project tokens,
+  checks, storage, bound, retention and deletion.
 
 ## Boundary With The Open-Source Protocol
 

@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "endpoint": "https://api.example.com/v1/projects/p-123/render-cache",
+  "cases": [
+    {
+      "name": "lookup-finds-two-of-three-keys",
+      "step": "lookup",
+      "valid": true,
+      "request": {
+        "method": "POST",
+        "url": "https://api.example.com/v1/projects/p-123/render-cache",
+        "headers": {
+          "Authorization": "Bearer TOKEN",
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        "document": {
+          "schemaVersion": 1,
+          "branch": "feature/menu",
+          "pullRequest": 42,
+          "keys": [
+            "67d0bc9f6350f1f8ba694c20ad024d4526c18221aecbfb5bd78a1e806461317f",
+            "bb06251b513330e500c333c198798894bf37b7ae4dd0d2fd4e44893342281229",
+            "f350b9c776b53ef4bfc6ee631eb9255be51f977a3cc25326d3ff383494077bc8"
+          ]
+        }
+      },
+      "answer": {
+        "status": 200,
+        "contentType": "application/json",
+        "document": {
+          "schemaVersion": 1,
+          "packs": [
+            {
+              "url": "https://api.example.com/v1/projects/p-123/render-cache/packs/pack-1",
+              "packVersion": 1,
+              "entries": [
+                {
+                  "key": "67d0bc9f6350f1f8ba694c20ad024d4526c18221aecbfb5bd78a1e806461317f",
+                  "offset": 0,
+                  "length": 15360
+                },
+                {
+                  "key": "f350b9c776b53ef4bfc6ee631eb9255be51f977a3cc25326d3ff383494077bc8",
+                  "offset": 15360,
+                  "length": 20480
+                }
+              ]
+            }
+          ],
+          "uploadUrl": "https://api.example.com/v1/projects/p-123/render-cache/uploads"
+        }
+      }
+    },
+    {
+      "name": "fetch-joins-touching-ranges",
+      "step": "fetch",
+      "valid": true,
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.com/v1/projects/p-123/render-cache/packs/pack-1",
+        "headers": {
+          "Authorization": "Bearer TOKEN",
+          "Range": "bytes=0-35839"
+        }
+      },
+      "answer": {
+        "status": 206,
+        "contentType": "application/octet-stream",
+        "headers": {
+          "Content-Range": "bytes 0-35839/52224"
+        }
+      }
+    },
+    {
+      "name": "upload-request-for-one-pack",
+      "step": "upload",
+      "valid": true,
+      "request": {
+        "method": "POST",
+        "url": "https://api.example.com/v1/projects/p-123/render-cache/uploads",
+        "headers": {
+          "Authorization": "Bearer TOKEN",
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        "document": {
+          "schemaVersion": 1,
+          "branch": "feature/menu",
+          "pullRequest": 42,
+          "packVersion": 1,
+          "packs": [
+            {
+              "size": 18432,
+              "sha256": "bc32d2bfda48d1429731eeb598927281a9e99803c6da6cdac752a378a2ef57f5"
+            }
+          ]
+        }
+      },
+      "answer": {
+        "status": 200,
+        "contentType": "application/json",
+        "document": {
+          "schemaVersion": 1,
+          "packs": [
+            {
+              "url": "https://api.example.com/v1/projects/p-123/render-cache/packs/pack-2",
+              "headers": {
+                "Content-Type": "application/octet-stream"
+              }
+            }
+          ],
+          "commitUrl": "https://api.example.com/v1/projects/p-123/render-cache/uploads/u-1/commit"
+        }
+      }
+    },
+    {
+      "name": "pack-write-with-answer-headers",
+      "step": "write",
+      "valid": true,
+      "request": {
+        "method": "PUT",
+        "url": "https://api.example.com/v1/projects/p-123/render-cache/packs/pack-2",
+        "headers": {
+          "Authorization": "Bearer TOKEN",
+          "Content-Length": "18432",
+          "Content-Type": "application/octet-stream"
+        }
+      },
+      "answer": {
+        "status": 204
+      }
+    },
+    {
+      "name": "commit-of-one-pack",
+      "step": "commit",
+      "valid": true,
+      "request": {
+        "method": "POST",
+        "url": "https://api.example.com/v1/projects/p-123/render-cache/uploads/u-1/commit",
+        "headers": {
+          "Authorization": "Bearer TOKEN",
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        "document": {
+          "schemaVersion": 1,
+          "branch": "feature/menu",
+          "pullRequest": 42,
+          "packs": [
+            {
+              "sha256": "bc32d2bfda48d1429731eeb598927281a9e99803c6da6cdac752a378a2ef57f5",
+              "entries": [
+                {
+                  "key": "bb06251b513330e500c333c198798894bf37b7ae4dd0d2fd4e44893342281229",
+                  "offset": 0,
+                  "length": 18432
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "answer": {
+        "status": 204
+      }
+    }
+  ]
+}

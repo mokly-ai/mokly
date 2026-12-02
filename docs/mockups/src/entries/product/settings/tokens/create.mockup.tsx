@@ -20,7 +20,7 @@ const screens = {
 export default defineScreen({
   title: "Create a token",
   description:
-    "Create a token — the modal the pane opens to name one. Static controls depict the documented action; no live writes occur.",
+    "Create a token — the modal the pane opens to name one, here with Write the shared cache on. Its branch field starts with the repository's default branch, shows only while the switch is on and cannot change once the token exists. Static controls depict the documented action; no live writes occur.",
 
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
@@ -45,7 +45,7 @@ export default defineScreen({
       slug: "loading",
       title: "Create a token · Working",
       description:
-        "Create a token — the write in flight: Create token is busy with Creating…, which refuses a second press, and screen readers hear Creating token. Static controls depict the documented action; no live writes occur.",
+        "Create a token — the write in flight: Create token is busy with Creating…, which refuses a second press, and screen readers hear Creating token. The name, the switch and the branch it sends wait disabled. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "settings", "loading"],
       props: { state: "loading" },
     },
@@ -53,7 +53,7 @@ export default defineScreen({
       slug: "error",
       title: "Create a token · Name refused",
       description:
-        "Create a token — a name the reader can only answer by editing, so the refusal sits on the field. Static controls depict the documented action; no live writes occur.",
+        "Create a token — a name the reader can only answer by editing, so the refusal sits on the field. This token is an ordinary one: Write the shared cache is off, as the modal opens, so no branch field shows. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "settings", "error"],
       props: { state: "error" },
     },

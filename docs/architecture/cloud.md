@@ -1,5 +1,7 @@
 # Architecture
 
+Status: The render cache is not built yet. The [cache exchange milestone](../../plans/remote-render-cache.md#milestone-5-stage-2-the-cache-exchange-in-mokly-publish) adds it to the producer, the [render cache receiver milestone](../../plans/remote-render-cache.md#milestone-6-stage-2-the-render-cache-in-mokly-cloud) to the API and blob storage, and the [cloud build cache milestone](../../plans/remote-render-cache.md#milestone-8-stage-2-cloud-builds-use-the-cache) to build sandboxes.
+
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
 publishes each branch's exported catalogue, hosts the viewer, posts a GitHub
@@ -12,19 +14,19 @@ every boundary live in the [protocol docs](../protocol/cloud/README.md).
 
 ## Components
 
-| Component        | Runs as                                                                                                         | Responsibility                                                                                                              |
-| ---------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Producer         | The `@mokly/mokly` CLI in the customer's CI or in a build sandbox                                               | Builds the catalogue, compares it with its base, and publishes the export through the upload exchange                       |
-| Public site      | A static Astro build on Cloudflare Pages                                                                        | Marketing, documentation rendered from the installed Mokly package, changelog, and legal pages                              |
-| Origin router    | A Cloudflare Worker on the public apex and preview hosts                                                        | Gives the site and the product one public origin and selects Pages or the app by path                                       |
-| App              | The Expo web build, served by its own workload                                                                  | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots       |
-| Desktop app      | An Electron shell for macOS and Linux, released from a public releases repository                               | Ships the app's web export, serves it from its own origin, and adds the window, browser sign-in, and the updater            |
-| API              | The `mkc-api` Rust binary                                                                                       | Accounts, sessions, workspaces, projects, GitHub integration, publication ingest, viewer reads, billing, and the workers    |
-| Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves the exact bytes of a ready publication on that publication's own host                                                |
-| Build sandbox    | A one-shot E2B sandbox per build attempt, from the environment's released build template                        | Checks out the head commit and runs the consumer's own `mokly publish` with a build-scoped token                            |
-| Database         | Postgres, one database per environment                                                                          | The platform, publication, GitHub, and billing records, and the durable queues the workers drain                            |
-| Blob storage     | A GCS bucket per stable environment, a prefix of the shared preview bucket per PR preview, or a local directory | The content-addressed publication files, deduplicated within a project                                                      |
-| Providers        | GitHub, Stripe, Postmark, E2B, Cloudflare, GCP                                                                  | Identity and check runs, payment, email delivery, build sandboxes, DNS and edge delivery, and the cluster and cloud storage |
+| Component        | Runs as                                                                                                         | Responsibility                                                                                                                                                     |
+| ---------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Producer         | The `@mokly/mokly` CLI in the customer's CI or in a build sandbox                                               | Builds the catalogue, compares it with its base, publishes the export through the upload exchange, and reuses rendered documents through the render cache exchange |
+| Public site      | A static Astro build on Cloudflare Pages                                                                        | Marketing, documentation rendered from the installed Mokly package, changelog, and legal pages                                                                     |
+| Origin router    | A Cloudflare Worker on the public apex and preview hosts                                                        | Gives the site and the product one public origin and selects Pages or the app by path                                                                              |
+| App              | The Expo web build, served by its own workload                                                                  | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots                                              |
+| Desktop app      | An Electron shell for macOS and Linux, released from a public releases repository                               | Ships the app's web export, serves it from its own origin, and adds the window, browser sign-in, and the updater                                                   |
+| API              | The `mkc-api` Rust binary                                                                                       | Accounts, sessions, workspaces, projects, GitHub integration, publication ingest, the render cache, viewer reads, billing, and the workers                         |
+| Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves the exact bytes of a ready publication on that publication's own host                                                                                       |
+| Build sandbox    | A one-shot E2B sandbox per build attempt, from the environment's released build template                        | Checks out the head commit and runs the consumer's own `mokly publish` with a build-scoped token                                                                   |
+| Database         | Postgres, one database per environment                                                                          | The platform, publication, GitHub, and billing records, and the durable queues the workers drain                                                                   |
+| Blob storage     | A GCS bucket per stable environment, a prefix of the shared preview bucket per PR preview, or a local directory | The content-addressed publication files, deduplicated within a project, and the render cache packs under their own prefix                                          |
+| Providers        | GitHub, Stripe, Postmark, E2B, Cloudflare, GCP                                                                  | Identity and check runs, payment, email delivery, build sandboxes, DNS and edge delivery, and the cluster and cloud storage                                        |
 
 The producer and the viewer are the open-source Mokly packages of this
 repository, which the cloud uses from the workspace, not from published
@@ -46,8 +48,9 @@ projects, grants, slugs, and publishing tokens; the authentication service
 owns magic links, desktop grants, sessions, and rate limits; the GitHub integration service
 owns installations, repository state, and webhook deliveries; the
 publication service owns upload attempts, ready publications, branch
-aliases, access grants, retention, blob collection, the check outbox, and
-cloud builds with their attempts, logs, and build-scoped tokens; the billing
+aliases, access grants, retention, blob collection, the check outbox, the
+render cache with its scopes and packs, and cloud builds with their attempts,
+logs, and build-scoped tokens; the billing
 service owns customers, subscriptions, seat commands, and plan entitlements.
 
 The same process runs the workers that drain the durable queues in the
@@ -58,9 +61,9 @@ every replica also runs the check delivery loop that creates and updates the
 `Mokly` check runs of publications and builds. With builds configured, every
 replica also runs the build worker, which claims queued builds, runs each
 attempt in a sandbox, and reconciles the environment's sandboxes. Publication
-cleanup and blob collection are workers behind the same traits; the API binary
-runs them as a daily maintenance command in each stable environment, using
-only the database and the file store.
+cleanup, blob collection, and render cache collection are workers behind the
+same traits; the API binary runs them as a daily maintenance command in each
+stable environment, using only the database and the file store.
 
 The API binary is a composition root. It constructs the concrete adapters
 (Postgres, the file store, the GitHub, Stripe, and Postmark clients, the E2B
@@ -101,6 +104,8 @@ around it.
 Published catalogues are user-authored HTML, so they are served only from
 the catalogue origin. The app and the API never serve publication files, and
 the viewer loads screen frames and catalogue data from the catalogue origin.
+The API serves render cache packs only to bearer requests. A pack is a
+compressed record for the CLI, not a publication file.
 The router sits in front of the public origin only: it passes the site's
 declared paths to Pages and proxies every other path to the app workload,
 and it holds no state. The API and the catalogue origins are reached
@@ -149,6 +154,9 @@ Blob storage is content addressed within a project: a file is one object per
 project and hash, reference counted from the publication files that use it,
 and marked durable in the database only after its bytes are stored. The
 database is the index of blob storage, so the two are reset together.
+Render cache packs live in the same storage under their own prefix, with their
+own tables and their own collector, so publication blob collection never
+touches them.
 
 ### Design system and mockups
 
@@ -187,8 +195,9 @@ holds the preview lifecycle requirements.
   [Viewer](../protocol/cloud/viewer.md).
 - [Publication upload](../protocol/cloud/publication-upload.md),
   [Publication ingest](../protocol/cloud/publication-ingest.md),
-  [Changes check](../protocol/cloud/changes-check.md), and
-  [Retention](../protocol/cloud/retention.md).
+  [Changes check](../protocol/cloud/changes-check.md),
+  [Retention](../protocol/cloud/retention.md), and
+  [Render cache](../protocol/cloud/render-cache.md).
 - [Cloud builds](../protocol/cloud/cloud-builds.md),
   [Cloud build runner](../protocol/cloud/cloud-build-runner.md),
   [Cloud build sandbox](../protocol/cloud/cloud-build-sandbox.md), and

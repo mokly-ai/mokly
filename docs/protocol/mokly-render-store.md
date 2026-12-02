@@ -1,10 +1,11 @@
 # Render Store
 
-Status: The sidecar release thread and finite file response bodies do not pause the writer yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them.
+Status: The sidecar release thread and finite file response bodies do not pause the writer yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them. `build` and `publish` do not read or write the store yet, and no command holds its entries above the bound yet. The [stage 1 render store milestone](../../plans/remote-render-cache.md#milestone-3-stage-1-the-render-store-in-build-and-publish) adds both.
 
-The render store keeps the complete documents that `mokly serve` renders, so
-that a later Serve process reuses them instead of rendering them again. It is
-the render kind of the [Mokly cache](./mokly-base-cache.md). The
+The render store keeps the complete documents that `mokly serve`, `mokly build`,
+and `mokly publish` render, so that a later command reuses them instead of
+rendering them again. It is the render kind of the
+[Mokly cache](./mokly-base-cache.md). The
 [common cache rules](./mokly-base-cache.md#cache-location-and-ownership) give
 its location, ownership, leases, receipts, durability, damaged-entry rule, and
 eviction order. The [render cache](./mokly-runtime.md#render-graph-and-cache)
@@ -12,28 +13,37 @@ of each process keeps its own bound and its own rules.
 
 ## Stored Documents
 
-Serve reads and writes the store for the head side and the base side of
-Changes. `build` and `publish` neither read nor write it, so static output and
-uploads render every document from sources. The store has no setting.
+Serve, `build`, and `publish` read and write the store for the head side and
+the base side of Changes. The three commands share the one render kind of the
+repository's cache, so a later Serve reuses the documents of a `build`, and
+the reverse. The store has no setting.
+Decision: the commands share one render kind. A separate namespace for `build`
+and `publish` was rejected, because the store key already separates builds, so
+a second namespace would only lose reuse.
 
 A stored document keeps its exact bytes and every record that a fresh render
 keeps with it: the ownership tree, usage, resource evidence, instance
 identities, links, build warnings, and content type. The store keeps no
 description, fragment, live prop render, catalogue state, or Changes result.
-Decision: the store keeps the complete documents of Serve only. Stored
-descriptions were rejected, because a description depends on peers, the
-environment, and the time, so a stored one can be stale. Stored sidecar
-fragments were rejected, because a restart would still compose every document.
-A stored Serve state with the index, the details, and Changes was rejected,
-because it would store descriptions too. A store in `build` and `publish` was
-rejected, because static output and uploads would then keep the stored results
-of unsupported inputs.
+Decision: the store keeps complete documents only. Stored descriptions were
+rejected, because a description depends on peers, the environment, and the
+time, so a stored one can be stale. Stored sidecar fragments were rejected,
+because a restart would still compose every document. A stored Serve state
+with the index, the details, and Changes was rejected, because it would store
+descriptions too.
+Decision: the store serves `build` and `publish` too. A view that a capture
+drops is then read back instead of rendered again, and a later command reuses
+the stored documents. A store for Serve only was rejected, because a large
+build then renders again each view that its captures drop, and no build reuses
+an earlier render. The cost is accepted: a render with unsupported inputs, such
+as the clock or environment variables, can reuse an earlier result in static
+output and in a publication, as it already can in Serve.
 
 ## Identity
 
 Each stored document has a key that covers its
 [document key](./mokly-rendering.md#document-assembly) and its build identity.
-Serve reuses a stored document only when both are equal to those of the
+A command reuses a stored document only when both are equal to those of the
 document that it would render, so the documents of another build are absent.
 The build identity covers:
 
@@ -50,11 +60,11 @@ A document without a sidecar render has no sidecar part. JavaScript source
 bytes are not part of the build identity, because the document key covers
 them, so an edit misses only the documents whose keys moved. The sidecar part
 is unknown when the compilation lacks the complete and stable reuse evidence
-that the [bundle cache](./mokly-base-cache.md#stable-capture) needs. Serve then
-neither reads nor writes the documents that need that part. When Serve cannot
-read the native build identity, the store is off for the process, as after a
-store fault. The head side and the base side share a stored document when both
-keys are equal.
+that the [bundle cache](./mokly-base-cache.md#stable-capture) needs. The
+command then neither reads nor writes the documents that need that part. When
+the command cannot read the native build identity, the store is off for the
+process, as after a store fault. The head side and the base side share a stored
+document when both keys are equal.
 Decision: the build identity reuses the toolchain identity and the compilation
 evidence of the recipe rules, and adds the native core build. A short list of
 the Node version, the Mokly version, and the `jsconfig.json` chain was
@@ -64,19 +74,21 @@ was rejected, because one source edit would then miss every unchanged view.
 
 ## Reads
 
-Serve opens and prepares the store while it starts, outside the render path:
-it reads the native build identity and indexes the stored documents. A lookup
-before that preparation ends is a miss. Opening the store announces the cache
-directory, also when the store holds no entry. The
+Each command opens and prepares the store outside the render path: it reads
+the native build identity and indexes the stored documents. Serve does this
+while it starts. A lookup before that preparation ends is a miss. Opening the
+store announces the cache directory, also when the store holds no entry. The
 [cache output rule](./mokly-terminal-cache.md#cache-directory) decides when
 that line prints: a line from Serve's startup waits for its ready output. The
 preparation never waits for the line.
 
-Serve reads the store after a render cache miss and before it renders the
-document. A stored read and a fresh render of the same side give equal results:
-the same bytes, public closure, link check results, build warnings, usage, and
-resource evidence. A read updates the access order of the entry that holds the
-document.
+Each command reads the store after a render cache miss and before it renders
+the document, on both sides. So in `build` and `publish`, a view that the head
+capture or the base capture drops is read back from the store when the store
+holds it, and it does not render again. A stored read and a fresh render of the
+same side give equal results: the same bytes, public closure, link check
+results, build warnings, usage, and resource evidence. A read updates the
+access order of the entry that holds the document.
 
 A read takes no index lock to look up its document. No read waits for the entry
 reads, the store writes, or the index updates of another operation. A held
@@ -99,22 +111,38 @@ changes neither which documents the store keeps nor the entry format.
 
 ## Writes
 
-Serve offers each document that it renders to the store, after the document
-passes the closure walk and the link checks of its side. The writer may write
-only after Serve completes its first Changes result, ready or unavailable.
-After that, it starts a new encoding or save only while Serve is idle. Serve is
-idle when the `changesStatus` of the current revision is `ready` or
-`unavailable`, under [Changes in Serve](./mokly-changes.md#changes-in-serve),
-and no other Serve work is in flight. That work includes a foreground request,
-a watch action, also one that the `r` shortcut starts, a base ref refresh, a
-render worker job, a comparison capture, and any sidecar pool work, calls and
-maintenance included. An encoding or a save that already started may finish. A
-render and a publication never wait for a store write.
+Each command offers each document that it renders to the store, after the
+document passes the closure walk and the link checks of its side. A render and
+a Serve publication never wait for a store write.
 
-While the writer may not start, offers wait in the pending set. The pending
-writes have a fixed count and a fixed byte bound, and an offer that finds no
-room is dropped. No write waits for a lock, so a held lock drops the write.
-Shutdown drops the pending writes. A later process renders a dropped document
+In Serve, the writer may write only after Serve completes its first Changes
+result, ready or unavailable. After that, it starts a new encoding or save only
+while Serve is idle. Serve is idle when the `changesStatus` of the current
+revision is `ready` or `unavailable`, under
+[Changes in Serve](./mokly-changes.md#changes-in-serve), and no other Serve
+work is in flight. That work includes a foreground request, a watch action,
+also one that the `r` shortcut starts, a base ref refresh, a render worker job,
+a comparison capture, and any sidecar pool work, calls and maintenance
+included. An encoding or a save that already started may finish.
+
+In `build` and `publish`, the writer starts each write at once. It waits
+neither for Changes nor for idle work. Before a successful `build` or
+`publish` ends, the writer finishes the writes that it holds.
+Decision: `build` and `publish` write at once. Serve's wait for Changes and
+for idle work was rejected there, because the render cache drops most
+documents of a large build before the build ends, and a write needs its
+document in the render cache.
+Decision: a successful `build` or `publish` finishes its held writes before it
+ends. Dropping them, as Serve's shutdown does, was rejected, because the
+command would then lose the documents of its last views, and the
+[render cache exchange](./mokly-render-cache-exchange.md) uploads from the
+store.
+
+Offers wait in the pending set until the writer takes them. The pending writes
+have a fixed count and a fixed byte bound, and an offer that finds no room is
+dropped. No write waits for a lock, so a held lock drops the write. Serve's
+shutdown drops the pending writes, and so does the end of a failed or
+cancelled `build` or `publish`. A later command renders a dropped document
 again.
 
 A pending write holds no copy of its document. The writer takes each document
@@ -132,9 +160,9 @@ render cache stays the one owner of document memory. A queue of documents with
 its own byte bound was rejected, because it keeps documents alive after the
 render cache evicts them. A write during the render was rejected, because it
 delays the render. An unbounded queue was rejected, because it breaks the
-memory bound. Writes wait for the first Changes result and for idle Serve
-work. Writes during other Serve work were rejected, because they compete with
-it for the encoder leases, the transit reserve, and the disk. A pause around
+memory bound. In Serve, writes wait for the first Changes result and for idle
+Serve work. Writes during other Serve work were rejected, because they compete
+with it for the encoder leases, the transit reserve, and the disk. A pause around
 sidecar calls alone was rejected, because render worker jobs and Changes would
 then still compete.
 
@@ -153,49 +181,10 @@ for the tree map nodes of the pending set, and `codec_charge_peak` is the
 highest encoder reservation, its opaque workspace included. Both are charges,
 not measured memory.
 
-## Entry Format
+## Entries And Faults
 
-An entry holds a bounded batch of complete documents. It names the entry
-format version 1, the Mokly version that wrote it, the SHA-256 digest of its
-payload, and the SHA-256 digest of each document. A reader rejects another
-format or Mokly version before it reads the payload. Before the store indexes
-an entry that this process did not write, it checks the size of the entry and
-the digest of its whole payload. Before it serves a document, it checks the
-digest of that document and that the entry is still the one that it indexed.
-A replaced entry is checked as a whole again. The payload is lossless: a read restores the exact bytes and
-every record of the document.
-
-One durable receipt publishes the whole entry, after all of its data is
-durable, under the common rules. So a reader finds every document of an entry
-or none of them.
-Decision: an entry holds a batch of documents. One entry for each document was
-rejected, because one durable publication for each document stores too few
-documents of a render pass. Entries without durable flushes were rejected,
-because they break the common durability rule. A read refreshes the whole
-entry, and eviction removes the whole entry, so eviction is coarser than one
-document.
-
-## Faults
-
-Every rejected entry is a miss, and Serve then renders the document as it
-would without the store. No store fault fails a render, a publication, or a
-command. The fault classes and their output are those of the
-[bundle cache](./mokly-base-cache.md#bundle-entries). Each store event other
-than a hit or a stored write falls into one class:
-
-| Class        | Cases                                                                                                                                                                                                                          | Output                         | Store afterwards                |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ | ------------------------------- |
-| Entry fault  | A damaged, unreadable, or foreign entry                                                                                                                                                                                        | The entry warning at each read | Stays on                        |
-| Store fault  | A filesystem or platform error outside one entry, or an invalid cache location                                                                                                                                                 | The directory warning, once    | Off for the rest of the process |
-| Normal event | A held entry lock at a read, a held lock at a write or at an index or access-order update, a full set of pending writes, no room or no free lease for a write, a document that left the render cache, or a cancelled operation | None                           | Stays on                        |
-
-A damaged entry has a damaged receipt or header, a wrong size or digest, or a
-document that does not decode or does not match its key. A foreign entry has another
-format or Mokly version. An unreadable entry has a file that Mokly cannot
-read. After an entry fault, Mokly tries once, without waiting, to remove the
-rejected entry, under the removal rule of the bundle cache. The
-[cache warnings](./mokly-terminal-cache.md#cache-warnings) give the text of
-both warnings.
+[Render Store Entries And Faults](./mokly-render-store-entries.md) gives the
+entry format, the checks of a reader, the fault classes, and their output.
 
 ## Bound And Eviction
 
@@ -203,27 +192,38 @@ The render kind has its own fixed [byte bound](./mokly-timings.md#budgets).
 The bound counts complete entries, the staged writes of every process, and
 replaced or evicted data that is not yet deleted. Before a write, Mokly makes
 room for the whole new entry: it evicts the least recently used entries first,
-under the common eviction rule. When it cannot make room, it drops the write.
-Decision: a fixed byte bound with access-order eviction keeps the entries that
-recent Serve processes read or wrote. Its value holds several complete passes
-of a large catalogue: a cold pass of a 1,508-view catalogue stored 1,494
-documents in about 21 MiB. A fixed count of entries was rejected, because
-document sizes vary. A setting was rejected, because no other cache bound has
-one.
+under the common eviction rule. When it cannot make room, Serve drops the
+write.
+
+A `build` or `publish` holds each entry that it adds to the store until the
+command ends, as a lease holds an entry under the common rules. Eviction never
+removes a held entry. When the held entries leave no room, a `build` or
+`publish` still adds its entry, and the store passes its bound. When the
+command ends, eviction brings the store back within the bound. A crash leaves
+the store above its bound until a later command opens the store and evicts.
+Decision: the bound is 2 GiB, as for the source and dependency kinds, and
+`build` and `publish` hold their entries above it when needed. So a command
+reads back each document that it stored, at every catalogue size, and the store
+returns to its bound after each command. A fixed bound without the hold was
+rejected, because a command whose documents pass the bound evicts each entry
+before it reads the entry again. A setting that raises the bound was rejected,
+because no other cache bound has one, and CI users would have to find it. A
+fixed count of entries was rejected, because document sizes vary.
 
 ## Restarts And Deletion
 
-A later Serve process for the same repository and the same build reads each
-stored document whose keys are equal. It renders only the documents that are
-new, changed, evicted, or dropped, and the documents that it needs before the
-store is prepared.
+A later command for the same repository and the same build reads each stored
+document whose keys are equal. It renders only the documents that are new,
+changed, evicted, or dropped, and the documents that it needs before the store
+is prepared.
 
 For supported inputs, a stored document equals a fresh render, so deleting the
 cache changes time only. A render that reads files, environment variables, the
 clock, or random values is
 [unsupported](./mokly-watch.md#invalidation-through-the-render-graph). It keeps
-its stored result across restarts until its key moves, its entry leaves the
-store, or the cache is deleted. Deleting the cache can then change its result.
+its stored result across restarts and commands, in static output and in
+publications too, until its key moves, its entry leaves the store, or the cache
+is deleted. Deleting the cache can then change its result.
 Decision: a restart reuses the stored result of a render with unsupported
 inputs. Keying these inputs was rejected, because Mokly does not observe them.
 Rendering every document again after a restart was rejected, because the first

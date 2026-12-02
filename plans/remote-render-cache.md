@@ -1,6 +1,6 @@
 # Remote render cache
 
-Status: Active. On branch `calummoore/remote-cache-feature-jkjb`, no pull request yet. The work spans two pull requests, one for each stage. The stage 1 pull request keeps this plan, and the stage 2 pull request deletes it, as the `plans` skill says. Cal answered decisions 1, 2, 3, and 5 on 2026-12-02, and approved the implementation on the same day. Decision 4 waits for Cal, and no work that it affects starts before the answer.
+Status: Active. On branch `calummoore/remote-cache-feature-jkjb`, no pull request yet. The work spans two pull requests, one for each stage. The stage 1 pull request keeps this plan, and the stage 2 pull request deletes it, as the `plans` skill says. Cal answered decisions 1, 2, 3, and 5 on 2026-12-02, and approved the implementation on the same day. Decisions 4, 6, and 7 wait for Cal, and no work that they affect starts before the answers.
 
 Mokly renders each view of a catalogue to an HTML document. A cloud build runs
 the repository's own `mokly publish` in a fresh, one-shot sandbox. A pull
@@ -201,13 +201,14 @@ user decision.
 - My call, 2026-12-01, changed on 2026-12-02 by decision 5 E: the exchange
   moves documents in batches. One lookup request lists the store keys of a
   side. The receiver answers with the keys that the caller's read scopes
-  hold, grouped by pack, and each group gives a fetch URL and an optional
-  byte range. The CLI merges the ranges of one pack into as few requests as
-  it can. One request for each document was not chosen, because conductive
+  hold, grouped by pack, with a fetch URL for each pack and a byte range for
+  each key. The CLI merges the ranges of one pack into as few requests as it
+  can. One request for each document was not chosen, because conductive
   has 6,884 views on each side.
 - My call, 2026-12-01: after the graph preparation of a side knows its store
   keys, and before the first render of that side, the CLI fetches the held
-  documents into the local store, within its bound. The base side fetches
+  documents into the local store, and holds them until the command ends, as
+  decision 2 E says. The base side fetches
   only the keys that the head fetch did not bring. Renders then read them as
   local hits, so the graph needs no remote reads. The fetch writes entries to
   disk in batches with a fixed buffer, so it adds no document memory.
@@ -248,6 +249,76 @@ user decision.
   other origin. So a receiver can later serve its packs from signed storage
   URLs, as options B and C of decision 5 do, without a new CLI release. The upload exchange keeps its rule that every
   URL shares the origin of its endpoint.
+- My calls, 2026-12-02, on the exchange details that the Mokly docs left
+  open:
+  - The exchange page gives the wire form of each request and answer now,
+    modelled on the upload exchange: JSON bodies with `schemaVersion: 1`,
+    store keys as lowercase hexadecimal strings, fetches with the HTTP
+    `Range` header, the commit URL in the answer to the upload request, and
+    a commit that a repeat accepts with the same answer. One protocol
+    fixture, `docs/protocol/fixtures/render-cache-exchange-v1.json`, holds
+    an example of each message, and both the CLI and Mokly Cloud test
+    against it, as they do with `upload-plan-v1.json`. So Milestones 5 and 6
+    can run in parallel without drift.
+  - Each entry header also names its payload length, and the lookup answer
+    gives a byte range for each key. So a damaged entry never spreads past
+    its own range.
+  - The lookup answer and the upload request name the pack format version.
+    A reader rejects another version before it reads a range, so the pack
+    keeps the rule that every exchanged format carries a version number.
+  - An empty `MOKLY_CACHE_ENDPOINT` counts as not set. Another invalid
+    endpoint gives the fetch warning, and `publish` continues without the
+    exchange, because no cache fault fails a command. An empty assigned
+    `--cache-endpoint=` still fails as `cli-invalid`, as every empty
+    assigned value does.
+  - `publish` prints its result line at the Complete answer. A cancellation
+    during the cache upload stops it with the upload warning, and the exit
+    status stays 0, because the cache upload never changes the exit status.
+  - The lookup and the fetch of one side stop after 300 seconds in total,
+    retries included. At that limit, a fetch fault turns the exchange off.
+  - At most 8 fetch or pack write requests run at once. That is a fixed
+    bound of the exchange. `--upload-concurrency` keeps its meaning.
+  - When the local store is off, `publish` sends no cache request and gives
+    no second warning. A fetched entry that the store drops is a normal
+    event, and its view renders.
+  - A user of the public GitHub Action sets `MOKLY_CACHE_ENDPOINT` in the job
+    environment, and the CI guide says so. The action gains no input.
+  - The `build` scenario of the scale fixture records a cold run with an
+    empty store and a warm run.
+  - A remote entry that the CLI rejects stays until the receiver expires it,
+    because the commit keeps the first write. Each build renders its view
+    meanwhile.
+  - The exchange has three warning classes, entry, fetch, and upload, each
+    at most once for each command. A remote entry fault has its own text, so
+    a user can tell it from a local store fault.
+- My calls, 2026-12-02, from the second pass of the exchange pages:
+  - The upload request also carries at most 16 MiB of JSON, beside the
+    lookup and the commit, because a large first upload lists hundreds of
+    packs. Its 16 KiB limit was rejected for that reason.
+  - The CLI uses the `uploadUrl` of the first lookup answer, because one
+    upload needs one URL.
+  - A side with more than 100,000 keys looks up the first 100,000 in
+    ascending order, and an upload of more than 100,000 documents takes the
+    first 100,000 in the same order. A side without a key sends no lookup.
+  - A byte range is an `offset` and a `length`. Ranges that touch join into
+    one `Range` fetch, and the CLI requests no other byte.
+  - A fetch succeeds only with status 206 and a matching `Content-Range`.
+    A 200 answer is a fault, so the CLI never reads a whole pack for a small
+    range. Mokly Cloud answers a pack read with 206, a pack write with 201,
+    or 200 for a repeat, and a commit with 200.
+  - The headers in the upload answer may not name `Authorization`,
+    `Content-Length`, `Host`, or `Transfer-Encoding`.
+  - A pack write or a commit succeeds on any 2xx, and the CLI reads no
+    commit body.
+  - The commit groups its entries by pack digest, in the order of the upload
+    request, and the entries cover each pack with no gap.
+  - A receiver keeps an upload open for at least the 300 seconds that the
+    CLI allows.
+  - A document whose entry does not fit in one pack is not uploaded.
+  - The status table maps 400, 401, 403, 404, 410, and 413 to the cloud
+    error reasons. The CLI retries 408, 429, 500, 502, 503, and 504.
+  - The lookup answer gives the pack version of each pack, and Mokly Cloud
+    stores the version that the upload request names.
 - My call, 2026-12-02: the public GitHub Action at `.github/actions/publish`
   installs the CLI at a fixed path under `$RUNNER_TEMP`, named by its version,
   instead of a new random directory. The toolchain identity holds the real
@@ -281,7 +352,8 @@ user decision.
   scopes of the build that it repeats.
 - My call, 2026-12-02, under decision 1 E: project-token uploads use CI
   scopes, which cloud builds never read. A writer-token upload that declares
-  the branch of its right reads and writes the shared CI scope. Every other
+  the branch of its right reads the shared CI scope and the default scope,
+  and writes the shared CI scope. Every other
   project-token upload reads the shared CI scope, the default scope, and the
   CI scope of its declared branch or pull request, and it writes only that
   last scope.
@@ -340,6 +412,83 @@ user decision.
 - My call, 2026-12-02, under decision 2 E: a command holds its entries as
   the common cache rules hold a lease. A crash leaves the store above its
   bound until the next cache open evicts.
+- My calls, 2026-12-02, on the receiver details that the cloud docs left
+  open. Each one follows an existing upload rule unless it says otherwise:
+  - Cache requests record no build upload outcome, because a cache fault
+    never changes the publication result.
+  - Cache routes apply the `publishingAllowed` gate of the upload routes.
+  - A build-grant request that names another branch or pull request than its
+    build record is refused with `upload-forbidden`, as the upload envelope
+    check refuses it.
+  - A pack read checks that the pack belongs to a scope that the caller may
+    read. Pack ids are UUID v7, as every entity id, and the scope check
+    guards each read.
+  - A pack read that answers `not-found`, because eviction or the age limit
+    removed the pack after the lookup, is a normal miss for its keys. Their
+    views render, with no warning, and the exchange stays on.
+  - A lookup and a commit each carry at most 100,000 keys and 16 MiB of
+    JSON, which holds the largest catalogue that the upload limits allow.
+    `docs/protocol/cloud/rest-transport.md` lists them beside the other
+    exceptions to the 16 KiB JSON limit.
+  - The API receives a pack body within 120 seconds, as it receives a blob.
+  - An upload that is not committed 60 minutes after its upload request
+    expires, as a publication attempt does. The collector deletes the
+    objects of expired, evicted, and deleted packs after a 24-hour grace, the
+    grace of publication blobs.
+  - The 20 GiB bound counts committed packs and the declared sizes of open
+    uploads. An upload request first evicts least-recently-used packs. When
+    it still cannot fit, it is refused with `upload-unavailable`, and the
+    CLI treats that as a cache fault. The daily maintenance also evicts.
+  - A lookup never answers a pack that is 14 days old or older. The daily
+    maintenance deletes those packs, and the scopes of deleted branches and
+    closed pull requests. No build reads a closed reference's scope.
+  - A commit that names a key that its scope already holds keeps the stored
+    entry, so the first write wins.
+  - A commit that names a pack that was not written in full, or a pack of
+    another upload, is refused with `validation-failed`.
+  - Read order: the caller's write scope first, then the shared CI scope,
+    then the default scope. This corrects the call above: a writer-token
+    upload also reads the default scope, as option B, which E extends, says.
+  - Pack reads stream from storage and charge no upload memory. Lookups and
+    commits charge their body size, and pack writes charge their pack size.
+  - The maintenance command reports the counts of deleted packs, as it
+    reports its other counts.
+  - A request's reference is its pull request when it names one, otherwise
+    its branch. So a writer token never writes the shared CI scope from a
+    pull request.
+  - A build grant must also be unexpired, as for uploads.
+  - The API takes the writer branch as sent. The create screen starts the
+    field with the repository's default branch.
+  - Names: the routes `lookupRenderCache`, `requestRenderCacheUpload`,
+    `writeRenderCachePack`, `readRenderCachePack`, and
+    `commitRenderCacheUpload`; the tables `render_cache_packs` and
+    `render_cache_entries`; the storage prefix `render-cache/`; the owner
+    crate `mkc-publications`. They reuse the existing reasons and add none:
+    `upload-plan-required` for the plan gate, `upload-forbidden` for a
+    branch mismatch, `upload-unauthorized` for a bad bearer,
+    `upload-unavailable` for a full bound or memory budget,
+    `upload-timeout` for a slow pack body, `upload-expired` after the upload
+    expiry, `upload-blob-mismatch` for a pack of the wrong size or digest,
+    `validation-failed` for a bad commit or pack size, `payload-too-large`
+    above the body bounds, and `not-found` for a pack outside the read
+    scopes.
+  - The token field is `sharedCacheBranch`, the name that the mockups use.
+- My calls, 2026-12-02, from the mockups of Milestone 1:
+  - The Branch field uses the branch grammar of the upload envelope: not
+    empty, at most 255 UTF-8 bytes, and no control characters. Create waits
+    for text in the field, as it waits for the name, and the API answers a
+    bad value with `validation-failed` on that field. A check that the branch
+    exists on GitHub was not chosen, because token creation would then
+    depend on GitHub, and the field starts with the default branch.
+  - The Branch field shows only while the shared cache switch is on, and it
+    starts with the repository's default branch.
+  - A writer token's row shows its branch between the prefix and the dates.
+    Ordinary rows show no branch line.
+  - No copy says that the branch cannot change, because the row has no edit
+    action, and a new token replaces a wrong one.
+  - The mockups draw a writer token and an ordinary token in the list. They
+    do not draw a project without a repository link, a revoked writer row,
+    or a member's read-only view, because no requirement asks for them.
 - My call, 2026-12-01: the Privacy Policy gains the cache as a stored data
   kind with the retention of decision 3, in the same change, as
   `docs/protocol/cloud/site-legal.md:101-102` requires.
@@ -865,6 +1014,88 @@ Answered on 2026-12-02: Cal chose E.
   stage 1 measure gives the document size and where E2B runs, and C and D
   move customer content to a new provider.
 
+### 6. The words that name the shared cache right
+
+- **Severity:** Low. **Effort:** Small.
+- **Source:** Design. The mockups of Milestone 1 raised it on 2026-12-02.
+- **Category:** UX wording.
+- **Location:** `docs/mockups/src/screens/product/settings/tokens-create.tsx`,
+  the switch label, and `docs/mockups/src/screens/product/settings/tokens-pane.tsx`,
+  the row line.
+- **Background:** The plan calls the right the "writer right" and its scope
+  the "shared CI scope". Neither name is product copy. The drawing names the
+  right in two places: the switch label of the create modal and a line on
+  the token row. The protocol pages, the guide, and the app copy these
+  words. The project pane names a similar setting "Automatic builds", with
+  one line under it.
+- **Problem:** No doc or decision gives the product words for the right.
+- **Impact if no action:** The drawn words go into the guide and the app
+  without a review.
+- **Root question:** Which words let an admin recognise the right and decide
+  whether a token needs it?
+- **Options:**
+  - **A.** Keep the drawing. The switch says "Write the shared cache", and the
+    row says "Writes the shared cache from `main`". No line explains the
+    benefit. Effort: Small.
+  - **B.** Name the right as a setting, as "Automatic builds" is named. The
+    switch says "Shared cache", with the line "Every branch reuses the
+    screens it renders." under it. The row says "Shared cache from `main`".
+    Effort: Small.
+  - **C.** Do not use the word "cache". The switch says "Share renders with
+    every branch", and the row says "Shares renders from `main`". Effort:
+    Small.
+- **Left out:** The plan's own words, "writer right" and "CI scope", because
+  they name the mechanism, not what the admin gets.
+- **Wider fix:** None, because a choice of words is not a class of defect.
+- **Previous examples:** The "Automatic builds" switch of the project pane.
+- **Related:** Decision 7. Option B adds a helper line, and decision 7 keeps
+  one under the Branch field.
+- **Recommendation:** A. A developer who sets up CI knows the word "cache",
+  and the verb says what the token may do, with no second line.
+- **Action:** ask the user, because all three options are correct texts, and
+  no copy rule picks one.
+
+### 7. What the line under the Branch field says
+
+- **Severity:** Low. **Effort:** Small.
+- **Source:** Design. The mockups of Milestone 1 raised it on 2026-12-02.
+- **Category:** UX wording.
+- **Location:** `docs/mockups/src/screens/product/settings/tokens-create.tsx`,
+  the helper text of the Branch field.
+- **Background:** Anyone who can read a writer token can declare its branch
+  and write the shared cache. So the admin must keep the token where only
+  jobs on that branch can read it. The drawing says this in one line under
+  the Branch field: "Keep this token in a secret only this branch can read,
+  such as a GitHub environment secret." The copy contract
+  (`docs/protocol/cloud/product-copy.md:53-67`) keeps information needed
+  before acting at the decision point, and puts optional background in
+  contextual help.
+- **Problem:** The GitHub example may be optional background, which the copy
+  contract moves out of the screen.
+- **Impact if no action:** The line ships with an example that names one CI
+  provider.
+- **Root question:** What must the create modal say so that an admin stores
+  a writer token safely?
+- **Options:**
+  - **A.** Keep the line with its example. The admin learns what to use
+    without the guide. Effort: Small.
+  - **B.** Remove the example: "Keep this token in a secret only this branch
+    can read." The guide gives the GitHub steps. Effort: Small.
+  - **C.** Move the line to the reveal modal, where the admin copies the
+    secret. Effort: Small.
+- **Left out:** No line at all, because a writer token in a secret that every
+  branch can read brings back the risk that decision 1 removes.
+- **Wider fix:** None, because a choice of words is not a class of defect.
+- **Previous examples:** None found. No other product drawing gives helper
+  text to an input.
+- **Related:** Decision 6.
+- **Recommendation:** B. The rule is needed before acting, so it stays at the
+  decision point, and the copy contract puts the optional example in the
+  guide. The mockup agent recommended A, because the example gives a
+  concrete next step.
+- **Action:** ask the user, because the options are correct texts, and the
+  copy contract leaves room for both A and B.
+
 ## Earlier Work
 
 - PR #639, merged on 2026-12-01, renders the views that assembly needs in
@@ -889,15 +1120,17 @@ Depends on: none
 Draw the writer right of decision 1 in the project token screens of the
 settings dialog. Read the `mockups` and `product-ui` skills first.
 
-- [ ] Update `docs/mockups/src/entries/product/settings/tokens/create.mockup.tsx`:
+- [x] Update `docs/mockups/src/entries/product/settings/tokens/create.mockup.tsx`:
       the writer right and its branch, set when an admin creates a token.
-- [ ] Update `docs/mockups/src/entries/product/settings/tokens/index.mockup.tsx`:
+- [x] Update `docs/mockups/src/entries/product/settings/tokens/index.mockup.tsx`:
       a token row that shows the right and its branch.
-- [ ] Check the copy against `docs/protocol/cloud/product-copy.md`.
-- [ ] Run the mockup check that `docs/mockups/README.md` gives. Smoke-test
+- [x] Check the copy against `docs/protocol/cloud/product-copy.md`.
+- [x] Run the mockup check that `docs/mockups/README.md` gives. Smoke-test
       the changed pages.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockups show.
+- Evidence: the mockup report, `.context/remote-render-cache/reports/m1-mockups.md`,
+  and 36 screenshots in `.context/remote-render-cache/screenshots/`.
 
 ## Milestone 2: Documentation and protocol
 
@@ -908,59 +1141,64 @@ behaviour a later milestone builds starts with a status line that links that
 milestone. The Privacy Policy changes in Milestone 6 instead, because it
 describes the live service.
 
-- [ ] Record Cal's answers to decisions 2 to 4 in this plan, with their
+- [ ] Record Cal's answers to decisions 4, 6, and 7 in this plan, with their
       dates. When an answer needs another screen, such as options C and D of
       decision 4, add its mockups to Milestone 1 first.
-- [ ] `docs/protocol/mokly-render-store.md`: `build` and `publish` read and
+- [x] `docs/protocol/mokly-render-store.md`: `build` and `publish` read and
       write the store on both sides. Their writes start at once, and a
       successful command finishes its held writes. Add the bound rule of
       decision 2. Replace the decision at lines 23-30 with the decision of
       2026-12-01. Split the page when it passes 250 lines.
-- [ ] `docs/protocol/mokly-comparison-serving.md` and
+- [x] `docs/protocol/mokly-comparison-serving.md` and
       `docs/protocol/mokly-export.md`: a view that a capture drops is read
       back from the render store when the store holds it. The serving page
       has 249 lines, so split it first.
-- [ ] `docs/protocol/mokly-timings.md`: the store bound of decision 2, the
+- [x] `docs/protocol/mokly-timings.md`: the store bound of decision 2, the
       `render.store` records of `build` and `publish`, and the `cache.*`
       spans.
-- [ ] `docs/protocol/mokly-terminal-cache.md`: the warnings of the cache
+- [x] `docs/protocol/mokly-terminal-cache.md`: the warnings of the cache
       exchange.
-- [ ] A new page `docs/protocol/mokly-render-cache-exchange.md`: the
+- [x] A new page `docs/protocol/mokly-render-cache-exchange.md`: the
       configuration, the lookup with its packs and byte ranges, the upload
       request, the pack writes, the commit, the URL and credential rules, the
       bounds and time limits, the entry checks, the faults, and the scope
       rules that a receiver applies.
-- [ ] `docs/protocol/mokly-upload.md`: `--cache-endpoint` and
+- [x] `docs/protocol/mokly-upload.md`: `--cache-endpoint` and
       `MOKLY_CACHE_ENDPOINT` of `publish`.
-- [ ] `docs/protocol/mokly-format-versions.md`: the remote render cache
+- [x] `docs/protocol/mokly-format-versions.md`: the remote render cache
       entry and pack, each version 1.
-- [ ] When decision 4 takes option F,
-      `docs/protocol/mokly-configuration.md`: the cache version field, and
-      the store key that covers it.
-- [ ] `docs/architecture/rust-core.md`: the store in every command, and the
+- [x] `docs/architecture/rust-core.md`: the store in every command, and the
       remote tier of `publish`.
-- [ ] A new page `docs/protocol/cloud/render-cache.md`: the routes, the
+- [x] A new page `docs/protocol/cloud/render-cache.md`: the routes, the
       authorization by build grant and project token, the scopes and the
       writer right of decision 1, the storage, bound, and retention of
       decision 3, the recovery of decision 4, the packs and routes of
       decision 5, and deletion with the project and the workspace.
-- [ ] `docs/protocol/cloud/platform-model.md` and
+- [x] `docs/protocol/cloud/platform-model.md` and
       `docs/protocol/cloud/settings-dialog.md`: the writer right of a project
       token, who sets it, and the token screens of Milestone 1.
-- [ ] `docs/protocol/cloud/cloud-build-runner.md`: `MOKLY_CACHE_ENDPOINT` in
+- [x] `docs/protocol/cloud/cloud-build-runner.md`: `MOKLY_CACHE_ENDPOINT` in
       the publish environment. Keep the page within 250 lines.
-- [ ] `docs/protocol/cloud/rest-api.md` and `rest-api-surface.md`: the new
+- [x] `docs/protocol/cloud/rest-api.md` and `rest-api-surface.md`: the new
       routes, the new token fields, and their reasons.
-- [ ] `docs/protocol/cloud/retention.md`,
+- [x] `docs/protocol/cloud/retention.md`,
       `persistence-boundaries.md`, and
       `persistence-publication-storage.md`: the cache table, its collector,
       its storage, and its deletion.
-- [ ] `docs/architecture/cloud.md` and `cloud-data-flows.md`: the cache in
+- [x] `docs/architecture/cloud.md` and `cloud-data-flows.md`: the cache in
       the publishing flow.
-- [ ] Update each follow-up item that cites the decision at
-      `docs/protocol/mokly-render-store.md:23-30`.
-- [ ] Run `npm run format:check` and
+- [x] Update each follow-up item that cites the decision at
+      `docs/protocol/mokly-render-store.md:23-30`. The only one,
+      `plans/follow-ups/head-capture-overflow-renders-twice.md`, goes in
+      Milestone 3, which fixes it.
+- [x] Run `npm run format:check` and
       `npm test -- tests/markdown_links.test.ts`.
+- [ ] When Cal answers decision 4, add its recovery to
+      `docs/protocol/cloud/render-cache.md`, and its configuration field to
+      `docs/protocol/mokly-configuration.md` when the answer is F.
+- [ ] When Cal answers decisions 6 and 7, align the mockup copy with the
+      answers.
+- Evidence: `.context/remote-render-cache/reports/m2-docs.md`.
 
 ## Milestone 3: Stage 1, the render store in build and publish
 
@@ -1011,6 +1249,9 @@ renders at most once per command while the store has room.
       inputs keeps its result across builds and publishes too.
 - [ ] Update the READMEs of `mokly-compare`, `mokly-graph`, and `mokly-cli`.
 - [ ] Measure conductive again as in the first TODO. Save the record.
+- [ ] Make the `build` scenario of the large benchmark under `scripts/large/`
+      record a cold run with an empty render store and a warm run, as
+      `docs/protocol/mokly-timings.md` now requires.
 - [ ] Delete `plans/follow-ups/head-capture-overflow-renders-twice.md`,
       which this milestone fixes, and update each item that links it.
 - [ ] Remove or narrow each status line that links this milestone.

@@ -1,5 +1,7 @@
 # Billing Plan Gates
 
+Status: The render cache gate is not built yet. The [render cache receiver milestone](../../../plans/remote-render-cache.md#milestone-6-stage-2-the-render-cache-in-mokly-cloud) adds it.
+
 This document owns the writes that a workspace's plan gates and what
 happens when a Team workspace returns to `free`. The plan catalogue, seat
 counting, roles, and copy are in [Billing](./billing.md); the subscription
@@ -8,19 +10,21 @@ shape, plan derivation, Checkout, Portal, and configuration are in
 
 ## Plan-Gated Writes
 
-The plan gates project creation, a visibility change, an upload, a build
-request and Checkout, and workspace deletion ends a live subscription. Every
-check reads the workspace's current plan, and a plan change never races a
-gated write: the write observes the plan either before or after the change.
+The plan gates project creation, a visibility change, an upload, a
+[render cache](./render-cache.md) request, a build request and Checkout, and
+workspace deletion ends a live subscription. Every check reads the
+workspace's current plan, and a plan change never races a gated write: the
+write observes the plan either before or after the change.
 
-| Write                                       | On `free`                                                | On `team`            |
-| ------------------------------------------- | -------------------------------------------------------- | -------------------- |
-| Create project                              | Created `public`; there is no visibility input on create | `private` by default |
-| Change project visibility to `private`      | Refused with `plan-required`                             | Allowed              |
-| Upload a publication to a `private` project | Refused with 403 `upload-plan-required` before the body  | Allowed              |
-| `requestBuild` for a `private` project      | Refused with `plan-required`                             | Allowed              |
-| Start Checkout with a live subscription     | Refused with `subscription-active`                       | Same                 |
-| Delete a workspace with a live subscription | Cancels the subscription at Stripe, then deletes         | Same                 |
+| Write                                          | On `free`                                                | On `team`            |
+| ---------------------------------------------- | -------------------------------------------------------- | -------------------- |
+| Create project                                 | Created `public`; there is no visibility input on create | `private` by default |
+| Change project visibility to `private`         | Refused with `plan-required`                             | Allowed              |
+| Upload a publication to a `private` project    | Refused with 403 `upload-plan-required` before the body  | Allowed              |
+| A render cache request for a `private` project | Refused with 403 `upload-plan-required` before the body  | Allowed              |
+| `requestBuild` for a `private` project         | Refused with `plan-required`                             | Allowed              |
+| Start Checkout with a live subscription        | Refused with `subscription-active`                       | Same                 |
+| Delete a workspace with a live subscription    | Cancels the subscription at Stripe, then deletes         | Same                 |
 
 `plan-required` is `failed-precondition` 400 with
 `data: {requiredPlan: "team", feature: "private-projects"}`. For a visibility

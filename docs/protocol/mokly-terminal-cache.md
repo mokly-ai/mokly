@@ -1,5 +1,7 @@
 # Cache Output
 
+Status: `publish` does not write the warnings of the render cache exchange yet. The [stage 2 cache exchange milestone](../../plans/remote-render-cache.md#milestone-5-stage-2-the-cache-exchange-in-mokly-publish) adds them.
+
 The [terminal output contract](./mokly-terminal-output.md) owns modes and width.
 
 ## Cache Directory
@@ -39,19 +41,27 @@ was rejected, because Serve opens the render store before it listens.
 
 ## Cache Warnings
 
-The bundle cache and the [render store](./mokly-render-store.md#faults) write
-one warning line on stderr in each of these cases:
+The bundle cache, the [render store](./mokly-render-store-entries.md#faults),
+and the [render cache exchange](./mokly-render-cache-exchange.md#faults-and-output)
+write one warning line on stderr in each of these cases:
 
-| Case                                                                    | Warning                                                              |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Mokly reads a damaged, unreadable, or foreign entry of the bundle cache | `A cached JavaScript bundle could not be reused. Bundling it again.` |
-| The bundle cache directory is unusable, at most once per process        | `The JavaScript bundle cache is unavailable. Bundling without it.`   |
-| Mokly reads a damaged, unreadable, or foreign entry of the render store | `A cached document could not be reused. Rendering it again.`         |
-| The render store directory is unusable, at most once per process        | `The rendered document cache is unavailable. Rendering without it.`  |
+| Case                                                                    | Warning                                                                                 |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Mokly reads a damaged, unreadable, or foreign entry of the bundle cache | `A cached JavaScript bundle could not be reused. Bundling it again.`                    |
+| The bundle cache directory is unusable, at most once per process        | `The JavaScript bundle cache is unavailable. Bundling without it.`                      |
+| Mokly reads a damaged, unreadable, or foreign entry of the render store | `A cached document could not be reused. Rendering it again.`                            |
+| The render store directory is unusable, at most once per process        | `The rendered document cache is unavailable. Rendering without it.`                     |
+| An entry fault of the render cache exchange, at most once per command   | `A document from the remote render cache could not be reused. Rendering it again.`      |
+| A fetch fault of the render cache exchange, at most once per command    | `The remote render cache is unavailable. Rendering without it.`                         |
+| An upload fault of the render cache exchange, at most once per command  | `The remote render cache did not take the new documents. The publication is unchanged.` |
 
 Rich mode prefixes `!`, and plain mode prefixes `[mokly/warning]`. The command
-then compiles the bundle or renders the document, and continues. A cache warning is not a
-[build warning](./mokly-build-warnings.md), so `--strict` does not count it.
+then compiles the bundle or renders the document, and continues. After an
+upload fault, the command ends as it would without the exchange. A cache
+warning is not a [build warning](./mokly-build-warnings.md), so `--strict`
+does not count it.
+Each warning is a fixed line, so it names no URL, header, response body, or
+token.
 Decision: a cache failure warns and the command continues. Failing the command
 was rejected, because cache faults must not fail a command. A
 record in the timing output alone was rejected, because the user then cannot

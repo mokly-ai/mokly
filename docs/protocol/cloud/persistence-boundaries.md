@@ -1,5 +1,7 @@
 # Persistence Boundaries
 
+Status: The render cache tables and the writer right of project tokens do not exist yet. The [render cache receiver milestone](../../../plans/remote-render-cache.md#milestone-6-stage-2-the-render-cache-in-mokly-cloud) adds them.
+
 Each table has one query owner and one behavior owner. The query owner holds
 the SQL and the row mappings; the behavior owner decides what a row means.
 The [architecture doc](../../architecture/cloud.md) describes the store, service and
@@ -65,6 +67,8 @@ name no user reads.
 | build_upload_grants         | mkc-store-pg | build worker and ingest in mkc-publications    |
 | build_log_chunks            | mkc-store-pg | build scheduler and worker in mkc-publications |
 | build_checks                | mkc-store-pg | build scheduler and worker in mkc-publications |
+| render_cache_packs          | mkc-store-pg | mkc-publications                               |
+| render_cache_entries        | mkc-store-pg | mkc-publications                               |
 
 The generated Diesel schema in `mkc-db` is the column reference for every
 table; its [README](../../../crates/mkc-db/README.md) names it.
@@ -126,6 +130,13 @@ Project and workspace deletion succeed with published builds, whether the
 linked publications are ready or expired. Deletion removes the builds and
 publications with their parent. Postgres regression tests cover both parent
 types and both publication states.
+
+`render_cache_packs` records each pack of the
+[render cache](./render-cache.md#storage), and `render_cache_entries` records
+each committed key with its pack and byte range. `project_tokens` holds the
+writer right of each token. Project and workspace deletion remove the cache
+rows at once. The collector removes their objects after its grace, as
+[Retention](./retention.md#render-cache-collection) defines.
 
 ## Publication Storage
 

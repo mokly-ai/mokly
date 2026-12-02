@@ -21,11 +21,47 @@ export const members = [
 
 export const roles = ["Reviewer", "Member", "Admin"] as const;
 
+/** One publishing token, as the tokens pane lists it. */
+export interface PublishingToken {
+  /** A stable key for the row, never shown. */
+  readonly id: string;
+  readonly name: string;
+  readonly prefix: string;
+  readonly detail: string;
+  /**
+   * The one branch whose uploads write the shared cache with this token, for
+   * a token that has that right. It is set when the token is created and never
+   * changes.
+   */
+  readonly sharedCacheBranch?: string;
+}
+
+/**
+ * The token that the create modal makes and that the row menu and the revoke
+ * question name. It writes the shared cache from the repository's default
+ * branch, which the create modal's branch field starts with.
+ */
 export const token = {
+  id: "github-actions",
   name: "GitHub Actions",
   prefix: "mkc_2600…",
   detail: "Created 14 Sep · last used 15 Sep",
-} as const;
+  sharedCacheBranch: "main",
+} as const satisfies PublishingToken;
+
+/** An ordinary token, for the jobs of every other branch. */
+export const pullRequestsToken = {
+  id: "pull-requests",
+  name: "Pull requests",
+  prefix: "mkc_7e1b…",
+  detail: "Created 14 Sep · last used 16 Sep",
+} as const satisfies PublishingToken;
+
+/** The project's publishing tokens, in the order the pane lists them. */
+export const publishingTokens: readonly PublishingToken[] = [
+  token,
+  pullRequestsToken,
+];
 
 /**
  * The GitHub accounts Mokly Team connects, one installation of the App each:

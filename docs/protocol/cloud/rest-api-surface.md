@@ -1,5 +1,7 @@
 # REST API Surface
 
+Status: The render cache operations and the `sharedCacheBranch` token field are not built yet. The [render cache receiver milestone](../../../plans/remote-render-cache.md#milestone-6-stage-2-the-render-cache-in-mokly-cloud) adds them.
+
 This is the operation and response sub-contract of [REST API](./rest-api.md).
 
 ## Implemented Surface
@@ -56,6 +58,16 @@ and GitHub authentication operations follow the same precedence.
 The [cloud build API](./cloud-build-api.md) implements five operations,
 project and reference fields, and four reasons. The generated document and
 [REST catalogue](./rest-api.md#reason-catalogue) describe them.
+
+The [render cache](./render-cache.md#routes) implements five operations for
+publishing bearers. `createToken` accepts an optional, nullable
+`sharedCacheBranch`: the branch of the token's
+[writer right](./render-cache.md#writer-right), or null for a token without
+the right. `Token` carries `sharedCacheBranch` as a required, nullable field,
+in the creation answer and in `listTokens` rows. A `sharedCacheBranch` outside
+the branch grammar of the
+[upload envelope](./publication-upload.md#envelope-and-versions) returns
+`validation-failed`.
 
 The running router's methods, paths and operation IDs match the generated
 document exactly, as [Contract source](./rest-api.md#contract-source) requires.

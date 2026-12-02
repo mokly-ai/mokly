@@ -1,5 +1,7 @@
 # Comparison Generation And Serving
 
+Status: `build` and `publish` do not read the render store yet, so a view that their captures drop renders again. The [stage 1 render store milestone](../../plans/remote-render-cache.md#milestone-3-stage-1-the-render-store-in-build-and-publish) adds the reads.
+
 ## Generation And Serving
 
 A comparison generation is an immutable set of files under
@@ -148,10 +150,12 @@ such a view render again beyond the capacity.
 
 A view that a capture does not keep, or that fails to restore, comes from its
 side's source when a comparison or the output needs it. Base capture misses use
-the pinned source. The source renders the view again only when neither tier of
-the [render cache](./mokly-runtime.md#render-graph-and-cache) holds it. The
-comparison and the output have the same bytes whichever views a capture keeps
-or the render cache holds. Only the number of views that render again changes.
+the pinned source. The source reads the view from either tier of the
+[render cache](./mokly-runtime.md#render-graph-and-cache), then from the
+[render store](./mokly-render-store.md#reads). It renders the view again only
+when none of them holds it. The comparison and the output have the same bytes
+whichever views a capture keeps, the render cache holds, or the render store
+holds. Only the number of views that render again changes.
 
 Decision: a capture does not try a skipped view again. Strict route order,
 which keeps no view after the first skip, was rejected, because it keeps fewer
@@ -162,12 +166,12 @@ need that pass, because each side keeps every view within about a third of the
 bound.
 
 The output reads the head views through a window of twice the worker count. A
-view that neither the capture nor the render cache holds renders on a worker,
-and the sidecar capacity limits how many render at once. The output writes the
-views in route order, so its bytes and its first error do not depend on the
-window. Decision: the output reads its views in a window. One view at a time
-was rejected, because most views of a large catalogue then render on one
-sidecar.
+view that neither the capture, the render cache, nor the render store holds
+renders on a worker, and the sidecar capacity limits how many render at once.
+The output writes the views in route order, so its bytes and its first error do
+not depend on the window. Decision: the output reads its views in a window. One
+view at a time was rejected, because most views of a large catalogue then
+render on one sidecar.
 
 ## View Comparison Reuse
 
@@ -218,32 +222,5 @@ every comparison of its last accepted classification or none.
 
 ## Build And Publish
 
-`build` writes one complete comparison into the output directory unless
-`--no-changes` is given: it resolves the merge base once, renders both
-sides through the render graph, classifies every entry and view, and writes
-the generation beside the index, whose `comparisonUrl` names it and whose
-`changesStatus` is `ready`. A static host serves the generation as plain
-files. The [static delivery contract](./mokly-export-delivery.md) owns the
-hosting rules, and a generation URL is never rewritten to another generation.
-The viewer fetches and validates snapshot documents under the generation and
-presents them in script-disabled frames; it never loads them as frame URLs.
-
-A base whose sources fail the current validation makes Changes unavailable:
-the build completes with
-`comparisonUrl: null`, `changesStatus: "unavailable"`, no generation, and the
-diagnostics in the terminal. A repository that cannot resolve the base ref or
-the merge base fails `build` and `publish` with `git-failed` under the
-[terminal errors contract](./mokly-terminal-errors.md). A comparison that
-fails for another reason fails
-the build before its output transaction writes, so the output directory is
-unchanged. A build with `--no-changes` writes no generation and no removed entry, and
-its `changesStatus` is `disabled`.
-
-`publish` builds into its own directory outside the repository and uploads the
-generation with the rest of the output through the
-[upload exchange](./mokly-upload-exchange.md). A published catalogue serves
-one generation until the next publication replaces it. Refresh and retry in a
-built or published catalogue fetch the same generation. Only a new build and
-deployment changes the comparison; a tab that meets a different
-`deploymentId` performs a full page load under the
-[identity rule](./mokly-shell-delivery.md#identity).
+[Comparison In Build And Publish](./mokly-comparison-build.md) gives the
+complete comparison that `build` writes and `publish` uploads.

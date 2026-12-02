@@ -1,5 +1,7 @@
 # Architecture: Data Flows
 
+Status: The render cache steps of publishing are not built yet. The [cache exchange milestone](../../plans/remote-render-cache.md#milestone-5-stage-2-the-cache-exchange-in-mokly-publish) adds them to the producer, the [render cache receiver milestone](../../plans/remote-render-cache.md#milestone-6-stage-2-the-render-cache-in-mokly-cloud) to the API, and the [cloud build cache milestone](../../plans/remote-render-cache.md#milestone-8-stage-2-cloud-builds-use-the-cache) to cloud builds.
+
 This page is part of the [architecture doc](./cloud.md). It
 describes the flow of data across the boundaries between the components
 that the architecture doc names.
@@ -7,29 +9,40 @@ that the architecture doc names.
 ## Publishing
 
 1. The producer runs `mokly publish`, in CI with a project publishing token
-   or in a build sandbox with a build-scoped token. It builds the catalogue
-   and sends the plan: the upload envelope, the ownership marker, and the
-   catalogue index, whose records carry the Changes against the branch's base.
-2. The API validates the plan within its limits, records the upload attempt,
+   or in a build sandbox with a build-scoped token.
+2. With a render cache endpoint, the producer looks up the store keys of
+   each side before it renders that side. The API answers with the keys that
+   the read scopes of the token hold, grouped by pack. The producer reads
+   those packs from the API and renders only the views that the cache lacks.
+3. The producer builds the catalogue and sends the plan: the upload envelope,
+   the ownership marker, and the catalogue index, whose records carry the
+   Changes against the branch's base.
+4. The API validates the plan within its limits, records the upload attempt,
    and reserves a blob reference for every file hash the project does not
    hold yet.
-3. The producer uploads the missing blobs by hash; the API stores each one
+5. The producer uploads the missing blobs by hash; the API stores each one
    and marks it durable.
-4. The producer completes the upload. The API verifies that every referenced
+6. The producer completes the upload. The API verifies that every referenced
    blob is durable, makes the publication ready in one transaction, points
    the branch alias at it, and appends the ready event.
-5. The check delivery loop reads the event and creates or updates the head
+7. The check delivery loop reads the event and creates or updates the head
    commit's `Mokly` check run with the Changes count and links into the
    hosted viewer.
-6. The ready publication stays until its project or workspace is deleted.
+8. After the completion answer, the producer uploads the rendered documents
+   that the lookup did not find. It writes them to the API in packs, then
+   commits the byte range of each key. The API records the keys in the write
+   scope of the token. A cache fault never changes the publication.
+9. The ready publication stays until its project or workspace is deleted.
    Maintenance later closes abandoned attempts and removes old failed ones,
    and blob collection removes objects that no publication references.
+   Render cache collection removes expired and evicted packs.
 
 A cloud build starts when a push to the default branch or a pull request
 reaches a project linked to the GitHub App with Automatic builds on, or when
 a reader requests or re-runs a build. An API replica's build worker claims
-the build, mints its token, and runs the producer in a sandbox; the build's
-check outbox posts the `Mokly` check for each build state.
+the build, mints its token, and runs the producer in a sandbox with the
+upload and render cache endpoints; the build's check outbox posts the `Mokly`
+check for each build state.
 
 ## Viewing
 

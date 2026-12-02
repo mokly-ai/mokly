@@ -1,5 +1,7 @@
 # Cloud Build Runner
 
+Status: The publish step does not get `MOKLY_CACHE_ENDPOINT` yet. The [cloud build cache milestone](../../../plans/remote-render-cache.md#milestone-8-stage-2-cloud-builds-use-the-cache) adds it.
+
 The runner executes one [cloud build](./cloud-builds.md) attempt in a one-shot
 E2B sandbox. `mkc-build-interface` owns the `BuildRunner` trait (one `run`
 operation returning a boxed, cancellable future), `BuildRequest`, `BuildLogSink`, `BuildStep` and `BuildOutcome`.
@@ -17,15 +19,19 @@ output stream and the reconciliation of stray sandboxes.
 the repository's canonical `owner/name`, `head_sha`, `branch`, the comparison
 (`CurrentOnly` or `Base { base_ref }`), `config_path`, the absolute attempt
 deadline, the upload endpoint
-`<MKC_API_ORIGIN>/v1/projects/<project id>/publications`, the upload token and
+`<MKC_API_ORIGIN>/v1/projects/<project id>/publications`, the cache endpoint
+`<MKC_API_ORIGIN>/v1/projects/<project id>/render-cache`, the upload token and
 the installation token. `config_path` is the project's repository-relative
 config path, which ends in `.json`, as
 [Platform model](./platform-model.md#projects-and-visibility) defines.
 A request with another config path is invalid.
 The plan's blob and completion URLs start with the
 same `MKC_API_ORIGIN`, so the CLI presents the upload token on every request of
-the [upload exchange](./publication-upload-exchange.md). The two tokens are secret types whose `Debug` prints
-`[redacted]`; no request, argv or error formats either value.
+the [upload exchange](./publication-upload-exchange.md). Every URL that the
+[render cache](./render-cache.md#routes) answers give is on that origin too, so
+the CLI presents the same token on every cache request. The two tokens are
+secret types whose `Debug` prints `[redacted]`; no request, argv or error
+formats either value.
 
 | Outcome                                     | Meaning                                                       |
 | ------------------------------------------- | ------------------------------------------------------------- |
@@ -83,7 +89,7 @@ explicit argv, a `cwd` and an environment map; no step uses a shell. `R` is
 `/workspace/repo`, `C` is `/home/user/.mokly-git-credentials` and `B` is the
 base branch. Every step's environment is `CI=1`, `NO_COLOR=1`,
 `FORCE_COLOR=0`, `GIT_TERMINAL_PROMPT=0` and
-`COREPACK_ENABLE_DOWNLOAD_PROMPT=0`; publish adds its two variables.
+`COREPACK_ENABLE_DOWNLOAD_PROMPT=0`; publish adds its three variables.
 
 | Step       | Process (cwd)                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -138,9 +144,11 @@ Otherwise it runs `<that path> publish --config
 `npm exec --yes --package=@mokly/mokly@latest -- mokly publish` with the same
 arguments. `--config` names the project's JSON configuration file.
 `<mode>` is `--no-changes` or `--base origin/B`. The environment
-adds `MOKLY_ENDPOINT` (the upload endpoint) and `MOKLY_TOKEN` (the upload
-token). The runner never runs bare `npx mokly`, which can resolve the
-unregistered unscoped `mokly` name. A fixed release pin and the workspace CLI
+adds `MOKLY_ENDPOINT` (the upload endpoint), `MOKLY_TOKEN` (the upload
+token) and `MOKLY_CACHE_ENDPOINT` (the cache endpoint). An older CLI ignores
+`MOKLY_CACHE_ENDPOINT`, so the runner needs no version check for it. The
+runner never runs bare `npx mokly`, which can resolve the unregistered
+unscoped `mokly` name. A fixed release pin and the workspace CLI
 were rejected for this fallback. It must use the newest published release.
 Accepted risk: if npm publishes a release whose cloud deploy fails, the
 fallback CLI can be newer than the running cloud until the next deploy. The
@@ -202,7 +210,7 @@ CSI-mounted), `MKC_E2B_BUILD_TEMPLATE` (the verified build reference,
 `TEMPLATE_ID:BUILD_ID`, which starts only that build) and
 `MKC_E2B_DEPLOYMENT_ID` (1–63 lowercase letters, digits and hyphens, unique
 per environment). With the group present, the GitHub App group is required;
-startup fails otherwise. The upload endpoint uses the API's existing
+startup fails otherwise. The upload and cache endpoints use the API's existing
 `MKC_API_ORIGIN`. Optional settings are `MKC_E2B_DENIED_DESTINATIONS`
 (comma-separated IPs or CIDRs, at most 32) and `MKC_BUILDS_PER_PROCESS` (1–16,
 default 4). The denied destinations must not cover the API origin's public

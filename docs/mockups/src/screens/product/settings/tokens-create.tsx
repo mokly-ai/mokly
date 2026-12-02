@@ -1,6 +1,7 @@
 import type { Viewport } from "@mokly/mokly";
 
 import { Input } from "../../../entries/design/input.mockup";
+import { Switch } from "../../../entries/design/switch.mockup";
 import { WriteFailure } from "../../../entries/design/write-failure.mockup";
 import { token } from "../../../fixtures/product";
 import {
@@ -14,16 +15,23 @@ import { SettingsModal } from "./settings-modal";
 import { TokensPane } from "./tokens-pane";
 
 /**
- * Naming the token is the whole question, so the modal asks it and nothing
- * else. The same modal reveals the secret once the token exists, because the
- * reader is still in the operation they started.
+ * The modal asks for the token's name, and whether the token writes the
+ * shared cache. That right names one branch, so its branch field shows only
+ * while the switch is on. The field starts with the repository's default
+ * branch, and the branch cannot change once the token exists. The one line
+ * under the field says where such a token belongs. The same modal reveals the
+ * secret once the token exists, because the reader is still in the operation
+ * they started.
  */
 function CreateModal({
   working = false,
   refused = false,
+  sharedCache = true,
 }: {
   working?: boolean;
   refused?: boolean;
+  /** Whether the reader turned on Write the shared cache. */
+  sharedCache?: boolean;
 }) {
   return (
     <SettingsModal
@@ -40,6 +48,7 @@ function CreateModal({
     >
       <div className="fo-form">
         <Input
+          moklyInstance="token-name"
           label="Token name"
           name="token-name"
           type="text"
@@ -50,6 +59,23 @@ function CreateModal({
           // that was not refused leaves the prop out.
           {...(refused ? { error: fieldRefusals.tokenName } : {})}
         />
+        <Switch
+          moklyInstance="token-shared-cache"
+          label="Write the shared cache"
+          value={sharedCache}
+          disabled={working}
+        />
+        {sharedCache && (
+          <Input
+            moklyInstance="token-branch"
+            label="Branch"
+            name="token-branch"
+            type="identifier"
+            value={token.sharedCacheBranch}
+            helper="Keep this token in a secret only this branch can read, such as a GitHub environment secret."
+            disabled={working}
+          />
+        )}
         <div>
           <Action
             label={working ? "Creating…" : "Create token"}
@@ -115,7 +141,10 @@ export function SettingsTokensCreateScreen({
   );
 }
 
-/** The write in flight: its control says what it is doing and refuses a second press. */
+/**
+ * The write in flight: its control says what it is doing and refuses a second
+ * press, and the name, the switch and the branch that it sends wait disabled.
+ */
 export function SettingsTokensCreateLoadingScreen({
   viewport,
 }: {
@@ -131,7 +160,11 @@ export function SettingsTokensCreateLoadingScreen({
   );
 }
 
-/** A name the reader can only answer by editing belongs on the field. */
+/**
+ * A name the reader can only answer by editing belongs on the field. This
+ * reader makes an ordinary token, so the switch is off and no branch field
+ * shows: the modal as it opens.
+ */
 export function SettingsTokensCreateErrorScreen({
   viewport,
 }: {
@@ -142,7 +175,7 @@ export function SettingsTokensCreateErrorScreen({
       viewport={viewport}
       state="default"
       screen="product/settings/tokens/create/error"
-      modal={<CreateModal refused />}
+      modal={<CreateModal refused sharedCache={false} />}
     />
   );
 }

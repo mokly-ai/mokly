@@ -1,5 +1,7 @@
 # REST API
 
+Status: The render cache routes and their use of the upload reasons are not built yet. The [render cache receiver milestone](../../../plans/remote-render-cache.md#milestone-6-stage-2-the-render-cache-in-mokly-cloud) adds them.
+
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`.
 The application and published catalogues are served by other origins; this
 API never serves publication HTML.
@@ -109,14 +111,14 @@ implemented operation.
 | `build-ineligible`             | `failed-precondition` | 400  | Requested pull request is closed or comes from a fork                                                                            | `{cause: IneligibleCause}`               |
 | `build-already-active`         | `already-exists`      | 409  | Active build exists for the requested head                                                                                       | `{buildId: UUID}`                        |
 | `build-already-published`      | `already-exists`      | 409  | Ready publication exists for the requested head and config                                                                       | `{publicationId: UUID}`                  |
-| `upload-plan-required`         | `permission-denied`   | 403  | Upload to a private project whose workspace is on the free plan                                                                  | —                                        |
+| `upload-plan-required`         | `permission-denied`   | 403  | Upload or render cache request to a private project whose workspace is on the free plan                                          | —                                        |
 | `upload-too-large`             | `payload-too-large`   | 413  | Any publication upload ceiling exceeded                                                                                          | —                                        |
-| `upload-unavailable`           | `unavailable`         | 503  | Upload admission exhausted or content being collected                                                                            | —                                        |
-| `upload-timeout`               | `deadline-exceeded`   | 408  | Plan or blob body reception timed out                                                                                            | —                                        |
-| `upload-blob-mismatch`         | `bad-request`         | 400  | Blob body digest or declared length differs from its reservation                                                                 | —                                        |
+| `upload-unavailable`           | `unavailable`         | 503  | Upload admission exhausted, content being collected, or a full render cache bound                                                | —                                        |
+| `upload-timeout`               | `deadline-exceeded`   | 408  | Plan, blob or render cache pack body reception timed out                                                                         | —                                        |
+| `upload-blob-mismatch`         | `bad-request`         | 400  | Blob or render cache pack body digest or declared length differs from its reservation                                            | —                                        |
 | `upload-unknown-blob`          | `not-found`           | 404  | Blob hash not reserved by the owned upload attempt                                                                               | —                                        |
 | `upload-incomplete`            | `aborted`             | 409  | Upload completion while reserved files are not yet stored                                                                        | —                                        |
-| `upload-expired`               | `failed-precondition` | 410  | Upload attempt expired, failed or superseded without a ready publication                                                         | —                                        |
+| `upload-expired`               | `failed-precondition` | 410  | Upload attempt expired, failed or superseded without a ready publication, or an expired render cache upload                      | —                                        |
 | `upload-failed`                | `internal`            | 500  | Unhandled ingest or file-store failure                                                                                           | —                                        |
 
 Standard codes fix statuses: in particular, `failed-precondition` is 400, not
@@ -127,7 +129,9 @@ The document marks every deferred operation with `x-deferred: true` and omits
 the marker on implemented operations.
 Inaccessible reads return 404 even when the ID exists. Authentication precedes
 private store access. Publishing bearer authentication is implemented only on
-the plan, blob and completion upload routes. The three upload reasons
+the plan, blob and completion upload routes and on the five
+[render cache routes](./render-cache.md#routes). The render cache routes add
+no reason. They reuse reasons of this catalogue. The three upload reasons
 `upload-unsupported-version`, `upload-timeout` and `upload-expired` carry
 HTTP 426, 408 and 410 in place of their code's status; every other reason
 uses the standard code status. The envelope is the `rpc-error` envelope that

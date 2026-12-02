@@ -1,10 +1,12 @@
 # Publication Retention
 
-Publication cleanup and blob collection are workers of the publication
-service. The API binary runs them as a scheduled maintenance command; the
-[architecture doc](../../architecture/cloud.md) places them. Each runs bounded cycles
-through a worker interface with an injected clock and file store, and reads
-only the database and the file store.
+Status: The maintenance command does not collect render cache packs yet. The [render cache receiver milestone](../../../plans/remote-render-cache.md#milestone-6-stage-2-the-render-cache-in-mokly-cloud) adds that collection.
+
+Publication cleanup, blob collection and render cache collection are workers
+of the publication service. The API binary runs them as a scheduled
+maintenance command; the [architecture doc](../../architecture/cloud.md)
+places them. Each runs bounded cycles through a worker interface with an
+injected clock and file store, and reads only the database and the file store.
 
 ## Publication Policy
 
@@ -108,17 +110,28 @@ key to its project, because a cascading delete of blob rows would drop the
 index row before its object and leave the object to the orphan sweep instead
 of the fenced collector.
 
+## Render Cache Collection
+
+The maintenance command also collects the packs of the
+[render cache](./render-cache.md#bound-and-retention), beside publication
+retention. That page decides which packs go: expired packs, evicted packs, and
+the packs of a scope, a project or a workspace that went. The collector
+deletes the object of each such pack after a 24-hour grace, the grace of
+publication blobs. It never deletes a publication blob, and blob collection
+and the orphan sweep never delete a pack.
+
 ## Maintenance Cycle
 
 One maintenance command runs abandoned-attempt recovery, failed-attempt
-pruning, expired-grant removal, blob collection and the orphan sweep until
-each is exhausted, with a hard batch ceiling and stalled-cursor rejection. It
-aggregates abandoned, pruned, deleted-blob and deleted-orphan counts for
-structured operator diagnostics. A database or storage failure makes the
-command exit nonzero; fenced deletion tombstones remain retryable, and a later
-run continues the work. The command needs only the database and the file
-store. It never reads GitHub and loads no GitHub, mail, OAuth client-secret,
-webhook-secret or catalogue-signing credential.
+pruning, expired-grant removal, blob collection, the orphan sweep and render
+cache collection until each is exhausted, with a hard batch ceiling and
+stalled-cursor rejection. It aggregates abandoned, pruned, deleted-blob,
+deleted-orphan and deleted-pack counts for structured operator diagnostics. A
+database or storage failure makes the command exit nonzero; fenced deletion
+tombstones remain retryable, and a later run continues the work. The command
+needs only the database and the file store. It never reads GitHub and loads no
+GitHub, mail, OAuth client-secret, webhook-secret or catalogue-signing
+credential.
 
 Queries apply eligibility before the limit: uploading/validating deadlines at
 or before now, and failed-attempt creation times at or before the supplied
@@ -159,12 +172,13 @@ and same-head idempotency; a successful history larger than one batch; the
 exact 30-day failed-attempt boundary; abandoned attempts; expired grants;
 shared-file counts; cascading project deletion; concurrent reservation and
 collection; deletion retry; delayed old-key deletion; orphan cleanup;
-multi-batch exhaustion and stalled continuations. A persistence invariant
-discovers every child relationship through `pg_constraint` foreign keys that
-reference `publications`, whatever the referencing column's name. It
-populates each child, checks that a maintenance run keeps every child of a
-ready publication, then applies the expired transition directly and checks its
-retain/delete rule. A new relationship requires a decision and fixture
-coverage. A real local-store/Postgres smoke runs the complete cycle and proves
-that ready publication bytes still serve while abandoned, failed and
-deleted-parent references are reclaimed.
+multi-batch exhaustion and stalled continuations. A collector test deletes
+the objects of collected packs after the grace and keeps every publication
+blob. A persistence invariant discovers every child relationship through
+`pg_constraint` foreign keys that reference `publications`, whatever the
+referencing column's name. It populates each child, checks that a maintenance
+run keeps every child of a ready publication, then applies the expired
+transition directly and checks its retain/delete rule. A new relationship
+requires a decision and fixture coverage. A real local-store/Postgres smoke
+runs the complete cycle and proves that ready publication bytes still serve
+while abandoned, failed and deleted-parent references are reclaimed.

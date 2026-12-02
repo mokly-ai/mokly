@@ -1,5 +1,7 @@
 # Base Preparation Cache
 
+Status: `build` and `publish` do not hold render entries above the namespace bound yet. The [stage 1 render store milestone](../../plans/remote-render-cache.md#milestone-3-stage-1-the-render-store-in-build-and-publish) adds that exception.
+
 The [base preparation contract](./mokly-base-preparation.md) defines source
 conversion and dependency selection. This page defines their retained storage.
 It also defines the bundle cache of compiled JavaScript, which both comparison
@@ -45,7 +47,9 @@ Shared leases and active builds are never evicted. Eviction removes the least
 recently used entries first. That order does not depend on wall-clock time. In
 the source and dependency kinds, active entries that leave insufficient room
 cause the typed cache-limit result, and each concurrent build has its own staged
-disk bound. Completed entries obey the namespace bound at adoption. Cleanup
+disk bound. Completed entries obey the namespace bound at adoption, apart from
+the render entries that a `build` or `publish` holds under the
+[render store bound rule](./mokly-render-store.md#bound-and-eviction). Cleanup
 never removes the staged data of an active build. A later cache open removes the
 data that cancellation or an interrupted process left behind. Unrecognized names
 such as `.DS_Store` are ignored. A symlinked entry is rejected. A file that

@@ -1,6 +1,6 @@
 # Startup Diagnostics And Scale Fixtures
 
-Status: Writer resumes do not emit the required store state record yet. The [writer resume state item](../../plans/follow-ups/render-store-resume-state-record.md) adds it.
+Status: Writer resumes do not emit the required store state record yet. The [writer resume state item](../../plans/follow-ups/render-store-resume-state-record.md) adds it. `build` and `publish` do not write `render.store` records yet, the 2 GiB render store bound is not in force yet, and the `build` scenario does not record a warm run yet. The [stage 1 render store milestone](../../plans/remote-render-cache.md#milestone-3-stage-1-the-render-store-in-build-and-publish) adds them. No command writes the `cache.*` spans yet. The [stage 2 cache exchange milestone](../../plans/remote-render-cache.md#milestone-5-stage-2-the-cache-exchange-in-mokly-publish) adds them.
 
 ## Opt-In Timings
 
@@ -38,39 +38,40 @@ its files are installed. Its Serve duration includes queue time.
 
 ## Core Spans
 
-| Stage                                            | Measures                                                                                                                             |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `config.load`                                    | configuration discovery, loading, and validation                                                                                     |
-| `catalogue.discover`                             | the root walk, front matter and folder parsing, and path derivation                                                                  |
-| `catalogue.bundle`                               | one core `bundle` request: the bundle cache lookup and restore, the sidecar's answer, and the bundle cache write; carries `cache`    |
-| `catalogue.validate`                             | registry, relationship, link, marker, and stylesheet validation                                                                      |
-| `graph.prepare`                                  | stylesheet inputs, render plans, and generation keys before document rendering                                                       |
-| `render.document`                                | one composed document: substitution, slots, composition, link rewriting, and assembly; carries `viewport` and `scheme`               |
-| `render.fragment`                                | the wait for one sidecar render, or an HTML component render in the core                                                             |
-| `render.store.read`                              | one render store lookup after a render cache miss                                                                                    |
-| `render.store.write`                             | one segment publication of the render store writer                                                                                   |
-| `render.store.identity`                          | the read of the native build identity of the render store                                                                            |
-| `render.store.initialize`                        | the render store preparation on its writer: the native build identity and the index                                                  |
-| `css.bundle`                                     | one stylesheet bundle on `lightningcss`; `css.postcss` nests inside it for the consumer module; carries `cache`                      |
-| `index.build`, `detail.build`                    | the catalogue index and one entry detail                                                                                             |
-| `serve.ready`                                    | command start to the listening URL                                                                                                   |
-| `serve.background`                               | the background pass over every view, with a `counts` record of `documents`, `fragments`, and `cacheHits`                             |
-| `watch.action`                                   | one watch action from debounce end to publication; carries `action`                                                                  |
-| `changes.classify`                               | one Changes classification, in Serve and in `build`                                                                                  |
-| `review.base-commit`                             | merge-base resolution and commit validation; a pinned commit reuses the result without another Git span                              |
-| `review.base-tree`                               | bounded base reads, extraction, dependencies, and rendering, or a reuse of the kept base; carries `action`, `prepare` or `reuse`     |
-| `review.base-extraction`                         | the base source key, the cache lookup, and the extraction when no complete entry exists; carries `action`, `reuse` or `extract`      |
-| `review.base-dependencies`                       | the dependency tier decision and, in the second tier, the bounded install; the end carries `tier`                                    |
-| `review.compare-views`                           | the comparison loop; its `counts` record carries `views`, `admittedViews`, `unchanged`, `changed`, and `ignoredOnly`                 |
-| `review.capture-side`                            | base validation and bounded capture or reuse; completed counts carry `views`, `uncapturedViews`, `retainedBytes`, and `encodedBytes` |
-| `review.resource-graph`                          | reference discovery and transitive traversal for one view or document side                                                           |
-| `review.css-analysis`                            | the parse, diff, match, and reduce pass for one changed stylesheet and one document pair, cache hits included                        |
-| `review.capture`                                 | one on-demand comparison generation, or the static comparison generation of `build`                                                  |
-| `output.write`                                   | the static output transaction: `output.stage`, `output.install`, `output.rollback` after a failed install, `output.cleanup`          |
-| `output.fingerprint`, `output.input-digests`     | selected root capture and later inventoried source digests; carry `inputPaths` and `retainedBytes`                                   |
-| `output.recheck`                                 | final selected membership, identity, and live digest verification; carries `inputPaths` and `retainedBytes`                          |
-| `output.input-read`                              | a static captured-tree read; carries `action` (`private` or `public`), `readBytes`, and `retainedBytes`                              |
-| `upload.plan`, `upload.blobs`, `upload.complete` | the exchange rounds of `publish`                                                                                                     |
+| Stage                                            | Measures                                                                                                                                                                      |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config.load`                                    | configuration discovery, loading, and validation                                                                                                                              |
+| `catalogue.discover`                             | the root walk, front matter and folder parsing, and path derivation                                                                                                           |
+| `catalogue.bundle`                               | one core `bundle` request: the bundle cache lookup and restore, the sidecar's answer, and the bundle cache write; carries `cache`                                             |
+| `catalogue.validate`                             | registry, relationship, link, marker, and stylesheet validation                                                                                                               |
+| `graph.prepare`                                  | stylesheet inputs, render plans, and generation keys before document rendering                                                                                                |
+| `render.document`                                | one composed document: substitution, slots, composition, link rewriting, and assembly; carries `viewport` and `scheme`                                                        |
+| `render.fragment`                                | the wait for one sidecar render, or an HTML component render in the core                                                                                                      |
+| `render.store.read`                              | one render store lookup after a render cache miss                                                                                                                             |
+| `render.store.write`                             | one segment publication of the render store writer                                                                                                                            |
+| `render.store.identity`                          | the read of the native build identity of the render store                                                                                                                     |
+| `render.store.initialize`                        | the render store preparation on its writer: the native build identity and the index                                                                                           |
+| `css.bundle`                                     | one stylesheet bundle on `lightningcss`; `css.postcss` nests inside it for the consumer module; carries `cache`                                                               |
+| `index.build`, `detail.build`                    | the catalogue index and one entry detail                                                                                                                                      |
+| `serve.ready`                                    | command start to the listening URL                                                                                                                                            |
+| `serve.background`                               | the background pass over every view, with a `counts` record of `documents`, `fragments`, and `cacheHits`                                                                      |
+| `watch.action`                                   | one watch action from debounce end to publication; carries `action`                                                                                                           |
+| `changes.classify`                               | one Changes classification, in Serve and in `build`                                                                                                                           |
+| `review.base-commit`                             | merge-base resolution and commit validation; a pinned commit reuses the result without another Git span                                                                       |
+| `review.base-tree`                               | bounded base reads, extraction, dependencies, and rendering, or a reuse of the kept base; carries `action`, `prepare` or `reuse`                                              |
+| `review.base-extraction`                         | the base source key, the cache lookup, and the extraction when no complete entry exists; carries `action`, `reuse` or `extract`                                               |
+| `review.base-dependencies`                       | the dependency tier decision and, in the second tier, the bounded install; the end carries `tier`                                                                             |
+| `review.compare-views`                           | the comparison loop; its `counts` record carries `views`, `admittedViews`, `unchanged`, `changed`, and `ignoredOnly`                                                          |
+| `review.capture-side`                            | base validation and bounded capture or reuse; completed counts carry `views`, `uncapturedViews`, `retainedBytes`, and `encodedBytes`                                          |
+| `review.resource-graph`                          | reference discovery and transitive traversal for one view or document side                                                                                                    |
+| `review.css-analysis`                            | the parse, diff, match, and reduce pass for one changed stylesheet and one document pair, cache hits included                                                                 |
+| `review.capture`                                 | one on-demand comparison generation, or the static comparison generation of `build`                                                                                           |
+| `output.write`                                   | the static output transaction: `output.stage`, `output.install`, `output.rollback` after a failed install, `output.cleanup`                                                   |
+| `output.fingerprint`, `output.input-digests`     | selected root capture and later inventoried source digests; carry `inputPaths` and `retainedBytes`                                                                            |
+| `output.recheck`                                 | final selected membership, identity, and live digest verification; carries `inputPaths` and `retainedBytes`                                                                   |
+| `output.input-read`                              | a static captured-tree read; carries `action` (`private` or `public`), `readBytes`, and `retainedBytes`                                                                       |
+| `upload.plan`, `upload.blobs`, `upload.complete` | the exchange rounds of `publish`                                                                                                                                              |
+| `cache.lookup`, `cache.fetch`, `cache.upload`    | the lookup and the fetch of one side, and the upload of new documents, in the [render cache exchange](./mokly-render-cache-exchange.md); carry key, document, and byte counts |
 
 Static input counters on `output.*` stages are observations. Their
 `retainedBytes` counts private source payload once per captured path.
@@ -135,10 +136,11 @@ Decision: one counts record for each phase. Fields on each phase's own
 counts record were rejected, because they would rename `cacheHits` and lose
 the counts of a failed review phase.
 
-In Serve, each change of the [render store](./mokly-render-store.md) writes a
-`render.store` record with `event: "state"` and no `parentId`: the preparation,
-each lookup, each admitted or dropped offer, each writer batch, the resume of
-the writes, and the stop. `sequence` orders these records. `hits` and `misses`
+In Serve, `build`, and `publish`, each change of the
+[render store](./mokly-render-store.md) writes a `render.store` record with
+`event: "state"` and no `parentId`: the preparation, each lookup, each admitted
+or dropped offer, each writer batch, the resume of the writes, and the stop.
+`sequence` orders these records. `hits` and `misses`
 count the store lookups that did and did not serve a document, and `faults`
 counts the rejected entries. `writes` and `bytes` count the documents and the
 bytes that the writer published. `drops` counts the offered documents that the
@@ -151,8 +153,8 @@ of the active batch. The memory fields `memory_queue_peak`,
 whole process. A stored read is a
 render cache miss, so `render.cache` never counts it as a hit.
 Decision: the render store writes its own state records. Store fields in
-`render.cache` were rejected, because store writes run after the phases that
-`render.cache` covers.
+`render.cache` were rejected, because Serve's store writes run after the phases
+that `render.cache` covers.
 
 ## Review Spans
 
@@ -186,7 +188,8 @@ The benchmark runs four scenarios on each variant, with the sidecar count held
 constant and other heavy work idle:
 
 1. `build`: command start to exit, and the peak resident size of the core
-   and the sidecars.
+   and the sidecars, in a cold run with an empty render store and in a warm
+   run that keeps the documents of the cold run.
 2. `serve` startup: `usableMs`, command start to searchable navigation with
    real preview content in a browser, measured cold and then in a fresh
    server and browser context for an OS-warm restart; `changesReadyMs`
@@ -210,21 +213,21 @@ CI's small correctness fixtures have
 
 ## Budgets
 
-| Budget                             | Rule                                                                                                                           |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `usableMs`                         | under 5000 ms for HTML and under 15000 ms for React, cold and warm, on the acceptance build                                    |
-| full isolated fixture setup        | under 60000 ms                                                                                                                 |
-| isolated setup-family peak RSS     | under 1.5 GiB, including the setup harness and its descendants                                                                 |
-| sidecar deadlines and recycling    | the values of the [sidecar contract](./mokly-sidecar.md#cancellation-and-timeouts)                                             |
-| base dependency preparation        | 120 seconds (120,000 ms) shared by version discovery and all selected installs; expiry uses the documented dependency fallback |
-| comparison cache namespace         | 2 GiB (2,147,483,648 bytes) per repository and namespace, separately for extraction and dependency installs                    |
-| bundle cache namespace             | 512 MiB (536,870,912 bytes) per repository, complete and staged bundle data together                                           |
-| render store namespace             | 128 MiB (134,217,728 bytes) per repository, complete and staged entries together                                               |
-| render store writer                | 4 MiB (4,194,304 bytes) for the batch and the segment buffer of the [render store](./mokly-render-store.md#writes) writer      |
-| render cache bounds                | the byte bounds of the [runtime contract](./mokly-runtime.md#render-graph-and-cache)                                           |
-| `build` time and peak memory       | recorded per variant from scenario 1                                                                                           |
-| `changesReadyMs` and the CSS share | recorded per variant from scenarios 2 and 3                                                                                    |
-| watch edit-to-reload               | recorded per edit kind from scenario 4                                                                                         |
+| Budget                             | Rule                                                                                                                                                                                     |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `usableMs`                         | under 5000 ms for HTML and under 15000 ms for React, cold and warm, on the acceptance build                                                                                              |
+| full isolated fixture setup        | under 60000 ms                                                                                                                                                                           |
+| isolated setup-family peak RSS     | under 1.5 GiB, including the setup harness and its descendants                                                                                                                           |
+| sidecar deadlines and recycling    | the values of the [sidecar contract](./mokly-sidecar.md#cancellation-and-timeouts)                                                                                                       |
+| base dependency preparation        | 120 seconds (120,000 ms) shared by version discovery and all selected installs; expiry uses the documented dependency fallback                                                           |
+| comparison cache namespace         | 2 GiB (2,147,483,648 bytes) per repository and namespace, separately for extraction and dependency installs                                                                              |
+| bundle cache namespace             | 512 MiB (536,870,912 bytes) per repository, complete and staged bundle data together                                                                                                     |
+| render store namespace             | 2 GiB (2,147,483,648 bytes) per repository, complete and staged entries together, apart from the [entries that a `build` or `publish` holds](./mokly-render-store.md#bound-and-eviction) |
+| render store writer                | 4 MiB (4,194,304 bytes) for the batch and the segment buffer of the [render store](./mokly-render-store.md#writes) writer                                                                |
+| render cache bounds                | the byte bounds of the [runtime contract](./mokly-runtime.md#render-graph-and-cache)                                                                                                     |
+| `build` time and peak memory       | recorded per variant, cold and warm, from scenario 1                                                                                                                                     |
+| `changesReadyMs` and the CSS share | recorded per variant from scenarios 2 and 3                                                                                                                                              |
+| watch edit-to-reload               | recorded per edit kind from scenario 4                                                                                                                                                   |
 
 Startup acceptance uses an optimized release native binary. The harness
 verifies that binary before timing and identifies its profile and digest in

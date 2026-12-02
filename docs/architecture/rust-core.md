@@ -1,6 +1,6 @@
 # Rust Core Architecture
 
-Status: The sidecar release thread and finite file response bodies do not tell the render store that Serve is busy yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them.
+Status: The sidecar release thread and finite file response bodies do not tell the render store that Serve is busy yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them. `build` and `publish` do not use the render store yet. The [stage 1 render store milestone](../../plans/remote-render-cache.md#milestone-3-stage-1-the-render-store-in-build-and-publish) adds it. `publish` has no remote tier yet. The [stage 2 cache exchange milestone](../../plans/remote-render-cache.md#milestone-5-stage-2-the-cache-exchange-in-mokly-publish) adds it.
 
 Mokly is a Rust core, a Node render sidecar, and a browser viewer. This page is
 the map: the processes, the components and their responsibilities, the
@@ -117,11 +117,13 @@ composed documents, one per view, kept in the render cache
    fragment with its collected styles. The core grafts the fragments, places
    the styles, rewrites `mock:` links, and assembles the document under the
    [document safety rules](../protocol/mokly-document-safety.md).
-4. Serve reads composed documents from the render cache, then from the render
-   store. `build` and `publish` render and retain a bounded head capture during
-   the build check. Changes, static output, and comparison output read that
-   capture. An uncaptured head document uses the head source, which renders it
-   again only after the document leaves the render cache. The
+4. Every command reads composed documents from the render cache, then from the
+   render store. With a cache endpoint, `publish` first fills the render store
+   from a receiver. `build` and `publish` render and retain a bounded head
+   capture during the build check. Changes, static output, and comparison
+   output read that capture. An uncaptured head document uses the head source,
+   which renders it again only when neither the render cache nor the render
+   store holds it. The
    [comparison contract](../protocol/mokly-comparison.md) reads the ownership
    tree that composition keeps with each document.
 
@@ -156,28 +158,39 @@ bound, then Changes and output read that capture. The base side of Changes has
 its own 256 MiB capture bound. Serve keeps one captured base, with its graph,
 sources, and leases, between classifications while the merge base and the base
 inputs stay the same. An uncaptured head document uses the head source, which
-renders it again only after the document leaves the render cache.
-The base-side extraction cache, the dependency install cache, the bundle
+renders it again only when neither the render cache nor the render store holds
+it. The base-side extraction cache, the dependency install cache, the bundle
 cache of compiled JavaScript, and the render store live outside the repository,
 in the operating system's cache directory under a key derived from the
 repository path. Each has its own byte bound. The terminal names that
 directory, and deleting it is safe. `publish` builds into its own directory
 outside the repository and uploads.
 
-Serve also keeps composed documents in the
-[render store](../protocol/mokly-render-store.md), so a restart reuses them.
-Serve gives its head and base graphs one store. A graph reads the store after
-a render cache miss and offers each document that it renders. The graph sees
-only the store boundary. The cache implementation owns the entries, the
-receipts, the bound, and the pending writes, and no render waits for a write.
-A pending write takes its document from the render cache, so the render cache
-stays the one owner of document memory. Serve's requests, rebuilds, reference
-probes, captures, render worker jobs, and sidecar pool work tell the store when
-Serve is busy, and the publication tells it when the current Changes result is
-complete. The writer starts new work only while Serve is idle. A store hit of a
-head document also gives the sidecar pool its top-level JavaScript render
-request, without a call. The pool replays such requests to warm its head
-processes while Serve is idle. `build` and `publish` render without the store.
+Serve, `build`, and `publish` also keep composed documents in the
+[render store](../protocol/mokly-render-store.md), so a restart or a later
+command reuses them. Each command gives its head and base graphs one store. A
+graph reads the store after a render cache miss and offers each document that
+it renders. The graph sees only the store boundary. The cache implementation
+owns the entries, the receipts, the bound, and the pending writes, and no
+render waits for a write. A pending write takes its document from the render
+cache, so the render cache stays the one owner of document memory. Serve's
+requests, rebuilds, reference probes, captures, render worker jobs, and sidecar
+pool work tell the store when Serve is busy, and the publication tells it when
+the current Changes result is complete. In Serve, the writer starts new work
+only while Serve is idle. A store hit of a head document also gives the sidecar
+pool its top-level JavaScript render request, without a call. The pool replays
+such requests to warm its head processes while Serve is idle. In `build` and
+`publish`, the writer starts each write at once, and a successful command
+finishes its held writes before it ends.
+
+With a cache endpoint, `publish` adds a remote tier through the
+[render cache exchange](../protocol/mokly-render-cache-exchange.md). Before a
+side renders, the command looks up the store keys of that side at the receiver
+and fetches the held documents into the render store. The graph then reads them
+as store hits, so it never reads the receiver. After the publication completes,
+the command uploads from the render store the documents that it rendered and
+that the receiver lacked. A fault turns the remote tier off for the rest of the
+command. `build` never uses the remote tier.
 
 ## Shell Delivery
 
@@ -212,24 +225,8 @@ Comparison works on trees, never on text offsets. The
 
 ## Memory Bounds
 
-- Comparison data lives in the core, outside the sidecar's JavaScript heap. A
-  view's trees are discarded when its comparison ends. Each result holds at
-  most one base capture, with its own byte budget, separate from the render
-  cache. Serve keeps at most one base capture between classifications. A
-  build result also holds one head capture with its own 256 MiB bound.
-  Inputs above a side's budget read that side's sources: the pinned base
-  sources for the base, and the head sources for the head.
-- Parsed CSS, the render cache, the base-side extraction cache, the
-  dependency cache, the bundle cache, and the render store are bounded by
-  bytes. The render cache keeps the documents that its full tier evicts in a
-  compact tier inside the same bound, and render store writes stay inside it
-  too. A dependency install has a time limit.
-- Sidecars are recycled after a fixed number of renders or when their
-  resident size passes a fixed cap. The fragment cache makes a recycle cheap.
-  The [sidecar memory contract](../protocol/mokly-sidecar-memory.md) owns
-  the limits.
-- The [diagnostics contract](../protocol/mokly-timings.md) records the time
-  and memory budgets for the large fixture.
+The [memory bounds](./rust-core-memory.md) page gives the bound of each
+component that holds documents, trees, or cache data.
 
 ## Formats
 

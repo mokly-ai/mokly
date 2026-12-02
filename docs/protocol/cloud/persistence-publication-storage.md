@@ -1,8 +1,11 @@
 # Persistence: Publication Storage
 
+Status: The bucket holds no render cache pack yet. The [render cache receiver milestone](../../../plans/remote-render-cache.md#milestone-6-stage-2-the-render-cache-in-mokly-cloud) adds the pack prefix.
+
 This continues [Persistence boundaries](./persistence-boundaries.md) for the
 publication and blob rows: their transaction boundary, the lock orders that
-keep concurrent transactions free of deadlocks, and the object prefixes.
+keep concurrent transactions free of deadlocks, and the object prefixes of
+blobs and render cache packs.
 
 ## Transaction Boundary
 
@@ -110,6 +113,11 @@ prefix every request is byte-for-byte unchanged. Listing filters beneath
 `<prefix>/sha256/`, strips exactly `<prefix>/`, keeps the provider's
 pagination tokens and timestamps, and ignores names outside that boundary:
 `pr-1/` never accepts `pr-10/`.
+
+[Render cache](./render-cache.md#storage) packs use their own logical prefix,
+`render-cache/`, beside `sha256/`. The physical name of a pack starts with
+the same `<prefix>/` as a blob, so a PR environment keeps its packs under
+`pr-N/` too. The listing beneath `<prefix>/sha256/` never returns a pack.
 
 A prefix changes neither public URLs, hashes, incarnation fencing nor database
 references. The API and the catalogue server share one prefix; stable buckets
