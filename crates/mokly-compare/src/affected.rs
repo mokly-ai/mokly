@@ -7,7 +7,6 @@ use mokly_model::review_affected::{
     AffectedConsumer, AffectedConsumerAddress, AffectedInstance, AffectedUsageEvidence,
     ComponentUsageContext, ConsumerKind, ReviewSide,
 };
-use mokly_model::usage::{CatalogueUsage, ComponentInputOwner};
 
 use crate::comparison_views::UsageView;
 use crate::material::mapped;
@@ -56,7 +55,7 @@ pub(crate) fn collect(
     let mut records: BTreeMap<(String, ConsumerKind, String), Vec<AffectedUsageEvidence>> =
         BTreeMap::new();
     for view in usage {
-        let CatalogueUsage::Ready { instances, .. } = &view.usage else {
+        let Some(instances) = &view.instances else {
             continue;
         };
         let Some(viewport) = view.key.viewport else {
@@ -86,11 +85,11 @@ pub(crate) fn collect(
                 continue;
             }
             let mut chain = vec![instance];
-            let mut next = &instance.owner;
-            while let ComponentInputOwner::Instance { instance_key } = next {
+            let mut next = &instance.parent;
+            while let Some(instance_key) = next {
                 let parent = index[instance_key.as_str()];
                 chain.push(parent);
-                next = &parent.owner;
+                next = &parent.parent;
             }
             chain.reverse();
             let context_kind = if view.component {

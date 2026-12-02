@@ -66,6 +66,7 @@ Conductive pull request #709 (head `fa86dd8b1`, base `9d94cdcc`), full catalogue
 - 2026-12-02, my call: the read policy is an explicit value. `Engine::compare_prepared`, which serves `build` and `publish`, passes worker preparation. The Serve reuse attempt passes the ordered pass. Reason: the policy follows from who else uses the render workers, and both callers already sit on different paths. Test callers of `Engine::compare_prepared` in other crates get worker preparation too.
 - 2026-12-02, my call: the side bound is half of `capture_parallelism()`, the smaller of the worker count and the sidecar capacity, and at least one. Reason: each view renders one base and one head document, so equal halves keep both roots busy, and the pool then needs no root switch. Prototype 1 showed the thrash without it.
 - 2026-12-02, my call: each view's usage stays as its instance links (instance key, component id, and parent instance key, in usage order, for ready usage only) until affected-consumer collection, in place of a clone of the whole usage. Reason: the collection reads only these fields, and the full copies were most of the core growth in the phase. The affected consumers and the lookup count stay equal. Prototype 2 kept the core at about 2.0 GB in the phase.
+- 2026-12-02, my call: the side bound covers the reads of uncaptured base views only. Added views and views with a kept base input keep the scheduling that they had before. A thread that already holds a read permit runs a nested read without waiting for another. Reason: a blocking Rayon wait inside a bounded read can run another comparison task on the same thread, and a wait for a permit there deadlocks. The implementor saw this deadlock in a test whose sides use two Rayon pools.
 - 2026-12-02, my call: the window stays at twice the worker count, the bound of the graph. Reason: it is the bound of the captured views today. A slot holds two documents, two match trees, and the material comparison, and prototype 2 measured the memory with it.
 
 ## Milestone 1: Documentation
@@ -74,23 +75,23 @@ Depends on: none
 
 No protocol doc changes, because no protocol doc states the read order of the comparison.
 
-- [ ] Update the comparison section of `crates/mokly-compare/README.md` and the doc comment of `ViewPreparation::retained`: in `build` and `publish` a worker prepares an uncaptured view under the side bound, and in Serve the ordered pass reads it.
+- [x] Update the comparison section of `crates/mokly-compare/README.md` and the doc comment of `ViewPreparation::retained`: in `build` and `publish` a worker prepares an uncaptured view under the side bound, and in Serve the ordered pass reads it.
 
 ## Milestone 2: Worker Preparation Of Uncaptured Views
 
 Depends on: 1, and the answer to item 1.
 
-- [ ] Write the red tests first, in `crates/mokly-compare/src/_tests_/scheduling/`: under worker preparation an uncaptured view reads its documents on a worker, no more than the side bound of reads of one side run at once, and the error edge: the returned error is still the first view's in order, and a later view's fatal base read can reach the source failure channel.
-- [ ] Add one test that shows that the Serve reuse attempt passes the ordered policy.
-- [ ] Add the read policy and the side bound to `comparison.rs`, `comparison_views.rs`, `comparison_slots.rs`, `comparison_preparation.rs`, `comparison_resources.rs`, and `rendered_moves.rs`.
-- [ ] Run the tests of the ordered deferral, `base_reader_tests.rs`, and `trace_tests.rs` through the Serve policy, with their assertions unchanged. Change an existing test only where it asserts the old deferral, and record its name for the pull request description.
-- [ ] Add the policy to the real-pool and sequential equality test, so that both policies give equal results, warnings, work counts, and affected lookups.
+- [x] Write the red tests first, in `crates/mokly-compare/src/_tests_/scheduling/`: under worker preparation an uncaptured view reads its documents on a worker, no more than the side bound of reads of one side run at once, and the error edge: the returned error is still the first view's in order, and a later view's fatal base read can reach the source failure channel.
+- [x] Add one test that shows that the Serve reuse attempt passes the ordered policy.
+- [x] Add the read policy and the side bound to `comparison.rs`, `comparison_views.rs`, `comparison_slots.rs`, `comparison_preparation.rs`, `comparison_resources.rs`, and `rendered_moves.rs`.
+- [x] Run the tests of the ordered deferral, `base_reader_tests.rs`, and `trace_tests.rs` through the Serve policy, with their assertions unchanged. Change an existing test only where it asserts the old deferral, and record its name for the pull request description.
+- [x] Add the policy to the real-pool and sequential equality test, so that both policies give equal results, warnings, work counts, and affected lookups.
 
 ## Milestone 3: Compact Retained Usage
 
 Depends on: none
 
-- [ ] Keep the instance links of each view side in `UsageView`, in `comparison_views.rs`, `comparison_consumer.rs` (its usage block only), `reuse_usage.rs`, and `affected.rs`.
+- [x] Keep the instance links of each view side in `UsageView`, in `comparison_views.rs`, `comparison_consumer.rs` (its usage block only), `reuse_usage.rs`, and `affected.rs`.
 
 ## Milestone 4: Verification, Commit, Review, And Pull Request
 
@@ -100,7 +101,7 @@ Depends on: 2, 3
 - [ ] Run untimed Conductive builds of the branch and of `main` in pairs, with the memory limits and a 1 s memory sampler. Record the time, the peak memory, the lowest MemAvailable, and the swap.
 - [ ] Run the targeted tests, the repository suite, and the complete gate of `AGENTS.md`.
 - [ ] Commit with Conventional Commits, push, and send the SHA to the performance orchestrator.
-- [ ] Record option E of item 1 as a follow-up item under `plans/follow-ups/`.
+- [x] Record option E of item 1 as a follow-up item under `plans/follow-ups/`.
 - [ ] Review the complete local diff against `origin/main` with the `implementation-review` skill after the push. Report the findings, then apply the fix rule: fix the `fix now` findings, record follow-up items under `plans/follow-ups/` for the rest, re-review once, and report.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the plan".
 - [ ] Open the pull request. Its description gives the decisions and the design calls of this plan with their dates, a permalink to this plan, and the follow-up items that the change adds. Wait for CI. Send the link and the SHA to the performance orchestrator. Do not merge.
