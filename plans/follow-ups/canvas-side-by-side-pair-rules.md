@@ -114,7 +114,7 @@
       - `design/canvas/stories/failed/changes`
   - **C.** Draw the chosen pair in a wide-only stage, and the pickable pairs
     in a separate phone stage. The document then holds the chosen pair twice.
-    `tests/helpers/design_rules.ts:168` rejects repeated instance keys in a
+    `tests/helpers/design_rules.ts:167` rejects repeated instance keys in a
     view, so one stage must scope its instance names. Effort: Medium.
   - **D.** Make the checked option of the compact picker the one source of
     the shown pair in both layouts. Effort: Medium.

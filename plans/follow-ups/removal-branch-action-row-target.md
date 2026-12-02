@@ -1,5 +1,27 @@
 # Removal branch Action row opens nothing in Changes
 
+## Current rule
+
+Catalogue index 10 changed the target on 2026-12-02. The product opens the
+Action's parent page from the Action's row. Inspect opens the removed
+Compact variant. The
+[variant navigation contract](../../docs/protocol/mokly-variant-navigation.md#changes-rows)
+owns this rule. The test “Changes opens an unmodified parent itself, and
+Inspect marks its changed variant” in `tests/browser/comparison_variants.spec.ts`
+checks it.
+
+The removal prototype currently links to Compact from Farewell. See
+`REMOVAL_TARGETS` in `examples/basic/specs/design/canvas/components/parts/branch.ts`
+and the [removal branch links](../../docs/protocol/mokly-design-links-navigation.md#navigation-controls).
+A prototype change should depict the Action's parent page in Changes if it
+links to that destination. The earlier proposal to open Compact from the
+catalogue row is superseded.
+
+## Review record for index 9
+
+The [source revision](https://github.com/mokly-ai/mokly/blob/68e0ccdf7bfcf98ac2479fa6348180f241052bb0/plans/follow-ups/removal-branch-action-row-target.md)
+records the earlier rule and its references.
+
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-25, from the branch

@@ -7,7 +7,7 @@
   finding 56. It holds the options C and D of the finding check. Both are
   blocked, because each adds a test for the class.
 - **Location:**
-  - `tests/helpers/design_rules.ts:148`, `adoptionViolations`, the check of
+  - `tests/helpers/design_rules.ts:147`, `adoptionViolations`, the check of
     each design view against its required components. The test "each design
     view records the shared components of its family" at
     `tests/design_catalogue.test.ts:73` runs it.

@@ -68,21 +68,16 @@ below use text, boolean, number and primitive enum selections only.
    compact branding.
 2. **Catalogue navigation:** row records with stable key, label, kind
    `folder/screen/component/flow/page/document/variant`, depth, optional
-   count/open/destination, changed mark, moved flag, and variant-list state; a variant row
-   requires `variantParentKind: "screen" | "component"`, and `contents` marks a
-   folder's own screen whose list also holds the folder's members after its
-   variants and names its disclosure for the contents; selected destination,
+   count/open/destination, changed mark, and moved flag; a variant row follows
+   its parent's row and is never drawn, so that the parent's row carries the
+   variant's changed mark and current state; selected destination,
    All/Changes state, changed count and presentation
    `responsive/drawer`, and optional Changes availability
    `ready/pending/preparing/unavailable`.
-   Controls: All/Changes, availability and presentation. A `variant` row is a
-   leaf one depth below its parent while that list is open; it never counts as a
-   folder child. Its icon overlaps two outlines of `variantParentKind`, so
-   screen and component variants remain distinct and muted. A parent carrying a variant list adds a trailing 16px
-   chevron disclosure button with its own expanded state and accessible name;
-   the row link is unchanged. The changed mark is a trailing dot, never an edge or
-   rail. A moved row's label ends in `· Moved` and, like a Removed row, it takes
-   no changed mark; its disclosure keeps the entry's own title as its name. The
+   Controls: All/Changes, availability and presentation. A `variant` row never
+   counts as a folder child. The changed mark is a trailing dot, never an edge
+   or rail. A moved row's label ends in `· Moved` and, like a Removed row, it
+   takes no changed mark. The
    sections are `Specs` and `Components`, one tree filtered by kind. Pending and preparing
    both reserve the count slot with a spinner and replace selected Changes rows
    with their own message; only preparing adds a secondary detail line beneath

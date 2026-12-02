@@ -641,6 +641,12 @@
     "variantOf": "design/canvas/stories/storybook"
   },
   {
+    "kind": "screen",
+    "path": "design/canvas/stories/storybook/changes-filter",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/stories/storybook"
+  },
+  {
     "kind": "component",
     "path": "design/library/canvas/canvas-frame",
     "colorSchemes": ["light"]

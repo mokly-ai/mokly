@@ -1382,7 +1382,7 @@
       "source": "design/canvas/components/removed/consumer",
       "viewports": ["desktop"],
       "within": "mbk-nav",
-      "namePattern": "^Compact",
+      "namePattern": "^Action",
       "target": "design/canvas/components/removed"
     },
     {
@@ -1407,22 +1407,22 @@
       "source": "design/canvas/components/removed/consumer-changes",
       "viewports": ["desktop"],
       "within": "mbk-nav",
-      "namePattern": "^Compact",
+      "namePattern": "^Action",
       "target": "design/canvas/components/removed/changes"
     },
     {
       "source": "design/canvas/stories/storybook/added",
       "viewports": ["desktop"],
       "within": "mbk-nav",
-      "namePattern": "^Menu(?:\\s*Changed)?$",
-      "target": "design/canvas/stories/failed"
+      "namePattern": "^Menu\\s*Changed$",
+      "target": "design/canvas/stories/storybook/changes-filter"
     },
     {
       "source": "design/canvas/stories/failed",
       "viewports": ["desktop"],
       "within": "mbk-nav",
-      "namePattern": "^Menu(?:\\s*Changed)?$",
-      "target": null
+      "namePattern": "^Menu\\s*Changed$",
+      "target": "design/canvas/stories/storybook/changes-filter"
     },
     {
       "source": "design/canvas/stories/failed/changes",
@@ -1430,6 +1430,18 @@
       "within": "mbk-nav",
       "namePattern": "^Menu(?:\\s*Changed)?$",
       "target": null
+    },
+    {
+      "source": "design/canvas/stories/storybook/changes-filter",
+      "within": "cv-variants",
+      "namePattern": "^Expanded\\s*Changed$",
+      "target": "design/canvas/stories/failed"
+    },
+    {
+      "source": "design/canvas/stories/storybook/changes-filter",
+      "within": "cv-variants",
+      "namePattern": "^Disabled\\s*Changed$",
+      "target": "design/canvas/stories/storybook/added"
     },
     {
       "source": "design/canvas/stage/catalogue",
@@ -1785,6 +1797,11 @@
       "path": "design/canvas/stories/storybook/added",
       "story": "Disabled",
       "storybook": false
+    },
+    {
+      "path": "design/canvas/stories/storybook/changes-filter",
+      "story": "Collapsed",
+      "storybook": true
     }
   ]
 }

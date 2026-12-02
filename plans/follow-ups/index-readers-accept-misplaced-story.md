@@ -16,12 +16,12 @@
     `CatalogueComponent`.
   - `crates/mokly-compare/src/projection_removed.rs:34`, where the projection
     of removed records clears `story`.
-  - `packages/viewer/src/shell/selection.ts:159`, where the route reveal reads
+  - `packages/viewer/src/shell/selection.ts:167`, where the route reveal reads
     `story` on any record.
   - `crates/mokly-model/src/_tests_/reader_union_tests.rs:9`, the reader test
     `index_modes_reject_fields_from_other_record_variants`, and
     `crates/mokly-model/src/read_contract.rs:7`, `ContractViolation`.
-- **Reason:** Every option adds a rejection to the version 9 index readers,
+- **Reason:** Every option adds a rejection to the version 10 index readers,
   which the always-on rules allow only with the user's approval.
 
 - **Source:** Review.
@@ -58,7 +58,7 @@
     unknown field. So only the lenient half of each rejection is new against
     the base branch.
   - The viewer reads `story` on any record that a route resolves. At
-    `selection.ts:159` it passes the record to `searchRow`, which reads
+    `selection.ts:167` it passes the record to `searchRow`, which reads
     `story.name`. So a misplaced `story` can steer the search reveal of a
     route, and a `name` that is not a string makes `rowMatchesQuery` throw.
   - The projection of removed records sets `story` to `None`. On 2026-11-28

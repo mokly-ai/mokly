@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`: a new problem outside the scope that the check of finding 455 found.
-- **Location:** `packages/mokly/src/sidecar/story-reader.ts:271-285`, the `entryTitle` function, whose file fallback is at line 283. On `origin/main`, the same fallback is at `packages/mokly/src/sidecar/stories.ts:63-67`. `tests/sidecar_storybook.test.ts:104`, the test of untitled stories files. `docs/protocol/mokly-storybook.md:165-174`, section "Names, Tags, And The Description". `docs/protocol/mokly-paths.md:62-63`, the index rule. `docs/protocol/mokly-folders.md:89-92`, section "Titles". `docs/guides/authoring/storybook.md`, section "Add a stories file". `node_modules/storybook/dist/preview/runtime.js:35503-35511`, the `sanitize2` function of Storybook's `autoTitle.ts`.
+- **Location:** `packages/mokly/src/sidecar/story-reader.ts:271-285`, the `entryTitle` function, whose file fallback is at line 283. On `origin/main`, the same fallback is at `packages/mokly/src/sidecar/stories.ts:63-67`. `tests/sidecar_storybook.test.ts:104`, the test of untitled stories files. `docs/protocol/mokly-storybook.md:165-174`, section "Names, Tags, And The Description". `docs/protocol/mokly-paths.md:62-63`, the index rule. The [title rules](../../docs/protocol/mokly-folders.md#titles) and [row rules](../../docs/protocol/mokly-folders.md#rows-and-clicks) for folders. `docs/guides/authoring/storybook.md`, section "Add a stories file". `node_modules/storybook/dist/preview/runtime.js:35503-35511`, the `sanitize2` function of Storybook's `autoTitle.ts`.
 - **Reason:** The fallback is on `origin/main` before this branch, so the problem is outside the scope of its review. Each fix changes the title rule of `docs/protocol/mokly-storybook.md`, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -29,10 +29,10 @@
     covers paths, not displayed titles.
   - The slug `index` collapses, so the entry owns the path of its folder,
     under `docs/protocol/mokly-paths.md:62-63`.
-  - For a folder whose own page is a screen or a component, the folder's
-    title is always that entry's title, and the folder record cannot set
-    one. The entry row and every breadcrumb of the folder use that title,
-    under `docs/protocol/mokly-folders.md:89-92`.
+  - Since index 10, the folder record can name the folder. Without a record
+    title, the index supplies the folder's title. The index row keeps its
+    own entry title. An index alone takes the folder's place when the
+    folder has no record.
   - Storybook's own automatic title drops a final `index` segment, so its
     sidebar shows the name of the folder. The rule is `sanitize2` of
     `autoTitle.ts`, at `node_modules/storybook/dist/preview/runtime.js:35503-35511`,
@@ -42,12 +42,11 @@
     file name up to its first dot, as its path does.
 - **Problem:** An untitled `components/Button/index.stories.tsx` whose meta
   has no named component gets the title `index`, at `story-reader.ts:283`.
-  The catalogue tree and the breadcrumbs then name the folder `index`, and a
-  folder record cannot rename it. Storybook's sidebar names the same story
-  `Button`.
-- **Impact if no action:** The tree and the breadcrumbs show a meaningless
-  name for the folder, and the author can fix it only with a meta `title` or
-  a named component.
+  The catalogue tree names the entry `index`. Storybook's sidebar names the
+  same story `Button`.
+- **Impact if no action:** The author can set a folder title in a folder
+  record. The index entry still needs a meta `title` or a named component
+  for a useful title.
 - **Root question:** Which title does an untitled index stories file show,
   so that the tree names its folder as Storybook's sidebar does?
 - **Options:**
@@ -62,9 +61,9 @@
     derived from the file, so B stays inside the choice of 2026-11-06. Cost: it changes the first-dot fallback that the
     guide now states, so a title and its path segment can differ. Effort:
     Medium.
-  - **C.** Let the folder record set the title of an untitled index stories
-    entry. It changes the folder title rule of `mokly-folders.md`, and each
-    such folder needs a record. Effort: Medium.
+  - **C.** Use the folder record's title as the fallback entry title. The
+    record already names the folder. This option extends it to the index
+    entry. Each such folder needs a record. Effort: Medium.
 - **Left out:**
   - State the `index` title in the guide only. It fails the goal, because
     the tree and the breadcrumbs still show `index`.

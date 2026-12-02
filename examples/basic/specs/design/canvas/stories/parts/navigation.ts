@@ -6,7 +6,7 @@ import { STORY_PAGES as S, type StoryDestination } from "./destinations.js";
 const fitted = (
   fit: StoryDestination,
   canvas: NonNullable<NavigationState["canvas"]> = {},
-): NavigationState => ({ canvas: { ...canvas, fit } });
+) => ({ canvas: { ...canvas, fit } });
 
 /**
  * The authored transitions of the Storybook stories artboards.
@@ -26,6 +26,13 @@ export const STORY_NAVIGATION_STATES = {
   [S.storyFailedChanges]: fitted(S.storyFailedChanges, {
     inspectTab: S.storyFailed,
   }),
-  [S.storybookLink]: fitted(S.storybookLink),
+  [S.storybookLink]: {
+    ...fitted(S.storybookLink),
+    changes: S.storybookLinkInChanges,
+  },
+  [S.storybookLinkInChanges]: {
+    ...fitted(S.storybookLinkInChanges),
+    all: S.storybookLink,
+  },
   [S.storyAdded]: fitted(S.storyAdded),
 } satisfies Record<StoryDestination, NavigationState>;

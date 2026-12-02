@@ -22,6 +22,7 @@ import {
   MENU,
   MENU_STORIES,
   linksStorybook,
+  storyMarked,
   type MenuStory,
 } from "./branch.js";
 import { STORY_PAGES as S, type StoryDestination } from "./destinations.js";
@@ -143,6 +144,7 @@ export function MenuInspect({
 }) {
   const fields = menuFields(MENU_ARGS[story.slug]);
   const variant = (shown: MenuStory, to: StoryDestination) => ({
+    changed: storyMarked(shown),
     label: shown.title,
     current: shown.slug === story.slug,
     to,
@@ -152,7 +154,7 @@ export function MenuInspect({
       <StoryHead story={story} />
       <InspectVariants
         variants={[
-          variant(MENU_STORIES.menu, S.storybookLink),
+          { label: MENU.title },
           variant(MENU_STORIES.expanded, S.storyFailed),
           variant(MENU_STORIES.disabled, S.storyAdded),
         ]}

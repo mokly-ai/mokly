@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mokly_model::catalogue::{EntryContent, FolderRecord, ModelEntry};
+use mokly_model::catalogue::{FolderRecord, ModelEntry};
 
 use crate::diagnostic::{Code, Issue};
 use crate::identity::{list, location};
@@ -62,23 +62,6 @@ pub(crate) fn validate(records: &[FolderRecord], entries: &[ModelEntry]) -> Vec<
                 .at(record.source.clone()),
             );
             continue;
-        }
-        if record.title.is_some()
-            && own.is_some_and(|entry| {
-                matches!(
-                    entry.content,
-                    EntryContent::Screen { .. } | EntryContent::Component { .. }
-                )
-            })
-        {
-            let rule = "title cannot be set for a folder whose own page is a screen or component";
-            issues.push(
-                Issue::new(
-                    Code::InvalidFolder,
-                    format!("{at}: {rule}; set the entry's title"),
-                )
-                .at(record.source.clone()),
-            );
         }
         for slug in record
             .order

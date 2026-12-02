@@ -154,9 +154,8 @@ closed panel out. `renderChip` draws each chip through the host's own
 component, so that the design catalogue records each chip.
 
 `CatalogueNavigation` renders the column around `CatalogueTree`, which draws
-plain records that the host builds: sections, folders, entries, and the
-variants and members of an entry's list, each with its keys, label, depth,
-address, and open, hidden, and changed states. Each disclosure choice reaches
+plain records that the host builds: sections, folders, and entry rows, each
+with its keys, label, depth, address, and open, hidden, and changed states. Each disclosure choice reaches
 `onDisclosure` with its key and its new open state, and the resize separator
 reports widths through `onWidth` and `onWidthCommit`. A double click restores
 `startingWidth`, 252px by default, or asks a host that passes `onWidthReset`
@@ -598,8 +597,8 @@ override the desktop layout rules.
   line, the foot of the comparison base, and the resize separator with its
   drag and keys
 - [`src/catalogue-tree/catalogue-tree.tsx`](./src/catalogue-tree/catalogue-tree.tsx)
-  — `CatalogueTree`: the sections, folders, entry rows with their changed
-  mark, and entry lists, drawn from the records of `tree-records.ts`
+  — `CatalogueTree`: the sections, folders, and entry rows with their changed
+  mark, drawn from the records of `tree-records.ts`
 - [`src/tag-picker/tag-picker.tsx`](./src/tag-picker/tag-picker.tsx) —
   `TagPicker`: the tag button of the search field and its picker, with the
   roving focus of the chips, Escape, and the focus return

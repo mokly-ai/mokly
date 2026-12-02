@@ -12,7 +12,7 @@ import { createCatalogue } from "../src/shell/catalogue.js";
 import type { ShellContext } from "../src/shell/context.js";
 import {
   catalogueNavSections,
-  navLeafVisible,
+  navNodeVisible,
   shareNavSections,
 } from "../src/shell/nav_model.js";
 import type {
@@ -26,13 +26,11 @@ import { menuModel } from "./story_entries_fixture.js";
 
 const context: ShellContext = { base: "main", changesStatus: "ready" };
 
-/** Every entry row of the sections, with the variants that a row discloses. */
+/** Every entry row of the sections in tree order. */
 function leaves(sections: readonly NavSectionNode[]): NavLeafNode[] {
   const visit = (nodes: readonly NavNode[]): NavLeafNode[] =>
     nodes.flatMap((node) =>
-      node.kind === "group"
-        ? visit(node.children)
-        : [node, ...visit(node.variants ?? []), ...visit(node.members ?? [])],
+      node.kind === "group" ? visit(node.children) : [node],
     );
   return sections.flatMap((section) => visit(section.children));
 }
@@ -41,16 +39,25 @@ function leaves(sections: readonly NavSectionNode[]): NavLeafNode[] {
 function shown(sections: readonly NavSectionNode[], search: string): string[] {
   return leaves(sections)
     .filter((row) =>
-      navLeafVisible(row, { view: "all", search, tags: [] }, context),
+      navNodeVisible(row, { view: "all", search, tags: [] }, context),
     )
     .map((row) => row.entryId);
 }
 
-test("search finds a stories entry's own page by the name of the story that it renders", () => {
-  const model = menuModel();
+test("search finds a stories entry by its own story name or a variant's story name", () => {
+  const fixture = menuModel();
+  const model = {
+    ...fixture,
+    components: fixture.components.map((component) =>
+      component.path === "menu/expanded"
+        ? { ...component, story: { ...component.story, name: "Open menu" } }
+        : component,
+    ),
+  };
   const catalogue = createCatalogue(model);
   const sections = catalogueNavSections(catalogue);
   assert.deepEqual(shown(sections, "Collapsed"), ["menu"]);
+  assert.deepEqual(shown(sections, "Open menu"), ["menu"]);
   assert.deepEqual(shown(sections, "first item"), ["plain"]);
   const selected = {
     ...defaultSelection,

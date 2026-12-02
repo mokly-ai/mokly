@@ -9,7 +9,7 @@
   - `tests/browser/component_controls_cases.ts:122-136`, the end of the case
     "component controls show saved, edited, reset, and error states", which
     follows Try again from Render failed.
-  - `tests/fixtures/design/expectations.json:1755`, the `viewFacts` table,
+  - `tests/fixtures/design/expectations.json:1768`, the `viewFacts` table,
     and `tests/helpers/design_view_facts.ts:93-132`, which checks it.
   - `examples/basic/specs/design/canvas/props/states.tsx:13-20`, `PENDING`,
     the view of `design/canvas/props/states`, and `:38-44` and `:69-75`,

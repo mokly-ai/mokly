@@ -23,7 +23,7 @@ import {
   catalogueFixture,
   detailPairs,
   indexFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_v10_fixture.js";
 import { FakeDataSource, flush, liveDescriptor } from "./data_fakes.js";
 
 type PanelProps = Parameters<typeof ComponentControlsPanel>[0];

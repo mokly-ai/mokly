@@ -9,6 +9,7 @@ export const STORY_PAGES = {
   storyFailed: "design/canvas/stories/failed",
   storyFailedChanges: "design/canvas/stories/failed/changes",
   storybookLink: "design/canvas/stories/storybook",
+  storybookLinkInChanges: "design/canvas/stories/storybook/changes-filter",
   storyAdded: "design/canvas/stories/storybook/added",
 } as const;
 

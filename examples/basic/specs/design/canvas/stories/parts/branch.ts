@@ -3,7 +3,6 @@ import type { CatalogueChanges } from "../../../../../../../packages/model/src/g
 import type { NavNode } from "../../../parts/nav.js";
 import type { CatalogueView } from "../../parts/catalogue.js";
 import type { ComponentIdentity } from "../../parts/component_identity.js";
-import type { CanvasDestination } from "../../parts/destinations.js";
 import type { CanvasEntry } from "../../parts/entries.js";
 import { CANVAS_ALL_ROWS, retarget } from "../../parts/nav_rows.js";
 import type { PanelTab } from "../../parts/panel.js";
@@ -19,7 +18,7 @@ import { STORY_PAGES as S } from "./destinations.js";
  * branch the Menu opens its list through a portal into `document.body`, so
  * Expanded no longer renders on the server, and Mokly writes an error
  * document in place of each of its views. The branch also adds Disabled.
- * Two Changes rows: Expanded, changed, and Disabled, added.
+ * Two entries count in Changes: Expanded, changed, and Disabled, added.
  */
 
 /** The Menu stories file as the Canvas family shows it. */
@@ -140,8 +139,8 @@ const STORIES: readonly MenuStory[] = Object.values(MENU_STORIES);
 /** The Menu's stories that Changes lists, in the Changes filter's order. */
 const LISTED = STORIES.filter((story) => listed(story.changes));
 
-/** Whether a story's row carries the changed mark. */
-function marked(story: MenuStory): boolean {
+/** Whether a story carries the changed mark in Inspect. */
+export function storyMarked(story: MenuStory): boolean {
   return shownChange(story.changes) !== undefined;
 }
 
@@ -152,7 +151,7 @@ function changePosition(story: MenuStory): number {
   return index + 1;
 }
 
-/** The key of the Menu's row, and of each story's row, in the catalogue. */
+/** The keys of the Menu and its variants for catalogue selection. */
 export const STORY_KEYS = {
   menu: MENU.path,
   expanded: MENU_STORIES.expanded.entry.path,
@@ -166,26 +165,23 @@ export const STORY_CHANGES = {
 } as const;
 
 /**
- * The Menu's row and its stories' rows, below the Components folder. The
- * Menu's row carries the aggregate mark of its stories.
+ * The Menu's row below the Components folder. The variant records supply
+ * its changed mark and current state.
  */
 function menuRows(depth: number): NavNode[] {
   const story = (shown: MenuStory): NavNode => ({
     key: shown.entry.path,
-    changed: marked(shown),
+    changed: storyMarked(shown),
     depth: depth + 1,
     kind: "variant",
     label: shown.title,
-    variantParentKind: "component",
   });
   return [
     {
       key: STORY_KEYS.menu,
-      changed: STORIES.some(marked),
       depth,
       kind: "component",
       label: MENU.title,
-      variants: "open",
     },
     story(MENU_STORIES.expanded),
     story(MENU_STORIES.disabled),
@@ -210,7 +206,7 @@ const CHANGES_ROWS: readonly NavNode[] = [
 
 /**
  * The branch in All: the whole catalogue with the Menu after the Toolbar in
- * Example's Components folder. Only the Menu's rows open an artboard of this
+ * Example's Components folder. Only the Menu's row opens an artboard of this
  * branch, so every other row is a picture.
  */
 function allRows(): NavNode[] {
@@ -229,68 +225,29 @@ function allRows(): NavNode[] {
   ];
 }
 
-/** The artboard of each story's row, by the right panel's tab. */
-const STORY_TARGETS: Readonly<
-  Record<PanelTab, Readonly<Record<MenuStory["slug"], CanvasDestination>>>
-> = {
-  inspect: {
-    menu: S.storybookLink,
-    expanded: S.storyFailed,
-    disabled: S.storyAdded,
-  },
-  changes: {
-    menu: S.storybookLink,
-    expanded: S.storyFailedChanges,
-    disabled: S.storyAdded,
-  },
-};
-
-/** The Menu's first listed story, which its row opens in Changes. */
-const FIRST_CHANGED = LISTED[0];
-
-/** The rows of the Menu's stories, by their keys. */
-function rowTargets(tab: PanelTab): Record<string, CanvasDestination> {
-  const targets = STORY_TARGETS[tab];
-  return {
-    [STORY_KEYS.menu]: targets.menu,
-    [STORY_KEYS.expanded]: targets.expanded,
-    [STORY_KEYS.disabled]: targets.disabled,
-  };
-}
-
 /**
- * The branch's catalogue in the Changes filter, with one row selected. The
- * Menu's own row there opens its first changed story, Expanded, on the same
- * tab, as an aggregate row in Changes does. Where Expanded is the selected
- * row, that artboard is the shown one, so the Menu's row is a picture.
+ * The branch's catalogue in the Changes filter. The Menu row opens its own
+ * page and is a picture on the Changes tab, whose Menu artboard is absent.
  */
 export function storyChanges(activeKey: string, tab: PanelTab): CatalogueView {
-  if (FIRST_CHANGED === undefined)
-    throw new Error("The stories branch changes a story of the Menu.");
-  const first = STORY_KEYS[FIRST_CHANGED.slug];
-  const { [STORY_KEYS.menu]: _own, ...targets } = rowTargets(tab);
   return {
     filter: "changes",
     activeKey,
     rows: CHANGES_ROWS,
     targets:
-      activeKey === first
-        ? targets
-        : {
-            ...targets,
-            [STORY_KEYS.menu]: STORY_TARGETS[tab][FIRST_CHANGED.slug],
-          },
+      tab === "inspect"
+        ? { [STORY_KEYS.menu]: S.storybookLinkInChanges }
+        : undefined,
     changedCount: STORY_CHANGES.total,
   };
 }
 
 /** The branch's catalogue in All, with the Menu's own row selected. */
-export function storyAll(activeKey: string): CatalogueView {
+export function storyAll(): CatalogueView {
   return {
     filter: "all",
-    activeKey,
+    activeKey: STORY_KEYS.menu,
     rows: allRows(),
-    targets: rowTargets("inspect"),
     changedCount: STORY_CHANGES.total,
   };
 }

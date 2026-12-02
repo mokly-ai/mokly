@@ -113,7 +113,8 @@
     "design/canvas/stories/failed",
     "design/canvas/stories/failed/changes",
     "design/canvas/stories/storybook",
-    "design/canvas/stories/storybook/added"
+    "design/canvas/stories/storybook/added",
+    "design/canvas/stories/storybook/changes-filter"
   ],
   "runtimeOnly": [
     "design/canvas/components/inspection",

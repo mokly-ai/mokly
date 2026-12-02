@@ -87,7 +87,7 @@
     | `design/canvas/stage/component-set`, the Action's set                                          | 100% | 141 px to 234 px  | 0 px       | 4 px       |
 
   - The browser case "both artboards fit their viewport's width" in
-    `tests/browser/component_design_cases.ts:53-71` opens each desktop
+    `tests/browser/component_design_cases.ts:50-68` opens each desktop
     document at 1440 × 1000 only. It checks the document width, which cannot
     show a frame under a panel, because the canvas clips its overflow.
 - **Problem:** Every fitted zoom fits a 1440 px window only. In a narrower

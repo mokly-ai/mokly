@@ -16,7 +16,6 @@ test("stored disclosures accept valid folder paths, including uppercase and unde
   for (const key of [
     "section:specs",
     "section:components",
-    "variants:my-screen",
     "folder:specs:Design_System/Browse",
     "folder:components:Design_System/Browse",
   ])
@@ -32,6 +31,8 @@ test("stored disclosures accept valid folder paths, including uppercase and unde
     "collection:Design",
     "collection:pages:Design",
     "legacy:Design",
+    // The catalogue lists no variants, so an entry has no disclosure.
+    "variants:my-screen",
   ])
     assert.equal(isDisclosureKey(key), false, key);
 });
@@ -41,7 +42,6 @@ test("disclosure v4 codec round-trips explicit values and rejects malformed stor
   const values = {
     "section:specs": false,
     "folder:specs:Design_System/Browse": true,
-    "variants:my-screen": false,
   };
   assert.deepEqual(parseDisclosureMap(encodeDisclosureMap(values)), values);
   for (const value of [null, false, 42, [], ["section:specs"]])

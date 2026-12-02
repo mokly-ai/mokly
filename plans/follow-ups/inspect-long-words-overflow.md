@@ -20,13 +20,13 @@
   - `packages/ui/src/floating-panel/floating-panel.css:84`, the scroll body of
     the right panel.
   - `packages/ui/src/inspect-panel/inspect-head.tsx:36`, the title, and
-    `:101`, `VariantContent`, the label of a variant row.
+    `:110`, `VariantContent`, the label of a variant row.
   - `packages/viewer/src/shell/story_rows.tsx:53`, the Story row, and
-    `packages/viewer/src/shell/workspace_inspect.tsx:66`, the sections of
+    `packages/viewer/src/shell/workspace_inspect.tsx:68`, the sections of
     Inspect in the viewer.
   - `docs/mockups/src/screens/product/viewer/published-inspect.tsx`, a cloud
     mockup that draws the package Inspect panel.
-  - `packages/ui/README.md:214`, the paragraph of `InspectPanel`.
+  - `packages/ui/README.md:213-214`, the paragraph of `InspectPanel`.
   - `crates/mkc-mokly-contract/fixtures/dogfood.tar.gz`, the contract fixture
     whose `mokly-viewer/shell.css` holds the Inspect rules.
   - `tests/browser/storybook_links.spec.ts` and
@@ -86,7 +86,7 @@
   - The reset class `mbk-reset` of `packages/ui/src/reset/reset.css` sets no
     `overflow-wrap`. So a value that `.mbk-inspect` sets reaches every element
     of Inspect.
-  - In the viewer, `workspace_inspect.tsx:66` to line 98 puts these sections
+  - In the viewer, `workspace_inspect.tsx:68` to line 98 puts these sections
     in Inspect:
     - the head with its Details rows, the evidence, and the variant list;
     - Frames and Selection;

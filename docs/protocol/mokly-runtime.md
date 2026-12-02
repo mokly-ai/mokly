@@ -9,12 +9,13 @@ crates; the pages linked below own the exact rules of each subsystem.
 
 ## Source Of Truth
 
-The catalogue reads HTML screens, components, pages, use cases, Markdown, folder records,
-entry modules, and stories from its roots. It also reads the configuration file,
-the [inputs of each read of `main.*` before discovery](./mokly-storybook-main.md#inputs),
-the renderer, and configured stylesheets. Mokly rebuilds the model in memory
-at startup and after each watched change. The public model consists of the
-[catalogue index v9](./mokly-shell-delivery.md#catalogue-index) and [entry detail v4](./mokly-shell-delivery.md#entry-detail).
+The catalogue reads HTML screens, components, pages, use case files, Markdown
+documents, folder records, entry modules, and stories from the configured roots.
+It also reads the configuration file, the
+[inputs of each read of `main.*` before discovery](./mokly-storybook-main.md#inputs),
+the renderer module, and configured stylesheets. Mokly rebuilds the model in
+memory at startup and after each watched change. The public model consists of
+the [catalogue index v10](./mokly-shell-delivery.md#catalogue-index) and [entry detail v4](./mokly-shell-delivery.md#entry-detail).
 
 ## Discovery And Validation
 

@@ -219,7 +219,7 @@
     - The capture's take, the end of the classification, and a cancellation
       must each unpin the entry.
     - It changes the rule "Each tier evicts in its own access order" at
-      `docs/protocol/mokly-runtime.md:48-49`, and it includes that doc change. So C
+      `docs/protocol/mokly-runtime.md:49-50`, and it includes that doc change. So C
       needs a user decision. It touches the core cache of every render.
   - **D.** Hand off the capture's encoded result instead of the render. The
     early job runs the render, the closure walk, and the encoding of its view.

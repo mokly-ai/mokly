@@ -6,8 +6,8 @@
   `calummoore/storybook-track-g-storybook-links-gkdf`, review round 2. The UI
   review listed it outside the review scope.
 - **Location:**
-  - `tests/helpers/design_rules.ts:110`, `keyboardStopViolations`, and `:122`
-    to `:127`, the `tabindex` branch that skips every `a` element.
+  - `tests/helpers/design_rules.ts:110`, `keyboardStopViolations`, and `:121`
+    to `:126`, the `tabindex` branch that skips every `a` element.
   - `tests/helpers/design_accessibility.ts:66`, `focusStop`, whose line 70
     counts an `a` element as a focus stop only when it has an `href`.
   - `tests/helpers/design_rules.ts:87` and `:90`, where `linkViolations` uses
@@ -46,15 +46,12 @@
     a fold at `examples/basic/specs/design/canvas/parts/inspect.tsx:103`, and
     the Props inputs of
     `examples/basic/specs/design/canvas/parts/component_props.tsx:86`.
-  - `docs/protocol/mokly-component-design-inventory.md:132` and
-    `docs/protocol/mokly-design-component-library.md:134` say that the static
+  - `docs/protocol/mokly-component-design-inventory.md#storybook-stories` and
+    `docs/protocol/mokly-design-component-library.md:129-132` say that the static
     `Open in Storybook` link opens nothing and adds no keyboard stop.
-  - `keyboardStopViolations` checks each served design screen. Its comment
-    says that only the depicted variant disclosure is an enabled button, and
-    that only a link takes a tab stop. The test at
+  - `keyboardStopViolations` checks each served design screen. The test at
     `tests/design_catalogue.test.ts:209` runs it over one Serve of the example.
-  - It reports each enabled `button` except the variants toggle,
-    `mbk-nav-variants-toggle`. Its second branch reports each element with a
+  - It reports each enabled `button`. Its second branch reports each element with a
     `tabindex` other than `-1`, but only when the element is not an `a`. So it
     skips each `a` element, also one without `href`.
   - `focusStop` has the same gap. Its line 70 returns whether an `a` element

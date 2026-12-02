@@ -6,7 +6,7 @@
 - **Location:**
   - `examples/basic/specs/design/canvas/parts/inspect_sets.tsx:53`, the `ComponentHead` function, which draws `Schemes` at lines 66-68.
   - `examples/basic/specs/design/canvas/parts/inspect_entries.tsx:36`, the `SubjectRows` function of screen pages.
-  - The 11 call sites of the two functions, all under `examples/basic/specs/design/canvas/`: `parts/inspect_sets.tsx:102` and `:165`, `parts/inspect_entries.tsx:99`, `parts/inspect_screen.tsx:97`, `components/parts/inspect_default.tsx:103`, `components/parts/inspect_states.tsx:70` and `:125`, `evidence/parts/inspect.tsx:92`, `evidence/parts/inspect_entries.tsx:34`, `loading/parts/inspect.tsx:50`, and `props/parts/inspect.tsx:67`.
+  - The 11 call sites of the two functions, all under `examples/basic/specs/design/canvas/`: `parts/inspect_sets.tsx:103` and `:166`, `parts/inspect_entries.tsx:99`, `parts/inspect_screen.tsx:97`, `components/parts/inspect_default.tsx:103`, `components/parts/inspect_states.tsx:70` and `:125`, `evidence/parts/inspect.tsx:92`, `evidence/parts/inspect_entries.tsx:34`, `loading/parts/inspect.tsx:50`, and `props/parts/inspect.tsx:67`.
   - `packages/viewer/src/shell/inspect_head.tsx:89-130`, the viewer's Details rows.
   - `docs/protocol/mokly-shell-design.md:155-166`, the list of Details rows and the rule of the Changed views row.
 - **Reason:** The heads and the list are on `origin/main` since commit `6d4f4f6cf`, the Canvas redesign of pull request 488, so the problems are outside the scope of this branch. Each fix decides which side of a mismatch between the mockups, the viewer, and the shell design page is right.

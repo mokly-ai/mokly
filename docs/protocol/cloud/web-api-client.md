@@ -42,6 +42,13 @@ still `loading`, such a failure has the outcome of a failed start-up read
 instead. Otherwise the state could stay `loading`, because the start-up answer
 no longer applies.
 
+Each time the client sets the session state, it also sets the signed-in key
+of [Marketing site](./marketing-site.md#signed-in-readers): it writes the key
+for `signed-in` and removes it for `signed-out`, and `loading` and `error`
+keep the key. It writes the key together with the state, not later, so that a
+sign-out that leaves the page at once leaves no key. Storage that is missing
+or throws keeps no key and changes nothing else.
+
 A session read's answer changes the session state or the CSRF token only when
 no later session read has started. This rule covers the start-up read, each
 focus read and each read that a screen asks for, such as a retry. An answer from a

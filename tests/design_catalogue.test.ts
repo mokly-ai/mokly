@@ -174,7 +174,7 @@ test("design views reject unmarked external hrefs", () => {
   const design = view("design/screen");
   const catalogue: ServedCatalogue = {
     index: {
-      schemaVersion: 9,
+      schemaVersion: 10,
       identity: { id: "fixture", title: "Link check" },
       deploymentId: "fixture",
       revision: 0,

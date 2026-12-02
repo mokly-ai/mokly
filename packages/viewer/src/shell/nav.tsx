@@ -1,6 +1,6 @@
 /**
- * The catalogue column. This container reads the store, the identifier
- * scope, and the shared hierarchy, builds the column's records, and
+ * The catalogue column. This container reads the store, the identifier, and
+ * the shared hierarchy, builds the column's records, and
  * `@mokly/ui/catalogue-navigation` renders them. The scroll restoration,
  * the folder reveal, and the drag mark on the shell root stay here, because
  * they read the store or span the shell root.
@@ -11,10 +11,7 @@ import { useMemo } from "react";
 import { CatalogueNavigation } from "@mokly/ui/catalogue-navigation";
 
 import type { ShellContext } from "./context.js";
-import {
-  useShellIdentifier,
-  useShellIdentifierScope,
-} from "./identifier_context.js";
+import { useShellIdentifier } from "./identifier_context.js";
 import { navFilter, navStatus } from "./nav_filter.js";
 import { useNavigationResize } from "./nav_resize.js";
 import { navSection } from "./nav_rows.js";
@@ -26,7 +23,6 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
   const store = useShellStore();
   const latest = useLatestShellStore(store);
   const navigationId = useShellIdentifier("mb-nav");
-  const identifier = useShellIdentifierScope();
 
   const resize = useNavigationResize(store, latest);
   const { context: runtimeContext, interactive, sections } = store;
@@ -46,7 +42,6 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
         navSection(section, {
           activeId,
           context: runtimeContext,
-          identifier,
           state: { disclosures, filterBaseline, selection: navSelection },
         }),
       ),
@@ -54,7 +49,6 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
       activeId,
       disclosures,
       filterBaseline,
-      identifier,
       navSelection,
       runtimeContext,
       sections,

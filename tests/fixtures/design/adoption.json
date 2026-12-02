@@ -114,7 +114,8 @@
         "design/canvas/stage/home",
         "design/canvas/stories/failed",
         "design/canvas/stories/storybook",
-        "design/canvas/stories/storybook/added"
+        "design/canvas/stories/storybook/added",
+        "design/canvas/stories/storybook/changes-filter"
       ]
     },
     {
@@ -191,7 +192,8 @@
         "design/canvas/stage/component-set/disabled",
         "design/canvas/stories/failed",
         "design/canvas/stories/storybook",
-        "design/canvas/stories/storybook/added"
+        "design/canvas/stories/storybook/added",
+        "design/canvas/stories/storybook/changes-filter"
       ]
     },
     {
@@ -277,7 +279,8 @@
         "design/canvas/stage/component-set/disabled",
         "design/canvas/stories/failed",
         "design/canvas/stories/storybook",
-        "design/canvas/stories/storybook/added"
+        "design/canvas/stories/storybook/added",
+        "design/canvas/stories/storybook/changes-filter"
       ]
     },
     {
@@ -366,7 +369,8 @@
         "design/canvas/stage/component-set/disabled",
         "design/canvas/stories/failed",
         "design/canvas/stories/storybook",
-        "design/canvas/stories/storybook/added"
+        "design/canvas/stories/storybook/added",
+        "design/canvas/stories/storybook/changes-filter"
       ]
     },
     {
@@ -591,7 +595,8 @@
       "reason": "The story states whose Details link the shown story in the published Storybook. A phone draws the link in the Inspect sheet.",
       "only": [
         "design/canvas/stories/failed",
-        "design/canvas/stories/storybook"
+        "design/canvas/stories/storybook",
+        "design/canvas/stories/storybook/changes-filter"
       ]
     },
     {

@@ -7,7 +7,7 @@ import type { CatalogueComponent, ChangeKind } from "@mokly/model";
 import { readCatalogueIndex } from "../src/catalogue/index_reader.js";
 import type { ShellCatalogueReadModel } from "../src/catalogue/scoped_types.js";
 
-import { rawIndexFixture, shellModelFixture } from "./catalogue_v9_fixture.js";
+import { rawIndexFixture, shellModelFixture } from "./catalogue_v10_fixture.js";
 
 const READY = { status: "ready" } as const;
 

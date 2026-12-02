@@ -20,14 +20,14 @@
     story component. Its name comes from its prop and its key or position.
 - **Background:**
   - The section "Version Inventory" of `docs/protocol/mokly-format-versions.md`
-    gives the catalogue index version 9 and the entry detail version 4.
-    Release v0.22.0 of 2026-11-27 writes and reads the same numbers.
+    gives the catalogue index version 10 and the entry detail version 4.
+    Release v0.22.0 of 2026-11-27 reads index 9 and detail 4.
   - The section "Versions" of `docs/protocol/mokly-catalogue-serialization.md`
     says that optional fields are additive. A removal, a required addition, a
     changed meaning, a new union discriminant, or an incompatible path
     requires a new number.
   - The contextual reader of v0.22.0 rejects three things that the track I
-    branch writes under the same numbers:
+    branch writes in detail 4:
     - A slot whose receiving component does not declare its name. The track I
       branch writes the implicit slots of story component uses. See
       `usage_references.rs:59`.
@@ -59,9 +59,10 @@
     at `crates/mkc-mokly-contract/src/index.rs:28-43`.
 - **Problem:**
   - The writer now puts implicit slots, story props without the schema
-    check, and the new ids into the existing usage records. The index and
-    detail numbers stay the same. So a reader with the v0.22.0 rules passes
-    the version check, and then it rejects the data.
+    check, and the new ids into the existing usage records. The v0.22.0
+    reader rejects index 10 at the version check. A reader that reads the
+    detail alone still passes its version check and can reject the usage
+    data under the v0.22.0 rules.
   - The re-check of 2026-11-30 built a stories catalogue from the current
     tree. Its detail held the ids `Badge-save` and `Badge-save-2`, the props
     `tone`, `children`, and `label: 7`, and two slots named `children-0`. The

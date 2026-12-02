@@ -60,6 +60,7 @@ order.
 | `design/canvas/stories/failed/changes`              | Storybook stories (variant)  | Side by side: Expanded's last render beside the error document      | None              |
 | `design/canvas/stories/storybook`                   | Storybook stories            | The Menu's own page from All: Story and Storybook rows in Details   | Inspect           |
 | `design/canvas/stories/storybook/added`             | Storybook stories (variant)  | The added Disabled from Changes: a Story row and no Storybook row   | Inspect           |
+| `design/canvas/stories/storybook/changes-filter`    | Storybook stories (variant)  | The Menu's own page with the Changes filter active                  | Inspect           |
 
 ## Component Explorer
 
@@ -110,16 +111,18 @@ variant of the Action on its variant set, except
 
 - The Storybook stories states depict the stories branch of the
   [component explorer design](./mokly-component-design.md#storybook-stories).
-  Each state shows the Menu's variant set: the Menu's own row, which its first
-  story, Collapsed, renders, then the rows of Expanded and Disabled.
+  Inspect lists the Menu's own example and the Expanded and Disabled variants.
+  It marks both variants as changed. No artboard shows the choice of the
+  Menu's own frame, so its example in Inspect is a picture.
 - On a phone, each Inspect state opens the Inspect sheet over the stage, so
   the Story and Storybook rows show.
-- In the Changes filter, the Menu's row opens its first changed story,
-  Expanded, on the same tab. On Expanded's own artboards that is the shown
-  artboard, so the row is a picture there.
+- The catalogue shows one Menu row, with the changed mark of its variants.
+  In the Changes filter on Inspect, the row opens the Menu's own page and
+  keeps the filter. On the Changes tab, the row is a picture because the
+  Menu's page has no Changes tab artboard.
 - The states of a story open from the Changes filter. On Inspect, the story's
-  Light frame is selected. The Menu's own page opens from All, with no frame
-  selected, so Props asks for a variant.
+  Light frame is selected. The Menu's own page opens from All or Changes
+  with no frame selected, so Props asks for a variant.
 - Expanded's Changes tab, `design/canvas/stories/failed/changes`, is the first
   of the branch's two changes. Its Side by side has a chip for each of
   Expanded's frames. No artboard shows Disabled's Changes tab, the pair of

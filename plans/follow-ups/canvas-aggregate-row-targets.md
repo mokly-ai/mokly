@@ -1,5 +1,31 @@
 # Canvas catalogues set aggregate row targets by hand
 
+## Current rule
+
+Catalogue index 10 changed the navigation rule on 2026-12-02. Changes
+shows the parent row and opens its own page while keeping Changes active.
+Inspect opens individual variants. The design library now derives the
+aggregate mark and current state from the variant records.
+
+The remaining work is to share the selection of a parent's artboard by
+entry, filter, and tab. `CanvasCatalogue` in
+`examples/basic/specs/design/canvas/parts/catalogue.tsx` uses the active key
+and the view's targets. `storyChanges` in
+`examples/basic/specs/design/canvas/stories/parts/branch.ts` maps to the
+Menu's own page in Changes. The
+[design inventory](../../docs/protocol/mokly-component-design-inventory.md#storybook-stories)
+records when the prototype has a destination. The
+[variant navigation contract](../../docs/protocol/mokly-variant-navigation.md#changes-rows)
+owns the product rule. The test “Changes opens an unmodified parent itself,
+and Inspect marks its changed variant” in
+`tests/browser/comparison_variants.spec.ts` checks the rule.
+
+## Review record for index 9
+
+The options to open the first changed variant apply to the previous rule.
+The [source revision](https://github.com/mokly-ai/mokly/blob/68e0ccdf7bfcf98ac2479fa6348180f241052bb0/plans/follow-ups/canvas-aggregate-row-targets.md)
+records the earlier rule and its references.
+
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-25, from the branch

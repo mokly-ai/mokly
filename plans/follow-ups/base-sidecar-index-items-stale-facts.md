@@ -186,9 +186,9 @@
       `packages/model/src/generated/catalogue/` hold the fields:
       `CatalogueComponent`, `CatalogueScreen`, `EntryRecord`, and
       `VisualEntry`. Under `crates/mkc-mokly-contract/fixtures/`,
-      `cargo xtask mokly-fixtures` writes `index-v9.json`,
-      `moves-index-v9.json`, and `catalogue-v9.json`, and
-      `index-v9-cases.json`, `index-corpus.mjs`, and `check-index-corpus.mjs`
+      `cargo xtask mokly-fixtures` writes `index-v10.json`,
+      `moves-index-v10.json`, and `catalogue-v10.json`, and
+      `index-v10-cases.json`, `index-corpus.mjs`, and `check-index-corpus.mjs`
       need manual edits.
     - `react-lazy-first-render-fallback.md`: option A does not say how the
       sidecar sees a waiting lazy load. React keeps it in the private

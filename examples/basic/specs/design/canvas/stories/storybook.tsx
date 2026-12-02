@@ -21,15 +21,23 @@ import { STORY_PAGES as S } from "./parts/destinations.js";
 import { menuSetFrames } from "./parts/sketches.js";
 
 /**
- * The Menu's own page from All, which its first story, Collapsed, renders:
+ * The Menu's own page, which its first story, Collapsed, renders:
  * its variant set with no frame selected. Details name that story below the
  * stories file, and link the same story in the published Storybook.
  */
-function MenuPage({ viewport }: { viewport: ArtboardViewport }) {
+function MenuPage({
+  changes = false,
+  viewport,
+}: {
+  changes?: boolean;
+  viewport: ArtboardViewport;
+}) {
   return (
     <StoryInspectArtboard
-      catalogue={storyAll(STORY_KEYS.menu)}
-      design={S.storybookLink}
+      catalogue={
+        changes ? storyChanges(STORY_KEYS.menu, "inspect") : storyAll()
+      }
+      design={changes ? S.storybookLinkInChanges : S.storybookLink}
       frames={menuSetFrames()}
       story={MENU_STORIES.menu}
       viewport={viewport}
@@ -75,6 +83,12 @@ export const canvasStorybookLinkScreen = defineScreen({
       mobile: <MenuPage viewport="mobile" />,
     },
     [
+      explorerState(
+        "changes-filter",
+        "Menu in Changes",
+        "The Menu opens its own page in Changes. Its row carries the mark of its changed stories, which Inspect lists under Variants.",
+        (viewport) => <MenuPage changes viewport={viewport} />,
+      ),
       explorerState(
         "added",
         "Added story",

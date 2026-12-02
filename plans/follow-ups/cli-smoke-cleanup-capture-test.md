@@ -3,14 +3,14 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-29, from [PR #77](https://github.com/mokly-ai/mokly-cloud/pull/77), review finding 3.
-- **Location:** `scripts/cloud/publication_smoke_cli.py:143-200` and `scripts/cloud/_tests_/publication_smoke_cli_tests.py:159-166`.
+- **Location:** `cli_smoke` in `scripts/cloud/publication_smoke_cli.py` and `test_temporary_directory_creates_workspace_context` in `scripts/cloud/_tests_/publication_smoke_cli_tests.py`.
 - **Reason:** Findings about missing tests wait for the user under the review-fix rule.
 - **Checked:** 2026-10-31, at commit `f568853e`. The decision is still open. The runtime collision stays fixed. The unit test reaches the `finally` block, but no test enters the directory body or asserts the DELETE call.
 - **Category:** Test.
 
 - **Terms:**
   - **`project_and_token`:** A helper in `scripts/cloud/publication_smoke_support.py` that creates a workspace, a project and a publishing token through the API.
-  - **`_prepare_isolated_checkout`:** A helper at `scripts/cloud/publication_smoke_cli.py:77` that copies the frozen fixture into a scratch directory.
+  - **`_prepare_isolated_checkout`:** A helper in `scripts/cloud/publication_smoke_fixture.py` that copies the frozen fixture into a scratch directory.
 - **Background:**
   - The CLI smoke `cli_smoke` creates a workspace, publishes from a temporary checkout, and deletes the workspace in a `finally` block.
   - On the PR #77 branch, commit `ecb05f4e` renamed the local `org` to `workspace`. The temporary directory's `with ... as workspace` then shadowed it, and the cleanup indexed a path string.

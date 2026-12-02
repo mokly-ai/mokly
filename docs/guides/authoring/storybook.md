@@ -54,6 +54,11 @@ A stories file's path comes from its folders and its file name up to the
 first dot. For example, `Button.compact.stories.tsx` gives the path segment
 `Button`. See [Screen paths](/docs/authoring/screens/#screen-paths).
 
+An `index.stories.tsx` file supplies its folder's own page. The component
+appears first in that folder. If it is the only entry and the folder has no
+`_folder.json` record, the component takes the folder's place in the tree.
+Open story variants from Inspect's **Variants** list.
+
 Mokly does not render a page for the meta itself, so the meta's `args` do not
 need to be complete. The last segment of the meta's `title` gives the entry's
 display title. It does not change the path. If the meta omits `title`, Mokly

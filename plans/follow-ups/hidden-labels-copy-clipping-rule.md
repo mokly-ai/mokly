@@ -28,7 +28,7 @@
     `packages/ui/src/shell-layout/shell-layout.tsx:86`.
   - The three copies that hide their element in some states only, which
     stay: `packages/ui/src/appearance-selector/appearance-selector.css:85`,
-    `packages/ui/src/catalogue-tree/catalogue-tree.css:269`, and
+    `packages/ui/src/catalogue-tree/catalogue-tree.css:205-210`, and
     `packages/ui/src/entry-bar/entry-bar.css:62`.
   - `examples/basic/design-library/canvas/canvas-frame.css:94`,
     `.cv-frame-step-word`, a mockup copy in every state, drawn at

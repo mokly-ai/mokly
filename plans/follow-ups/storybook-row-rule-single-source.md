@@ -25,10 +25,10 @@
     `examples/basic/specs/design/library/controls/external-link.tsx`, the
     registered link.
   - `tests/fixtures/design/expectations.json`, the `viewFacts` rows of the
-    three story pages.
+    story artboards.
   - `docs/protocol/mokly-storybook-links.md`, sections "The Story And
     Storybook Rows" and "Added And Removed Entries", and
-    `docs/protocol/mokly-component-design.md:214-232`.
+    [Storybook Stories](../../docs/protocol/mokly-component-design.md#storybook-stories).
 - **Reason:** The package row reaches `@mokly/ui`, the viewer, the design
   library, and the mockups, beyond the rule fix of the branch that found it.
 
@@ -53,8 +53,8 @@
     shows its link.
   - The sections "The Story And Storybook Rows" and "Added And Removed
     Entries" of `docs/protocol/mokly-storybook-links.md` state the rows and
-    the rule. `docs/protocol/mokly-component-design.md:214-232` states the
-    rows of the design, and that page has no status line for them.
+    the rule. [Storybook Stories](../../docs/protocol/mokly-component-design.md#storybook-stories)
+    states the rows of the design. The page has no status line for them.
   - The shell rows shipped on 2026-11-28 without a package row. `StoryRows`
     draws a `MetadataRow` labelled `Story`. It then draws a `MetadataRow`
     labelled `Storybook`, which holds an `ExternalLink` with the words

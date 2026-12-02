@@ -9,7 +9,7 @@
   - `docs/protocol/mokly-shell-canvas-inventory.md:7-12`, the folder summary,
     and `:80-83`, the family totals.
   - `examples/basic/README.md:173-175`, the same totals.
-  - `docs/protocol/mokly-shell-design-catalogue.md:32-64`, the section
+  - `docs/protocol/mokly-shell-design-catalogue.md#depicted-branches`, the section
     "Depicted Branches" and its table.
 - **Reason:** The branch that found it may edit only the component and
   controls design pages. So the orchestrator of the Storybook support plan
