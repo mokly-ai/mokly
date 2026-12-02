@@ -34,6 +34,15 @@ User decisions:
   unchanged. The router switch and the deletion move to
   `plans/follow-ups/app-router-switch-to-pages.md`. The old way therefore stays on `main` after
   this plan completes, until that item merges.
+- 2026-12-02, Cal: decision 3, option A, two Pages projects. `mokly-app`
+  holds production on its production branch `production`;
+  `mokly-app-preview` holds main-preview on its production branch
+  `main-preview` and each PR preview on a preview branch `pr-N`. Both stable
+  environments restore with the Pages rollback. A failed PR release keeps its
+  new build: "it's fine for preview envs because we just push another update
+  to fix the problem anyway". This replaces the agent design call of
+  2026-12-01 that restored PR previews too. The options check had recommended
+  E, a candidate branch switched after the smoke check.
 
 Design calls (agent, 2026-11-25):
 
@@ -51,10 +60,10 @@ Design calls (agent, 2026-11-25):
   the smoke check reads `/_config` and asserts the revision.
 - `infra/docker/app-build-config.mjs` stays: the build and the desktop bundle
   both use it. It moves to `packages/app/scripts/`.
-- An operator creates the `mokly-app` Pages project, as for `mokly-site`.
-  Terraform owns no Pages project. Its production branch is `production`; the
-  branch aliases are `main-preview` and `pr-N`. Reason: the site's model, and
-  `main` stays free for no environment.
+- An operator creates the Pages projects, as for `mokly-site`, through the
+  REST API or the dashboard. Terraform owns no Pages project. Decision 3
+  names the projects and their production branches. Reason: the site's
+  model.
 - The build writes the headers into Pages' `_headers` file and writes
   `_health`, `_config` and an empty `404.html` as files. Reason: Pages then
   serves every rule from the build, and the router only maps hosts and turns
@@ -279,6 +288,8 @@ Answered 2026-11-30 by Cal: E. The item stays as the record of the options.
 
 ### 3. How a release keeps its app build and API together
 
+Answered 2026-12-02 by Cal: A. The item stays as the record of the options.
+
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Implementation.
 - **Category:** Code structure.
@@ -364,9 +375,7 @@ Answered 2026-11-30 by Cal: E. The item stays as the record of the options.
   describe. After the router switch, users also get the new app after the new
   API passes, not up to 15 minutes before it. (The first pass recommended A,
   which drops the PR pairing and still has to hook every failure path.)
-- **Action:** ask the user, because E costs two deployments per release
-  against a build limit that Milestone 2 could not settle, and A keeps one
-  deployment but drops the PR restore that this plan's pages state.
+- **Action:** answered by the user: A.
 
 ## Milestone 1: Documentation and protocol
 
@@ -428,6 +437,30 @@ new branch alias fails TLS for about two minutes. Wrangler 4.164
 `pages project create` delegates to Workers, so projects are created through
 the REST API or the dashboard. Whether direct uploads count against the
 500-builds limit is not documented.
+
+## Milestone 2a: Two Pages projects in the docs
+
+Depends on: 2
+
+Decision 3 replaced the one `mokly-app` project of Milestone 1 with two
+projects and dropped the PR restore.
+
+- [ ] Update the pages that name the one project or its branches:
+      `docs/protocol/cloud/web-app.md` (the hosting section and its decision),
+      `origin-router.md`, `marketing-site.md`, `pr-preview-environments.md`,
+      `deployment-smoke-checks.md`, `preview-scripts.md`,
+      `infrastructure-promotion.md`, `docs/architecture/cloud.md` and
+      `cloud-data-flows.md`: production on `mokly-app` at
+      `mokly-app.pages.dev`, main-preview on the production branch of
+      `mokly-app-preview` at `mokly-app-preview.pages.dev`, and PR previews at
+      `pr-N.mokly-app-preview.pages.dev`.
+- [ ] State the restore rules: a failed stable release, at any step after its
+      Pages deploy, rolls the environment's project back to the production
+      deployment that was live before the release; a failed PR release keeps
+      its new build until the next push.
+- [ ] Update the host map of `plans/follow-ups/app-router-switch-to-pages.md`.
+- [ ] Run `npm run format:check`, `npm test -- tests/markdown_links.test.ts`
+      and `cargo xtask source-file-length-lint`.
 
 ## Milestone 3: PR Pages deploys run no PR code with the token
 
@@ -493,7 +526,7 @@ Build each environment's app as a Pages-ready folder, not a container image.
 
 ## Milestone 5: Stable releases deploy to Pages
 
-Depends on: 2 and 4
+Depends on: 2, 2a and 4
 
 The router and the GKE app do not change yet.
 
@@ -502,12 +535,16 @@ The router and the GKE app do not change yet.
       dashboard, because Wrangler 4.164 `pages project create` delegates to
       Workers.
 - [ ] `deploy.yml`: `release-main-preview` deploys the main-preview build to
-      branch `main-preview`, and `release-production` deploys the production
-      build to `production`, each before its Helm rollout. Only these `main`
-      jobs hold the token.
-- [ ] `rollout.sh`: when it restores the previous Helm release after a failed
-      upgrade or smoke check, it also restores the previous Pages deployment
-      of that branch, by the method that decision 3 chooses.
+      the production branch `main-preview` of `mokly-app-preview`, and
+      `release-production` deploys the production build to the production
+      branch `production` of `mokly-app`, each before its Helm rollout, in the
+      `cloudflare-pages` environment. Only these `main` jobs hold the token.
+- [ ] Before the deploy, record the ID of the live production deployment of
+      the project, because a Pages rollback adds no deployment. When the
+      release fails at any later step, including a failure before
+      `helm upgrade`, roll the project back to that ID with
+      `POST .../deployments/{id}/rollback`. A release with no earlier
+      deployment has nothing to restore.
 - [ ] `render-values.py` reads `MKC_*APP_CONFIG` for the API settings outside
       the app loop.
 - [ ] `smoke.py`: the environment's Pages alias answers `/_config` with the
@@ -518,18 +555,14 @@ The router and the GKE app do not change yet.
 
 ## Milestone 6: PR previews deploy to Pages
 
-Depends on: 3 and 4
+Depends on: 2a, 3 and 4
 
 - [ ] `preview.yml`: the token-free build job builds the `pr-N` app build,
       and the deploy job of Milestone 3 deploys it to branch `pr-N` of
-      `mokly-app` before the Helm release.
-- [ ] When a PR rollout fails and Helm rolls back, restore the previous
-      `pr-N` Pages deployment, by the method that decision 3 chooses, in a `cloudflare-pages` job, as stable releases
-      do. Design call (agent, 2026-12-01): today the app and the API roll back
-      together inside one Helm release, and this plan keeps browser behaviour
-      unchanged, so the restore keeps that pairing. The other choices were to
-      keep the new build (a version mismatch until the next push) or to deploy
-      only after the smoke check (the smoke check could not read `pr-N`).
+      `mokly-app-preview` before the Helm release.
+- [ ] A failed PR release keeps its new build, as decision 3 says. The PR
+      comment says that the app build is newer than the rolled-back API until
+      the next push.
 - [ ] Preview destroy deletes the branch's deployments, as
       `scripts/cloud/site/cleanup.sh` does for the site.
 - [ ] Update `test_lifecycle.py` and the preview workflow `xtask` tests.
