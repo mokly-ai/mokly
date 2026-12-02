@@ -56,8 +56,11 @@ fn run(directory: &Path, args: &[&str], mode: &str) -> Output {
 #[test]
 fn clean_current_only_publish_reports_one_directory_then_the_real_build_failure() {
     let directory = checkout();
+    let temporary = tempfile::tempdir().unwrap();
+    #[cfg(unix)]
+    let temporary_root = dunce::canonicalize(temporary.path()).unwrap();
     for mode in ["plain", "rich"] {
-        let mut command = publish_command(
+        let output = publish_command(
             directory.path(),
             &[
                 "--endpoint=https://example.com/plan?x=1=2",
@@ -66,12 +69,10 @@ fn clean_current_only_publish_reports_one_directory_then_the_real_build_failure(
                 "--no-changes",
             ],
             mode,
-        );
-        #[cfg(target_os = "linux")]
-        for variable in ["TMPDIR", "TMP", "TEMP"] {
-            command.env_remove(variable);
-        }
-        let output = command.output().unwrap();
+        )
+        .envs(["TMPDIR", "TMP", "TEMP"].map(|variable| (variable, temporary.path())))
+        .output()
+        .unwrap();
         assert_eq!(output.status.code(), Some(1));
         let error = String::from_utf8(output.stderr).unwrap();
         assert!(error.contains("[mokly/config-invalid]"), "{error}");
@@ -98,9 +99,7 @@ fn clean_current_only_publish_reports_one_directory_then_the_real_build_failure(
         assert_eq!(permissions.mode() & 0o777, 0o700);
         let name = private_directory.file_name().unwrap().to_string_lossy();
         assert!(name.starts_with("mokly-publish-"));
-        #[cfg(target_os = "linux")]
-        let temporary_root = dunce::canonicalize("/var/tmp").unwrap();
-        #[cfg(target_os = "linux")]
+        #[cfg(unix)]
         assert_eq!(private_directory.parent().unwrap(), temporary_root);
     }
 }

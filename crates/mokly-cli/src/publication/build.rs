@@ -15,6 +15,8 @@ use mokly_publish::snapshot::Prepared;
 
 use crate::publication::error::{DirectoryFailure, Error, Result};
 
+const LINUX_TEMPORARY_ROOT: &str = "/tmp";
+
 /// Inputs pinned before static output generation.
 #[derive(Clone, Debug)]
 pub struct BuildRequest {
@@ -61,22 +63,36 @@ pub trait Directories: Send + Sync {
     fn remove(&self, directory: &Path) -> Result<()>;
 }
 
-/// Host directory allocator. On Linux, tries `/var/tmp` first when `TMPDIR` is unset or empty.
-/// Failed publications retain their output for recovery.
-pub struct SystemDirectories;
+/// Filesystem allocator for a private publish build directory.
+/// Failed publications retain the directory for recovery.
+pub struct SystemDirectories {
+    preferred_root: Option<PathBuf>,
+    final_root: PathBuf,
+}
+
+impl SystemDirectories {
+    /// Try the preferred root when supplied, then use the final root.
+    pub fn new(preferred_root: Option<PathBuf>, final_root: PathBuf) -> Self {
+        Self {
+            preferred_root,
+            final_root,
+        }
+    }
+
+    /// Select the host's temporary roots for publish.
+    /// On Linux, an unset or empty `TMPDIR` selects `/var/tmp` followed by `/tmp`.
+    /// Other cases use the system temporary directory.
+    pub fn host() -> Self {
+        let tmpdir = env::var_os("TMPDIR");
+        let (preferred_root, final_root) =
+            temporary_roots(env::consts::OS, tmpdir.as_deref(), env::temp_dir());
+        Self::new(preferred_root, final_root)
+    }
+}
 
 impl Directories for SystemDirectories {
     fn create(&self, repository_root: &Path) -> Result<PathBuf> {
-        let (tmpdir, linux_roots) = if cfg!(target_os = "linux") {
-            (
-                env::var_os("TMPDIR"),
-                Some([Path::new("/var/tmp"), Path::new("/tmp")]),
-            )
-        } else {
-            (None, None)
-        };
-        let system_root = env::temp_dir();
-        let roots = temporary_roots(tmpdir.as_deref(), linux_roots, &system_root);
+        let roots = (self.preferred_root.as_deref(), self.final_root.as_path());
         create_in_roots(roots, &mut |root| create_in_root(root, repository_root))
     }
 
@@ -88,15 +104,31 @@ impl Directories for SystemDirectories {
     }
 }
 
-fn temporary_roots<'a>(
+/// Keep native publish scratch files out of the working directory.
+/// On Linux an empty `TMPDIR` makes `tempfile` use the working directory.
+/// Set its default to `/tmp` in that case and preserve any earlier override.
+pub fn configure_temporary_files() {
+    let tmpdir = env::var_os("TMPDIR");
+    if let Some(root) = tempfile_override(env::consts::OS, tmpdir.as_deref()) {
+        let _ = tempfile::env::override_temp_dir(root);
+    }
+}
+
+fn tempfile_override(os: &str, tmpdir: Option<&OsStr>) -> Option<&'static Path> {
+    if os == "linux" && tmpdir.is_some_and(OsStr::is_empty) {
+        Some(Path::new(LINUX_TEMPORARY_ROOT))
+    } else {
+        None
+    }
+}
+
+fn temporary_roots(
+    os: &str,
     tmpdir: Option<&OsStr>,
-    linux_roots: Option<[&'a Path; 2]>,
-    system_root: &'a Path,
-) -> (Option<&'a Path>, &'a Path) {
-    if let Some([preferred, fallback]) = linux_roots
-        && tmpdir.is_none_or(OsStr::is_empty)
-    {
-        return (Some(preferred), fallback);
+    system_root: PathBuf,
+) -> (Option<PathBuf>, PathBuf) {
+    if os == "linux" && tmpdir.is_none_or(OsStr::is_empty) {
+        return (Some("/var/tmp".into()), LINUX_TEMPORARY_ROOT.into());
     }
     (None, system_root)
 }

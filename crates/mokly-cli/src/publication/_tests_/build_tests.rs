@@ -6,27 +6,38 @@ use std::path::{Path, PathBuf};
 
 use crate::publication::error::{DirectoryFailure, Error};
 
-use super::{create_in_roots, temporary_roots};
+use super::{create_in_roots, tempfile_override, temporary_roots};
 
-const LINUX_ROOTS: [&str; 2] = ["/var/tmp", "/tmp"];
+#[test]
+fn only_empty_linux_tmpdir_overrides_the_tempfile_default() {
+    for (os, tmpdir, expected) in [
+        ("linux", Some(""), Some(Path::new("/tmp"))),
+        ("linux", None, None),
+        ("linux", Some("/custom-temp"), None),
+        ("macos", Some(""), None),
+        ("windows", Some(""), None),
+    ] {
+        assert_eq!(
+            tempfile_override(os, tmpdir.map(OsStr::new)),
+            expected,
+            "OS={os}, TMPDIR={tmpdir:?}"
+        );
+    }
+}
 
 #[test]
 fn unset_tmpdir_prefers_var_tmp_with_tmp_fallback() {
     assert_eq!(
-        temporary_roots(None, Some(LINUX_ROOTS.map(Path::new)), Path::new("/tmp")),
-        (Some(Path::new("/var/tmp")), Path::new("/tmp")),
+        temporary_roots("linux", None, PathBuf::from("/tmp")),
+        (Some(PathBuf::from("/var/tmp")), PathBuf::from("/tmp")),
     );
 }
 
 #[test]
 fn empty_tmpdir_prefers_var_tmp_with_tmp_fallback() {
     assert_eq!(
-        temporary_roots(
-            Some(OsStr::new("")),
-            Some(LINUX_ROOTS.map(Path::new)),
-            Path::new("")
-        ),
-        (Some(Path::new("/var/tmp")), Path::new("/tmp")),
+        temporary_roots("linux", Some(OsStr::new("")), PathBuf::new()),
+        (Some(PathBuf::from("/var/tmp")), PathBuf::from("/tmp")),
     );
 }
 
@@ -34,20 +45,20 @@ fn empty_tmpdir_prefers_var_tmp_with_tmp_fallback() {
 fn non_empty_tmpdir_uses_only_the_system_temporary_root() {
     assert_eq!(
         temporary_roots(
+            "linux",
             Some(OsStr::new("/custom-temp")),
-            Some(LINUX_ROOTS.map(Path::new)),
-            Path::new("/custom-temp")
+            PathBuf::from("/custom-temp")
         ),
-        (None, Path::new("/custom-temp")),
+        (None, PathBuf::from("/custom-temp")),
     );
 }
 
 #[test]
-fn without_linux_roots_every_tmpdir_uses_only_the_system_temporary_root() {
+fn non_linux_uses_only_the_system_temporary_root() {
     for tmpdir in [None, Some(OsStr::new("")), Some(OsStr::new("/custom-temp"))] {
         assert_eq!(
-            temporary_roots(tmpdir, None, Path::new("/system-temp")),
-            (None, Path::new("/system-temp")),
+            temporary_roots("macos", tmpdir, PathBuf::from("/system-temp")),
+            (None, PathBuf::from("/system-temp")),
             "TMPDIR={tmpdir:?}"
         );
     }
