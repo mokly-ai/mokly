@@ -1,5 +1,7 @@
 //! Batched statements preserve project scope, row contents and retry behavior.
 
+use std::slice;
+
 use chrono::Duration;
 use diesel::prelude::*;
 use diesel::result::{DatabaseErrorKind, Error as DieselError};
@@ -19,7 +21,7 @@ const ROWS: usize = 2_501;
 
 #[test]
 fn project_blobs_returns_only_the_requested_projects_rows_in_hash_order_across_chunks() {
-    let Some(db) = database() else { return };
+    let Some(mut db) = database() else { return };
     let project = validating_publication(&db).project_id;
     let other_project = validating_publication(&db).project_id;
     let expected: Vec<_> = (0..ROWS)
@@ -29,18 +31,23 @@ fn project_blobs_returns_only_the_requested_projects_rows_in_hash_order_across_c
     let mut requested: Vec<_> = (0..ROWS).rev().map(hash).collect();
     requested.push(hash(0));
 
-    let mut actual = Vec::new();
-    db.store
-        .transaction(&mut Callback(&mut |queries| {
+    db.connection
+        .transaction::<_, DieselError, _>(|connection| {
             for row in &expected {
-                queries.insert_blob(row)?;
+                insert_blob(connection, row)?;
             }
-            queries.insert_blob(&blob(project, ROWS))?;
+            insert_blob(connection, &blob(project, ROWS))?;
             for index in (0..ROWS).filter(|index| index % 3 != 2) {
                 let mut row = blob(other_project, index);
                 row.key.incarnation = Uuid::from_u128((ROWS + index + 2) as u128);
-                queries.insert_blob(&row)?;
+                insert_blob(connection, &row)?;
             }
+            Ok(())
+        })
+        .unwrap();
+    let mut actual = Vec::new();
+    db.store
+        .transaction(&mut Callback(&mut |queries| {
             actual = queries.project_blobs(project, &requested)?;
             Ok(())
         }))
@@ -205,7 +212,7 @@ fn blob_reservation_retries_when_collection_deletes_a_snapshot_row() {
         if attempts == 2 {
             return Ok(());
         }
-        let seen = queries.project_blobs(publication.project_id, &[row.key.hash.clone()])?;
+        let seen = queries.project_blobs(publication.project_id, slice::from_ref(&row.key.hash))?;
         assert_eq!(
             seen.len(),
             1,

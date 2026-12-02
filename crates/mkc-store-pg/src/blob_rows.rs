@@ -9,7 +9,7 @@ use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
 
 /// Stored content for one project and hash.
-#[derive(Queryable, QueryableByName, Selectable, Insertable)]
+#[derive(Queryable, QueryableByName, Selectable)]
 #[diesel(table_name = blobs)]
 pub(super) struct BlobRow {
     project_id: Uuid,
@@ -24,21 +24,6 @@ pub(super) struct BlobRow {
 }
 
 impl BlobRow {
-    /// Build a pending row with no references for a single-row insert.
-    pub(super) fn new_reservation(blob: &Blob) -> Self {
-        Self {
-            project_id: blob.project_id.0,
-            hash: blob.key.hash.to_string(),
-            incarnation: blob.key.incarnation,
-            size: blob.size,
-            content_type: blob.content_type.clone(),
-            ref_count: 0,
-            deleting: false,
-            unreferenced_at: blob.unreferenced_at,
-            stored_at: None,
-        }
-    }
-
     /// Decode the persisted hash and return the store record.
     pub(super) fn dto(self) -> Result<Blob> {
         Ok(Blob {

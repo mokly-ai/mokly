@@ -1,6 +1,8 @@
 //! A published catalogue keeps its file list; only unfinished, failed or expired
 //! publications release it.
 
+use std::slice;
+
 use chrono::Utc;
 use mkc_store_interface::error::Error;
 use mkc_store_interface::publication::{Publication, PublicationFailure};
@@ -16,8 +18,12 @@ fn indexed(db: &Database, content: &[u8]) -> Publication {
     let stored = blob(publication.project_id, content);
     db.store
         .transaction(&mut Callback(&mut |queries| {
-            queries.insert_blob(&stored)?;
-            queries.insert_publication_file(&file(&publication, "index.html", &stored))?;
+            queries.reserve_blobs(slice::from_ref(&stored))?;
+            queries.insert_publication_files(slice::from_ref(&file(
+                &publication,
+                "index.html",
+                &stored,
+            )))?;
             assert!(queries.mark_blob_stored(&stored.key)?);
             Ok(())
         }))

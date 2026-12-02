@@ -93,10 +93,11 @@ impl Reservation for PublicationIngest {
     }
 }
 
-/// Check the snapshot rows in hash order before reserving any rows. Supply a
-/// fresh row for each hash to the ordered reserve call. Postgres checks each
-/// proposed insert before handling conflicts. Use the snapshot row when it
-/// exists to attach paths and identify pending work.
+/// A rejection in the first snapshot decides the plan without reserving blobs
+/// or attaching paths. Check the snapshot rows in hash order before either
+/// write. Supply a fresh row for each hash to the ordered reserve call because
+/// Postgres checks each proposed insert before handling conflicts. Use the
+/// snapshot row when it exists to attach paths and identify pending work.
 fn reserve_candidates(
     queries: &mut dyn Queries,
     candidates: &[PublicationFile],

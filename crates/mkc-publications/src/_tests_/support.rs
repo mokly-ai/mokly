@@ -17,9 +17,7 @@ use mkc_mokly_contract::limits::Limits;
 use mkc_store_interface::blob::Blob;
 use mkc_store_interface::organization::{Organization, OrganizationsMock};
 use mkc_store_interface::project::Project;
-use mkc_store_interface::publication::{
-    Publication, PublicationMetadata, PublicationState, PublicationsMock,
-};
+use mkc_store_interface::publication::{Publication, PublicationMetadata, PublicationState};
 use mkc_store_interface::publication_changes::Changes;
 use mkc_store_interface::publication_event::{EventClaim, PublicationEventsMock};
 use mkc_store_interface::token::Token;
@@ -193,21 +191,6 @@ pub(super) fn reservation_ingest(transactions: Arc<dyn Transactions>) -> Publica
         writer: Arc::new(Unimock::new(())),
         files: Arc::new(Unimock::new(())),
     }
-}
-
-pub(super) fn reservation_queries(events: usize) -> impl Clause {
-    (
-        PublicationsMock::validate_publication
-            .each_call(matching!(_, _))
-            .answers(&|_, _, _| Ok(true)),
-        PublicationsMock::publication_by_identity
-            .each_call(matching!(_, _, _))
-            .answers(&|_, _, _, _| Ok(None)),
-        PublicationEventsMock::insert_publication_event
-            .each_call(matching!(_))
-            .answers(&|_, _| Ok(()))
-            .n_times(events),
-    )
 }
 
 /// Every path the reservation records: declared files plus the private marker.

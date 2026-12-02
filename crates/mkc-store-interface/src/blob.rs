@@ -47,23 +47,16 @@ pub struct PublicationFile {
 /// Queries for immutable content reservation and collection.
 #[unimock::unimock(api = BlobsMock)]
 pub trait Blobs {
-    /// Lookup one project's content hash; absence allows a new incarnation.
-    fn blob(&mut self, project: ProjectId, hash: &BlobHash) -> Result<Option<Blob>>;
     /// Read existing rows for one project in bytewise hash order. Each statement
     /// reads at most 1,000 hashes from the snapshot without taking row locks.
     fn project_blobs(&mut self, project: ProjectId, hashes: &[BlobHash]) -> Result<Vec<Blob>>;
     /// Lookup the globally exact storage incarnation used by maintenance.
     fn blob_by_key(&mut self, key: &BlobKey) -> Result<Option<Blob>>;
-    /// Insert a new zero-reference content row.
-    fn insert_blob(&mut self, blob: &Blob) -> Result<()>;
     /// Supply a new zero-reference row with a fresh incarnation for each hash.
-    /// Insert it as given when its project and hash are missing, as `insert_blob`
-    /// does. Lock existing rows without changing them. Take at most 1,000 rows
-    /// per statement in project and bytewise hash order. Reject duplicate
-    /// project and hash pairs before SQL.
+    /// Insert it as given when its project and hash are missing. Lock existing
+    /// rows without changing them. Take at most 1,000 rows per statement in
+    /// project and bytewise hash order. Reject duplicate pairs before SQL.
     fn reserve_blobs(&mut self, blobs: &[Blob]) -> Result<()>;
-    /// Attach a path, atomically increasing its live blob reference count.
-    fn insert_publication_file(&mut self, file: &PublicationFile) -> Result<()>;
     /// Attach paths in project, bytewise hash and bytewise path order, with at
     /// most 1,000 rows per statement. Each path contributes one blob reference.
     fn insert_publication_files(&mut self, files: &[PublicationFile]) -> Result<()>;

@@ -20,18 +20,6 @@ use crate::{blob_locks, blob_reservation};
 struct ReadyPublicationFiles;
 
 impl Blobs for PgQueries<'_> {
-    fn blob(&mut self, project: ProjectId, hash: &BlobHash) -> Result<Option<Blob>> {
-        blobs::table
-            .filter(blobs::project_id.eq(project.0))
-            .filter(blobs::hash.eq(hash.as_str()))
-            .select(BlobRow::as_select())
-            .first(self.connection)
-            .optional()
-            .context("read content reservation")?
-            .map(BlobRow::dto)
-            .transpose()
-    }
-
     fn project_blobs(&mut self, project: ProjectId, hashes: &[BlobHash]) -> Result<Vec<Blob>> {
         blob_reservation::project_blobs(self.connection, project, hashes)
     }
@@ -48,30 +36,8 @@ impl Blobs for PgQueries<'_> {
             .transpose()
     }
 
-    fn insert_blob(&mut self, blob: &Blob) -> Result<()> {
-        diesel::insert_into(blobs::table)
-            .values(BlobRow::new_reservation(blob))
-            .execute(self.connection)
-            .context("reserve new content incarnation")?;
-        Ok(())
-    }
-
     fn reserve_blobs(&mut self, blobs: &[Blob]) -> Result<()> {
         blob_reservation::reserve_blobs(self.connection, blobs)
-    }
-
-    fn insert_publication_file(&mut self, file: &PublicationFile) -> Result<()> {
-        diesel::insert_into(publication_files::table)
-            .values((
-                publication_files::publication_id.eq(file.publication_id.0),
-                publication_files::project_id.eq(file.project_id.0),
-                publication_files::path.eq(&file.path),
-                publication_files::blob_hash.eq(file.key.hash.as_str()),
-                publication_files::content_type.eq(&file.content_type),
-            ))
-            .execute(self.connection)
-            .context("reserve publication file reference")?;
-        Ok(())
     }
 
     fn insert_publication_files(&mut self, files: &[PublicationFile]) -> Result<()> {

@@ -1,5 +1,8 @@
 //! Bounded statements for reserving project content and publication paths.
 
+use std::collections::HashSet;
+use std::slice::Chunks;
+
 use diesel::prelude::*;
 use diesel::sql_types::{self, Array, BigInt, Nullable, Text, Timestamptz};
 use mkc_domain::blob::BlobHash;
@@ -24,12 +27,17 @@ pub(super) fn project_blobs(
     project: ProjectId,
     hashes: &[BlobHash],
 ) -> Result<Vec<Blob>> {
-    let mut hashes: Vec<_> = hashes.iter().map(BlobHash::as_str).collect();
-    hashes.sort_unstable();
-    hashes.dedup();
+    let mut hashes: Vec<_> = {
+        let mut seen = HashSet::with_capacity(hashes.len());
+        hashes
+            .iter()
+            .map(BlobHash::as_str)
+            .filter(|hash| seen.insert(*hash))
+            .collect()
+    };
 
     let mut blobs = Vec::new();
-    for chunk in hashes.chunks(CHUNK_SIZE) {
+    for chunk in ordered_chunks(&mut hashes, |&hash| hash) {
         let rows = diesel::sql_query(
             r#"SELECT b.project_id, b.hash, b.incarnation, b.size, b.content_type,
                       b.ref_count, b.deleting, b.unreferenced_at, b.stored_at
@@ -51,19 +59,19 @@ pub(super) fn project_blobs(
 /// Postgres checks each conflict against the serializable snapshot before
 /// `WHERE false` suppresses the update.
 pub(super) fn reserve_blobs(connection: &mut PgConnection, blobs: &[Blob]) -> Result<()> {
-    let mut rows: Vec<_> = blobs.iter().collect();
-    rows.sort_unstable_by_key(|&row| blob_order(row));
-    if let Some(pair) = rows
-        .windows(2)
-        .find(|pair| blob_order(pair[0]) == blob_order(pair[1]))
-    {
-        return Err(Error::internal(DuplicateBlob {
-            project: pair[0].project_id,
-            hash: pair[0].key.hash.clone(),
-        }));
+    let mut seen = HashSet::with_capacity(blobs.len());
+    let mut rows = Vec::with_capacity(blobs.len());
+    for blob in blobs {
+        if !seen.insert(blob_order(blob)) {
+            return Err(Error::internal(DuplicateBlob {
+                project: blob.project_id,
+                hash: blob.key.hash.clone(),
+            }));
+        }
+        rows.push(blob);
     }
 
-    for chunk in rows.chunks(CHUNK_SIZE) {
+    for chunk in ordered_chunks(&mut rows, |&row| blob_order(row)) {
         let projects: Vec<_> = chunk.iter().map(|row| row.project_id.0).collect();
         let hashes: Vec<_> = chunk.iter().map(|row| row.key.hash.as_str()).collect();
         let incarnations: Vec<_> = chunk.iter().map(|row| row.key.incarnation).collect();
@@ -102,8 +110,10 @@ pub(super) fn insert_publication_files(
     files: &[PublicationFile],
 ) -> Result<()> {
     let mut files: Vec<_> = files.iter().collect();
-    files.sort_unstable_by_key(|&file| (file.project_id, &file.key.hash, file.path.as_str()));
-    for chunk in files.chunks(CHUNK_SIZE) {
+    let chunks = ordered_chunks(&mut files, |&file| {
+        (file.project_id, &file.key.hash, file.path.as_str())
+    });
+    for chunk in chunks {
         let publications: Vec<_> = chunk.iter().map(|file| file.publication_id.0).collect();
         let projects: Vec<_> = chunk.iter().map(|file| file.project_id.0).collect();
         let paths: Vec<_> = chunk.iter().map(|file| file.path.as_str()).collect();
@@ -128,4 +138,9 @@ pub(super) fn insert_publication_files(
         .context("attach reserved publication paths")?;
     }
     Ok(())
+}
+
+fn ordered_chunks<T, K: Ord>(rows: &mut [T], key: impl FnMut(&T) -> K) -> Chunks<'_, T> {
+    rows.sort_unstable_by_key(key);
+    rows.chunks(CHUNK_SIZE)
 }

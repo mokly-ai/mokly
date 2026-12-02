@@ -4,7 +4,7 @@ Status: Active. On branch `calummoore/conductive-batched-upload-plan-oc1h`, no p
 
 The plan request of `mokly publish` reserves every declared file in one serializable transaction. For each distinct hash it reads the project's blob row and inserts one when none exists, and it inserts one publication file row for each path. A file with its own hash so costs three statements, and each statement waits for one database round trip. A Conductive pull-request publish declares 26,070 files. On `main`, behind a proxy that adds about 2.2 ms to each round trip, that plan took 202.8 s with 78,254 round trips. Without the proxy it took 6.1 s.
 
-This change sends the reservation as set-based statements of at most 1,000 rows. The statement count then grows with the number of chunks, not with the number of files. The change keeps the rows, the answers to the CLI, the canonical blob lock order, and the retry and error behaviour of the transaction. It changes no protocol doc, no migration and no boundary type. It does not change the completion transaction, the blob requests or the retention paths.
+This change sends the reservation as set-based statements of at most 1,000 rows. The statement count then grows with the number of chunks, not with the number of files. The change keeps the rows, the answers to the CLI, the canonical blob lock order, and the retry and error behaviour of the transaction, with one exception that the user accepted: a rejected plan is decided on its first snapshot and writes nothing. It changes no protocol doc, no migration and no boundary type. It does not change the completion transaction, the blob requests or the retention paths.
 
 ## Decisions And Design Calls
 
@@ -13,6 +13,13 @@ This change sends the reservation as set-based statements of at most 1,000 rows.
 - **User goal, 2026-12-02:** with a release API, local Postgres, a proxy that adds about 2.2 ms to each round trip, and a synthetic plan of 26,070 files with their own hashes plus the 48.7 MB Conductive index, the plan request ends in under 10 s. Measure 11,030 and 60,000 files too.
 - The items below hold the design calls of this plan. Each passed the decision test of the `decisions-and-findings` skill, so none waits for the user. The options check of 2026-12-02 is merged into each item. It changed the recommendations of items 1 and 4.
 - **Design call, 2026-12-02, from the implementation:** `reserve_blobs` receives a new row for every hash, built from the hash's first path, also when the snapshot read found a row. The read row still decides the checks, the keys of the paths and the pending list. Reason: Postgres checks the proposed row against the blob constraints before `ON CONFLICT` takes over, and the snapshot row of a referenced blob has no `unreferenced_at`, so it fails `(ref_count = 0) = (unreferenced_at IS NOT NULL)` as a proposed row with a zero count. A new row also gives every inserted row a fresh incarnation, which keeps the retention rule that a new incarnation has a new object key. The rejected alternative was a default `unreferenced_at` in the statement, which would let a row that the collector deleted after the snapshot come back with its old incarnation until the path insert fails.
+
+- **User decision, 2026-12-02, review item 1:** a rejected plan is decided on its first snapshot and writes nothing (option A). So when another transaction changes a lower hash after the snapshot while a higher hash fails its check, the plan answers from the snapshot without the retry that the per-file loop made. The alternatives were B, upsert the checked blob rows before a rejection so that such a change fails the attempt and the store retries, and C, repeat the per-file writes, paths included, before a rejection. Reason: no row and no stored file differs, and the CLI usually reaches the same final answer. The unit test `reservation_rejects_the_first_bad_hash_without_writing_blobs_or_paths` pins the rule. B is the follow-up item `plans/follow-ups/rejected-plan-skips-race-retry.md`.
+- **Review call, 2026-12-02, review item 4:** the test fixtures move to the batch calls, and the single-row calls `blob`, `insert_blob` and `insert_publication_file` go, because the `plans` skill requires every consumer of a replaced way to move when the plan completes. The user confirmed on 2026-12-02 that no other open branch adds a call to them. This replaces the last sentence of option A of item 3.
+
+Replaced ways:
+
+- The single-row reservation calls `Blobs::blob`, `Blobs::insert_blob` and `Blobs::insert_publication_file` → the batch calls `project_blobs`, `reserve_blobs` and `insert_publication_files`. Consumers: the reservation, moved in Milestone 3, and the test fixtures in 18 test files of `mkc-store-pg` and `mkc-publications`, moved in Milestone 5. Deleted in Milestone 5.
 
 Contract owners:
 
@@ -152,7 +159,7 @@ Depends on: 2
 
 ## Milestone 4: Verification, commit, review, and pull request
 
-Depends on: 2, 3
+Depends on: 2, 3, 5
 
 - [x] Prove that the reserved rows and the answers to the CLI stay the same for the same plans, on `main` and on the branch. Save the proof under `.context/batched-upload-plan/`. Evidence: `.context/batched-upload-plan/reports/equivalence-main-vs-branch.txt`.
 - [x] Measure 11,030, 26,070 and 60,000 files on the branch with the method of the baseline. The goal is under 10 s at 26,070 files. Evidence: `.context/batched-upload-plan/reports/series-branch.txt` and `.context/batched-upload-plan/reports/repeat-series.txt`. The baseline is `.context/batched-upload-plan/reports/baseline-main.txt`, and the statement costs are in `.context/batched-upload-plan/measure/explain.txt`.
@@ -161,3 +168,15 @@ Depends on: 2, 3
 - [ ] Review the complete local diff against `origin/main` with the `implementation-review` skill after the push. Report the findings, then apply the fix rule: fix the `fix now` findings, record follow-up items under `plans/follow-ups/` for the rest, re-review once, and report.
 - [ ] Delete this plan and `plans/follow-ups/plan-reservation-round-trips.md` when the `plans` skill says, under "Deleting the plan". Update the follow-up items that link the deleted item.
 - [ ] Open the pull request. Its description gives the decisions and the design calls of this plan with their dates, a permalink to this plan, and the follow-up items that the change adds.
+
+## Milestone 5: Review round 1 fixes
+
+Depends on: 2, 3
+
+The first review round found four items to fix now. The findings file of the branch holds them. The user answered item 1 on 2026-12-02.
+
+- [x] Item 4: move the test fixtures to the batch calls and delete the single-row calls, `BlobRow::new_reservation` and the `Insertable` derive.
+- [x] Item 5: one shared recorder module for the reservation unit tests, in place of the map-backed fake store.
+- [x] Item 2: a unit case in which the retried attempt reads a new snapshot and the pending upload carries the fresh key.
+- [x] Item 3: one sort-then-split helper for the three store calls, and a Postgres test that logs every proposed row and checks the statement bound and the order across statements.
+- [x] Item 1: state the rule of the user decision in the doc comment of `reserve_candidates`.

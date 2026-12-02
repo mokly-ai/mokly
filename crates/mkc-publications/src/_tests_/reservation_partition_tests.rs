@@ -1,94 +1,22 @@
 //! Reservation partitions every path from one representative per pending hash.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex};
 
-use mkc_domain::blob::BlobHash;
+use mkc_domain::blob::{BlobHash, BlobKey};
 use mkc_mokly_contract::bundle::PlanBundle;
-use mkc_store_interface::blob::{Blob, BlobsMock, PublicationFile};
-use unimock::{MockFn, Unimock, matching};
+use mkc_store_interface::blob::{Blob, PublicationFile};
 
 use crate::ingest::PublicationIngest;
 use crate::reservation::{Prepared, Reservation};
-use crate::transaction::{QueryWork, Transactions, TransactionsMock};
 
+use super::reservation_fixture::{Calls, record_queries};
 use super::support::{
-    PROJECT, bundle, declared_reservation_paths, now, publication, reservation_authorization,
-    reservation_blob_rows, reservation_ingest, reservation_queries, transactions,
+    PROJECT, PUBLICATION, bundle, declared_reservation_paths, now, publication,
+    reservation_authorization, reservation_blob_rows,
 };
 
-struct Harness {
-    ingest: PublicationIngest,
-    inserted: Arc<Mutex<Vec<Blob>>>,
-    attached: Arc<Mutex<Vec<PublicationFile>>>,
-}
-
-fn harness(initial: HashMap<BlobHash, Blob>, expected_inserts: usize, runs: usize) -> Harness {
-    let rows = Arc::new(Mutex::new(initial));
-    let inserted = Arc::new(Mutex::new(Vec::new()));
-    let attached = Arc::new(Mutex::new(Vec::new()));
-    let read_rows = rows.clone();
-    let write_rows = rows.clone();
-    let recorded_inserts = inserted.clone();
-    let recorded_files = attached.clone();
-    let queries = Unimock::new((
-        reservation_queries(runs),
-        BlobsMock::project_blobs
-            .each_call(matching!(_, _))
-            .answers_arc(Arc::new(move |_, project, hashes| {
-                assert_eq!(project, PROJECT);
-                let rows = read_rows.lock().unwrap();
-                Ok(hashes
-                    .iter()
-                    .filter_map(|hash| rows.get(hash).cloned())
-                    .collect())
-            })),
-        BlobsMock::reserve_blobs
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, blobs| {
-                let mut rows = write_rows.lock().unwrap();
-                let mut inserted = recorded_inserts.lock().unwrap();
-                let before = inserted.len();
-                for blob in blobs {
-                    rows.entry(blob.key.hash.clone()).or_insert_with(|| {
-                        inserted.push(blob.clone());
-                        blob.clone()
-                    });
-                }
-                assert_eq!(inserted.len() - before, expected_inserts);
-                Ok(())
-            })),
-        BlobsMock::insert_publication_files
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, files| {
-                recorded_files.lock().unwrap().extend_from_slice(files);
-                Ok(())
-            })),
-    ));
-    let transaction: Arc<dyn Transactions> = if runs == 1 {
-        transactions(queries)
-    } else {
-        Arc::new(Unimock::new(
-            TransactionsMock::run
-                .next_call(matching!(false, _))
-                .answers_arc(Arc::new(move |_, _, work: &mut QueryWork<'_>| {
-                    for _ in 0..runs {
-                        work(&mut queries.clone())?;
-                    }
-                    Ok(())
-                })),
-        ))
-    };
-    Harness {
-        ingest: reservation_ingest(transaction),
-        inserted,
-        attached,
-    }
-}
-
-fn reserve(harness: &Harness, bundle: &PlanBundle) -> Prepared {
-    harness
-        .ingest
+fn reserve(ingest: &PublicationIngest, bundle: &PlanBundle) -> Prepared {
+    ingest
         .reserve(&reservation_authorization(), &publication(), bundle)
         .unwrap()
 }
@@ -100,21 +28,59 @@ fn distinct_hashes(bundle: &PlanBundle) -> HashSet<BlobHash> {
         .collect()
 }
 
+fn assert_batch_calls<'a>(
+    calls: &'a Calls,
+    snapshot: &HashMap<BlobHash, Blob>,
+    bundle: &PlanBundle,
+) -> &'a [PublicationFile] {
+    assert_eq!(calls.validate_publication, 1);
+    assert_eq!(calls.publication_by_identity, 1);
+    assert_eq!(calls.events, 1);
+    assert_eq!(calls.project_blobs.len(), 1);
+    assert_eq!(calls.project_blobs[0].0, PROJECT);
+    assert_eq!(calls.reserve_blobs.len(), 1);
+    let rows = &calls.reserve_blobs[0];
+    let distinct = distinct_hashes(bundle);
+    assert_eq!(rows.len(), distinct.len());
+    assert_eq!(
+        rows.iter()
+            .map(|row| row.key.hash.clone())
+            .collect::<HashSet<_>>(),
+        distinct
+    );
+    for row in rows {
+        assert_eq!(row.key.incarnation, PUBLICATION.0);
+    }
+    assert_eq!(calls.insert_publication_files.len(), 1);
+    let files = &calls.insert_publication_files[0];
+    for file in files {
+        let incarnation = snapshot
+            .get(&file.key.hash)
+            .map_or(PUBLICATION.0, |row| row.key.incarnation);
+        assert_eq!(
+            file.key.incarnation, incarnation,
+            "attached key for {}",
+            file.path
+        );
+    }
+    files
+}
+
 #[test]
 fn new_blobs_are_pending_once_and_duplicate_paths_reuse_the_inserted_row() {
     let bundle = bundle();
     let distinct = distinct_hashes(&bundle);
-    let harness = harness(HashMap::new(), distinct.len(), 1);
-    let prepared = reserve(&harness, &bundle);
+    let snapshot = HashMap::new();
+    let (ingest, [calls]) = record_queries([snapshot.clone()]);
+    let prepared = reserve(&ingest, &bundle);
 
     assert_eq!(
         prepared.files.len(),
         declared_reservation_paths(&bundle).len()
     );
     assert_eq!(prepared.pending.len(), distinct.len());
-    assert_eq!(harness.inserted.lock().unwrap().len(), distinct.len());
     assert_eq!(
-        harness.attached.lock().unwrap().len(),
+        assert_batch_calls(&calls.lock().unwrap(), &snapshot, &bundle).len(),
         declared_reservation_paths(&bundle).len()
     );
     assert!(
@@ -139,23 +105,25 @@ fn new_blobs_are_pending_once_and_duplicate_paths_reuse_the_inserted_row() {
 #[test]
 fn durable_existing_blobs_are_reserved_without_becoming_pending() {
     let bundle = bundle();
-    let harness = harness(reservation_blob_rows(&bundle, Some(now())), 0, 1);
-    let prepared = reserve(&harness, &bundle);
+    let snapshot = reservation_blob_rows(&bundle, Some(now()));
+    let (ingest, [calls]) = record_queries([snapshot.clone()]);
+    let prepared = reserve(&ingest, &bundle);
 
     assert_eq!(
         prepared.files.len(),
         declared_reservation_paths(&bundle).len()
     );
     assert!(prepared.pending.is_empty());
-    assert!(harness.inserted.lock().unwrap().is_empty());
+    assert_batch_calls(&calls.lock().unwrap(), &snapshot, &bundle);
 }
 
 #[test]
 fn reserved_but_unstored_blobs_remain_distinct_pending_work() {
     let bundle = bundle();
     let distinct = distinct_hashes(&bundle);
-    let harness = harness(reservation_blob_rows(&bundle, None), 0, 1);
-    let prepared = reserve(&harness, &bundle);
+    let snapshot = reservation_blob_rows(&bundle, None);
+    let (ingest, [calls]) = record_queries([snapshot.clone()]);
+    let prepared = reserve(&ingest, &bundle);
 
     assert_eq!(
         prepared.files.len(),
@@ -170,15 +138,16 @@ fn reserved_but_unstored_blobs_remain_distinct_pending_work() {
         distinct
     );
     assert_eq!(prepared.pending.len(), distinct.len());
-    assert!(harness.inserted.lock().unwrap().is_empty());
+    assert_batch_calls(&calls.lock().unwrap(), &snapshot, &bundle);
 }
 
 #[test]
 fn transaction_retries_rebuild_files_and_pending_without_duplicates() {
     let bundle = bundle();
     let distinct = distinct_hashes(&bundle);
-    let harness = harness(reservation_blob_rows(&bundle, None), 0, 2);
-    let prepared = reserve(&harness, &bundle);
+    let snapshot = reservation_blob_rows(&bundle, None);
+    let (ingest, calls) = record_queries([snapshot.clone(), snapshot.clone()]);
+    let prepared = reserve(&ingest, &bundle);
 
     assert_eq!(
         prepared.files.len(),
@@ -186,10 +155,55 @@ fn transaction_retries_rebuild_files_and_pending_without_duplicates() {
     );
     assert_eq!(prepared.pending.len(), distinct.len());
     assert!(prepared.existing.is_none());
+    let attached: usize = calls
+        .iter()
+        .map(|call| assert_batch_calls(&call.lock().unwrap(), &snapshot, &bundle).len())
+        .sum();
+    assert_eq!(attached, declared_reservation_paths(&bundle).len() * 2);
+}
+
+#[test]
+fn transaction_retry_uses_fresh_key_when_snapshot_row_disappears() {
+    let bundle = bundle();
+    let mut declared = declared_reservation_paths(&bundle);
+    declared.sort();
+    let paths = declared
+        .chunk_by(|left, right| left.0 == right.0)
+        .find(|group| group.len() > 1)
+        .unwrap();
+    let hash = &paths[0].0;
+    let mut first = reservation_blob_rows(&bundle, Some(now()));
+    first.retain(|existing, _| existing == hash);
+    let second = HashMap::new();
+    let (ingest, [first_calls, second_calls]) = record_queries([first.clone(), second.clone()]);
+
+    let prepared = reserve(&ingest, &bundle);
+
+    let key = BlobKey {
+        hash: hash.clone(),
+        incarnation: PUBLICATION.0,
+    };
+    let pending: Vec<_> = prepared
+        .pending
+        .iter()
+        .filter(|file| &file.key.hash == hash)
+        .map(|file| &file.key)
+        .collect();
     assert_eq!(
-        harness.attached.lock().unwrap().len(),
-        declared_reservation_paths(&bundle).len() * 2
+        pending,
+        [&key],
+        "the retry must list the collected hash once under the fresh key"
     );
+    let prepared_paths: Vec<_> = prepared
+        .files
+        .iter()
+        .filter(|file| &file.key.hash == hash)
+        .map(|file| (&file.path, &file.key))
+        .collect();
+    let expected_paths: Vec<_> = paths.iter().map(|(_, path, _)| (path, &key)).collect();
+    assert_eq!(prepared_paths, expected_paths);
+    assert_batch_calls(&first_calls.lock().unwrap(), &first, &bundle);
+    assert_batch_calls(&second_calls.lock().unwrap(), &second, &bundle);
 }
 
 #[test]
@@ -206,14 +220,13 @@ fn reservation_touches_blobs_by_hash_then_path() {
         path_order, expected,
         "fixture must distinguish path and hash order"
     );
-    let harness = harness(HashMap::new(), distinct_hashes(&bundle).len(), 1);
+    let snapshot = HashMap::new();
+    let (ingest, [calls]) = record_queries([snapshot.clone()]);
 
-    reserve(&harness, &bundle);
+    reserve(&ingest, &bundle);
 
-    let actual: Vec<_> = harness
-        .attached
-        .lock()
-        .unwrap()
+    let calls = calls.lock().unwrap();
+    let actual: Vec<_> = assert_batch_calls(&calls, &snapshot, &bundle)
         .iter()
         .map(|file| (file.key.hash.clone(), file.path.clone()))
         .collect();

@@ -1,128 +1,17 @@
 //! Plan reservations send ordered batches and check every hash before writing.
 
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
-
-use mkc_domain::blob::{BlobHash, BlobKey};
-use mkc_domain::ids::ProjectId;
+use mkc_domain::blob::BlobKey;
 use mkc_mokly_contract::error::Rejection;
-use mkc_store_interface::blob::{Blob, BlobsMock, PublicationFile};
-use mkc_store_interface::publication::PublicationsMock;
-use mkc_store_interface::publication_event::PublicationEventsMock;
-use unimock::{MockFn, Unimock, matching};
+use mkc_store_interface::blob::Blob;
 
 use crate::error::Error;
 use crate::reservation::Reservation;
 
+use super::reservation_fixture::record_queries;
 use super::support::{
     PROJECT, PUBLICATION, bundle, declared_reservation_paths, now, publication,
-    reservation_authorization, reservation_blob_rows, reservation_ingest, transactions,
+    reservation_authorization, reservation_blob_rows,
 };
-
-#[derive(Default)]
-struct Calls {
-    validate_publication: usize,
-    publication_by_identity: usize,
-    events: usize,
-    project_blobs: Vec<(ProjectId, Vec<BlobHash>)>,
-    reserve_blobs: Vec<Vec<Blob>>,
-    insert_publication_files: Vec<Vec<PublicationFile>>,
-    blob: usize,
-    insert_blob: usize,
-    insert_publication_file: usize,
-}
-
-fn record_queries(rows: HashMap<BlobHash, Blob>) -> (Unimock, Arc<Mutex<Calls>>) {
-    let rows = Arc::new(rows);
-    let calls = Arc::new(Mutex::new(Calls::default()));
-    let validate_publication = calls.clone();
-    let publication_by_identity = calls.clone();
-    let events = calls.clone();
-    let project_blobs = calls.clone();
-    let reserve_blobs = calls.clone();
-    let insert_files = calls.clone();
-    let blob = calls.clone();
-    let insert_blob = calls.clone();
-    let insert_file = calls.clone();
-    let single_rows = rows.clone();
-    let queries = Unimock::new((
-        PublicationsMock::validate_publication
-            .each_call(matching!(_, _))
-            .answers_arc(Arc::new(move |_, _, _| {
-                validate_publication.lock().unwrap().validate_publication += 1;
-                Ok(true)
-            })),
-        PublicationsMock::publication_by_identity
-            .each_call(matching!(_, _, _))
-            .answers_arc(Arc::new(move |_, _, _, _| {
-                publication_by_identity
-                    .lock()
-                    .unwrap()
-                    .publication_by_identity += 1;
-                Ok(None)
-            })),
-        PublicationEventsMock::insert_publication_event
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, _| {
-                events.lock().unwrap().events += 1;
-                Ok(())
-            })),
-        BlobsMock::project_blobs
-            .each_call(matching!(_, _))
-            .answers_arc(Arc::new(move |_, project, hashes| {
-                project_blobs
-                    .lock()
-                    .unwrap()
-                    .project_blobs
-                    .push((project, hashes.to_vec()));
-                Ok(hashes
-                    .iter()
-                    .rev()
-                    .filter_map(|hash| rows.get(hash).cloned())
-                    .collect())
-            })),
-        BlobsMock::reserve_blobs
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, rows| {
-                reserve_blobs
-                    .lock()
-                    .unwrap()
-                    .reserve_blobs
-                    .push(rows.to_vec());
-                Ok(())
-            })),
-        BlobsMock::insert_publication_files
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, files| {
-                insert_files
-                    .lock()
-                    .unwrap()
-                    .insert_publication_files
-                    .push(files.to_vec());
-                Ok(())
-            })),
-        BlobsMock::blob
-            .each_call(matching!(_, _))
-            .answers_arc(Arc::new(move |_, _, hash| {
-                blob.lock().unwrap().blob += 1;
-                Ok(single_rows.get(hash).cloned())
-            })),
-        BlobsMock::insert_blob
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, _| {
-                insert_blob.lock().unwrap().insert_blob += 1;
-                Ok(())
-            })),
-        BlobsMock::insert_publication_file
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, _| {
-                insert_file.lock().unwrap().insert_publication_file += 1;
-                Ok(())
-            })),
-    ))
-    .no_verify_in_drop();
-    (queries, calls)
-}
 
 #[test]
 fn reservation_uses_one_batch_call_per_step_with_canonical_rows_and_paths() {
@@ -137,8 +26,7 @@ fn reservation_uses_one_batch_call_per_step_with_canonical_rows_and_paths() {
     );
     let mut existing = reservation_blob_rows(&bundle, Some(now()));
     existing.retain(|hash, _| hash == &hashes[0] || Some(hash) == hashes.last());
-    let (queries, calls) = record_queries(existing.clone());
-    let ingest = reservation_ingest(transactions(queries));
+    let (ingest, [calls]) = record_queries([existing.clone()]);
 
     ingest
         .reserve(&reservation_authorization(), &publication(), &bundle)
@@ -148,11 +36,6 @@ fn reservation_uses_one_batch_call_per_step_with_canonical_rows_and_paths() {
     assert_eq!(calls.validate_publication, 1);
     assert_eq!(calls.publication_by_identity, 1);
     assert_eq!(calls.events, 1);
-    assert_eq!(
-        (calls.blob, calls.insert_blob, calls.insert_publication_file),
-        (0, 0, 0),
-        "reservation must make no single-row blob reads, blob inserts, or path inserts"
-    );
     assert_eq!(calls.project_blobs, [(PROJECT, hashes)]);
     assert_eq!(calls.reserve_blobs.len(), 1);
     let rows = &calls.reserve_blobs[0];
@@ -255,8 +138,7 @@ fn reservation_rejects_the_first_bad_hash_without_writing_blobs_or_paths() {
                 row.unreferenced_at = Some(now());
             }
         }
-        let (queries, calls) = record_queries(rows);
-        let ingest = reservation_ingest(transactions(queries));
+        let (ingest, [calls]) = record_queries([rows]);
         let answer = match ingest.reserve(&reservation_authorization(), &publication(), &bundle) {
             Err(Error::Unavailable) => Some(Rejected::Unavailable),
             Err(Error::InvalidBundle {
@@ -276,11 +158,6 @@ fn reservation_rejects_the_first_bad_hash_without_writing_blobs_or_paths() {
         assert!(
             calls.insert_publication_files.is_empty(),
             "{label}: rejected plan attached a path batch"
-        );
-        assert_eq!(
-            (calls.insert_blob, calls.insert_publication_file),
-            (0, 0),
-            "{label}: rejected plan wrote single rows before checking every hash"
         );
     }
 }
