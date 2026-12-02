@@ -102,7 +102,7 @@ for (const mode of ["ready", "pending", "unavailable", "ended"] as const) {
           revision: 1,
           changesStatus:
             reads === 1 && mode === "pending" ? "pending" : "unavailable",
-          screens: [{ path: "home" }],
+          screens: [{ path: "home", detailId: "a".repeat(64) }],
           components: [],
         });
       }
@@ -115,6 +115,7 @@ for (const mode of ["ready", "pending", "unavailable", "ended"] as const) {
       return Response.json({
         schemaVersion: 5,
         revision: 1,
+        detailId: "a".repeat(64),
         entries: [{ path: "home", views: [{ usage: { status } }] }],
       });
     }) as typeof fetch;
