@@ -47,7 +47,7 @@ views that the comparison prepared from one document, after it proved equal
 bytes and equal comparison metadata on both sides. Reused views do not count.
 
 Only in Serve, `review.compare-views` also records the work of
-[view comparison reuse](./mokly-comparison-serving.md#view-comparison-reuse).
+[view comparison reuse](./mokly-comparison-reuse.md).
 Its `end` record carries the fields below, also with status `error`, and so
 does its `counts` record. Comparison counts include reused views.
 

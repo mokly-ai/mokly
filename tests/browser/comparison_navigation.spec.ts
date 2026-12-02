@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
+import { isCurrentPaneFetch } from "./comparison_frames.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
   changesPaths,
@@ -218,7 +219,10 @@ test("Changes keeps resized navigation across diff modes and screen navigation",
   await page.setViewportSize({ height: 900, width: 1_280 });
   const reviews: string[] = [];
   page.on("request", (request) => {
-    if (request.url().includes("/mokly-viewer/diffs/"))
+    if (
+      request.url().includes("/mokly-viewer/diffs/") ||
+      isCurrentPaneFetch(request)
+    )
       reviews.push(request.url());
   });
   await page.goto(`/view/${comparisonPaths.changed}/`);

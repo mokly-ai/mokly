@@ -10,6 +10,20 @@ import type { LoadedComparison } from "./comparison_request.js";
 /** The copy a presentation failure shows when its error carries none. */
 const COMPARISON_UNAVAILABLE = "The comparison is unavailable.";
 
+/** A pane's presentation address and its fetch source, when those differ. */
+export interface ComparisonDocument {
+  address: string;
+  source?: string;
+}
+
+/** The pane documents of one compared row, under the row's generation. */
+export interface ComparisonRowDocuments {
+  /** The row's entry id, which names its generation. */
+  entry: string;
+  /** The row's documents in display order. */
+  documents: readonly ComparisonDocument[];
+}
+
 /** Display state of the pane documents one selection needs. */
 export type ComparisonDocumentsState =
   | { status: "idle" }
@@ -26,12 +40,12 @@ export interface ComparisonDocuments {
   /** The state of a selection, from accepted work only; starts nothing. */
   state(
     loaded: LoadedComparison,
-    addresses: readonly string[],
+    documents: readonly ComparisonDocument[],
   ): ComparisonDocumentsState;
   /** Present a selection's missing documents; resolves once state settles. */
   present(
     loaded: LoadedComparison,
-    addresses: readonly string[],
+    documents: readonly ComparisonDocument[],
     signal: AbortSignal,
   ): Promise<void>;
 }
@@ -49,8 +63,16 @@ interface Owner {
   unavailable?: string;
 }
 
-function selectionKey(addresses: readonly string[]): string {
-  return JSON.stringify(addresses);
+function selectionKey(documents: readonly ComparisonDocument[]): string {
+  return JSON.stringify(documents);
+}
+
+function accepted(
+  owner: Owner,
+  { address, source = address }: ComparisonDocument,
+): SnapshotPresentation | undefined {
+  const presentation = owner.presented.get(address);
+  return presentation?.sourceAddress === source ? presentation : undefined;
 }
 
 function failureMessage(error: unknown): string {
@@ -80,36 +102,38 @@ export function createComparisonDocuments(
     return owner;
   };
   return {
-    state(loaded, addresses) {
+    state(loaded, documents) {
       if (owner?.loaded !== loaded) return { status: "loading" };
       if (owner.unavailable)
         return { status: "failed", message: owner.unavailable };
-      const failure = owner.failures.get(selectionKey(addresses));
+      const failure = owner.failures.get(selectionKey(documents));
       if (failure) return { status: "failed", message: failure };
       const presentations = new Map<string, SnapshotPresentation>();
-      for (const address of addresses) {
-        const presentation = owner.presented.get(address);
+      for (const document of documents) {
+        const presentation = accepted(owner, document);
         if (!presentation) return { status: "loading" };
-        presentations.set(address, presentation);
+        presentations.set(document.address, presentation);
       }
       return { status: "ready", presentations };
     },
-    async present(loaded, addresses, signal) {
+    async present(loaded, documents, signal) {
       const current = own(loaded);
       const loader = current.loader;
       if (!loader) return;
-      const key = selectionKey(addresses);
-      const missing = addresses.filter(
-        (address) => !current.presented.has(address),
+      const key = selectionKey(documents);
+      const missing = documents.filter(
+        (document) => !accepted(current, document),
       );
       if (missing.length === 0) return;
       current.failures.delete(key);
       try {
         const presentations = await Promise.all(
-          missing.map((address) => loader.load(address, signal)),
+          missing.map(({ address, source }) =>
+            loader.load(address, signal, source),
+          ),
         );
         signal.throwIfAborted();
-        missing.forEach((address, index) =>
+        missing.forEach(({ address }, index) =>
           current.presented.set(address, presentations[index]!),
         );
       } catch (error) {

@@ -1,6 +1,6 @@
 //! Record the stage's writes and exclusive moves without host filesystem access.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Write};
 use std::mem;
 use std::path::Path;
@@ -10,9 +10,10 @@ use mokly_model::output::artifact::File;
 use mokly_platform::rename::Rename;
 use unimock::{Clause, MockFn, Unimock, matching};
 
+use crate::error::Error;
 use crate::filesystem::{Entry, FilesMock, Identity};
 use crate::stage_writer::StageWriter;
-use crate::transaction::{Cancellation, CancellationMock};
+use crate::transaction::{BEFORE_DOCUMENT_MEMORY_LIMIT, Cancellation, CancellationMock};
 
 pub(crate) fn active() -> Unimock {
     Unimock::new(
@@ -27,6 +28,9 @@ pub(crate) struct Writes {
     pub(crate) files: Vec<File>,
     pub(crate) streamed: Vec<String>,
     pub(crate) moves: Vec<(String, String)>,
+    pub(crate) directories: BTreeSet<String>,
+    pub(crate) reads: Vec<String>,
+    pub(crate) removed: Vec<String>,
 }
 
 impl Writes {
@@ -93,6 +97,7 @@ pub(crate) fn writer_without_files(cancellation: impl Cancellation + 'static) ->
         cancellation,
         Unimock::new(FilesMock::mkdir.some_call(matching!(_)).returns(Ok(()))),
         Arc::new(Mutex::new(Writes::default())),
+        BEFORE_DOCUMENT_MEMORY_LIMIT,
     )
 }
 
@@ -102,7 +107,53 @@ pub(crate) fn writer_at(
 ) -> (StageWriter, Arc<Mutex<Writes>>) {
     let writes = Arc::new(Mutex::new(Writes::default()));
     let files = Unimock::new(ordinary_writes(writes.clone()));
-    let writer = open(directory, cancellation, files, writes.clone());
+    let writer = open(
+        directory,
+        cancellation,
+        files,
+        writes.clone(),
+        BEFORE_DOCUMENT_MEMORY_LIMIT,
+    );
+    (writer, writes)
+}
+
+pub(crate) fn writer_with_spill_limit(limit: usize) -> (StageWriter, Arc<Mutex<Writes>>) {
+    let writes = Arc::new(Mutex::new(Writes::default()));
+    let reads = writes.clone();
+    let removed = writes.clone();
+    let files = Unimock::new((
+        ordinary_writes(writes.clone()),
+        FilesMock::read
+            .each_call(matching!(_, _))
+            .answers_arc(Arc::new(move |_, path, limit| {
+                let mut writes = reads.lock().unwrap();
+                let name = relative(path);
+                let bytes = writes
+                    .files
+                    .iter()
+                    .find(|file| file.path == name && file.bytes.len() <= limit)
+                    .ok_or_else(|| Error::Unexpected { path: path.into() })?
+                    .bytes
+                    .to_vec();
+                writes.reads.push(name);
+                Ok(bytes)
+            })),
+        FilesMock::remove_stage
+            .some_call(matching!(_))
+            .answers_arc(Arc::new(move |_, path| {
+                let mut writes = removed.lock().unwrap();
+                let name = relative(path);
+                writes
+                    .directories
+                    .retain(|entry| !Path::new(entry).starts_with(&name));
+                writes
+                    .files
+                    .retain(|file| !Path::new(&file.path).starts_with(&name));
+                writes.removed.push(name);
+                Ok(())
+            })),
+    ));
+    let writer = open("/repo/site", active(), files, writes.clone(), limit);
     (writer, writes)
 }
 
@@ -126,11 +177,18 @@ pub(crate) fn writer_with_stream(
             }))
             .n_times(1),
     ));
-    let writer = open("/repo/site", cancellation, files, writes.clone());
+    let writer = open(
+        "/repo/site",
+        cancellation,
+        files,
+        writes.clone(),
+        BEFORE_DOCUMENT_MEMORY_LIMIT,
+    );
     (writer, writes)
 }
 
 fn ordinary_writes(recorded: Arc<Mutex<Writes>>) -> impl Clause {
+    let directories = recorded.clone();
     (
         FilesMock::entry.each_call(matching!(_)).answers(&|_, _| {
             Ok(Some(Entry::Directory(Identity {
@@ -139,8 +197,15 @@ fn ordinary_writes(recorded: Arc<Mutex<Writes>>) -> impl Clause {
             })))
         }),
         FilesMock::mkdir
-            .some_call(matching!(_))
-            .answers(&|_, _| Ok(())),
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, path| {
+                directories
+                    .lock()
+                    .unwrap()
+                    .directories
+                    .insert(relative(path));
+                Ok(())
+            })),
         FilesMock::write
             .each_call(matching!(_, _))
             .answers_arc(Arc::new(move |_, path, bytes| {
@@ -158,6 +223,7 @@ fn open(
     cancellation: impl Cancellation + 'static,
     files: Unimock,
     writes: Arc<Mutex<Writes>>,
+    before_document_memory_limit: usize,
 ) -> StageWriter {
     StageWriter::open(
         directory.into(),
@@ -166,6 +232,7 @@ fn open(
         Arc::new(Move(writes)),
         Arc::new(cancellation),
         Default::default(),
+        before_document_memory_limit,
     )
     .unwrap()
 }

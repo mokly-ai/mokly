@@ -184,7 +184,7 @@ source read and no base sidecar call. A view that needs the base source is
 prepared later, in the ordered classification pass.
 Serve composes one `comparison_reuse::MemoryComparisons` service for its
 lifetime, with the fixed bound of the
-[reuse rules](../../docs/protocol/mokly-comparison-serving.md#view-comparison-reuse).
+[reuse rules](../../docs/protocol/mokly-comparison-reuse.md).
 `Source::comparison_attempt` begins each classification's `ReuseAttempt` with
 a `ReuseFence` over the adopted configuration, its roots, and the
 install-scripts mode. A view whose kept proof still holds is not prepared.

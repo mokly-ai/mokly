@@ -1,10 +1,4 @@
-/** Validate one presentation loader's generation and snapshot subtrees. */
-
-/** A snapshot subtree that one loader may read. */
-export type SnapshotSide = "after" | "before";
-
-/** The non-empty snapshot-side set configured for one loader. */
-export type SnapshotSides = readonly [SnapshotSide, ...SnapshotSide[]];
+/** Validate one presentation loader's generation and document subtrees. */
 
 /** Resolve and validate the one immutable generation owned by a loader. */
 export function snapshotGeneration(
@@ -33,33 +27,33 @@ export function snapshotGeneration(
   return generation;
 }
 
-/** Accept only a non-root address beneath one configured side prefix. */
-export function confinedSnapshot(
+/** Accept only a non-root address beneath one configured document prefix. */
+export function confinedDocument(
   value: string,
   generation: URL,
   prefixes: readonly URL[],
   failureCopy: string,
 ): URL {
-  let snapshot: URL;
+  let document: URL;
   try {
-    snapshot = new URL(value);
+    document = new URL(value);
   } catch {
     return unavailable(failureCopy);
   }
   if (
-    snapshot.origin !== generation.origin ||
-    snapshot.username ||
-    snapshot.password ||
-    snapshot.search ||
-    snapshot.hash ||
+    document.origin !== generation.origin ||
+    document.username ||
+    document.password ||
+    document.search ||
+    document.hash ||
     !prefixes.some(
       (prefix) =>
-        snapshot.pathname.startsWith(prefix.pathname) &&
-        snapshot.pathname !== prefix.pathname,
+        document.pathname.startsWith(prefix.pathname) &&
+        document.pathname !== prefix.pathname,
     )
   )
     return unavailable(failureCopy);
-  return snapshot;
+  return document;
 }
 
 function unavailable(message: string): never {
