@@ -365,6 +365,13 @@ Depends on: 2, 3
 - [ ] The writer takes the marker and the deferral from `same_document`, and
       it renders an equal document only when `before_frames` is set or
       another before document embeds it.
+- [ ] Move the marker tests of workspace 443 in
+      `crates/mokly-static/src/_tests_/comparison/` to the comparison facts,
+      with every assertion. Remove
+      `a_failed_head_render_on_an_eligible_route_fails_the_before_write`,
+      because it covers only the head read that option D removes. Record the
+      removal and the tests of "Head reads and changed inputs" in the commit
+      and the pull request description.
 - [ ] Run the targeted tests. Evidence: `.context/snapshot-capture/m4-checks.md`.
 
 ## Milestone 5: Verification, commit, review, and pull request
