@@ -18,6 +18,7 @@ import {
 import { FrameError } from "./frame_error.js";
 
 interface Pending {
+  requestType: Request["type"];
   expected:
     "ack" | "boundaries" | "box-model" | "content-box" | "element-boundaries";
   acceptErrorReply: boolean;
@@ -25,7 +26,7 @@ interface Pending {
   reject(error: FrameError): void;
   timer: number;
 }
-type Request =
+export type Request =
   | ElementRequest
   | { type: "list" | "measure-content" }
   | {
@@ -38,6 +39,10 @@ type Request =
       type: "subscribe";
       events: readonly ProbeEventType[];
     };
+interface RequestObserver {
+  sent(request: Request, requestId: number): void;
+  replied(type: Request["type"], requestId: number, reply?: Message): void;
+}
 const replies: Partial<Record<Request["type"], Pending["expected"]>> = {
   list: "boundaries",
   measure: "box-model",
@@ -52,6 +57,7 @@ export function messageTransport(
   nonce: string,
   post: (json: string) => void,
   timeout: () => void,
+  observer: RequestObserver,
 ) {
   const pending = new Map<number, Pending>();
   let next = 0;
@@ -96,6 +102,7 @@ export function messageTransport(
         pending.set(requestId, {
           resolve,
           reject,
+          requestType: body.type,
           expected: replies[body.type] ?? "ack",
           acceptErrorReply,
           timer: win.setTimeout(() => {
@@ -105,6 +112,7 @@ export function messageTransport(
         });
         try {
           send({ ...body, requestId });
+          observer.sent(body, requestId);
         } catch (error) {
           settle(
             requestId,
@@ -118,27 +126,16 @@ export function messageTransport(
       const raw = boundedJson(data);
       if (!envelope(raw, nonce, version)) return;
       const id = typeof raw.requestId === "number" ? raw.requestId : undefined;
-      const item = id === undefined ? undefined : pending.get(id);
-      if (!validMessage(raw, nonce, version)) {
-        if (item) settle(id!, undefined, "invalid-message");
-        return;
-      }
-      if (id !== undefined) {
-        if (item)
-          settle(
-            id,
-            raw,
-            raw.type === "error"
-              ? item.acceptErrorReply
-                ? undefined
-                : raw.code
-              : raw.type !== item.expected
-                ? "invalid-message"
-                : undefined,
-          );
-        return;
-      }
-      return raw;
+      const reply = validMessage(raw, nonce, version) ? raw : undefined;
+      if (id === undefined) return reply;
+      const item = pending.get(id);
+      if (!item) return;
+      observer.replied(item.requestType, id, reply);
+      let code: FrameErrorCode | undefined;
+      if (reply?.type === "error") {
+        if (!item.acceptErrorReply) code = reply.code;
+      } else if (reply?.type !== item.expected) code = "invalid-message";
+      settle(id, reply, code);
     },
     dispose(code: FrameErrorCode = "disposed") {
       if (disposed) return;

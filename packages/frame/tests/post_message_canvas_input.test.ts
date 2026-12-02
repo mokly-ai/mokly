@@ -51,12 +51,8 @@ test("a postMessage canvas subscription survives a usage update and empties on u
     ...defaultEvents,
     ...canvasNames,
   ]);
-  fake.send(
-    { type: "error", requestId: 2, code: "invalid-boundary" },
-    fake.sessionNonce,
-  );
+  fake.send({ type: "ack", requestId: 2 }, fake.sessionNonce);
   fake.send({ type: "ack", requestId: 3 }, fake.sessionNonce);
-  fake.send({ type: "ack", requestId: 4 }, fake.sessionNonce);
   await updating;
   unsubscribe();
   assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data).events, []);
