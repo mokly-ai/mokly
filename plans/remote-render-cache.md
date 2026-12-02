@@ -1,6 +1,6 @@
 # Remote render cache
 
-Status: Active. On branch `calummoore/remote-cache-feature-jkjb`, no pull request yet. The work spans two pull requests, one for each stage. The stage 1 pull request keeps this plan, and the stage 2 pull request deletes it, as the `plans` skill says. Decisions 1 to 4 wait for Cal. No product code changes before Cal approves this plan.
+Status: Active. On branch `calummoore/remote-cache-feature-jkjb`, no pull request yet. The work spans two pull requests, one for each stage. The stage 1 pull request keeps this plan, and the stage 2 pull request deletes it, as the `plans` skill says. Cal answered decision 1 on 2026-12-02. Decisions 2 to 5 wait for Cal. No product code changes before Cal approves this plan.
 
 Mokly renders each view of a catalogue to an HTML document. A cloud build runs
 the repository's own `mokly publish` in a fresh, one-shot sandbox. A pull
@@ -78,6 +78,14 @@ Contract owners:
   Option B, local reads after `mokly login` with a store key that two
   machines can match, waits. Reason: local runs already reuse their own
   store, and that key is a large change with real risk.
+- 2026-12-02, Cal, decision 1 of this plan: option E. Project-token
+  uploads get CI scopes of their own, which cloud builds never read. Only a
+  project token with a new writer right writes the CI scope of the default
+  branch, and an admin gives that token only to default-branch jobs. The
+  other options were A, trust the declared branch; B, CI scopes that any
+  token writes; C, CI reads only; D, a GitHub Actions OIDC proof; and F, pull
+  requests only, which was recommended. Reason, as the option states: CI
+  gets full reuse on any CI provider that can limit a secret to a branch.
 - These choices replace the decision at
   `docs/protocol/mokly-render-store.md:28-30` that keeps `build` and
   `publish` off the store. A render with unsupported inputs, such as the
@@ -190,10 +198,17 @@ user decision.
 - My call, 2026-12-01: a remote entry holds one document with the lossless
   content of a render store document. Its header names the entry format
   version 1, the Mokly version, the store key, and the SHA-256 of the
-  payload. The format inventory lists it.
+  payload. The format inventory lists it. Option E of decision 5 groups
+  entries in packs for storage and transfer.
 - My call, 2026-12-01: `--debug-timings` adds `cache.lookup`,
   `cache.fetch`, and `cache.upload` spans with their key, document, and byte
   counts. The command adds no ordinary output line, apart from the warnings.
+- My call, 2026-12-02: a lookup answer can give fetch and upload URLs on
+  another origin, such as signed storage URLs. The CLI sends the bearer
+  token only to the origin of the cache endpoint, and no credential to any
+  other origin. So a receiver can move its storage, as decision 5 asks,
+  without a new CLI release. The upload exchange keeps its rule that every
+  URL shares the origin of its endpoint.
 - My call, 2026-12-02: the public GitHub Action at `.github/actions/publish`
   installs the CLI at a fixed path under `$RUNNER_TEMP`, named by its version,
   instead of a new random directory. The toolchain identity holds the real
@@ -223,6 +238,18 @@ user decision.
   scope. A pull request or branch build reads its own scope first, then the
   default scope, and writes only its own scope. A `rerun` build uses the
   scopes of the build that it repeats.
+- My call, 2026-12-02, under decision 1 E: project-token uploads use CI
+  scopes, which cloud builds never read. A writer-token upload that declares
+  the branch of its right reads and writes the shared CI scope. Every other
+  project-token upload reads the shared CI scope, the default scope, and the
+  CI scope of its declared branch or pull request, and it writes only that
+  last scope.
+- My call, 2026-12-02: the writer right names one branch. An admin sets it
+  when the token is created and cannot change it later, and a new token
+  replaces a wrong one. A project with a repository link fills in its
+  default branch. A fixed right needs no edit flow, and the branch keeps the
+  honest runs of other branches out of the shared CI scope when an admin
+  gives one writer token to every job.
 - My call, 2026-12-01: entries live in the file store apart from the
   `sha256/` publication blobs, with their own table and their own collector.
   The `blobs` table counts references only through publication files
@@ -234,7 +261,8 @@ user decision.
   `down.sql` that reverses it. Project and workspace deletion remove the rows
   at once, and the objects after the collector's grace and the version rules
   of their bucket.
-- My call, 2026-12-01: the API serves cache entries only to bearer requests,
+- My call, 2026-12-01, for option A of decision 5: the API serves cache
+  entries only to bearer requests,
   as `application/octet-stream` with `X-Content-Type-Options: nosniff`, and
   never to a cookie session. A cache entry is a compressed record for the
   CLI, not a publication file, so the rule that the app and the API never
@@ -268,6 +296,8 @@ and changed each recommendation. Its report is
 `.context/remote-render-cache/options-check-2026-12-01.md`.
 
 ### 1. Which uploads may write documents that builds reuse
+
+Answered on 2026-12-02: Cal chose E.
 
 - **Severity:** High. **Effort:** Small.
 - **Source:** Design.
@@ -426,7 +456,7 @@ and changed each recommendation. Its report is
   before it reads it again, because it reads in route order. So it gets almost
   no reuse, and a fetch above the bound fails in the same way. The head
   capture keeps 986 of 6,884 conductive views in 256 MiB, which puts one
-  conductive side near 1.7 GiB. That is an estimate until Milestone 2
+  conductive side near 1.7 GiB. That is an estimate until Milestone 3
   measures it.
 - **Impact if no action:** Large catalogues keep their second renders, and the
   remote cache cannot fetch a side for them.
@@ -466,7 +496,7 @@ and changed each recommendation. Its report is
   in `docs/protocol/mokly-timings.md:220`, and the leases that eviction never
   removes in `docs/protocol/mokly-base-cache.md:44`.
 - **Related:** Decision 3 sizes the cloud copy of the same documents. D, E,
-  and G let disk use pass 2 GiB during a command, so Milestone 2 records the
+  and G let disk use pass 2 GiB during a command, so Milestone 3 records the
   free disk of the cloud sandbox.
 - **Recommendation:** E. It meets the stage 1 goal at every catalogue size,
   and the store returns to its bound after each command. The first
@@ -602,6 +632,170 @@ and changed each recommendation. Its report is
 - **Action:** ask the user, because F adds a field to the open Mokly
   configuration, and no requirement covers it.
 
+### 5. Where cached documents live, and how builds download them
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design. Found on 2026-12-02, when Cal asked where Mokly Cloud
+  stores data and what it costs per GB.
+- **Category:** Performance.
+- **Location:** `infra/terraform/modules/storage/main.tf:22-52`,
+  `crates/mkc-file-store-gcs/src/credentials.rs:51-58`,
+  `docs/architecture/cloud.md:101-103`, and the receiver design calls of this
+  plan.
+- **Terms:**
+  - **Egress:** data that leaves Google Cloud for the internet. Google Cloud
+    bills it for each GiB.
+  - **R2:** the object storage of Cloudflare. It charges no egress.
+  - **Signed URL:** a short-lived URL that grants access to one object by
+    itself, with no bearer token.
+  - **Pack:** one stored object that holds many cache entries. A fetch can
+    read a part of it with a byte range.
+- **Background:**
+  - Mokly Cloud keeps publication files in one Google Cloud Storage bucket in
+    `us-central1`, in the Standard storage class.
+  - The API runs on GKE Autopilot in the same region, behind a global
+    external Application Load Balancer and Cloudflare
+    (`docs/ops/environment.md:3-5` and `:80-84`).
+  - The receiver design of this plan stores one object for each document,
+    and serves each one through the API. So each fetched GiB leaves Google
+    Cloud.
+  - List prices that the provider pages gave on 2026-12-02, in USD:
+    - Standard storage in `us-central1`: $0.020 for each GiB-month. Live,
+      old-version, and soft-deleted objects cost the same.
+    - Writes cost $0.005 and reads cost $0.0004 for each 1,000.
+    - Egress from the API in the Premium Tier: the first GiB of each month is
+      free, then $0.12 for each GiB up to 1 TiB, $0.11 up to 10 TiB, and
+      $0.08 above. The load balancer adds $0.008 for each GiB, in each
+      direction.
+    - Direct reads from the bucket to the internet: $0.12 for each GiB up to
+      10 TiB, after 100 GB free each month.
+    - Reads by a Google Cloud machine: free in the same region, and $0.02 for
+      each GiB elsewhere in North America.
+    - Egress in the Standard Tier, through a regional load balancer: the first
+      200 GiB of each month are free, then $0.085 for each GiB.
+    - Cloud CDN: $0.08 for each GiB from its caches to North America, $0.01
+      for each GiB to fill them, and $0.0075 for each 10,000 lookups.
+    - Egress to a CDN Interconnect provider in the same region: $0.08 for each
+      GiB. Nobody has checked whether our traffic through Cloudflare gets
+      that rate.
+    - R2: $0.015 for each GB-month, $4.50 for each million writes, and $0.36
+      for each million reads, with no egress. Each month, 10 GB-months, 1
+      million writes, and 10 million reads are free.
+    - A sandbox of the build template costs $0.000092 each second: $0.000056
+      for 4 vCPUs and $0.000036 for 8 GiB of memory. That is about $0.33 for
+      each hour.
+  - Nobody has checked where E2B runs. When it runs in Google Cloud, a direct
+    read from the bucket costs far less than internet egress.
+  - Serve stored 1,494 documents of the `mokly-cloud` catalogue in about
+    21 MiB, about 14 KiB each (`docs/protocol/mokly-render-store.md:207-212`).
+    Nobody has measured a conductive document.
+  - A conductive pull request build fetches up to 13,768 documents, 6,884 for
+    each side.
+    - At 14 KiB each, that is about 190 MiB, or about $0.02 of egress.
+    - At ten times that size, it is about 1.9 GiB, or about $0.24.
+    - The whole sandbox time of the 480.8 s conductive build cost about $0.044.
+  - On a 4-vCPU computer, one render took 43 to 49 ms while four renders ran
+    at once (`plans/follow-ups/head-capture-overflow-renders-twice.md`). That
+    is about $0.000001 of sandbox time for each render. So one stored object
+    for each document costs about as much to write as four or five renders.
+  - A move to direct reads and writes changes the exchange. The CLI then
+    writes straight to storage, and it tells the receiver with a commit
+    request. So a later move to direct reads needs a new CLI release, unless
+    the exchange has that form from the start.
+  - Cached data is disposable. A move to another store starts an empty cache,
+    with no data migration.
+  - The storage client of the API has only access tokens of its workload
+    identity. It has no key that signs a URL.
+  - The Privacy Policy says that publication files live in Google Cloud
+    `us-central1`, and that Cloudflare is not the system of record for
+    customer content (`apps/site/src/content/legal/privacy.md:110-120`).
+- **Problem:** Each cache download through the API leaves Google Cloud at
+  about $0.13 for each GiB, and each document costs a write fee. For a large
+  catalogue, the cache of one build can cost more than the sandbox time that
+  it saves.
+- **Impact if no action:** The remote cache makes builds faster, but a build
+  can cost more than one without the cache. Nobody knows the size of a
+  conductive document, or where E2B runs.
+- **Root question:** How do builds read and write cached documents for less
+  than the sandbox time that the reuse saves, wherever the build runs?
+- **Options:**
+  - **A.** Keep them in Google Cloud Storage, one object for each document,
+    and serve them through the API, as the receiver design says now. Each
+    fetched GiB costs about $0.13. One provider holds every customer file.
+    Effort: Small.
+  - **B.** Keep them in Google Cloud Storage. The API answers each lookup
+    with signed URLs. The CLI reads and writes straight to the bucket, then
+    sends a commit request. Egress costs $0.12 for each GiB after 100 GB free
+    each month, and less when E2B runs in Google Cloud. The load balancer
+    charge goes, and the API holds no cache bytes. The API needs a signing
+    key or an IAM grant. Effort: Large.
+  - **C.** Keep them in an R2 bucket. The API answers each lookup with signed
+    R2 URLs. The CLI reads and writes straight to R2 without the bearer token,
+    then sends a commit request. Downloads cost no egress. It adds a second
+    store of customer content, R2 credentials in the API, and a Privacy
+    Policy change. Effort: Large.
+  - **D.** Keep them in an R2 bucket, and serve them from a Cloudflare Worker
+    on the API's own host, after the API authorizes each lookup. Downloads
+    cost no egress, and every request stays on one host. It needs Worker code
+    with an R2 binding, a signed grant from the API that the Worker checks,
+    and a Privacy Policy change. Effort: Large.
+  - **E.** A now, with a delivery form that any store can serve. The lookup
+    answer maps each group of keys to a fetch URL, with an optional byte
+    range, that returns a pack of entries. An upload sends a pack to the URL
+    and the headers that the answer gives, then sends a commit request. A
+    later B or C stores each pack as one object behind a signed URL, with no
+    CLI release, and the write fee falls by the size of a pack. It adds a
+    commit step now, and eviction by pack in a store that keeps packs.
+    Effort: Medium.
+  - **F.** Put the cache routes on a second API host, behind a regional load
+    balancer in the Standard Tier. Egress is free for 200 GiB each month,
+    then $0.085 for each GiB. One provider and the bearer token path stay. It
+    needs a new load balancer, host, certificate, and Cloud Armor policy.
+    Effort: Large.
+  - **G.** The receiver answers a key only when its download costs less than
+    its render. Each upload gives the render time of each entry, and the
+    receiver compares the size times the egress price with the render time
+    times the sandbox price. It works for every store and every later price.
+    It adds a field to the open exchange and two price settings, and the
+    largest documents render again. Effort: Medium.
+  - **H.** Put Cloud CDN with signed URLs in front of a cache bucket. A cache
+    hit costs $0.08 for each GiB in North America, plus fill and lookup fees,
+    on one provider. It needs a backend bucket, signing keys, and the direct
+    form of B. Effort: Large.
+- **Left out:**
+  - The Cloudflare cache in front of the API, because a cached authorized
+    answer could reach a caller without the token check.
+  - A colder storage class, because the cache reads its data often, and the
+    colder classes add read fees and minimum storage times.
+  - A stronger compression, because it is not a choice of store. It cuts the
+    bytes of every option by the same factor, and the store already
+    compresses each document with zlib.
+  - The bucket region, because it is a setting of B, and it matters only when
+    E2B runs in Google Cloud.
+- **Wider fix:** C, with the packs of E. C removes the egress cost at every
+  document size, and packs remove most of the write fee.
+- **Previous examples:**
+  - Publication files already leave Google Cloud through Cloudflare, because
+    the catalogue origin streams them from storage
+    (`docs/protocol/cloud/catalogue-hosting.md:207`).
+  - The branch `calummoore/ci-speed-r2-cache-and-sccache-trial-f6hg` tried R2
+    for the Rust build cache of CI. It did not merge.
+- **Related:**
+  - Decision 3. Its option E puts the entries in a bucket of their own.
+    Under C or D, that bucket is an R2 bucket, and its retention rules apply
+    there.
+  - Decision 1. The API checks the writer right before it gives any URL,
+    under every option.
+- **Recommendation:** E. It starts as A, and a later move to B or C then
+  changes only the receiver, after the stage 1 measure gives the size of a
+  conductive document and where E2B runs. Packs also cut the write fee in
+  every store. C with the packs of E best removes the cost, at a Large cost.
+  The first recommendation was A. The options check changed it, because B
+  and C need a commit step that the form of A lacks.
+- **Action:** ask the user, because no option is clearly best until the
+  stage 1 measure gives the document size and where E2B runs, and C and D
+  move customer content to a new provider.
+
 ## Earlier Work
 
 - PR #639, merged on 2026-12-01, renders the views that assembly needs in
@@ -617,19 +811,37 @@ and changed each recommendation. Its report is
 - The brainstorm notes of 2026-12-01 are in
   `.context/remote-render-cache/notes.md` of this workspace.
 
-## Milestone 1: Documentation and protocol
+## Milestone 1: Mockups
+
+Tags: mockup
 
 Depends on: none
 
+Draw the writer right of decision 1 in the project token screens of the
+settings dialog. Read the `mockups` and `product-ui` skills first.
+
+- [ ] Update `docs/mockups/src/entries/product/settings/tokens/create.mockup.tsx`:
+      the writer right and its branch, set when an admin creates a token.
+- [ ] Update `docs/mockups/src/entries/product/settings/tokens/index.mockup.tsx`:
+      a token row that shows the right and its branch.
+- [ ] Check the copy against `docs/protocol/cloud/product-copy.md`.
+- [ ] Run the mockup check that `docs/mockups/README.md` gives. Smoke-test
+      the changed pages.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
+
+## Milestone 2: Documentation and protocol
+
+Depends on: 1
+
 Write the requirements and the decisions of both stages. Each page whose
 behaviour a later milestone builds starts with a status line that links that
-milestone. The Privacy Policy changes in Milestone 5 instead, because it
+milestone. The Privacy Policy changes in Milestone 6 instead, because it
 describes the live service.
 
-- [ ] Record Cal's answers to decisions 1 to 4 in this plan, with their
-      dates. When an answer needs a screen, such as options C and D of
-      decision 4 or option E of decision 1, add a mockup milestone before
-      this one, as the `plans` skill says.
+- [ ] Record Cal's answers to decisions 2 to 5 in this plan, with their
+      dates. When an answer needs another screen, such as options C and D of
+      decision 4, add its mockups to Milestone 1 first.
 - [ ] `docs/protocol/mokly-render-store.md`: `build` and `publish` read and
       write the store on both sides. Their writes start at once, and a
       successful command finishes its held writes. Add the bound rule of
@@ -658,17 +870,21 @@ describes the live service.
 - [ ] `docs/architecture/rust-core.md`: the store in every command, and the
       remote tier of `publish`.
 - [ ] A new page `docs/protocol/cloud/render-cache.md`: the routes, the
-      authorization by build grant and project token, the scopes of decision
-      1, the storage, bound, and retention of decision 3, the recovery of
-      decision 4, and deletion with the project and the workspace.
+      authorization by build grant and project token, the scopes and the
+      writer right of decision 1, the storage, bound, and retention of
+      decision 3, the recovery of decision 4, the download path of decision
+      5, and deletion with the project and the workspace.
+- [ ] `docs/protocol/cloud/platform-model.md` and
+      `docs/protocol/cloud/settings-dialog.md`: the writer right of a project
+      token, who sets it, and the token screens of Milestone 1.
 - [ ] `docs/protocol/cloud/cloud-build-runner.md`: `MOKLY_CACHE_ENDPOINT` in
       the publish environment. Keep the page within 250 lines.
 - [ ] `docs/protocol/cloud/rest-api.md` and `rest-api-surface.md`: the new
-      routes and their reasons.
+      routes, the new token fields, and their reasons.
 - [ ] `docs/protocol/cloud/retention.md`,
       `persistence-boundaries.md`, and
       `persistence-publication-storage.md`: the cache table, its collector,
-      its storage prefix, and its deletion.
+      its storage, and its deletion.
 - [ ] `docs/architecture/cloud.md` and `cloud-data-flows.md`: the cache in
       the publishing flow.
 - [ ] Update each follow-up item that cites the decision at
@@ -676,9 +892,9 @@ describes the live service.
 - [ ] Run `npm run format:check` and
       `npm test -- tests/markdown_links.test.ts`.
 
-## Milestone 2: Stage 1, the render store in build and publish
+## Milestone 3: Stage 1, the render store in build and publish
 
-Depends on: 1
+Depends on: 2
 
 Let `build` and `publish` read and write the render store, so that each view
 renders at most once per command while the store has room.
@@ -689,9 +905,16 @@ renders at most once per command while the store has room.
       sidecar renders, and the zlib size of one pass of documents. Save the
       record under `.context/remote-render-cache/`. When the answer to
       decision 2 cannot hold one pass, stop and raise a new decision.
+- [ ] From that measure, estimate the bytes that one conductive pull request
+      build would fetch, and their egress cost under the answer to the
+      download decision, decision 5. Find out where E2B runs, because a read
+      from the bucket's own region is free. When the cost passes the sandbox
+      time that the cache saves, raise that decision again with the numbers.
 - [ ] Record the free disk of a `mokly-build-v10` sandbox, which needs E2B
-      access, and check that the store's peak use under decision 2 fits
-      beside the checkout, the installs, and the output.
+      access. The E2B API gives the template a disk of 23,105 MB in total,
+      and the swap file takes 4 GiB of it. Check that the store's peak use
+      under decision 2 fits beside the checkout, the installs, and the
+      output.
 - [ ] Open the render store in `build` and `publish`, and read it after a
       render cache miss on both sides.
 - [ ] Give one-shot commands their writer rule: writes start at once, a
@@ -721,9 +944,9 @@ renders at most once per command while the store has room.
       which this milestone fixes, and update each item that links it.
 - [ ] Remove or narrow each status line that links this milestone.
 
-## Milestone 3: Stage 1 verification and pull request
+## Milestone 4: Stage 1 verification and pull request
 
-Depends on: 2
+Depends on: 3
 
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch.
@@ -736,15 +959,18 @@ Depends on: 2
       gives the decisions and the design calls of stage 1 with their dates,
       a permalink to this plan, and the follow-up items that it adds.
 
-## Milestone 4: Stage 2, the cache exchange in mokly publish
+## Milestone 5: Stage 2, the cache exchange in mokly publish
 
-Depends on: 1, 2
+Depends on: 2, 3
 
 Add the open cache exchange to `publish`.
 
 - [ ] Add `--cache-endpoint` and `MOKLY_CACHE_ENDPOINT` to `publish`, with
       the URL rules and the token of the upload exchange. Each request names
       the branch and the pull request of the upload envelope.
+- [ ] Send the bearer token only to the origin of the cache endpoint. Fetch
+      and upload with no credential when the receiver gives a URL on another
+      origin.
 - [ ] When decision 4 takes option F, read the cache version field and let
       the store key cover it.
 - [ ] Put the wire types of the exchange and the entry codec in a Mokly
@@ -754,6 +980,8 @@ Add the open cache exchange to `publish`.
       each fetched entry.
 - [ ] Upload the rendered documents that the lookup did not find, after the
       Complete answer, within the time limits.
+- [ ] Use the delivery form of decision 5, such as packs with byte ranges and
+      a commit request under its option E.
 - [ ] Apply the fault rules and the warnings, and add the `cache.*` spans.
 - [ ] Reuse the HTTP adapter, the certificate trust, the retries, and the
       secret redaction of `mokly-publish`.
@@ -770,44 +998,58 @@ Add the open cache exchange to `publish`.
         one warning, and the publication succeeds.
   - [ ] The upload sends only the documents that the lookup did not find,
         and a failed upload leaves the exit status at 0.
-  - [ ] The token never appears in the output of a cache fault.
+  - [ ] The token never appears in the output of a cache fault, and never
+        reaches a URL on another origin.
 - [ ] Regenerate the cloud contract fixtures with
       `cargo xtask mokly-fixtures` when the change adds exchange fixtures.
 - [ ] Update `docs/guides/cli/publish.md`, `docs/guides/ci/publish-from-ci.md`,
       and the READMEs of `mokly-publish`, `mokly-cli`, and `packages/mokly`.
 - [ ] Remove or narrow each status line that links this milestone.
 
-## Milestone 5: Stage 2, the render cache in Mokly Cloud
+## Milestone 6: Stage 2, the render cache in Mokly Cloud
 
-Depends on: 1
+Depends on: 2
 
 Implement the receiver in the API, with its storage, retention, and
-authorization.
+authorization. This milestone has no screen work.
 
-- [ ] Add the migration of the cache table, with a `down.sql` that reverses
-      it, and update `migration-lock.txt`.
+- [ ] Add the migration of the cache table and of the writer right of
+      project tokens, with a `down.sql` that reverses it, and update
+      `migration-lock.txt`.
 - [ ] Add the store queries: the lookup by keys and read scopes, the writes,
       the used times, the bound eviction, the retention, and the deletion
       with the project and the workspace.
-- [ ] Store entries apart from the publication blobs, under decision 3: a
-      bucket of their own or a rule for their prefix, in Terraform and in the
-      file store binding. Collect them in the daily maintenance command after
-      a grace.
+- [ ] Store entries apart from the publication blobs, under decisions 3 and
+      5, in Terraform and in the file store binding. Collect them in the
+      daily maintenance command after a grace.
 - [ ] Add the lookup, fetch, and upload routes: the operations, the bearer
       policy, the body bounds, the utoipa paths with their reasons, and the
       generated OpenAPI document through `cargo xtask openapi`.
-- [ ] Authorize a build grant while its attempt runs with a live lease, and
-      a project token under decision 1. Derive the scopes.
-- [ ] Apply decision 4 when its answer needs a route or a screen.
+- [ ] Add the writer right and its branch to the token create and list
+      routes, with their reasons, and regenerate the app's API types.
+- [ ] Authorize a build grant while its attempt runs with a live lease.
+      Authorize a project token under decision 1: the CI scopes, and the
+      shared CI scope for a writer token that declares its branch. Derive the
+      scopes.
+- [ ] Apply decision 4 when its answer needs a route.
 - [ ] Update `apps/site/src/content/legal/privacy.md` and
-      `docs/protocol/cloud/site-legal.md` with the cache, its retention, and
-      the days that its bucket keeps deleted objects.
+      `docs/protocol/cloud/site-legal.md` with the cache, its retention, the
+      days that its storage keeps deleted objects, and its provider under
+      decision 5.
+- [ ] Update `docs/guides/ci/project-tokens.md` and
+      `apps/site/src/content/docs/cloud/settings.md`: the writer right, and
+      how to keep a writer token in a secret that only default-branch jobs
+      can read, such as a GitHub environment secret.
 - [ ] Tests, each seen to fail first:
   - [ ] Unit tests at the store and clock boundaries: the scopes of each
         trigger and token kind, a pull request build that cannot write the
         default scope, a default-branch build that cannot read a pull
         request scope, and a consumed grant that still works while its lease
         lives.
+  - [ ] Unit tests of the writer right: a plain token cannot write the
+        shared CI scope, also when it declares the default branch. A writer
+        token that declares another branch writes only that branch's CI
+        scope. A cloud build never reads a CI scope.
   - [ ] Postgres tests: the lookup of read scopes only, eviction above the
         bound, retention, project deletion, and a `down.sql` that reverses
         `up.sql`.
@@ -820,9 +1062,26 @@ authorization.
       `mkc-publications`.
 - [ ] Remove or narrow each status line that links this milestone.
 
-## Milestone 6: Stage 2, cloud builds use the cache
+## Milestone 7: Stage 2, the writer right in the token screens
 
-Depends on: 4, 5
+Tags: ui
+
+Depends on: 1, 6
+
+Build the token screens of Milestone 1 in the app. Read the `product-ui`
+skill and the app README first.
+
+- [ ] Add the writer right and its branch to the create token dialog, as the
+      mockup draws it.
+- [ ] Show the right and its branch in each token row.
+- [ ] App tests of the create dialog and the row, each seen to fail first.
+- [ ] Check both screens in a browser, and save a screenshot under
+      `.context/remote-render-cache/`.
+- [ ] Remove or narrow each status line that links this milestone.
+
+## Milestone 8: Stage 2, cloud builds use the cache
+
+Depends on: 5, 6
 
 - [ ] Pass `MOKLY_CACHE_ENDPOINT` to the publish step of each cloud build.
 - [ ] A runner test: the publish environment holds the cache endpoint, and
@@ -835,7 +1094,7 @@ Depends on: 4, 5
 - [ ] Update the README of `mkc-build-sandbox`.
 - [ ] Remove or narrow each status line that links this milestone.
 
-## Milestone 7: Verification, commit, review, and pull request
+## Milestone 9: Verification, commit, review, and pull request
 
 Depends on: every other milestone
 
@@ -856,7 +1115,8 @@ Depends on: every other milestone
 
 - [ ] After a Mokly release that holds both stages and a cloud deploy,
       measure a conductive pull request build: the build interval, the
-      fetched documents, the renders, and the cache bytes of the project.
-      Record it in `docs/ops/build-template.md`.
+      fetched documents and bytes, the renders, and the cache bytes of the
+      project. Record it in `docs/ops/build-template.md`.
 - [ ] Two weeks later, compare the cache bytes of the conductive project with
-      the bound of decision 3.
+      the bound of decision 3, and the cache egress with the answer to
+      decision 5.
