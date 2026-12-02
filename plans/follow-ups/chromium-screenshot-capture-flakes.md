@@ -1,10 +1,10 @@
 # Chromium screenshot capture fails at random
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** Low. **Harder later:** No.
-- **Kind:** Fix after merge.
+- **Kind:** Needs decision.
 - **Added:** 2026-11-25, from the branch `calummoore/ci-speed-fix-cloud-flaky-tests-9c37`, the cloud flaky-test work of the CI speed task.
 - **Location:** `packages/desktop/src/_tests_/shell.ts`, the `screenshot` helper and the `launch` that starts Electron, `packages/desktop/src/_tests_/electron-output.ts`, and the first caller `packages/desktop/src/_tests_/global-setup.ts:34`. The full-page capture of each disk test in `docs/mockups/src/_tests_/disk.spec.ts` runs only on request since pull request #528.
-- **Reason:** The source is not known after a code reading and 200 local repeats, and only the next failure in CI can name it.
+- **Reason:** The source is not known after a code reading and 200 local repeats. The failure of 2026-12-02 printed its Chromium log, and the log names no cause, so the next step waits for the user.
 
 - **Category:** Test.
 - **Terms:**
@@ -13,6 +13,7 @@
 - **Background:**
   - The `Mockup checks` job runs 2076 disk tests. The `Desktop checks` job saves screenshots of the Electron shell under `.context/m5`. No check reads either set of images. `docs/mockups/README.md` documents the mockup captures for people who compose design sheets from them.
   - Three CI runs failed with `page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot`. Mockup checks run 45017138714, attempt 1, at the disk test of `product/viewer/standalone/publish-refused/index.desktop.html`. Mockup checks run 45212667020, attempt 1, at `product/account/choose-repository/slug-taken/index.mobile.html`. Desktop checks run 44782121767, attempt 1, at `global-setup.ts:34`, the first screenshot after the shell window opens offline.
+  - A fourth run failed the same way after the logging of the decision below: Desktop checks run 46808726533, attempt 1, on 2026-12-02, at `global-setup.ts:34`, the `offline-launch` screenshot, on the branch `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`. The rerun passed. The last 10 lines of its Chromium log hold only D-Bus errors, `Failed to connect to the bus` and `Failed to call method: org.freedesktop.DBus.NameHasOwner`, and no GPU process exit, lost context, or compositor error.
   - In each run the call log reached `fonts loaded`, and the failed disk tests took about 0.5 seconds. The tests before and after them were fast, so the machine was not slow.
   - The mockup suite uses Chromium 149, from Playwright 1.61.1. The desktop suite uses Electron 44.11.3, which is Chromium 152. The Chromium 149 source sends this error when its surface copy returns an empty image. Playwright turns on the feature `CDPScreenshotNewSurface`. In that path Chromium asks for a repaint and retries an empty copy 5 times at once (`content/browser/renderer_host/render_widget_host_impl.cc`, `OnSnapshotFromSurfaceReceived`).
   - The source reading covers Chromium 149 only. It does not prove the path of the Electron failure.
@@ -32,4 +33,4 @@
 - **Previous examples:** None found.
 - **Related:** Pull request #528, the cloud test value audit, applied option B to the mockup disk suite: its capture runs only when `MKC_MOCKUP_CAPTURES=1` is set, and CI does not set it. This item now covers only the desktop captures of `packages/desktop/src/_tests_/shell.ts`.
 - **Decision:** On 2026-11-26 the user chose A, in item 34 of the cloud test audit. The branch `calummoore/ci-speed-app-retries-and-desktop-capture-03pn` applied it. `launch` starts Electron with `--enable-logging=file` and a `--log-file` of its own in the profile, so Chromium writes its log from the process start. When `page.screenshot` throws on an Electron window, `screenshot` prints the last 200 lines of that log and the error to the job log, then throws the error again. Nothing retries or hides the failure.
-- **Action:** Fix after merge. At the next `Unable to capture screenshot` failure in the `Desktop checks` job, read the Chromium log lines above the error in the job log. Look for a GPU process exit, a lost context, or a compositor error. Fix the source that they name, then delete this item. If the lines name no cause, record what they show here and ask the user for the next step.
+- **Action:** ask the user, because the Chromium log of the failure of 2026-12-02 names no cause, and the decision of 2026-11-26 asks the user for the next step in that case. The next steps are a longer or more verbose log, or option B or C.
