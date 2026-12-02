@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-29, from the step A review round 2 of PR #228 and the
   step B review round 2 of PR #242.
-- **Location:** `crates/mokly-graph/src/workers.rs:220`, where the render
+- **Location:** `crates/mokly-graph/src/workers.rs:230`, where the render
   workers bundle the stylesheet roots of one preparation in parallel.
 - **Reason:** Each choice changes the PostCSS contract or gives back part of
   the parallel gain of PR #228, so the user decides.
@@ -55,6 +55,10 @@
 - **Wider fix:** B. A fixed order removes the class, but it costs the gain.
 - **Previous examples:** On 2026-10-28 the orchestrator made the generation
   key independent of the request order, for the same parallel bundling.
+- **Related:**
+  - `plans/follow-ups/indexed-results-helper.md`: its option C moves
+    `ThreadWorkers::stylesheets` onto a shared helper, which must keep the root
+    order and the "first in root order" error rule that this item's options use.
 - **Recommendation:** A. It keeps the parallel gain and turns the
   open behaviour into a stated rule. B best protects output equality for a
   stateful plugin.
