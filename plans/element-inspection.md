@@ -1060,7 +1060,8 @@ Carry the element messages across origins.
       `packages/frame/tests/probe_budget.test.ts` covers it.
 - [ ] Update the frame tests and the browser specs that name version 4.
 - [ ] Update the follow-up items that name wire version 4, such as step 4 of
-      `plans/follow-ups/probe-nested-range-candidate-search.md`.
+      `plans/follow-ups/probe-nested-range-candidate-search.md`, and the items
+      that name the size check of `tests/probe_inert.test.ts` as a budget check.
 - [ ] Add an "Upgrade to frame wire version 5" section to the shipped guide
       `docs/guides/start/upgrade.md`, beside its version 4 section, with the
       `external docs implementor`.
