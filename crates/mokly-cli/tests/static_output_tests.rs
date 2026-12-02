@@ -106,14 +106,19 @@ fn builds_twice_with_identical_bytes_and_complete_public_fences() {
         .filter_map(|(path, bytes)| {
             let file = path.strip_prefix("mokly-viewer/entries").ok()?;
             let members = readers::detail(std::str::from_utf8(bytes).unwrap()).unwrap();
-            Some((file.to_str().unwrap(), members))
+            let file = file
+                .components()
+                .map(|part| part.as_os_str().to_str().unwrap())
+                .collect::<Vec<_>>()
+                .join("/");
+            Some((file, members))
         })
         .collect();
     let layout: Vec<_> = families
         .iter()
         .map(|(file, members)| {
             (
-                *file,
+                file.as_str(),
                 members
                     .iter()
                     .map(|entry| entry.entry.path.as_str())
