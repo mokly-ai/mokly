@@ -142,7 +142,7 @@ export function postMessageAdapter(options: {
           usage = frameUsage(next);
           allowedEvents = permitted();
           await Promise.all([
-            transport.version === 5 ? elements.stop() : undefined,
+            transport.version === 6 ? elements.stop() : undefined,
             mounted.highlight([], "off"),
             subscribeEvents(),
           ]);
@@ -226,8 +226,8 @@ export function postMessageAdapter(options: {
             dispose("version");
             return;
           }
-          if (earlier === 4) {
-            transport.useVersion(4);
+          if (earlier !== undefined) {
+            transport.useVersion(earlier);
             allowedEvents = permitted();
           }
         }
@@ -237,7 +237,7 @@ export function postMessageAdapter(options: {
           if (loaded && message.type === "ready") {
             ready = true;
             win.clearTimeout(timer);
-            if (transport.version === 5)
+            if (transport.version === 6)
               Object.assign(mounted, elements.methods);
             if (listeners.size) subscribed();
             resolveReady(mounted);

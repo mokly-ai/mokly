@@ -2,7 +2,7 @@
 
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-11-19, from the branch `calummoore/combine-mokly-cloud-into-repo-704s`, review finding 201: the new option D of its check. Updated on 2026-11-25 on the branch `calummoore/preview-password-sign-in-jofl`: the preview password removed the need for log access to sign in, and its option B went. Updated on 2026-12-01 on the branch `calummoore/json-data-views-mm0d`: Cal's host transport of that day lets a signed-in reviewer see the Changes of a private catalogue, so option A now meets the goal, and the recommendation moved from C to A. The file name keeps its earlier words, because other items name this path.
+- **Added:** 2026-11-19, from the branch `calummoore/combine-mokly-cloud-into-repo-704s`, review finding 201: the new option D of its check. Updated on 2026-11-25 on the branch `calummoore/preview-password-sign-in-jofl`: the preview password removed the need for log access to sign in, and its option B went. Updated on 2026-12-01 on the branch `calummoore/json-data-views-mm0d`: Cal's host transport of that day lets a signed-in reviewer see the Changes of a private catalogue, so option A now meets the goal, and the recommendation moved from C to A. The file name keeps its earlier words, because other items name this path. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the **Related** link to the deleted item of the private comparison overlay went, because that overlay is gone. A new **Related** link names the item that lists the overlay's leftovers.
 - **Location:** `crates/mkc-api/src/preview_seed/identity_validation.rs:55`, `crates/mkc-api/src/preview_seed/identity.rs:58-94`, `crates/mkc-api/src/preview_seed/_tests_/service/fixtures.rs:57`, `crates/mkc-api/tests/preview_seed/state.rs:104`, `docs/protocol/cloud/preview-seed.md`, section "Seed Steps", `docs/protocol/cloud/preview-seed-local.md`, section "Local Stack", `docs/ops/preview.md`, section "Review A Labelled PR", and `docs/development/cloud.md`, section "Local Preview Stack".
 - **Reason:** Only the user can drop this item, or choose a public sample project, which changes a requirement of the preview seed contract.
 
@@ -31,11 +31,11 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/seed-kept-rules-lost-tests.md`, same code: its project mismatch test uses a public project, so option C changes that test case.
-  - `plans/follow-ups/private-comparison-overlay-blocks-current.md`, same cause: the overlay that hides this project's Changes today. The change that adds the host transport removes it and deletes that item.
   - `plans/follow-ups/public-links-require-sign-in.md`, same cause: option C helps a reader without the password only after that item's fix.
   - `plans/follow-ups/preview-password-rollout.md`, work that waits: option A needs that task, because previews accept the password only after it.
   - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same cause: under option A, a reviewer in Safari or iOS cannot open the private sample project until that item's fix.
   - `plans/follow-ups/private-frames-break-after-cookie-expiry.md`, same cause: under option A, the frames of the sample project break after 300 seconds until that item's fix.
   - `plans/follow-ups/preview-capture-after-workspace-sources.md`, same check: its task checks that a preview shows Changes, which the overlay blocks until the transport ships.
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines: it lists the stale facts of this item that a later branch updates.
 - **Recommendation:** A. Once the app passes the host transport, it meets the goal for every reviewer who can sign in to a preview, and it keeps a private catalogue and the transport under test. C helps a reader without the password only after `plans/follow-ups/public-links-require-sign-in.md`. The first recommendation was C.
 - **Action:** ask the user, because A closes this item without a change, and only the user drops an item.

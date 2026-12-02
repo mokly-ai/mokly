@@ -1733,6 +1733,9 @@ element messages. Item 102 keeps its wider question open with Cal: how a
 later change of host messages in one release window avoids the same
 problem.
 
+The version and compatibility rules here supersede the earlier version 5
+design in "Frames" and the design calls of Milestone 2.
+
 - [x] Add the element requests and events to `packages/frame/src/probe/schema.ts`
       and `packages/frame/src/probe/values.ts`, in the wire version of the
       design call above. Keep the earlier sessions of
@@ -1764,7 +1767,7 @@ problem.
       `mokly-frame-probe.md`, `mokly-frame-adapter.md`, and
       `mokly-frame-elements.md` under `docs/protocol`.
 - [x] Regenerate the cloud contract fixtures, which hold the probe bytes.
-- [ ] Move the element messages to wire version 6, because the tag of
+- [x] Move the element messages to wire version 6, because the tag of
       release 0.25.0 holds version 5 without them. The adapter sends the version 6
       `hello` first, and it keeps version 5 as an earlier session without
       the element methods, beside versions 4 and 3. Add the section "Wire
@@ -1786,6 +1789,8 @@ Evidence: `.context/element-inspection/m6/` holds `build.log`, `fixtures.log`,
 `markdown-links.log`, `frame-node.log`, `node-repeat.log`, `browser-regressions.log`,
 and `browser-repeat.log`.
 
+Wire version 6 evidence is in `.context/element-inspection/m6/wire-v6/checks.txt`.
+
 ## Milestone 7: Element selection in the viewer
 
 Depends on: 4, 6, 10, 13
@@ -1802,6 +1807,10 @@ and 17 are Milestone 21, so that this milestone does not wait for decisions
       the frame package and the viewer share.
 - [ ] Load a frame's map on its first element interaction through the host
       transport when the host gives one, and keep it per document key.
+      This TODO waits for review item 95. Under its option A or D, a frame
+      names no element before a runtime check passes, so the viewer must
+      load the map and run the check before the first element click, for
+      example when the frame first takes element input.
 - [ ] Send the map's count and checksum to the adapter, and handle a failed
       runtime check.
 - [ ] Add the element selection to the reducer in
@@ -1982,12 +1991,12 @@ Depends on: none
 Apply Cal's answers of 2026-12-02 to two follow-up items that the review of
 the host transport branch raised.
 
-- [ ] Option A of `plans/follow-ups/product-style-rules-without-a-writer.md`:
+- [x] Option A of `plans/follow-ups/product-style-rules-without-a-writer.md`:
       delete the product style rules that no code writes, with a recorded
-      search for each, and delete the item.
-- [ ] Option B of `plans/follow-ups/related-lines-name-deleted-items.md`: fix
+      search for each, and delete the item. Branch: `calummoore/element-inspection-answered-follow-ups-b9o4`.
+- [x] Option B of `plans/follow-ups/related-lines-name-deleted-items.md`: fix
       the stale references to deleted items, check the follow-up references
-      in `tests/markdown_links.test.ts`, and delete the item.
+      in `tests/markdown_links.test.ts`, and delete the item. Branch: `calummoore/element-inspection-answered-follow-ups-b9o4`.
 
 ## Milestone 16: Mockups of Browse, Inspect, and Layers
 

@@ -16,10 +16,11 @@ const boxModel = {
   padding: { top: 6, right: 12, bottom: 6, left: 12 },
 };
 
-test("version 5 mounts send every element request and resolve its matching reply", async (t) => {
+test("version 6 mounts send every element request and resolve its matching reply", async (t) => {
   const fake = await mounted();
   const frame = fake.mounted;
   t.after(frame.dispose);
+  const before = fake.posts.length;
   assert.equal(typeof frame.checkElements, "function");
   assert.equal(typeof frame.listElementBoundaries, "function");
   assert.equal(typeof frame.elementBoxModel, "function");
@@ -56,7 +57,9 @@ test("version 5 mounts send every element request and resolve its matching reply
   await picked;
 
   assert.deepEqual(
-    fake.posts.slice(4).map(({ data, origin }) => [JSON.parse(data), origin]),
+    fake.posts
+      .slice(before)
+      .map(({ data, origin }) => [JSON.parse(data), origin]),
     [
       { type: "check-elements", requestId: 1, ...check },
       { type: "list-elements", requestId: 2, elements: [3, 1] },
@@ -66,7 +69,7 @@ test("version 5 mounts send every element request and resolve its matching reply
     ].map((body) => [
       {
         channel: "mokly-frame-probe",
-        version: 5,
+        version: 6,
         nonce: fake.sessionNonce,
         ...body,
       },
@@ -132,7 +135,7 @@ test("element replies reject the wrong number set, preserve probe codes, and obe
   assert.equal(fake.timers.size, 0);
 });
 
-test("version 5 forwards element hover, null-key click, and hover exit", async (t) => {
+test("version 6 forwards element hover, null-key click, and hover exit", async (t) => {
   const fake = await mounted();
   t.after(fake.mounted.dispose);
   const events: FrameEvent[] = [];
@@ -153,11 +156,12 @@ test("version 5 forwards element hover, null-key click, and hover exit", async (
 test("element requests require ready usage and time out through the mount transport", async (t) => {
   const pendingUsage = await mounted({ status: "unavailable" });
   t.after(pendingUsage.mounted.dispose);
+  const before = pendingUsage.posts.length;
   assert.equal(typeof pendingUsage.mounted.checkElements, "function");
   await assert.rejects(pendingUsage.mounted.checkElements!(check), {
     code: "unavailable",
   });
-  assert.equal(pendingUsage.posts.length, 4);
+  assert.equal(pendingUsage.posts.length, before);
 
   const fake = await mounted();
   t.after(fake.mounted.dispose);
@@ -203,7 +207,7 @@ test("an element stop reaches the frame and still reports unavailable usage", as
     [
       {
         channel: "mokly-frame-probe",
-        version: 5,
+        version: 6,
         nonce: fake.sessionNonce,
         type: "pick-elements",
         requestId: 5,
@@ -239,7 +243,7 @@ test("a ready-to-ready usage update stops a pending element pick and accepts the
     messages.find(({ type }) => type === "pick-elements"),
     {
       channel: "mokly-frame-probe",
-      version: 5,
+      version: 6,
       nonce: fake.sessionNonce,
       type: "pick-elements",
       requestId: 2,

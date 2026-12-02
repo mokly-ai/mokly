@@ -74,7 +74,7 @@ the pointer by its number. On request the probe runs the runtime check,
 measures listed elements and the box model of one element, scrolls to an
 element, and picks an element, under the
 [frame elements contract](./mokly-frame-elements.md) and the
-[version 5 messages](./mokly-frame-probe-wire.md#wire-protocol-v5).
+[version 6 messages](./mokly-frame-probe-wire.md#wire-protocol-v6).
 The content box follows the document's own layout, so a component that fills
 its block shows at full width. The shell draws the
 [Highlight components](./mokly-component-explorer.md#highlight-components)

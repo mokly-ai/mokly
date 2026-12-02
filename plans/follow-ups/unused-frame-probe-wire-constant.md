@@ -26,10 +26,10 @@
   - `crates/mokly-model/src/versions.rs` defines
     `pub const FRAME_PROBE_WIRE: u32 = 3;`, with the comment "Frame probe
     message envelope version."
-  - The wire version is 5. `packages/frame/src/probe/schema.ts` defines
+  - The wire version is 6. `packages/frame/src/probe/schema.ts` defines
     `WIRE_VERSION` and uses it as the default for `envelope` and
     `encodeMessage`. The version inventory lists the frame probe wire
-    envelope as version 5.
+    envelope as version 6.
   - The dead-code checks of the `git-commit` skill, on 2026-12-02:
     - A search of the repository for `FRAME_PROBE_WIRE` finds only its
       definition.
@@ -56,7 +56,7 @@
     marker version 2 as a literal. Nobody checked the owner and the value of
     each one.
 - **Problem:** `FRAME_PROBE_WIRE` says 3, while the frame probe wire is
-  version 5. No code reads the constant, so no test or check sees the
+  version 6. No code reads the constant, so no test or check sees the
   difference.
 - **Impact if no action:** A Rust reader or an external receiver that trusts
   the constant gets the wrong wire version. The next wire change leaves the
@@ -64,7 +64,7 @@
 - **Root question:** Where does the frame probe wire version live, so that
   it cannot disagree with the wire?
 - **Options:**
-  - **A.** Set `FRAME_PROBE_WIRE` to 5. It then agrees with the format
+  - **A.** Set `FRAME_PROBE_WIRE` to 6. It then agrees with the format
     inventory and the README. Nothing ties it to `schema.ts`, so a later
     wire change can leave it behind again, as #488 did. Effort: Small.
   - **B.** Delete `FRAME_PROBE_WIRE`, and say in

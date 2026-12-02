@@ -4,7 +4,10 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-22, from round 4 of the review of the branch
   `calummoore/mokly-earlier-postcss-start-bdhv`, which listed it outside
-  its scope.
+  its scope. Updated on 2026-12-02 on the branch
+  `calummoore/element-inspection-answered-follow-ups-b9o4`: **Related**
+  names the item of the folder evidence pointers and the item of the merge
+  step.
 - **Location:** `plans/follow-ups/confined-postcss-inputs.md:7` and line 30.
 - **Reason:** The stale references are in another follow-up item, outside the
   diff that found them, so a separate change corrects them.
@@ -56,6 +59,14 @@
     a shared wider fix. Its option B lists the items that cite a changed
     line range of a protocol page, such as the moved lines of
     `confined-postcss-inputs.md`. It names this item as a previous example.
+  - `plans/follow-ups/folder-evidence-line-pointers.md`: the same kind of
+    fix. It re-anchors the line pointers that later changes moved in other
+    open items.
+  - `plans/follow-ups/merge-step-misses-moved-pointers.md`: the same class.
+    Its option C lists, after each merge commit, the lines that the merging
+    branch changed and that name a file that the merge changed. It would not
+    list the pointers here, because the edits that moved their lines did not
+    write them.
 - **Recommendation:** B. The item then follows the page by construction.
 - **Action:** fix after merge, apply B, because the text is in another
   follow-up item, outside the diff that found it.

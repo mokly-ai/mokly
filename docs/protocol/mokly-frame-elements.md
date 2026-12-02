@@ -31,7 +31,7 @@ The methods extend the `MountedFrame` of the adapter contract. Its `hover`
 and `click` events carry the optional `element` that
 [the element under the pointer](#element-under-the-pointer) defines.
 
-`sameOriginAdapter` and version 5 `postMessageAdapter` mounts implement every
+`sameOriginAdapter` and version 6 `postMessageAdapter` mounts implement every
 method of this page. Both use one runtime to number, hit-test, and measure
 elements. A custom adapter can omit these methods. The viewer uses element
 support only on a mount that has every method of this page. A mount without
@@ -136,7 +136,7 @@ pick.
 
 ## Wire Messages
 
-Version 5 of the [frame probe wire](./mokly-frame-probe-wire.md#wire-protocol-v5)
+Version 6 of the [frame probe wire](./mokly-frame-probe-wire.md#wire-protocol-v6)
 adds these element messages.
 
 | Type                 | Direction | Additional fields                                   |

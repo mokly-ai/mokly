@@ -1,0 +1,35 @@
+# Missing-commit claims skip the GitHub lookup
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from round 2 of the review of the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the blocked wider fix of its finding 4.
+- **Location:** `skills/git-commit/SKILL.md` in the shared skills repository `Firna-AI/skills`: the sentence on `refs/pull/<number>/head` in the section "Live and history", and the `description` of the skill in its front matter.
+- **Reason:** The fix changes the rules in force of the shared `git-commit` skill, and no recorded user decision covers that change.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Pull request ref:** `refs/pull/<number>/head`, under which GitHub keeps the last commit of a pull request branch, also after the branch is deleted. A normal clone does not fetch it.
+  - **Checked line:** the dated **Checked** field of a follow-up item, which records what a check verified and at which commit.
+- **Background:**
+  - "Live and history" in the `git-commit` skill says, for a link check that fails on a link inside history content: "For a squash-merged PR, look for that commit in `refs/pull/<number>/head`." The sentence covers only that repair.
+  - The description of the skill names the moment "when a link check fails on a link in history content". It names no moment for a text that says a commit is missing.
+  - A squash merge puts one new commit on the target branch. When the pull request branch is then deleted, a new clone no longer fetches its own commits, and an older clone loses its ref to them when it prunes. GitHub still serves them through the pull request ref, its commit pages, and its API.
+  - At commit `1990fd180` of 2026-12-02, the files under `plans/` held 422 distinct code spans of 7 to 40 hexadecimal characters. `git cat-file -e` found a commit for 339 of them in the two local clones, of `mokly-ai/mokly` and of `mokly-ai/mokly-cloud`, and none for the other 83. `gh api repos/{owner}/{repo}/commits/{hash}` found 58 of those 83 as commits: 37 in `mokly-ai/mokly` and 21 in `mokly-ai/mokly-cloud`. None of the 58 is on the `main` branch of its repository.
+  - 87 follow-up items cite the commit `f568853e` of `mokly-ai/mokly-cloud` in their **Checked** lines. It is a merge commit of 2026-10-31 on the deleted branch `calummoore/plans-skill-update` of PR #83, which `refs/pull/83/head` still reaches. That repository is private and archived.
+- **Problem:** The skill sends an agent to the pull request ref only to repair a link. No rule asks an agent who finds that a commit is missing from its clone to look the commit up on GitHub before it writes that the commit is missing.
+- **Impact if no action:** An item can say that evidence is lost while GitHub still serves it, and its readers then stop looking for that evidence.
+- **Root question:** How does an agent learn that a commit missing from its clone may still be on GitHub, before it writes that the commit is missing?
+- **Options:**
+  - **A.** Change nothing. A review finds each false claim. Effort: Small.
+  - **B.** Add a sentence to `plans/README.md` of this repository: old commits of both repositories can live only on GitHub, under a pull request ref. Cost: it covers this repository only, and an agent reads it only when it opens that file. Effort: Small.
+  - **C.** Widen the sentence on `refs/pull/<number>/head` in "Live and history" to every claim that a commit is missing: look the commit up on GitHub first, through its commit page, the API, or the pull request ref. Add that moment to the description of the skill. Cost: one sentence and one moment in a shared skill, for every repository. Effort: Small.
+  - **D.** Do C, and give the skill a script that looks up a list of hashes through the GitHub API, for an audit of many hashes such as the count above. Cost: a script, its test, and a dependency on `gh` in the shared skills. Effort: Medium.
+- **Left out:**
+  - Rewrite the **Checked** lines that cite `f568853e`. It fails the goal, because each of those lines records the commit at which its check ran, and GitHub still serves that commit.
+  - Fetch `refs/pull/*/head` into each clone, so that `git cat-file` finds these commits. It fails the goal, because a normal clone does not fetch those refs, and a claim made in such a clone stays unchecked without a rule that says to look.
+- **Wider fix:** C. The rule applies at the moment of each claim, in every repository that uses the skills.
+- **Previous examples:** On 2026-12-02, `plans/follow-ups/follow-up-text-errors-2026-12-02.md` first said that neither repository held `f568853e`. Round 2 of the review of the branch `calummoore/element-inspection-answered-follow-ups-b9o4` found the commit on GitHub, and the branch corrected the line with a link to the commit.
+- **Related:** `plans/follow-ups/follow-up-text-errors-2026-12-02.md`, the same claim: its **Background** holds the corrected fact about `f568853e`, which **Previous examples** here names.
+- **Recommendation:** C. One sentence at the moment of the claim reaches every repository that uses the skills, and the lookup takes one command.
+- **Action:** ask the user, because option C changes the rules in force of the shared `git-commit` skill, in a sentence and a moment of its description, and no recorded user decision covers that change.

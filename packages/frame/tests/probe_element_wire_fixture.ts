@@ -65,7 +65,7 @@ export function probeWire(t: TestContext, win: Window & typeof globalThis) {
     );
   const report = (body: MessageBody) => ({
     origin: host,
-    data: { channel: "mokly-frame-probe", version: 5, nonce, ...body },
+    data: { channel: "mokly-frame-probe", version: 6, nonce, ...body },
   });
   const assertReply = (request: MessageBody, reply: MessageBody) => {
     reports.length = 0;

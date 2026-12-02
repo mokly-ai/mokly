@@ -37,6 +37,14 @@ test("a cross-origin mount checks its published map and measures its numbered el
   const measured = numberFor(map, "measured");
   const hidden = numberFor(map, "hidden");
   await mountCrossFrame(page, fixture);
+  expect(
+    await page.evaluate(
+      () =>
+        (window as unknown as FrameTestWindow).wire.find(
+          (message) => message.type === "ready",
+        )?.version,
+    ),
+  ).toBe(6);
 
   // This fixture acts as an embedding host and calls the mounted frame API.
   const results = page.evaluate(

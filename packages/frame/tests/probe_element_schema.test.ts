@@ -2,23 +2,23 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { validFrameMessage } from "../dist/probe/frame_messages.js";
-import { validHostMessage } from "../dist/probe/schema.js";
+import { validHostMessage, type WireVersion } from "../dist/probe/schema.js";
 
 const nonce = "1".repeat(32);
 const key = "a".repeat(64);
 const box = { x: -1_000_000, y: 1_000_000, width: 0, height: 1_000_000 };
-const wire = (body: object, version: 4 | 5) => ({
+const wire = (body: object, version: WireVersion) => ({
   channel: "mokly-frame-probe",
   version,
   nonce,
   ...body,
 });
-const host = (body: object, version: 4 | 5 = 5) =>
+const host = (body: object, version: WireVersion = 6) =>
   validHostMessage(wire(body, version), nonce, version);
-const frame = (body: object, version: 4 | 5 = 5) =>
+const frame = (body: object, version: WireVersion = 6) =>
   validFrameMessage(wire(body, version), nonce, version);
 
-test("version 5 element requests and replies take their exact fields and direction", () => {
+test("version 6 element requests and replies take their exact fields and direction", () => {
   for (const body of [
     { type: "check-elements", count: 0, tagChecksum: 0 },
     { type: "list-elements", elements: [] },
@@ -34,6 +34,7 @@ test("version 5 element requests and replies take their exact fields and directi
     assert.equal(validate(message), true, body.type);
     assert.equal(opposite(message), false, body.type);
     assert.equal(validate(message, 4), false, body.type);
+    assert.equal(validate(message, 5), false, body.type);
     assert.equal(validate({ ...message, requestId: 0 }), false, body.type);
     assert.equal(validate({ ...message, selector: "div" }), false, body.type);
     for (const field of Object.keys(message)) {
@@ -116,13 +117,11 @@ test("element boundaries enforce order, box shape, and both box limits", () => {
     assert.equal(result(invalid), false);
 });
 
-test("version 5 pointer events accept element zero and keep exact null-key rules", () => {
+test("version 6 pointer events accept element zero and keep exact null-key rules", () => {
   for (const type of ["hover", "click"]) {
     const event = { type, key, boxes: [box] };
-    assert.equal(frame(event, 4), true);
     assert.equal(frame(event), true);
     assert.equal(frame({ ...event, element: 0 }), true);
-    assert.equal(frame({ ...event, element: 0 }, 4), false);
     for (const element of [-1, 0.5, 1_000_000, "1", null])
       assert.equal(frame({ ...event, element }), false);
     assert.equal(frame({ ...event, element: 0, input: "pointer" }), false);
@@ -130,8 +129,12 @@ test("version 5 pointer events accept element zero and keep exact null-key rules
 
     const noInstance = { type, key: null, boxes: [] };
     assert.equal(frame({ ...noInstance, element: 999_999 }), true);
-    assert.equal(frame({ ...noInstance, element: 0 }, 4), false);
     assert.equal(frame(noInstance), type === "hover");
-    assert.equal(frame(noInstance, 4), type === "hover");
+    for (const version of [4, 5] as const) {
+      assert.equal(frame(event, version), true);
+      assert.equal(frame({ ...event, element: 0 }, version), false);
+      assert.equal(frame({ ...noInstance, element: 0 }, version), false);
+      assert.equal(frame(noInstance, version), type === "hover");
+    }
   }
 });
