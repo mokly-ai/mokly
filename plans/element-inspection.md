@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 6 by 2026-12-01. Decisions 7, 8, and 9 wait for Cal.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 6 by 2026-12-01. Decisions 7, 8, and 9, and review items 46 and 3 of the core maps branch, wait for Cal.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -336,7 +336,7 @@ viewer's own reads keep omitting credentials.
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium.
 - **Source:** Implementation. Milestone 2 found it on 2026-12-01, and the options check of the same day widened it.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-element-map.md`, sections "Format" and "Reads", `docs/protocol/mokly-element-references.md`, `docs/protocol/mokly-viewer.md:48-57`, and the map reader TODO of Milestone 4.
+- **Location:** `docs/protocol/mokly-element-map.md`, sections "Format" and "Reads", `docs/protocol/mokly-element-references.md`, `docs/protocol/mokly-viewer.md:48-57`, and the map reader TODO of Milestone 7.
 - **Background:**
   - The viewer checks only the version of the index and the details. The recorded decision says that no viewer checks their content, because a check in every viewer either ships the core's readers or keeps a second copy of the rules that drifts (`docs/protocol/mokly-viewer.md:48-57`). The receiver check of the read model is not built yet.
   - Two components read maps: the viewer, for element details, and the alignment crate of decision 3, on a host server such as Mokly Cloud's.
@@ -352,12 +352,12 @@ viewer's own reads keep omitting credentials.
   - **B.** The viewer's map reader checks what the viewer follows: the shapes and the size limit, the row count, that every number points inside its table, that every parent comes before its child, that the count and the checksum match the rows, and that the region table matches the view's usage records. A failed check makes element details unavailable for that document key, and the viewer keeps the failure for the key, as it keeps a 404. The recorded no-check rule of `docs/protocol/mokly-viewer.md` then names the read model only. Effort: Small.
   - **C.** Mokly Cloud's receiver checks each map at upload. The receiver check that it would extend is not built, it rejects a whole upload for one optional file, and Serve gets no check. Effort: Medium.
   - **D.** Tolerant reads with no content check. The viewer reads the map through accessors that never throw: a number outside its table reads as no value, and a parent that is not below its child reads as no parent. The viewer computes the count and the checksum from the rows, and the map drops both fields. A broken `id`, `class`, or source then shows as no value, which is a wrong detail. Effort: Small.
-  - **E.** B in every component that reads maps. The element map page lists the rules of a valid map once. B's reader in `@mokly/model` checks them for the viewer, and a Rust reader in `mokly-model` checks them before the alignment crate uses a map; a pair with a failed map follows no reference. One test corpus of broken maps and of the core's real output runs against both readers, so the two copies cannot drift without a failed test. A receiver can run the Rust reader at upload later, as in C. Effort: Medium.
+  - **E.** B in every component that reads maps. The element map page lists the rules of a valid map once. B's reader in the viewer checks them for the viewer, and a Rust reader in `mokly-model` checks them before the alignment crate uses a map; a pair with a failed map follows no reference. One test corpus of broken maps and of the core's real output runs against both readers, so the two copies cannot drift without a failed test. A receiver can run the Rust reader at upload later, as in C. Effort: Medium.
   - **F.** The runtime checksum also covers each element's parent number. A wrong parent link, or a script that moves an element under another parent, then fails the runtime check. It combines with B, D, or E, and costs a few probe bytes. Effort: Small.
 - **Left out:** The core's Rust readers in the browser as WebAssembly, because Cal rejected them on 2026-11-03 for their size and Mokly Cloud's content security policies block WebAssembly. A TypeScript check generated from the Rust rules, because E's shared corpus finds the same drift for less work. A check by the core of its own output, because Cal chose on 2026-11-03 that the core does not check its output before it writes it. A map digest in the index, because a writer that writes a broken map also writes its digest.
 - **Wider fix:** E. One rule list that every map reader checks, with one shared corpus, still holds when the format gains a field or a new reader appears.
 - **Previous examples:** The recorded no-check decision of `docs/protocol/mokly-viewer.md:48-57`. The frame's check of the usage ranges at `packages/frame/src/probe/metadata.ts:23-73`.
-- **Related:** Decision 3: the alignment crate reads maps on a host server. Milestones 4 and 9 build the two readers.
+- **Related:** Decision 3: the alignment crate reads maps on a host server. Milestone 7 builds the viewer's reader, and Milestone 9 built the Rust reader with its version gate. Review item 44 of the core maps branch, an invalid owner that can produce a match, follows this answer: with E it applies E's Rust reader, with B the same check in the Rust reader, and with A or D a tolerant rule that gives a row with a value outside its table no evidence and the result `missing`.
 - **Recommendation:** E, after the options check. The first recommendation was B. For a little more work than B, one rule list and one corpus protect both readers, so a broken map costs only its element details in the viewer and only its references on a server. F adds the parent links to the runtime check at small cost.
 - **Action:** ask the user, because B and E add a rejection rule that no requirement covers, and they narrow the recorded no-check decision of the viewer.
 
@@ -710,6 +710,27 @@ state them. Each settles a detail that the decisions above leave open.
 - Alignment compares rows by tag, namespace, `id`, `class`, and text digest,
   not by source location.
 - The control render response carries the map of its temporary document.
+
+### Design calls of the core maps review
+
+The orchestrator made these calls on 2026-12-02 on round 1 of the review of
+the core maps branch. Each keeps a rule that the decisions above already state.
+
+- An element map never fails the delivery of its view. A map above the 64 MiB
+  file limit is left out in every delivery path, and a control preview
+  answers with `elements: null` when the map would pass its 32 MiB budget.
+  Reason: a view without a map is already normal, and graceful handling asks
+  the build, the publication, and the preview to go on. Review item 21,
+  option E.
+- The alignment reserves every unique `id` and text pair first, and accepts a
+  positional pair only when neither end has a conflicting reservation.
+  Reason: decision 3 chose certain answers only where they are certain, and a
+  wrong certain pair is worse than a guess. Review item 41, option B.
+- A certain text move needs non-empty text and the same tag and namespace. A
+  row without text moves as certain only when its tag and namespace occur once
+  among the rows without text of each region, and its `id` and class did not
+  change. Reason: the empty digest and a shared tag alone certified unrelated
+  replacements. Review item 42, option D.
 
 ### Size and cost
 
