@@ -81,7 +81,7 @@ export function SnapshotFrame(props: {
       data={{
         "data-mokly-comparison-frame": comparison ? "" : undefined,
         "data-mokly-preview-frame": comparison ? undefined : "",
-        "data-mokly-preview-source": props.presentation.snapshotAddress,
+        "data-mokly-preview-source": props.presentation.sourceAddress,
       }}
       ref={frame}
       scrollable={!comparison}

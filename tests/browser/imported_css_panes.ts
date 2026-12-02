@@ -11,8 +11,10 @@ import { expect, type Page } from "@playwright/test";
 import {
   importedCssColors,
   importedCssImage,
+  importedCssPaths,
 } from "../helpers/imported_css_sources.js";
 
+import { currentPanePath } from "./comparison_frames.js";
 import { comparisonSection, paneFrame } from "./comparison_sections.js";
 import type { DiffMode } from "./comparison_ui.js";
 
@@ -47,14 +49,14 @@ export async function expectStyledPanes(
     ["after", importedCssColors.After],
   ] as const) {
     const frame = paneFrame(section, side);
-    const prefix =
-      delivery === "pinned" && side === "after"
-        ? "/static/mokly-generated/"
-        : `/snapshots/${side}/`;
-    await expect(frame).toHaveAttribute(
-      "data-mokly-preview-source",
-      new RegExp(prefix, "u"),
-    );
+    const source =
+      delivery === "pinned"
+        ? new URL(
+            currentPanePath(importedCssPaths.screen, "desktop"),
+            page.url(),
+          ).href
+        : new RegExp(`/snapshots/${side}/`, "u");
+    await expect(frame).toHaveAttribute("data-mokly-preview-source", source);
     await expect(frame).toHaveAttribute("srcdoc", /\S/u);
     const button = frame
       .contentFrame()

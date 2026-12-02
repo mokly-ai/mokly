@@ -8,7 +8,7 @@ use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_compare::comparison_types::{ComparisonResult, EntryClassification};
 use mokly_graph::cache::Artifact;
 use mokly_graph::key::NodeKey;
-use mokly_graph::types::{DocumentPlan, RenderGenerationMock};
+use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock};
 use mokly_html::{composition::Composed, parse};
 use mokly_model::axes::{ColorScheme, EntryKind};
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry};
@@ -19,7 +19,7 @@ use mokly_model::usage::CatalogueUsage;
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
-fn catalogue(path: &str) -> PreparedCatalogue {
+pub(super) fn catalogue(path: &str) -> PreparedCatalogue {
     let metadata = serde_json::from_value(json!({"path":path,"title":path,"description":"","tags":[],"relatedDocs":[],"isIndex":false,"source":{"path":"specs/page.page.html","line":1,"column":1},"rootIndex":0})).unwrap();
     PreparedCatalogue {
         model: CatalogueModel {
@@ -103,6 +103,13 @@ pub(super) fn result() -> ComparisonResult {
             .each_call(matching!())
             .returns(catalogue("home")),
     ));
+    comparison(before, after)
+}
+
+pub(super) fn comparison(
+    before: Arc<dyn RenderGeneration>,
+    after: Arc<dyn RenderGeneration>,
+) -> ComparisonResult {
     ComparisonResult {
         resource_work: Default::default(),
         affected_lookups: 0,

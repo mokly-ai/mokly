@@ -990,8 +990,9 @@ frame adapter.
 ### Key Code
 
 - [`comparison_selection.ts`](./comparison_selection.ts) derives pane
-  addresses from each row's view axes and entry paths. A pinned after pane
-  uses the current document path at the source origin root.
+  addresses from each row's view axes and entry paths. In pinned delivery, the
+  after pane and a marked before pane share the current document as their
+  fetch source. The before pane keeps its snapshot address for presentation.
 - [`use_comparison_documents.ts`](./use_comparison_documents.ts) creates the
   loader for each row's loaded comparison. It reports the row ready once
-  the loader accepts every selected pane document.
+  the loader accepts the presentation for every selected pane address.

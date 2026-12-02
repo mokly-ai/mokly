@@ -1,5 +1,7 @@
 //! Immutable generation inventory, historical details, and cancellation.
 
+use std::collections::BTreeMap;
+
 use mokly_compare::comparison_types::ComparisonResult;
 use mokly_compare::projection_index;
 use mokly_model::canonical;
@@ -31,6 +33,7 @@ fn append_generation(result: ComparisonResult) -> (CatalogueReadModel, Vec<File>
     comparison_output::append(
         &result,
         &mut index,
+        &mut BTreeMap::new(),
         &mut stage,
         b"shell",
         "mokly.config.json",
@@ -140,6 +143,7 @@ fn generation_with_faces(sans: &'static str, mono: &'static str) -> (String, Vec
     comparison_output::append(
         &result,
         &mut index,
+        &mut BTreeMap::new(),
         &mut output,
         b"shell",
         "mokly.config.json",
@@ -240,6 +244,7 @@ fn cancellation_before_preview_write_leaves_generation_unpublished() {
         comparison_output::append(
             &result,
             &mut index,
+            &mut BTreeMap::new(),
             &mut stage,
             b"shell",
             "mokly.config.json",

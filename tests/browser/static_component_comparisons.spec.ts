@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 
 import { accentColor } from "../helpers/comparison_catalogue.js";
 
+import { currentPanePath } from "./comparison_frames.js";
 import { comparisonSection, paneFrame } from "./comparison_sections.js";
 import { expectSectionMode } from "./comparison_static_frames.js";
 import { comparisonPaths, test } from "./comparison_test.js";
@@ -46,6 +47,10 @@ for (const scheme of ["light", "dark"] as const) {
         `Card · ${scheme === "dark" ? "Dark" : "Light"}`,
       );
       await expect(comparisonFrames(page)).toHaveCount(panes);
+      const source = new URL(
+        currentPanePath(comparisonPaths.component, "desktop", scheme),
+        page.url(),
+      ).href;
       for (const [title, color, side] of [
         ["Before", accentColor.Before, "before"],
         ["Current", accentColor.After, "after"],
@@ -58,9 +63,7 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(frame).toHaveAttribute("sandbox", "allow-same-origin");
         await expect(frame).toHaveAttribute(
           "data-mokly-preview-source",
-          new RegExp(
-            `/${side === "before" ? "snapshots/before" : "static"}/mokly-generated/components/card/index\\.desktop${scheme === "dark" ? "\\.dark" : ""}\\.html$`,
-          ),
+          source,
         );
         await expect(
           frame

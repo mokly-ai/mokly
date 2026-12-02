@@ -58,6 +58,7 @@ fn fixture(kind: EntryKind, changes: CatalogueChanges) -> (CatalogueReadModel, E
                     state: None,
                     ignored_ids: None,
                     resource_evidence: None,
+                    same_document: None,
                 }
             })
             .collect()

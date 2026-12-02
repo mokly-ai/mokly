@@ -1,6 +1,6 @@
 # Comparison Generation And Serving
 
-Status: A generation of `build` still holds every before snapshot, and no view carries `sameDocument` yet. [Milestone 5](../../plans/comparison-copies-by-reference.md#milestone-5-the-marker) builds the marker and the pane that reads it. [Milestone 6](../../plans/comparison-copies-by-reference.md#milestone-6-the-build-skips-repeated-before-copies) builds the skip of repeated before snapshots.
+Status: A generation of `build` still holds every before snapshot. [Milestone 6](../../plans/comparison-copies-by-reference.md#milestone-6-the-build-skips-repeated-before-copies) builds the skip of repeated before snapshots.
 
 ## Generation And Serving
 

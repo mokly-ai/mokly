@@ -1,7 +1,5 @@
 # Catalogue Hosting
 
-Status: The before pane of a view with `sameDocument: true` does not read the current document yet. [Milestone 5](../../../plans/comparison-copies-by-reference.md#milestone-5-the-marker) builds that read.
-
 The catalogue server serves user-authored catalogues from a wildcard
 catalogue domain, never from the API or app origin. It serves the exact
 indexed bytes of an authorized ready publication and neither evaluates nor

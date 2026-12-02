@@ -1,6 +1,6 @@
 # Catalogue Serialization, Identity And Versions
 
-Status: No receiver checks an upload under the lenient rule yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. The entry detail type has no `sameDocument` field yet. [Milestone 5](../../plans/comparison-copies-by-reference.md#milestone-5-the-marker) adds it.
+Status: No receiver checks an upload under the lenient rule yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
 
 ## Canonical Bytes
 

@@ -6,6 +6,10 @@ import { snapshotViewPath, viewRoute } from "../navigation/routes.js";
 import { keepsComponentRecord, viewAxesKey } from "../review/shared_impact.js";
 import type { ComparedEntry, ReviewView } from "../review/types.js";
 
+import type {
+  ComparisonDocument,
+  ComparisonRowDocuments,
+} from "./comparison_documents.js";
 import type { LoadedComparison } from "./comparison_request.js";
 import type { ComparisonGenerations } from "./comparison_row_snapshot.js";
 import { framePath } from "./stage_sources.js";
@@ -47,8 +51,8 @@ export interface ComparedFrame {
    * entry detail names.
    */
   componentsOnly: boolean;
-  /** The absolute document address of each side that the view has. */
-  documents: { after?: string; before?: string };
+  /** The document of each side that the view has. */
+  documents: { after?: ComparisonDocument; before?: ComparisonDocument };
   /** The row's entry id, which names the generation of its documents. */
   entry: string;
   /** The frame's key among its section's frames. */
@@ -84,21 +88,32 @@ function viewDocuments(
 ): ComparedFrame["documents"] {
   const documents: ComparedFrame["documents"] = {};
   if (view.state !== "added")
-    documents.before = snapshotUrl(
-      loaded.url,
-      "before",
-      compared.basePath,
-      view,
-    );
+    documents.before = {
+      address: snapshotUrl(
+        loaded.url,
+        "before",
+        compared.basePath ?? compared.path,
+        view,
+      ),
+    };
   if (view.state === "removed") return documents;
   if (pinnedBaseUrl === undefined) {
-    documents.after = snapshotUrl(loaded.url, "after", compared.path, view);
+    documents.after = {
+      address: snapshotUrl(loaded.url, "after", compared.path, view),
+    };
   } else {
     const route = viewRoute(compared.path, view.viewport, view.colorScheme);
-    documents.after = new URL(
+    const current = new URL(
       framePath(currentDocumentPath(route)),
       pinnedBaseUrl,
     ).href;
+    documents.after = { address: current };
+    if (
+      documents.before &&
+      view.sameDocument === true &&
+      compared.basePath === compared.path
+    )
+      documents.before.source = current;
   }
   return documents;
 }
@@ -148,14 +163,16 @@ export function comparedFrames(
 /** The documents of the compared frames, by row, in the frames' order. */
 export function comparedRowDocuments(
   frames: readonly Pick<ComparedFrame, "documents" | "entry">[],
-): { addresses: string[]; entry: string }[] {
-  const rows = new Map<string, string[]>();
+): ComparisonRowDocuments[] {
+  const rows = new Map<string, Map<string, ComparisonDocument>>();
   for (const { documents, entry } of frames) {
-    const addresses = rows.get(entry) ?? [];
-    for (const address of [documents.before, documents.after])
-      if (address !== undefined && !addresses.includes(address))
-        addresses.push(address);
-    rows.set(entry, addresses);
+    const row = rows.get(entry) ?? new Map<string, ComparisonDocument>();
+    for (const document of [documents.before, documents.after])
+      if (document) row.set(document.address, document);
+    rows.set(entry, row);
   }
-  return [...rows].map(([entry, addresses]) => ({ addresses, entry }));
+  return [...rows].map(([entry, row]) => ({
+    documents: [...row.values()],
+    entry,
+  }));
 }

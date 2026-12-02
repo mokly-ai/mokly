@@ -1,5 +1,7 @@
 //! Comparison capture, error, and cancellation coverage without filesystem access.
 
 mod capture_tests;
+mod marker_support;
+mod marker_tests;
 mod output_tests;
 mod support;

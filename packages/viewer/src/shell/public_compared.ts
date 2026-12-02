@@ -26,6 +26,9 @@ export function publicComparedEntry(
             colorScheme: view.colorScheme,
             state: view.state,
             ignoredIds: view.ignoredIds,
+            ...(view.sameDocument === true
+              ? { sameDocument: view.sameDocument }
+              : {}),
             rules: view.resourceEvidence.rules,
             resources: view.resourceEvidence.resources,
           },
@@ -36,7 +39,7 @@ export function publicComparedEntry(
   const before = detail?.before;
   return {
     path: entry.path,
-    basePath: before?.path ?? entry.path,
+    ...(before ? { basePath: before.path } : {}),
     reasons: detail?.reasons ?? [],
     views,
     ...(entry.kind === "component" && before?.props

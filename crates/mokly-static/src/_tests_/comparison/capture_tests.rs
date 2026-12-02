@@ -50,7 +50,7 @@ fn cancellation_precedes_document_generated_resource_and_authored_resource_reads
         let mut stage = writer_without_files(cancellation);
         let mut pending = stage.comparison().unwrap();
         assert!(matches!(
-            comparison_files::write_before(&graph, &mut pending),
+            comparison_files::write_before(&graph, &graph, &mut BTreeMap::new(), &mut pending),
             Err(Error::Cancelled)
         ));
         assert!(stage.entries().is_empty());
@@ -94,8 +94,13 @@ fn absent_generated_and_authored_resources_keep_the_missing_route() {
                 .returns(false),
         );
         let mut stage = writer_without_files(cancellation);
-        let error =
-            comparison_files::write_before(&graph, &mut stage.comparison().unwrap()).unwrap_err();
+        let error = comparison_files::write_before(
+            &graph,
+            &graph,
+            &mut BTreeMap::new(),
+            &mut stage.comparison().unwrap(),
+        )
+        .unwrap_err();
         assert!(
             matches!(error, Error::Invalid { path } if path == if authored { "static/logo.svg" } else { "styles.css" })
         );

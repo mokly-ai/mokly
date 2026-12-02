@@ -65,24 +65,36 @@ test("each frame of a variant set reads its own row's documents from that row's 
     [
       {
         documents: {
-          after: `${ONE}snapshots/after/mokly-generated/example/components/action/index.desktop.html`,
-          before: `${ONE}snapshots/before/mokly-generated/example/components/action/index.desktop.html`,
+          after: {
+            address: `${ONE}snapshots/after/mokly-generated/example/components/action/index.desktop.html`,
+          },
+          before: {
+            address: `${ONE}snapshots/before/mokly-generated/example/components/action/index.desktop.html`,
+          },
         },
         entry: ACTION,
         key: `${ACTION}:light`,
       },
       {
         documents: {
-          after: `${ONE}snapshots/after/mokly-generated/example/components/action/index.desktop.dark.html`,
-          before: `${ONE}snapshots/before/mokly-generated/example/components/action/index.desktop.dark.html`,
+          after: {
+            address: `${ONE}snapshots/after/mokly-generated/example/components/action/index.desktop.dark.html`,
+          },
+          before: {
+            address: `${ONE}snapshots/before/mokly-generated/example/components/action/index.desktop.dark.html`,
+          },
         },
         entry: ACTION,
         key: `${ACTION}:dark`,
       },
       {
         documents: {
-          after: `${TWO}snapshots/after/mokly-generated/example/components/action/default/index.desktop.html`,
-          before: `${TWO}snapshots/before/mokly-generated/example/components/action/default/index.desktop.html`,
+          after: {
+            address: `${TWO}snapshots/after/mokly-generated/example/components/action/default/index.desktop.html`,
+          },
+          before: {
+            address: `${TWO}snapshots/before/mokly-generated/example/components/action/default/index.desktop.html`,
+          },
         },
         entry: DEFAULT,
         key: `${DEFAULT}:light`,
@@ -91,18 +103,30 @@ test("each frame of a variant set reads its own row's documents from that row's 
   );
   assert.deepEqual(comparedRowDocuments(frames), [
     {
-      addresses: [
-        `${ONE}snapshots/before/mokly-generated/example/components/action/index.desktop.html`,
-        `${ONE}snapshots/after/mokly-generated/example/components/action/index.desktop.html`,
-        `${ONE}snapshots/before/mokly-generated/example/components/action/index.desktop.dark.html`,
-        `${ONE}snapshots/after/mokly-generated/example/components/action/index.desktop.dark.html`,
+      documents: [
+        {
+          address: `${ONE}snapshots/before/mokly-generated/example/components/action/index.desktop.html`,
+        },
+        {
+          address: `${ONE}snapshots/after/mokly-generated/example/components/action/index.desktop.html`,
+        },
+        {
+          address: `${ONE}snapshots/before/mokly-generated/example/components/action/index.desktop.dark.html`,
+        },
+        {
+          address: `${ONE}snapshots/after/mokly-generated/example/components/action/index.desktop.dark.html`,
+        },
       ],
       entry: ACTION,
     },
     {
-      addresses: [
-        `${TWO}snapshots/before/mokly-generated/example/components/action/default/index.desktop.html`,
-        `${TWO}snapshots/after/mokly-generated/example/components/action/default/index.desktop.html`,
+      documents: [
+        {
+          address: `${TWO}snapshots/before/mokly-generated/example/components/action/default/index.desktop.html`,
+        },
+        {
+          address: `${TWO}snapshots/after/mokly-generated/example/components/action/default/index.desktop.html`,
+        },
       ],
       entry: DEFAULT,
     },
@@ -140,33 +164,45 @@ test("a pinned frame compares its current and moved base paths at its own axes",
     [
       {
         documents: {
-          after:
-            "https://catalogue.test/static/mokly-generated/Later/Home/index.mobile.html",
-          before: `${ONE}snapshots/before/mokly-generated/Earlier/Home/index.mobile.html`,
+          after: {
+            address:
+              "https://catalogue.test/static/mokly-generated/Later/Home/index.mobile.html",
+          },
+          before: {
+            address: `${ONE}snapshots/before/mokly-generated/Earlier/Home/index.mobile.html`,
+          },
         },
         lightOnly: false,
         scheme: "light",
       },
       {
         documents: {
-          after:
-            "https://catalogue.test/static/mokly-generated/Later/Home/index.mobile.html",
-          before: `${ONE}snapshots/before/mokly-generated/Earlier/Home/index.mobile.html`,
+          after: {
+            address:
+              "https://catalogue.test/static/mokly-generated/Later/Home/index.mobile.html",
+          },
+          before: {
+            address: `${ONE}snapshots/before/mokly-generated/Earlier/Home/index.mobile.html`,
+          },
         },
         lightOnly: true,
         scheme: "light",
       },
       {
         documents: {
-          after:
-            "https://catalogue.test/static/mokly-generated/Later/Home/index.desktop.html",
+          after: {
+            address:
+              "https://catalogue.test/static/mokly-generated/Later/Home/index.desktop.html",
+          },
         },
         lightOnly: false,
         scheme: "light",
       },
       {
         documents: {
-          before: `${ONE}snapshots/before/mokly-generated/Earlier/Home/index.desktop.dark.html`,
+          before: {
+            address: `${ONE}snapshots/before/mokly-generated/Earlier/Home/index.desktop.dark.html`,
+          },
         },
         lightOnly: false,
         scheme: "dark",
@@ -193,8 +229,12 @@ test("a failed row's frames compare without documents, so a stack keeps its mode
     [
       {
         documents: {
-          after: `${ONE}snapshots/after/mokly-generated/example/components/action/index.desktop.html`,
-          before: `${ONE}snapshots/before/mokly-generated/example/components/action/index.desktop.html`,
+          after: {
+            address: `${ONE}snapshots/after/mokly-generated/example/components/action/index.desktop.html`,
+          },
+          before: {
+            address: `${ONE}snapshots/before/mokly-generated/example/components/action/index.desktop.html`,
+          },
         },
         entry: ACTION,
       },
@@ -204,7 +244,9 @@ test("a failed row's frames compare without documents, so a stack keeps its mode
   assert.equal(shownCompareMode("overlay", frames), "overlay");
   // A frame that misses one version cannot stack.
   assert.equal(
-    shownCompareMode("overlay", [{ documents: { after: `${ONE}after` } }]),
+    shownCompareMode("overlay", [
+      { documents: { after: { address: `${ONE}after` } } },
+    ]),
     "side",
   );
 });

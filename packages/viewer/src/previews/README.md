@@ -35,10 +35,10 @@ renew.
 
 ## Presentation
 
-A loader caches each accepted address, shares in-flight work that was not
-aborted, and removes failures for Retry. The guard scrolls a same-document
-anchor into view by default. Comparison panes pass a `reveal` hook, which
-moves their shared viewport.
+A loader caches each accepted presentation by pane address and shares
+in-flight reads by source address. It removes failures for Retry. The guard
+scrolls a same-document anchor into view by default. Comparison panes pass a
+`reveal` hook, which moves their shared viewport.
 
 The Frames And Lifecycle section of the
 [removed previews contract](../../../../docs/protocol/mokly-removed-previews.md)
@@ -66,7 +66,8 @@ cargo xtask check --suite viewer
   selects its unavailable copy. Removed previews read the generation's
   `before` side. Live comparisons read both snapshot sides. Pinned
   comparisons read the `before` side and current generated documents at the
-  source origin root.
+  source origin root. A marked before pane uses the current document as its
+  source and its before snapshot address as the base for relative resources.
 - [`presentation_document.ts`](./presentation_document.ts) holds
   `presentSnapshotDocument`, which finds the effective base, removes the
   `base` and refresh elements, resolves the document's addresses, and

@@ -1,10 +1,13 @@
 //! Install one immutable comparison generation before the deployment identity is fixed.
 
+use std::collections::BTreeMap;
+
 use mokly_compare::comparison_types::ComparisonResult;
 use mokly_compare::{projection_index, projection_removed, projection_workspace};
 use mokly_model::namespace;
 use mokly_model::nullable::Nullable;
 use mokly_model::output::artifact::File;
+use mokly_model::public_detail::EntryDetailV4;
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::routes;
 
@@ -17,6 +20,7 @@ use crate::stage_writer::{PendingComparison, StageWriter};
 pub(crate) fn append(
     result: &ComparisonResult,
     index: &mut CatalogueReadModel,
+    current_details: &mut BTreeMap<String, EntryDetailV4>,
     output: &mut StageWriter,
     stub: &[u8],
     config_path: &str,
@@ -27,7 +31,12 @@ pub(crate) fn append(
     let mut details = compare(projection_removed::details(result, &historical))?;
     projection_removed::workspaces(&mut details);
     let mut pending = output.comparison()?;
-    write_before(result.before.as_ref(), &mut pending)?;
+    write_before(
+        result.before.as_ref(),
+        result.after.as_ref(),
+        current_details,
+        &mut pending,
+    )?;
     faces(viewer, &mut pending)?;
     for preview in projection_removed::previews(result) {
         pending.write(

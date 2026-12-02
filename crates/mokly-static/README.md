@@ -40,8 +40,10 @@ generation root, detail-root reasons, each view's state, ignore ids, and
 evidence, the base side, workspace lists, and removed records from the same
 comparison result. The review result and the change snapshot stay private; no
 generation file holds them. The generation holds every before document and its
-resources. The after pane reads the current document under
-`static/mokly-generated/`. Removed details carry their historical snapshot ID
+resources. The after pane and a marked before pane read the current document
+from `static/mokly-generated/`. See the
+[pane contract](../../docs/protocol/mokly-comparison-panes.md#presentation).
+Removed details carry their historical snapshot ID
 and content id. Removed page and document previews carry typed preview metadata.
 `mokly_compare::projection_removed` owns these records, details, and metadata.
 The caller uses its shared workspace initializer for removed visual details
@@ -134,6 +136,8 @@ exercise retained recovery bytes through debug-only fault adapters.
   documents through the ordered stream and writes them in route order.
 - [`src/changes.rs`](./src/changes.rs) defines `ChangeState`, the retained
   comparison state that assembly reads.
+- [`src/comparison_files.rs`](./src/comparison_files.rs) writes the before
+  side and marks eligible views with equal render bytes before detail ids are set.
 - [`src/transaction.rs`](./src/transaction.rs) defines `Transactions`,
   `Transaction`, and `OutputTransactions`, which reserve output, open the stage,
   and install or recover the output directory.

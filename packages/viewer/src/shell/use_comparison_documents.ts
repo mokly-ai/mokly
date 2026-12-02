@@ -11,19 +11,13 @@ import {
 } from "./comparison_context.js";
 import {
   createComparisonDocuments,
+  type ComparisonDocument,
   type ComparisonDocuments,
   type ComparisonDocumentsState,
+  type ComparisonRowDocuments,
 } from "./comparison_documents.js";
 import type { LoadedComparison } from "./comparison_request.js";
 import type { ComparisonGenerations } from "./comparison_row_snapshot.js";
-
-/** The pane documents of one compared row, under the row's generation. */
-export interface ComparisonRowDocuments {
-  /** The row's entry id, which names its generation. */
-  entry: string;
-  /** The absolute addresses of the row's documents, in display order. */
-  addresses: readonly string[];
-}
 
 /** The state of each compared row's documents, by the row's entry id. */
 export type ComparisonRowsState = ReadonlyMap<string, ComparisonDocumentsState>;
@@ -64,11 +58,11 @@ function documentsOf(
 
 /** One row's selection under the row's documents and generation. */
 interface RowSelection {
-  /** The selection's addresses, as one key. */
+  /** The selection's pane addresses and sources, as one key. */
   key: string;
-  addresses: readonly string[];
-  documents: ComparisonDocuments;
+  documents: readonly ComparisonDocument[];
   loaded: LoadedComparison;
+  owner: ComparisonDocuments;
 }
 
 /** One row's running or finished presentation of one selection. */
@@ -78,7 +72,7 @@ interface RowWork extends RowSelection {
 
 /**
  * Present each row's selection under its confirmed generation. A change to
- * one row's generation or addresses aborts only that row's work, a row that
+ * one row's generation or documents aborts only that row's work, a row that
  * renews starts nothing new until its renewal ends, and without generations
  * every row's work stops while its accepted presentations stay.
  */
@@ -91,22 +85,22 @@ function presentRows(
 ): void {
   const wanted = new Map<string, RowSelection>();
   if (generations)
-    for (const { addresses, entry } of rows) {
+    for (const { documents, entry } of rows) {
       const loaded = generations.get(entry);
-      const documents = loaded && documentsOf(owners, entry);
-      if (loaded && documents)
+      const owner = loaded && documentsOf(owners, entry);
+      if (loaded && owner)
         wanted.set(entry, {
-          addresses,
           documents,
-          key: JSON.stringify(addresses),
+          key: JSON.stringify(documents),
           loaded,
+          owner,
         });
     }
   for (const [entry, running] of work) {
     const next = wanted.get(entry);
     if (
       next?.key === running.key &&
-      next.documents === running.documents &&
+      next.owner === running.owner &&
       next.loaded === running.loaded
     )
       continue;
@@ -117,8 +111,8 @@ function presentRows(
     if (work.has(entry) || generations?.pending?.has(entry)) continue;
     const controller = new AbortController();
     work.set(entry, { ...next, controller });
-    void next.documents
-      .present(next.loaded, next.addresses, controller.signal)
+    void next.owner
+      .present(next.loaded, next.documents, controller.signal)
       .then(() => {
         if (!controller.signal.aborted) settled();
       });
@@ -137,7 +131,7 @@ function rowState(
   const loaded = generations.get(row.entry);
   const documents = loaded && documentsOf(owners, row.entry);
   if (!loaded || !documents) return { status: "loading" };
-  const state = documents.state(loaded, row.addresses);
+  const state = documents.state(loaded, row.documents);
   // A renewing row shows what it accepted and loads nothing new.
   return generations.pending?.has(row.entry) && state.status !== "ready"
     ? { status: "loading" }

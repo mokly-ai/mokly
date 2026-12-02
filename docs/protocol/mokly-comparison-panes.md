@@ -1,7 +1,5 @@
 # Comparison Pane Presentation
 
-Status: The before pane of a view with `sameDocument: true` does not read the current document yet. [Milestone 5](../../plans/comparison-copies-by-reference.md#milestone-5-the-marker) builds that pane.
-
 ## Behavior
 
 Compare works on the frames of the

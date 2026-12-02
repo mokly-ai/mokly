@@ -502,21 +502,38 @@ Depends on: 3, 4
 viewer reads the marker. The build still writes every before copy, so the
 product works at the end of the milestone.
 
-- [ ] `mokly-model`: add `sameDocument` to `DetailView`. Run
+- [x] `mokly-model`: add `sameDocument` to `DetailView`. Run
       `cargo xtask generate-types`, and add one marked view to
       `docs/protocol/fixtures/entry-details-v4.json`.
-- [ ] `mokly-static`: compute the marker of each view from the bytes that the
+- [x] `mokly-static`: compute the marker of each view from the bytes that the
       build writes, under design call 15, and set it on the current details
       before `identity::finalize`.
       Test equal and different bytes, a stylesheet-only change, a component
       markup change, moved and renamed entries, added and removed views, and
-      an embedded document.
-- [ ] Viewer: carry the marker through the detail view mapping in
+      an embedded document. Test that a failed head read returns the mapped
+      error.
+- [x] Viewer: carry the marker through the detail view mapping in
       `packages/viewer/src/catalogue/shell_model.ts` and
       `packages/viewer/src/shell/public_compared.ts` to the compared frames.
       In pinned delivery, the before pane of a marked view presents the
       current document against its before address. Test the selection, one
       fetch for both panes, and the base.
+- [x] Pass the build and the repository, viewer, and browser suites.
+
+Orchestrator call (2026-12-02): Allow the field initialization and pattern
+edits that the shared Rust type requires in Serve and the comparison test. A
+failed head read uses the same error mapping as a failed before read and
+fails the build.
+
+Implementation calls (2026-12-02):
+
+- Keep the explicit base path in the viewer's comparison record. Use the
+  entry path as the snapshot address fallback when the detail omits `before`.
+  The marker can select a source only when the detail supplies the base path.
+- Share in-flight body reads by source. Keep the rendered presentations by
+  pane address to avoid retaining a second copy of the fetched HTML.
+
+Evidence: `.context/comparison-copies-by-reference/m5-checks.md`.
 
 ## Milestone 6: The build skips repeated before copies
 

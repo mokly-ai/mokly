@@ -152,6 +152,7 @@ impl Assembler for CatalogueAssembler {
             comparison_output::append(
                 changes,
                 &mut index,
+                &mut details,
                 &mut writer,
                 &stub,
                 &input.config_path,

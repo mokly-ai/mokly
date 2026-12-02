@@ -53,8 +53,8 @@ pub enum CatalogueNode {
         children: Option<Vec<CatalogueNode>>,
     },
 }
-/// The literal boolean true used by optional hidden fields.
-#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+/// The literal boolean true used by optional markers.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize, TS)]
 #[serde(try_from = "bool", into = "bool")]
 #[ts(type = "true")]
 pub struct True;
@@ -65,7 +65,7 @@ impl TryFrom<bool> for True {
         if value {
             Ok(Self)
         } else {
-            Err("hidden must be true or absent")
+            Err("optional marker must be true or absent")
         }
     }
 }
