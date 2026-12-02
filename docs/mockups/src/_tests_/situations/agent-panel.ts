@@ -8,7 +8,9 @@ import type { ProductSituation } from "../product-situation";
  * other situation of a session is a screen beside it: the install, a ready
  * session with its picked element, a stopped turn, a lost session, no
  * login, another member's session, a reviewer's panel, Publish with its
- * results and its write, the refused starts, and the credit notices.
+ * results and its write, the refused starts, and the credit notices. The
+ * spent Free minutes are a screen of the credits folder, with the notice of
+ * a member who is not an owner as their variant.
  */
 export const agentPanelSituations = [
   {
@@ -195,6 +197,8 @@ export const agentPanelSituations = [
     parent: "product/viewer/standalone/agent/credits",
     states: ["default"],
   },
+  // The Free notice is the owner's, and the member who is not an owner reads
+  // it beside: a screen in the credits folder with its reader variant.
   {
     path: "product/viewer/standalone/agent/credits/spent",
     family: "viewer",
@@ -204,10 +208,26 @@ export const agentPanelSituations = [
     states: ["default"],
   },
   {
+    path: "product/viewer/standalone/agent/credits/spent/reader",
+    family: "viewer",
+    screen: "standalone",
+    name: "reader",
+    parent: "product/viewer/standalone/agent/credits/spent",
+    states: ["default"],
+  },
+  {
     path: "product/viewer/standalone/agent/credits/overage",
     family: "viewer",
     screen: "standalone",
     name: "overage",
+    parent: "product/viewer/standalone/agent/credits",
+    states: ["default"],
+  },
+  {
+    path: "product/viewer/standalone/agent/credits/limit",
+    family: "viewer",
+    screen: "standalone",
+    name: "limit",
     parent: "product/viewer/standalone/agent/credits",
     states: ["default"],
   },

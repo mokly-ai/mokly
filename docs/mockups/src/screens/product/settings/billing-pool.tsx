@@ -13,8 +13,21 @@ import { ControlPlaceholder, factPlaceholder } from "../placeholders";
  * billing read, so the pane's wait draws it too.
  */
 
-/** Which month a drawing shows: in the pool, past it on Team, or on Free. */
-export type PoolMonth = "team" | "overage" | "free";
+/**
+ * Which month a drawing shows: in the pool, past it on Team, at the overage
+ * limit on Team, or on Free.
+ */
+export type PoolMonth = "team" | "overage" | "limit" | "free";
+
+/**
+ * The overage fact of each Team month. At the limit it says so in the words
+ * of the panel's overage line, because the turns on Mokly credits then wait.
+ */
+const overageFacts = {
+  team: poolCopy.thisMonth(usage.team.noOverage),
+  overage: poolCopy.thisMonth(usage.overage.spent),
+  limit: usage.overage.atLimit,
+} as const;
 
 /** The pool's facts for one month. */
 function poolRows(month: PoolMonth): readonly (readonly [string, string])[] {
@@ -23,16 +36,11 @@ function poolRows(month: PoolMonth): readonly (readonly [string, string])[] {
       [poolCopy.minutes, usage.free.minutes],
       [poolCopy.resets, usage.resets],
     ];
-  const pool = month === "overage" ? usage.overage : usage.team;
+  const pool = month === "team" ? usage.team : usage.overage;
   return [
     [poolCopy.minutes, pool.minutes],
     [poolCopy.credits, pool.credits],
-    [
-      poolCopy.overage,
-      poolCopy.thisMonth(
-        month === "overage" ? usage.overage.spent : usage.team.noOverage,
-      ),
-    ],
+    [poolCopy.overage, overageFacts[month]],
     [poolCopy.resets, usage.resets],
   ];
 }

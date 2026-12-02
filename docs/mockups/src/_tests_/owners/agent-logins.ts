@@ -25,7 +25,12 @@ export const agentLoginOwners = {
   "product/settings/workspace-agents": workspace,
   "product/settings/workspace-agents/connect": workspace,
   "product/settings/workspace-agents/connect/endpoint": workspace,
+  "product/settings/workspace-agents/member": workspace,
   "product/settings/billing/overage": {
+    region: "pane",
+    files: ["settings/panes/billing-plans.tsx"],
+  },
+  "product/settings/billing/overage/limit": {
     region: "pane",
     files: ["settings/panes/billing-plans.tsx"],
   },

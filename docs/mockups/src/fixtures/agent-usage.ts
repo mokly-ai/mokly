@@ -1,4 +1,4 @@
-import { editorsInUse, money } from "./product-states";
+import { billing, editorsInUse, money } from "./product-states";
 
 /**
  * The amounts of the agent pools: what each plan includes each month and
@@ -47,6 +47,9 @@ export const poolFacts = {
 /** The month that the drawings show, and the day its pools reset. */
 const month = { name: "September", resets: "1 Oct" } as const;
 
+/** The overage limit that the drawn Team owner set, in USD cents. */
+const overageLimitCents = 5000;
+
 /** One pool's use as a Billing fact reads it: `1,140 of 1,800 used`. */
 function used(part: string, whole: string): string {
   return part + " of " + whole + " used";
@@ -54,8 +57,8 @@ function used(part: string, whole: string): string {
 
 /**
  * What the drawn workspaces used this month. These are drawing data, not
- * plan amounts: the Team pool in normal use and in overage, and the Free
- * pool.
+ * plan amounts: the Team pool in normal use, in overage and at the overage
+ * limit, and the Free pool.
  */
 export const usage = {
   month: month.name,
@@ -66,9 +69,9 @@ export const usage = {
     /** The credits left while a turn runs on them, and when they run low. */
     left: money(860) + " left this month",
     low: money(180) + " left this month",
-    limit: money(5000),
+    limit: money(overageLimitCents),
     /** The limit as its field holds it, in whole US dollars. */
-    limitField: String(5000 / 100),
+    limitField: String(overageLimitCents / 100),
     noOverage: money(0),
   },
   overage: {
@@ -76,7 +79,13 @@ export const usage = {
     credits: used(money(teamPool.creditsCents), money(teamPool.creditsCents)),
     spent: money(1240),
     /** The overage line of the panel's notice. */
-    line: money(1240) + " of your " + money(5000) + " limit",
+    line: money(1240) + " of your " + money(overageLimitCents) + " limit",
+    /** The overage once it reached the limit, as Billing's fact reads it. */
+    atLimit:
+      money(overageLimitCents) +
+      " of your " +
+      money(overageLimitCents) +
+      " limit",
   },
   free: {
     /** What is left of Cal's own trial credit. */
@@ -99,6 +108,12 @@ export const creditCopy = {
   low: "Mokly credits are low · " + usage.team.low,
   overage: "On overage · " + usage.overage.line,
   trial: "On your trial credit · " + usage.free.trialLeft,
+  /**
+   * The line of the notice that takes the composer's place when a Team
+   * workspace reached its overage limit and no login of the member's own or
+   * of the workspace's can run the next turn.
+   */
+  limit: "This workspace reached its overage limit for " + usage.month + ".",
   spent: {
     title: "Sessions resume on " + usage.resets,
     detail:
@@ -128,6 +143,6 @@ export const poolCopy = {
   /** Save limit's working word while its write runs. */
   saving: "Saving…",
   /** What screen readers hear while Save limit's write runs. */
-  savingHeard: "Saving the overage limit",
+  savingHeard: billing.copy.savingLimit,
   thisMonth: (amount: string) => amount + " this month",
 } as const;

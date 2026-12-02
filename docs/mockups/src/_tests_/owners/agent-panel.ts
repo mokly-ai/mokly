@@ -30,6 +30,8 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/credits": panel,
   "product/viewer/standalone/agent/credits/low": panel,
   "product/viewer/standalone/agent/credits/spent": panel,
+  "product/viewer/standalone/agent/credits/spent/reader": panel,
   "product/viewer/standalone/agent/credits/overage": panel,
+  "product/viewer/standalone/agent/credits/limit": panel,
   "product/viewer/standalone/agent/credits/trial": panel,
 } as const satisfies Record<string, Owner>;

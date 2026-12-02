@@ -67,3 +67,24 @@ export function SettingsWorkspaceAgentsErrorScreen({
 }) {
   return <AgentsPane scope="workspace" state="error" viewport={viewport} />;
 }
+
+/**
+ * The workspace's logins read by a member or a reviewer: the same rows with
+ * no menu and no Connect, because credential actions are an owner's or an
+ * admin's.
+ */
+export function SettingsWorkspaceAgentsMemberScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <AgentsPane
+      scope="workspace"
+      state="default"
+      viewport={viewport}
+      reader="member"
+      screen="product/settings/workspace-agents/member"
+    />
+  );
+}

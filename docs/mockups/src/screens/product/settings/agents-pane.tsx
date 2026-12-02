@@ -24,8 +24,13 @@ import { SettingsSurface } from "./surface";
  * The Agents panes: a member's own logins for Claude and Codex in the You
  * section, and the workspace's logins in the Workspace section, which
  * members without a login of their own use. Both list the two agents, each
- * with the kind of its login and its menu, or Connect.
+ * with the kind of its login and its menu, or Connect. Members and reviewers
+ * read the workspace's logins with neither, because credential actions are
+ * an owner's or an admin's.
  */
+
+/** Who reads the pane: owners and admins act on its logins; others read them. */
+export type LoginReader = "administrator" | "member";
 
 /** The agents that a login connects, in the order the panes list them. */
 const agents: readonly LoginAgent[] = ["Claude", "Codex"];
@@ -56,16 +61,19 @@ const connectWidth = 84;
 
 /**
  * One agent's login: the agent over the kind of its login, with the menu
- * that replaces or removes it, or over Not connected, with Connect.
+ * that replaces or removes it, or over Not connected, with Connect. A member
+ * reads the same row with no control.
  */
 function LoginRow({
   agent,
   kind,
   scope,
+  reader,
 }: {
   agent: LoginAgent;
   kind?: LoginKind;
   scope: LoginScope;
+  reader: LoginReader;
 }) {
   const instance = scope + "-login-" + agent.toLowerCase();
   return (
@@ -79,7 +87,7 @@ function LoginRow({
             {kind ? kindLabels[kind] : loginCopy.notConnected}
           </span>
         </div>
-        {kind ? (
+        {reader === "member" ? undefined : kind ? (
           <ResponsiveMenu
             moklyInstance={instance}
             accessibilityLabel={"Actions for " + agent}
@@ -150,12 +158,15 @@ export function AgentsPane({
   viewport,
   screen,
   modal,
+  reader = "administrator",
 }: {
   scope: LoginScope;
   state: ScreenState;
   viewport: Viewport;
   screen?: string;
   modal?: ReactNode;
+  /** Who reads the logins: only the workspace's have a member reader. */
+  reader?: LoginReader;
 }) {
   const pane = agentPanes[scope].id;
   const logins = state === "empty" ? {} : connectedLogins[scope];
@@ -200,6 +211,7 @@ export function AgentsPane({
                 key={agent}
                 agent={agent}
                 scope={scope}
+                reader={reader}
                 {...(kind === undefined ? {} : { kind })}
               />
             );

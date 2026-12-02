@@ -26,3 +26,27 @@ export function SettingsBillingOverageScreen({
     </SettingsSurface>
   );
 }
+
+/**
+ * The same workspace once its overage reached the limit that the owner set:
+ * the overage fact says so, and the owner's limit field stays the way to
+ * raise it.
+ */
+// status: "ahead" (agent sessions)
+export function SettingsBillingOverageLimitScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <SettingsSurface
+      pane="billing"
+      state="default"
+      screen="product/settings/billing/overage/limit"
+      viewport={viewport}
+      title="Billing"
+    >
+      <TeamPlan plan="team" role="owner" pool="limit" />
+    </SettingsSurface>
+  );
+}

@@ -1,4 +1,5 @@
 import { githubAccounts, members, sample } from "./product";
+import { billing } from "./product-states";
 import { publication } from "./publications";
 
 /**
@@ -212,7 +213,7 @@ export const publishCopy = {
 /** The words of a start that the plan or the branch refuses. */
 export const refusalCopy = {
   plan: {
-    title: "Agent sessions on private projects are on Team",
+    title: billing.copy.privateSession,
     action: "Open billing",
   },
   fork: {

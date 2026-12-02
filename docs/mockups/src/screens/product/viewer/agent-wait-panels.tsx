@@ -2,7 +2,7 @@ import type { Viewport } from "@mokly/mokly";
 
 import { agentCopy, session } from "../../../fixtures/agent-session";
 import { creditCopy } from "../../../fixtures/agent-usage";
-import { failureReference } from "../../../fixtures/product-states";
+import { billing, failureReference } from "../../../fixtures/product-states";
 import { AgentGlyph } from "../agent-icons";
 import { Action, Pending } from "../page-parts";
 
@@ -107,6 +107,29 @@ export function LostPanel({ viewport }: { viewport: Viewport }) {
 }
 
 /**
+ * The notice that takes the composer's place when no login can run the next
+ * turn, with the way to connect one: its line says which Mokly credits are
+ * spent.
+ */
+function NoLoginBlock({ detail }: { detail: string }) {
+  return (
+    <AgentBlock
+      title={agentCopy.noLogin.title}
+      detail={detail}
+      action={
+        <Action
+          instance="agent-connect"
+          label={agentCopy.noLogin.action}
+          to="product/settings/agents"
+          tone="primary"
+          size="sm"
+        />
+      }
+    />
+  );
+}
+
+/**
  * A ready session with no login to run its next turn on: no login of the
  * member's own, none of the workspace's, and the trial credit used. The
  * notice takes the composer's place, with the way to connect one.
@@ -116,47 +139,63 @@ export function NoLoginPanel({ viewport }: { viewport: Viewport }) {
     <SessionPanel
       viewport={viewport}
       log={<StartedNote />}
-      footer={
-        <AgentBlock
-          title={agentCopy.noLogin.title}
-          detail={agentCopy.noLogin.detail}
-          action={
-            <Action
-              instance="agent-connect"
-              label={agentCopy.noLogin.action}
-              to="product/settings/agents"
-              tone="primary"
-              size="sm"
-            />
-          }
-        />
-      }
+      footer={<NoLoginBlock detail={agentCopy.noLogin.detail} />}
+    />
+  );
+}
+
+/**
+ * A Team workspace whose Mokly credits and overage limit are both spent,
+ * after a turn: the next turn has no login to run on, so the same notice
+ * takes the composer's place, and its line says that the limit is reached.
+ * Its change stays, so Publish stays.
+ */
+export function LimitPanel({ viewport }: { viewport: Viewport }) {
+  return (
+    <FinishedPanel
+      viewport={viewport}
+      footer={<NoLoginBlock detail={creditCopy.limit} />}
     />
   );
 }
 
 /**
  * A Free workspace that used its session minutes for the month: the session
- * pauses, and the notice in the composer's place says when sessions resume,
- * with an owner's way to Team. Its change stays, so Publish stays.
+ * pauses, and the notice in the composer's place says when sessions resume.
+ * An owner gets the way to Team, and every other member reads the sentence
+ * that asks an owner, as a plan refusal does. Its change stays, so Publish
+ * stays.
  */
-export function SpentPanel({ viewport }: { viewport: Viewport }) {
+export function SpentPanel({
+  viewport,
+  owner = true,
+}: {
+  viewport: Viewport;
+  /** Whether the starter is an owner, who can upgrade the workspace. */
+  owner?: boolean;
+}) {
   return (
     <FinishedPanel
       viewport={viewport}
       footer={
         <AgentBlock
           title={creditCopy.spent.title}
-          detail={creditCopy.spent.detail}
-          action={
-            <Action
-              instance="agent-upgrade"
-              label={creditCopy.spent.action}
-              to="product/settings/billing/empty"
-              tone="primary"
-              size="sm"
-            />
-          }
+          {...(owner
+            ? {
+                detail: creditCopy.spent.detail,
+                action: (
+                  <Action
+                    instance="agent-upgrade"
+                    label={creditCopy.spent.action}
+                    to="product/settings/billing/empty"
+                    tone="primary"
+                    size="sm"
+                  />
+                ),
+              }
+            : {
+                detail: creditCopy.spent.detail + " " + billing.copy.askOwner,
+              })}
         />
       }
     />

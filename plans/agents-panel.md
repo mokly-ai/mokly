@@ -729,6 +729,27 @@ My calls of 2026-12-02, from the mockups of Milestone 1:
   of decision 17 in one object, `poolAmounts`. The pricing page's test copy
   repeats them as literals.
 
+My calls of 2026-12-02, from the mockups of Milestone 23:
+
+- When a Team workspace's Mokly credits and overage limit are both spent,
+  and no login of the member's own or of the workspace's can run the next
+  turn, the panel shows the no-login notice of Agent logins. Its line says
+  "This workspace reached its overage limit for {month}.". Reason: the line
+  names the spent Mokly credits, as "Your trial credit is used." does on
+  Free. The session keeps its sandbox and its change, so Publish stays.
+- At the limit, Billing's Overage fact reads "{spent} of your {limit}
+  limit", the words of the panel's overage line, and the owner's limit field
+  stays the way to raise it.
+- When a Free workspace's minutes are spent, a starter who is not an owner
+  gets the same notice with no Upgrade to Team. Its line adds "Ask an owner
+  to upgrade to Team.", as Billing's plan-gated states tell everyone who is
+  not an owner. `credits/spent` is a screen with this variant, as `plan` and
+  `plan/reader` are.
+- A member or a reviewer reads the workspace Agents pane with the same rows
+  and no row menu or Connect, as the GitHub accounts pane is drawn for a
+  member. The drawing keeps the full settings rail, as every member drawing
+  does.
+
 **Connected machines (decision 12)**
 
 - The plan `mokly-connect` builds the link. Mokly's sandboxes run
@@ -1153,7 +1174,7 @@ Depends on: 1, 19
 - [ ] Add the pool, the overage and its limit to the Billing pane.
 - [ ] Once the app's Billing pane draws the pool, remove the agent pool's
       allowances from `docs/mockups/src/_tests_/app-parity-allowances.ts`:
-      "Save limit" on seven Billing drawings, and "Saving…" and "Saving the
+      "Save limit" on eight Billing drawings, and "Saving…" and "Saving the
       overage limit" on `product/settings/billing/limit-saving`. Delete
       `plans/follow-ups/agent-pool-drawn-before-the-app.md`.
 
@@ -1190,15 +1211,18 @@ The docs of Milestone 2 require three states that no drawing shows (item 43
 A of the docs report, 2026-12-02). This mockup milestone comes before the UI
 milestones 7 and 13.
 
-- [ ] Draw a Team workspace whose credits and overage limit are both spent.
-- [ ] Draw a Free workspace whose minutes are spent, as a member who is not
+- [x] Draw a Team workspace whose credits and overage limit are both spent.
+- [x] Draw a Free workspace whose minutes are spent, as a member who is not
       an owner sees it.
-- [ ] Draw the workspace Agents pane as a member or a reviewer sees it, with
+- [x] Draw the workspace Agents pane as a member or a reviewer sees it, with
       no actions.
-- [ ] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test
+- [x] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test
       the changed pages.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockups show.
+
+The check logs and the smoke-test screenshots are in
+`.context/agents-panel/mockups/m23/`.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

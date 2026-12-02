@@ -212,6 +212,10 @@ export const billing = {
     /** The refused private-visibility modal says this above its confirmation. */
     privateVisibility: causes.planRequired,
     privateUpload: "Publishing to private projects is on Team.",
+    /** The agents panel's card where a private project on Free starts no session. */
+    privateSession: "Agent sessions on private projects are on Team",
+    /** What screen readers hear while the agent pool's Save limit runs. */
+    savingLimit: "Saving the overage limit",
     /** Everyone who cannot start Checkout gets the one action they can take. */
     askOwner: "Ask an owner to upgrade to Team.",
     /** An admin may read billing facts but cannot open Stripe's surfaces. */

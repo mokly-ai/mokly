@@ -143,6 +143,7 @@ export const allowedAhead: readonly Allowance[] = [
     "/portal-opening",
     "/desktop/team",
     "/overage",
+    "/overage/limit",
   ].map((situation): Allowance => ({
     screen: "product/settings/billing" + situation,
     label: "Save limit",

@@ -4,12 +4,14 @@ import {
   forkPublication,
   publicProject,
 } from "../../../fixtures/agent-session";
+import { members } from "../../../fixtures/product";
 import { forkPullRequest } from "../../../fixtures/publications";
 
+import { namedReader } from "./account-trigger";
 import { AgentPage } from "./agent-page";
 import { FinishedPanel } from "./agent-session-panels";
 import { ForkPanel, PlanPanel } from "./agent-start-panels";
-import { SpentPanel } from "./agent-wait-panels";
+import { LimitPanel, SpentPanel } from "./agent-wait-panels";
 import { readyDetail } from "./pill";
 import type { PublishedSubject } from "./published-slots";
 
@@ -109,6 +111,26 @@ export function AgentCreditsSpentScreen({ viewport }: { viewport: Viewport }) {
   );
 }
 
+/**
+ * The same notice for Alex, an admin, who started the session and is not an
+ * owner: no way to Team, and the sentence that asks an owner.
+ */
+export function AgentCreditsSpentReaderScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={agentPath + "/credits/spent/reader"}
+      project={publicProject}
+      account={namedReader(members[1])}
+      panel={<SpentPanel viewport={viewport} owner={false} />}
+    />
+  );
+}
+
 /** A Team workspace used its credits and runs on overage, up to its limit. */
 export function AgentCreditsOverageScreen({
   viewport,
@@ -121,6 +143,22 @@ export function AgentCreditsOverageScreen({
       screen={agentPath + "/credits/overage"}
       stage={edited}
       panel={<FinishedPanel viewport={viewport} credits="overage" />}
+    />
+  );
+}
+
+/**
+ * A Team workspace spent its Mokly credits and reached its overage limit:
+ * with no login of the member's own or of the workspace's, the next turn has
+ * nothing to run on, so the notice offers Connect Claude.
+ */
+export function AgentCreditsLimitScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={agentPath + "/credits/limit"}
+      stage={edited}
+      panel={<LimitPanel viewport={viewport} />}
     />
   );
 }
