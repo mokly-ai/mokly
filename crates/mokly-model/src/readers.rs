@@ -6,9 +6,10 @@ use serde_json::Value;
 use thiserror::Error;
 
 use crate::deployment::DeploymentFileV1;
-use crate::detail_validation;
+use crate::detail_decode;
 use crate::namespace;
-use crate::public_detail::{EntryDetailV5, LiveDescriptorV3};
+use crate::public_detail::{EntryDetail, LiveDescriptorV3};
+use crate::public_detail_file::EntryDetailV5;
 use crate::public_index::CatalogueReadModel;
 use crate::public_privacy;
 use crate::read_contract::ContractViolation;
@@ -50,20 +51,20 @@ pub enum ReadError {
 
 /// Decode a catalogue index after its version gate.
 pub fn index(text: &str) -> Result<CatalogueReadModel, ReadError> {
-    let index = decode(text, "catalogue index", versions::CATALOGUE_INDEX)?;
-    public_validation::validate(&index)?;
-    Ok(index)
+    index_with_mode(text, Mode::Strict)
 }
 
 /// Decode a receiver's index, checking its version, content, and public-data privacy.
 /// Unknown record fields are ignored, while misplaced union fields remain invalid.
 pub fn index_lenient(text: &str) -> Result<CatalogueReadModel, ReadError> {
-    let index = decode_with_mode(
-        text,
-        "catalogue index",
-        versions::CATALOGUE_INDEX,
-        Mode::Lenient,
-    )?;
+    index_with_mode(text, Mode::Lenient)
+}
+
+fn index_with_mode(text: &str, mode: Mode) -> Result<CatalogueReadModel, ReadError> {
+    let boundary = "catalogue index";
+    let value = payload(text, boundary, versions::CATALOGUE_INDEX, mode)?;
+    public_validation::check_id_placement(&value)?;
+    let index = shape(value, boundary, mode)?;
     public_validation::validate(&index)?;
     Ok(index)
 }
@@ -80,20 +81,22 @@ pub fn deployment(text: &str) -> Result<DeploymentFileV1, ReadError> {
     Ok(deployment)
 }
 
-/// Decode an entry detail after its version gate, and validate its content and usage rows.
-pub fn detail(text: &str) -> Result<EntryDetailV5, ReadError> {
-    let detail: EntryDetailV5 = decode(text, "entry detail", versions::ENTRY_DETAIL)?;
-    detail_validation::validate(&detail)?;
-    Ok(detail)
+/// Decode a detail file into its validated entries in file order.
+pub fn detail(text: &str) -> Result<Vec<EntryDetail>, ReadError> {
+    detail_decode::entries(detail_wire(text, Mode::Strict)?)
 }
 
-/// Decode a receiver's detail, checking its version, content, and public-data privacy.
-/// Unknown record fields are ignored. Usage rows get the same checks as in `detail`.
+/// Decode a receiver's detail file, checking known fields and public-data privacy.
 /// Contextual usage checks need the index and component details.
-pub fn detail_lenient(text: &str) -> Result<EntryDetailV5, ReadError> {
-    let detail = decode_with_mode(text, "entry detail", versions::ENTRY_DETAIL, Mode::Lenient)?;
-    detail_validation::validate(&detail)?;
-    Ok(detail)
+pub fn detail_lenient(text: &str) -> Result<Vec<EntryDetail>, ReadError> {
+    detail_decode::entries(detail_wire(text, Mode::Lenient)?)
+}
+
+fn detail_wire(text: &str, mode: Mode) -> Result<EntryDetailV5, ReadError> {
+    let boundary = "entry detail";
+    let value = payload(text, boundary, versions::ENTRY_DETAIL, mode)?;
+    detail_decode::check_placement(&value)?;
+    shape(value, boundary, mode)
 }
 
 /// Decode a live descriptor after its version gate.
@@ -115,21 +118,25 @@ fn decode<T: DeserializeOwned + Serialize>(
     boundary: &'static str,
     expected: u32,
 ) -> Result<T, ReadError> {
-    decode_with_mode(text, boundary, expected, Mode::Strict)
+    shape(
+        payload(text, boundary, expected, Mode::Strict)?,
+        boundary,
+        Mode::Strict,
+    )
 }
 
-#[derive(PartialEq)]
+#[derive(Clone, Copy, PartialEq)]
 enum Mode {
     Strict,
     Lenient,
 }
 
-fn decode_with_mode<T: DeserializeOwned + Serialize>(
+fn payload(
     text: &str,
     boundary: &'static str,
     expected: u32,
     mode: Mode,
-) -> Result<T, ReadError> {
+) -> Result<Value, ReadError> {
     let value: Value = match serde_json::from_str(text) {
         Ok(value) => value,
         Err(source) => return Err(ReadError::Invalid { boundary, source }),
@@ -145,13 +152,24 @@ fn decode_with_mode<T: DeserializeOwned + Serialize>(
     if mode == Mode::Lenient {
         public_privacy::validate(&value, boundary)?;
     }
+    Ok(value)
+}
+
+fn shape<T: DeserializeOwned + Serialize>(
+    value: Value,
+    boundary: &'static str,
+    mode: Mode,
+) -> Result<T, ReadError> {
+    if mode == Mode::Lenient {
+        return match value::from_value(value) {
+            Ok(decoded) => Ok(decoded),
+            Err(source) => Err(ReadError::Invalid { boundary, source }),
+        };
+    }
     let decoded: T = match value::from_value(value.clone()) {
         Ok(value) => value,
         Err(source) => return Err(ReadError::Invalid { boundary, source }),
     };
-    if mode == Mode::Lenient {
-        return Ok(decoded);
-    }
     let encoded = serde_json::to_value(&decoded)
         .expect("the four public reader types contain only JSON data and string map keys");
     if !known_fields(&value, &encoded) {
@@ -190,12 +208,20 @@ fn known_fields(input: &Value, encoded: &Value) -> bool {
 mod public_reader_tests;
 
 #[cfg(test)]
+#[path = "_tests_/index_file_record_tests.rs"]
+mod index_file_record_tests;
+
+#[cfg(test)]
 #[path = "_tests_/detail_reasons_tests.rs"]
 mod detail_reasons_tests;
 
 #[cfg(test)]
 #[path = "_tests_/public_contract_tests.rs"]
 mod public_contract_tests;
+
+#[cfg(test)]
+#[path = "_tests_/public_detail_contract_tests.rs"]
+mod public_detail_contract_tests;
 
 fn version_text(received: &Option<u64>) -> String {
     received.map_or_else(
@@ -215,6 +241,10 @@ pub(crate) mod reader_fixtures;
 #[cfg(test)]
 #[path = "_tests_/reader_lenient_tests.rs"]
 mod reader_lenient_tests;
+
+#[cfg(test)]
+#[path = "_tests_/detail_head_tests.rs"]
+mod detail_head_tests;
 
 #[cfg(test)]
 #[path = "_tests_/reader_union_tests.rs"]

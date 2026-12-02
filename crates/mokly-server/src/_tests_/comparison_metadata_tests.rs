@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use mokly_graph::types::RenderGenerationMock;
+use mokly_model::public_detail_file::EntryDetailV5;
 use mokly_model::{canonical, readers};
 use unimock::{MockFn, Unimock, matching};
 
@@ -32,7 +33,9 @@ fn the_generation_has_no_review_file_and_removed_details_are_compact() {
             .each_call(matching!())
             .returns(current),
     ));
-    let files = comparison_metadata::files(&accepted, &snapshot(Some(accepted.clone()))).unwrap();
+    let files = comparison_metadata::prepare(&accepted, &snapshot(Some(accepted.clone())))
+        .unwrap()
+        .files;
     assert_eq!(
         files.keys().collect::<Vec<_>>(),
         ["entries/sample.json", "previews/sample/index.json"]
@@ -43,8 +46,8 @@ fn the_generation_has_no_review_file_and_removed_details_are_compact() {
         "{detail}"
     );
     assert_eq!(detail.matches('\n').count(), 1, "{detail}");
-    assert_eq!(
-        detail,
-        canonical::to_string(&readers::detail(detail).unwrap()).unwrap()
-    );
+    let decoded = readers::detail(detail).unwrap();
+    assert_eq!(decoded[0].revision, None);
+    let file: EntryDetailV5 = serde_json::from_str(detail).unwrap();
+    assert_eq!(detail, canonical::to_string(&file).unwrap());
 }

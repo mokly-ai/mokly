@@ -2,7 +2,7 @@
 
 use mokly_model::namespace::generated;
 use mokly_model::usage::CatalogueUsage;
-use mokly_model::{canonical, canonical_view, detail_context, readers};
+use mokly_model::{canonical, canonical_view, readers};
 use mokly_server::publication::{PublicationWriter, Publications};
 
 use super::support;
@@ -82,21 +82,17 @@ async fn every_route_has_exact_bytes_headers_and_head_parity() {
     let published = support::published_details(&harness.snapshot);
     for entry in &harness.generation.catalogue().model.entries {
         let path = &entry.metadata.path;
-        let response = harness
-            .client
-            .get(format!("{}/mokly-viewer/entries/{path}.json", harness.url))
-            .send()
-            .await
-            .unwrap();
-        assert_eq!(response.status(), 200);
-        support::headers(&response);
-        let text = response.text().await.unwrap();
-        assert!(!text.contains(&harness.snapshot.render_token));
-        detail_context::read(&text, &index, &published).unwrap();
-        details.insert(
+        if let Some(family) = super::family_response::read(
+            &harness,
+            &index,
+            &published,
             path,
-            serde_json::from_str::<serde_json::Value>(&text).unwrap(),
-        );
+            entry.metadata.variant_of.is_some(),
+        )
+        .await
+        {
+            details.insert(path.clone(), family);
+        }
         for route in [
             format!("view/{path}"),
             format!("view/{path}/"),

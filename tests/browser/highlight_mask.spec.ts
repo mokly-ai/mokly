@@ -191,7 +191,8 @@ for (const layout of ["canvas", "narrow"] as const)
       );
       await page.evaluate(async () => {
         const host = window.viewerHarness.get("one");
-        const usage = host.details["home"]!.views.find(
+        const family = host.details["home"]!;
+        const usage = family.entries[0]!.views.find(
           (view) => view.viewport === "desktop" && view.colorScheme === "light",
         )!.usage;
         if (usage.status !== "ready") throw new Error("Expected ready usage");
@@ -199,7 +200,7 @@ for (const layout of ["canvas", "narrow"] as const)
           screenPath: "home",
           viewport: "desktop",
           colorScheme: "light",
-          key: usage.instances[0]!.key,
+          key: family.records.instances[usage.instances[0]!]!.key,
         });
       });
       await expectReportedMask(page, desktop);

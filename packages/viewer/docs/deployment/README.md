@@ -1,6 +1,6 @@
 # Deployment and security
 
-Status: Mokly will [write family detail files with prop schemas and a size limit](../../../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family). Published comparisons will [read current documents for the after pane](../../../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+Status: Published comparisons will [read current documents for the after pane](../../../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
 
 This page belongs to the [`@mokly/viewer` README](../../README.md). It explains how to host the catalogue files for the viewer.
 
@@ -51,7 +51,9 @@ and the [viewer namespace](../../../../docs/protocol/mokly-viewer-namespace.md#p
   `deploymentId`, or a detail whose `detailId` is not listed by the index, makes
   the embedded viewer emit one `onError` and the standalone shell reload the
   page. An embedded viewer checks the deployment file only when it fetched the
-  index from a URL. It checks with each detail request of an in-shell navigation
+  index from a URL. It checks with each detail request of an in-shell navigation,
+  on the first in-shell navigation to a screen whose family file arrived with
+  another entry,
   and before comparison or removed-entry requests. An object index does not
   request the file. The standalone shell keeps the check for static catalogues.
   It does not request the file on the first load. A missing or unreadable file

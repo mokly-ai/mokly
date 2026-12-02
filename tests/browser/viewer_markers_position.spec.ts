@@ -192,14 +192,15 @@ for (const cross of [false, true]) {
     const flowRef = await page.evaluate(() => {
       const host = window.viewerHarness.get("one");
       const model = structuredClone(host.props.index) as CatalogueReadModel;
-      const home = model.screens.find(({ path }) => path === "home")!;
+      const home = model.screens.find(({ path }) => path === "home");
+      if (!home || !("detailId" in home))
+        throw new Error("Missing Home parent");
       home.useCasePaths = ["tour"];
       model.useCases = [
         {
           kind: "use-case",
           path: "tour",
           detailId: home.detailId,
-
           title: "Tour",
           tags: [],
           details: home.details,
@@ -208,7 +209,8 @@ for (const cross of [false, true]) {
         },
       ];
       model.tree = [...model.tree, { kind: "entry", path: "tour" }];
-      const view = host.details["home"]!.views.find(
+      const family = host.details["home"]!;
+      const view = family.entries[0]!.views.find(
         (view) => view.viewport === "desktop" && view.colorScheme === "light",
       )!;
       if (view.usage.status !== "ready") throw new Error("Expected usage");
@@ -217,7 +219,9 @@ for (const cross of [false, true]) {
         stepIndex: 1,
         viewport: "desktop",
         colorScheme: "light",
-        key: view.usage.instances.find(({ id }) => id === "action")!.key,
+        key: view.usage.instances
+          .map((position) => family.records.instances[position]!)
+          .find(({ id }) => id === "action")!.key,
       };
       host.props = {
         ...host.props,

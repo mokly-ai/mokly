@@ -8,7 +8,7 @@ use mokly_model::controls::{self, ComponentControl, ControlInput};
 use mokly_model::data::{DataValue, Props};
 use mokly_model::diagnostic::{AuthoringKind, Context};
 use mokly_model::prop_schema::{JsonType, PropSchema, Types};
-use mokly_model::public_detail::EntryDetailV5;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::validation::{PropValidator, accepts};
 use mokly_model::{routes, wire_decode};
@@ -80,7 +80,7 @@ pub struct ValidatedRender {
 pub fn validate(
     request: &RenderRequest,
     index: &CatalogueReadModel,
-    details: &BTreeMap<String, Arc<EntryDetailV5>>,
+    details: &BTreeMap<String, Arc<EntryDetail>>,
 ) -> Result<ValidatedRender, Rejection> {
     validate_with(request, index, details, None)
 }
@@ -88,7 +88,7 @@ pub fn validate(
 pub(crate) fn validate_prepared(
     request: &RenderRequest,
     index: &CatalogueReadModel,
-    details: &BTreeMap<String, Arc<EntryDetailV5>>,
+    details: &BTreeMap<String, Arc<EntryDetail>>,
     validators: &BTreeMap<String, Arc<PropValidator>>,
 ) -> Result<ValidatedRender, Rejection> {
     validate_with(request, index, details, Some(validators))
@@ -97,7 +97,7 @@ pub(crate) fn validate_prepared(
 fn validate_with(
     request: &RenderRequest,
     index: &CatalogueReadModel,
-    details: &BTreeMap<String, Arc<EntryDetailV5>>,
+    details: &BTreeMap<String, Arc<EntryDetail>>,
     validators: Option<&BTreeMap<String, Arc<PropValidator>>>,
 ) -> Result<ValidatedRender, Rejection> {
     if request.revision != index.revision {
@@ -110,14 +110,14 @@ fn validate_with(
     let (visual, parent) = index
         .screens
         .iter()
-        .find(|entry| entry.entry.path == request.entry_path)
-        .map(|entry| (&entry.visual, None))
+        .find(|entry| entry.fields().entry.path == request.entry_path)
+        .map(|entry| (&entry.fields().visual, None))
         .or_else(|| {
             index
                 .components
                 .iter()
-                .find(|entry| entry.entry.path == request.entry_path)
-                .map(|entry| (&entry.visual, entry.variant_of.as_deref()))
+                .find(|entry| entry.fields().entry.path == request.entry_path)
+                .map(|entry| (&entry.fields().visual, entry.variant_of()))
         })
         .ok_or(Rejection::UnknownEntry)?;
     if !visual

@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::assets::File;
 use crate::changes::Accepted;
+use crate::comparison_metadata::Metadata;
 use crate::comparison_store::Comparisons;
 use crate::error::Result;
 
@@ -13,6 +13,10 @@ use crate::error::Result;
 pub trait ChangeInstallation: Send + Sync {
     /// Install immutable metadata or leave the public state unpublished on failure.
     fn install(&self) -> Result<()>;
+    /// Content ids of the exact historical files prepared for installation.
+    fn detail_ids(&self) -> Option<&BTreeMap<String, String>> {
+        None
+    }
 }
 
 /// Bytes prepared by the background classifier, with their retained source owner.
@@ -22,12 +26,16 @@ pub(crate) struct MetadataInstallation<'a> {
     /// The classification that the next index will advertise.
     pub(crate) accepted: &'a Arc<Accepted>,
     /// Canonical metadata without snapshot documents.
-    pub(crate) files: &'a BTreeMap<String, File>,
+    pub(crate) metadata: &'a Metadata,
 }
 
 impl ChangeInstallation for MetadataInstallation<'_> {
+    fn detail_ids(&self) -> Option<&BTreeMap<String, String>> {
+        Some(&self.metadata.detail_ids)
+    }
+
     fn install(&self) -> Result<()> {
         self.store
-            .install(self.accepted.clone(), self.files.clone())
+            .install(self.accepted.clone(), self.metadata.files.clone())
     }
 }

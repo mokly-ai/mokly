@@ -12,7 +12,9 @@ use mokly_graph::types::{DocumentPlan, RenderGenerationMock};
 use mokly_graph::workers::{ComparisonTask, RenderWorkers, ThreadWorkers};
 use mokly_html::{composition::Composed, parse};
 use mokly_model::axes::{ColorScheme, Viewport};
-use mokly_model::public_detail::EntryDetailV5;
+use mokly_model::catalogue::{EntryContent, VisualEntry};
+use mokly_model::prop_schema::{JsonType, PropSchema, Types};
+use mokly_model::readers;
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
 use unimock::{MockFn, Unimock, matching};
 
@@ -115,6 +117,22 @@ type Schedule = Arc<dyn Fn(&dyn ComparisonTask, &mut dyn ComparisonConsumer) + S
 fn generation(schedule: Schedule, render: Render) -> Unimock {
     let mut catalogue = prepared();
     catalogue.model.color_schemes = vec![ColorScheme::Light, ColorScheme::Dark];
+    catalogue.model.entries[0].metadata.source.path = "specs/home.screen.html".into();
+    catalogue.model.entries[0].content = EntryContent::Screen {
+        visual: VisualEntry {
+            color_schemes: catalogue.model.color_schemes.clone(),
+            prop_schema: PropSchema {
+                types: Some(Types::Single(JsonType::Object)),
+                additional_properties: Some(false),
+                ..Default::default()
+            },
+            props: BTreeMap::new(),
+            controls: BTreeMap::new(),
+            control_order: Vec::new(),
+        },
+        address: None,
+        use_case_paths: Vec::new(),
+    };
     Unimock::new((
         RenderGenerationMock::catalogue
             .each_call(matching!())
@@ -146,8 +164,10 @@ fn assembled_usage(graph: &Unimock) -> Vec<(Viewport, ColorScheme, CatalogueUsag
         .unwrap();
     let writes = writes.lock().unwrap();
     let files = writes.sorted();
-    let detail: EntryDetailV5 =
-        serde_json::from_slice(files["mokly-viewer/entries/home.json"]).unwrap();
+    let detail =
+        readers::detail(std::str::from_utf8(files["mokly-viewer/entries/home.json"]).unwrap())
+            .unwrap()
+            .remove(0);
     let mut attached: Vec<_> = detail
         .views
         .iter()

@@ -3,9 +3,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import type { EntryDetailV5 } from "../packages/model/dist/index.js";
-
-import { build, fixture, json } from "./helpers/static_changes.js";
+import { detailJson } from "./helpers/detail_files.js";
+import { build, fixture } from "./helpers/static_changes.js";
 import { files } from "./helpers/static_faults.js";
 import { checkIdentity } from "./helpers/static_identity.js";
 import { command } from "./helpers/static_publication.js";
@@ -71,14 +70,13 @@ test(
         output.get(`${prefix}/snapshots/after/logo.svg`)!.toString(),
         /After asset/u,
       );
-      const detail = await json<EntryDetailV5>(
+      const detail = await detailJson(
         ready.output,
         "mokly-viewer/entries/home.json",
       );
-      assert.equal(
-        detail.detailId,
-        ready.index.screens.find((entry) => entry.path === "home")!.detailId,
-      );
+      const home = ready.index.screens.find((entry) => entry.path === "home");
+      assert.ok(home && "detailId" in home);
+      assert.equal(detail.detailId, home.detailId);
       assert.deepEqual(detail.reasons, [
         { kind: "dependency", path: "static/logo.svg" },
         { kind: "material" },
@@ -95,7 +93,7 @@ test(
       );
       for (const removed of ready.index.removedEntries) {
         assert.ok(output.has(`view/${removed.entry.path}/index.html`));
-        const historical = await json<EntryDetailV5>(
+        const historical = await detailJson(
           ready.output,
           `${prefix}/entries/${removed.entry.path}.json`,
         );

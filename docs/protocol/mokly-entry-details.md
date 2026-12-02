@@ -1,6 +1,6 @@
 # Entry Details
 
-Status: The family files, the historical files and their heads wait for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family). No receiver checks the placement of the usage lists yet, until the [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
+Status: No receiver checks the placement of the usage lists yet, until the [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
 
 This page supplements the [shell delivery contract](./mokly-shell-delivery.md)
 with the detail files that the

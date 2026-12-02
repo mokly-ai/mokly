@@ -14,7 +14,7 @@ const EMPTY = "product/browse/home/empty";
 
 /** The tour route of the original catalogue, as the shell holds it. */
 const tour = routeFromUrl(
-  catalogueFixture(),
+  catalogueFixture(indexFixture(), new Map()),
   new URL("/view/tour/", "https://catalogue.test"),
 );
 
@@ -34,11 +34,10 @@ test("a refreshed use case requests the steps of the new index", () => {
   ]);
   assert.deepEqual(
     routeDetailRequests(tourSteps([HOME, DETAILS, EMPTY]), tour),
-    [{ path: "tour" }, { path: HOME }, { path: DETAILS }, { path: EMPTY }],
+    [{ path: "tour" }, { path: HOME }, { path: DETAILS }],
   );
   assert.deepEqual(routeDetailRequests(tourSteps([EMPTY, HOME, EMPTY]), tour), [
     { path: "tour" },
-    { path: EMPTY },
     { path: HOME },
   ]);
 });

@@ -3,8 +3,10 @@
 use std::collections::BTreeMap;
 
 use crate::axes::EntryKind;
+use crate::detail_index::{self, Record};
 use crate::detail_validation;
-use crate::public_detail::EntryDetailV5;
+use crate::family_validation::FamilyValidation;
+use crate::public_detail::EntryDetail;
 use crate::public_index::CatalogueReadModel;
 use crate::public_metadata::{CatalogueChanges, ChangeKind, ComparisonSelection};
 use crate::read_contract::ContractViolation;
@@ -12,27 +14,24 @@ use crate::readers::{self, ReadError};
 use crate::usage_context;
 use crate::usage_schemas::UsageSchemas;
 
-/// Decode and validate a current entry detail against the installed index.
+/// Decode and validate a current family detail file against the installed index.
 /// Historical callers supply their base-side component schemas to `usage_context`.
 pub fn read(
     text: &str,
     index: &CatalogueReadModel,
-    details: &BTreeMap<String, EntryDetailV5>,
-) -> Result<EntryDetailV5, ReadError> {
-    let detail = readers::detail(text)?;
-    validate_with(
-        &detail,
-        index,
-        &mut UsageSchemas::new(&index.components, details),
-    )?;
-    Ok(detail)
+    details: &BTreeMap<String, EntryDetail>,
+) -> Result<Vec<EntryDetail>, ReadError> {
+    let family = readers::detail(text)?;
+    let schemas = UsageSchemas::new(&index.components, details);
+    FamilyValidation::with_schemas(index, schemas).validate_family(&family)?;
+    Ok(family)
 }
 
 /// Validate the current fence, kind, view order, evidence readiness, and usage.
 pub fn validate(
-    detail: &EntryDetailV5,
+    detail: &EntryDetail,
     index: &CatalogueReadModel,
-    details: &BTreeMap<String, EntryDetailV5>,
+    details: &BTreeMap<String, EntryDetail>,
 ) -> Result<(), ReadError> {
     detail_validation::validate(detail)?;
     validate_with(
@@ -44,9 +43,24 @@ pub fn validate(
 
 /// Validate a decoded detail against its index and publication-local schemas.
 pub fn validate_with(
-    detail: &EntryDetailV5,
+    detail: &EntryDetail,
     index: &CatalogueReadModel,
     schemas: &mut UsageSchemas<'_>,
+) -> Result<(), ReadError> {
+    validate_fence(detail, index)?;
+    let kind = detail.entry.kind;
+    let record = detail_index::find(index, kind, &detail.entry.path)
+        .ok_or_else(|| invalid(ContractViolation::DetailKind))?;
+    let detail_id = match record.variant_of {
+        Some(parent) => detail_index::find(index, kind, parent).and_then(|record| record.detail_id),
+        None => record.detail_id,
+    };
+    validate_record(detail, &record, detail_id, schemas)
+}
+
+pub(crate) fn validate_fence(
+    detail: &EntryDetail,
+    index: &CatalogueReadModel,
 ) -> Result<(), ReadError> {
     if detail.identity.id != index.identity.id
         || detail.identity.title != index.identity.title
@@ -55,44 +69,21 @@ pub fn validate_with(
     {
         return Err(invalid(ContractViolation::DetailFence));
     }
-    let path = &detail.entry.path;
-    let entry = match detail.entry.kind {
-        EntryKind::Screen => index
-            .screens
-            .iter()
-            .find(|entry| &entry.entry.path == path)
-            .map(|entry| (&entry.entry, Some(&entry.visual), None)),
-        EntryKind::Component => index
-            .components
-            .iter()
-            .find(|entry| &entry.entry.path == path)
-            .map(|entry| {
-                (
-                    &entry.entry,
-                    Some(&entry.visual),
-                    entry.variant_of.as_deref(),
-                )
-            }),
-        EntryKind::Page => index
-            .pages
-            .iter()
-            .find(|entry| &entry.entry.path == path)
-            .map(|entry| (&entry.entry, None, None)),
-        EntryKind::Document => index
-            .documents
-            .iter()
-            .find(|entry| &entry.entry.path == path)
-            .map(|entry| (&entry.entry, None, None)),
-        EntryKind::UseCase => index
-            .use_cases
-            .iter()
-            .find(|entry| &entry.entry.path == path)
-            .map(|entry| (&entry.entry, None, None)),
-    };
-    let Some((entry, visual, component_parent)) = entry else {
-        return Err(invalid(ContractViolation::DetailKind));
-    };
-    if detail.detail_id != entry.detail_id {
+    Ok(())
+}
+
+pub(crate) fn validate_record(
+    detail: &EntryDetail,
+    record: &Record<'_>,
+    detail_id: Option<&str>,
+    schemas: &mut UsageSchemas<'_>,
+) -> Result<(), ReadError> {
+    let entry = record.entry;
+    let visual = record.visual;
+    let component_parent = record
+        .variant_of
+        .filter(|_| record.kind == EntryKind::Component);
+    if detail_id != Some(detail.detail_id.as_str()) {
         return Err(invalid(ContractViolation::DetailFence));
     }
     if let Some(workspace) = detail.workspace.as_ref() {
@@ -145,14 +136,11 @@ pub fn validate_with(
         }
     }
     if let Some(keys) = &detail.document_keys
-        && let Some(document) = index
-            .documents
-            .iter()
-            .find(|record| &record.entry.path == path)
+        && let Some(schemes) = record.color_schemes
         && keys
             .iter()
             .map(|key| key.color_scheme)
-            .ne(document.color_schemes.iter().copied())
+            .ne(schemes.iter().copied())
     {
         return Err(invalid(ContractViolation::DocumentKeys));
     }

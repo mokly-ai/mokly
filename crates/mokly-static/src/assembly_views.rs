@@ -10,7 +10,7 @@ use mokly_graph::types::{DocumentPlan, RenderGeneration};
 use mokly_graph::workers::ComparisonTask;
 use mokly_model::catalogue::CatalogueModel;
 use mokly_model::namespace;
-use mokly_model::public_detail::EntryDetailV5;
+use mokly_model::public_detail::EntryDetail;
 
 use crate::error::{Error, InternalError, Result};
 use crate::frame_probe;
@@ -23,7 +23,7 @@ type Rendered = mokly_graph::error::Result<Arc<Artifact>>;
 /// window of documents on its workers while this thread writes them in order.
 pub(crate) fn write(
     generation: &dyn RenderGeneration,
-    details: &mut BTreeMap<String, EntryDetailV5>,
+    details: &mut BTreeMap<String, EntryDetail>,
     writer: &mut StageWriter,
 ) -> Result<()> {
     let reads = Reads {
@@ -92,7 +92,7 @@ impl ComparisonTask for Reads<'_> {
 struct Writes<'a, 'w> {
     reads: &'a Reads<'a>,
     model: &'a CatalogueModel,
-    details: &'w mut BTreeMap<String, EntryDetailV5>,
+    details: &'w mut BTreeMap<String, EntryDetail>,
     writer: &'w mut StageWriter,
     written: usize,
     outcome: Result<()>,

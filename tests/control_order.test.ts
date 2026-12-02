@@ -3,10 +3,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { readEntryDetail } from "../packages/viewer/src/catalogue/detail_reader.js";
 import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
 import { controlEntries } from "../packages/viewer/src/shell/control_values.js";
 
+import { detailJson } from "./helpers/detail_files.js";
 import { consumer } from "./helpers/mokly_serve.js";
 import { command } from "./helpers/static_publication.js";
 
@@ -48,15 +48,6 @@ variants: [{slug: other, title: Other, props: {alpha: 2}}]
     const index = readCatalogueIndex(
       JSON.parse(await fs.readFile(path.join(output, "index.json"), "utf8")),
     );
-    const readDetail = async (entry: string) =>
-      readEntryDetail(
-        JSON.parse(
-          await fs.readFile(
-            path.join(output, "entries", `${entry}.json`),
-            "utf8",
-          ),
-        ),
-      );
     for (const [name, expected] of [
       ["html", ["zulu", "alpha"]],
       ["html/other", ["zulu", "alpha"]],
@@ -72,10 +63,15 @@ variants: [{slug: other, title: Other, props: {alpha: 2}}]
       );
       assert.ok(entry, name);
       assert.equal(Object.hasOwn(entry, "controls"), false, name);
-      const detail = await readDetail(name);
+      const family = "variantOf" in entry ? entry.variantOf : entry.path;
+      const file = `entries/${family}.json`;
+      const detail = await detailJson(output, file, name);
       assert.ok(detail.props, name);
-      const parent = entry.kind === "component" ? entry.variantOf : undefined;
-      const owner = parent ? await readDetail(parent) : detail;
+      const parent =
+        entry.kind === "component" && "variantOf" in entry
+          ? entry.variantOf
+          : undefined;
+      const owner = parent ? await detailJson(output, file, parent) : detail;
       assert.equal(
         Object.hasOwn(detail, "controls"),
         parent === undefined,

@@ -3,15 +3,15 @@ import test from "node:test";
 
 import type { CatalogueNode } from "@mokly/model";
 
-import { detailKey } from "../src/catalogue/detail_fences.js";
 import { EntryInspectHead } from "../src/shell/inspect_head.js";
 
 import {
   catalogueFixture,
   indexFixture,
-  rawDetailFixtures,
-  detailPairs,
+  decodedDetailFixtures,
+  heldFiles,
 } from "./catalogue_reader_fixture.js";
+import { fixtureDetailFiles } from "./detail_file_fixture.js";
 import {
   publishedCatalogue,
   publishedDocument,
@@ -34,19 +34,14 @@ function catalogue() {
 
 function details(path: string): string {
   const model = index();
-  const fixtures = rawDetailFixtures();
+  const fixtures = decodedDetailFixtures();
   fixtures.current["product/browse/details"]!.details.relatedDocs = [
     "mock:product",
     "docs/notes.md",
   ];
   const shell = catalogueFixture(
     model,
-    new Map(
-      detailPairs(undefined, fixtures).map(([request, detail]) => [
-        detailKey(request),
-        detail,
-      ]),
-    ),
+    heldFiles(fixtureDetailFiles(model, fixtures)),
   );
   const entry = shell.byPath.get(path);
   assert.ok(entry, path);

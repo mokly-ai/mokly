@@ -3,9 +3,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import type { EntryDetailV5 } from "../packages/model/dist/index.js";
-
-import { build, git, json, screen, write } from "./helpers/static_changes.js";
+import { detailJson } from "./helpers/detail_files.js";
+import { build, git, screen, write } from "./helpers/static_changes.js";
 import { publicationFixture } from "./helpers/static_publication.js";
 
 test(
@@ -106,7 +105,7 @@ test(
           fs.stat(path.join(moved.output, `view/${name}/index.html`)),
           { code: "ENOENT" },
         );
-      const historical = await json<EntryDetailV5>(
+      const historical = await detailJson(
         moved.output,
         `${moved.index.comparisonUrl!}entries/card/compact.json`,
       );
@@ -156,7 +155,7 @@ test(
         screen('<ui-button mokly-instance="button" label="New" />'),
       );
       const built = await build(root);
-      const button = await json<EntryDetailV5>(
+      const button = await detailJson(
         built.output,
         "mokly-viewer/entries/button.json",
       );
@@ -166,13 +165,14 @@ test(
       assert.ok(
         button.workspace!.affected!.some((use) => use.entryPath === "affected"),
       );
-      const variant = await json<EntryDetailV5>(
+      const variant = await detailJson(
         built.output,
-        "mokly-viewer/entries/button/disabled.json",
+        "mokly-viewer/entries/button.json",
+        "button/disabled",
       );
       assert.equal(variant.workspace!.usedBy, undefined);
       assert.equal(variant.workspace!.affected, undefined);
-      const affected = await json<EntryDetailV5>(
+      const affected = await detailJson(
         built.output,
         "mokly-viewer/entries/affected.json",
       );
@@ -182,7 +182,7 @@ test(
         ),
       );
       assert.equal(affected.workspace!.comparisonEligible, true);
-      const home = await json<EntryDetailV5>(
+      const home = await detailJson(
         built.output,
         "mokly-viewer/entries/home.json",
       );

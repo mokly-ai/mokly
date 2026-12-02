@@ -77,7 +77,9 @@ The [package README](./README.md) describes the public entry points and usage.
   the standalone root: a document of the supported version that the shell
   cannot render, an entry detail included, becomes the root's failure state
   with Try again, and a value that host code throws passes on to the host;
-  `hostErrors` records those values for one viewer
+  `hostErrors` records those values for one viewer. A detail file whose view
+  names a record position outside its table fails only its route and does
+  not reach the boundary
 - [`src/shell/comparison_canvas.tsx`](./src/shell/comparison_canvas.tsx) and
   [`src/shell/comparison_viewport.tsx`](./src/shell/comparison_viewport.tsx) —
   the containers of the compare on the canvas's frames, which own each
@@ -90,9 +92,11 @@ The [package README](./README.md) describes the public entry points and usage.
   embedded font families
 - [`src/catalogue`](./src/catalogue) — the version gates for the catalogue
   index, entry detail, and live descriptor. The public readers return typed
-  copies. The index and detail transports adopt the JSON they fetch directly.
-  This directory also holds the optional deployment reader, detail fences,
-  and public catalogue types.
+  copies. `decodeEntryDetail` returns the decoded entries of a detail file
+  without a copy. The index and detail transports adopt the JSON they fetch
+  directly. This directory also holds the optional deployment reader, detail
+  fences, `held_details.ts`, which holds each accepted detail file with its
+  decoded entries, and public catalogue types.
 - [`src/catalogue/sources.ts`](./src/catalogue/sources.ts) — the shared object
   and URL source validation and the index, detail, and deployment transports
 - [`src/data.ts`](./src/data.ts) — the `./data` entry: path functions,
@@ -142,8 +146,9 @@ The [package README](./README.md) describes the public entry points and usage.
   query equality, and the catalogue context; root options alone set `embedded`
 - [`src/shell/workspace_data.ts`](./src/shell/workspace_data.ts) and
   [`src/shell/public_workspace.ts`](./src/shell/public_workspace.ts) — the
-  routed workspace data and its projection from the index, entry detail, and
-  parent detail for current component variant lists
+  routed workspace data and its projection from the index, the entry detail,
+  and, for the lists of a current component variant, its parent's entry in
+  the same family file
 - [`src/shell/comparison_request.ts`](./src/shell/comparison_request.ts) — the
   generation root of a comparison: the pinned root a static catalogue names,
   or the root that Serve's selection redirects to and its renewal
@@ -151,9 +156,11 @@ The [package README](./README.md) describes the public entry points and usage.
   routed entry's comparison facts that the panes and the comparison details
   read from the detail's view states, ignore ids, and base side
 - [`src/catalogue/detail_reader.ts`](./src/catalogue/detail_reader.ts) — the
-  entry detail reader; its typed copy keeps the detail's `reasons` in the
-  review v8 order of the core's
-  [`review_order.rs`](../../crates/mokly-model/src/review_order.rs)
+  entry detail reader `readEntryDetail`, whose typed copy keeps the `reasons`
+  of each entry in the review v8 order of the core's
+  [`review_order.rs`](../../crates/mokly-model/src/review_order.rs), and
+  `decodeEntryDetail`, which returns the entries of a file without a copy and
+  throws `DetailPositionError` for a record position outside the file's table
 - [`src/shell/public_reasons.ts`](./src/shell/public_reasons.ts) — the
   detail reasons that the comparison details show, for a record that
   Changes lists

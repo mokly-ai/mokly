@@ -17,7 +17,7 @@ import type {
 export interface ShellDataSource {
   /** Request the index again; an object source answers with its one object. */
   loadIndex(signal: AbortSignal): Promise<CatalogueReadModel>;
-  /** Request one entry's detail for the installed index. */
+  /** Request one family or historical file for the installed index. */
   loadDetail(
     request: DetailRequest,
     index: CatalogueReadModel,

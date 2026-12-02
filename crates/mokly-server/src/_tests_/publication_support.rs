@@ -6,7 +6,7 @@ use std::sync::Arc;
 use mokly_model::catalogue::CatalogueModel;
 use mokly_model::diagnostic::{AuthoringKind, Context};
 use mokly_model::projection;
-use mokly_model::public_detail::EntryDetailV5;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_index::CatalogueNode;
 use mokly_model::public_metadata::{CatalogueChanges, ComparisonSelection};
 use mokly_model::readers;
@@ -27,7 +27,7 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
     .unwrap();
     index.revision = 1;
     let template = index.screens[0].clone();
-    let template_detail = &fixture_details()[&template.entry.path];
+    let template_detail = &fixture_details()[&template.fields().entry.path];
     let original_screens = std::mem::take(&mut index.screens);
     let mut details = BTreeMap::new();
     let mut routes = Vec::new();
@@ -35,12 +35,13 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
     for number in 0..count {
         let path = format!("screen-{number}");
         let mut screen = template.clone();
-        screen.entry.path = path.clone();
-        screen.entry.changes = CatalogueChanges::Unavailable;
-        screen.use_case_paths.clear();
-        screen.visual.views[0].comparison = ComparisonSelection::Unavailable;
-        screen.visual.views[1].comparison = ComparisonSelection::Unavailable;
-        let view = &screen.visual.views[0];
+        let fields = screen.fields_mut();
+        fields.entry.path = path.clone();
+        fields.entry.changes = CatalogueChanges::Unavailable;
+        fields.use_case_paths.clear();
+        fields.visual.views[0].comparison = ComparisonSelection::Unavailable;
+        fields.visual.views[1].comparison = ComparisonSelection::Unavailable;
+        let view = &fields.visual.views[0];
         let mut detail = template_detail.as_ref().clone();
         detail.entry.path = path.clone();
         detail.detail_id = "d".repeat(64);
@@ -79,7 +80,9 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
     for (path, detail) in &mut details {
         files.insert(
             format!("mokly-viewer/entries/{path}.json"),
-            EncodedDetails.encode(Arc::make_mut(detail)).unwrap(),
+            EncodedDetails
+                .encode(std::slice::from_mut(detail), &documents)
+                .unwrap(),
         );
         projection::set_detail_id(&mut index, path, &detail.detail_id);
     }
@@ -112,7 +115,7 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
     })
 }
 
-pub(crate) fn fixture_details() -> BTreeMap<String, Arc<EntryDetailV5>> {
+pub(crate) fn fixture_details() -> BTreeMap<String, Arc<EntryDetail>> {
     let fixtures: serde_json::Value = serde_json::from_str(include_str!(
         "../../../../docs/protocol/fixtures/entry-details.json"
     ))
@@ -120,18 +123,14 @@ pub(crate) fn fixture_details() -> BTreeMap<String, Arc<EntryDetailV5>> {
     fixtures["current"]
         .as_object()
         .unwrap()
-        .iter()
-        .map(|(path, detail)| {
-            (
-                path.clone(),
-                Arc::new(readers::detail(&detail.to_string()).unwrap()),
-            )
-        })
+        .values()
+        .flat_map(|detail| readers::detail(&detail.to_string()).unwrap())
+        .map(|detail| (detail.entry.path.clone(), Arc::new(detail)))
         .collect()
 }
 
 fn prop_validators(
-    details: &BTreeMap<String, Arc<EntryDetailV5>>,
+    details: &BTreeMap<String, Arc<EntryDetail>>,
 ) -> BTreeMap<String, Arc<PropValidator>> {
     let mut schemas = BTreeMap::new();
     details

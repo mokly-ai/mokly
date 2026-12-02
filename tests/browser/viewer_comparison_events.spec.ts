@@ -52,7 +52,7 @@ test("comparison is lazy, confined, and reports safe failures", async ({
     for (const view of catalogue.screens[0]!.views)
       view.comparison = { status: "ready", kind: "changed", eligible: true };
     // The routed detail carries each compared view's state and evidence.
-    const home = host.details[catalogue.screens[0]!.path]!;
+    const home = host.details[catalogue.screens[0]!.path]!.entries[0]!;
     home.views = home.views.map((view) => ({
       ...view,
       state: "changed" as const,

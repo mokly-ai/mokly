@@ -3,26 +3,25 @@
  * routed details, adopted together. One refresh loads at a time.
  */
 
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
+import type { CatalogueReadModel } from "@mokly/model";
 
-import type { DetailRequest } from "../catalogue/detail_fences.js";
+import type { HeldDetailFile } from "../catalogue/held_details.js";
 import type { MoklyVersionError } from "../catalogue/version_error.js";
 
-import { loadRefresh, routeKey } from "./data_requests.js";
+import type { ShellDataSnapshot } from "./data_commit.js";
+import { loadRefresh } from "./data_loading.js";
+import { routeKey } from "./data_requests.js";
 import type { ShellDataSource } from "./data_source.js";
 import type { ShellRoute } from "./routes.js";
 
 /** What a refresh asks of the controller that owns it. */
 export interface PublicationRefreshHost {
-  /** The installed index. */
-  index(): CatalogueReadModel;
+  /** The installed index and held details. */
+  snapshot(): Pick<ShellDataSnapshot, "index" | "details">;
   /** The route on screen now. */
   route(): ShellRoute;
   /** Adopt the refreshed index and the route's details in one commit. */
-  adopt(
-    index: CatalogueReadModel,
-    details: readonly (readonly [DetailRequest, EntryDetailV5])[],
-  ): void;
+  adopt(index: CatalogueReadModel, details: readonly HeldDetailFile[]): void;
   catalogueError(error: unknown): void;
   /** Another deployment answered the refresh. */
   deploymentChanged(): void;
@@ -65,10 +64,11 @@ export class PublicationRefresh {
     this.#loading = controller;
     void loadRefresh(
       source,
-      this.#host.index(),
+      this.#host.snapshot().index,
       () => this.#host.route(),
       revision,
       controller.signal,
+      () => this.#host.snapshot().details,
     ).then(
       (outcome) => {
         if (controller.signal.aborted) return;

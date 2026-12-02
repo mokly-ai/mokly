@@ -3,9 +3,10 @@
 ## Scope
 
 A build warning is a non-fatal diagnostic raised while a catalogue is
-validated or rendered. It reports an ignored input or a structure that
-builds and works but degrades accessibility or conformance, so the author
-can decide whether to change it. A warning never alters document bytes, the
+validated, rendered, or encoded. It reports an ignored input, a structure that
+builds and works but degrades accessibility or conformance, or a file near its
+size limit, so the author can decide whether to change it. A warning never
+alters document bytes, the
 catalogue index, an entry detail, an HTTP response, or a timing record. This
 contract defines the record, who produces it, which command reports it, and
 the `--strict` option, including the exact warning lines. The broader
@@ -50,6 +51,7 @@ order, the operating system, or the absolute checkout path.
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `base-conversion`                | A base resource that could not complete checkout conversion ([comparison](./mokly-comparison.md#resources))                                                                                                                                         |
 | `base-dependencies`              | A base-side install that fell back to the working tree ([comparison](./mokly-comparison.md#sides)), or changed governing inputs for dependency directories used by the HTML head ([HTML package styles](./mokly-comparison.md#html-package-styles)) |
+| `detail-size`                    | A family file above half of the 64 MiB file ceiling, in `build`, `publish` and Serve ([family schema](./mokly-catalogue-serialization.md#family-schema))                                                                                            |
 | `duplicate-component-stylesheet` | A component that declares one real file twice ([component stylesheets](./mokly-component-stylesheets.md))                                                                                                                                           |
 | `html-foster-parented`           | HTML5 parsing moved a component element or its composed content ([HTML screens](./mokly-html-screens.md#diagnostics))                                                                                                                               |
 | `html-unused-props`              | A declared prop that no body reference reads ([HTML screens](./mokly-html-screens.md#diagnostics))                                                                                                                                                  |
@@ -69,11 +71,13 @@ here and defines its message in its own contract.
 
 ## Producers And Transport
 
-Warnings arise at four points: catalogue validation, which parses front
+Warnings arise at five points: catalogue validation, which parses front
 matter, infers schemas, and registers definitions; composition, which
 adapts link controls, resolves component elements, and grafts sidecar
-fragments; the base side's preparation for Changes; and the check of the
-files that the head loads, which also runs only for Changes. Warnings that
+fragments; the base side's preparation for Changes; the check of the
+files that the head loads, which also runs only for Changes; and the detail
+encoder, which encodes each family file in `build`, `publish` and Serve.
+Warnings that
 the sidecar raises during a bundle or a render use this record too. A
 document's warnings belong to the generation that rendered it. A document
 reused from an earlier render keeps the warnings of that render. A referenced

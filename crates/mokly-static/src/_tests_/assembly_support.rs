@@ -120,6 +120,7 @@ pub(crate) fn request<'a>(
         viewer: vec![],
         changes: &Disabled,
         publication: None,
+        warnings: &|_| {},
     }
 }
 

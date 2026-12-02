@@ -1,6 +1,6 @@
 # Embeddable Mokly Viewer
 
-Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. Inspect's head and its recovery wait for [Milestone 4](../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail), and the family `detail` source for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. Inspect's head and its recovery wait for [Milestone 4](../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail).
 
 ## Package And Props
 
@@ -48,7 +48,8 @@ relative to the embedding application.
 The viewer checks the version of every index, detail, and live descriptor
 under the [version gates](./mokly-viewer-namespace.md#version-gates), and it
 fences every detail under the rules below. It does not check the other
-content of a document of a supported version. It reads that content as the
+content of a document of a supported version, except that a detail file whose view holds a
+reference that names no record of its table fails as a fetch fails. It reads that content as the
 [read model](./mokly-catalogue.md) and the [entry details](./mokly-entry-details.md). Decision: a
 receiver checks the read model once, when it accepts an upload under the
 [upload check](./mokly-upload-validation.md#catalogue-content), and no viewer
@@ -65,9 +66,9 @@ Inspect's head that the details carry wait for all route details under the
 The result is a detail object, a URL on
 the artifact origin root, or a promise of either. A URL is fetched under the
 fetch rules of the shell delivery contract: same origin, `credentials: "omit"`,
-no redirect outside the origin. A static viewer also reads
-`mokly-viewer/deployment.json` at the catalogue origin root with each detail
-request of an in-shell navigation and before a comparison or removed-entry
+no redirect outside the origin. A static viewer also reads `mokly-viewer/deployment.json` at the
+catalogue origin root with each detail request of an in-shell navigation, on the first in-shell navigation
+to a screen whose family file arrived with another entry, and before a comparison or removed-entry
 request when it fetched the index from a URL. An object index does not request
 the file. It does not request the file on the first load. The standalone shell
 keeps the same check for static catalogues.

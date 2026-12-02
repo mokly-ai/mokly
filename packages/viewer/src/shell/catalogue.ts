@@ -28,7 +28,7 @@ export function createCatalogue(
   model: ShellCatalogueReadModel,
   previous?: Catalogue,
 ): Catalogue {
-  const entries = currentCatalogueEntries<ShellCatalogueRoutedEntry>(model);
+  const entries = currentCatalogueEntries(model);
   if (
     previous &&
     model.tree === previous.publicModel.tree &&

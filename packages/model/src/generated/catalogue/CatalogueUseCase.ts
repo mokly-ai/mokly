@@ -12,6 +12,10 @@ export type CatalogueUseCase = {
  */
 kind: CatalogueUseCaseKind,
 /**
+ * Content id of the entry detail file.
+ */
+detailId: string,
+/**
  * Ordered screen steps.
  */
 steps: Array<UseCaseStep>,
@@ -19,10 +23,6 @@ steps: Array<UseCaseStep>,
  * Complete entry path.
  */
 path: string,
-/**
- * Content id of this entry's detail.
- */
-detailId: string,
 /**
  * Paired previous path, when Changes proves a move.
  */

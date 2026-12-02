@@ -1,7 +1,7 @@
 //! Current details follow their own index record's ready and included membership.
 
 use crate::axes::EntryKind;
-use crate::public_detail::EntryDetailV5;
+use crate::public_detail::EntryDetail;
 use crate::public_index::CatalogueReadModel;
 use crate::public_metadata::{CatalogueChanges, ChangeKind, ComparisonSelection};
 use crate::read_contract::ContractViolation;
@@ -12,18 +12,18 @@ use crate::usage::CatalogueUsage;
 
 use super::validate;
 
-fn fixture(kind: EntryKind, changes: CatalogueChanges) -> (CatalogueReadModel, EntryDetailV5) {
+fn fixture(kind: EntryKind, changes: CatalogueChanges) -> (CatalogueReadModel, EntryDetail) {
     let mut index = readers::index(include_str!(
         "../../../../docs/protocol/fixtures/catalogue.json"
     ))
     .unwrap();
     let (entry, visual) = match kind {
         EntryKind::Screen => {
-            let record = &mut index.screens[0];
+            let record = index.screens[0].fields_mut();
             (&mut record.entry, Some(&mut record.visual))
         }
         EntryKind::Component => {
-            let record = &mut index.components[0];
+            let record = index.components[0].fields_mut();
             (&mut record.entry, Some(&mut record.visual))
         }
         EntryKind::Page => (&mut index.pages[0].entry, None),

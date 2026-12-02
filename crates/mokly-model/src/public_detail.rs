@@ -1,4 +1,4 @@
-//! Entry detail v5 and live descriptor v3 public contracts.
+//! Decoded entry details and the live descriptor v3 contract.
 
 use std::collections::BTreeMap;
 
@@ -168,10 +168,10 @@ pub struct RelatedComponent {
     pub title: String,
 }
 
-/// One public entry detail, current or historical.
+/// One decoded entry detail, current or historical.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct EntryDetailV5 {
+pub struct EntryDetail {
     /// Must equal 5. Readers gate it first.
     #[ts(type = "5")]
     pub schema_version: u32,

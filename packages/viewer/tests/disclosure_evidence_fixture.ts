@@ -34,9 +34,7 @@ function stripVariant(node: CatalogueNode): CatalogueNode {
 /** Valid public index whose Home screen has no current variants. */
 export function baseModel(): CatalogueReadModel {
   return indexFixture((index) => {
-    index.screens = index.screens.filter(
-      (entry) => entry.variantOf === undefined,
-    );
+    index.screens = index.screens.filter((entry) => !("variantOf" in entry));
     index.removedEntries = [];
     index.tree = index.tree.map(stripVariant);
   });
@@ -49,9 +47,10 @@ export function withRemovedVariant(
 ): CatalogueReadModel {
   const fixture = rawIndexFixture();
   const variant = fixture.screens.find(
-    (entry) => entry.variantOf === "product/browse/home",
+    (entry) =>
+      "variantOf" in entry && entry.variantOf === "product/browse/home",
   );
-  assert.ok(variant);
+  assert.ok(variant && "variantOf" in variant);
   return readCatalogueIndex({
     ...structuredClone(model),
     revision,
@@ -63,6 +62,7 @@ export function withRemovedVariant(
         )!.title,
         entry: {
           ...variant,
+          detailId: "a".repeat(64),
           changes: { status: "ready", kind: "removed", included: true },
         },
         snapshotId: "f".repeat(64),

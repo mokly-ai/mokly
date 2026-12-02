@@ -11,7 +11,7 @@ use mokly_html::{composition::Composed, parse};
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
 use mokly_model::projection;
 use mokly_model::public_index::RemovedPreview;
-use mokly_model::public_records::CatalogueRecord;
+use mokly_model::public_records::RemovedCatalogueRecord;
 use mokly_model::review::{EntryChangeReason, ReviewState};
 use mokly_model::usage::CatalogueUsage;
 use unimock::{MockFn, Unimock, matching};
@@ -57,10 +57,15 @@ fn removed_records_and_previews_share_the_pinned_identity_and_metadata() {
         );
         assert!(matches!(
             (&record.entry, &record.preview),
-            (CatalogueRecord::Screen(_), Some(RemovedPreview::Screen))
-                | (CatalogueRecord::Page(_), Some(RemovedPreview::Page))
-                | (CatalogueRecord::Document(_), Some(RemovedPreview::Document))
-                | (CatalogueRecord::Component(_), None)
+            (
+                RemovedCatalogueRecord::Screen(_),
+                Some(RemovedPreview::Screen)
+            ) | (RemovedCatalogueRecord::Page(_), Some(RemovedPreview::Page))
+                | (
+                    RemovedCatalogueRecord::Document(_),
+                    Some(RemovedPreview::Document)
+                )
+                | (RemovedCatalogueRecord::Component(_), None)
         ));
     }
     let previews = projection_removed::previews(&result);

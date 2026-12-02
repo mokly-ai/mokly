@@ -8,7 +8,7 @@ use crate::data::Props;
 use crate::diagnostic::{AuthoringKind, Context};
 use crate::paths::is_entry_path;
 use crate::prop_schema::PropSchema;
-use crate::public_detail::EntryDetailV5;
+use crate::public_detail::EntryDetail;
 use crate::public_validation::hash;
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
@@ -18,7 +18,12 @@ use crate::validation::PropValidator;
 use crate::wire_decode;
 use crate::wire_props::ComponentWireProps;
 
-pub(crate) fn validate(detail: &EntryDetailV5) -> Result<(), ReadError> {
+pub(crate) fn validate(detail: &EntryDetail) -> Result<(), ReadError> {
+    let validator = validate_head(detail)?;
+    validate_member(detail, validator.as_ref())
+}
+
+pub(crate) fn validate_head(detail: &EntryDetail) -> Result<Option<PropValidator>, ReadError> {
     let current = detail.revision.is_some() && detail.entry.snapshot_id.is_none();
     let removed = detail.revision.is_none() && detail.entry.snapshot_id.is_some();
     if !current && !removed {
@@ -38,6 +43,31 @@ pub(crate) fn validate(detail: &EntryDetailV5) -> Result<(), ReadError> {
     {
         return Err(invalid(ContractViolation::DetailIdentity));
     }
+    let visual = matches!(detail.entry.kind, EntryKind::Screen | EntryKind::Component);
+    if removed
+        && visual
+        && let Some(workspace) = detail.workspace.as_ref()
+        && (workspace.used_by.is_none() || workspace.affected.is_none())
+    {
+        return Err(invalid(ContractViolation::Workspace));
+    }
+    if let Some(workspace) = &detail.workspace {
+        let mut rows = workspace
+            .used_by
+            .iter()
+            .flatten()
+            .chain(workspace.affected.iter().flatten());
+        if rows.any(|row| !hash(&row.instance_key) || row.instances == 0 || row.views == 0) {
+            return Err(invalid(ContractViolation::UsageRow));
+        }
+    }
+    schema(detail, visual, removed)
+}
+
+pub(crate) fn validate_member(
+    detail: &EntryDetail,
+    validator: Option<&PropValidator>,
+) -> Result<(), ReadError> {
     if !is_entry_path(&detail.entry.path) {
         return Err(invalid(ContractViolation::DetailPath));
     }
@@ -57,29 +87,22 @@ pub(crate) fn validate(detail: &EntryDetailV5) -> Result<(), ReadError> {
     if !visual && (!detail.views.is_empty() || detail.workspace.is_some()) {
         return Err(invalid(ContractViolation::DetailKind));
     }
-    if removed
-        && visual
-        && let Some(workspace) = detail.workspace.as_ref()
-        && (workspace.used_by.is_none() || workspace.affected.is_none())
-    {
-        return Err(invalid(ContractViolation::Workspace));
+    if visual != detail.props.is_some() {
+        return Err(invalid(ContractViolation::WireProps));
     }
-    if let Some(workspace) = &detail.workspace {
-        let mut rows = workspace
-            .used_by
-            .iter()
-            .flatten()
-            .chain(workspace.affected.iter().flatten());
-        if rows.any(|row| !hash(&row.instance_key) || row.instances == 0 || row.views == 0) {
-            return Err(invalid(ContractViolation::UsageRow));
+    if let Some(props) = &detail.props {
+        let props = decode_props(props)?;
+        if let Some(validator) = validator
+            && !accepts(validator, &props, &validation_context(&detail.entry.path))
+        {
+            return Err(invalid(ContractViolation::PropsSchema));
         }
     }
-    props(detail, visual, removed)?;
     document_keys(detail)?;
     if detail.entry.kind != EntryKind::Page && detail.resource_evidence.is_some() {
         return Err(invalid(ContractViolation::DetailEvidence));
     }
-    comparison(detail, current && visual)?;
+    comparison(detail, detail.revision.is_some() && visual)?;
     for view in &detail.views {
         if let CatalogueUsage::Ready { instances, .. } = &view.usage {
             for instance in instances {
@@ -103,7 +126,11 @@ pub(crate) fn validate(detail: &EntryDetailV5) -> Result<(), ReadError> {
     Ok(())
 }
 
-fn props(detail: &EntryDetailV5, visual: bool, removed: bool) -> Result<(), ReadError> {
+fn schema(
+    detail: &EntryDetail,
+    visual: bool,
+    removed: bool,
+) -> Result<Option<PropValidator>, ReadError> {
     let has_schema = detail.prop_schema.is_some();
     let needs_schema = detail.entry.kind == EntryKind::Screen || (visual && removed);
     if (needs_schema && !has_schema)
@@ -120,23 +147,14 @@ fn props(detail: &EntryDetailV5, visual: bool, removed: bool) -> Result<(), Read
     {
         return Err(invalid(ContractViolation::ControlOrder));
     }
-    if visual != detail.props.is_some() {
-        return Err(invalid(ContractViolation::WireProps));
-    }
-    if let Some(props) = &detail.props {
-        let props = decode_props(props)?;
-        if let Some(schema) = &detail.prop_schema {
-            let context = validation_context(&detail.entry.path);
-            let validator = compile_schema(schema, &context)?;
-            if !accepts(&validator, &props, &context) {
-                return Err(invalid(ContractViolation::PropsSchema));
-            }
-        }
-    }
-    Ok(())
+    detail
+        .prop_schema
+        .as_ref()
+        .map(|schema| compile_schema(schema, &validation_context(&detail.entry.path)))
+        .transpose()
 }
 
-fn document_keys(detail: &EntryDetailV5) -> Result<(), ReadError> {
+fn document_keys(detail: &EntryDetail) -> Result<(), ReadError> {
     if detail.views.iter().any(|view| !hash(&view.document_key)) {
         return Err(invalid(ContractViolation::Views));
     }
@@ -178,6 +196,8 @@ pub(crate) fn compile_schema(
     schema: &PropSchema,
     context: &Context,
 ) -> Result<PropValidator, ReadError> {
+    #[cfg(test)]
+    SCHEMA_COMPILATIONS.with(|count| count.set(count.get() + 1));
     let Ok(schema) = serde_json::to_value(schema) else {
         return Err(invalid(ContractViolation::Schema));
     };
@@ -187,12 +207,22 @@ pub(crate) fn compile_schema(
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    static SCHEMA_COMPILATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+#[cfg(test)]
+pub(crate) fn schema_compilations() -> usize {
+    SCHEMA_COMPILATIONS.with(std::cell::Cell::get)
+}
+
 pub(crate) fn accepts(validator: &PropValidator, props: &Props, context: &Context) -> bool {
     serde_json::to_value(props).is_ok_and(|value| validator.validate(&value, context).is_ok())
 }
 
 /// View states and ignore ids travel with view evidence; `before` names a current visual entry's base side.
-fn comparison(detail: &EntryDetailV5, current_visual: bool) -> Result<(), ReadError> {
+fn comparison(detail: &EntryDetail, current_visual: bool) -> Result<(), ReadError> {
     let views = detail.views.iter().all(|view| {
         let ready = view.resource_evidence.is_some();
         view.state.is_some() == ready
@@ -220,7 +250,7 @@ fn comparison(detail: &EntryDetailV5, current_visual: bool) -> Result<(), ReadEr
     }
 }
 
-fn invalid(message: ContractViolation) -> ReadError {
+pub(crate) fn invalid(message: ContractViolation) -> ReadError {
     ReadError::Contract {
         boundary: "entry detail",
         message,

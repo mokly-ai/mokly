@@ -2,7 +2,7 @@
 
 use crate::axes::EntryKind;
 use crate::material;
-use crate::public_detail::EntryDetailV5;
+use crate::public_detail::EntryDetail;
 use crate::readers;
 use crate::readers::reader_fixtures::current_details;
 use crate::usage::{
@@ -16,13 +16,13 @@ use super::validate;
 fn fixture() -> (
     CatalogueUsage,
     Vec<crate::public_records::CatalogueComponent>,
-    std::collections::BTreeMap<String, EntryDetailV5>,
+    std::collections::BTreeMap<String, EntryDetail>,
 ) {
     let index = readers::index(include_str!(
         "../../../../docs/protocol/fixtures/catalogue.json"
     ))
     .unwrap();
-    let component = &index.components[0];
+    let component = index.components[0].fields();
     let details = current_details();
     let saved = details[&component.entry.path].props.as_ref().unwrap();
     let props = wire_decode::decode(saved).unwrap();
@@ -93,9 +93,10 @@ fn explicit_instance_ids_follow_shared_kebab_cases_without_device_restrictions()
 #[test]
 fn derived_instance_ids_keep_the_component_path_spelling() {
     let (mut usage, mut components, mut details) = fixture();
-    let mut parent = details.remove(&components[0].entry.path).unwrap();
-    components[0].entry.path = "components/Action_Button".into();
-    parent.entry.path = components[0].entry.path.clone();
+    let component = components[0].fields_mut();
+    let mut parent = details.remove(&component.entry.path).unwrap();
+    component.entry.path = "components/Action_Button".into();
+    parent.entry.path = component.entry.path.clone();
     details.insert(parent.entry.path.clone(), parent);
     let CatalogueUsage::Ready {
         instances, ranges, ..
@@ -104,7 +105,7 @@ fn derived_instance_ids_keep_the_component_path_spelling() {
         unreachable!()
     };
     let instance = &mut instances[0];
-    instance.component_id = components[0].entry.path.clone();
+    instance.component_id = component.entry.path.clone();
     instance.id = "Action_Button".into();
     instance.key = material::instance_key(&instance.owner, None, &instance.id);
     ranges[0].target = ComponentRangeTarget::Instance {
@@ -157,7 +158,7 @@ fn recorded_material_requires_matching_keys_schema_and_complete_regions() {
 #[test]
 fn slot_forwarding_cycles_and_missing_input_owners_are_rejected() {
     let (mut usage, mut components, details) = fixture();
-    components[0].slots = vec!["content".into()];
+    components[0].fields_mut().slots = vec!["content".into()];
     let CatalogueUsage::Ready {
         instances,
         slots,

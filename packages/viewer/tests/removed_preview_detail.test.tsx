@@ -9,7 +9,7 @@ import { RemovedPreviewStage } from "../src/shell/previews.js";
 import { routeFromUrl } from "../src/shell/routes.js";
 import { ShellStoreProvider } from "../src/shell/store.js";
 
-import { detailFixture, indexFixture } from "./catalogue_reader_fixture.js";
+import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 import { unregisterDom } from "./dom_teardown.js";
 
@@ -44,7 +44,7 @@ test("a rejected removed detail shows no preview and Retry requests the route de
   );
   assert.ok(record?.snapshotId);
   const request = { path: record.entry.path, snapshotId: record.snapshotId };
-  const detail = detailFixture(request);
+  const detail = detailFileFixture(request);
   const rejected = { ...detail, detailId: "f".repeat(64) };
   const origin = "https://catalogue.test";
   const url = `${origin}/view/${request.path}/?snapshot=${request.snapshotId}`;
@@ -118,7 +118,7 @@ test("a rejected removed detail shows no preview and Retry requests the route de
     await flush();
   });
   assert.ok(view.container.querySelector("iframe[data-mokly-preview-frame]"));
-  assert.equal(requests.length, detail.views.length);
+  assert.equal(requests.length, detail.entries[0]!.views.length);
   for (const address of requests)
     assert.ok(
       address.startsWith(`${origin}/${index.comparisonUrl}snapshots/before/`),
@@ -173,7 +173,7 @@ test("a page keeps its preview metadata request when the routed detail arrives",
   await act(async () => {
     source
       .detail(request.path, request.snapshotId)
-      .resolve(detailFixture(request));
+      .resolve(detailFileFixture(request));
     await flush();
   });
   assert.equal(requests.length, 1);

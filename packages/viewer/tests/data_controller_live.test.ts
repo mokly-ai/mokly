@@ -6,7 +6,7 @@ import type { CatalogueReadModel } from "@mokly/model";
 import { MoklyVersionError } from "../src/catalogue/version_error.js";
 import { routeKey } from "../src/shell/data_requests.js";
 
-import { detailFixture, indexFixture } from "./catalogue_reader_fixture.js";
+import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { controllerFixture } from "./data_controller_fixture.js";
 import { flush, liveDescriptor } from "./data_fakes.js";
 
@@ -34,7 +34,7 @@ function installed(fixture: ReturnType<typeof connected>) {
 }
 
 function revised(path: string, revision: number) {
-  return { ...detailFixture({ path }), revision };
+  return { ...detailFileFixture({ path }), revision };
 }
 
 test("a live index loads its descriptor and installs the capability", async () => {
@@ -168,7 +168,7 @@ test("a replacement ends the live connection, so no message or retry loads an in
   const fixture = connected();
   fixture.navigate(`/view/${HOME}/`);
   fixture.source.detail(HOME).resolve({
-    ...detailFixture({ path: HOME }),
+    ...detailFileFixture({ path: HOME }),
     revision: 1,
     detailId: OTHER,
   });

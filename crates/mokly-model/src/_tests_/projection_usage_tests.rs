@@ -1,19 +1,11 @@
 //! A variant's nested use of its own component is a real consumer.
 
-use std::collections::BTreeMap;
-
-use serde::Deserialize;
-
 use crate::axes::{ColorScheme, Viewport};
 use crate::projection_usage;
-use crate::public_detail::{EntryDetailV5, UsageRow, VisualKind};
+use crate::public_detail::{UsageRow, VisualKind};
 use crate::readers;
+use crate::readers::reader_fixtures::current_details;
 use crate::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
-
-#[derive(Deserialize)]
-struct Fixtures {
-    current: BTreeMap<String, EntryDetailV5>,
-}
 
 #[test]
 fn variant_slot_self_use_is_retained_and_its_child_is_transitive() {
@@ -21,14 +13,8 @@ fn variant_slot_self_use_is_retained_and_its_child_is_transitive() {
         "../../../../docs/protocol/fixtures/catalogue.json"
     ))
     .unwrap();
-    let mut details: Fixtures = serde_json::from_str(include_str!(
-        "../../../../docs/protocol/fixtures/entry-details.json"
-    ))
-    .unwrap();
-    let variant = details
-        .current
-        .get_mut("components/action/default")
-        .unwrap();
+    let mut details = current_details();
+    let variant = details.get_mut("components/action/default").unwrap();
     let instance = ComponentInstanceRecord {
         key: "a".repeat(64),
         id: "nested-action".into(),
@@ -57,7 +43,6 @@ fn variant_slot_self_use_is_retained_and_its_child_is_transitive() {
         };
     }
     let borrowed = details
-        .current
         .iter()
         .map(|(path, detail)| (path.clone(), detail))
         .collect();
@@ -80,10 +65,7 @@ fn variant_slot_self_use_is_retained_and_its_child_is_transitive() {
         Some(vec![row.clone()])
     );
     assert!(workspaces["components/action/default"].used_by.is_none());
-    let variant = details
-        .current
-        .get_mut("components/action/default")
-        .unwrap();
+    let variant = details.get_mut("components/action/default").unwrap();
     for view in &mut variant.views {
         view.usage = CatalogueUsage::Ready {
             instances: vec![
@@ -98,7 +80,6 @@ fn variant_slot_self_use_is_retained_and_its_child_is_transitive() {
         };
     }
     let borrowed = details
-        .current
         .iter()
         .map(|(path, detail)| (path.clone(), detail))
         .collect();
@@ -111,14 +92,8 @@ fn variant_slot_self_use_is_retained_and_its_child_is_transitive() {
             ..row
         }]),
     );
-    details
-        .current
-        .get_mut("product/browse/home")
-        .unwrap()
-        .views[0]
-        .usage = CatalogueUsage::Unavailable;
+    details.get_mut("product/browse/home").unwrap().views[0].usage = CatalogueUsage::Unavailable;
     let borrowed = details
-        .current
         .iter()
         .map(|(path, detail)| (path.clone(), detail))
         .collect();

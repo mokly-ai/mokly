@@ -48,7 +48,7 @@ test("the published navigation and stage match a fresh render", async (t) => {
   });
   const finalDetail = homeDetail(2, (detail) => {
     changeHomeUsage(detail);
-    detail.views[0]!.documentKey = DOCUMENT_KEY;
+    detail.entries[0]!.views[0]!.documentKey = DOCUMENT_KEY;
   });
   await shell.publish(final, finalDetail);
   const rebuilt = await renderPublicationShell(structuredClone(final), [

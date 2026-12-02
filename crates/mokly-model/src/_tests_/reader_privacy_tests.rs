@@ -5,6 +5,9 @@ use serde_json::{Value, json};
 use crate::read_contract::ContractViolation;
 use crate::readers::reader_fixtures;
 use crate::readers::{self, ReadError};
+use crate::review::ReviewEntryAddress;
+use crate::usage::CatalogueUsage;
+use crate::wire_props::{ComponentWireValue, StringTag};
 
 #[test]
 fn lenient_receivers_reject_private_keys_inside_unknown_extensions() {
@@ -51,7 +54,7 @@ fn lenient_receivers_reject_private_keys_inside_unknown_extensions() {
             "{key}"
         );
     }
-    for pointer in ["/later", "/views/0/resourceEvidence/later"] {
+    for pointer in ["/later", "/entries/0/views/0/resourceEvidence/later"] {
         let mut value = reader_fixtures::detail("product/browse/home");
         let (parent, field) = pointer.rsplit_once('/').unwrap();
         value.pointer_mut(parent).unwrap()[field] = json!({"nested":[{"token":"secret"}]});
@@ -103,9 +106,26 @@ fn privacy_preserves_authored_data_names_but_checks_map_record_values() {
         );
     }
     let detail = reader_fixtures::detail("product/browse/home");
+    let decoded = readers::detail_lenient(&detail.to_string()).unwrap();
     assert_eq!(
-        serde_json::to_value(readers::detail_lenient(&detail.to_string()).unwrap()).unwrap(),
-        detail
+        decoded[0].before,
+        Some(ReviewEntryAddress {
+            path: "product/browse/home".into(),
+            title: "Home".into(),
+            props: Some(Default::default()),
+            supplied_slots: None,
+        })
+    );
+    let CatalogueUsage::Ready { instances, .. } = &decoded[0].views[0].usage else {
+        panic!("expected decoded usage");
+    };
+    assert_eq!(
+        instances[0].props,
+        [(
+            "label".into(),
+            ComponentWireValue::String(StringTag::Value, "Go".into())
+        )]
+        .into()
     );
 }
 
@@ -158,9 +178,7 @@ fn privacy_rejects_unsafe_unknown_paths_and_preserves_other_extension_values() {
     ));
     value["later"] = Value::Null;
     assert_eq!(
-        readers::detail_lenient(&value.to_string())
-            .unwrap()
-            .schema_version,
+        readers::detail_lenient(&value.to_string()).unwrap()[0].schema_version,
         5
     );
 }

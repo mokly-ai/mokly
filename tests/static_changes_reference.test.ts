@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import test from "node:test";
 
-import type { EntryDetailV5 } from "../packages/model/dist/index.js";
-
-import { build, git, json, write } from "./helpers/static_changes.js";
+import { detailJson } from "./helpers/detail_files.js";
+import { build, git, write } from "./helpers/static_changes.js";
 import { files } from "./helpers/static_faults.js";
 import { publicationFixture } from "./helpers/static_publication.js";
 
@@ -46,7 +45,7 @@ test(
           .map((entry) => entry.path),
         ["note"],
       );
-      const note = await json<EntryDetailV5>(
+      const note = await detailJson(
         built.output,
         "mokly-viewer/entries/note.json",
       );
@@ -96,7 +95,7 @@ test(
       await git(root, "branch", "fixture-base");
       await write(root, "renderer.ts", renderer("blue"));
       const built = await build(root);
-      const detail = await json<EntryDetailV5>(
+      const detail = await detailJson(
         built.output,
         "mokly-viewer/entries/home.json",
       );

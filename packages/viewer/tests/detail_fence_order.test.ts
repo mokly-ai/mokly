@@ -5,7 +5,7 @@ import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 import { fenceDetail } from "../src/catalogue/detail_fences.js";
 import { readEntryDetail } from "../src/catalogue/detail_reader.js";
-import { loadFencedDetail } from "../src/shell/data_requests.js";
+import { loadFencedDetail } from "../src/shell/data_loading.js";
 import type { ShellDataSource } from "../src/shell/data_source.js";
 
 import { indexFixture, rawDetailFixtures } from "./catalogue_reader_fixture.js";
@@ -26,7 +26,7 @@ function home(revision: number, dark = false): EntryDetailV5 {
   const detail = rawDetailFixtures().current[HOME]!;
   detail.revision = revision;
   if (dark)
-    detail.views = withDark(detail.views, (view) => ({
+    detail.entries[0]!.views = withDark(detail.entries[0]!.views, (view) => ({
       ...structuredClone(view),
       colorScheme: "dark",
     }));

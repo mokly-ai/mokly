@@ -34,7 +34,7 @@ for (const cross of [false, true]) {
           const catalogue = structuredClone(
             host.props.index,
           ) as CatalogueReadModel;
-          for (const view of host.details["home"]!.views)
+          for (const view of host.details["home"]!.entries[0]!.views)
             if (view.viewport === "desktop") view.usage = { status };
           host.props.index = catalogue;
           host.render();
@@ -46,7 +46,8 @@ for (const cross of [false, true]) {
       );
       await page.evaluate(async () => {
         const host = window.viewerHarness.get("one");
-        const usage = host.details["home"]!.views.find(
+        const family = host.details["home"]!;
+        const usage = family.entries[0]!.views.find(
           (view) => view.viewport === "mobile",
         )!.usage;
         if (usage.status !== "ready") throw new Error("Expected ready usage");
@@ -54,8 +55,9 @@ for (const cross of [false, true]) {
           screenPath: "home",
           viewport: "mobile",
           colorScheme: "light",
-          key: usage.instances.find((instance) => instance.id === "action")!
-            .key,
+          key: usage.instances
+            .map((position) => family.records.instances[position]!)
+            .find((instance) => instance.id === "action")!.key,
         });
         host.events.length = 0;
       });

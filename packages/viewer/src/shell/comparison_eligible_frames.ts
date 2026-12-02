@@ -7,9 +7,10 @@
  * its compare while one of its shown rows compares.
  */
 
-import type { EntryDetailV5 } from "@mokly/model";
-
-import { detailKey } from "../catalogue/detail_fences.js";
+import {
+  heldEntryDetail,
+  type HeldDetails,
+} from "../catalogue/held_details.js";
 import type { GeneratedComponentView } from "../components/views.js";
 import { viewAxesKey, viewsUsingComponents } from "../review/shared_impact.js";
 
@@ -39,7 +40,7 @@ interface RowFacts {
  */
 function rowFacts(
   data: WorkspaceData,
-  details: ReadonlyMap<string, EntryDetailV5>,
+  details: HeldDetails,
   path: string,
 ): RowFacts | undefined {
   if (data.entry.kind === "screen")
@@ -54,9 +55,7 @@ function rowFacts(
   const row = data.variants.find(({ value }) => value.path === path);
   if (!row) return undefined;
   const { snapshotId } = row;
-  const detail = details.get(
-    detailKey({ path, ...(snapshotId === undefined ? {} : { snapshotId }) }),
-  )?.workspace;
+  const detail = heldEntryDetail(details, row.value, snapshotId)?.workspace;
   const affected =
     row.value.changes.status === "ready" && detail?.comparisonEligible === true;
   return {
@@ -110,7 +109,7 @@ function affectedViewShown(
 /** Whether a row's shown frames compare, and whether the row is a removed record. */
 function rowDecision(
   data: WorkspaceData,
-  details: ReadonlyMap<string, EntryDetailV5>,
+  details: HeldDetails,
   path: string,
   frames: readonly CanvasFramePlan[],
 ): { compares: boolean; historical: boolean } {
@@ -143,7 +142,7 @@ function rowDecision(
  */
 export function comparisonFrames(
   data: WorkspaceData,
-  details: ReadonlyMap<string, EntryDetailV5>,
+  details: HeldDetails,
   frames: readonly CanvasFramePlan[],
 ): ComparisonFrameDemand[] {
   const shown = frames.filter((frame) => !frame.hidden);

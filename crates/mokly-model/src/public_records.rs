@@ -7,6 +7,15 @@ use crate::axes::{ColorScheme, Viewport};
 use crate::catalogue::UseCaseStep;
 use crate::public_metadata::{CatalogueEntry, ComparisonSelection};
 
+pub use crate::public_removed::{
+    RemovedCatalogueComponent, RemovedCatalogueRecord, RemovedCatalogueScreen,
+};
+pub use crate::public_visual::{
+    CatalogueComponent, CatalogueComponentFields, CatalogueComponentKind, CatalogueComponentParent,
+    CatalogueComponentVariant, CatalogueScreen, CatalogueScreenFields, CatalogueScreenKind,
+    CatalogueScreenParent, CatalogueScreenVariant,
+};
+
 /// The index axes and comparison state of one view.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -29,70 +38,6 @@ pub struct CatalogueVisual {
     pub views: Vec<CatalogueView>,
 }
 
-/// Literal screen record discriminant.
-#[derive(Clone, Debug, Deserialize, Serialize, TS)]
-pub enum CatalogueScreenKind {
-    /// The screen kind.
-    #[serde(rename = "screen")]
-    Value,
-}
-
-/// Public screen entry.
-#[derive(Clone, Debug, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogueScreen {
-    /// Literal entry kind.
-    pub kind: CatalogueScreenKind,
-    /// Common entry metadata.
-    #[serde(flatten)]
-    pub entry: CatalogueEntry,
-    /// View axes and comparison states.
-    #[serde(flatten)]
-    pub visual: CatalogueVisual,
-    /// Address-bar label.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub address: Option<String>,
-    /// Parent screen path, exactly on a variant.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub variant_of: Option<String>,
-    /// Reciprocal use-case membership.
-    pub use_case_paths: Vec<String>,
-}
-
-/// Literal component record discriminant.
-#[derive(Clone, Debug, Deserialize, Serialize, TS)]
-pub enum CatalogueComponentKind {
-    /// The component kind.
-    #[serde(rename = "component")]
-    Value,
-}
-
-/// Public component entry.
-#[derive(Clone, Debug, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogueComponent {
-    /// Literal entry kind.
-    pub kind: CatalogueComponentKind,
-    /// Common entry metadata.
-    #[serde(flatten)]
-    pub entry: CatalogueEntry,
-    /// View axes and comparison states.
-    #[serde(flatten)]
-    pub visual: CatalogueVisual,
-    /// Parent component path, exactly on a variant.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub variant_of: Option<String>,
-    /// Declared slot names.
-    pub slots: Vec<String>,
-    /// Supplied slot names; empty on a parent.
-    pub supplied_slots: Vec<String>,
-    /// Component comparison eligibility.
-    pub comparison: ComparisonSelection,
-}
-
 /// Literal page record discriminant.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 pub enum CataloguePageKind {
@@ -110,6 +55,8 @@ pub struct CataloguePage {
     /// Common entry metadata.
     #[serde(flatten)]
     pub entry: CatalogueEntry,
+    /// Content id of the entry detail file.
+    pub detail_id: String,
 }
 
 /// Literal document record discriminant.
@@ -129,6 +76,8 @@ pub struct CatalogueDocument {
     /// Common entry metadata.
     #[serde(flatten)]
     pub entry: CatalogueEntry,
+    /// Content id of the entry detail file.
+    pub detail_id: String,
     /// Effective document schemes.
     pub color_schemes: Vec<ColorScheme>,
 }
@@ -150,11 +99,13 @@ pub struct CatalogueUseCase {
     /// Common entry metadata.
     #[serde(flatten)]
     pub entry: CatalogueEntry,
+    /// Content id of the entry detail file.
+    pub detail_id: String,
     /// Ordered screen steps.
     pub steps: Vec<UseCaseStep>,
 }
 
-/// Every public current or removed entry kind.
+/// Every public current entry kind.
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(untagged)]
 pub enum CatalogueRecord {
@@ -174,22 +125,11 @@ impl CatalogueRecord {
     /// Return the shared entry path.
     pub fn path(&self) -> &str {
         match self {
-            Self::Screen(entry) => &entry.entry.path,
-            Self::Component(entry) => &entry.entry.path,
+            Self::Screen(entry) => &entry.fields().entry.path,
+            Self::Component(entry) => &entry.fields().entry.path,
             Self::Page(entry) => &entry.entry.path,
             Self::Document(entry) => &entry.entry.path,
             Self::UseCase(entry) => &entry.entry.path,
-        }
-    }
-
-    /// Set the shared detail content id.
-    pub fn set_detail_id(&mut self, detail_id: &str) {
-        match self {
-            Self::Screen(entry) => entry.entry.detail_id = detail_id.to_owned(),
-            Self::Component(entry) => entry.entry.detail_id = detail_id.to_owned(),
-            Self::Page(entry) => entry.entry.detail_id = detail_id.to_owned(),
-            Self::Document(entry) => entry.entry.detail_id = detail_id.to_owned(),
-            Self::UseCase(entry) => entry.entry.detail_id = detail_id.to_owned(),
         }
     }
 }

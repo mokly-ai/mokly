@@ -5,7 +5,7 @@ import { act, within } from "@testing-library/react";
 
 import type { EntryDetailV5 } from "@mokly/model";
 
-import { detailFixture, indexFixture } from "./catalogue_reader_fixture.js";
+import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
 import { HOME } from "./refresh_publication_fixtures.js";
 import {
@@ -22,7 +22,7 @@ test("one screen detail request delivers the complete Props in declaration order
   assert.equal(view.queryByLabelText("Supplied props"), null);
 
   const detail = {
-    ...detailFixture({ path: HOME }),
+    ...detailFileFixture({ path: HOME }),
     propSchema: {
       type: "object",
       additionalProperties: false,
@@ -30,8 +30,11 @@ test("one screen detail request delivers the complete Props in declaration order
     },
     controls: { alpha: { kind: "text" }, zeta: { kind: "text" } },
     controlOrder: ["zeta", "alpha"],
-    props: { alpha: ["string", "First"], zeta: ["string", "Last"] },
   } satisfies EntryDetailV5;
+  detail.entries[0]!.props = {
+    alpha: ["string", "First"],
+    zeta: ["string", "Last"],
+  };
   await act(async () => {
     source.detail(HOME).resolve(detail);
     await flush();

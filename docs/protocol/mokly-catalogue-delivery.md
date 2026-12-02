@@ -1,7 +1,5 @@
 # Catalogue Projection And Delivery
 
-Status: The family files and the historical files wait for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
-
 Continuation of the [public catalogue contract](./mokly-catalogue.md).
 
 ## Projection And Privacy

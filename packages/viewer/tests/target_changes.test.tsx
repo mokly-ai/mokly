@@ -81,7 +81,7 @@ test("a use case that Changes lists names each changed step by its own title, or
   assert.ok(tour);
   tour.changes = { status: "ready", kind: "changed", included: true };
   const details = rawDetailFixtures();
-  const held = details.current["tour"];
+  const held = details.current["tour"]?.entries[0];
   assert.ok(held);
   held.reasons = [
     { kind: "screen", screenPath: "product/browse/home" },

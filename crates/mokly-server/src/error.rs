@@ -63,9 +63,18 @@ pub enum ServerError {
 /// Original source types retained across the internal boundary.
 #[derive(Debug, Error)]
 pub enum InternalError {
-    /// The canonical detail preimage has no fixed-width zero identity token.
-    #[error("canonical detail identity is not a quoted 64-zero value")]
-    CanonicalDetailIdentity,
+    /// A projected family member has no typed detail.
+    #[error("missing projected detail for {path:?}")]
+    MissingDetail {
+        /// Missing entry path.
+        path: String,
+    },
+    /// The shared detail encoder failed.
+    #[error("cannot encode detail: {source}")]
+    Detail {
+        /// Original typed encoding failure.
+        source: mokly_model::detail_encoding::EncodeError,
+    },
     /// An injected runtime provider failed.
     #[error("runtime provider failed: {source}")]
     Provider {

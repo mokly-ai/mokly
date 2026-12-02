@@ -11,6 +11,7 @@ import { buildStaticCatalogue } from "../../../tests/helpers/build_site.js";
 import { repositoryRoot } from "../../../tests/helpers/fixture.js";
 import { timeFixturePhase } from "../../../tests/helpers/fixture_timing.js";
 import { serveStaticFiles } from "../../../tests/helpers/static_server.js";
+import { decodeEntryDetail } from "../src/catalogue/detail_reader.js";
 import { viewRoute } from "../src/data.js";
 
 import { ownBrowserCleanup } from "./browser_cleanup.js";
@@ -108,6 +109,7 @@ async function createCrossOriginFixture(options: BrowserSourceOptions) {
       removed: Record<string, EntryDetailV5>;
     } = { current: {}, removed: {} };
     for (const entry of [...index.screens, ...index.components]) {
+      if ("variantOf" in entry) continue;
       details.current[entry.path] = JSON.parse(
         await fs.readFile(
           path.join(root, "mokly-viewer/entries", `${entry.path}.json`),
@@ -134,7 +136,8 @@ async function createCrossOriginFixture(options: BrowserSourceOptions) {
     cleanups.push(host.close);
     const frames = await serveStaticFiles(root, { allowedOrigin: host.url });
     cleanups.push(frames.close);
-    const view = details.current["home"]!.views.find(
+    const [home] = decodeEntryDetail(details.current["home"]!);
+    const view = home!.views.find(
       (view) => view.viewport === "mobile" && view.colorScheme === "light",
     )!;
     if (view.usage.status !== "ready")

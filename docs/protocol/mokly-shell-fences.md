@@ -1,6 +1,6 @@
 # Shell Fetch And Fences
 
-Status: Inspect's head waits for the route details from [Milestone 4](../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail), the family files and their fences come with [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family), and the stop on a bad record position comes with [Milestone 8](../../plans/smaller-catalogue-json.md#milestone-8-records-that-name-each-other-by-position).
+Status: Inspect's head waits for the route details from [Milestone 4](../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail), and the stop on a record that names a position outside its table, or on a cycle of positions, comes with [Milestone 8](../../plans/smaller-catalogue-json.md#milestone-8-records-that-name-each-other-by-position).
 
 This page supplements the [shell delivery contract](./mokly-shell-delivery.md)
 with the rules that fetch the read model and fence each detail file.
@@ -18,7 +18,9 @@ The shell does not request the deployment file on the first load. On navigation
 inside the shell it commits the route from the index at once and fetches the
 destination's details. A static catalogue requests
 `mokly-viewer/deployment.json` with each detail request from that in-shell
-navigation, and before it opens a comparison or a removed entry. An embedded
+navigation, and before it opens a comparison or a removed entry. It also
+requests the file on the first in-shell navigation to a screen whose family
+file arrived with another entry, and its stage waits for the check. An embedded
 viewer makes this request only when it fetched the index from a URL. Each check
 uses the catalogue origin root. An unreadable or missing deployment file
 changes nothing.

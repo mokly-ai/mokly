@@ -3,12 +3,17 @@
  * field a newer writer might add to each of them.
  */
 
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
+import type {
+  CatalogueReadModel,
+  CatalogueUsage,
+  EntryDetailV5,
+} from "@mokly/model";
 
 import {
   rawDetailFixtures,
   rawIndexFixture,
 } from "./catalogue_reader_fixture.js";
+import { fileUsage } from "./detail_file_fixture.js";
 
 type Raw = Record<string, unknown>;
 
@@ -46,7 +51,7 @@ export function richIndex(): CatalogueReadModel {
 const INSTANCE = "a1".repeat(32);
 
 /** Ready usage with one instance, one slot and one range of each optional field. */
-export function richUsage() {
+export function richUsage(): CatalogueUsage {
   return {
     status: "ready" as const,
     instances: [
@@ -87,9 +92,10 @@ export function richUsage() {
 /** Every fixture detail, with records in home's usage and its workspace. */
 export function richDetails(): EntryDetailV5[] {
   const fixtures = rawDetailFixtures();
-  const home = fixtures.current["product/browse/home"]!;
+  const homeFile = fixtures.current["product/browse/home"]!;
+  const home = homeFile.entries[0]!;
   for (const view of home.views) {
-    (view as { usage: unknown }).usage = richUsage();
+    view.usage = fileUsage(richUsage(), homeFile.records);
     view.resourceEvidence = {
       rules: [
         {
@@ -145,7 +151,7 @@ export function richDetails(): EntryDetailV5[] {
     },
   };
   action.controlOrder = ["label", "disabled", "count", "tone"];
-  action.workspace!.usedBy = [
+  action.usedBy = [
     {
       entryPath: "product/browse/home",
       entryKind: "screen",
@@ -160,7 +166,7 @@ export function richDetails(): EntryDetailV5[] {
       views: 2,
     },
   ];
-  action.workspace!.affected = action.workspace!.usedBy;
+  action.affected = action.usedBy;
   return [
     ...Object.values(fixtures.current),
     ...Object.values(fixtures.removed),

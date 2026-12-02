@@ -4,8 +4,6 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { readEntryDetail } from "../packages/viewer/src/catalogue/detail_reader.js";
-
 import { completed, consumer, serve, shim } from "./helpers/mokly_serve.js";
 
 const component = `import React from 'react'; import {defineComponent,defineScreen} from '@mokly/mokly';
@@ -40,7 +38,7 @@ test(
     const url = await running.ready();
     const { index, detail } = await completed(url, running.signal, "card");
     assert.equal(index.changesStatus, "unavailable");
-    const rows = readEntryDetail(detail).workspace?.usedBy;
+    const rows = detail.workspace?.usedBy;
     assert.deepEqual(
       rows?.map(({ entryPath, instances, views }) => [
         entryPath,

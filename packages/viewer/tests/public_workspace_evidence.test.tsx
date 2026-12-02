@@ -3,19 +3,23 @@ import { test } from "node:test";
 
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { detailKey } from "../src/catalogue/detail_fences.js";
+import { heldEntryDetail } from "../src/catalogue/held_details.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 import { WorkspaceEvidence } from "../src/shell/workspace_evidence.js";
 
 import {
-  detailPairs,
-  type DetailFixtures,
+  heldFiles,
+  indexFixture,
   heldDetails,
-  rawDetailFixtures,
+  decodedDetailFixtures,
   shellModelFixture,
 } from "./catalogue_reader_fixture.js";
 import { componentWorkspaceFixture } from "./component_workspace_fixture.js";
+import {
+  fixtureDetailFiles,
+  type DecodedDetailFixtures,
+} from "./detail_file_fixture.js";
 
 const { catalogue, model, source, sourceVariant } = componentWorkspaceFixture();
 
@@ -82,7 +86,7 @@ test("a current variant reads Used by and Affected from its parent detail", () =
 test("a current variant does not show a zero list without its parent detail", () => {
   const partial = shellModelFixture(
     undefined,
-    heldDetails(["components/action/default"]),
+    heldDetails(["product/browse/home"]),
   );
   const partialCatalogue = createCatalogue(partial);
   const variant = partialCatalogue.byPath.get("components/action/default");
@@ -142,11 +146,10 @@ test("a removed entry reads its own workspace detail", () => {
     (candidate) => candidate.entry.path === removed.path,
   );
   assert.ok(record?.snapshotId);
-  const expected = editedModel.model.details.get(
-    detailKey({
-      path: removed.path,
-      snapshotId: record.snapshotId,
-    }),
+  const expected = heldEntryDetail(
+    editedModel.model.details,
+    removed,
+    record.snapshotId,
   )?.workspace;
   assert.ok(expected);
   assert.deepEqual(data.usedBy, expected.usedBy);
@@ -156,17 +159,12 @@ test("a removed entry reads its own workspace detail", () => {
 });
 
 /** The workspace inputs of the index and every detail after one edit. */
-function edited(edit: (fixtures: DetailFixtures) => void) {
-  const fixtures = rawDetailFixtures();
+function edited(edit: (fixtures: DecodedDetailFixtures) => void) {
+  const fixtures = decodedDetailFixtures();
   edit(fixtures);
   const shell = shellModelFixture(
     undefined,
-    new Map(
-      detailPairs(undefined, fixtures).map(([request, detail]) => [
-        detailKey(request),
-        detail,
-      ]),
-    ),
+    heldFiles(fixtureDetailFiles(indexFixture(), fixtures)),
   );
   return { catalogue: createCatalogue(shell), model: shell };
 }

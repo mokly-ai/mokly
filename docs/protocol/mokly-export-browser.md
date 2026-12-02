@@ -26,7 +26,9 @@ In a static build the shell never requests the live descriptor, the event
 stream, or a render; controls are read-only. It fetches the index and the
 details under the [fetch rules](./mokly-shell-delivery.md#fetch-and-fences)
 of the shell delivery contract and checks `mokly-viewer/deployment.json` with
-each detail request for a page change and before comparison or removed-entry
+each detail request for a page change, on the first in-shell navigation to a
+screen whose family file arrived with another entry, and before comparison or
+removed-entry
 requests. It uses the catalogue origin root for this request. A missing or
 unreadable file does not change the shell state. Another id reloads the
 standalone page. The shell applies the stored or system appearance before its

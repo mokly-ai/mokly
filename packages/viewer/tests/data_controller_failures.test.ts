@@ -13,7 +13,7 @@ import { routeFromUrl } from "../src/shell/routes.js";
 import { defaultSelection } from "../src/shell/selection.js";
 import { createInitialShellState } from "../src/shell/store_initial.js";
 
-import { detailFixture, indexFixture } from "./catalogue_reader_fixture.js";
+import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { controllerFixture } from "./data_controller_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 
@@ -121,9 +121,9 @@ test("a malformed detail from an abandoned route does not fail its replacement",
   fixture.navigate("/view/guide/");
   assert.equal(abandoned.signal.aborted, true);
   abandoned.resolve(
-    readEntryDetail({ ...detailFixture({ path }), identity: null }),
+    readEntryDetail({ ...detailFileFixture({ path }), identity: null }),
   );
-  fixture.source.detail("guide").resolve(detailFixture({ path: "guide" }));
+  fixture.source.detail("guide").resolve(detailFileFixture({ path: "guide" }));
   await flush();
   assert.equal(fixture.controller.failure, undefined);
   assert.equal(fixture.commits.length, 1);
@@ -149,7 +149,7 @@ test("a malformed refresh that a newer publication aborted does not fail its rep
   assert.equal(fixture.controller.failure, undefined);
   fixture.source
     .detail(path)
-    .resolve({ ...detailFixture({ path }), revision: 2 });
+    .resolve({ ...detailFileFixture({ path }), revision: 2 });
   await flush();
   assert.equal(fixture.controller.failure, undefined);
   assert.deepStrictEqual(fixture.controller.snapshot.index, published);
@@ -159,7 +159,9 @@ test("a malformed refresh that a newer publication aborted does not fail its rep
 test("a state commit exception reaches its caller unchanged", () => {
   const index = indexFixture();
   const path = "product/browse/home";
-  const initial = initialSnapshot(index, [[{ path }, detailFixture({ path })]]);
+  const initial = initialSnapshot(index, [
+    [{ path }, detailFileFixture({ path })],
+  ]);
   const route = routeFromUrl(
     initial.catalogue,
     new URL(`/view/${path}/`, "https://catalogue.test"),
@@ -183,14 +185,16 @@ test("a state commit exception reaches its caller unchanged", () => {
 test("a deployment check aborted by a catalogue failure reports no later replacement", async () => {
   const fixture = controllerFixture(indexFixture(), { static: true });
   fixture.navigate("/view/guide/");
-  fixture.source.detail("guide").resolve(detailFixture({ path: "guide" }));
+  fixture.source.detail("guide").resolve(detailFileFixture({ path: "guide" }));
   await flush();
   const path = "product/browse/home";
   fixture.navigate(`/view/${path}/`);
   const deployment = fixture.source.deployment();
   fixture.source
     .detail(path)
-    .resolve(readEntryDetail({ ...detailFixture({ path }), identity: null }));
+    .resolve(
+      readEntryDetail({ ...detailFileFixture({ path }), identity: null }),
+    );
   await flush();
   assert.equal(fixture.controller.failure?.error instanceof TypeError, true);
   assert.equal(deployment.signal.aborted, true);

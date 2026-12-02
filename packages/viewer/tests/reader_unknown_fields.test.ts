@@ -39,16 +39,16 @@ test("the index reader copies additive fields and trusts same-version content", 
 test("the detail reader copies additive fields and trusts same-version content", () => {
   const details = richDetails();
   const detail = details.find(
-    (candidate) => candidate.entry.path === "product/browse/home",
+    (candidate) => candidate.path === "product/browse/home",
   )!;
   extendEverywhere(detail);
-  Object.assign(detail.views[0]!, {
+  Object.assign(detail.entries[0]!.views[0]!, {
     usage: { status: "pending", ranges: [] },
   });
   copies(readEntryDetail, detail);
 
   const component = details.find(
-    (candidate) => candidate.entry.path === "components/action",
+    (candidate) => candidate.path === "components/action",
   )!;
   extendEverywhere(component);
   copies(readEntryDetail, component);

@@ -1,10 +1,12 @@
 //! CLI composition between rendered catalogues, static assembly, and transactions.
 
+use std::cell::RefCell;
 use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config::relative;
 use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_catalogue::diagnostic::normalize_warnings;
 use mokly_compare::comparison_steps::Step;
 use mokly_model::output::artifact::{Artifact, File};
 use mokly_model::output::upload::Publication;
@@ -14,7 +16,7 @@ use mokly_static::error;
 use mokly_static::fingerprint::InputTree;
 use mokly_static::transaction::{self, Transaction};
 
-use crate::build::{BuildChanges, BuildError, BuildService, BuildSummary};
+use crate::build::{BuildChanges, BuildError, BuildService, BuildSummary, strict_count};
 use crate::cancellation::Cancellation;
 use crate::grammar::Build;
 use crate::pre_installation;
@@ -190,7 +192,8 @@ impl Builder {
         let writer = static_result(
             transaction.open_stage(Arc::new(StaticCancellation(self.cancellation.clone()))),
         )?;
-        let artifact = static_result(self.assembler.assemble(
+        let warnings = RefCell::new(Vec::new());
+        let artifact = self.assembler.assemble(
             Assembly {
                 config: request.config,
                 generation: rendered.generation.as_ref(),
@@ -198,9 +201,19 @@ impl Builder {
                 viewer: request.viewer.clone(),
                 changes: &rendered.summary.changes,
                 publication,
+                warnings: &|warning| warnings.borrow_mut().push(warning),
             },
             writer,
-        ))?;
+        );
+        let mut warnings = warnings.into_inner();
+        normalize_warnings(&mut warnings);
+        if artifact.is_ok() && request.options.strict && strict_count(&warnings) > 0 {
+            return Err(BuildError::Strict { warnings });
+        }
+        if !warnings.is_empty() {
+            self.phases.warnings(&warnings);
+        }
+        let artifact = static_result(artifact)?;
         static_result(self.inputs.verify())?;
         Ok((artifact, rendered.summary))
     }

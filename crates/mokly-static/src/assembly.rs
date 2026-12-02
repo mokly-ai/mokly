@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_catalogue::diagnostic::Warning;
 use mokly_compare::projection_index;
 use mokly_graph::policy::{FilePolicy, PublicPolicy};
 use mokly_graph::types::RenderGeneration;
@@ -35,6 +36,8 @@ pub struct Assembly<'a> {
     pub changes: &'a dyn ChangeState,
     /// Publication identity, excluded from browser identity.
     pub publication: Option<PublicationInput>,
+    /// Receive file-size warnings through the command's warning path.
+    pub warnings: &'a dyn Fn(Warning),
 }
 
 /// Non-pure output assembly boundary, consumed through dyn at the command root.
@@ -163,7 +166,7 @@ impl Assembler for CatalogueAssembler {
             .as_ref()
             .map(|publication| publication.metadata(input.changes))
             .transpose()?;
-        identity::finalize(&mut index, &mut details, &mut writer)?;
+        identity::finalize(&mut index, &details, &mut writer, input.warnings)?;
         writer.write(
             &namespace::viewer("deployment.json"),
             &identity::json(&DeploymentFileV1 {

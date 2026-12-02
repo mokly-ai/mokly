@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::axes::{ColorScheme, EntryKind, Viewport};
-use crate::public_detail::{EntryDetailV5, UsageRow, VisualKind, Workspace};
+use crate::public_detail::{EntryDetail, UsageRow, VisualKind, Workspace};
 use crate::public_index::CatalogueReadModel;
 use crate::usage::{CatalogueUsage, ComponentInputOwner};
 
@@ -102,7 +102,7 @@ impl Group<'_> {
 
 /// Omit unproven lists; install complete consumers once all visual usage is ready.
 pub fn workspaces(
-    details: &BTreeMap<String, &EntryDetailV5>,
+    details: &BTreeMap<String, &EntryDetail>,
     index: &CatalogueReadModel,
 ) -> BTreeMap<String, Workspace> {
     let ready = details
@@ -117,19 +117,20 @@ pub fn workspaces(
         .iter()
         .filter_map(|component| {
             component
-                .variant_of
-                .as_ref()
-                .map(|_| component.entry.path.as_str())
+                .variant_of()
+                .map(|_| component.fields().entry.path.as_str())
         })
         .collect();
     let titles: BTreeMap<_, _> = index
         .screens
         .iter()
+        .map(|entry| entry.fields())
         .map(|entry| (&entry.entry.path, &entry.entry.title))
         .chain(
             index
                 .components
                 .iter()
+                .map(|entry| entry.fields())
                 .map(|entry| (&entry.entry.path, &entry.entry.title)),
         )
         .collect();
@@ -170,9 +171,9 @@ pub fn workspaces(
     let mut lists: BTreeMap<_, _> = index
         .components
         .iter()
-        .filter(|component| component.variant_of.is_none())
+        .filter(|component| component.variant_of().is_none())
         .map(|component| {
-            let path = component.entry.path.as_str();
+            let path = component.fields().entry.path.as_str();
             (
                 path,
                 rows_by_component

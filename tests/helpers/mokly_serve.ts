@@ -6,8 +6,15 @@ import path from "node:path";
 import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import type { DetailView } from "../../packages/model/dist/index.js";
+import { familyDetailPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
+import {
+  currentEntry,
+  entryDetailRequest,
+} from "../../packages/viewer/src/catalogue/detail_fences.js";
+import { readCatalogueIndex } from "../../packages/viewer/src/catalogue/index_reader.js";
 import { serveProcess } from "../../scripts/verification/serve-process.mjs";
+
+import { readDetailEntry } from "./detail_files.js";
 
 const workspace = fileURLToPath(new URL("../../", import.meta.url));
 export const shim = path.join(workspace, "packages/mokly/bin/mokly.mjs");
@@ -142,12 +149,20 @@ export async function completed(
   const stream = events.body!.getReader();
   try {
     for (;;) {
-      const index = await (
-        await request(`${url}/mokly-viewer/index.json`, { signal })
-      ).json();
-      const detail = await (
-        await request(`${url}/mokly-viewer/entries/${path}.json`, { signal })
-      ).json();
+      const index = readCatalogueIndex(
+        await (
+          await request(`${url}/mokly-viewer/index.json`, { signal })
+        ).json(),
+      );
+      const record = currentEntry(index, path);
+      assert.ok(record, `Missing live fixture entry: ${path}`);
+      const family = entryDetailRequest(record, true).path;
+      const detail = readDetailEntry(
+        await (
+          await request(`${url}/${familyDetailPath(family)}`, { signal })
+        ).json(),
+        path,
+      );
       if (
         options.requireReady &&
         ["unavailable", "disabled"].includes(index.changesStatus)
@@ -156,16 +171,12 @@ export async function completed(
       if (
         detail.revision === index.revision &&
         ["ready", "unavailable", "disabled"].includes(index.changesStatus) &&
-        detail.workspace !== undefined &&
-        Array.isArray(index.screens) &&
-        Array.isArray(index.components)
-      )
-        assert.equal(
-          detail.detailId,
-          [...index.screens, ...index.components].find(
-            (entry) => entry.path === path,
-          )?.detailId,
-        );
+        detail.workspace !== undefined
+      ) {
+        const record = currentEntry(index, family);
+        assert.ok(record && "detailId" in record);
+        assert.equal(detail.detailId, record.detailId);
+      }
       if (
         index.revision > (options.afterRevision ?? 0) &&
         (options.baseCommit === undefined ||
@@ -174,9 +185,7 @@ export async function completed(
         ["ready", "unavailable", "disabled"].includes(index.changesStatus) &&
         detail.workspace !== undefined &&
         (!options.settledUsage ||
-          detail.views.every(
-            (view: DetailView) => view.usage.status !== "pending",
-          ))
+          detail.views.every((view) => view.usage.status !== "pending"))
       )
         return { index, detail };
       await stream.read();

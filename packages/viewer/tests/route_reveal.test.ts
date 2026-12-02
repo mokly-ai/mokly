@@ -18,6 +18,7 @@ import {
   publishedModel,
   publishedPage,
   publishedScreen,
+  publishedScreenVariant,
   removedEntry,
 } from "./published_entries_fixture.js";
 
@@ -31,7 +32,7 @@ function fixture(removedEntries: ReturnType<typeof removedEntry>[] = []) {
     removedEntries,
     screens: [
       publishedScreen("welcome", "Welcome", "changed"),
-      publishedScreen("welcome/empty", "Empty", "changed", "welcome"),
+      publishedScreenVariant("welcome/empty", "Empty", "changed", "welcome"),
       publishedScreen("welcome/settings", "Settings"),
       publishedScreen("billing", "Billing"),
     ],

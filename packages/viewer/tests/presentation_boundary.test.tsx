@@ -22,7 +22,9 @@ test("the embedded viewer preserves pending entry and saved-variant comparison e
     // A component route shows its own views first, then its saved variants.
     const shown = [
       entry,
-      ...index.components.filter(({ variantOf }) => variantOf === screenPath),
+      ...index.components.filter(
+        (record) => "variantOf" in record && record.variantOf === screenPath,
+      ),
     ];
     for (const record of shown) {
       if ("comparison" in record) record.comparison = { status: "pending" };
@@ -40,7 +42,10 @@ test("the embedded viewer preserves pending entry and saved-variant comparison e
 test("the embedded viewer uses effective Light evidence for light-only screens and variants", () => {
   const screenIndex = rawIndexFixture();
   for (const candidate of screenIndex.components)
-    if (candidate.variantOf === "components/action") {
+    if (
+      "variantOf" in candidate &&
+      candidate.variantOf === "components/action"
+    ) {
       candidate.colorSchemes = ["light", "dark"];
       candidate.views = withDarkViews(candidate.views);
     }
@@ -75,7 +80,7 @@ test("the embedded viewer uses effective Light evidence for light-only screens a
     kind: "changed",
   };
   const selected = componentIndex.components.find(
-    ({ variantOf }) => variantOf === lightComponent.path,
+    (entry) => "variantOf" in entry && entry.variantOf === lightComponent.path,
   )!;
   selected.comparison = { status: "ready", kind: "changed", eligible: true };
   for (const view of selected.views)

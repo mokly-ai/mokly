@@ -16,7 +16,7 @@
         "kind": "unmodified",
         "status": "ready"
       },
-      "detailId": "5deae8a619f851c9826e4585eaba48a5ed198513f679f6753cf89a6a83329bd1",
+      "detailId": "67cab4926306e0b3b34ad33ee17481cb67119cebb1fff44f03bb9a304f790e62",
       "details": {
         "sourcePath": "packages/ui/src/action/index.mockup.tsx"
       },
@@ -57,7 +57,6 @@
       "comparison": {
         "status": "unavailable"
       },
-      "detailId": "42589368533f5a948924f7313100e852b956793aa84245b1556a94717dbb1f2c",
       "details": {
         "sourcePath": "packages/ui/src/action/index.mockup.tsx"
       },
@@ -99,7 +98,7 @@
         "status": "ready"
       },
       "colorSchemes": ["light"],
-      "detailId": "6a88f502fc3423995366d50d5413f977a38668552ba67cb36b876d2bc1b5392e",
+      "detailId": "760478000ca930999ebe42d3456b7969ee364d51a7572d313b9a363d1c92dc61",
       "details": {
         "sourcePath": "specs/product/README.md"
       },
@@ -120,7 +119,7 @@
         "kind": "unmodified",
         "status": "ready"
       },
-      "detailId": "3cb6101e196994557e89e134655d9b571013446d5f5db0717a8667f4111b042c",
+      "detailId": "ce8a9b8e5efdcefce3c5bfb01ede2ff19b8128e8704575ec094e73b9ed263795",
       "details": {
         "sourcePath": "specs/guide.mockup.tsx"
       },
@@ -138,7 +137,7 @@
           "kind": "removed",
           "status": "ready"
         },
-        "detailId": "f60f21bcf59acf3ddd6a5d327e894025fd8b7d21927e3f2fc133569b7b8ee2d0",
+        "detailId": "2fbac89cf12514b554efe069dd983807f8b3d10789a948c2d0060d5430d3ae2e",
         "details": {
           "sourcePath": "specs/product/removed-page.mockup.tsx"
         },
@@ -161,7 +160,7 @@
           "status": "ready"
         },
         "colorSchemes": ["light"],
-        "detailId": "31fff910c1b76400340473c05d07905e01c99001c641152489f8027c606180a3",
+        "detailId": "760b49e0eb95c9635c025a590433c4d31ad752334b1151f1b4595253554ee6ba",
         "details": {
           "sourcePath": "specs/product/browse/home.mockup.tsx"
         },
@@ -210,7 +209,7 @@
         "status": "ready"
       },
       "colorSchemes": ["light"],
-      "detailId": "df359e9c065b9dc851087f5d8f50ca61a64eb667befbfafc196c9239e1f89182",
+      "detailId": "0f6d487aa003ecd6f4317827035fc170f12a13cc5341708cb52709ebbd4d991f",
       "details": {
         "sourcePath": "specs/product/browse/details.mockup.tsx"
       },
@@ -248,7 +247,7 @@
         "status": "ready"
       },
       "colorSchemes": ["light"],
-      "detailId": "b8b5f7debcf002597103a44b0b36d32467591ceb07969592dc7c2a16a0f4919a",
+      "detailId": "dc87abfe48fc40defb14481644af96d0122ebb2da1c723b39cac92b832549453",
       "details": {
         "sourcePath": "specs/product/browse/home.mockup.tsx"
       },
@@ -285,7 +284,6 @@
         "status": "ready"
       },
       "colorSchemes": ["light"],
-      "detailId": "ab1d7e4a05855cf87ff2d06976e3db72342fd5837132ae119b274cdb7984b6fd",
       "details": {
         "sourcePath": "specs/product/browse/home.mockup.tsx"
       },
@@ -384,7 +382,7 @@
         "kind": "unmodified",
         "status": "ready"
       },
-      "detailId": "da061f3fdc915bbd060406cdce6781d9e8a1261aae2373c827a7d3dd3985b8b7",
+      "detailId": "a55e5bd15e106ec4cd93804c1b0f9fdb8c4690846133bb276e023daf3e32a14a",
       "details": {
         "sourcePath": "specs/tour.mockup.tsx"
       },

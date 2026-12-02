@@ -1,14 +1,7 @@
 {
   "current": {
     "components/action": {
-      "before": {
-        "path": "components/action",
-        "props": {
-          "label": ["string", "Go"]
-        },
-        "suppliedSlots": [],
-        "title": "Action"
-      },
+      "affected": [],
       "controlOrder": ["label"],
       "controls": {
         "label": {
@@ -16,19 +9,151 @@
           "label": "Label"
         }
       },
-      "detailId": "5deae8a619f851c9826e4585eaba48a5ed198513f679f6753cf89a6a83329bd1",
-      "details": {
-        "description": "The primary action.",
-        "relatedDocs": []
-      },
-      "entry": {
-        "kind": "component",
-        "path": "components/action"
-      },
+      "detailId": "67cab4926306e0b3b34ad33ee17481cb67119cebb1fff44f03bb9a304f790e62",
+      "entries": [
+        {
+          "before": {
+            "path": "components/action",
+            "props": {
+              "label": ["string", "Go"]
+            },
+            "suppliedSlots": [],
+            "title": "Action"
+          },
+          "details": {
+            "description": "The primary action.",
+            "relatedDocs": []
+          },
+          "path": "components/action",
+          "props": {
+            "label": ["string", "Go"]
+          },
+          "views": [
+            {
+              "colorScheme": "light",
+              "documentKey": "56e815485c7d935a225b11e9d6f60e199bd9d3b5048cf315b58d1c62f7e1e7c0",
+              "ignoredIds": [],
+              "resourceEvidence": {
+                "resources": [],
+                "rules": []
+              },
+              "state": "unchanged",
+              "usage": {
+                "instances": [],
+                "ranges": [0],
+                "slots": [],
+                "status": "ready"
+              },
+              "viewport": "mobile"
+            },
+            {
+              "colorScheme": "light",
+              "documentKey": "56c49b354eaa8c38f16656fcb3e8a2aa38eba456722b460929659a6671dccebb",
+              "ignoredIds": [],
+              "resourceEvidence": {
+                "resources": [],
+                "rules": []
+              },
+              "state": "unchanged",
+              "usage": {
+                "instances": [],
+                "ranges": [0],
+                "slots": [],
+                "status": "ready"
+              },
+              "viewport": "desktop"
+            }
+          ],
+          "workspace": {
+            "comparisonEligible": false,
+            "inputChanges": [],
+            "relatedComponents": []
+          }
+        },
+        {
+          "before": {
+            "path": "components/action/default",
+            "props": {
+              "label": ["string", "Continue"]
+            },
+            "suppliedSlots": [],
+            "title": "Default"
+          },
+          "details": {
+            "description": "The primary action.",
+            "relatedDocs": []
+          },
+          "path": "components/action/default",
+          "props": {
+            "label": ["string", "Continue"]
+          },
+          "views": [
+            {
+              "colorScheme": "light",
+              "documentKey": "19ddf7b8246b2b9114412ffb33fb768e3e67be42d06d4298ddb3bb712d5bec14",
+              "ignoredIds": [],
+              "resourceEvidence": {
+                "resources": [],
+                "rules": [
+                  {
+                    "owner": {
+                      "kind": "entry"
+                    },
+                    "selector": "",
+                    "status": "excluded",
+                    "stylesheet": "mockups/action.css"
+                  }
+                ]
+              },
+              "state": "unchanged",
+              "usage": {
+                "instances": [],
+                "ranges": [0],
+                "slots": [],
+                "status": "ready"
+              },
+              "viewport": "mobile"
+            },
+            {
+              "colorScheme": "light",
+              "documentKey": "e73b4f60e64f0bd2a7497b37e0b923b9901971edd04a35291e95ac8385ad37ee",
+              "ignoredIds": [],
+              "resourceEvidence": {
+                "resources": [],
+                "rules": [
+                  {
+                    "owner": {
+                      "kind": "entry"
+                    },
+                    "selector": "",
+                    "status": "excluded",
+                    "stylesheet": "mockups/action.css"
+                  }
+                ]
+              },
+              "state": "unchanged",
+              "usage": {
+                "instances": [],
+                "ranges": [0],
+                "slots": [],
+                "status": "ready"
+              },
+              "viewport": "desktop"
+            }
+          ],
+          "workspace": {
+            "comparisonEligible": false,
+            "inputChanges": [],
+            "relatedComponents": []
+          }
+        }
+      ],
       "identity": {
         "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
         "title": "Mokly"
       },
+      "kind": "component",
+      "path": "components/action",
       "propSchema": {
         "additionalProperties": false,
         "properties": {
@@ -40,265 +165,32 @@
         "required": ["label"],
         "type": "object"
       },
-      "props": {
-        "label": ["string", "Go"]
+      "records": {
+        "instances": [],
+        "ranges": [
+          {
+            "id": "r-0",
+            "target": {
+              "kind": "root"
+            }
+          }
+        ],
+        "slots": []
       },
       "revision": 0,
       "schemaVersion": 5,
-      "views": [
-        {
-          "colorScheme": "light",
-          "documentKey": "56e815485c7d935a225b11e9d6f60e199bd9d3b5048cf315b58d1c62f7e1e7c0",
-          "ignoredIds": [],
-          "resourceEvidence": {
-            "resources": [],
-            "rules": []
-          },
-          "state": "unchanged",
-          "usage": {
-            "instances": [],
-            "ranges": [
-              {
-                "id": "r-0",
-                "target": {
-                  "kind": "root"
-                }
-              }
-            ],
-            "slots": [],
-            "status": "ready"
-          },
-          "viewport": "mobile"
-        },
-        {
-          "colorScheme": "light",
-          "documentKey": "56c49b354eaa8c38f16656fcb3e8a2aa38eba456722b460929659a6671dccebb",
-          "ignoredIds": [],
-          "resourceEvidence": {
-            "resources": [],
-            "rules": []
-          },
-          "state": "unchanged",
-          "usage": {
-            "instances": [],
-            "ranges": [
-              {
-                "id": "r-0",
-                "target": {
-                  "kind": "root"
-                }
-              }
-            ],
-            "slots": [],
-            "status": "ready"
-          },
-          "viewport": "desktop"
-        }
-      ],
-      "workspace": {
-        "affected": [],
-        "comparisonEligible": false,
-        "inputChanges": [],
-        "relatedComponents": [],
-        "usedBy": []
-      }
-    },
-    "components/action/default": {
-      "before": {
-        "path": "components/action/default",
-        "props": {
-          "label": ["string", "Continue"]
-        },
-        "suppliedSlots": [],
-        "title": "Default"
-      },
-      "detailId": "42589368533f5a948924f7313100e852b956793aa84245b1556a94717dbb1f2c",
-      "details": {
-        "description": "The primary action.",
-        "relatedDocs": []
-      },
-      "entry": {
-        "kind": "component",
-        "path": "components/action/default"
-      },
-      "identity": {
-        "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
-        "title": "Mokly"
-      },
-      "props": {
-        "label": ["string", "Continue"]
-      },
-      "revision": 0,
-      "schemaVersion": 5,
-      "views": [
-        {
-          "colorScheme": "light",
-          "documentKey": "19ddf7b8246b2b9114412ffb33fb768e3e67be42d06d4298ddb3bb712d5bec14",
-          "ignoredIds": [],
-          "resourceEvidence": {
-            "resources": [],
-            "rules": [
-              {
-                "owner": {
-                  "kind": "entry"
-                },
-                "selector": "",
-                "status": "excluded",
-                "stylesheet": "mockups/action.css"
-              }
-            ]
-          },
-          "state": "unchanged",
-          "usage": {
-            "instances": [],
-            "ranges": [
-              {
-                "id": "r-0",
-                "target": {
-                  "kind": "root"
-                }
-              }
-            ],
-            "slots": [],
-            "status": "ready"
-          },
-          "viewport": "mobile"
-        },
-        {
-          "colorScheme": "light",
-          "documentKey": "e73b4f60e64f0bd2a7497b37e0b923b9901971edd04a35291e95ac8385ad37ee",
-          "ignoredIds": [],
-          "resourceEvidence": {
-            "resources": [],
-            "rules": [
-              {
-                "owner": {
-                  "kind": "entry"
-                },
-                "selector": "",
-                "status": "excluded",
-                "stylesheet": "mockups/action.css"
-              }
-            ]
-          },
-          "state": "unchanged",
-          "usage": {
-            "instances": [],
-            "ranges": [
-              {
-                "id": "r-0",
-                "target": {
-                  "kind": "root"
-                }
-              }
-            ],
-            "slots": [],
-            "status": "ready"
-          },
-          "viewport": "desktop"
-        }
-      ],
-      "workspace": {
-        "comparisonEligible": false,
-        "inputChanges": [],
-        "relatedComponents": []
-      }
+      "usedBy": []
     },
     "guide": {
-      "detailId": "3cb6101e196994557e89e134655d9b571013446d5f5db0717a8667f4111b042c",
-      "details": {
-        "description": "The printable guide.",
-        "relatedDocs": []
-      },
-      "documentKey": "f85711f64c9215b6c902667ef6625c787d84a7334d826c219f4ef16dd716f219",
-      "entry": {
-        "kind": "page",
-        "path": "guide"
-      },
-      "identity": {
-        "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
-        "title": "Mokly"
-      },
-      "resourceEvidence": {
-        "resources": [],
-        "rules": [
-          {
-            "owner": {
-              "kind": "entry"
-            },
-            "selector": "",
-            "status": "excluded",
-            "stylesheet": "mockups/page.css"
-          }
-        ]
-      },
-      "revision": 0,
-      "schemaVersion": 5,
-      "views": []
-    },
-    "product": {
-      "detailId": "6a88f502fc3423995366d50d5413f977a38668552ba67cb36b876d2bc1b5392e",
-      "details": {
-        "description": "",
-        "relatedDocs": []
-      },
-      "documentKeys": [
+      "detailId": "ce8a9b8e5efdcefce3c5bfb01ede2ff19b8128e8704575ec094e73b9ed263795",
+      "entries": [
         {
-          "colorScheme": "light",
-          "documentKey": "21fff8a8d83300fe1cbf68c45310f455559402348b964236610d53d81f59d2d3"
-        }
-      ],
-      "entry": {
-        "kind": "document",
-        "path": "product"
-      },
-      "identity": {
-        "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
-        "title": "Mokly"
-      },
-      "reasons": [
-        {
-          "kind": "added"
-        }
-      ],
-      "revision": 0,
-      "schemaVersion": 5,
-      "views": []
-    },
-    "product/browse/details": {
-      "before": {
-        "path": "product/browse/details",
-        "props": {},
-        "title": "Details"
-      },
-      "controlOrder": [],
-      "controls": {},
-      "detailId": "df359e9c065b9dc851087f5d8f50ca61a64eb667befbfafc196c9239e1f89182",
-      "details": {
-        "description": "Details for one item.",
-        "relatedDocs": []
-      },
-      "entry": {
-        "kind": "screen",
-        "path": "product/browse/details"
-      },
-      "identity": {
-        "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
-        "title": "Mokly"
-      },
-      "propSchema": {
-        "additionalProperties": false,
-        "type": "object"
-      },
-      "props": {},
-      "reasons": [],
-      "revision": 0,
-      "schemaVersion": 5,
-      "views": [
-        {
-          "colorScheme": "light",
-          "documentKey": "a282a0c2b046764132df13d7f13aa58a0b4437941a954b5c1701469790ec3702",
-          "ignoredIds": [],
+          "details": {
+            "description": "The printable guide.",
+            "relatedDocs": []
+          },
+          "documentKey": "f85711f64c9215b6c902667ef6625c787d84a7334d826c219f4ef16dd716f219",
+          "path": "guide",
           "resourceEvidence": {
             "resources": [],
             "rules": [
@@ -308,313 +200,436 @@
                 },
                 "selector": "",
                 "status": "excluded",
-                "stylesheet": "mockups/action.css"
+                "stylesheet": "mockups/page.css"
               }
             ]
           },
-          "state": "unchanged",
-          "usage": {
-            "instances": [],
-            "ranges": [],
-            "slots": [],
-            "status": "ready"
-          },
-          "viewport": "mobile"
-        },
-        {
-          "colorScheme": "light",
-          "documentKey": "33480e291c1486f186a51ab1537fbff8530115dd65a25c8f60af95e1fc8e6cc0",
-          "ignoredIds": [],
-          "resourceEvidence": {
-            "resources": [],
-            "rules": []
-          },
-          "state": "unchanged",
-          "usage": {
-            "instances": [],
-            "ranges": [],
-            "slots": [],
-            "status": "ready"
-          },
-          "viewport": "desktop"
+          "views": []
         }
       ],
-      "workspace": {
-        "affected": [],
-        "comparisonEligible": false,
-        "inputChanges": [],
-        "relatedComponents": [],
-        "usedBy": []
-      }
+      "identity": {
+        "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
+        "title": "Mokly"
+      },
+      "kind": "page",
+      "path": "guide",
+      "records": {
+        "instances": [],
+        "ranges": [],
+        "slots": []
+      },
+      "revision": 0,
+      "schemaVersion": 5
+    },
+    "product": {
+      "detailId": "760478000ca930999ebe42d3456b7969ee364d51a7572d313b9a363d1c92dc61",
+      "entries": [
+        {
+          "details": {
+            "description": "",
+            "relatedDocs": []
+          },
+          "documentKeys": [
+            {
+              "colorScheme": "light",
+              "documentKey": "21fff8a8d83300fe1cbf68c45310f455559402348b964236610d53d81f59d2d3"
+            }
+          ],
+          "path": "product",
+          "reasons": [
+            {
+              "kind": "added"
+            }
+          ],
+          "views": []
+        }
+      ],
+      "identity": {
+        "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
+        "title": "Mokly"
+      },
+      "kind": "document",
+      "path": "product",
+      "records": {
+        "instances": [],
+        "ranges": [],
+        "slots": []
+      },
+      "revision": 0,
+      "schemaVersion": 5
+    },
+    "product/browse/details": {
+      "affected": [],
+      "controlOrder": [],
+      "controls": {},
+      "detailId": "0f6d487aa003ecd6f4317827035fc170f12a13cc5341708cb52709ebbd4d991f",
+      "entries": [
+        {
+          "before": {
+            "path": "product/browse/details",
+            "props": {},
+            "title": "Details"
+          },
+          "details": {
+            "description": "Details for one item.",
+            "relatedDocs": []
+          },
+          "path": "product/browse/details",
+          "props": {},
+          "reasons": [],
+          "views": [
+            {
+              "colorScheme": "light",
+              "documentKey": "a282a0c2b046764132df13d7f13aa58a0b4437941a954b5c1701469790ec3702",
+              "ignoredIds": [],
+              "resourceEvidence": {
+                "resources": [],
+                "rules": [
+                  {
+                    "owner": {
+                      "kind": "entry"
+                    },
+                    "selector": "",
+                    "status": "excluded",
+                    "stylesheet": "mockups/action.css"
+                  }
+                ]
+              },
+              "state": "unchanged",
+              "usage": {
+                "instances": [],
+                "ranges": [],
+                "slots": [],
+                "status": "ready"
+              },
+              "viewport": "mobile"
+            },
+            {
+              "colorScheme": "light",
+              "documentKey": "33480e291c1486f186a51ab1537fbff8530115dd65a25c8f60af95e1fc8e6cc0",
+              "ignoredIds": [],
+              "resourceEvidence": {
+                "resources": [],
+                "rules": []
+              },
+              "state": "unchanged",
+              "usage": {
+                "instances": [],
+                "ranges": [],
+                "slots": [],
+                "status": "ready"
+              },
+              "viewport": "desktop"
+            }
+          ],
+          "workspace": {
+            "comparisonEligible": false,
+            "inputChanges": [],
+            "relatedComponents": []
+          }
+        }
+      ],
+      "identity": {
+        "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
+        "title": "Mokly"
+      },
+      "kind": "screen",
+      "path": "product/browse/details",
+      "propSchema": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "records": {
+        "instances": [],
+        "ranges": [],
+        "slots": []
+      },
+      "revision": 0,
+      "schemaVersion": 5,
+      "usedBy": []
     },
     "product/browse/home": {
-      "before": {
-        "path": "product/browse/home",
-        "props": {},
-        "title": "Home"
-      },
+      "affected": [],
       "controlOrder": [],
       "controls": {},
-      "detailId": "b8b5f7debcf002597103a44b0b36d32467591ceb07969592dc7c2a16a0f4919a",
-      "details": {
-        "description": "The landing screen.",
-        "relatedDocs": []
-      },
-      "entry": {
-        "kind": "screen",
-        "path": "product/browse/home"
-      },
+      "detailId": "dc87abfe48fc40defb14481644af96d0122ebb2da1c723b39cac92b832549453",
+      "entries": [
+        {
+          "before": {
+            "path": "product/browse/home",
+            "props": {},
+            "title": "Home"
+          },
+          "details": {
+            "description": "The landing screen.",
+            "relatedDocs": []
+          },
+          "path": "product/browse/home",
+          "props": {},
+          "reasons": [
+            {
+              "kind": "material"
+            }
+          ],
+          "views": [
+            {
+              "colorScheme": "light",
+              "documentKey": "9ebd7dcb48a3c8d5aec1c62409102c48fd3661f5a50b2a7bd12771bde7fe320b",
+              "ignoredIds": [],
+              "resourceEvidence": {
+                "resources": [],
+                "rules": []
+              },
+              "state": "changed",
+              "usage": {
+                "instances": [],
+                "ranges": [],
+                "slots": [],
+                "status": "ready"
+              },
+              "viewport": "mobile"
+            },
+            {
+              "colorScheme": "light",
+              "documentKey": "e32173dccf953496455ba2edbff9a2dee0912f5da1f10f345055ca6b1d2c6c83",
+              "ignoredIds": [],
+              "resourceEvidence": {
+                "resources": [],
+                "rules": []
+              },
+              "state": "changed",
+              "usage": {
+                "instances": [],
+                "ranges": [],
+                "slots": [],
+                "status": "ready"
+              },
+              "viewport": "desktop"
+            }
+          ],
+          "workspace": {
+            "comparisonEligible": true,
+            "inputChanges": [],
+            "relatedComponents": []
+          }
+        },
+        {
+          "before": {
+            "path": "product/browse/home/empty",
+            "props": {},
+            "title": "Empty"
+          },
+          "details": {
+            "description": "The landing screen with no items.",
+            "relatedDocs": []
+          },
+          "path": "product/browse/home/empty",
+          "props": {},
+          "views": [
+            {
+              "colorScheme": "light",
+              "documentKey": "d9798c8389f200a0f04c444de0947c699ade546a210ad491e9ebf4b4c8009e0d",
+              "ignoredIds": [],
+              "resourceEvidence": {
+                "resources": [],
+                "rules": []
+              },
+              "state": "unchanged",
+              "usage": {
+                "instances": [],
+                "ranges": [],
+                "slots": [],
+                "status": "ready"
+              },
+              "viewport": "mobile"
+            },
+            {
+              "colorScheme": "light",
+              "documentKey": "5556e2ea7cc8e8730ab2be57b2bd9711bd8d761051e3613b18ff643b7377acc0",
+              "ignoredIds": [],
+              "resourceEvidence": {
+                "resources": [],
+                "rules": []
+              },
+              "state": "unchanged",
+              "usage": {
+                "instances": [],
+                "ranges": [],
+                "slots": [],
+                "status": "ready"
+              },
+              "viewport": "desktop"
+            }
+          ],
+          "workspace": {
+            "comparisonEligible": false,
+            "inputChanges": [],
+            "relatedComponents": []
+          }
+        }
+      ],
       "identity": {
         "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
         "title": "Mokly"
       },
+      "kind": "screen",
+      "path": "product/browse/home",
       "propSchema": {
         "additionalProperties": false,
         "type": "object"
       },
-      "props": {},
-      "reasons": [
-        {
-          "kind": "material"
-        }
-      ],
+      "records": {
+        "instances": [],
+        "ranges": [],
+        "slots": []
+      },
       "revision": 0,
       "schemaVersion": 5,
-      "views": [
-        {
-          "colorScheme": "light",
-          "documentKey": "9ebd7dcb48a3c8d5aec1c62409102c48fd3661f5a50b2a7bd12771bde7fe320b",
-          "ignoredIds": [],
-          "resourceEvidence": {
-            "resources": [],
-            "rules": []
-          },
-          "state": "changed",
-          "usage": {
-            "instances": [],
-            "ranges": [],
-            "slots": [],
-            "status": "ready"
-          },
-          "viewport": "mobile"
-        },
-        {
-          "colorScheme": "light",
-          "documentKey": "e32173dccf953496455ba2edbff9a2dee0912f5da1f10f345055ca6b1d2c6c83",
-          "ignoredIds": [],
-          "resourceEvidence": {
-            "resources": [],
-            "rules": []
-          },
-          "state": "changed",
-          "usage": {
-            "instances": [],
-            "ranges": [],
-            "slots": [],
-            "status": "ready"
-          },
-          "viewport": "desktop"
-        }
-      ],
-      "workspace": {
-        "affected": [],
-        "comparisonEligible": true,
-        "inputChanges": [],
-        "relatedComponents": [],
-        "usedBy": []
-      }
-    },
-    "product/browse/home/empty": {
-      "before": {
-        "path": "product/browse/home/empty",
-        "props": {},
-        "title": "Empty"
-      },
-      "controlOrder": [],
-      "controls": {},
-      "detailId": "ab1d7e4a05855cf87ff2d06976e3db72342fd5837132ae119b274cdb7984b6fd",
-      "details": {
-        "description": "The landing screen with no items.",
-        "relatedDocs": []
-      },
-      "entry": {
-        "kind": "screen",
-        "path": "product/browse/home/empty"
-      },
-      "identity": {
-        "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
-        "title": "Mokly"
-      },
-      "propSchema": {
-        "additionalProperties": false,
-        "type": "object"
-      },
-      "props": {},
-      "revision": 0,
-      "schemaVersion": 5,
-      "views": [
-        {
-          "colorScheme": "light",
-          "documentKey": "d9798c8389f200a0f04c444de0947c699ade546a210ad491e9ebf4b4c8009e0d",
-          "ignoredIds": [],
-          "resourceEvidence": {
-            "resources": [],
-            "rules": []
-          },
-          "state": "unchanged",
-          "usage": {
-            "instances": [],
-            "ranges": [],
-            "slots": [],
-            "status": "ready"
-          },
-          "viewport": "mobile"
-        },
-        {
-          "colorScheme": "light",
-          "documentKey": "5556e2ea7cc8e8730ab2be57b2bd9711bd8d761051e3613b18ff643b7377acc0",
-          "ignoredIds": [],
-          "resourceEvidence": {
-            "resources": [],
-            "rules": []
-          },
-          "state": "unchanged",
-          "usage": {
-            "instances": [],
-            "ranges": [],
-            "slots": [],
-            "status": "ready"
-          },
-          "viewport": "desktop"
-        }
-      ],
-      "workspace": {
-        "affected": [],
-        "comparisonEligible": false,
-        "inputChanges": [],
-        "relatedComponents": [],
-        "usedBy": []
-      }
+      "usedBy": []
     },
     "tour": {
-      "detailId": "da061f3fdc915bbd060406cdce6781d9e8a1261aae2373c827a7d3dd3985b8b7",
-      "details": {
-        "description": "A walk through the product.",
-        "relatedDocs": []
-      },
-      "entry": {
-        "kind": "use-case",
-        "path": "tour"
-      },
+      "detailId": "a55e5bd15e106ec4cd93804c1b0f9fdb8c4690846133bb276e023daf3e32a14a",
+      "entries": [
+        {
+          "details": {
+            "description": "A walk through the product.",
+            "relatedDocs": []
+          },
+          "path": "tour",
+          "views": []
+        }
+      ],
       "identity": {
         "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
         "title": "Mokly"
       },
+      "kind": "use-case",
+      "path": "tour",
+      "records": {
+        "instances": [],
+        "ranges": [],
+        "slots": []
+      },
       "revision": 0,
-      "schemaVersion": 5,
-      "views": []
+      "schemaVersion": 5
     }
   },
   "removed": {
     "9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e": {
+      "affected": [],
       "controlOrder": [],
       "controls": {},
-      "detailId": "31fff910c1b76400340473c05d07905e01c99001c641152489f8027c606180a3",
-      "details": {
-        "description": "A screen that no longer exists.",
-        "relatedDocs": []
-      },
-      "entry": {
-        "kind": "screen",
-        "path": "product/browse/home/retired",
-        "snapshotId": "9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e"
-      },
+      "detailId": "760b49e0eb95c9635c025a590433c4d31ad752334b1151f1b4595253554ee6ba",
+      "entries": [
+        {
+          "details": {
+            "description": "A screen that no longer exists.",
+            "relatedDocs": []
+          },
+          "path": "product/browse/home/retired",
+          "props": {},
+          "reasons": [
+            {
+              "kind": "removed"
+            }
+          ],
+          "views": [
+            {
+              "colorScheme": "light",
+              "documentKey": "6cc4f3b9cb9b11620ea02ab6cd2bc2893afe1b3e29aa8b113c0629e699a0fc28",
+              "ignoredIds": [],
+              "resourceEvidence": {
+                "resources": [],
+                "rules": []
+              },
+              "state": "removed",
+              "usage": {
+                "instances": [],
+                "ranges": [],
+                "slots": [],
+                "status": "ready"
+              },
+              "viewport": "mobile"
+            },
+            {
+              "colorScheme": "light",
+              "documentKey": "24d1cc2f8c4b25c34fc13c808bd1e089c9c26a41bbd4f69787f639fbdfb321a9",
+              "ignoredIds": [],
+              "resourceEvidence": {
+                "resources": [],
+                "rules": []
+              },
+              "state": "removed",
+              "usage": {
+                "instances": [],
+                "ranges": [],
+                "slots": [],
+                "status": "ready"
+              },
+              "viewport": "desktop"
+            }
+          ],
+          "workspace": {
+            "comparisonEligible": false,
+            "inputChanges": [],
+            "relatedComponents": []
+          }
+        }
+      ],
       "identity": {
         "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
         "title": "Mokly"
       },
+      "kind": "screen",
+      "path": "product/browse/home/retired",
       "propSchema": {
         "additionalProperties": false,
         "type": "object"
       },
-      "props": {},
-      "reasons": [
-        {
-          "kind": "removed"
-        }
-      ],
+      "records": {
+        "instances": [],
+        "ranges": [],
+        "slots": []
+      },
       "schemaVersion": 5,
-      "views": [
-        {
-          "colorScheme": "light",
-          "documentKey": "6cc4f3b9cb9b11620ea02ab6cd2bc2893afe1b3e29aa8b113c0629e699a0fc28",
-          "ignoredIds": [],
-          "resourceEvidence": {
-            "resources": [],
-            "rules": []
-          },
-          "state": "removed",
-          "usage": {
-            "instances": [],
-            "ranges": [],
-            "slots": [],
-            "status": "ready"
-          },
-          "viewport": "mobile"
-        },
-        {
-          "colorScheme": "light",
-          "documentKey": "24d1cc2f8c4b25c34fc13c808bd1e089c9c26a41bbd4f69787f639fbdfb321a9",
-          "ignoredIds": [],
-          "resourceEvidence": {
-            "resources": [],
-            "rules": []
-          },
-          "state": "removed",
-          "usage": {
-            "instances": [],
-            "ranges": [],
-            "slots": [],
-            "status": "ready"
-          },
-          "viewport": "desktop"
-        }
-      ],
-      "workspace": {
-        "affected": [],
-        "comparisonEligible": false,
-        "inputChanges": [],
-        "relatedComponents": [],
-        "usedBy": []
-      }
+      "snapshotId": "9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e",
+      "usedBy": []
     },
     "ae7c43c42ac411cb914b0029a816886b912351c7f54ab79c6bb77f2122a1530c": {
-      "detailId": "f60f21bcf59acf3ddd6a5d327e894025fd8b7d21927e3f2fc133569b7b8ee2d0",
-      "details": {
-        "description": "A page that no longer exists.",
-        "relatedDocs": []
-      },
-      "documentKey": "4aac84d78b2cfbb2655a9714f3c17a3a0eaae8691e4e0ce58bdf57468dc9e4af",
-      "entry": {
-        "kind": "page",
-        "path": "product/removed-page",
-        "snapshotId": "ae7c43c42ac411cb914b0029a816886b912351c7f54ab79c6bb77f2122a1530c"
-      },
+      "detailId": "2fbac89cf12514b554efe069dd983807f8b3d10789a948c2d0060d5430d3ae2e",
+      "entries": [
+        {
+          "details": {
+            "description": "A page that no longer exists.",
+            "relatedDocs": []
+          },
+          "documentKey": "4aac84d78b2cfbb2655a9714f3c17a3a0eaae8691e4e0ce58bdf57468dc9e4af",
+          "path": "product/removed-page",
+          "reasons": [
+            {
+              "kind": "removed"
+            }
+          ],
+          "resourceEvidence": {
+            "resources": [],
+            "rules": []
+          },
+          "views": []
+        }
+      ],
       "identity": {
         "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
         "title": "Mokly"
       },
-      "reasons": [
-        {
-          "kind": "removed"
-        }
-      ],
-      "resourceEvidence": {
-        "resources": [],
-        "rules": []
+      "kind": "page",
+      "path": "product/removed-page",
+      "records": {
+        "instances": [],
+        "ranges": [],
+        "slots": []
       },
       "schemaVersion": 5,
-      "views": []
+      "snapshotId": "ae7c43c42ac411cb914b0029a816886b912351c7f54ab79c6bb77f2122a1530c"
     }
   }
 }

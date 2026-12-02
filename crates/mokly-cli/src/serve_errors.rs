@@ -70,7 +70,7 @@ pub fn failure(style: &Style, error: &ServerError, redactor: &Redactor) -> Strin
 
 fn internal(error: &InternalError) -> String {
     match error {
-        InternalError::CanonicalDetailIdentity => {
+        InternalError::Detail { .. } | InternalError::MissingDetail { .. } => {
             "Serve could not publish catalogue data. Restart Serve.".into()
         }
         InternalError::Provider { source } => source.to_string(),

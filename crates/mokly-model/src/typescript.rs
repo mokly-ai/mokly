@@ -6,8 +6,10 @@ use ts_rs::{Config, TS};
 
 use crate::catalogue::CatalogueModel;
 use crate::deployment::DeploymentFileV1;
-use crate::public_detail::{EntryDetailV5, LiveDescriptorV3};
+use crate::public_detail::{EntryDetail, LiveDescriptorV3};
+use crate::public_detail_file::EntryDetailV5;
 use crate::public_index::CatalogueReadModel;
+use crate::public_records::CatalogueRecord;
 use crate::snapshot::{CatalogueChangeSnapshotV4, RemovedPagePreview};
 use crate::type_modules::TypeModules;
 
@@ -48,7 +50,9 @@ pub fn catalogue_modules() -> BTreeMap<String, String> {
     let mut modules = TypeModules::default();
     modules.add::<CatalogueModel>();
     modules.add::<CatalogueReadModel>();
+    modules.add::<CatalogueRecord>();
     modules.add::<DeploymentFileV1>();
+    modules.add::<EntryDetail>();
     modules.add::<EntryDetailV5>();
     modules.add::<LiveDescriptorV3>();
     modules.add::<CatalogueChangeSnapshotV4>();

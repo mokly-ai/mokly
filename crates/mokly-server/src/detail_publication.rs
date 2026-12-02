@@ -3,9 +3,11 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use mokly_model::public_detail::{EntryDetailV5, Workspace};
+use mokly_model::public_detail::{EntryDetail, Workspace};
 
+use crate::backend::Documents;
 use crate::detail_encoding::DetailEncoder;
+use crate::detail_family::{Family, Layout};
 use crate::error::Result;
 use crate::revision_file::RevisionFile;
 
@@ -26,81 +28,104 @@ pub(crate) enum PublicationKind {
 
 #[derive(Clone)]
 struct PublishedDetail {
-    detail: Arc<EntryDetailV5>,
+    members: Family,
     file: RevisionFile,
 }
 
 impl RecentDetails {
-    pub(crate) fn retain_paths(&mut self, paths: &BTreeMap<String, EntryDetailV5>) {
-        self.records.retain(|path, _| paths.contains_key(path));
+    pub(crate) fn retain_paths(&mut self, layout: &Layout) {
+        self.records.retain(|path, _| layout.contains_key(path));
     }
 
     pub(crate) fn publish(
         &mut self,
         kind: PublicationKind,
-        detail: &mut Arc<EntryDetailV5>,
-        adjacent: Option<(&Arc<EntryDetailV5>, &RevisionFile)>,
+        members: &mut Family,
+        adjacent: Option<(&Family, &RevisionFile)>,
+        revision: u64,
         encoder: &dyn DetailEncoder,
+        documents: &Arc<dyn Documents>,
     ) -> Result<RevisionFile> {
-        let equal = adjacent
-            .filter(|(old, _)| equivalent(detail, old))
-            .or_else(|| {
-                self.records
-                    .get(&detail.entry.path)
-                    .into_iter()
-                    .flatten()
-                    .flatten()
-                    .find(|record| equivalent(detail, &record.detail))
-                    .map(|record| (&record.detail, &record.file))
-            });
+        let path = members
+            .first()
+            .map(|detail| detail.entry.path.clone())
+            .unwrap_or_default();
+        let adjacent = adjacent.filter(|(old, _)| same_family(members, old));
+        let equal = adjacent.or_else(|| {
+            self.records
+                .get(&path)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .find(|record| same_family(members, &record.members))
+                .map(|record| (&record.members, &record.file))
+        });
         let file = if let Some((old, file)) = equal {
-            if detail.detail_id != old.detail_id {
-                Arc::make_mut(detail).detail_id = old.detail_id.clone();
+            let unchanged_rebuild = matches!(kind, PublicationKind::Rebuild) && adjacent.is_some();
+            if unchanged_rebuild || old.iter().all(|entry| entry.revision == Some(revision)) {
+                members.clone_from(old);
+            } else {
+                for (detail, old) in members.iter_mut().zip(old) {
+                    stamp(detail, revision, Some(&old.detail_id));
+                }
             }
             file.clone()
         } else {
-            encoder.encode(Arc::make_mut(detail))?
+            for detail in members.iter_mut() {
+                stamp(detail, revision, None);
+            }
+            encoder.encode(members, documents)?
         };
-        if let Some((old, _)) = adjacent
-            && *detail == *old
-        {
-            *detail = old.clone();
-        }
-        self.keep(kind, detail, &file);
+        self.records.entry(path).or_default()[kind as usize] = Some(PublishedDetail {
+            members: members.clone(),
+            file: file.clone(),
+        });
         Ok(file)
     }
 
-    /// The record of one publication kind for a path.
+    /// The family and file of one publication kind, in member order.
     pub(crate) fn record(
         &self,
         path: &str,
         kind: PublicationKind,
-    ) -> Option<(&Arc<EntryDetailV5>, &RevisionFile)> {
+    ) -> Option<(&Family, &RevisionFile)> {
         let record = self.records.get(path)?[kind as usize].as_ref()?;
-        Some((&record.detail, &record.file))
-    }
-
-    fn keep(&mut self, kind: PublicationKind, detail: &Arc<EntryDetailV5>, file: &RevisionFile) {
-        let path = detail.entry.path.clone();
-        self.records.entry(path).or_default()[kind as usize] = Some(PublishedDetail {
-            detail: detail.clone(),
-            file: file.clone(),
-        });
+        Some((&record.members, &record.file))
     }
 }
 
+fn stamp(detail: &mut Arc<EntryDetail>, revision: u64, id: Option<&str>) {
+    let revision = detail.revision.map(|_| revision);
+    if detail.revision == revision && id.is_none_or(|id| detail.detail_id == id) {
+        return;
+    }
+    let detail = Arc::make_mut(detail);
+    detail.revision = revision;
+    if let Some(id) = id {
+        detail.detail_id = id.to_owned();
+    }
+}
+
+fn same_family(members: &Family, other: &Family) -> bool {
+    members.len() == other.len()
+        && members
+            .iter()
+            .zip(other)
+            .all(|(left, right)| Arc::ptr_eq(left, right) || equivalent(left, right))
+}
+
 /// Compare every field except identity values, while retaining revision presence.
-pub(crate) fn equivalent(detail: &EntryDetailV5, other: &EntryDetailV5) -> bool {
+pub(crate) fn equivalent(detail: &EntryDetail, other: &EntryDetail) -> bool {
     equivalent_with(detail, detail.workspace.as_ref(), other)
 }
 
 /// Compare `detail` with `workspace` in place of its own, as `equivalent` compares.
 pub(crate) fn equivalent_with(
-    detail: &EntryDetailV5,
+    detail: &EntryDetail,
     workspace: Option<&Workspace>,
-    other: &EntryDetailV5,
+    other: &EntryDetail,
 ) -> bool {
-    let EntryDetailV5 {
+    let EntryDetail {
         schema_version,
         identity,
         detail_id: _,

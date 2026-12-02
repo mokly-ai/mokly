@@ -1,7 +1,5 @@
 # Variants
 
-Status: The family file that holds a parent and its current variants waits for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
-
 ## Purpose And Boundary
 
 A variant records one entry with one deliberate shift: the same kind, the same

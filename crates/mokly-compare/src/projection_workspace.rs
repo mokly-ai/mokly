@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use mokly_model::axes::EntryKind;
-use mokly_model::public_detail::{EntryDetailV5, Workspace};
+use mokly_model::public_detail::{EntryDetail, Workspace};
 
 use crate::comparison_types::ComparisonResult;
 use crate::error::Result;
@@ -17,10 +17,7 @@ use crate::{projection_affected, projection_inputs};
 /// An absent workspace stays absent. An absent list stays absent until the
 /// caller proves its usage inputs.
 /// Metadata, counterparts, removals, and affected rows are indexed once for the batch.
-pub fn apply(
-    details: &mut BTreeMap<String, EntryDetailV5>,
-    result: &ComparisonResult,
-) -> Result<()> {
+pub fn apply(details: &mut BTreeMap<String, EntryDetail>, result: &ComparisonResult) -> Result<()> {
     let projection = WorkspaceProjection::new(result);
     for (path, detail) in details {
         let workspace = detail.workspace.take();
@@ -55,7 +52,7 @@ impl<'a> WorkspaceProjection<'a> {
     pub fn workspace(
         &self,
         path: &str,
-        detail: &EntryDetailV5,
+        detail: &EntryDetail,
         workspace: Option<Workspace>,
     ) -> Result<Option<Workspace>> {
         let context = &self.context;

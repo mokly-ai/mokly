@@ -3,7 +3,9 @@ import path from "node:path";
 
 import { expect } from "@playwright/test";
 
-import { readEntryDetail } from "../../packages/viewer/src/catalogue/detail_reader.js";
+import { familyDetailPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
+import { entryDetailRequest } from "../../packages/viewer/src/catalogue/detail_fences.js";
+import { readDetailEntry } from "../helpers/detail_files.js";
 
 import { expectBadgeAffected } from "./branch_point_affected.js";
 import { branchPointDeliveryCases } from "./branch_point_delivery_cases.js";
@@ -25,13 +27,14 @@ for (const scenario of branchPointDeliveryCases) {
     allowBrowserError(missingResourceNotice(`${branchCopy.url}/favicon.ico`));
     const { index, generation } = await deliveryIndex(request, branchCopy.url);
     /** One copied detail, current or removed, read through the exact-file host. */
-    const copiedDetail = async (address: string) =>
-      readEntryDetail(
+    const copiedDetail = async (address: string, member?: string) =>
+      readDetailEntry(
         JSON.parse(
           (
             await copiedBytes(request, branchCopy.directory, address)
           ).toString(),
         ),
+        member,
       );
     const traffic = deliveryRequests(page);
     const file = "index.desktop.html";
@@ -46,15 +49,17 @@ for (const scenario of branchPointDeliveryCases) {
       expectBadgeAffected(detail.workspace!.affected!);
     }
     for (const pair of scenario.pairs) {
-      // The current entry's detail names the base side it compares with.
-      const record = await copiedDetail(
-        `${branchCopy.url}/mokly-viewer/entries/${pair.after}.json`,
-      );
-      expect(record.entry.path).toBe(pair.after);
-      expect(record.before?.path).toBe(pair.before);
       const current = [...index.screens, ...index.components].find(
         (entry) => entry.path === pair.after,
       )!;
+      const family = entryDetailRequest(current, true).path;
+      // The member's detail names the base side it compares with.
+      const record = await copiedDetail(
+        `${branchCopy.url}/${familyDetailPath(family)}`,
+        pair.after,
+      );
+      expect(record.entry.path).toBe(pair.after);
+      expect(record.before?.path).toBe(pair.before);
       expect(current.previousPath).toBe(pair.moved ? pair.before : undefined);
       if (pair.moved) {
         const missing = `${generation}snapshots/before/mokly-generated/${pair.after}/${file}`;

@@ -7,7 +7,10 @@ import { renderToString } from "react-dom/server";
 import type { ViewerSelection } from "../src/host/types.js";
 import { MoklyViewer } from "../src/viewer/component.js";
 
-import { detailFixture, rawIndexFixture } from "./catalogue_reader_fixture.js";
+import {
+  detailFileFixture,
+  rawIndexFixture,
+} from "./catalogue_reader_fixture.js";
 
 /**
  * The protocol catalogue with Details neither moved nor changed, so Browse
@@ -35,7 +38,7 @@ function counts(selection: Partial<ViewerSelection>) {
       index: catalogue(),
       baseUrl: "https://catalogue.test",
       detail: (path, snapshotId) =>
-        detailFixture(
+        detailFileFixture(
           snapshotId === undefined ? { path } : { path, snapshotId },
         ),
       defaultSelection: { screenPath: "guide", ...selection },

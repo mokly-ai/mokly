@@ -77,7 +77,8 @@ test(
           );
           const record = index.screens.find(
             (candidate) => candidate.path === entry,
-          )!;
+          );
+          assert.ok(record && "detailId" in record);
           assert.equal(detail.detailId, record.detailId);
         }
       }

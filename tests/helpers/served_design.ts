@@ -6,10 +6,13 @@ import { parse, type DefaultTreeAdapterMap } from "parse5";
 import type {
   CatalogueReadModel,
   ColorScheme,
-  EntryDetailV5,
+  EntryDetail,
   Viewport,
 } from "../../packages/model/dist/index.js";
-import { readEntryDetail } from "../../packages/viewer/src/catalogue/detail_reader.js";
+import {
+  decodeEntryDetail,
+  readEntryDetail,
+} from "../../packages/viewer/src/catalogue/detail_reader.js";
 import { readCatalogueIndex } from "../../packages/viewer/src/catalogue/index_reader.js";
 import { spawnServe } from "../../scripts/verification/serve-process.mjs";
 
@@ -30,7 +33,7 @@ export interface ServedView {
 
 export interface ServedCatalogue {
   index: CatalogueReadModel;
-  details: ReadonlyMap<string, EntryDetailV5>;
+  details: ReadonlyMap<string, EntryDetail>;
   views: readonly ServedView[];
 }
 
@@ -145,21 +148,24 @@ async function loadCatalogue(
       await events.read();
     }
     assert.equal(index.changesStatus, "unavailable");
-    const details = new Map<string, EntryDetailV5>();
-    let unsettled = visual.map(({ entry }) => entry.path);
+    const details = new Map<string, EntryDetail>();
+    let unsettled = visual.flatMap(({ entry }) =>
+      "detailId" in entry ? [entry.path] : [],
+    );
     // Each publication can settle more usage, so recheck after every event.
     while (unsettled.length > 0) {
+      const pending = new Set<string>();
       await fetchAll(unsettled, async (path) => {
-        const detail = readEntryDetail(
+        const file = readEntryDetail(
           await (await read(`mokly-viewer/entries/${path}.json`)).json(),
         );
-        details.set(path, detail);
+        for (const detail of decodeEntryDetail(file)) {
+          details.set(detail.entry.path, detail);
+          if (detail.views.some((view) => view.usage.status === "pending"))
+            pending.add(path);
+        }
       });
-      unsettled = unsettled.filter((path) =>
-        details
-          .get(path)!
-          .views.some((view) => view.usage.status === "pending"),
-      );
+      unsettled = unsettled.filter((path) => pending.has(path));
       if (unsettled.length > 0) await events.read();
     }
     views.sort((a, b) => a.route.localeCompare(b.route));

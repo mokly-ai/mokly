@@ -12,6 +12,10 @@ export type CatalogueDocument = {
  */
 kind: CatalogueDocumentKind,
 /**
+ * Content id of the entry detail file.
+ */
+detailId: string,
+/**
  * Effective document schemes.
  */
 colorSchemes: Array<ColorScheme>,
@@ -19,10 +23,6 @@ colorSchemes: Array<ColorScheme>,
  * Complete entry path.
  */
 path: string,
-/**
- * Content id of this entry's detail.
- */
-detailId: string,
 /**
  * Paired previous path, when Changes proves a move.
  */

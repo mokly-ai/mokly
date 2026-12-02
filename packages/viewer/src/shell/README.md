@@ -303,7 +303,9 @@ and the loading, failure, and version states of both roots render
 host's inspection render `@mokly/ui/highlight-label`.
 `catalogue_boundary.tsx` wraps the ready shell of both roots. A document of the
 supported version that the shell cannot render, an entry detail included,
-moves the root to its failure state with Try again. A value that host code
+moves the root to its failure state with Try again. A detail file whose view
+names a record position outside its table fails only the route that requested
+it. A value that host code
 throws passes on to the host. Both
 inspection layers
 draw one `@mokly/ui/highlight-mask` over each highlighted frame from the same
@@ -393,21 +395,21 @@ frame destination changes only an uncontrolled or standalone display;
 controlled viewers report the frame error and wait for host-owned selection.
 
 `data_controller.ts` owns one shell root's data outside React: the installed
-index, the entry details whose fences accepted them, the publications of the
-event stream, and the live descriptor. Static sources also check the deployment
-file during navigation. `data_requests.ts` lists the details a route renders
-from. A current component variant requests its own detail and its parent's
-detail. A component's route, the parent's or a variant's, also requests the
-detail of each current saved variant of the set, whose rows the canvas shows
-with their usage. The catalogue's hierarchy lists those variants, as
-`public_variants.ts` reads them, so the module follows no `variantOf`. A
-publication refresh builds the hierarchy of its new index. A use case also
-requests each step screen's detail. The
-module loads
-each detail under the fences of the
+index, the detail files whose fences accepted them, with their decoded
+entries, the publications of the event stream, and the live descriptor.
+Static sources also check the deployment file during navigation. `data_requests.ts` lists the detail files a route
+renders from. A current route requests the family file of its entry by the
+parent's path, so a variant and its parent share one request. That file holds
+every current saved variant of the set, whose rows the canvas shows with their
+usage. A removed route requests the entry's historical file by its path and
+snapshot. A use case also requests the family file of each distinct step
+screen. `data_loading.ts` loads
+each file under the fences of the
 [shell delivery contract](../../../../docs/protocol/mokly-shell-delivery.md#fetch-and-fences),
-and loads a publication refresh; `data_refresh.ts` runs one such refresh at a
-time for the controller and keeps the route whose refresh failed.
+decodes it after its fence accepts it, and loads a publication refresh;
+`data_refresh.ts` runs one such refresh at a time for the controller and keeps
+the route whose refresh failed. `held_details.ts` in `../catalogue` holds each
+accepted file with its decoded entries by path.
 `data_commit.ts` adopts a new index and its details as one snapshot and
 rebinds the route and the disclosures to it;
 `data_store.ts` binds the controller to the store, and `data_context.tsx`
@@ -586,10 +588,11 @@ the resolved removed record and route.
 `workspace_data.ts` describes shell data. Its `entry` is always the exact
 routed screen, component parent, or component variant; component routes retain
 their parent schema separately for controls. A screen or component parent reads
-its lists from its own detail. A current component variant reads Used by and
-Affected from its parent's detail, while its own detail supplies its other
-workspace facts. Every value is projected only from the installed index and
-detail records: every catalogue of a delivery carries its published records.
+its lists from its own decoded entry. A current component variant reads Used by
+and Affected from its parent's entry in the same family file, while its own
+entry supplies its other workspace facts. Every value is projected only from
+the installed index and detail records: every catalogue of a delivery carries
+its published records.
 
 `workspace_evidence_data.ts` merges an entry's own reasons, which
 `publicWorkspace` reads from the routed entry detail's `reasons`, the selected
@@ -651,7 +654,8 @@ screen a `screen` reason names, by the step's title or else its screen's.
 An entry detail that is not held carries `omitted` usage, and no list is
 derived from it. `use_workspace_data.ts` exposes loading until every detail
 the route needs is accepted. A current component variant therefore waits for
-its own and its parent's detail. It exposes the failed state with retry after a
+its family file, which holds its own and its parent's entry. It exposes the
+failed state with retry after a
 failed or rejected load, rather than publishing a partial or false-empty list.
 It keeps one entry-owned workspace object, so a publication that replaces the
 details keeps loaded usage and local editor state. Its `detailDelivery` also

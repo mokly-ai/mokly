@@ -17,7 +17,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
       "comparison": {
         "status": "pending"
       },
-      "detailId": "31ffb1172be27da90a09101fd97fb0ed66eb2e86d4f09b3f6341d9c960393b1a",
+      "detailId": "a9c27dd8c8376e1e998e4436b1898038c792ff3d38680142531fb6a493a5d89c",
       "details": {
         "sourcePath": "specs/components/button.component.html"
       },
@@ -72,7 +72,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
       "comparison": {
         "status": "pending"
       },
-      "detailId": "e689f057741bd202eae6b3947280eed6db6d6a54f8947904c06f8e9d4429264e",
       "details": {
         "sourcePath": "specs/components/button.component.html"
       },
@@ -130,7 +129,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
       "comparison": {
         "status": "pending"
       },
-      "detailId": "3973a723090de928447d24a5d634933f085333a7137e97e97c1f41655f74bfb6",
+      "detailId": "98c6a373ed81dc04d35c79807f17f0b65414f354c02199bb2bddfec6f3302435",
       "details": {
         "sourcePath": "specs/components/card.component.html"
       },
@@ -185,7 +184,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
         "light",
         "dark"
       ],
-      "detailId": "39d3f5a63ea40c497b945d41da9a74900b7845f8dfc62067934ef15ff334225e",
+      "detailId": "b16f76391ee0c37c16724b06a656409c912901b85d3255e99640da221696db3b",
       "details": {
         "sourcePath": "specs/guide.md"
       },
@@ -207,7 +206,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
       "changes": {
         "status": "pending"
       },
-      "detailId": "125aa41e5d4786e7d492c572e00ce369268343e0ec74fb398ff1d0b370172f44",
+      "detailId": "c6abbc1de06bc73476a3cff3ade934e78ce9561e8730c06c9a25544aeac7d4c5",
       "details": {
         "sourcePath": "specs/page.page.html"
       },
@@ -229,7 +228,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
         "light",
         "dark"
       ],
-      "detailId": "e95179680dcb7fca9fac55cd7c1b17dec5f78b9b6d0b4e178ebd305e72ac1f8e",
+      "detailId": "f5f290695079ab29413435b37317ecacb646f8588f24af5f97a496cd703193bb",
       "details": {
         "sourcePath": "specs/home.screen.html"
       },
@@ -277,7 +276,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
         "light",
         "dark"
       ],
-      "detailId": "41e95ced4a6e75815b7486346e42df3f665139722bef79a238d34d6f4959d434",
       "details": {
         "sourcePath": "specs/home.screen.html"
       },

@@ -57,7 +57,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
       "colorSchemes": [
         "light"
       ],
-      "detailId": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
       "details": {
         "sourcePath": "specs/home.screen.html"
       },

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { holdDetail, heldEntryDetail } from "../src/catalogue/held_details.js";
 import {
   initialSnapshot,
   shellStateWithCatalogue,
@@ -78,17 +79,20 @@ test("an equal detail id keeps held view objects at the accepted revision", () =
   const held = homeDetail(0);
   const before = initialSnapshot(publication(0), [held]);
   const received = homeDetail(1);
-  const next = withIndex(before, publication(1), [received]);
-  const detail = next.details.get(`current:${HOME}`)!;
+  const next = withIndex(before, publication(1), [holdDetail(...received)]);
+  const detail = heldEntryDetail(next.details, { path: HOME })!;
 
   assert.strictEqual(
     detail.views,
-    held[1].views,
+    heldEntryDetail(before.details, { path: HOME })!.views,
     "equal detail id replaced the held views",
   );
-  assert.strictEqual(detail.views[0]!.usage, held[1].views[0]!.usage);
+  assert.strictEqual(
+    detail.views[0]!.usage,
+    heldEntryDetail(before.details, { path: HOME })!.views[0]!.usage,
+  );
   assert.equal(detail.revision, 1);
-  assert.deepStrictEqual(detail, received[1]);
+  assert.deepStrictEqual(detail, holdDetail(...received).entries.get(HOME));
   assert.equal(held[1].revision, 0);
 });
 
@@ -99,24 +103,27 @@ test("a new detail id replaces changed usage and keeps equal usage", () => {
   const index = publication(1, (raw) => {
     homeScreen(raw).detailId = USAGE_DETAIL_ID;
   });
-  const next = withIndex(before, index, [received]);
-  const detail = next.details.get(`current:${HOME}`)!;
+  const next = withIndex(before, index, [holdDetail(...received)]);
+  const detail = heldEntryDetail(next.details, { path: HOME })!;
 
   assert.strictEqual(
     detail.views[1]!.usage,
-    held[1].views[1]!.usage,
+    heldEntryDetail(before.details, { path: HOME })!.views[1]!.usage,
     "equal usage was replaced",
   );
-  assert.notStrictEqual(detail.views[0]!.usage, held[1].views[0]!.usage);
+  assert.notStrictEqual(
+    detail.views[0]!.usage,
+    heldEntryDetail(before.details, { path: HOME })!.views[0]!.usage,
+  );
   assert.deepStrictEqual(detail.views[0]!.usage, { status: "pending" });
-  assert.deepStrictEqual(detail, received[1]);
+  assert.deepStrictEqual(detail, holdDetail(...received).entries.get(HOME));
 });
 
 test("unchanged projected records and catalogue lookups survive a publication", () => {
   const initial = initialSnapshot(publication(0), [homeDetail(0)]);
   const received = publication(1);
   const detail = homeDetail(1);
-  const { catalogue } = withIndex(initial, received, [detail]);
+  const { catalogue } = withIndex(initial, received, [holdDetail(...detail)]);
   const before = initial.catalogue;
   assert.strictEqual(
     catalogue.publicModel.screens.find(({ path }) => path === HOME),
@@ -143,9 +150,11 @@ test("unchanged projected records and catalogue lookups survive a publication", 
   });
   const changedDetail = homeDetail(2, (detail) => {
     detail.detailId = DOCUMENT_DETAIL_ID;
-    detail.views[0]!.documentKey = DOCUMENT_KEY;
+    detail.entries[0]!.views[0]!.documentKey = DOCUMENT_KEY;
   });
-  const changed = withIndex(initial, changedIndex, [changedDetail]).catalogue;
+  const changed = withIndex(initial, changedIndex, [
+    holdDetail(...changedDetail),
+  ]).catalogue;
   const rebuilt = initialSnapshot(changedIndex, [changedDetail]).catalogue;
   assert.notStrictEqual(changed.byPath.get(HOME), before.byPath.get(HOME));
   assert.strictEqual(
@@ -195,7 +204,9 @@ test("a rebind keeps an unchanged route and equal disclosure maps", () => {
     search: "home",
   });
   assert.ok(filtered.filterBaseline);
-  const next = withIndex(before, publication(1), [homeDetail(1)]);
+  const next = withIndex(before, publication(1), [
+    holdDetail(...homeDetail(1)),
+  ]);
   const stayed = shellStateWithCatalogue(filtered, next.catalogue);
   assert.strictEqual(
     stayed.route,
@@ -210,7 +221,7 @@ test("a rebind keeps an unchanged route and equal disclosure maps", () => {
     publication(2, (raw) => {
       homeScreen(raw).title = "Updated home";
     }),
-    [homeDetail(2)],
+    [holdDetail(...homeDetail(2))],
   );
   const rebound = shellStateWithCatalogue(stayed, edited.catalogue);
   assert.notStrictEqual(rebound.route, stayed.route);

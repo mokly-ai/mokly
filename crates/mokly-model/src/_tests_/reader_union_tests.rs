@@ -53,13 +53,16 @@ fn detail_modes_reject_fields_from_other_record_variants() {
         ("/controls/disabled", "maxLength"),
         ("/controls/count", "options"),
         ("/controls/tone", "step"),
-        ("/views/0/usage", "ranges"),
-        ("/views/0/usage/instances/0/owner", "instanceKey"),
-        ("/views/0/usage/ranges/0/target", "slotKey"),
-        ("/views/0/usage/ranges/1/target", "instanceKey"),
-        ("/views/0/resourceEvidence/resources/0/owner", "path"),
-        ("/reasons/0", "screenPath"),
-        ("/reasons/1", "path"),
+        ("/entries/0/views/0/usage", "ranges"),
+        ("/records/instances/0/owner", "instanceKey"),
+        ("/records/ranges/0/target", "slotKey"),
+        ("/records/ranges/1/target", "instanceKey"),
+        (
+            "/entries/0/views/0/resourceEvidence/resources/0/owner",
+            "path",
+        ),
+        ("/entries/0/reasons/0", "screenPath"),
+        ("/entries/0/reasons/1", "path"),
     ] {
         for supplied in [Value::Null, json!([])] {
             let mut value = reader_fixtures::detail(if pointer.starts_with("/controls/") {
@@ -67,7 +70,7 @@ fn detail_modes_reject_fields_from_other_record_variants() {
             } else {
                 "product/browse/home"
             });
-            if pointer == "/views/0/usage" {
+            if pointer == "/entries/0/views/0/usage" {
                 *value.pointer_mut(pointer).unwrap() = json!({"status":"pending"});
             }
             value.pointer_mut(pointer).unwrap()[field] = supplied;
@@ -89,7 +92,7 @@ fn detail_modes_reject_fields_from_other_record_variants() {
         }
     }
     let mut page = reader_fixtures::detail("guide");
-    page["resourceEvidence"]["rules"][0]["owner"]["path"] = Value::Null;
+    page["entries"][0]["resourceEvidence"]["rules"][0]["owner"]["path"] = Value::Null;
     assert!(matches!(
         readers::detail_lenient(&page.to_string()),
         Err(ReadError::Invalid { .. })
@@ -117,11 +120,11 @@ fn lenient_readers_reject_unknown_record_discriminants() {
     }
     for pointer in [
         "/controls/label/kind",
-        "/views/0/usage/status",
-        "/views/0/usage/instances/0/owner/kind",
-        "/views/0/usage/ranges/0/target/kind",
-        "/views/0/resourceEvidence/rules/0/owner/kind",
-        "/reasons/0/kind",
+        "/entries/0/views/0/usage/status",
+        "/records/instances/0/owner/kind",
+        "/records/ranges/0/target/kind",
+        "/entries/0/views/0/resourceEvidence/rules/0/owner/kind",
+        "/entries/0/reasons/0/kind",
     ] {
         let mut value = reader_fixtures::detail(if pointer.starts_with("/controls/") {
             "components/action"

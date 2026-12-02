@@ -32,7 +32,8 @@ async fn served_index_lists_the_id_of_a_completed_detail() {
             .await
             .unwrap(),
     )
-    .unwrap();
+    .unwrap()
+    .remove(0);
     assert_eq!(detail.revision, Some(2));
     let index = readers::index(
         &harness
@@ -51,11 +52,10 @@ async fn served_index_lists_the_id_of_a_completed_detail() {
         index
             .screens
             .iter()
-            .find(|entry| entry.entry.path == "home")
+            .find(|entry| entry.fields().entry.path == "home")
             .unwrap()
-            .entry
-            .detail_id,
-        detail.detail_id
+            .detail_id(),
+        Some(detail.detail_id.as_str())
     );
     harness.close().await;
 }

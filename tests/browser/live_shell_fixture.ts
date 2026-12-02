@@ -14,7 +14,8 @@ import type { Page, Request } from "@playwright/test";
 
 import { readEntryDetail, type CatalogueReadModel } from "@mokly/viewer";
 
-import { entryDetailPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
+import { familyDetailPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
+import { readDetailEntry } from "../helpers/detail_files.js";
 
 import { serveCatalogue } from "./catalogue_fixture.js";
 
@@ -127,11 +128,16 @@ async function settledRevision(
   ).json();
   if (["preparing", "pending"].includes(index.changesStatus)) return undefined;
   for (const entry of [...index.screens, ...index.components]) {
-    const detail = await readServedDetail(url, entry.path);
+    if (!("detailId" in entry)) continue;
+    const response = await fetch(`${url}/${familyDetailPath(entry.path)}`);
+    const file = readEntryDetail(await response.json());
     if (
-      detail.revision !== index.revision ||
-      detail.detailId !== entry.detailId ||
-      detail.views.some((view) => view.usage.status === "pending")
+      !("revision" in file) ||
+      file.revision !== index.revision ||
+      file.detailId !== entry.detailId ||
+      file.entries.some((member) =>
+        member.views.some((view) => view.usage.status === "pending"),
+      )
     )
       return undefined;
   }
@@ -139,8 +145,8 @@ async function settledRevision(
 }
 
 export async function readServedDetail(url: string, entry: string) {
-  const response = await fetch(`${url}/${entryDetailPath(entry)}`);
-  return readEntryDetail(await response.json());
+  const response = await fetch(`${url}/${familyDetailPath(entry)}`);
+  return readDetailEntry(await response.json());
 }
 
 /**

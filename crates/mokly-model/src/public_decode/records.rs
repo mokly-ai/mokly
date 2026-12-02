@@ -5,8 +5,10 @@ use serde::{Deserialize, Deserializer};
 
 use crate::public_metadata::CatalogueEntry;
 use crate::public_records::{
-    CatalogueComponent, CatalogueDocument, CataloguePage, CatalogueRecord, CatalogueScreen,
-    CatalogueUseCase, CatalogueVisual,
+    CatalogueComponent, CatalogueComponentFields, CatalogueComponentParent,
+    CatalogueComponentVariant, CatalogueDocument, CataloguePage, CatalogueRecord, CatalogueScreen,
+    CatalogueScreenFields, CatalogueScreenParent, CatalogueScreenVariant, CatalogueUseCase,
+    CatalogueVisual, RemovedCatalogueComponent, RemovedCatalogueRecord, RemovedCatalogueScreen,
 };
 
 use super::raw::Record;
@@ -14,7 +16,6 @@ use super::raw::Record;
 fn entry<E: Error>(raw: &mut Record) -> Result<CatalogueEntry, E> {
     Ok(CatalogueEntry {
         path: raw.required("path")?,
-        detail_id: raw.required("detailId")?,
         previous_path: raw.optional("previousPath")?,
         title: raw.required("title")?,
         tags: raw.required("tags")?,
@@ -30,47 +31,74 @@ fn visual<E: Error>(raw: &mut Record) -> Result<CatalogueVisual, E> {
     })
 }
 
+fn screen<E: Error>(raw: &mut Record) -> Result<CatalogueScreenFields, E> {
+    raw.reject(&[
+        "slots",
+        "suppliedSlots",
+        "comparison",
+        "documentKey",
+        "documentKeys",
+        "steps",
+    ])?;
+    Ok(CatalogueScreenFields {
+        kind: raw.required("kind")?,
+        entry: entry(raw)?,
+        visual: visual(raw)?,
+        address: raw.optional("address")?,
+        use_case_paths: raw.required("useCasePaths")?,
+    })
+}
+
+fn component<E: Error>(raw: &mut Record) -> Result<CatalogueComponentFields, E> {
+    raw.reject(&[
+        "address",
+        "useCasePaths",
+        "documentKey",
+        "documentKeys",
+        "steps",
+    ])?;
+    Ok(CatalogueComponentFields {
+        kind: raw.required("kind")?,
+        entry: entry(raw)?,
+        visual: visual(raw)?,
+        slots: raw.required("slots")?,
+        supplied_slots: raw.required("suppliedSlots")?,
+        comparison: raw.required("comparison")?,
+    })
+}
+
 impl<'de> Deserialize<'de> for CatalogueScreen {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let mut raw = Record::read(deserializer)?;
-        raw.reject(&[
-            "slots",
-            "suppliedSlots",
-            "comparison",
-            "documentKey",
-            "documentKeys",
-            "steps",
-        ])?;
-        Ok(Self {
-            kind: raw.required("kind")?,
-            entry: entry(&mut raw)?,
-            visual: visual(&mut raw)?,
-            address: raw.optional("address")?,
-            variant_of: raw.optional("variantOf")?,
-            use_case_paths: raw.required("useCasePaths")?,
-        })
+        let fields = screen(&mut raw)?;
+        if let Some(variant_of) = raw.optional("variantOf")? {
+            raw.reject(&["detailId"])?;
+            Ok(Self::Variant(CatalogueScreenVariant { fields, variant_of }))
+        } else {
+            Ok(Self::Parent(CatalogueScreenParent {
+                fields,
+                detail_id: raw.required("detailId")?,
+            }))
+        }
     }
 }
 
 impl<'de> Deserialize<'de> for CatalogueComponent {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let mut raw = Record::read(deserializer)?;
-        raw.reject(&[
-            "address",
-            "useCasePaths",
-            "documentKey",
-            "documentKeys",
-            "steps",
-        ])?;
-        Ok(Self {
-            kind: raw.required("kind")?,
-            entry: entry(&mut raw)?,
-            visual: visual(&mut raw)?,
-            variant_of: raw.optional("variantOf")?,
-            slots: raw.required("slots")?,
-            supplied_slots: raw.required("suppliedSlots")?,
-            comparison: raw.required("comparison")?,
-        })
+        let fields = component(&mut raw)?;
+        if let Some(variant_of) = raw.optional("variantOf")? {
+            raw.reject(&["detailId"])?;
+            Ok(Self::Variant(CatalogueComponentVariant {
+                fields,
+                variant_of,
+            }))
+        } else {
+            Ok(Self::Parent(CatalogueComponentParent {
+                fields,
+                detail_id: raw.required("detailId")?,
+            }))
+        }
     }
 }
 
@@ -95,6 +123,7 @@ impl<'de> Deserialize<'de> for CataloguePage {
         Ok(Self {
             kind: raw.required("kind")?,
             entry: entry(&mut raw)?,
+            detail_id: raw.required("detailId")?,
         })
     }
 }
@@ -119,6 +148,7 @@ impl<'de> Deserialize<'de> for CatalogueDocument {
         Ok(Self {
             kind: raw.required("kind")?,
             entry: entry(&mut raw)?,
+            detail_id: raw.required("detailId")?,
             color_schemes: raw.required("colorSchemes")?,
         })
     }
@@ -145,6 +175,7 @@ impl<'de> Deserialize<'de> for CatalogueUseCase {
         Ok(Self {
             kind: raw.required("kind")?,
             entry: entry(&mut raw)?,
+            detail_id: raw.required("detailId")?,
             steps: raw.required("steps")?,
         })
     }
@@ -156,6 +187,31 @@ impl<'de> Deserialize<'de> for CatalogueRecord {
         match raw.kind()? {
             "screen" => Ok(Self::Screen(raw.decode()?)),
             "component" => Ok(Self::Component(raw.decode()?)),
+            "page" => Ok(Self::Page(raw.decode()?)),
+            "document" => Ok(Self::Document(raw.decode()?)),
+            "use-case" => Ok(Self::UseCase(raw.decode()?)),
+            kind => Err(D::Error::unknown_variant(
+                kind,
+                &["screen", "component", "page", "document", "use-case"],
+            )),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for RemovedCatalogueRecord {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let mut raw = Record::read(deserializer)?;
+        match raw.kind()? {
+            "screen" => Ok(Self::Screen(RemovedCatalogueScreen {
+                fields: screen(&mut raw)?,
+                detail_id: raw.required("detailId")?,
+                variant_of: raw.optional("variantOf")?,
+            })),
+            "component" => Ok(Self::Component(RemovedCatalogueComponent {
+                fields: component(&mut raw)?,
+                detail_id: raw.required("detailId")?,
+                variant_of: raw.optional("variantOf")?,
+            })),
             "page" => Ok(Self::Page(raw.decode()?)),
             "document" => Ok(Self::Document(raw.decode()?)),
             "use-case" => Ok(Self::UseCase(raw.decode()?)),

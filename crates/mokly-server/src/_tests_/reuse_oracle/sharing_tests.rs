@@ -116,7 +116,7 @@ fn publish([product, full]: Chains, step: &Step<'_>) -> Chains {
             reference::complete(&full, updates).unwrap().unwrap_or(full),
         ],
         Step::Status(status) => [
-            changes::project(&product, *status, None, &EncodedDetails).unwrap(),
+            changes::project(&product, *status, None, &EncodedDetails, None).unwrap(),
             reference::project(&full, *status, None).unwrap(),
         ],
         Step::Ready(accepted) => [
@@ -125,6 +125,7 @@ fn publish([product, full]: Chains, step: &Step<'_>) -> Chains {
                 ChangesStatus::Ready,
                 Some((*accepted).clone()),
                 &EncodedDetails,
+                None,
             )
             .unwrap(),
             reference::project(&full, ChangesStatus::Ready, Some((*accepted).clone())).unwrap(),

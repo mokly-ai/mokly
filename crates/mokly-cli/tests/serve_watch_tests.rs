@@ -47,7 +47,7 @@ async fn ready(host: &str, previous: u64, text: &str) -> (Value, Value) {
                     Some("pending" | "preparing")
                 )
                 && detail["revision"] == index["revision"]
-                && detail["workspace"].is_object()
+                && detail["entries"][0]["workspace"].is_object()
                 && get(host, "/static/mokly-generated/home/index.mobile.html")
                     .await
                     .contains(text)
@@ -137,8 +137,8 @@ async fn watched_html_css_membership_config_and_failure_recovery_share_one_port(
     let (second, second_detail) = ready(host, first["revision"].as_u64().unwrap(), "Second").await;
     assert_eq!(first["deploymentId"], second["deploymentId"]);
     assert_ne!(
-        first_detail["views"][0]["documentKey"],
-        second_detail["views"][0]["documentKey"]
+        first_detail["entries"][0]["views"][0]["documentKey"],
+        second_detail["entries"][0]["views"][0]["documentKey"]
     );
     fs::write(&source, "---\ntitle: Broken").unwrap();
     tokio::time::timeout(Duration::from_secs(20), async {

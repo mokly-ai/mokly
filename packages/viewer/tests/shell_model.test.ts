@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import type { ViewEvidence } from "@mokly/model";
 
+import { heldEntryDetail } from "../src/catalogue/held_details.js";
 import type {
   ShellCatalogueScreen,
   ShellCatalogueReadModel,
@@ -35,23 +36,25 @@ test("a view without a held detail has omitted usage and document keys", () => {
   assert.equal(model.details.size, 0);
 });
 
-test("a held detail supplies only its own entry's views", () => {
+test("a held family supplies each member's views and leaves other views omitted", () => {
   const model = shellModelFixture(indexFixture(), heldDetails([HOME]));
-  const home = screen(model, HOME);
-  const detail = model.details.get(`current:${HOME}`)!;
-  assert.deepEqual(
-    home.views.map((view) => [view.usage, view.documentKey]),
-    detail.views.map((view) => [
-      view.usage,
-      { status: "ready", value: view.documentKey },
-    ]),
-  );
-  for (const path of ["product/browse/details", "product/browse/home/empty"])
-    assert.ok(
-      screen(model, path).views.every(
-        (view) => view.usage.status === "omitted",
-      ),
+  for (const path of [HOME, "product/browse/home/empty"]) {
+    const entry = screen(model, path);
+    const detail = heldEntryDetail(model.details, entry);
+    assert.ok(detail);
+    assert.deepEqual(
+      entry.views.map((view) => [view.usage, view.documentKey]),
+      detail.views.map((view) => [
+        view.usage,
+        { status: "ready", value: view.documentKey },
+      ]),
     );
+  }
+  assert.ok(
+    screen(model, "product/browse/details").views.every(
+      (view) => view.usage.status === "omitted",
+    ),
+  );
   assert.ok(
     model.components.every((component) =>
       component.views.every((view) => view.usage.status === "omitted"),
@@ -66,7 +69,7 @@ test("a page takes its evidence and a removed entry its generation's detail", ()
   );
   assert.deepEqual(
     model.pages[0]!.resourceEvidence,
-    model.details.get("current:guide")!.resourceEvidence,
+    heldEntryDetail(model.details, { path: "guide" })!.resourceEvidence,
   );
   const removed = model.removedEntries.find(
     (record) => record.snapshotId === RETIRED,

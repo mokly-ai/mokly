@@ -1,6 +1,6 @@
 # Catalogue Serialization, Identity And Versions
 
-Status: No receiver checks an upload under the lenient rule yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. The family files, their content ids, the family schema and the family file bound wait for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family), and the encoded record order for [Milestone 8](../../plans/smaller-catalogue-json.md#milestone-8-records-that-name-each-other-by-position).
+Status: No receiver checks an upload under the lenient rule yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. The encoded record order waits for [Milestone 8](../../plans/smaller-catalogue-json.md#milestone-8-records-that-name-each-other-by-position).
 
 ## Canonical Bytes
 
@@ -100,12 +100,14 @@ them. A historical file holds those of its one entry, also for a variant.
 Each screen family file holds its own copy of a schema that other screens
 share, under the [controls decision](./mokly-component-controls.md#scope-and-user-behaviour).
 
-A family file must fit the 64 MiB file ceiling of the
-[export contract](./mokly-export.md#assembly-and-installation), which the
-upload and the receiver apply too. `build` and Serve warn when a family file
-passes half of the ceiling. A family file above the ceiling fails the build
-with `export-invalid`, and the message names the family and the fix: move
-variants to another entry, or pass less nested data. Decision: a family keeps
+A family file that `build` or `publish` writes must fit the 64 MiB file
+ceiling of the [export contract](./mokly-export.md#assembly-and-installation),
+which the upload and the receiver apply too. `build`, `publish` and Serve warn
+when a family file passes half of the ceiling. A family file above the ceiling
+fails `build` and `publish` with `export-invalid`, and the message names the
+family and the fix: move variants to another entry, or pass less nested data.
+Serve warns and still delivers the file. It writes no export and uploads
+nothing, so the ceiling does not apply to it. Decision: a family keeps
 one file within the ceiling, because the largest measured family file is
 about 1% of it, and a rare build failure costs less than a second file
 layout. A split of an oversized family into more files, part files, and a
@@ -158,7 +160,9 @@ In these documents, and in the render route's answer of the
 [controls contract](./mokly-component-controls.md), which follows the live
 descriptor's version, it reads the fields that the version defines and
 ignores any other field at every depth, so an older viewer reads a newer
-writer's additive optional fields. It checks no other rule of the content.
+writer's additive optional fields. It checks no other rule of the content,
+apart from the record positions of a detail file under the
+[usage records](./mokly-component-usage-records.md#validation).
 The render answer's revision, render id, and preview URL must still match the
 request and the render route. That match is a delivery fence of the controls
 contract, not a check of catalogue content.

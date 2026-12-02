@@ -15,7 +15,7 @@ import { embeddedDataSource } from "../src/viewer/index_source.js";
 
 import {
   detailPairs,
-  detailFixture,
+  detailFileFixture,
   rawDetailFixtures,
   rawIndexFixture,
 } from "./catalogue_reader_fixture.js";
@@ -87,10 +87,11 @@ test("the embedded viewer selects a component variant entry in navigation, chrom
   );
   // The preview renders once the variant's detail is held.
   const fixtures = rawDetailFixtures();
-  fixtures.current[SECOND] = {
-    ...structuredClone(fixtures.current["components/action/default"]!),
-    entry: { kind: "component", path: SECOND },
-  };
+  const family = fixtures.current["components/action"]!;
+  const original = family.entries.find(
+    ({ path }) => path === "components/action/default",
+  )!;
+  family.entries.push({ ...structuredClone(original), path: SECOND });
   assert.match(
     heldEmbeddedMarkup({
       index,
@@ -110,7 +111,7 @@ test("the embedded viewer requests a variant parent and shows its usage", async 
     { index, root: new URL("https://catalogue.example/") },
     (path, snapshotId) => {
       calls.push(path);
-      return detailFixture({ path, ...(snapshotId ? { snapshotId } : {}) });
+      return detailFileFixture({ path, ...(snapshotId ? { snapshotId } : {}) });
     },
     { deploymentChanged() {}, detailFailed() {} },
   );
@@ -127,43 +128,40 @@ test("the embedded viewer requests a variant parent and shows its usage", async 
       request,
       await source.loadDetail(request, index, new AbortController().signal),
     ]);
-  assert.deepEqual(calls, ["components/action/default", "components/action"]);
+  assert.deepEqual(calls, ["components/action"]);
   const parentDetail = details.find(
     ([request]) => request.path === "components/action",
   )?.[1];
-  assert.ok(parentDetail?.workspace);
-  parentDetail.workspace = {
-    ...parentDetail.workspace,
-    affected: [],
-    usedBy: [
-      {
-        entryPath: "product/browse/home",
-        entryKind: "screen",
-        title: "Welcome",
-        viewport: "mobile",
-        colorScheme: "light",
-        instanceKey: "a".repeat(64),
-        direct: true,
-        removed: false,
-        comparisonEligible: false,
-        instances: 3,
-        views: 4,
-      },
-      {
-        entryPath: "product/browse/details",
-        entryKind: "screen",
-        title: "Details",
-        viewport: "desktop",
-        colorScheme: "light",
-        instanceKey: "b".repeat(64),
-        direct: false,
-        removed: false,
-        comparisonEligible: false,
-        instances: 2,
-        views: 2,
-      },
-    ],
-  };
+  assert.ok(parentDetail?.entries[0]?.workspace);
+  parentDetail.affected = [];
+  parentDetail.usedBy = [
+    {
+      entryPath: "product/browse/home",
+      entryKind: "screen",
+      title: "Welcome",
+      viewport: "mobile",
+      colorScheme: "light",
+      instanceKey: "a".repeat(64),
+      direct: true,
+      removed: false,
+      comparisonEligible: false,
+      instances: 3,
+      views: 4,
+    },
+    {
+      entryPath: "product/browse/details",
+      entryKind: "screen",
+      title: "Details",
+      viewport: "desktop",
+      colorScheme: "light",
+      instanceKey: "b".repeat(64),
+      direct: false,
+      removed: false,
+      comparisonEligible: false,
+      instances: 2,
+      views: 2,
+    },
+  ];
   const html = heldEmbeddedMarkup({
     index: rawIndex,
     details,
@@ -263,7 +261,7 @@ test("the embedded viewer preserves comparison ineligibility while view evidence
   const component = index.components.find(
     (entry) => entry.path === "components/action",
   );
-  if (!component || component.variantOf !== undefined)
+  if (!component || "variantOf" in component)
     throw new Error("Missing component fixture");
   component.changes = { status: "ready", kind: "changed", included: true };
 

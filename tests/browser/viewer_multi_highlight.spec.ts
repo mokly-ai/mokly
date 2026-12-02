@@ -7,6 +7,8 @@ import type {
   MoklyViewerProps,
 } from "@mokly/viewer";
 
+import { readDetailEntry } from "../helpers/detail_files.js";
+
 import { test } from "./browser_test.js";
 import { useCaseSteps } from "./use_case_steps.js";
 import { followupFixture } from "./viewer_followup_fixture.js";
@@ -49,7 +51,7 @@ function homeInstance(
   viewport: "mobile" | "desktop",
   colorScheme: "light" | "dark",
 ): InstanceRef {
-  const screen = fixture.details.current["home"]!;
+  const screen = readDetailEntry(fixture.details.current["home"]);
   const view = screen.views.find(
     (candidate) =>
       candidate.viewport === viewport && candidate.colorScheme === colorScheme,
@@ -105,14 +107,14 @@ test("same-origin partitions one highlight across repeated flow steps", async ({
   const refs = await page.evaluate(() => {
     const host = window.viewerHarness.get("one");
     const model = structuredClone(host.props.index) as CatalogueReadModel;
-    const home = model.screens.find((entry) => entry.path === "home")!;
+    const home = model.screens.find((entry) => entry.path === "home");
+    if (!home || !("detailId" in home)) throw new Error("Missing Home parent");
     home.useCasePaths = ["tour"];
     model.useCases = [
       {
         kind: "use-case",
         path: "tour",
         detailId: home.detailId,
-
         title: "Tour",
         tags: [],
         details: home.details,
@@ -121,14 +123,15 @@ test("same-origin partitions one highlight across repeated flow steps", async ({
       },
     ];
     model.tree = [...model.tree, { kind: "entry", path: "tour" }];
-    const view = host.details["home"]!.views.find(
+    const family = host.details["home"]!;
+    const view = family.entries[0]!.views.find(
       (candidate) =>
         candidate.viewport === "desktop" && candidate.colorScheme === "light",
     )!;
     if (view.usage.status !== "ready") throw new Error("Expected ready usage");
-    const key = view.usage.instances.find(
-      (instance) => instance.id === "action",
-    )!.key;
+    const key = view.usage.instances
+      .map((position) => family.records.instances[position]!)
+      .find((instance) => instance.id === "action")!.key;
     host.props = {
       ...host.props,
       index: model,

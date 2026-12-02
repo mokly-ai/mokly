@@ -46,8 +46,8 @@ function entryFile(path: string): string {
 }
 
 /**
- * A current entry's detail, or a removed entry's detail beneath the
- * comparison generation that the index's `comparisonUrl` names.
+ * A current family file by its parent's path, or a historical file inside
+ * the comparison generation that the index's `comparisonUrl` names.
  */
 function detailUrl(
   root: URL,
@@ -137,9 +137,9 @@ function unauthorized(error: unknown): boolean {
   return error instanceof CatalogueReadError && error.status === 401;
 }
 
-/** One entry's version-checked detail, as the package's `detail` source answers. */
+/** One version-checked family or historical file. */
 export type DetailRead = (
-  path: string,
+  familyOrRemovedPath: string,
   snapshotId?: string,
 ) => Promise<EntryDetailV5>;
 

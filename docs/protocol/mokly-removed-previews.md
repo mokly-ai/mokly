@@ -1,7 +1,5 @@
 # Removed Content Previews
 
-Status: The historical file of each removed entry waits for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
-
 ## Behavior
 
 Opening a removed screen, page, or document shows its previous version: the

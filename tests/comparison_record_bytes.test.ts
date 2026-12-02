@@ -9,16 +9,14 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
 
-import type {
-  CatalogueReadModel,
-  EntryDetailV5,
-} from "../packages/model/dist/index.js";
+import type { EntryDetail } from "../packages/model/dist/index.js";
 
+import { detailJson } from "./helpers/detail_files.js";
 import { completed, serve } from "./helpers/mokly_serve.js";
 import { build, fixture } from "./helpers/static_changes.js";
 
 /** The comparison facts of one current detail, without its deployment fences. */
-function facts(detail: EntryDetailV5) {
+function facts(detail: EntryDetail) {
   return {
     before: detail.before,
     reasons: detail.reasons,
@@ -37,11 +35,7 @@ async function served(context: TestContext, root: string) {
   const running = await serve(context, root);
   try {
     const url = await running.ready();
-    const { index, detail } = (await completed(
-      url,
-      context.signal,
-      "home",
-    )) as { index: CatalogueReadModel; detail: EntryDetailV5 };
+    const { index, detail } = await completed(url, context.signal, "home");
     assert.equal(index.changesStatus, "ready");
     const removed: Record<string, string> = {};
     for (const { entry } of index.removedEntries) {
@@ -70,12 +64,10 @@ test(
       assert.ok(comparison);
       assert.equal(built.index.baseCommit, base);
       assert.equal(live.index.baseCommit, base);
-      const home = JSON.parse(
-        await fs.readFile(
-          path.join(built.output, "mokly-viewer/entries/home.json"),
-          "utf8",
-        ),
-      ) as EntryDetailV5;
+      const home = await detailJson(
+        built.output,
+        "mokly-viewer/entries/home.json",
+      );
       assert.equal(home.before?.path, "home");
       assert.ok(home.views.every((view) => view.state === "changed"));
       assert.ok(

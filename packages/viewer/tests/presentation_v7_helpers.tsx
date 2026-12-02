@@ -27,7 +27,7 @@ import { MoklyViewer } from "../src/viewer/component.js";
 import { viewerShellEnvironment } from "../src/viewer/environment.js";
 
 import {
-  detailFixture,
+  detailFileFixture,
   detailPairs,
   rawIndexFixture,
   shellModelFixture,
@@ -57,7 +57,7 @@ export function embeddedMarkup(options: EmbeddedMarkupOptions = {}): string {
     <MoklyViewer
       baseUrl={EMBEDDED_ORIGIN}
       detail={(path, snapshotId) =>
-        detailFixture({
+        detailFileFixture({
           path,
           ...(snapshotId === undefined ? {} : { snapshotId }),
         })

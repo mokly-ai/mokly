@@ -9,24 +9,19 @@ use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
 
 pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
-    let entries: BTreeSet<_> = entries(index)
-        .iter()
-        .map(|entry| entry.path.as_str())
-        .collect();
+    let entries: BTreeSet<_> = entries(index).map(|entry| entry.path.as_str()).collect();
     let variants: BTreeMap<_, _> = index
         .screens
         .iter()
         .filter_map(|entry| {
             entry
-                .variant_of
-                .as_deref()
-                .map(|parent| (entry.entry.path.as_str(), parent))
+                .variant_of()
+                .map(|parent| (entry.fields().entry.path.as_str(), parent))
         })
         .chain(index.components.iter().filter_map(|entry| {
             entry
-                .variant_of
-                .as_deref()
-                .map(|parent| (entry.entry.path.as_str(), parent))
+                .variant_of()
+                .map(|parent| (entry.fields().entry.path.as_str(), parent))
         }))
         .collect();
     let mut seen = BTreeSet::new();

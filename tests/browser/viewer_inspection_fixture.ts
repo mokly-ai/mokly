@@ -39,7 +39,8 @@ export async function startInspection(
       defaultSelection: { viewport: sibling ? "both" : "mobile" },
     });
     const catalogue = structuredClone(host.props.index) as CatalogueReadModel;
-    const home = host.details["home"]!;
+    const family = host.details["home"]!;
+    const home = family.entries[0]!;
     const usage = home.views.find((view) => view.viewport === "mobile")!.usage;
     if (usage.status !== "ready") throw new Error("Expected ready fixture");
     if (sibling && sibling !== "mounting")
@@ -54,7 +55,9 @@ export async function startInspection(
         screenPath: "home",
         viewport: "mobile",
         colorScheme: "light",
-        key: usage.instances.find((instance) => instance.id === "action")!.key,
+        key: usage.instances
+          .map((position) => family.records.instances[position]!)
+          .find((instance) => instance.id === "action")!.key,
       },
     };
     window.inspectionProbe = probe;

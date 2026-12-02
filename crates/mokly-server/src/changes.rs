@@ -13,7 +13,6 @@ use mokly_model::projection::{self, Publication};
 use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::routes;
 
-use crate::assets::File;
 use crate::changes_background::PendingChanges;
 use crate::changes_detail;
 use crate::changes_signal::{ChangeSignal, Signals};
@@ -160,6 +159,7 @@ pub(crate) fn project(
     status: ChangesStatus,
     accepted: Option<Arc<Accepted>>,
     encoder: &dyn DetailEncoder,
+    detail_ids: Option<&BTreeMap<String, String>>,
 ) -> Result<Arc<Snapshot>> {
     let mut index = projection::index(
         &current.model,
@@ -182,7 +182,14 @@ pub(crate) fn project(
         projection_index::apply(&mut index, &accepted.result);
         let historical = comparison_metadata::base(accepted, current);
         index.removed_entries = projection_removed::records(&accepted.result, historical);
-        let ids = comparison_metadata::detail_ids(accepted, current)?;
+        let prepared;
+        let ids = match detail_ids {
+            Some(ids) => ids,
+            None => {
+                prepared = comparison_metadata::prepare(accepted, current)?;
+                &prepared.detail_ids
+            }
+        };
         for record in &mut index.removed_entries {
             if let Some(id) = ids.get(record.entry.path()) {
                 record.entry.set_detail_id(id);
@@ -207,11 +214,6 @@ pub(crate) fn project(
         RevisionFile::new(encode_index(&next.index)),
     );
     Ok(Arc::new(next))
-}
-
-/// Classification metadata contains no snapshots until a historical view is opened.
-pub(crate) fn metadata(accepted: &Accepted, current: &Snapshot) -> Result<BTreeMap<String, File>> {
-    comparison_metadata::files(accepted, current)
 }
 
 impl std::fmt::Debug for dyn ChangeCancellation + '_ {

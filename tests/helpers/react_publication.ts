@@ -2,9 +2,18 @@ import assert from "node:assert/strict";
 
 import {
   currentDocumentPath,
+  type EntryDetail,
   type EntryDetailV5,
 } from "../../packages/model/dist/index.js";
-import { readEntryDetail } from "../../packages/viewer/src/catalogue/detail_reader.js";
+import { familyDetailPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
+import {
+  currentEntry,
+  entryDetailRequest,
+} from "../../packages/viewer/src/catalogue/detail_fences.js";
+import {
+  decodeEntryDetail,
+  readEntryDetail,
+} from "../../packages/viewer/src/catalogue/detail_reader.js";
 import { readCatalogueIndex } from "../../packages/viewer/src/catalogue/index_reader.js";
 import {
   snapshotViewPath,
@@ -49,6 +58,7 @@ export async function publication(url: string, signal: AbortSignal) {
   assert.equal(index.changesStatus, "ready");
   assert.ok(index.comparisonUrl);
   const details: Record<string, EntryDetailV5> = {};
+  const currentEntries = new Map<string, EntryDetail>();
   const bodies: Record<string, [string, string]> = {};
   const selectedRoots: Record<string, string> = {};
   const readDetail = async (route: string) => {
@@ -92,10 +102,21 @@ export async function publication(url: string, signal: AbortSignal) {
     ...index.documents,
     ...index.useCases,
   ]) {
-    const detail = await readDetail(`mokly-viewer/entries/${entry.path}.json`);
-    assert.equal(detail.detailId, entry.detailId);
-    assert.equal(detail.revision, index.revision);
-    details[`current/${entry.path}`] = { ...detail, revision: 0 };
+    const family = entryDetailRequest(entry, true).path;
+    const key = `current/${family}`;
+    if (!details[key]) {
+      const file = await readDetail(familyDetailPath(family));
+      assert.ok("revision" in file);
+      const record = currentEntry(index, family);
+      assert.ok(record && "detailId" in record);
+      assert.equal(file.detailId, record.detailId);
+      assert.equal(file.revision, index.revision);
+      details[key] = { ...file, revision: 0 };
+      for (const member of decodeEntryDetail(file))
+        currentEntries.set(member.entry.path, member);
+    }
+    const detail = currentEntries.get(entry.path);
+    assert.ok(detail, entry.path);
     for (const view of detail.views) {
       const current = new URL("static/", `${url}/`);
       await collect(
@@ -148,11 +169,13 @@ export async function publication(url: string, signal: AbortSignal) {
     }
   }
   for (const removed of index.removedEntries) {
-    const detail = await readDetail(
+    const file = await readDetail(
       `${index.comparisonUrl}entries/${removed.entry.path}.json`,
     );
-    assert.equal(detail.detailId, removed.entry.detailId);
-    details[`removed/${removed.entry.path}`] = detail;
+    assert.equal(file.detailId, removed.entry.detailId);
+    details[`removed/${removed.entry.path}`] = file;
+    const [detail] = decodeEntryDetail(file);
+    assert.ok(detail);
     const scope = new URL(index.comparisonUrl, `${url}/`);
     for (const view of detail.views)
       await collect(

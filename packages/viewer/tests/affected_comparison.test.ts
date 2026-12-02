@@ -12,12 +12,11 @@ import { test } from "node:test";
 
 import type {
   CatalogueReadModel,
-  EntryDetailV5,
+  EntryDetail,
   UsageRow,
   Viewport,
 } from "@mokly/model";
 
-import { detailKey } from "../src/catalogue/detail_fences.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 import { selectedVariant } from "../src/shell/workspace_selection.js";
@@ -25,11 +24,12 @@ import { usageHref } from "../src/shell/workspace_usage.js";
 import { resolveWorkspaceView } from "../src/shell/workspace_views.js";
 
 import {
-  detailPairs,
-  rawDetailFixtures,
+  heldFiles,
+  decodedDetailFixtures,
   rawIndexFixture,
   shellModelFixture,
 } from "./catalogue_reader_fixture.js";
+import { fixtureDetailFiles } from "./detail_file_fixture.js";
 
 /** A screen variant, a component, and its variant that Changes does not list. */
 const SCREEN = "product/browse/home/empty";
@@ -54,7 +54,7 @@ const CARD = {
 /** The routed entry's workspace and shown decision, after optional edits. */
 function shown(
   path: string,
-  edit?: (detail: EntryDetailV5) => void,
+  edit?: (detail: EntryDetail) => void,
   {
     index,
     viewport = "both",
@@ -63,18 +63,13 @@ function shown(
     viewport?: "both" | Viewport;
   } = {},
 ) {
-  const fixtures = rawDetailFixtures();
+  const fixtures = decodedDetailFixtures();
   edit?.(fixtures.current[path]!);
   const raw = rawIndexFixture();
   index?.(raw);
   const model = shellModelFixture(
     raw,
-    new Map(
-      detailPairs(undefined, fixtures).map(([request, detail]) => [
-        detailKey(request),
-        detail,
-      ]),
-    ),
+    heldFiles(fixtureDetailFiles(raw, fixtures)),
   );
   const catalogue = createCatalogue(model);
   const entry = catalogue.byPath.get(path);
@@ -91,7 +86,7 @@ function shown(
  * detail names Card, and the usage of the views in `viewports` holds it.
  */
 function affected(viewports: readonly Viewport[] = ["mobile", "desktop"]) {
-  return (detail: EntryDetailV5) => {
+  return (detail: EntryDetail) => {
     detail.workspace!.comparisonEligible = true;
     detail.workspace!.relatedComponents = [
       { path: "components/card", title: "Card" },
@@ -178,16 +173,11 @@ test("an eligible detail that names no changed component keeps the per-view deci
 });
 
 test("an affected-only entry without its detail offers no comparison yet", () => {
-  const fixtures = rawDetailFixtures();
-  delete fixtures.current[SCREEN];
+  const fixtures = decodedDetailFixtures();
+  delete fixtures.current[CHANGED];
   const model = shellModelFixture(
     rawIndexFixture(),
-    new Map(
-      detailPairs(undefined, fixtures).map(([request, detail]) => [
-        detailKey(request),
-        detail,
-      ]),
-    ),
+    heldFiles(fixtureDetailFiles(rawIndexFixture(), fixtures)),
   );
   const catalogue = createCatalogue(model);
   const entry = catalogue.byPath.get(SCREEN);
