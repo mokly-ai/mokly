@@ -5,6 +5,7 @@ import test from "node:test";
 
 import { absolutePaths } from "./helpers/absolute_paths.js";
 import { durableRoot } from "./helpers/durable_fixture.js";
+import { moklyCacheEnvironment } from "./helpers/mokly_cache.mjs";
 import { nativeRoot, write } from "./helpers/native_resolution.js";
 import { command } from "./helpers/static_publication.js";
 import { timings } from "./helpers/static_timings.js";
@@ -31,7 +32,7 @@ test("strict builds replace cached HTML after an earlier absolute paths target a
         "--out=.context/site",
       ],
       "plain",
-      { XDG_CACHE_HOME: cache, LOCALAPPDATA: cache },
+      moklyCacheEnvironment(cache),
       context.signal,
     ).result;
     assert.equal(result.code, 0, result.stderr);

@@ -4,7 +4,7 @@ import test from "node:test";
 
 import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
 
-import { maskDurations } from "./helpers/one_shot_stdout.js";
+import { maskOneShotStdout } from "./helpers/one_shot_stdout.js";
 import { upload } from "./helpers/receiver/upload.js";
 import { git, write } from "./helpers/static_changes.js";
 import { cleanupAll } from "./helpers/static_cleanup.js";
@@ -97,10 +97,11 @@ test(
             /^base [a-f0-9]+: \[mokly\/config-invalid\] .*historical\.json/mu,
           );
           assert.equal(
-            maskDurations(result.stdout),
+            maskOneShotStdout(result.stdout),
             [
               "Mokly publish build: " + output,
               "Loading configuration…",
+              "Mokly cache: <cache directory>",
               "Loading configuration (<duration>)",
               "Rendering catalogue…",
               "Rendering catalogue (<duration>)",

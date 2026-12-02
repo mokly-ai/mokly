@@ -6,7 +6,7 @@ import test from "node:test";
 import { clearTimeout, setTimeout } from "node:timers";
 import { promisify } from "node:util";
 
-import { maskDurations } from "./helpers/one_shot_stdout.js";
+import { maskOneShotStdout } from "./helpers/one_shot_stdout.js";
 import { cleanupAll } from "./helpers/static_cleanup.js";
 import { exchange } from "./helpers/static_exchange.js";
 import {
@@ -124,8 +124,9 @@ test(
             "[mokly/build-invalid] build cancelled\n",
           );
           assert.equal(
-            maskDurations(result.stdout),
-            "Loading configuration…\rLoading configuration (<duration>)\n" +
+            maskOneShotStdout(result.stdout),
+            "Loading configuration…\rMokly cache: <cache directory>\n" +
+              "Loading configuration (<duration>)\n" +
               `Rendering catalogue…\r${renderCountFrame}\n`,
           );
         }

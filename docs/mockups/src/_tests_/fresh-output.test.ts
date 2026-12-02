@@ -9,6 +9,7 @@ import { fixtureGitEnvironment } from "../../../../apps/mockups/src/_tests_/git-
 
 import { indexPath } from "./catalogue-paths";
 import {
+  copyDeterminismScripts,
   determinismCommandFixture,
   markedDocument,
 } from "./determinism-command-fixture";
@@ -47,15 +48,7 @@ test("mockups:test requires a build before policy or browser modules load", asyn
     path.join(fixture.root, "node_modules"),
     "dir",
   );
-  for (const file of ["check-determinism.mjs", "determinism.mjs"]) {
-    await fixture.write(
-      "apps/mockups/scripts/" + file,
-      await readFile(
-        path.join(repository, "apps/mockups/scripts", file),
-        "utf8",
-      ),
-    );
-  }
+  await copyDeterminismScripts(fixture);
   await assert.rejects(
     promisify(execFile)(
       "npm",

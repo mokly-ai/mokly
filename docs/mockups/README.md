@@ -182,10 +182,11 @@ steps, the entry shape and how a variant inherits from its screen.
 
 The root forwards each command into the `@mokly-cloud/mockups` npm workspace,
 whose [README](../../apps/mockups/README.md) explains the test harness. Build
-and check pass `--strict`. Tests require the build output and fail with the
-root Build command when it is absent; they first compare every path and byte
-with an independent strict build, and a mismatch lists the sorted missing,
-extra and changed paths.
+and check pass `--strict`. Tests require the build output and give the root
+Build command when it is absent. They compare every path and byte with a
+strict build that starts with an empty Mokly cache outside the repository.
+The test removes the cache after the build. A mismatch lists the sorted
+missing, extra and changed paths.
 
 The browser suites write every full-page capture under `.context/mockups-smoke`,
 mirroring the output path, with the served journeys under `served/`. The disk

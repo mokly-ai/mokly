@@ -12,6 +12,7 @@ import { systemRuntime } from "../packages/mokly/src/runtime.mjs";
 import { prepareFixture } from "../scripts/large/setup.js";
 
 import { repositoryRoot } from "./helpers/fixture.js";
+import { withMoklyCache } from "./helpers/mokly_cache.mjs";
 
 const run = promisify(execFile);
 async function inventory(root: string) {
@@ -55,35 +56,38 @@ test(
       const binary = runtime.nativePackage(
         platformPackage(runtime.platform, runtime.architecture, runtime.glibc),
       ).binary;
-      const build = async () =>
-        run(
-          binary,
-          [
-            "build",
-            "--config",
-            fixture.configPath,
-            "--strict",
-            "--no-changes",
-            "--sidecars",
-            "1",
-          ],
-          {
-            cwd: root,
-            timeout: 120_000,
-            env: {
-              ...process.env,
-              MOKLY_OUTPUT: "plain",
-              MOKLY_PACKAGE_ROOT: path.join(repositoryRoot, "packages/mokly"),
-              MOKLY_VIEWER_DIST: path.join(
-                repositoryRoot,
-                "packages/viewer/dist",
-              ),
-              MOKLY_NODE_EXECUTABLE: process.execPath,
-              ...(variant === "html"
-                ? { MOKLY_NODE_EXECUTABLE: "/no-sidecar-may-start" }
-                : {}),
+      const build = () =>
+        withMoklyCache((env) =>
+          run(
+            binary,
+            [
+              "build",
+              "--config",
+              fixture.configPath,
+              "--strict",
+              "--no-changes",
+              "--sidecars",
+              "1",
+            ],
+            {
+              cwd: root,
+              timeout: 120_000,
+              env: {
+                ...process.env,
+                ...env,
+                MOKLY_OUTPUT: "plain",
+                MOKLY_PACKAGE_ROOT: path.join(repositoryRoot, "packages/mokly"),
+                MOKLY_VIEWER_DIST: path.join(
+                  repositoryRoot,
+                  "packages/viewer/dist",
+                ),
+                MOKLY_NODE_EXECUTABLE: process.execPath,
+                ...(variant === "html"
+                  ? { MOKLY_NODE_EXECUTABLE: "/no-sidecar-may-start" }
+                  : {}),
+              },
             },
-          },
+          ),
         );
       await build();
       const output = path.join(root, "mokly-static");

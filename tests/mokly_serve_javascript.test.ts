@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
+import { withMoklyCache } from "./helpers/mokly_cache.mjs";
 import { completed, consumer, serve, shim } from "./helpers/mokly_serve.js";
 
 const component = `import React from 'react'; import {defineComponent,defineScreen} from '@mokly/mokly';
@@ -170,11 +171,13 @@ test(
       "specs/home.screen.html":
         '---\ntitle: Home\n---\n<a href="../../helper.js">Helper</a>',
     });
-    const built = spawnSync(process.execPath, [shim, "build", "--no-changes"], {
-      cwd: root,
-      encoding: "utf8",
-      env: { ...process.env, MOKLY_OUTPUT: "plain" },
-    });
+    const built = await withMoklyCache((env) =>
+      spawnSync(process.execPath, [shim, "build", "--no-changes"], {
+        cwd: root,
+        encoding: "utf8",
+        env: { ...process.env, ...env, MOKLY_OUTPUT: "plain" },
+      }),
+    );
     assert.equal(built.status, 1);
     assert.match(built.stderr, /protected target .*helper\.js/);
     assert.doesNotMatch(built.stderr, /JavaScript renderer is unavailable/);

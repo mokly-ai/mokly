@@ -34,8 +34,9 @@ build into `.context/mockups-check`, so validation never replaces the output
 that the tests read.
 
 `mockups:test` first requires the catalogue index and every document that it
-lists in `mokly-static/`, and compares every file with an independent strict
-build; missing output fails with
+lists in `mokly-static/`. It compares every file with a strict build in a new
+process. That build uses an empty Mokly cache outside the repository. The test
+removes the cache after the build. Missing output fails with
 `Mockup output is missing. Run npm run mockups:build from the repository root.`
 It then runs the Node policy tests, the disk browser tests, and the HTTP tests
 against the package's Serve command on the mockup test port. `MKC_MOCKUPS_PORT`

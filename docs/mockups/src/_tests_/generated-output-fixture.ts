@@ -18,6 +18,7 @@ import { generatedResourcePath } from "@mokly/viewer/data";
 
 import { scratchDirectory } from "../../../../apps/_tests_/scratch.mjs";
 import { fixtureGitEnvironment } from "../../../../apps/mockups/src/_tests_/git-environment.mjs";
+import { withMoklyCache } from "../../../../tests/helpers/mokly_cache.mjs";
 
 import { outputRoot } from "./catalogue-paths";
 
@@ -51,25 +52,30 @@ export async function outputFixture(seed?: string) {
     await mkdir(path.dirname(path.join(root, file)), { recursive: true });
     await writeFile(path.join(root, file), content);
   };
-  const run = (command: string, args: readonly string[]) =>
+  const run = (
+    command: string,
+    args: readonly string[],
+    env: NodeJS.ProcessEnv = {},
+  ) =>
     execute(command, [...args], {
       cwd: root,
       maxBuffer: 16 * 1024 * 1024,
       timeout: 30_000,
-      env: { ...fixtureGitEnvironment(), GITHUB_ACTIONS: "false" },
+      env: { ...fixtureGitEnvironment(), GITHUB_ACTIONS: "false", ...env },
     });
   const git = (...args: string[]) => run("git", args);
   /**
    * Run one Mokly command with the fixture's own configuration. Without it,
    * Mokly would search upward and could build this repository's catalogue.
    */
-  const cli = (command: string, ...args: string[]) =>
-    run(path.join(repository, "node_modules/.bin/mokly"), [
-      command,
-      "--config",
-      path.join(root, "mokly.config.json"),
-      ...args,
-    ]);
+  const cli = (command: "build" | "publish", ...args: string[]) =>
+    withMoklyCache((env) =>
+      run(
+        path.join(repository, "node_modules/.bin/mokly"),
+        [command, "--config", path.join(root, "mokly.config.json"), ...args],
+        env,
+      ),
+    );
   if (seed === undefined) {
     await write(
       ".gitignore",

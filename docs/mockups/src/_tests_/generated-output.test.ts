@@ -12,6 +12,7 @@ import {
   checkoutStamp,
   treeStamp,
 } from "../../../../apps/mockups/src/_tests_/served-files";
+import { withMoklyCache } from "../../../../tests/helpers/mokly_cache.mjs";
 
 import { indexPath } from "./catalogue-paths";
 import {
@@ -101,10 +102,12 @@ test("mockups:check validates without reading or replacing local output", async 
   await fixture.write("apps/mockups/package.json", manifest);
   const environment = fixtureGitEnvironment();
   const check = () =>
-    promisify(execFile)(
-      "npm",
-      ["run", "mockups:check", "--workspace", "@mokly-cloud/mockups"],
-      { cwd: fixture.root, env: environment },
+    withMoklyCache((env) =>
+      promisify(execFile)(
+        "npm",
+        ["run", "mockups:check", "--workspace", "@mokly-cloud/mockups"],
+        { cwd: fixture.root, env: { ...environment, ...env } },
+      ),
     );
   const checkout = checkoutStamp(fixture.root, environment);
   await check();

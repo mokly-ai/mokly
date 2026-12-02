@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
-import { promisify } from "node:util";
 
-import { maskDurations } from "./helpers/one_shot_stdout.js";
+import { maskOneShotStdout } from "./helpers/one_shot_stdout.js";
+import { git } from "./helpers/static_changes.js";
 import { cleanupAll } from "./helpers/static_cleanup.js";
 import { exchange } from "./helpers/static_exchange.js";
 import {
@@ -17,10 +16,9 @@ import {
 } from "./helpers/static_publication.js";
 import { timings } from "./helpers/static_timings.js";
 
-const exec = promisify(execFile);
 async function commit(root: string) {
-  await exec("git", ["add", "."], { cwd: root });
-  await exec("git", ["commit", "-qm", "changed"], { cwd: root });
+  await git(root, "add", ".");
+  await git(root, "commit", "-qm", "changed");
 }
 
 test(
@@ -166,9 +164,10 @@ test(
       ).result;
       assert.equal(built.code, 0, built.stderr);
       assert.equal(
-        maskDurations(built.stdout),
+        maskOneShotStdout(built.stdout),
         [
           "Loading configuration…",
+          "Mokly cache: <cache directory>",
           "Loading configuration (<duration>)",
           "Rendering catalogue…",
           "Rendering catalogue (<duration>)",

@@ -7,6 +7,7 @@ import test from "node:test";
 import { platformPackage } from "../packages/mokly/src/platform.mjs";
 import { systemRuntime } from "../packages/mokly/src/runtime.mjs";
 
+import { withMoklyCache } from "./helpers/mokly_cache.mjs";
 import { publicationFixture, workspace } from "./helpers/static_publication.js";
 
 test(
@@ -49,28 +50,30 @@ test(
             runtime.glibc,
           ),
         ).binary;
-        const result = await new Promise<{ code: number; stderr: string }>(
-          (resolve, reject) => {
-            execFile(
-              binary,
-              ["build", "--no-changes"],
-              {
-                cwd: root,
-                env: {
-                  ...process.env,
-                  MOKLY_OUTPUT: "plain",
-                  MOKLY_VIEWER_DIST: viewer,
-                  MOKLY_PACKAGE_ROOT: path.join(workspace, "packages/mokly"),
-                  MOKLY_NODE_EXECUTABLE: process.execPath,
+        const result = await withMoklyCache(
+          (env) =>
+            new Promise<{ code: number; stderr: string }>((resolve, reject) => {
+              execFile(
+                binary,
+                ["build", "--no-changes"],
+                {
+                  cwd: root,
+                  env: {
+                    ...process.env,
+                    ...env,
+                    MOKLY_OUTPUT: "plain",
+                    MOKLY_VIEWER_DIST: viewer,
+                    MOKLY_PACKAGE_ROOT: path.join(workspace, "packages/mokly"),
+                    MOKLY_NODE_EXECUTABLE: process.execPath,
+                  },
                 },
-              },
-              (error, _stdout, stderr) => {
-                const code = error?.code ?? 0;
-                if (typeof code !== "number") reject(error);
-                else resolve({ code, stderr });
-              },
-            );
-          },
+                (error, _stdout, stderr) => {
+                  const code = error?.code ?? 0;
+                  if (typeof code !== "number") reject(error);
+                  else resolve({ code, stderr });
+                },
+              );
+            }),
         );
         assert.equal(result.code, 1);
         assert.match(result.stderr, /\[mokly\/server-failed\]/u);

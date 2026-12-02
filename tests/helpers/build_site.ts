@@ -4,6 +4,7 @@ import { runCaptured } from "../../scripts/verification/process.mjs";
 
 import { repositoryRoot } from "./fixture.js";
 import { timeFixturePhase } from "./fixture_timing.js";
+import { withMoklyCache } from "./mokly_cache.mjs";
 
 /** Build real published documents through the same shim used by consumers. */
 export async function buildStaticCatalogue(
@@ -11,11 +12,8 @@ export async function buildStaticCatalogue(
   output: string,
   signal?: AbortSignal,
 ): Promise<void> {
-  await timeFixturePhase(
-    "browser-catalogue",
-    "static-build",
-    false,
-    async () => {
+  await timeFixturePhase("browser-catalogue", "static-build", false, () =>
+    withMoklyCache(async (env) => {
       const result = await runCaptured(
         process.execPath,
         [
@@ -27,12 +25,12 @@ export async function buildStaticCatalogue(
           "--sidecars",
           "1",
         ],
-        { cwd, ...(signal ? { signal } : {}) },
+        { cwd, env: { ...process.env, ...env }, ...(signal ? { signal } : {}) },
       );
       if (result.exitCode !== 0 || result.signal || result.interrupted)
         throw new Error(
           `Fixture build failed: ${result.stderr}\n${result.stdout}`,
         );
-    },
+    }),
   );
 }

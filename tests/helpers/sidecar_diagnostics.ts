@@ -10,6 +10,7 @@ import { platformPackage } from "../../packages/mokly/src/platform.mjs";
 import { systemRuntime } from "../../packages/mokly/src/runtime.mjs";
 import { listeningAddress } from "../../scripts/verification/serve-process.mjs";
 
+import { createMoklyCache } from "./mokly_cache.mjs";
 import { noisyFixture } from "./sidecar_noise.js";
 import { workspace } from "./static_publication.js";
 
@@ -22,6 +23,7 @@ export async function noisySidecar(
   const native = runtime.nativePackage(
     platformPackage(runtime.platform, runtime.architecture, runtime.glibc),
   );
+  const cache = createMoklyCache();
   const child = spawn(
     native.binary,
     [
@@ -35,6 +37,7 @@ export async function noisySidecar(
       cwd: root,
       env: {
         ...process.env,
+        ...cache.env,
         MOKLY_OUTPUT: "plain",
         MOKLY_PACKAGE_ROOT: packageRoot,
         MOKLY_NODE_EXECUTABLE: process.execPath,
@@ -45,9 +48,6 @@ export async function noisySidecar(
   );
   const stop = () => child.kill("SIGTERM");
   context.signal.addEventListener("abort", stop, { once: true });
-  context.after(() => {
-    child.kill("SIGKILL");
-  });
   const updates = new EventEmitter();
   let stdout = "";
   let stderr = "";
@@ -76,6 +76,10 @@ export async function noisySidecar(
       context.signal.removeEventListener("abort", stop);
       resolve({ code, signal, stdout, stderr });
     });
+  }).finally(cache.cleanup);
+  context.after(async () => {
+    child.kill("SIGKILL");
+    await result;
   });
   return {
     child,

@@ -14,6 +14,20 @@ import { policyFixture } from "./policy-fixture";
 /** The fixture document that the stand-in build marks. */
 export const markedDocument = screenView("screen", "desktop");
 
+export async function copyDeterminismScripts(
+  fixture: Awaited<ReturnType<typeof policyFixture>>,
+) {
+  for (const file of [
+    "apps/mockups/scripts/check-determinism.mjs",
+    "apps/mockups/scripts/determinism.mjs",
+    "tests/helpers/mokly_cache.mjs",
+  ])
+    await fixture.write(
+      file,
+      await readFile(path.join(repository, file), "utf8"),
+    );
+}
+
 /**
  * The fixture with the shipped `package.json` scripts and determinism
  * scripts. Its `mockups:build` installs a copy of one real build and marks one
@@ -42,14 +56,7 @@ export async function determinismCommandFixture(seed: string, drift = false) {
     '{"type":"module","private":true,"workspaces":["apps/mockups"]}',
   );
   await fixture.write("apps/mockups/package.json", JSON.stringify(original));
-  for (const file of ["check-determinism.mjs", "determinism.mjs"])
-    await fixture.write(
-      "apps/mockups/scripts/" + file,
-      await readFile(
-        path.join(repository, "apps/mockups/scripts", file),
-        "utf8",
-      ),
-    );
+  await copyDeterminismScripts(fixture);
   await fixture.write(
     "fixture-build.mjs",
     `import {appendFile,cp,readFile,rm,writeFile} from 'node:fs/promises';

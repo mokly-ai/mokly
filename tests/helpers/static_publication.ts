@@ -7,6 +7,8 @@ import { promisify } from "node:util";
 
 import { commandProcess } from "../../scripts/verification/serve-process.mjs";
 
+import { createMoklyCache } from "./mokly_cache.mjs";
+
 const exec = promisify(execFile);
 export const workspace = path.resolve(import.meta.dirname, "../..");
 
@@ -95,13 +97,18 @@ export function publishArguments(
 }
 
 function commandEnvironment(mode: string, extra: NodeJS.ProcessEnv) {
+  const cache = createMoklyCache(extra);
   return {
-    ...process.env,
-    MOKLY_OUTPUT: mode,
-    MOKLY_PROGRESS: "",
-    MOKLY_PACKAGE_ROOT: path.join(workspace, "packages/mokly"),
-    MOKLY_VIEWER_DIST: path.join(workspace, "packages/viewer/dist"),
-    ...extra,
+    env: {
+      ...process.env,
+      MOKLY_OUTPUT: mode,
+      MOKLY_PROGRESS: "",
+      MOKLY_PACKAGE_ROOT: path.join(workspace, "packages/mokly"),
+      MOKLY_VIEWER_DIST: path.join(workspace, "packages/viewer/dist"),
+      ...extra,
+      ...cache.env,
+    },
+    cleanup: cache.cleanup,
   };
 }
 
@@ -113,15 +120,23 @@ export async function registeredCommand(
   mode: string,
   extra: NodeJS.ProcessEnv,
 ) {
+  const { env, cleanup } = commandEnvironment(mode, extra);
   const managed = await commandProcess(
     [path.join(workspace, "packages/mokly/bin/mokly.mjs"), verb, ...args],
     root,
-    commandEnvironment(mode, extra),
-  );
+    env,
+  ).catch((error: unknown) => {
+    cleanup();
+    throw error;
+  });
   let drained = false;
   const running = captureCommand(managed.child, undefined, async () => {
-    await managed.drain();
-    drained = true;
+    try {
+      await managed.drain();
+      drained = true;
+    } finally {
+      cleanup();
+    }
   });
   try {
     await managed.start();
@@ -147,22 +162,24 @@ export function command(
   signal?: AbortSignal,
 ) {
   signal?.throwIfAborted();
-  const child = spawn(
-    process.execPath,
-    [path.join(workspace, "packages/mokly/bin/mokly.mjs"), verb, ...args],
-    {
-      cwd: root,
-      env: commandEnvironment(mode, extra),
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
-  return captureCommand(child, signal);
+  const { env, cleanup } = commandEnvironment(mode, extra);
+  try {
+    const child = spawn(
+      process.execPath,
+      [path.join(workspace, "packages/mokly/bin/mokly.mjs"), verb, ...args],
+      { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] },
+    );
+    return captureCommand(child, signal, cleanup);
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
 }
 
 function captureCommand(
   child: Awaited<ReturnType<typeof commandProcess>>["child"],
   signal?: AbortSignal,
-  drain?: () => Promise<void>,
+  cleanup?: () => void | Promise<void>,
 ) {
   let stdout = "";
   let stderr = "";
@@ -185,7 +202,7 @@ function captureCommand(
   }>((resolve, reject) => {
     child.once("error", reject);
     child.once("close", (code) => resolve({ code, stdout, stderr }));
-  }).finally(drain);
+  }).finally(cleanup);
   const stop = () => {
     if (process.platform === "win32" && child.pid !== undefined)
       execFile("taskkill", ["/PID", String(child.pid), "/T", "/F"], () => {});
