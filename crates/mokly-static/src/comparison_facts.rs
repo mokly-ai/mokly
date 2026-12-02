@@ -21,8 +21,9 @@ pub(crate) struct DocumentFacts<'a> {
 }
 
 impl<'a> DocumentFacts<'a> {
-    /// Index each document record of the comparison by its before route. Two
-    /// records of one route keep only the facts that both prove.
+    /// Index each document record of the comparison by its before route. When two
+    /// records share a route, its document is equal only when both records prove it,
+    /// and it loads another document when either record found such an element.
     pub(crate) fn new(result: &'a ComparisonResult) -> Self {
         let mut routes = BTreeMap::new();
         for document in result.entries.iter().flat_map(|entry| &entry.documents) {

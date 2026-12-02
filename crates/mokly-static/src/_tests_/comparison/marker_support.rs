@@ -23,7 +23,11 @@ use unimock::{MockFn, Unimock, matching};
 use super::support::catalogue;
 
 pub(super) const LIGHT: ColorScheme = ColorScheme::Light;
-pub(super) const PUBLIC_HTML: &[u8] = b"<embed src='mokly-generated/public-target/index.html'>";
+pub(super) const PUBLIC_HTML: &[u8] = concat!(
+    "<embed src='mokly-generated/public-target/index.html'>",
+    "<iframe src='mokly-generated/embedding/index.desktop.html'></iframe>",
+)
+.as_bytes();
 const PUBLIC_FILES: [(&str, &[u8]); 5] = [
     ("wrapper.htm", PUBLIC_HTML),
     (
@@ -106,14 +110,13 @@ pub(super) fn generation(
             },
         );
         prepared.model.entries.push(entry);
-        let tree = parse::html(DeliveredHtml::document(html));
         rendered.insert(
             route,
             Arc::new(Artifact {
-                bytes: serialize::html(&tree).into_bytes(),
+                bytes: rendered_bytes(html),
                 content_type: "text/html".into(),
                 document: Some(Composed {
-                    tree,
+                    tree: parse::html(DeliveredHtml::document(html)),
                     usage: CatalogueUsage::Ready {
                         instances: vec![],
                         slots: vec![],
@@ -174,7 +177,13 @@ pub(super) fn generation(
     }
 }
 
-fn route(path: &str, viewport: Option<Viewport>) -> String {
+/// The bytes of the mocked render of `html`.
+pub(super) fn rendered_bytes(html: &str) -> Vec<u8> {
+    serialize::html(&parse::html(DeliveredHtml::document(html))).into_bytes()
+}
+
+/// The route of a view, or of a page without a viewport.
+pub(super) fn route(path: &str, viewport: Option<Viewport>) -> String {
     viewport.map_or_else(
         || routes::document(path, LIGHT),
         |viewport| routes::view(path, viewport, LIGHT),

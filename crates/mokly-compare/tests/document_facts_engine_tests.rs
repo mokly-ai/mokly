@@ -50,6 +50,10 @@ fn documents_record_equal_bytes_on_one_route_and_before_frame_elements() {
             "specs/guide.page.html",
             "---\ntitle: Guide\n---\n<!doctype html><html><head><title>Guide</title></head><body><p>Guide</p></body></html>",
         ),
+        (
+            "specs/framing.page.html",
+            "---\ntitle: Framing\n---\n<!doctype html><html><head><title>Framing</title></head><body><iframe src=\"../same/index.mobile.html\"></iframe></body></html>",
+        ),
     ]);
     fixture.edit(
         "specs/edited.screen.html",
@@ -69,6 +73,7 @@ fn documents_record_equal_bytes_on_one_route_and_before_frame_elements() {
         ("new", (false, false)),
         ("gone", (false, true)),
         ("guide", (true, false)),
+        ("framing", (true, true)),
     ] {
         let facts = facts(&result, path);
         assert!(!facts.is_empty(), "{path} has no compared document");

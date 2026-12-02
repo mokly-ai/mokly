@@ -29,7 +29,10 @@ pub(crate) fn graph<T>(result: std::result::Result<T, GraphError>) -> Result<T> 
 
 /// Write before resources and the documents that differ or have a before-side reader.
 /// The comparison's facts decide which documents are equal, so the writer reads no head
-/// document, and it reads an equal document only when that document can embed another.
+/// document. It reads an equal document only in two cases: the document holds an element
+/// that loads another document, or another before document or a copied public file embeds
+/// it. An equal document without such an element stays unread until the public files are
+/// written, and the writer then renders it only when a reader embeds it.
 pub(crate) fn write_before(
     generation: &dyn RenderGeneration,
     head: &dyn RenderGeneration,

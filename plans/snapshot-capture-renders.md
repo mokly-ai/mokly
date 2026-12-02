@@ -15,10 +15,10 @@ eligible view to set the `sameDocument` marker of the entry detail. On
 Conductive pull request #709, the orchestrator measured `review.capture` at
 764 s of a 2,539 s timed build in the E2B template `mokly-build-v11`, with
 11,764 sidecar renders at a render concurrency of 0.82, although no view
-changed. This plan makes the writer render only the documents that it needs,
-and render them in parallel under the existing memory bound of output
-assembly. The output bytes, the markers, the warnings, and the first error
-stay the same.
+changed. This plan makes the writer render only the documents that it
+needs. Design call 6 dropped the parallel reads. The output bytes, the
+markers, and the warnings stay the same. A build that fails reports its first
+error in one fixed order, which design call 7 sets.
 
 The plan does not cover the page writes of `output.stage` (workspace 464),
 the view comparison (workspace 463), the head and base captures (workspace
@@ -124,8 +124,9 @@ three paths, decided before any read:
 
 At the end the writer writes each deferred route that a before document or an
 authored public HTML file embeds. It renders a deferred route without bytes at
-that time. On Conductive #709 every route takes the Skip path, so the writer
-renders nothing and spills nothing.
+that time, also when an earlier document embeds it (design call 7). On
+Conductive #709 every route takes the Skip path, so the writer renders nothing
+and spills nothing.
 
 ### Parallel reads (not built)
 
@@ -202,6 +203,15 @@ These are my calls, made on 2026-12-02 under the decision test.
    sixth of the render time of a pull request whose views change. The
    orchestrator allowed the drop on 2026-12-02. The follow-up item
    `plans/follow-ups/parallel-snapshot-renders.md` keeps the work.
+7. A Skip route that an earlier before document embeds still waits for the
+   end, like every other Skip route, and the writer renders and writes it
+   after the generated resources and the public files. The writer of
+   workspace 443 wrote such a route in the document pass. The files of a
+   build that succeeds stay the same. A build that fails at that route and
+   at a later resource or public file, such as on a full disk, now names the
+   later path. Both are true errors. Each path then stays decided before any
+   read, which the parallel reads of the follow-up item need. Finding 1 of
+   review round 1 raised it on 2026-12-02.
 
 ## Decisions
 
@@ -223,6 +233,10 @@ protocol change. Its conditions:
   `mokly-compare` files. The branch that merges second merges `main` and
   resolves the overlap. The change stays small.
 - No product code before workspace 443 merges.
+
+Note (2026-12-02): Milestone 1 still corrects one protocol sentence, the list
+of the readers of the head capture, because the comparison output reads no
+head document. Finding 4 of review round 1 raised it.
 
 The options check of 2026-12-02 added options F and G, changed the root
 question, and moved the wider fix from E to F. Its report is
@@ -423,9 +437,11 @@ Depends on: every other milestone
       warnings and diagnostics. Run them on Conductive #709, on one
       Conductive pull request with a small mockup edit that changes some
       views, and on `examples/basic` with the base equal to `HEAD` and with
-      an older base. Report the React console lines of the sidecars apart,
-      because their count follows the number of sidecar processes. Evidence:
-      `.context/snapshot-capture/bytes.md`.
+      an older base. Add one `examples/basic` run whose base and head hold an
+      equal view that embeds another view, so that the Inspect path and the
+      late writes run (finding 3 of review round 1). Report the React console
+      lines of the sidecars apart, because their count follows the number of
+      sidecar processes. Evidence: `.context/snapshot-capture/bytes.md`.
 - [ ] Untimed Conductive #709 build pairs against `main`, interleaved, with
       the peak memory and the lowest MemAvailable of each run. One `publish`
       pair with an unreachable endpoint. Evidence:
@@ -437,7 +453,8 @@ Depends on: every other milestone
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record follow-up
       items under `plans/follow-ups/` for the rest, re-review once, and
-      report.
+      report. Round 1 (2026-12-02): 5 findings, all fixed. The re-review
+      runs after the merge of workspace 443's `24f0d70da`.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [ ] Open the pull request. Its description gives the decisions and the

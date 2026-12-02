@@ -44,8 +44,9 @@ under the [before side rule](../../docs/protocol/mokly-comparison-serving.md#bef
 It keeps the documents that before documents embed or removed previews read.
 The comparison result says which before documents equal their head documents
 and which ones hold an element that loads another document. So the writer reads
-no head document, and it renders an equal before document only when that
-document can embed another or another document embeds it.
+no head document. It renders an equal before document only when that document
+holds such an element, or when another before document or a copied public file
+embeds it.
 It uses the same MIME lookup as Serve and Mokly Cloud when it scans copied
 public files for embeds. The scan includes files with unknown types and skips
 types such as stylesheets and raster images that cannot embed documents.
