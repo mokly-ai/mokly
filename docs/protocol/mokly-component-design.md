@@ -28,8 +28,8 @@ component's title names its frames, such as `Action · Light`. One row for each
 saved variant follows, and each row holds its Light frame beside its Dark
 frame. Inspect's Variants section names the component itself first, then its
 saved variants in authored order: the Action, then Default, Disabled, and
-Secondary. Choosing a variant selects its Light frame, and Props edits that
-variant.
+Secondary. A variant's row opens the variant's own page, which selects its
+Light frame, and Props edits that variant.
 
 The chosen variant reads in the ink colour, its mark takes the
 deep signal colour, and it carries an explicit current-link state. Default and
@@ -44,8 +44,7 @@ uses a changed component that its own entry detail names.
 A depicted branch is the catalogue state that a group of artboards shares:
 which entries exist and which changed. A Variants row links to the artboard
 that shows its variant on the same branch, in the All or the Changes filter.
-A variant without such an artboard is a depiction. Navigation variant rows
-follow the same rule. Consuming screens depict the same Action and Toolbar
+A variant without such an artboard is a depiction. Consuming screens depict the same Action and Toolbar
 examples as the component pages.
 
 A component compares on its variant set, row by row. Each row is its own entry

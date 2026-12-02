@@ -29,7 +29,7 @@ scheme, and a link to a variant resolves to that variant's own view; Browse
 opens the parent's page or the variant's page, and on the variant's page
 Inspect's [Variants list](./mokly-component-inspector-design.md#inspect) checks
 the variant. The [explorer contract](./mokly-component-explorer.md) owns usage
-queries and selecting an actual consumer instance; variant rows follow the
+queries and selecting an actual consumer instance; variants follow the
 [variant contract](./mokly-variants.md). View and theme swaps replace iframe
 history; outer Back/Forward continues between catalogue entries. Only
 authenticated immediate frames receive inspection and link enhancement.

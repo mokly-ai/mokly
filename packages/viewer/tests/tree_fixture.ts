@@ -8,7 +8,7 @@ import type {
 } from "../src/catalogue/scoped_types.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 
-import { rawIndexFixture } from "./catalogue_v9_fixture.js";
+import { rawIndexFixture } from "./catalogue_v10_fixture.js";
 import {
   publishedComponent,
   publishedDocument,
@@ -49,9 +49,8 @@ export function treeRecord(
 export function entryNode(
   path: string,
   children?: CatalogueNode[],
-  extra: { hidden?: true; order?: string[] } = {},
 ): CatalogueNode {
-  return { kind: "entry", path, ...extra, ...(children ? { children } : {}) };
+  return { kind: "entry", path, ...(children ? { children } : {}) };
 }
 
 export function folderNode(

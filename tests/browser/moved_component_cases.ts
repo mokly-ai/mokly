@@ -9,13 +9,34 @@ import { expectHostPath } from "./entry_hosts.js";
 import { ACTION, dot, row, type MovedHost } from "./moved_rows.js";
 import { openInspectFold, revealInPanel } from "./workspace_actions.js";
 
-/** Inspect's Variants of the moved Action: its own example, then its variants. */
-const ROWS = ["Action", "Primary", "Ghost", "Iconic", "Secondary"];
+/**
+ * Inspect's Variants of the moved Action: its own example, then its
+ * variants, each with its changed mark. Ghost and Iconic changed beyond the
+ * move, Primary only moved, and Secondary was removed.
+ */
+const ROWS = [
+  "Action",
+  "Primary",
+  "Ghost (changed)",
+  "Iconic (changed)",
+  "Secondary · Removed",
+];
 
-function variants(page: Page) {
-  return page.locator(
-    '[data-inspect-section="variants"] [data-inspect-variant]',
-  );
+/** Each Variants row's label, with ` (changed)` when it carries the mark. */
+function variantRows(page: Page): Promise<string[]> {
+  return page
+    .locator('[data-inspect-section="variants"] [data-inspect-variant]')
+    .evaluateAll((rows) =>
+      rows.map((row) => {
+        const mark = row.querySelector("[data-inspect-variant-changed]");
+        const label = [...row.childNodes]
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .map((node) => node.textContent)
+          .join("")
+          .trim();
+        return `${label}${mark ? " (changed)" : ""}`;
+      }),
+    );
 }
 
 /**
@@ -28,11 +49,11 @@ async function expectVariants(
   checked?: string,
 ): Promise<void> {
   await expect(page.locator("[data-workspace-status]")).toHaveText(status);
-  await expect(variants(page)).toHaveText(ROWS);
+  await expect.poll(() => variantRows(page)).toEqual(ROWS);
   if (checked !== undefined)
     await expect(
       page.locator('[data-inspect-section="variants"] [data-checked]'),
-    ).toHaveText(checked);
+    ).toContainText(checked);
 }
 
 /** Register the moved component cases on `host`, which `test` serves. */
@@ -45,21 +66,22 @@ export function registerMovedComponentCases(
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     // Inspect's head describes the shown views, so Ghost's metadata-only
-    // change reads Unmodified there; the catalogue marks the variant's own
-    // change, never the move, and its Changes filter lists Ghost.
-    for (const [entry, status, checked, marked] of [
-      [moves.unchangedMovedVariant, "Unmodified", "Primary", false],
-      [moves.metadataMovedVariant, "Unmodified", "Ghost", true],
-      [moves.nestedMovedVariant, "Changed", "Iconic", true],
+    // change reads Unmodified there; Inspect marks the variant's own change,
+    // never the move. The tree lists no variants, so the Action's row stands
+    // for them, carries their mark, and stays in the Changes filter.
+    for (const [entry, status, checked] of [
+      [moves.unchangedMovedVariant, "Unmodified", "Primary"],
+      [moves.metadataMovedVariant, "Unmodified", "Ghost"],
+      [moves.nestedMovedVariant, "Changed", "Iconic"],
     ] as const) {
       await host.open(page, entry);
       await expectVariants(page, status, checked);
-      await expect(row(page, entry)).toBeVisible();
-      if (marked) expect(await dot(page, entry)).not.toBe("none");
-      else expect(await dot(page, entry)).toBe("none");
+      await expect(row(page, entry)).toHaveCount(0);
+      await expect(row(page, ACTION)).toHaveAttribute("aria-current", "page");
+      expect(await dot(page, ACTION)).not.toBe("none");
     }
     await page.locator('[data-filter="changed"]').click();
-    await expect(row(page, moves.metadataMovedVariant)).toBeVisible();
+    await expect(row(page, ACTION)).toBeVisible();
   });
 
   test("a variant deleted during its parent's move opens with that parent's workspace", async ({
@@ -133,7 +155,7 @@ export function registerMovedParentNavigation(
     const routed = new URL(page.url());
     expect([routed.search, routed.hash]).toEqual([opened.search, opened.hash]);
     await fetched;
-    await expect(variants(page)).toHaveText(ROWS);
+    await expect.poll(() => variantRows(page)).toEqual(ROWS);
     release();
     await expectVariants(page, "Unmodified");
   });

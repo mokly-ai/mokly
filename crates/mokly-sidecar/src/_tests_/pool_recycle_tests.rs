@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use unimock::{MockFn, Unimock, matching};
 
@@ -9,7 +10,7 @@ use crate::bindings::Bindings;
 use crate::compiled_fixture::compiled;
 use crate::methods::{Bundle, Call, ModuleResolution, ProcessCss, RenderPage};
 use crate::pool::{Pool, SidecarPool};
-use crate::pool_options::{Launch, PoolOptions};
+use crate::pool_options::{Launch, PoolOptions, Recycling};
 use crate::pool_state::Slot;
 use crate::results::Page;
 use crate::wire::MethodResult;
@@ -116,6 +117,64 @@ fn render_500_recycles_after_the_inflight_result_returns() {
         handle: "x#page".into(),
     }))
     .unwrap();
+    assert!(pool.lock().slots[0].is_none());
+}
+
+#[test]
+fn memory_only_recycling_keeps_500_renders_and_retires_over_one_gib() {
+    let samples = AtomicUsize::new(0);
+    let worker = Unimock::new((
+        WorkerMock::request
+            .each_call(matching!(_, 30_000))
+            .answers(&|_, _, _| {
+                Ok(MethodResult::Page(Page {
+                    html: "document".into(),
+                    resources: Vec::new(),
+                }))
+            })
+            .at_least_times(500),
+        WorkerMock::resident_bytes
+            .each_call(matching!())
+            .answers_arc(Arc::new(move |_| {
+                let sampled = samples.fetch_add(1, Ordering::Relaxed);
+                Ok(if sampled < 500 {
+                    1_073_741_824
+                } else {
+                    1_073_741_825
+                })
+            }))
+            .at_least_times(500),
+        ControlMock::shutdown.next_call(matching!()).returns(Ok(())),
+        ControlMock::finish
+            .next_call(matching!(2_100))
+            .returns(Ok(())),
+    ));
+    let pool = pool(Unimock::new(
+        ClockMock::now_ms.next_call(matching!()).returns(100_u64),
+    ))
+    .with_recycling(Recycling::MemoryOnly);
+    seed(&pool, worker);
+    let render = || {
+        Call::RenderPage(RenderPage {
+            generation: "g".into(),
+            handle: "x#page".into(),
+        })
+    };
+    for _ in 0..500 {
+        assert!(matches!(
+            pool.request(render()).unwrap(),
+            MethodResult::Page(_)
+        ));
+    }
+    assert_eq!(
+        pool.lock().slots[0].as_ref().map(|slot| slot.renders),
+        Some(500),
+        "a healthy one-shot worker stays live after render 500"
+    );
+    assert!(matches!(
+        pool.request(render()).unwrap(),
+        MethodResult::Page(_)
+    ));
     assert!(pool.lock().slots[0].is_none());
 }
 

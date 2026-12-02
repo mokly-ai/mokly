@@ -57,6 +57,34 @@ export function changesPaths(index: ComparisonIndex): string[] {
   return [...current, ...index.removedEntries.map(({ entry }) => entry.path)];
 }
 
+/**
+ * The current entries, and the rows that Changes shows for `included`, the
+ * paths it lists, plus `containers`. The tree lists no variants, so a variant
+ * shows as its current parent's row. A removed variant whose parent is gone
+ * keeps its own row.
+ */
+export function changesRows(
+  index: ComparisonIndex,
+  included: readonly string[],
+  containers: readonly string[],
+): { current: Set<string>; shown: string[] } {
+  const entries = [...index.screens, ...index.components];
+  const current = new Set(entries.map(({ path }) => path));
+  const parent = new Map(
+    [...entries, ...index.removedEntries.map(({ entry }) => entry)].flatMap(
+      ({ path, variantOf }) =>
+        variantOf !== undefined && current.has(variantOf)
+          ? [[path, variantOf] as const]
+          : [],
+    ),
+  );
+  const shown = new Set([
+    ...included.map((path) => parent.get(path) ?? path),
+    ...containers,
+  ]);
+  return { current, shown: [...shown].sort() };
+}
+
 /** The historical snapshot id of one removed entry. */
 export function snapshotOf(index: ComparisonIndex, entryPath: string): string {
   const record = index.removedEntries.find(
@@ -75,6 +103,13 @@ export function navRow(page: Page, entryPath: string): Locator {
   return page.locator(
     `nav.mbk-nav a[data-nav-row][data-route="${entryPath}/index.html"]`,
   );
+}
+
+/** One row of Inspect's Variants list, by its variant's path. */
+export function inspectVariant(page: Page, path: string): Locator {
+  return page
+    .getByRole("region", { name: "Variants" })
+    .locator(`[data-inspect-variant="${path}"]`);
 }
 
 /** The trailing changed dot the stylesheet draws, or `none` when unmarked. */

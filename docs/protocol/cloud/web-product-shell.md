@@ -191,7 +191,7 @@ uses `screenPath`, but its package type adds no host URL writer.
 `catalogueScreen` carries that path with the grammar and existing 2048-byte limit in
 [Viewer address state](./viewer-address-state.md). The stable source reads
 `mokly-viewer/index.json` and the entry details, which the package validates
-as index 9 and detail 4. Typed version failures use the
+as index 10 and detail 4. Typed version failures use the
 existing stage failure surface, the upstream headline and a secondary Details
 disclosure per [Viewer host](./viewer-host.md#version-failure).
 

@@ -6,7 +6,7 @@
   Its plan, decision 1 of 2026-11-30, left the disk-backed capture for later.
 - **Location:** `crates/mokly-compare/src/capture_weight.rs:12`,
   `crates/mokly-compare/src/comparison_capture.rs:44`,
-  `crates/mokly-compare/src/capture_collection.rs:68`,
+  `crates/mokly-compare/src/capture_collection.rs:78`,
   `crates/mokly-static/src/assembly_views.rs:87`, and
   `docs/protocol/mokly-comparison-serving.md:105`.
 - **Reason:** Each fix changes requirements of a protocol doc, and on
@@ -37,7 +37,7 @@
 - **Background:** The head capture renders every view in a sliding window
   over all sidecars. At each view's turn in route order, it keeps the view
   while the view fits its bound and skips it when it does not
-  (`crates/mokly-compare/src/capture_collection.rs:68-76`). Assembly then
+  (`crates/mokly-compare/src/capture_collection.rs:78-82`). Assembly then
   reads each view again. A view that neither the capture nor the render cache
   holds renders a second time, at `assembly_views.rs:87`. Since 2026-11-30
   these second renders run in parallel on every sidecar, through a window of
@@ -84,7 +84,7 @@
     build check. This breaks `docs/protocol/mokly-export.md:126-127`, where
     `--strict` fails the build on a warning before any write. It is the
     reordered build that the decision at
-    `docs/protocol/mokly-comparison-serving.md:114-118` rejected. Effort:
+    `docs/protocol/mokly-comparison-capture.md:12-16` rejected. Effort:
     Large.
 - **Left out:** A larger in-memory capture bound, because memory then grows
   with the catalogue, and the bound that fits conductive does not fit a larger

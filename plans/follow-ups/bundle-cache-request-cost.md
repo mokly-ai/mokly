@@ -188,7 +188,7 @@
       `mokly-base-cache.md:29`. Publication stays atomic, and a hit still
       checks the payload digest.
     - The 512 MiB namespace bound of `docs/protocol/mokly-timings.md:192` and
-      the 64 MiB frame limit of `docs/protocol/mokly-sidecar.md:38` stay.
+      the 64 MiB frame limit of `docs/protocol/mokly-sidecar.md:40` stay.
     - No bundle cache operation waits for a lock, at
       `mokly-base-cache.md:145`.
     - The warning behaviour stays. `mokly-base-cache.md:84` to line 91 gives

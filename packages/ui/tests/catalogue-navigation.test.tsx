@@ -241,9 +241,7 @@ test("the scrolling pane holds the status line, then the tree, which reports thr
     <CatalogueNavigation
       {...column({
         onDisclosure: (key, open) => choices.push([key, open]),
-        sections: [
-          specs([leaf(link("home"), { variants: [link("home/empty")] })]),
-        ],
+        sections: [specs([folder("guide", { rows: [leaf(link("guide/a"))] })])],
         status: { hidden: true, message: "none" },
       })}
     />,
@@ -252,10 +250,12 @@ test("the scrolling pane holds the status line, then the tree, which reports thr
     [...scrollPane(container).children].map((child) => child.className),
     ["mbk-nav-status mbk-reset", "mbk-nav-section mbk-reset"],
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Show variants of home" }),
-  );
-  assert.deepEqual(choices, [["variants:home", true]]);
+  const summary = screen.getByText("guide").closest("summary");
+  assert.ok(summary);
+  // A plain click event, which happy-dom does not treat as an activation, so
+  // that the column's handler reports the choice instead of a native toggle.
+  fireEvent(summary, new Event("click", { bubbles: true, cancelable: true }));
+  assert.deepEqual(choices, [["folder:specs:guide", true]]);
 });
 
 test("in Changes the foot names the comparison base after the tree, and All or no base has no foot", () => {

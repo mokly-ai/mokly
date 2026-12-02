@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { FrameNavigation } from "@mokly/frame";
 
 import type { Catalogue } from "./catalogue.js";
-import { changesActivation } from "./changes_activation.js";
+import { changesActivation, changesRow } from "./changes_activation.js";
 import type { ShellContext } from "./context.js";
 import type { ShellElements } from "./root_context.js";
 import { routeFromUrl, routeHref } from "./routes.js";
@@ -65,7 +65,7 @@ function handleShellClick(
   event.preventDefault();
   const requested = new URL(anchor.href, window.location.href);
   const route = routeFromUrl(input.catalogue, requested);
-  const activated = input.elements?.navigation.current?.contains(anchor)
+  const activated = changesRow(anchor, input.elements)
     ? changesActivation(input.catalogue, input.context, state.selection, route)
     : route;
   if (activated === route || activated.view.kind !== "target") {

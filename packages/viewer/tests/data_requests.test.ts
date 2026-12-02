@@ -16,7 +16,7 @@ import {
   catalogueFixture,
   detailFixture,
   indexFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_v10_fixture.js";
 import { scripted } from "./scripted_data_source.js";
 
 const OTHER = "e".repeat(64);
@@ -268,7 +268,7 @@ test("a refresh from another deployment or format does not install", async () =>
     { kind: "deployment" },
   );
   assert.equal(moved.calls.details.length, 0);
-  const version = new MoklyVersionError("catalogue", 10, 9);
+  const version = new MoklyVersionError("catalogue", 11, 10);
   const newer = scripted([version], () => new Error("unused"));
   assert.deepEqual(
     await loadRefresh(

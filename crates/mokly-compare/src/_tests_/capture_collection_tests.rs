@@ -111,7 +111,7 @@ fn resources_reclaim_later_candidates_and_oversized_summaries_keep_no_capture() 
 
 #[test]
 fn oversized_arrival_is_skipped_and_later_fitting_routes_are_kept() {
-    // This pins the capture rule of docs/protocol/mokly-comparison-serving.md.
+    // This pins the capture rule of docs/protocol/mokly-comparison-capture.md.
     let summary = RenderSummary::default();
     let small_bytes = deterministic_bytes(1_000, 0x1234_5678);
     let large_bytes = deterministic_bytes(8_000, 0x9abc_def0);

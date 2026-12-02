@@ -12,7 +12,7 @@ import {
 } from "../src/catalogue/sources.js";
 import { standaloneDataSource } from "../src/standalone/data_source.js";
 
-import { detailFixture, rawIndexFixture } from "./catalogue_v9_fixture.js";
+import { detailFixture, rawIndexFixture } from "./catalogue_v10_fixture.js";
 
 const origin = "https://catalogue.test";
 const request = { path: "guide" };

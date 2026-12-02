@@ -55,24 +55,19 @@ the reader to wait. Toggle **Changes only** to inspect All in any state, or use
 the **Changes availability** control in Props to move between them. The counter
 reserves its width in every state.
 
-Catalogue navigation also saves the two screen-variant states: **Screen
-variants** shows `Welcome` with its variant list disclosed and one variant
-selected, and **Changed variant** shows the Changes filter holding one changed
-variant under a parent whose own render is unmodified. A screen row that owns
-variants renders a `mbk-nav-leaf` container holding the unchanged row link plus
-a trailing chevron disclosure button; the row cannot be both a link and a
-disclosure summary. The All and drawer fixtures also disclose Action's Default,
-Disabled and Secondary rows and Toolbar's Default row in their real authored
-order. The Canvas artboards reuse those identities. Variant rows render one
-indent step deeper on a
-`mbk-nav-ico variant` wrapper. Screen variants use overlapping screen outlines;
-component variants use equivalent overlapping component outlines. Both stay
-muted. The changed mark is a trailing dot and never an edge or rail. The
+Catalogue navigation also saves the two screen-variant states: **Variant
+open** shows `Welcome` as the current row while one of its variants shows,
+and **Changed variant** shows the Changes filter holding `Welcome`, whose own
+render is unmodified, with the changed mark of its changed variant. The tree
+lists no variants. Inspect's Variants list opens them and marks each changed
+one. The fixtures keep each entry's variant rows in their authored order, so
+that the row of the entry can carry their changed mark and their current
+state, and the Canvas artboards reuse those identities. The changed mark is a
+trailing dot and never an edge or rail. The
 shipped `@mokly/ui` catalogue tree draws every row:
 `chrome/catalogue-navigation-sections.ts` maps the fixture rows to its
-section, folder and row records, and a closed list keeps its rows hidden, as
-the shell does. Selected rows use the same appearance-aware contrast token for
-their labels, variant disclosures and changed marks. The navigation splits one
+section, folder and row records. Selected rows use the same appearance-aware
+contrast token for their labels and changed marks. The navigation splits one
 tree into **Specs** and **Components** by kind, so a folder holding both
 appears in each. A folder row is a native disclosure that only browses; a
 folder's README is its first row, a `document` row with the document icon. A
@@ -303,8 +298,8 @@ can live inside native `details` panels. `../parts/nav_data.ts` is the canonical
 catalogue-navigation fixture for both the saved All example and the artboards,
 so those views stay aligned; the Canvas artboards retarget its rows to Canvas
 artboards in `../canvas/parts/nav_rows.ts`. `../parts/account_nav_data.ts` adds
-its Account area, the Profile folder's own screen with its `contents` list of
-variant and members, the moved Changes rows, and Profile's Changes rows, and
+its Account area, the Profile folder with its own screen as its first `index`
+row, the moved Changes rows, and Profile's Changes rows, and
 `../parts/variant_nav_data.ts` holds Welcome's Changes-filtered variant rows and
 the removed variant's rows. `../parts/entry_paths.ts` owns the depicted paths
 that path chips show. `../parts/component_nav_data.ts` owns component parent and

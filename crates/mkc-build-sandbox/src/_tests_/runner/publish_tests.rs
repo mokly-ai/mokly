@@ -13,7 +13,7 @@ use super::support::Harness;
 
 #[tokio::test]
 async fn installed_cli_at_or_above_the_floor_publishes_with_exact_argv() {
-    for version in ["0.18.0\n", "0.18.0+build.1\n", "0.19.0\n", "1.0.0-beta.1\n"] {
+    for version in ["0.25.0\n", "0.25.0+build.1\n", "0.26.0\n", "1.0.0-beta.1\n"] {
         let mut calls = checkout();
         calls.extend([
             locks(),
@@ -50,14 +50,15 @@ async fn installed_cli_at_or_above_the_floor_publishes_with_exact_argv() {
 #[tokio::test]
 async fn older_unparseable_and_failed_versions_never_publish() {
     for (version, status) in [
-        ("0.14.0\n", 0),
-        ("0.17.0\n", 0),
-        ("0.17.9\n", 0),
-        ("0.18.0-alpha\n", 0),
-        ("mokly 0.18.0\n", 0),
-        ("0.18.0\nextra\n", 0),
+        ("0.18.0\n", 0),
+        ("0.23.0\n", 0),
+        ("0.23.9\n", 0),
+        ("0.24.0\n", 0),
+        ("0.25.0-alpha\n", 0),
+        ("mokly 0.25.0\n", 0),
+        ("0.25.0\nextra\n", 0),
         ("", 0),
-        ("0.18.0\n", 1),
+        ("0.25.0\n", 1),
     ] {
         let mut calls = checkout();
         let mut version_call = Call::new(
@@ -161,7 +162,7 @@ async fn local_cli_discovery_selects_the_first_parent_with_an_executable() {
         let executable = format!("{selected}/node_modules/.bin/mokly");
         calls.extend([
             local_test(selected).exit(0),
-            Call::new(BuildStep::Publish, &executable, &["--version"], REPO).output("0.18.0\n"),
+            Call::new(BuildStep::Publish, &executable, &["--version"], REPO).output("0.25.0\n"),
             Call::new(
                 BuildStep::Publish,
                 &executable,
@@ -194,7 +195,7 @@ async fn local_cli_version_without_a_normal_exit_is_unsupported() {
         REPO,
     );
     version.events = vec![
-        ProcessStreamEvent::Stdout(b"0.18.0\n".to_vec()),
+        ProcessStreamEvent::Stdout(b"0.25.0\n".to_vec()),
         ProcessStreamEvent::Outcome(ProcessStreamOutcome::Completed),
     ];
     calls.extend([locks(), local_test(REPO).exit(0), version]);

@@ -61,7 +61,7 @@ fn unsupported_mokly_version_names_the_receiver_floor() {
     assert_eq!(status, Status::Completed);
     assert_eq!(conclusion, Some(Conclusion::Failure));
     assert_eq!(title, "Unable to publish");
-    assert_eq!(summary, "Update Mokly to version 0.18.0 or later.");
+    assert_eq!(summary, "Update Mokly to version 0.25.0 or later.");
 }
 
 #[test]

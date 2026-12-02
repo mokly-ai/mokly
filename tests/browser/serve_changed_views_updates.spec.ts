@@ -22,6 +22,7 @@ import {
 import { test } from "./serve_comparison_test.js";
 import {
   canvasFrame,
+  openVariant,
   expectFrameSource,
   NARROW_WINDOW,
   openCatalogueSheet,
@@ -115,9 +116,8 @@ test("component view evidence follows the selected saved variant", async ({
   await expect(row).toBeHidden();
   await expectShownStatus(page, viewerStatePaths.chip, "Unmodified", false);
 
-  // A set's Variants row selects a frame and keeps the route, so the
-  // catalogue's row of the variant opens it as its own entry.
-  await navRow(page, viewerStatePaths.nightChip).click();
+  // A set's Variants row opens the variant as its own entry.
+  await openVariant(page, "Night");
 
   await expect(page).toHaveURL(
     new RegExp(`/view/${viewerStatePaths.nightChip}/$`, "u"),

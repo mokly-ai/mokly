@@ -143,8 +143,8 @@ def read_plan(path):
     entries = marker_entries(contents[MARKER])
     index = json_object(contents[INDEX], INDEX)
     version = index.get("schemaVersion")
-    if type(version) is not int or version != 9:
-        raise PlanError("catalogue upload index must be schema 9")
+    if type(version) is not int or version != 10:
+        raise PlanError("catalogue upload index must be schema 10")
     declarations = set(entries)
     own = set()
     for name in sorted(expected - {MARKER}):

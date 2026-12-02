@@ -50,7 +50,9 @@ Inspect holds these sections in this order, each when the entry has it:
 2. The rationale, in a section named for the entry's kind, such as
    `Why this screen`.
 3. Variants: a radio list that names the entry itself first and then its saved
-   variants, with their count.
+   variants, with their count. Each changed row carries the
+   [changed mark](./mokly-variant-navigation.md#navigation-rows), because the
+   catalogue tree lists no variants.
 4. Frames: the count of the shown frames, and the
    [Frames filter](./mokly-shell-canvas-stage.md#frames-filter).
 5. Selection: the selected frame, instance, or element, as
@@ -70,9 +72,11 @@ tree, all props, and all usage lists into one section. A document's Inspect
 holds its head alone.
 
 On a screen, the list checks the shown variant, and choosing a variant opens
-that variant. A component opens as its variant set: choosing a variant selects
-the variant's Light frame, and the list checks the variant of the selected
-frame. Its Props edits one saved variant:
+that variant. A component opens as its variant set. A saved variant's row opens
+that variant's own page, which selects its Light frame. The component's own
+example shares the set's page, so its row selects its own Light frame in
+place on the wide canvas. In the compact layout, which shows one frame at a
+time, it opens the set's page. The list checks the variant of the selected frame. Its Props edits one saved variant:
 the variant of the selected frame, or of the frame that holds the selected
 instance. While nothing is selected, Props asks the reader to choose a
 variant. Decision: Props on a variant set edits one frame's variant, not the

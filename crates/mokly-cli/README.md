@@ -58,7 +58,17 @@ counts. Head and base renders use `mokly_render::runtime::Runtime` with that
 shared pool and cache. The render workers of a command are `CaptureWorkers`
 over one `ThreadWorkers` pool. Their `PoolCaptureCapacity` limits each capture
 window by the current admission bound of the sidecar pool, under the
-[capture rules](../../docs/protocol/mokly-comparison-serving.md#base-and-head-capture).
+[capture rules](../../docs/protocol/mokly-comparison-capture.md).
+A `CommandProfile` selects the few policies that differ between the commands.
+`build` and `publish` use `CommandProfile::OneShot`. Their pool recycles a
+sidecar only when its resident memory passes the recycle bound, and each
+sidecar uses a fixed V8 heap growth factor when its Node supports it. The early
+renders of a fresh base run on a short-lived pool of their own, with as many
+threads as the capture window limit. Serve uses `CommandProfile::Serve`. Its
+pool also recycles a sidecar after 500 renders, its sidecars keep V8's default
+heap growth, and its early renders run on the capture pool. The
+[sidecar memory contract](../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling)
+owns the recycle and heap growth rules.
 The npm shim supplies its package root and Node
 executable. Direct binary execution checks the adjacent installed package and
 development ancestors, and uses `node` from `PATH` when the shim has not
@@ -351,11 +361,27 @@ changed.
   cache reporter for the Changes of `build` and `publish`. It also composes
   the host and process-limit estimate for default sidecar admission, and it
   wraps the render workers of the command in `CaptureWorkers`.
+  `Services::with_profile` takes the explicit `CommandProfile`, which selects
+  the pool's `Recycling`, the heap growth request of `NodeFactory`, and the
+  `EarlyRenderThreads` policy. Serve passes `CommandProfile::Serve`.
+  [`src/static_setup.rs`](./src/static_setup.rs) uses `one_shot_services` in
+  [`src/one_shot_runtime.rs`](./src/one_shot_runtime.rs) for `build` and
+  `publish`. That function shares their diagnostics and cache reporting and
+  passes `CommandProfile::OneShot`. The
+  [command profile tests](./tests/changes_support/command_profile_tests.rs)
+  build both profiles through these functions. They check the render limit
+  of each composed pool, the heap request that a launched sidecar receives,
+  and the threads of the one-shot early renders.
 - [`src/capture_workers.rs`](./src/capture_workers.rs) defines
   `CaptureWorkers`, which forwards ordinary reads to its inner render workers
-  and runs the capture window and the early renders on its capture pool.
-  `PoolCaptureCapacity` reads the current admission bound of the process pool,
-  which limits each capture window. For `build` and `publish`,
+  and runs the capture window on its capture pool. Its `early_render_threads`
+  field selects the workers returned by `early_render_workers`.
+  `EarlyRenderThreads::Shared` uses the capture pool. `EarlyRenderThreads::Own`
+  creates a short-lived `ThreadWorkers` pool for each batch, with as many
+  threads as the capture window limit. The graph scheduler uses the capture
+  pool if the short-lived pool cannot start. `PoolCaptureCapacity` reads the
+  current admission bound of the process pool, which limits each capture
+  window. For `build` and `publish`,
   `CountedWorkers` wraps them and gives each capture pass an observer, to which
   the graph's capture jobs report each document that renders.
 - [`src/render_counts.rs`](./src/render_counts.rs) defines `CaptureCounts`
@@ -523,7 +549,8 @@ changed.
   defines `Source::classify_native`, which composes each classification with
   its `ServeBase` provider, its cancellations, and `AdoptingBase`.
   [`src/serve_capture_workers.rs`](./src/serve_capture_workers.rs) builds the
-  separate capture pool of one Serve classification.
+  separate capture pool of one Serve classification and runs its early
+  renders on that pool.
   [`src/serve_delivery.rs`](./src/serve_delivery.rs) composes the one
   `comparison_reuse::MemoryComparisons` service. It also composes `UsagePass`,
   whose `UsageCapacity` gives both background stages the smaller of the worker
@@ -586,8 +613,10 @@ changed.
   [watch runtime](../../docs/protocol/mokly-watch-runtime.md).
 - [Base preparation](../../docs/protocol/mokly-base-preparation.md),
   [eager base preparation](../../docs/protocol/mokly-eager-base-preparation.md),
-  and [comparison serving](../../docs/protocol/mokly-comparison-serving.md).
-- [Sidecar source root scheduling](../../docs/protocol/mokly-sidecar-root-scheduling.md).
+  [comparison serving](../../docs/protocol/mokly-comparison-serving.md), and
+  [base and head capture](../../docs/protocol/mokly-comparison-capture.md).
+- [Sidecar memory](../../docs/protocol/mokly-sidecar-memory.md) and
+  [sidecar source root scheduling](../../docs/protocol/mokly-sidecar-root-scheduling.md).
 - [Static build](../../docs/protocol/mokly-export.md) and
   [upload](../../docs/protocol/mokly-upload.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).
