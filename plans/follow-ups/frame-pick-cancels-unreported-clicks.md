@@ -1,0 +1,58 @@
+# Picks cancel clicks that the host never receives
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, round 3 of the review of Milestone 6, the blocked wider fix, option D, of finding 94. Option B here is that option D.
+- **Location:** `packages/frame/src/probe/runtime.ts:155-182` (`activate`, with the measure condition at line 160 and the cancel condition at lines 167-172), `packages/frame/src/adapters/frame_usage.ts:52-63` (`frameEvents`), `packages/frame/src/adapters/same_origin_adapter.ts:52-57`, `docs/protocol/mokly-frame-elements.md` (section "Element Pick"), `docs/protocol/mokly-frame-adapter.md:118-124`, `:163-164`, and `:173-174`, `docs/protocol/mokly-frame-usage.md:7-14`
+- **Reason:** This wider fix changes a pick rule in force for both adapters, so the user decides it after the direct fix of 2026-12-02.
+
+- **Terms:**
+  - **Shared runtime:** `probeRuntime` in `packages/frame/src/probe/runtime.ts`, the event core that both built-in frame adapters run in the frame's document. In a published page, the frame probe script runs it.
+  - **Element pick:** the mode that `pickElements(true)` starts. A click on a numbered element then reports that element, and the frame stops the click's default action.
+  - **Instance highlight:** the mode that `highlight(keys, "highlight")` or `highlight(keys, "pick")` sets. A click on one of those instances also loses its default action.
+  - **Subscription:** the list of event names that the adapter gives the runtime. The runtime sends an event to the host only when the list holds its name, but an `error` event goes out in any case (`fail`, `runtime.ts:66-71`).
+- **Background:**
+  - Both built-in adapters, `sameOriginAdapter` and `postMessageAdapter`, run the shared runtime. A host, such as the Mokly viewer, starts an element pick or an instance highlight, and the frame reports each click to the host.
+  - `frameEvents` computes the subscription from the frame's usage. Ready usage subscribes `hover`, `click`, `navigation`, `pick-end`, `geometry`, and the opted-in canvas input. Pending or unavailable usage subscribes only `navigation` and the opted-in canvas input.
+  - A mount with no event listener subscribes to nothing. When the host removes its last listener, each adapter gives the runtime an empty subscription. It does not end the pick or the highlight. The code is the cleanup of `subscribe` in `packages/frame/src/adapters/post_message_adapter.ts` and in `packages/frame/src/adapters/same_origin_mount.ts`, and `subscribe` at `same_origin_adapter.ts:52-57`.
+  - In `activate`, the runtime measures a click while an instance highlight or an element pick is on, also when the subscription has no `click` (`runtime.ts:160`). It then calls `preventDefault` and `stopImmediatePropagation` on a picked numbered element or a highlighted instance (`runtime.ts:167-172`).
+  - `emit` sends only subscribed events (`runtime.ts:50-52`). So without `click` in the subscription, the host gets neither the click nor a `navigation` event. Escape in the frame ends both modes (`runtime.ts:209-216`).
+  - A scratch test of 2026-12-02 at commit `4ac47c7d0` ran the runtime with an element pick on and a subscription without `click`. A link click gave `{"prevented":true,"events":[],"navigateCalls":0}`. Escape ended the pick, and the next click navigated.
+  - The fix round of 2026-12-02 applied a direct fix. A usage update of a version 5 `postMessageAdapter` mount sends the element stop with the instance highlight `off` and the new subscription. It ignores an error reply to the stop.
+  - After the same fix, an explicit `pickElements(false)` sends the stop before it rejects with a usage error. The section "Element Pick" of `docs/protocol/mokly-frame-elements.md` says that a usage update ends the element pick.
+  - `sameOriginAdapter` has ended the pick on each usage update since commit `0d75a0c98`, because it starts a new runtime (`packages/frame/src/adapters/same_origin_adapter.ts:74-81`).
+  - The Mokly viewer adopts its mount-time listener and removes it just before it disposes the mount (`packages/viewer/src/shell/frame_mount_hook.ts:177`, `:196`, and `:280-281`). So the viewer does not meet the problem below. It also starts no element pick yet. Other hosts of the public `@mokly/frame` adapters can meet the problem.
+  - No protocol doc says that links work while no listener receives the clicks of a pick. The rule "Inspection Needs Usage" of `docs/protocol/mokly-frame-usage.md:7-14` covers missing usage only: navigation then continues, and a click starts no measurement. The goal of this item comes from the review of 2026-12-02, which named option B as the wider fix.
+  - This item does not settle a usage reset that reaches the probe only in part, or not at all. The transport rejects each request while 16 wait for replies (`docs/protocol/mokly-frame-probe-wire.md:49`). The probe can then keep its pick or its highlight with its old subscription, `click` included. The adapter drops each event that the new usage does not allow (`receive` in `post_message_adapter.ts`).
+- **Problem:** The runtime cancels the clicks of a pick or a highlight also when its subscription has no `click`. No host then receives the click or its navigation. A host meets this when it removes its last listener during a pick or a highlight, or when it starts a pick with no listener.
+- **Impact if no action:** On those paths, preview links and the page's own controls do nothing on each numbered element or highlighted instance. The host gets no event, and nothing tells the reader that Escape in the frame or a reload restores them.
+- **Root question:** How does a frame keep its links and controls working while no listener can receive the clicks of its pick or its highlight?
+- **Options:**
+  - **A.** Change no code. State in the contract that a pick and a highlight hold until the host ends them, also while no listener receives their clicks. A host then ends its pick and sets its highlight `off` before it removes its last listener. This drops the assumption that the frame must keep links working without a listener, which no protocol doc requires. A host that forgets still blocks the page's links. Effort: Small.
+  - **B.** The shared runtime measures and cancels a click for a pick or a highlight only while its subscription holds `click`. Without `click`, a pick or a highlight that stays on for any reason keeps links and controls working. The frame then reports `navigation` when the subscription holds it. Such a click measures nothing, so it also sends no measurement `error`. The pick stays on, so it works again when the subscription holds `click` again.
+    - Cost: a host that removes and adds its listener during a pick lets a click in that gap navigate.
+    - The condition at `runtime.ts:160` loses `active || pickingElement ||`, so the built probe shrinks by about 6 bytes. Regenerate the cloud contract fixtures with `cargo xtask mokly-fixtures`, because the probe bytes change.
+    - Add one runtime case: a pick, then a subscription without `click`, then a link click that navigates.
+    - Write the rule in the section "Element Pick" of `docs/protocol/mokly-frame-elements.md` and in `docs/protocol/mokly-frame-adapter.md:163-164`.
+    - Effort: Small.
+  - **C.** Each adapter ends the element pick and sets the instance highlight `off` when the host removes its last listener, as a usage update does. It starts no pick or highlight while the mount has no listener. No probe byte changes. A host that adds a listener again must start its pick and set its highlight again. Each later path that stops the clicks must also remember this stop. Update the subscription rules of `docs/protocol/mokly-frame-adapter.md:118-124` and `:173-174` and the section "Element Pick". Effort: Medium.
+- **Left out:**
+  - Change nothing, with no contract sentence. The contract then stays silent on a pick without a listener. A gives the same code and closes that gap, so A is better on every point.
+  - The probe ends the pick when its subscription drops `click`. It ends a pick that the host still runs, with no event, when the host only replaces its listener. B gives the same protection and keeps the pick, so B is better on every point.
+  - A lease that ends a pick when the host sends nothing for some time. It ends a pick that the host still runs while the reader thinks.
+  - The viewer ends the pick before it calls `updateUsage`. It fails the goal for every other host of the public adapters, and the adapter already does it since the fix of 2026-12-02.
+  - The highlight mode `off` also ends the element pick. A host that clears an instance highlight would then end an element pick that it still runs.
+  - A wire message that tells the probe the host's usage state. It breaks the rule of `docs/protocol/mokly-frame-usage.md:27-28` that the wire has no message for `updateUsage`.
+  - A reload of the frame when the last listener goes. A second `load` disposes a `postMessageAdapter` mount (`load` in `post_message_adapter.ts`), so the host loses its mount.
+- **Wider fix:** B. One rule in the runtime covers every path where the subscription that reaches the probe has no `click`, also paths that no host has yet. C covers only the paths that the adapters know, and A leaves the rule to each host.
+- **Previous examples:**
+  - Before commit `4ac47c7d0`, a failed element request left the pick on, so page links stayed blocked. `pickElements(false)` also did not end the pick after a page change. That commit fixed both.
+  - Before the fix of 2026-12-02, a usage update of a version 5 cross-origin mount left the probe's element pick on. An explicit `pickElements(false)` then rejected with `unavailable` before it sent the stop.
+  - A before-and-after picture of that case showed the cross-origin adapter test host. Before the fix, a red box marked the **Open Action** link, which did not navigate after usage became unavailable. After the fix, the frame showed the **Continue** button of the next page.
+- **Related:**
+  - [frame-element-event-checks-its-document.md](./frame-element-event-checks-its-document.md): the same code. Its options A, D, and E change `point` or the events in `runtime.ts`, and B here changes `activate`, which calls `point`. When both are chosen, make them one change with one probe budget step.
+  - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same code. Its options C, D, and E change the number that `point` gives a click, and the pick's stop in `activate` reads that number.
+  - [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): the same code. Its background names the error path of a click in `activate`. Under B, a click without `click` in the subscription measures nothing and sends no `error`.
+  - [probe-highlight-double-measurement.md](./probe-highlight-double-measurement.md): the same rule of the runtime. Its option A drops the measurement of the tick while a pick or a highlight is on (`runtime.ts:103`). B here drops the measurement of a click without `click` (`runtime.ts:160`).
+- **Recommendation:** B. One runtime rule covers every path where no listener receives the click, and C depends on each adapter path that remembers a stop.
+- **Action:** ask the user, because B adds a condition to a rule in force of both adapters, which today stop a picked click with no condition.

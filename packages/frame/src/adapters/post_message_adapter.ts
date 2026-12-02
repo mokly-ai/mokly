@@ -104,12 +104,14 @@ export function postMessageAdapter(options: {
         dispose("timeout"),
       );
       allowedEvents = permitted();
+      const inspectionFailure = () => (disposed ? "disposed" : usage.error);
       const check = (keys: readonly string[]) => {
-        if (disposed) throw new FrameError("disposed");
-        if (usage.error) throw new FrameError(usage.error);
+        const error = inspectionFailure();
+        if (error) throw new FrameError(error);
         if (keys.some((key) => !knownKey(usage, key)))
           throw new FrameError("missing-instance");
       };
+      const elements = messageElements(transport, inspectionFailure);
       const subscribeEvents = () =>
         transport.request({
           type: "subscribe",
@@ -129,7 +131,11 @@ export function postMessageAdapter(options: {
           if (disposed) throw new FrameError("disposed");
           usage = frameUsage(next);
           allowedEvents = permitted();
-          await Promise.all([mounted.highlight([], "off"), subscribeEvents()]);
+          await Promise.all([
+            transport.version === 5 ? elements.stop() : undefined,
+            mounted.highlight([], "off"),
+            subscribeEvents(),
+          ]);
           if (disposed) throw new FrameError("disposed");
         },
         async listInstanceBoundaries() {
@@ -222,10 +228,7 @@ export function postMessageAdapter(options: {
             ready = true;
             win.clearTimeout(timer);
             if (transport.version === 5)
-              Object.assign(
-                mounted,
-                messageElements(transport, () => check([])),
-              );
+              Object.assign(mounted, elements.methods);
             if (listeners.size) subscribed();
             resolveReady(mounted);
           }

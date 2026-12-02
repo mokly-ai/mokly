@@ -1,0 +1,72 @@
+# A click can measure the wrong element
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, round 3 of the review of Milestone 6, finding 95. The first pass recommended B. The finding check of the same day added D and E and recommended A. The fresh check of this item added F.
+- **Location:** `packages/frame/src/probe/runtime.ts:72-90` (`point`), `packages/frame/src/probe/elements.ts:53-63` (`verify`) and `:75-84` (`numberAt`), `packages/frame/src/probe/index.ts:62`, `docs/protocol/mokly-frame-elements.md:48-92` (sections "Runtime Check" and "Element Under The Pointer"), `docs/protocol/mokly-element-map.md:47-49` and `:195-197`, `plans/element-inspection.md:903-905`
+- **Reason:** Every option changes a rule in force of the frame elements contract, and no user decision covers that change yet.
+
+- **Terms:**
+  - **Element map:** the JSON file `mokly-viewer/elements/{documentKey}.json` that the core publishes for one screen or component view. It lists the elements under the body by number, with their details.
+  - **Element number:** the position of an element in tree order under `body`, from 0, under the section "Element Numbers" of `docs/protocol/mokly-element-map.md`.
+  - **Runtime check:** `checkElements` sends the map's element count and tag checksum to the frame. The frame compares both with its document, and each later element request compares them again.
+  - **Tag checksum:** a 32-bit FNV-1a hash of the tag names of the elements, in number order.
+  - **Frame probe:** the script in each published page that answers a host on another origin. It runs the shared runtime of `packages/frame/src/probe/runtime.ts`, as the same-origin adapter does.
+- **Background:**
+  - Each `hover` and `click` event carries `element`, the number of the element under the pointer in the document as it is at that event. The section "Element Under The Pointer" of `docs/protocol/mokly-frame-elements.md` states this rule. `point` numbers the hit element and checks nothing (`runtime.ts:72-90`).
+  - An element request checks the document only when the frame answers. The count and the checksum of the last passed check must still match (`elements.ts:53-63`).
+  - The contract says that a consumer script or a parser difference that changes the page cannot point the viewer at the wrong element (`docs/protocol/mokly-frame-elements.md:56-61`). It also says that the viewer uses the number of an event only through element requests, which the frame checks again (`:90-92`).
+  - A same-origin mount runs no page script, because its sandbox has no `allow-scripts` (`packages/frame/src/adapters/same_origin_mount.ts:257`). A cross-origin mount runs page scripts (the `sandbox` attribute in `packages/frame/src/adapters/post_message_adapter.ts`). Mokly Cloud requires inline scripts in published exports (`docs/protocol/cloud/catalogue-delivery.md:16`).
+  - Commit `4ac47c7d0` gave element events and element requests to the cross-origin mount. Before it, only the same-origin mount had them.
+  - Under the element selection contract, a click in Inspect outside every component selects its element at once (`docs/protocol/mokly-viewer-element-selection.md:34`). Hosts get `element` in `onInstanceClick`, and `onPickEnd` gives the element of an element pick (`:146-158`). The status line of that page names the work that builds these rules in the viewer.
+  - During an element pick, the frame stops a click on any numbered element under the browser's hit test. An instance box limit keeps the pick active. Cal chose this rule on 2026-12-02, and the section "Element Pick" of `docs/protocol/mokly-frame-elements.md` states it. Each option must keep that stop on the raw hit.
+  - During a pick, the frame also stops the page's own click handler. In the same scratch test as the problem below, a banner that a timer removed after the click gave the same wrong box.
+  - An option that changes the probe runs `npm run build`, applies the [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints), and runs `packages/frame/tests/probe_budget.test.ts`. It regenerates the cloud contract fixtures with `cargo xtask mokly-fixtures`, because they hold the probe bytes.
+  - Before 1.0.0, a format takes at most one new number between two releases (`docs/protocol/mokly-format-versions.md:33-36`). So a field that B or E adds to a version 5 message after a release ships the element messages needs a new wire version.
+  - The fix of each option also corrects `docs/protocol/mokly-element-map.md:47-49` and `plans/element-inspection.md:903-905`, and the same claim in `docs/protocol/mokly-frame-elements.md:60-61`. Each says that the runtime check covers a consumer script that changes the page. This item shows that this is false for the events of a cross-origin mount. The corrected text states what the chosen option protects. The pull request that completes the element inspection plan deletes that plan, so the plan's line needs the correction only while the plan exists.
+- **Problem:** In a scratch test of 2026-12-02 with the built probe, a button's click handler removed a banner that stood before the button. The click reported the button as element 1 while the banner stood. A new check then passed, and `measure-element 1` and `list-elements [1]` returned the link's box at x 100, not the button's box at x 10.
+- **Impact if no action:** A host can select, measure, or mark another element, also when it checks the map again before it uses the click.
+- **Root question:** How does the number of a hover or a click name, in the map, the element that was under the pointer at that event?
+- **Options:**
+  - **A.** Report element numbers only after a map check passes, and compare the document with that check when the event occurs.
+    - This requires an earlier map read or costs the first numbered click outside every component, before the frame's first check.
+    - To avoid that cost, the viewer can read the map as a frame first shows in Inspect. That changes the rule that the viewer reads a map only on the first element interaction of a frame (`docs/protocol/mokly-element-map.md:195-197`).
+    - A must keep the pick's stop on the raw hit. A also changes the two tests that D names.
+    - Effort: Medium.
+  - **B.** Pair the number with the count and tag checksum from the time of the event. Have the host compare that pair with its map before using the number. This adds fields to the public event and wire contracts. In the reproduced case, B gives the same result as A: no selection. B gains mainly the first click before a check, and each host must compare the values itself. Effort: Medium.
+  - **C.** Put the expected count and checksum in the preview's published metadata. Have the probe verify them before it reports a number. This changes publication. Local frames need no such evidence, because a local mount runs no page script. Effort: Large.
+  - **D.** Number events from the last document that passed the check.
+    - The runtime keeps the element index of the last matching document: at the check, at a later request, or at an event whose document matches.
+    - An event reports the number that this index gives the innermost element that holds the target. A target outside that index, or a mount with no passed check, gives no `element`.
+    - In the reproduced case, the click reports the button as 0, and the host selects the button after the banner goes. Choose D if a click that removes its own banner must still select.
+    - A pick still stops a click on any numbered hit.
+    - No wire field or public type changes, but the rule "Element Under The Pointer" changes.
+    - Cost: a second kept index, more probe bytes, and the same lost first click as A. Two tests that assert `element` before a check change. One is "element hover and click use the browser hit test with cached instance boxes" in `packages/frame/tests/probe_elements.test.ts`. The other is "the probe sends element hover and click and stops a picked link" in `packages/frame/tests/probe_element_wire.test.ts`.
+    - It drops the assumption that a document that differs from the map gives no usable number.
+    - Effort: Medium.
+  - **E.** Bind each request to its event.
+    - The runtime counts each change to a child list of the document, and hover and click send that count with `element`.
+    - `list-elements`, `measure-element`, and `scroll-to-element` accept the count. The frame rejects such a request with `invalid-boundary` when the count changed.
+    - It keeps the first click, and it also rejects a reorder between the click and the request.
+    - Cost: new fields on two events and three requests, and an optional argument on three public methods. A host that does not pass the count keeps the gap. A click fails when the page changes a child list and then restores it before the request.
+    - It drops the assumption that the count and the checksum are the only evidence between the event and the request.
+    - Effort: Medium.
+  - **F.** Numbers carried by the page. The core writes each element's number into the published page as an attribute, and the frame reads the number from the element.
+    - In the reproduced case, the click reports the button's own number, and the host selects the button.
+    - It is option E of [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md), and it fixes that item too.
+    - Cost: every element of every page gains an attribute, which page scripts and CSS can see. The frame needs a rule for a number that a cloned element repeats. Every HTML output and its tests change.
+    - It drops the assumption that the frame derives each number from the tree order of the document.
+    - Effort: Large.
+- **Left out:**
+  - Repeating the check at the request. The second `check-elements` passed after the banner went, so it fails the goal.
+  - A content security policy that blocks page scripts. It breaks the requirement that published exports run inline scripts (`docs/protocol/cloud/catalogue-delivery.md:16`).
+  - A request that hit-tests the click's point again. The layout has moved by then, so it fails the goal.
+  - A token for the clicked node that a request turns into its current number. After a reorder that keeps the checksum, it gives a number whose map row names another element. E rejects that case at the same place.
+- **Wider fix:** F. Each number then travels with its element, so no change of the page can make an event name another element. Of the other options, A is the wider fix. Events then use the frame's own check for every host, and a stronger check reaches events with no wire change. B and C put the count and the checksum into fixed fields, and B needs each host to compare.
+- **Previous examples:** A nested `noscript` gives a frame that runs scripts other element numbers than the map. The cause is a literal `</noscript>` end tag that the serializer writes for an inner element (`crates/mokly-html/src/serialize.rs:72-80`). There the runtime check fails, so the frame shows no wrong element. On 2026-12-02 Cal chose a serializer fix for it, which `plans/follow-ups/nested-noscript-changes-element-numbers.md` records.
+- **Related:**
+  - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same code. Under A or D here, events use the frame's document check, so its option A, a stronger document check, also protects events. Under B or C here, a stronger check there needs new event or page fields. E here and its option B add fields to the same three element requests, so make them one wire change when both are chosen. Its options C, D, and E also stop the banner case here, C only when the banner comes after the first passed check. F here is its option E.
+  - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same code. A, D, and E here change `point` or the events in `runtime.ts`, and its option B changes `activate`, which calls `point`. When both are chosen, make them one change with one probe budget step.
+  - [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): the same code. Its option C keeps `element` on the hover of an element pick under an instance box limit, in the hover code that A and D here change.
+- **Recommendation:** A. It gives every host of the public adapters the check with no new wire field or public type, and D needs a second kept index. F best protects the codebase, but it changes every published page.
+- **Action:** ask the user, because each option changes a rule in force, as its text says: the pointer rule, the map read rule, the wire, or the published page.

@@ -123,6 +123,7 @@ click on a numbered element reports that element, and the frame stops the
 click's default action, so a link in the page does not navigate. Escape ends
 the pick with `pick-end`, as it ends an instance pick, and sends no `escape`
 canvas key.
+A usage update ends the element pick without an event.
 
 An instance box limit leaves the element pick active. For this limit, the
 pick sends `hover` and `click` with `key: null` and `boxes: []`. The frame

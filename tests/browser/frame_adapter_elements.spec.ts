@@ -167,3 +167,44 @@ test("cross-origin hover and click name elements and an element pick stops a lin
   ]);
   await waitForFrameEvent(page, "navigation", () => link.click());
 });
+
+test("an unavailable usage update ends the cross-origin element pick and restores link navigation", async ({
+  page,
+  request,
+}) => {
+  const { count, tagChecksum } = await builtMap(request, fixture);
+  await mountCrossFrame(page, fixture);
+  const frame = page.frameLocator("#frame");
+  const link = frame.getByRole("link", { name: "Open Action" });
+  const destination = await link.evaluate(
+    (node: HTMLAnchorElement) => node.href,
+  );
+
+  // The fixture acts as a host and follows logical navigation from the adapter.
+  await page.evaluate(
+    async ({ check, destination }) => {
+      const { mounted } = window as unknown as FrameTestWindow;
+      mounted.subscribe((event) => {
+        if (
+          event.type === "navigation" &&
+          event.navigation.screenPath === "action"
+        )
+          document.querySelector<HTMLIFrameElement>("#frame")!.src =
+            destination;
+      });
+      await mounted.checkElements!(check);
+      await mounted.pickElements!(true);
+      await mounted.updateUsage!({ status: "unavailable" });
+    },
+    { check: { count, tagChecksum }, destination },
+  );
+
+  await link.click();
+  await expect(
+    frame.getByRole("button", { name: "Continue", exact: true }),
+  ).toBeVisible();
+  const events = await page.evaluate(
+    () => (window as unknown as FrameTestWindow).frameEvents,
+  );
+  expect(events.filter(({ type }) => type === "pick-end")).toEqual([]);
+});

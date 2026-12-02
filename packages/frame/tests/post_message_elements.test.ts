@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { instanceKey } from "../../../tests/helpers/fake_frame.js";
+import { frameView, instanceKey } from "../../../tests/helpers/fake_frame.js";
 import type { FrameEvent } from "../dist/frame_adapter.js";
+import type { Message } from "../dist/probe/schema.js";
 
 import { mounted } from "./post_message_fixture.js";
 
@@ -166,4 +167,69 @@ test("element requests require ready usage and time out through the mount transp
     code: "disposed",
   });
   assert.equal(fake.timers.size, 0);
+});
+
+test("an element stop reaches the frame and still reports unavailable usage", async (t) => {
+  const fake = await mounted({ status: "unavailable" });
+  t.after(fake.mounted.dispose);
+  const before = fake.posts.length;
+
+  const stopped = assert.rejects(fake.mounted.pickElements!(false), {
+    code: "unavailable",
+  });
+  fake.send(
+    { type: "error", requestId: 1, code: "invalid-boundary" },
+    fake.sessionNonce,
+  );
+  await stopped;
+
+  await assert.rejects(fake.mounted.pickElements!(true), {
+    code: "unavailable",
+  });
+  assert.deepEqual(
+    fake.posts.slice(before).map(({ data }) => JSON.parse(data)),
+    [
+      {
+        channel: "mokly-frame-probe",
+        version: 5,
+        nonce: fake.sessionNonce,
+        type: "pick-elements",
+        requestId: 1,
+        active: false,
+      },
+    ],
+  );
+});
+
+test("a ready-to-ready usage update sends an element stop and accepts its error reply", async (t) => {
+  const fake = await mounted();
+  t.after(fake.mounted.dispose);
+  const before = fake.posts.length;
+  const updated = fake.mounted.updateUsage!(frameView.usage);
+  const messages = fake.posts
+    .slice(before)
+    .map(({ data }) => JSON.parse(data) as Message);
+  for (const message of messages) {
+    if (!("requestId" in message) || message.requestId === null) continue;
+    const { requestId } = message;
+    fake.send(
+      message.type === "pick-elements"
+        ? { type: "error", requestId, code: "invalid-boundary" }
+        : { type: "ack", requestId },
+      fake.sessionNonce,
+    );
+  }
+  await updated;
+
+  assert.deepEqual(
+    messages.find(({ type }) => type === "pick-elements"),
+    {
+      channel: "mokly-frame-probe",
+      version: 5,
+      nonce: fake.sessionNonce,
+      type: "pick-elements",
+      requestId: 1,
+      active: false,
+    },
+  );
 });
