@@ -1,6 +1,6 @@
 # Prepare Uncaptured Comparison Views On The Render Workers
 
-Status: Active. On branch `calummoore/conductive-compare-views-in-parallel-3fub`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Item 1 waits for the performance orchestrator, and no product code is written on the branch before its answer.
+Status: Active. On branch `calummoore/conductive-compare-views-in-parallel-3fub`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The performance orchestrator answered item 1 on 2026-12-02.
 
 A `build` or a `publish` with Changes compares each paired view of the base and the head in the `review.compare-views` phase. Each side capture keeps the views that fit its 256 MiB bound. A view that no capture kept, and that the render cache does not hold, renders again in this phase. Today the one calling thread reads such a view in the ordered pass, after every earlier view: the base document, the head document, the base closure, and the head closure. So the phase keeps about one CPU and one sidecar busy.
 
@@ -53,6 +53,13 @@ Conductive pull request #709 (head `fa86dd8b1`, base `9d94cdcc`), full catalogue
 - **Previous examples:** Pull request #296 moved captured views to the workers and kept uncaptured views ordered.
 - **Recommendation:** A. Prototype 2 cuts the phase by two thirds inside `crates/mokly-compare`, and the only change is which failure a build reports when two views in one window fail. E is the next step for unchanged views, and it needs a `mokly-graph` change, so this plan records it as a follow-up item.
 - **Action:** ask the user, because it overrides the ordered deferral of uncaptured base reads, a tested behaviour on `origin/main`.
+- **Decision:** 2026-12-02, the performance orchestrator, under Cal's performance delegation: **A**. Reason: the ordered deferral came from a workspace call in pull request #296, not from a user decision or a protocol requirement, and the changed edge matches what the parallel window of the base capture already does with the same channel. Conditions:
+  - Serve keeps the ordered pass. The existing Serve tests stay unchanged, and one test shows that the Serve reuse attempt passes the ordered policy.
+  - The plan and the pull request description state the error edge. A test pins the new rule: the returned error is still the first view's in order, and a later fatal base read can reach the source failure channel. An existing test changes only where it asserts the old deferral, and the pull request description names each such test.
+  - The Changes output and every written file stay byte-identical to `main` on Conductive #709, on `examples/basic`, and on one Conductive pull request in which some views change.
+  - The report gives the whole-build peak memory and the lowest MemAvailable of the prototype 2 run. The E2B check of the orchestrator applies the memory rules.
+  - Option E becomes a follow-up item.
+  - The orchestrator accepted the four design calls below.
 
 ## Design Calls
 
@@ -73,9 +80,10 @@ No protocol doc changes, because no protocol doc states the read order of the co
 
 Depends on: 1, and the answer to item 1.
 
-- [ ] Write the red tests first, in `crates/mokly-compare/src/_tests_/scheduling/`: under worker preparation an uncaptured view reads its documents on a worker, no more than the side bound of reads of one side run at once, and an earlier view's error keeps priority over a later uncaptured view's failure.
-- [ ] Add the read policy and the side bound to `comparison.rs`, `comparison_views.rs`, `comparison_slots.rs`, `comparison_preparation.rs`, and `comparison_resources.rs`.
-- [ ] Run the tests of the ordered deferral, `base_reader_tests.rs`, and `trace_tests.rs` through the Serve policy, with their assertions unchanged.
+- [ ] Write the red tests first, in `crates/mokly-compare/src/_tests_/scheduling/`: under worker preparation an uncaptured view reads its documents on a worker, no more than the side bound of reads of one side run at once, and the error edge: the returned error is still the first view's in order, and a later view's fatal base read can reach the source failure channel.
+- [ ] Add one test that shows that the Serve reuse attempt passes the ordered policy.
+- [ ] Add the read policy and the side bound to `comparison.rs`, `comparison_views.rs`, `comparison_slots.rs`, `comparison_preparation.rs`, `comparison_resources.rs`, and `rendered_moves.rs`.
+- [ ] Run the tests of the ordered deferral, `base_reader_tests.rs`, and `trace_tests.rs` through the Serve policy, with their assertions unchanged. Change an existing test only where it asserts the old deferral, and record its name for the pull request description.
 - [ ] Add the policy to the real-pool and sequential equality test, so that both policies give equal results, warnings, work counts, and affected lookups.
 
 ## Milestone 3: Compact Retained Usage
@@ -88,7 +96,7 @@ Depends on: none
 
 Depends on: 2, 3
 
-- [ ] Compare the full Conductive #709 output and the `examples/basic` output with `main`, byte for byte, with the warnings and the diagnostics.
+- [ ] Compare the full Conductive #709 output and the `examples/basic` output with `main`, byte for byte, with the warnings and the diagnostics. Do the same for one Conductive pull request in which some views change, made by a small mockup edit.
 - [ ] Run untimed Conductive builds of the branch and of `main` in pairs, with the memory limits and a 1 s memory sampler. Record the time, the peak memory, the lowest MemAvailable, and the swap.
 - [ ] Run the targeted tests, the repository suite, and the complete gate of `AGENTS.md`.
 - [ ] Commit with Conventional Commits, push, and send the SHA to the performance orchestrator.
