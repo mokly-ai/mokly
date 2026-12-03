@@ -864,7 +864,9 @@ My calls of 2026-12-03, for Milestone 4:
   other body ID does. A publication that is not ready, or has no branch or
   head commit, gets `validation-failed`. Changed on 2026-12-03 by review
   finding 155. The branch is the publication's
-  branch, or the head branch of its pull request. The start accepts `claude`
+  stored branch, as `agent-sessions.md` requires, also when its pull request
+  now names another head branch. Changed on 2026-12-03 by review finding 164.
+  The start accepts `claude`
   and `codex`, because `agent-sessions.md` lets the start choose. Milestone 16
   adds the Codex logins and the panel's choice.
 - The start reads the plan and counts the running sessions in one
