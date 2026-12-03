@@ -88,9 +88,10 @@ login pays for a turn.
 ## The Meter
 
 - The meter charges each answer of a turn on Mokly credits from the
-  [usage record](https://github.com/Firna-AI/agent-runner/blob/b9bd2d688a75fdc523c689d951d3324d0a0ee5ed/docs/model-usage.md#the-record)
+  [usage record](https://github.com/Firna-AI/agent-runner/blob/08d8587ac4fda340f6c029109c3c68b1a4d0d613/docs/model-usage.md#the-record)
   that the gateway's usage sink takes: the token counts, the provider's raw
-  usage, and the service tier and the web search count of a Codex answer.
+  usage, and the raw tool usage, the service tier and the web search count
+  of a Codex answer.
   Mokly keeps nothing else of the answer.
 - The meter charges the whole answer, also an answer that the agent left, as
   [Model gateway](./model-gateway.md#metering) says.

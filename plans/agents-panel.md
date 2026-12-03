@@ -1251,10 +1251,12 @@ Depends on: 3, 4, 6
 - [ ] Sign one turn token for each turn with `runner_sidecar::token::sign`,
       with an expiry that covers the longest turn, and rotate the signing
       key with two `kid` values.
-- [ ] Add `runner-sidecar` at commit `b9bd2d6`, the merge of
-      [PR #19](https://github.com/Firna-AI/agent-runner/pull/19) on
-      2026-12-02. It holds the store traits of PR #16, the spawn lint of
-      PR #17, the usage sink of PR #18, and decisions 20 E, 21 C and 22 A.
+- [ ] Add `runner-sidecar` at commit `08d8587`, the merge of
+      [PR #20](https://github.com/Firna-AI/agent-runner/pull/20) on
+      2026-12-03. It holds the store traits of PR #16, the spawn lint of
+      PR #17, the usage sink of PR #18, decisions 20 E, 21 C and 22 A of
+      PR #19, and the answers of Milestone 27, among them
+      `UsageSink::meters`.
       Implement its
       `LoginStore`, `TokenLock` and `RevocationStore` over Postgres, with
       each guarantee of the agent-runner page `docs/sidecar-stores.md`:
@@ -1580,17 +1582,19 @@ Depends on: none
 Cal's go-ahead of 2026-12-01 covers these changes. A sub-workspace on
 `Firna-AI/agent-runner` makes them and merges them.
 
-- [ ] Carry the Codex `tool_usage` object (decision 23 C).
-- [ ] Ban `Handle::spawn` and `Handle::spawn_blocking` in `runner-sidecar`
+- [x] Carry the Codex `tool_usage` object (decision 23 C).
+- [x] Ban `Handle::spawn` and `Handle::spawn_blocking` in `runner-sidecar`
       (decision 24 B).
-- [ ] State that a body failure after the final usage gives a partial record
+- [x] State that a body failure after the final usage gives a partial record
       (decision 25 A).
-- [ ] Add a test-only gateway build with the file stores and a recording
+- [x] Add a test-only gateway build with the file stores and a recording
       sink, and move the metering tests to it (decision 26 B).
-- [ ] Let the usage sink name the logins that it meters, and read a cut
+- [x] Let the usage sink name the logins that it meters, and read a cut
       answer to its end only for those (decision 50 B).
-- [ ] Move Milestone 8's pin and the agent-runner doc links to the merged
-      commit.
+- [x] Move Milestone 8's pin and the agent-runner doc links to the merged
+      commit: [PR #20](https://github.com/Firna-AI/agent-runner/pull/20), `08d8587`, merged on 2026-12-03. CI on
+      agent-runner `main` passed. Branch:
+      `calummoore/agents-panel-agent-runner-answers-of-c5f4`.
 
 ## Milestone 28: Mockups of the answers of 2026-12-03
 
