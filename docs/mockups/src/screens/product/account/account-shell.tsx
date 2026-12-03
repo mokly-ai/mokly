@@ -4,7 +4,12 @@ import { MockLink } from "@mokly/mokly";
 
 import { site } from "../../../fixtures/site";
 import { MacWindowControls, macWindowClass } from "../mac-window";
-import { Account, AccountPlaceholder, Brand, SiteBrand } from "../navigation";
+import {
+  Account,
+  AccountPlaceholder,
+  HomeBrand,
+  SiteBrand,
+} from "../navigation";
 import { Pending } from "../page-parts";
 import { TextBar } from "../placeholders";
 
@@ -121,7 +126,7 @@ export function AccountShell(props: ShellFrame & ShellContent) {
         <div className="fo-account-panel">
           <div className="fo-account-content">
             <div className="fo-account-mark">
-              {signedIn ? <Brand /> : <SiteBrand />}
+              {signedIn ? <HomeBrand /> : <SiteBrand />}
             </div>
             {props.wait === undefined ? (
               panel(undefined)
