@@ -185,8 +185,8 @@ the optional `updateUsage`, and how the viewer coordinates a usage change.
 ## Elements
 
 The optional element methods check, measure, scroll to, and pick the elements
-of the mount's document, and `hover` and `click` name the element under the
-pointer in `element`. The [frame elements contract](./mokly-frame-elements.md)
+of the mount's document, and `hover` and `click` can name the element under
+the pointer in `element`. The [frame elements contract](./mokly-frame-elements.md)
 defines them, and a click whose `key` is null.
 
 ## Box Model

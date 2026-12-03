@@ -964,9 +964,12 @@ docs say "the Browse tab", so that they do not mean the whole shell.
   the parts where a scripting-enabled browser differs: `template` content,
   which the core keeps as children (`crates/mokly-html/src/html_sink.rs:67-69`),
   and `noscript` content.
-- The runtime check below covers what the build cannot see. A consumer
-  script can change the page in a frame that runs scripts. A browser can
-  parse some bytes differently.
+- The runtime check below covers part of what the build cannot see. A
+  consumer script can change the page in a frame that runs scripts. A browser
+  can parse some bytes differently. Under Cal's answer A of 2026-12-03 to
+  review finding 95, element requests and element events use a number only
+  while the document has the count and the tag checksum of a passed check. A
+  change that keeps both values is outside what the check can see.
 - A view with more than 1,000,000 elements gets no map. Design call
   (2026-11-30): the wire bounds each number, as it bounds coordinates.
 - Design call (2026-11-30): no build warning for a view without a map,
@@ -1033,12 +1036,14 @@ docs say "the Browse tab", so that they do not mean the whole shell.
 - Before the first element request, the host sends the map's element count
   and a checksum of its tag names in order. The runtime computes both for its
   document. When either differs, every element request fails with
-  `invalid-boundary`, and component inspection goes on. A consumer script or
-  a parser difference that changes the page therefore cannot point the viewer
-  at the wrong element. Design call (2026-11-30): a checksum beside the
-  count, because a moved element keeps the count but shifts the numbers. The
-  checksum is a short non-cryptographic hash, because the probe has no room
-  for SHA-256 and the frame is not trusted anyway.
+  `invalid-boundary`, and component inspection goes on. Under Cal's answer A
+  of 2026-12-03 to review finding 95, element requests and element events use
+  a number only while the document has the count and the tag checksum of a
+  passed check. A reorder of sibling elements with the same subtree tags keeps
+  both values, so the check cannot see it. Design call (2026-11-30): a
+  checksum beside the count, because a moved element keeps the count but
+  shifts the numbers. The checksum is a short non-cryptographic hash, because
+  the probe has no room for SHA-256 and the frame is not trusted anyway.
 - The probe still sends only numbers, keys, and boxes. The viewer reads the
   tag, the classes, and the source from the map.
 - Wire version 5 carries the element messages. Each peer accepts only its own
@@ -2485,7 +2490,7 @@ gave the element messages, in this branch, before the merge into `main`. Cal's
 answer A to finding 102 sets that rule in
 `docs/protocol/mokly-format-versions.md`.
 
-- [ ] Finding 95, option A, in the shared runtime: hover and click report
+- [x] Finding 95, option A, in the shared runtime: hover and click report
       `element` only when the page at the event still matches the last
       runtime check that passed. A mount with no passed check reports no
       `element`. A pick still stops a click on any numbered hit, as
@@ -2499,6 +2504,7 @@ answer A to finding 102 sets that rule in
       click reports no `element`, and no request measures the neighbouring
       link. Update the tests that expect `element` before a check passes.
       Delete `plans/follow-ups/frame-element-event-checks-its-document.md`.
+      Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
 - [ ] Finding 100, option C: one bounded delivery path sends a measured list
       in parts, and the adapter checks the complete count and order before
       it returns the list. Element lists and instance lists use the same

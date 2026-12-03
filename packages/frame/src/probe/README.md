@@ -39,9 +39,13 @@ The frame probe draws nothing in the preview document. It reports instance
 boundaries and geometry changes so the shell can draw masks, outlines, and
 labels with `@mokly/ui` components above the frame. Highlight requests set the
 keys and mode of the pick listeners. Hover and click carry the number of the
-element under the pointer. The [frame elements contract](../../../../docs/protocol/mokly-frame-elements.md)
-defines element checks, measurements, scrolling, and picks. Text-only ranges
-scroll their real rectangles through inner containers and the document viewport.
+element under the pointer only while the document matches the last passed
+element check. An element pick stops a click on any numbered element, also
+when the click carries no number. The
+[frame elements contract](../../../../docs/protocol/mokly-frame-elements.md)
+defines element checks, element events, measurements, scrolling, and picks.
+Text-only ranges scroll their real rectangles through inner containers and the
+document viewport.
 
 ## Canvas input
 

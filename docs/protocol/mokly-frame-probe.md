@@ -69,7 +69,7 @@ On request it measures the box model of one instance, under the
 [`measure` request](./mokly-frame-probe-wire.md#wire-protocol-v4). On request
 it also measures the document's [content box](./mokly-frame-content-box.md).
 It reports [canvas input and focus](./mokly-frame-canvas-input.md) while the
-host subscribes to those events. Each hover and click names the element under
+host subscribes to those events. Hover and click can name the element under
 the pointer by its number. On request the probe runs the runtime check,
 measures listed elements and the box model of one element, scrolls to an
 element, and picks an element, under the

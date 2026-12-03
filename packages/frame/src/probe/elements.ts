@@ -82,8 +82,17 @@ export function elementInspection(doc: Document) {
           return number < MAX_ELEMENT_COUNT ? number : undefined;
       }
     },
-    check(check: ElementCheck): void {
+    __eventElement(number: number | undefined): number | undefined {
+      try {
+        checked();
+        return number;
+      } catch {
+        return undefined;
+      }
+    },
+    check(check: ElementCheck, validate: () => void): void {
       accepted = undefined;
+      validate();
       verify(check);
       accepted = { ...check };
     },

@@ -81,6 +81,7 @@ test("element hover and click use the browser hit test with cached instance boxe
   let target: Element = button;
   doc.elementFromPoint = () => target;
   runtime.__subscribe(["hover", "click"]);
+  runtime.__checkElements({ count: 4, tagChecksum: 4147437964 });
   runtime.__list();
   const measured = t.mock.method(button, "getClientRects");
 

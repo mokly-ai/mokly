@@ -4,6 +4,7 @@ import { canvasKey, canvasPointerInput } from "./canvas_input.js";
 import { contentBox } from "./content_box.js";
 import { inspection, inspectionError } from "./inspection.js";
 import type { ProbeMetadata } from "./metadata.js";
+import { runtimePoint } from "./runtime_hit.js";
 import type {
   ProbeEnvironment,
   ProbeNavigation,
@@ -12,17 +13,6 @@ import type {
   ProbeRuntimeOptions,
   ProbeSubscription,
 } from "./runtime_types.js";
-
-type Hit = Omit<Extract<ProbeRuntimeEvent, { type: "hover" }>, "type">;
-
-function activationTarget(event: MouseEvent): Element | null | undefined {
-  if (event.type !== "click" || event.detail || event.clientX || event.clientY)
-    return undefined;
-  const node = event.target as Node | null;
-  return node?.nodeType === 1
-    ? (node as Element)
-    : (node?.parentElement ?? null);
-}
 
 /** One document's event core, independent of its transport and callback realm. */
 export const probeRuntime = (
@@ -69,25 +59,13 @@ export const probeRuntime = (
     pickingElement = false;
     send({ type: "error", code: inspectionError(error) });
   };
-  const point = (event: MouseEvent | null): Hit => {
-    // A pointer exit needs no measurement, so a kept error cannot hold it.
-    if (!event) return { key: null, boxes: [] };
-    if (elements) flushMutations();
-    const target = activationTarget(event);
-    const element = elements?.numberAt(
-      target === undefined
-        ? doc.elementFromPoint(event.clientX, event.clientY)
-        : target,
-    );
-    let instance: Hit;
-    try {
-      instance = reader.__hit(event, target, active ? keys : undefined);
-    } catch (error) {
-      if (!handleInstanceBoxLimit(error)) throw error;
-      instance = { key: null, boxes: [] };
-    }
-    return element === undefined ? instance : { ...instance, element };
-  };
+  const point = runtimePoint(
+    doc,
+    reader,
+    elements,
+    () => flushMutations(),
+    handleInstanceBoxLimit,
+  );
   const tick = (time: number) => {
     pending = 0;
     if (time - last < 1000 / 60) {
@@ -97,9 +75,10 @@ export const probeRuntime = (
     last = time;
     canvas.__flush();
     flushFocus();
-    let hover: ReturnType<typeof point> | undefined;
+    let hover: ReturnType<typeof point>[0] | undefined;
     try {
-      if (pointer !== false && events.includes("hover")) hover = point(pointer);
+      if (pointer !== false && events.includes("hover"))
+        [hover] = point(pointer, active ? keys : undefined);
       else if (active) reader.__cached();
     } catch (error) {
       pointer = false;
@@ -154,20 +133,18 @@ export const probeRuntime = (
   };
   const activate = (event: MouseEvent) => {
     if (event.type === "auxclick" && event.button === 2) return;
-    let hit: ReturnType<typeof point> | undefined;
+    let hit: ReturnType<typeof point>[0] | undefined;
+    let numbered: number | undefined;
     let error: ReturnType<typeof inspectionError> | undefined;
     try {
       if (active || pickingElement || events.includes("click"))
-        hit = point(event);
+        [hit, numbered] = point(event, active ? keys : undefined);
     } catch (failure) {
       active = false;
       error = inspectionError(failure);
     }
     let navigation: FrameNavigation | undefined;
-    if (
-      (hit?.key && active) ||
-      (pickingElement && hit?.element !== undefined)
-    ) {
+    if ((hit?.key && active) || (pickingElement && numbered !== undefined)) {
       event.preventDefault();
       event.stopImmediatePropagation();
     } else navigation = navigate(event);
@@ -280,7 +257,10 @@ export const probeRuntime = (
     __scroll: (key: string) => run(() => reader.__scroll(key)),
     __boxModel: reader.__boxModel,
     __contentBox: () => contentBox(doc),
-    __checkElements: (check: ElementCheck) => elementRequest().check(check),
+    __checkElements: (check: ElementCheck) => {
+      if (!elements) throw "unavailable";
+      elements.check(check, elementRequest);
+    },
     __listElements: (requested: readonly number[]) =>
       elementRequest().list(requested),
     __elementBoxModel: (element: number) => elementRequest().boxModel(element),
