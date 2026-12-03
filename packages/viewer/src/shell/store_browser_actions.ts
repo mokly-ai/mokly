@@ -29,12 +29,20 @@ interface ShellBrowserActionInput {
   ): Promise<void>;
 }
 
+/**
+ * The features of a tab for a frame's external link. The tab sends no
+ * referrer, as the publication that holds the link sends none.
+ */
+export const EXTERNAL_TAB = "noopener,noreferrer";
+
 /** Browser-only actions returned to the React shell provider. */
 export interface ShellBrowserActions {
   navigateFrame(href: string, navigation?: FrameNavigation): void;
   onShellClick(event: ShellClickEvent): void;
   onShellKeyDown(event: ShellKeyEvent): void;
   openFrame(href: string, target: string): void;
+  /** Open a frame's external link in a new tab, with no opener or referrer. */
+  openExternal(url: string): void;
 }
 
 /** Bind DOM interactions to the browser transition owned by the store hook. */
@@ -46,6 +54,7 @@ export function shellBrowserActions(
       setTimeout(() => void input.navigate(href), 0);
     },
     openFrame: (href, target) => window.open(href, target, "noopener"),
+    openExternal: (url) => window.open(url, "_blank", EXTERNAL_TAB),
     onShellClick: (event) => handleShellClick(event, input),
     onShellKeyDown: (event) =>
       shellKeyDown(event, input.setState, input.state(), input.elements),

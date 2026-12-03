@@ -24,18 +24,19 @@ test("frame probe ignores wrong-origin/source/nonce, unknown fields and oversize
   const child = page
     .frames()
     .find((frame) => frame.url().startsWith(fixture.frames.url))!;
-  const nonce = await page.evaluate(
-    () =>
-      (window as unknown as FrameTestWindow).wire.find(
-        (message) => message.type === "ready",
-      )!.nonce as string,
-  );
+  // The probe's own `ready` gives the session's envelope.
+  const { nonce, version } = await page.evaluate(() => {
+    const ready = (window as unknown as FrameTestWindow).wire.find(
+      (message) => message.type === "ready",
+    )!;
+    return { nonce: ready.nonce as string, version: ready.version as number };
+  });
   const key = fixture.usage.instances.find(
     (instance) => instance.id === "action",
   )!.key;
   const request = {
     channel: "mokly-frame-probe",
-    version: 5,
+    version,
     nonce,
     type: "highlight",
     requestId: 100,
@@ -159,12 +160,13 @@ test("host rejects forged frame events and accepts only its active subscribed se
       state.frameEvents = [];
       const source =
         document.querySelector<HTMLIFrameElement>("#frame")!.contentWindow!;
-      const nonce = state.wire.find(
+      // The probe's own `ready` gives the session's envelope.
+      const { nonce, version } = state.wire.find(
         (message) => message.type === "ready",
-      )!.nonce;
+      )!;
       const event = {
         channel: "mokly-frame-probe",
-        version: 5,
+        version,
         nonce,
         type: "geometry",
       };
@@ -173,6 +175,7 @@ test("host rejects forged frame events and accepts only its active subscribed se
         [JSON.stringify(event), origin, window],
         [JSON.stringify({ ...event, nonce: "f".repeat(32) }), origin, source],
         [JSON.stringify({ ...event, extra: true }), origin, source],
+        [JSON.stringify({ ...event, version: 5 }), origin, source],
         [" ".repeat(262145), origin, source],
       ] as const)
         window.dispatchEvent(

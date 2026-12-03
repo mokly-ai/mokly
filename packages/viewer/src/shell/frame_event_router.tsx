@@ -24,11 +24,13 @@ export function ShellFrameEventRouter() {
   useEffect(() => {
     if (!registry) return;
     return registry.subscribeEvents((session, event) => {
+      // Only link events need the visibility check, which reads the layout
+      // of every frame.
+      if (event.type !== "navigation" && event.type !== "external-link") return;
       if (!registry.inspection.visibleSessions().includes(session)) return;
       if (event.type === "navigation")
         routeNavigation(latest.current, event.navigation);
-      else if (event.type === "external-link" && readerActivated())
-        latest.current.openFrame(event.url, "_blank");
+      else if (readerActivated()) latest.current.openExternal(event.url);
     });
   }, [registry]);
   return null;

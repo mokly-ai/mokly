@@ -224,10 +224,10 @@ Consumer scripts are disabled in default Browse. It permits same-origin
 inspection but does not grant script, form, popup, download, or either
 top-navigation capability to consumer documents. Comparison panes are
 viewer-owned, script-disabled documents under the
-[pane contract](./mokly-comparison-panes.md). Raw relative, download,
-same-document hash, metadata-only, and other unmarked links keep their
-frame-owned behaviour subject to the sandbox. External web links open in a
-new tab under the [frame link contract](./mokly-frame-link-navigation.md#external-links). Consumer-authored targets stay
+[pane contract](./mokly-comparison-panes.md). Every link that is neither a
+marked catalogue link nor an
+[external link](./mokly-frame-link-navigation.md#external-links), which opens
+in a new tab, keeps its frame-owned behaviour subject to the sandbox. Consumer-authored targets stay
 byte-preserved, but the sandbox denies their access to the outer shell and to
 popups. Mokly must not infer product navigation from URLs, `data-nav-href`, or
 visible labels. The [frame link contract](./mokly-frame-link-navigation.md)

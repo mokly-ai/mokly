@@ -62,8 +62,9 @@ no root region; content outside every region belongs to the screen.
 ## Presentation
 
 The script draws nothing in the preview document: no mask, no outline, and no
-label. It reports instance boundaries, geometry notifications, hovers, and
-picks, under the [wire protocol](./mokly-frame-probe-wire.md#wire-protocol-v3).
+label. It reports instance boundaries, geometry notifications, hovers, picks,
+catalogue link activations, and external link activations, under the
+[wire protocol](./mokly-frame-probe-wire.md#wire-protocol-v3).
 On request it measures the box model of one instance, under the
 [box model rules](./mokly-frame-box-model.md) and the
 [`measure` request](./mokly-frame-probe-wire.md#wire-protocol-v4). On request
@@ -80,7 +81,8 @@ and the box model. Host labels and keyboard-accessible instance lists use
 public catalogue titles. Do not clone or restyle consumer content.
 
 Outgoing fields contain only validated ASCII identities and control values,
-numeric geometry and input values, and focus visibility.
+numeric geometry and input values, focus visibility, and the bounded web URL
+of an [`external-link` event](./mokly-frame-probe-wire.md#wire-protocol-v6).
 
 ## Delivery Constraints
 

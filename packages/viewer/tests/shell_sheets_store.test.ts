@@ -30,6 +30,7 @@ function harness(route: string) {
       onShellClick() {},
       onShellKeyDown() {},
       openFrame() {},
+      openExternal() {},
     },
     propose() {},
     sections: catalogueNavSections(catalogue),

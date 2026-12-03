@@ -183,6 +183,7 @@ test("standalone store actions preserve every sequential search byte", () => {
       onShellClick() {},
       onShellKeyDown() {},
       openFrame() {},
+      openExternal() {},
     },
     propose() {},
     sections: catalogueNavSections(catalogue),

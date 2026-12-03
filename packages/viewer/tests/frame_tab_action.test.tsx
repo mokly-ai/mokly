@@ -86,7 +86,7 @@ test("the embedded viewer opens the tab that a frame link asks for after a reade
       },
     });
     assert.deepEqual(opened, [
-      ["https://example.com/docs", "_blank", "noopener"],
+      ["https://example.com/docs", "_blank", "noopener,noreferrer"],
       [`${ORIGIN}/view/${PATH}/?fragment=section`, "_blank", "noopener"],
     ]);
     // A message that no recent reader action backs opens nothing.

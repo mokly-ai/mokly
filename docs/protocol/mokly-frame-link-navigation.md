@@ -28,8 +28,9 @@ external link opens its URL in a new browser tab. The frame keeps its document.
 A download link, an Alt activation, and a click that page script dispatches
 stay frame-owned.
 
-- Host-owned parent code opens the tab with `noopener`. The frame never gains
-  popup or top-navigation permission.
+- Host-owned parent code opens the tab with `noopener` and `noreferrer`. The
+  site gets no referrer, like any request from a Mokly Cloud publication. The
+  frame never gains popup or top-navigation permission.
 - The link's `target` does not change the result, so `_self`, `_top`,
   `_blank`, and named targets all open a new tab.
 - Links in nested frames, same-origin links, and links of other schemes, such

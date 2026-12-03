@@ -34,6 +34,8 @@ export interface ShellStore {
     axes: Partial<Pick<ViewerSelection, "colorScheme" | "viewport">>,
   ): void;
   openFrame(href: string, target: string): void;
+  /** Open a frame's external link in a new tab, with no opener or referrer. */
+  openExternal(url: string): void;
   persistNavigationWidth(value?: number): void;
   /** Forget the chosen catalogue width, so the starting width applies. */
   resetNavigationWidth(): void;

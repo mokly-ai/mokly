@@ -47,6 +47,7 @@ function storeOver(initial: ShellState) {
       onShellClick() {},
       onShellKeyDown() {},
       openFrame() {},
+      openExternal() {},
     },
     propose() {},
     sections,
