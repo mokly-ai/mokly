@@ -915,9 +915,29 @@ the work still exists, and the capture spans leave Changes builds.
     are in `.context/per-view-build-pass/milestone-6/odd-capacity/`.
   - `static_runtime.rs` had passed the 300-line cap after `d7e31058e`, so
     `76a452328` moved the pool drain into `pool_drain.rs`.
-- [ ] Run a warm-case sandbox: show that a warm build gets four sidecars,
+- [x] Run a warm-case sandbox: show that a warm build gets four sidecars,
       that swap does not grow, and the lowest MemAvailable with its moment.
       Then send the orchestrator the SHA for its official check.
+  - Measured on 2026-12-03 with `3fe2cbecf` against `68a6f6904`: the pairs
+    gave −21.9 % and −21.8 %, every tree was byte-identical, and every build
+    of the branch grew to four sidecars, the two warm builds with about
+    1,320 MiB of `active_file` included. Swap use stayed between 0 and
+    3 MiB. The branch's lowest MemAvailable came at the end of the pass, 24
+    and 56 MiB under the `main` build of its pair. The results are in
+    `.context/per-view-build-pass/e2b/proof10-results/`.
+- [x] Merge `main` at `584b8cb1a`, which holds #698 of workspace 512.
+  - Merged as `28f948c13` on 2026-12-03. Six follow-up items conflicted, and
+    each kept the facts of both sides. The record is in
+    `.context/per-view-build-pass/merge-decisions-584b8cb1a.md`.
+- [x] Run the targeted tests and the `examples/basic` byte proof after the
+      merge, then send the orchestrator the SHA for its official check.
+  - Done on 2026-12-03 at `e85193db0`: `cargo nextest run` of seven crates,
+    `mokly-render` included, passed 2,316 tests, the Node tests of the static
+    build and the link test passed 176, and `examples/basic` matched a
+    release core of `main` at `584b8cb1a` in all 1,358 files. The logs are in
+    `.context/per-view-build-pass/milestone-6/`.
+- [ ] The orchestrator's official check: three untimed pairs against `main`
+      at `584b8cb1a`, and one timed build for the render count.
 - [ ] Run the targeted tests of `mokly-cli`, `mokly-compare`, `mokly-static`,
       `mokly-graph`, and `mokly-server`, and the Node tests of the static
       build.
