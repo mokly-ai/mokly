@@ -6,6 +6,7 @@ use std::mem;
 use flate2::Compression;
 use flate2::bufread::ZlibDecoder;
 use flate2::write::ZlibEncoder;
+use mokly_html::tree::Node;
 use mokly_model::usage::CatalogueUsage;
 use serde::Serialize;
 
@@ -175,32 +176,12 @@ impl EncodedView {
 
     /// Restore exact bytes and annotations without parsing authored HTML.
     pub fn restore(&self) -> Result<Artifact> {
-        let mut decoder = ZlibDecoder::new(self.payload.as_ref());
-        let mut bytes = vec![0; self.bytes_len];
-        decoder.read_exact(&mut bytes).codec()?;
-        let records = {
-            let mut tree = vec![0; self.tree_len];
-            decoder.read_exact(&mut tree).codec()?;
-            let (record_count, mut remaining) =
-                postcard::take_from_bytes::<usize>(&tree).codec()?;
-            if record_count != self.record_count {
-                return Err(CodecInternalError::InvalidLength.into());
-            }
-            let mut records = Vec::with_capacity(self.record_count);
-            for _ in 0..self.record_count {
-                let (record, rest) = postcard::take_from_bytes::<FlatNode>(remaining).codec()?;
-                records.push(record);
-                remaining = rest;
-            }
-            if !remaining.is_empty() {
-                return Err(CodecInternalError::InvalidLength.into());
-            }
-            records
-        };
-        if decoder.read(&mut [0]).codec()? != 0 || !decoder.get_ref().is_empty() {
-            return Err(CodecInternalError::InvalidLength.into());
-        }
-        let tree = document_nodes::restore(records)?;
+        let (bytes, tree) = restore_payload(
+            &self.payload,
+            self.bytes_len,
+            self.tree_len,
+            self.record_count,
+        )?;
         Ok(Artifact {
             bytes,
             content_type: self.metadata.content_type.clone(),
@@ -208,6 +189,40 @@ impl EncodedView {
             document: self.metadata.restore(tree),
         })
     }
+}
+
+/// Restore the shared payload of document bytes and trusted flat tree records.
+pub(crate) fn restore_payload(
+    payload: &[u8],
+    bytes_len: usize,
+    tree_len: usize,
+    record_count: usize,
+) -> Result<(Vec<u8>, Vec<Node>)> {
+    let mut decoder = ZlibDecoder::new(payload);
+    let mut bytes = vec![0; bytes_len];
+    decoder.read_exact(&mut bytes).codec()?;
+    let records = {
+        let mut tree = vec![0; tree_len];
+        decoder.read_exact(&mut tree).codec()?;
+        let (count, mut remaining) = postcard::take_from_bytes::<usize>(&tree).codec()?;
+        if count != record_count {
+            return Err(CodecInternalError::InvalidLength.into());
+        }
+        let mut records = Vec::with_capacity(record_count);
+        for _ in 0..record_count {
+            let (record, rest) = postcard::take_from_bytes::<FlatNode>(remaining).codec()?;
+            records.push(record);
+            remaining = rest;
+        }
+        if !remaining.is_empty() {
+            return Err(CodecInternalError::InvalidLength.into());
+        }
+        records
+    };
+    if decoder.read(&mut [0]).codec()? != 0 || !decoder.get_ref().is_empty() {
+        return Err(CodecInternalError::InvalidLength.into());
+    }
+    Ok((bytes, document_nodes::restore(records)?))
 }
 
 #[cfg(test)]

@@ -1,0 +1,59 @@
+//! Compression and warning accounting shared by packed capture records.
+
+use std::io::{BufWriter, Read, Write};
+use std::mem;
+
+use flate2::Compression;
+use flate2::bufread::ZlibDecoder;
+use flate2::write::ZlibEncoder;
+use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+use crate::allocation::block_bytes;
+use crate::document_error::{CodecInternalError, CodecResult, Result};
+
+pub(crate) fn pack<T: Serialize>(records: &T) -> Result<Box<[u8]>> {
+    let mut encoder = ZlibEncoder::new(Vec::new(), Compression::fast());
+    {
+        let mut writer = BufWriter::new(&mut encoder);
+        postcard::to_io(records, &mut writer).codec()?;
+        writer.flush().codec()?;
+    }
+    Ok(Box::from(encoder.finish().codec()?.as_slice()))
+}
+
+pub(crate) fn unpack<T: DeserializeOwned>(buffer: &[u8]) -> Result<T> {
+    let mut decoder = ZlibDecoder::new(buffer);
+    let mut bytes = Vec::new();
+    decoder.read_to_end(&mut bytes).codec()?;
+    let (records, remaining) = postcard::take_from_bytes(&bytes).codec()?;
+    if !remaining.is_empty() || !decoder.get_ref().is_empty() {
+        return Err(CodecInternalError::InvalidLength.into());
+    }
+    Ok(records)
+}
+
+/// Account for the warning slice and its owned strings.
+pub(crate) fn warning_bytes(warnings: &[Warning]) -> usize {
+    block_bytes(mem::size_of_val(warnings))
+        + warnings
+            .iter()
+            .map(
+                |Warning {
+                     code: _,
+                     subject,
+                     message,
+                 }| {
+                    let path = match subject {
+                        WarningSubject::Route(path)
+                        | WarningSubject::Entry(path)
+                        | WarningSubject::Component(path)
+                        | WarningSubject::Folder(path)
+                        | WarningSubject::Configuration(path) => path,
+                    };
+                    block_bytes(path.capacity()) + block_bytes(message.capacity())
+                },
+            )
+            .sum::<usize>()
+}

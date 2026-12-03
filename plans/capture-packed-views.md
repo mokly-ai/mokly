@@ -178,6 +178,11 @@ made on 2026-12-03 by the agent. They apply when option F is chosen:
 - The collector keeps its views in route order without the half-full nodes
   of ascending inserts, and the final map is built in one pass from the
   sorted views.
+- Implementation call, 2026-12-03: the finished capture keeps its views in a
+  route-sorted slice with binary search, not in a map. A map of a few views
+  holds a whole node, 2 KiB for one view, which the slot allowance of 256
+  bytes does not cover. A slice slot is at most twice its size, and a
+  compile-time check keeps that within each view's charge.
 - A read that cannot decode a buffer reads its side's source, as a failed
   restore does today. A usage, closure, or document read falls back to the
   source. `retained_comparison_input` and `retained_document_evidence`
@@ -197,16 +202,16 @@ Depends on: none
 New `mokly-graph` types hold a kept view's packed parts. A capture does not
 use them yet.
 
-- [ ] Write the failing tests first: a packed view restores the exact
+- [x] Write the failing tests first: a packed view restores the exact
       artifact and usage of its `EncodedView`, with every enum variant and
       each optional field as `None` and as `Some`. A packed closure unpacks
       the exact closure. The allocator-block function gives hand-worked
       sizes, and a `mokly-cli` test compares it with `mi_usable_size`.
-- [ ] Add the private facts and closure record types, the packed view, the
+- [x] Add the private facts and closure record types, the packed view, the
       packed closure, and the allocator-block function.
-- [ ] Move the payload reader of `EncodedView::restore` into a function
+- [x] Move the payload reader of `EncodedView::restore` into a function
       that both restores use.
-- [ ] Run `cargo nextest run -p mokly-graph` and the early repository check.
+- [x] Run `cargo nextest run -p mokly-graph` and the early repository check.
 
 ## Milestone 2: Captures keep packed views
 
@@ -215,25 +220,25 @@ Depends on: 1
 The capture input, the capture, and its reads use the packed types. The
 charge becomes honest.
 
-- [ ] Write the failing capture test first: a capture keeps a view whose
+- [x] Write the failing capture test first: a capture keeps a view whose
       plain usage passes the room and whose packed form fits. Add the
       fallback cases for a facts or closure decode failure.
-- [ ] Pack each encoded input in `EncodedComparisonDocument`, and charge it
+- [x] Pack each encoded input in `EncodedComparisonDocument`, and charge it
       with the packed sizes.
-- [ ] Keep packed views in `CapturedView`. Decode the usage, the closure, and
+- [x] Keep packed views in `CapturedView`. Decode the usage, the closure, and
       the restored artifact through the restorer boundary. Read the source
       when a decode fails.
-- [ ] Keep the collector's views in route order without half-full nodes,
+- [x] Keep the collector's views in route order without half-full nodes,
       and build the final map of kept views in one pass. Charge both
       through the one shared charge function.
-- [ ] Update the tests that build captured views or check charges.
-- [ ] Update the capture paragraphs of the `mokly-compare` README, among
+- [x] Update the tests that build captured views or check charges.
+- [x] Update the capture paragraphs of the `mokly-compare` README, among
       them the usage read that now decodes, and the entry points in
       `crates/mokly-graph/code.md`.
 - [ ] Record option J, the packed form for the compact tier of the render
       cache, and the style charge, whose compressed buffers also keep
       doubled blocks, as follow-up items, with a fresh check of the items.
-- [ ] Run the targeted tests of `mokly-graph`, `mokly-compare`,
+- [x] Run the targeted tests of `mokly-graph`, `mokly-compare`,
       `mokly-server`, and `mokly-cli`.
 
 ## Milestone 3: Proof on Conductive and the example
