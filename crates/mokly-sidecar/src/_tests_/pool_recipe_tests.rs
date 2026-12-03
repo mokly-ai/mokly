@@ -4,10 +4,45 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
 use crate::fixture_leases::FixtureLeases;
-use crate::methods::BundleCapture;
+use crate::methods::{BundleCapture, Call, CssModules, Describe};
 use crate::pool::SidecarPool;
 
 use super::recipe_support::{Fixture, envelope_size, envelope_size_with_capture};
+
+#[test]
+fn a_bundle_reports_a_prior_description_only_on_the_replying_worker() {
+    let fixture = Fixture::new(usize::MAX);
+    let described = {
+        let _leases = FixtureLeases::only(&fixture.pool, 0);
+        let original = fixture.bundle("entry.ts", "g");
+        assert!(!original.already_described);
+        fixture
+            .pool
+            .request(Call::CssModules(CssModules {
+                generation: original.generation.clone(),
+                class_maps: Default::default(),
+                named_exports: None,
+                folder_graphs: Default::default(),
+            }))
+            .unwrap();
+        fixture
+            .pool
+            .request(Call::Describe(Describe {
+                generation: original.generation.clone(),
+                storybook_entries: Default::default(),
+            }))
+            .unwrap();
+        let described = fixture.bundle("entry.ts", "g");
+        assert_eq!(described.generation, original.generation);
+        assert_ne!(described.epoch, original.epoch);
+        assert!(described.already_described);
+        described
+    };
+    let _leases = FixtureLeases::only(&fixture.pool, 1);
+    let fresh = fixture.bundle("entry.ts", "g");
+    assert_eq!(fresh.generation, described.generation);
+    assert!(!fresh.already_described);
+}
 
 #[test]
 fn seed_restores_the_highest_live_epoch_on_each_fresh_worker() {

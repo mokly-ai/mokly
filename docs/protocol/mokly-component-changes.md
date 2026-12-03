@@ -13,7 +13,9 @@ owns the membership list. This page states how a component edit is attributed.
 | Edit                                                    | Direct Changes entries                                    | Secondary impact                                              |
 | ------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------- |
 | Component render, or the styles its render returns      | Component                                                 | Its consuming screens and components                          |
+| Render of a story component with a transparent use      | Component and each consumer whose output changes          | Its consuming screens and components                          |
 | Screen supplies different props to an instance          | Screen                                                    | None from this edit alone                                     |
+| Screen changes a function prop of a story component use | None, unless the use's region is transparent              | None                                                          |
 | Screen changes the slot content it supplies             | Screen                                                    | None from this edit alone                                     |
 | Screen adds, removes, replaces, or reorders an instance | Screen                                                    | Usage links update                                            |
 | Screen changes surrounding content or layout            | Screen                                                    | The ordinary screen and use case rules                        |
@@ -102,12 +104,14 @@ Instances pair across the sides by owner, scoped instance id, component path,
 viewport, and scheme, read from the instance regions of the
 [tree model](./mokly-comparison.md#tree-model); a variant entry's own
 comparison is keyed by that entry's path. In a consumer's view, a paired
-instance region is compared by its identity, the component path, the instance
-id, and the canonical props digest that the region carries, not by its
-rendered content. The caller's slot content and the order of its instances
-stay in the caller's comparison. This suppresses the component's internal
-rendering changes in the consumer and keeps the consumer's input changes, even
-when the two sides render identical HTML.
+instance region, other than a
+[transparent one](./mokly-story-component-changes.md#transparent-regions), is
+compared by its identity, the component path, the instance id, and the
+canonical props digest that the region carries, not by its rendered content.
+The caller's slot content and the order of its instances stay in the caller's
+comparison. This suppresses the component's internal rendering changes in the
+consumer and keeps the consumer's input changes, even when the two sides
+render identical HTML.
 
 The component under review is never projected against itself on its own page.
 Nested registered components use the same boundary, so a child-only render
@@ -130,6 +134,12 @@ key order is immaterial; array order, primitive types, `null`, and an absent
 optional prop are explicit. Missing input evidence never means unchanged
 inputs; an incomplete region fails validation instead of granting blanket
 ignore behaviour.
+
+A [story component use](./mokly-story-component-uses.md) pairs and compares
+like any other instance. The
+[story component use rules](./mokly-story-component-changes.md) define its
+props digest and its slots, why the prop schema of its stories entry does not
+validate it, and when its region is transparent.
 
 Review-ignore regions keep their id, material key, and one-sided adoption
 rules. An ignore region may lie inside a component's render, but it may not

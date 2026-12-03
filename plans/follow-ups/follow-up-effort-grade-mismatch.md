@@ -77,9 +77,16 @@
 - **Previous examples:** The 16 items above. The first round of the review of
   `calummoore/mokly-cheaper-sidecar-describe-dlz0` found the same mismatch in
   `plans/follow-ups/prepare-only-describe.md`, and that branch fixed it.
-- **Related:** `plans/follow-ups/follow-up-code-lists-go-stale.md`: another
-  rule for the shared `plans` skill from the same review. The two can change
-  the skill in one pull request.
+- **Related:**
+  - `plans/follow-ups/follow-up-code-lists-go-stale.md`: another rule for the
+    shared `plans` skill from the same review. The two can change the skill
+    in one pull request.
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
+    the same code, the template `templates/follow-up.md` of the shared `plans`
+    skill. B here states the rule of the effort grade on its first line.
+    Option D there changes its **Location** slot, which asks for "Each file
+    path and line". One pull request to the skills repository can carry both
+    changes. Neither item waits for the other.
 - **Recommendation:** B. It fixes the 14 open items and prevents new cases
   with one sentence. C best protects the scores, but it changes a shared
   script.

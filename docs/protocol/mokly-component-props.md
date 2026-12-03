@@ -65,7 +65,9 @@ holes, and undefined elements fail `component-props`. `__proto__`,
 `constructor`, and `prototype` are rejected as property names at every
 object level. Negative zero is preserved in prop values. All supplied data
 props participate in material comparison, including props without a control
-or without visible output; nothing is silently omitted.
+or without visible output; nothing is silently omitted. This rule does not
+apply to a [story component use](./mokly-story-component-uses.md#recorded-props),
+which records its props in its own forms.
 
 ## Authoring Types And Slots
 
@@ -106,7 +108,10 @@ validates recorded props against the serialized schema before it accepts a
 props key or a usage record. The viewer trusts the recorded props of a
 document of its version. The wrapper, the viewer, and the core apply the same
 profile. The core validates every instance that a render returns against the
-registered schema of its component.
+registered schema of its component. Neither the receiver nor the core
+validates the props of a [story component use](./mokly-story-component-uses.md)
+against the schema of its stories entry, under the
+[attribution rules](./mokly-component-changes.md#normalization-and-input-ownership).
 
 ## Canonical Wire Props
 

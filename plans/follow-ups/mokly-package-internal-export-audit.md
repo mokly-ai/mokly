@@ -60,8 +60,8 @@
       `packages/mokly/src/authoring/data.ts#encodeData`. Only their own file
       uses them.
     - `packages/mokly/src/sidecar/postcss-resolution.ts#context`. Outside its
-      file, only generated code uses it. `postcss-context.ts:96` writes an
-      import of it, and line 97 writes a `require` of
+      file, only generated code uses it. `postcss-context.ts:113` writes an
+      import of it, and line 114 writes a `require` of
       `mokly:postcss-context`, which `postcss-module.ts:50-54` resolves to
       `postcss-resolution.js`. The audit cannot follow either use.
 - **Problem:** The audit checks no module under `packages/mokly/src`, which

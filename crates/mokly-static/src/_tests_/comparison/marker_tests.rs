@@ -19,7 +19,7 @@ use crate::stage_writer::StageWriter;
 use crate::{assembly_views, comparison_output, identity};
 
 use super::marker_support::{
-    LIGHT, PUBLIC_HTML, classified, generation, rendered_bytes, route, visual,
+    LIGHT, PICTURE_PJP, PUBLIC_HTML, classified, generation, rendered_bytes, route, visual,
 };
 use super::marker_views;
 use super::support::comparison;
@@ -188,6 +188,7 @@ pub(super) fn assert_marker_and_retention(stage: &mut StageWriter, writes: &Mute
             "snapshots/before/mokly-generated/theme.css",
             "snapshots/before/mokly-generated/unrecorded/index.desktop.html",
             "snapshots/before/mokly-generated/uppercase-target/index.html",
+            "snapshots/before/picture.pjp",
             "snapshots/before/quoted.css",
             "snapshots/before/wrapper.htm",
         ]
@@ -212,6 +213,10 @@ pub(super) fn assert_marker_and_retention(stage: &mut StageWriter, writes: &Mute
     assert_eq!(
         files[format!("{root}snapshots/before/wrapper.htm").as_str()],
         PUBLIC_HTML
+    );
+    assert_eq!(
+        files[format!("{root}snapshots/before/picture.pjp").as_str()],
+        PICTURE_PJP
     );
     assert_eq!(
         files[format!("{root}snapshots/before/mokly-generated/theme.css").as_str()],

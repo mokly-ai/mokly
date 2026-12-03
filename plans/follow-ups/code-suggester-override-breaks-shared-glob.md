@@ -4,11 +4,11 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from finding 2 of the review of the dependency update
   pull request #624, branch `dependency-audit/main`.
-- **Location:** the `code-suggester` scope at `package.json:130-132`, the entry
-  `node_modules/glob/node_modules/minimatch` at `package-lock.json:17118`, the
-  `minimatch` override entry at `docs/protocol/dependency-security.md:208-212`,
+- **Location:** the `code-suggester` scope in `package.json`, the entry
+  `node_modules/glob/node_modules/minimatch` in `package-lock.json`, the
+  `minimatch` override entry at `docs/protocol/dependency-maintenance-choices.md:19-23`,
   and the override rule of the Update Policy at
-  `docs/protocol/dependency-security.md:178-182`.
+  `docs/protocol/dependency-security.md:176-180`.
 - **Reason:** The fix deletes an override that the protocol lists as a reviewed
   choice, and the removal condition of that entry does not hold.
 
@@ -59,7 +59,7 @@
     11.21.0 and `npm install`. The expected lockfile diff is three entries
     under `node_modules/glob/node_modules/`: `minimatch` 3.1.5,
     `brace-expansion` 1.1.22, and `balanced-match` 1.0.2. Delete the
-    `minimatch` override entry from `docs/protocol/dependency-security.md`.
+    `minimatch` override entry from `docs/protocol/dependency-maintenance-choices.md`.
     The strict audit then exits 0 with 29 accepted risks, and the crawler finds
     the 82 entries. Effort: Small.
   - **B.** Do A, and change the override rule of the Update Policy: an override
@@ -75,12 +75,12 @@
   - **D.** Update Release Please to 17.9.0 or newer, and delete the scope in
     the same change. Release Please 17.9.0, published on 2026-06-09, has no
     `code-suggester` dependency, so the scope then has no target. The pin moves
-    only with the action and the schema (`docs/protocol/dependency-security.md:226-229`),
-    so the change also moves `package.json:116`, the action at
+    only with the action and the schema (`docs/protocol/dependency-maintenance-choices.md:45-48`),
+    so the change also moves the `release-please` pin in `package.json`, the action at
     `.github/workflows/release.yml:41`, the `$schema` at
     `release-please-config.json:2`, and the v17.6.0 link at
     `docs/protocol/npm-release-management.md:208`. It deletes the `minimatch`
-    entry at `docs/protocol/dependency-security.md:208-212` and updates the
+    entry at `docs/protocol/dependency-maintenance-choices.md:19-23` and updates the
     `release-please` entry. The latest action release, v5.0.0 of 2026-04-22,
     bundles Release Please 17.6.0, and no release of the action bundles 17.9.0
     yet, so the wait has no known end. Effort: Medium.
@@ -102,7 +102,7 @@
   without `glob`: its latest release 5.0.1 still declares `glob` `^7.1.6`,
   and D removes `code-suggester` instead. Moving the npm `release-please` pin
   to 17.9.0 before the action moves: it breaks the rule at
-  `docs/protocol/dependency-security.md:226-229`, which keeps the
+  `docs/protocol/dependency-maintenance-choices.md:45-48`, which keeps the
   configuration checks on the parser of the release. Running Release Please
   through its npm command line in place of the action: the release workflow
   reads the outputs of the action at `.github/workflows/release.yml:32-37`,
@@ -136,5 +136,5 @@
   has no advisory, and it removes the defect with no new gate. C protects the
   codebase best.
 - **Action:** ask the user, because A deletes an override that
-  `docs/protocol/dependency-security.md` lists as a reviewed choice, and the
+  `docs/protocol/dependency-maintenance-choices.md` lists as a reviewed choice, and the
   removal condition of that entry does not hold.

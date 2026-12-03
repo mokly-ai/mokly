@@ -1,0 +1,41 @@
+# Chromium install hangs on an apt mirror
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-03, from the CI of pull request #680, a CI infrastructure hang of that day.
+- **Location:** `.github/workflows/ci.yml:761-771`, the `Install Chromium` step of the `check` job, which has `timeout-minutes: 120` at `:541`. `.github/workflows/ci.yml:306-327`, the `Start Chromium install` and `Wait for Chromium install` steps of the browser job, which the static-delivery job reuses at `:509-514`. `.github/workflows/ci.yml:1014`, the `Install Chromium` step of Site Lighthouse. The other Chromium package installs: `release-check.yml:112`, `release-prepare.yml:96`, `blacksmith-testbox.yml:77`, and `desktop-release.yml:91` under `.github/workflows/`.
+- **Reason:** The branch that met the hang does not change CI, and attempt 2 of its run passed.
+
+- **Source:** Implementation.
+- **Category:** Process.
+- **Terms:**
+  - **Required CI:** the job of `.github/workflows/ci.yml` that requires every verification job. A pull request needs it to merge.
+  - **Browser row:** a CI job or matrix row that runs Playwright tests, and so installs Chromium first.
+  - **Chromium package cache:** the `actions/cache` entry of the system package downloads of the Chromium install, as `docs/protocol/ci-verification-security.md:35-49` says.
+- **Background:**
+  - Each browser row runs `playwright install --with-deps chromium`. That command runs `apt-get update`, and then installs Chromium's system packages as root.
+  - The Chromium package cache restores the `.deb` files that `main` saved, and the step copies them into `/var/cache/apt/archives/`. `apt-get update` still fetches the package indexes from the mirrors. The cache key holds the image's Ubuntu release, `ubuntu24`, not the image version, so a new image of the same release reuses the entry.
+  - The install takes about 25 seconds on a fast mirror. A slow regional mirror took up to 3.4 minutes (`docs/protocol/ci-verification-security.md:43-49`). Each job limit must allow at least three times the job's typical duration (`docs/protocol/ci-workflow.md:155-160`).
+  - In attempt 1 of run 47048320862, the CI of #680 at `f4b6a43e6`, the job `App checks 2/7` restored `chromium-packages-Linux-X64-ubuntu24-playwright-1.61.1`. Then `apt-get update` got no answer from `azure.archive.ubuntu.com` and fell back to `archive.ubuntu.com`. Its last line came at 06:14:34: `Get:5 https://archive.ubuntu.com/ubuntu noble-security InRelease [126 kB]`.
+  - The step printed nothing more until the job ended as cancelled at 07:00:34, 46 minutes after the step began. Attempt 2 of the run passed.
+  - On 2026-11-26, #558 (commit `a006e6a99`) applied the decision on an earlier hang. The wait step now streams the install log, so a stalled install shows its last output, and no time limit is added. That hang came in CI run 45749948941, where the job `Browser (Node 22.15.0, shard 14/14)` stayed silent in the install wait until its 60-minute limit.
+  - apt keeps its default timeouts and retry count, and they did not end this 46-minute stall. The step already writes one apt setting, `APT::Get::Upgrade "false"`, to `/etc/apt/apt.conf.d/90-mokly-no-upgrade`.
+  - The Desktop checks row runs `sudo apt-get install -y xvfb` after the Chromium step, with no `apt-get update` of its own (`ci.yml:772-774`). It uses the package index that the Chromium install fetched.
+  - `tests/release_check_workflow.test.ts:97-99` and `tests/release.test.ts:104-106` pin `npx playwright install --with-deps chromium` in the release workflows.
+- **Problem:** A package mirror that stops sending, and does not close the connection, holds `apt-get update`. The job then stays in the step until its time limit or a cancel.
+- **Impact if no action:** A browser row can hold a runner up to its job limit, 60 or 120 minutes, and turn Required CI red with no cause in the branch.
+- **Root question:** How does a browser row get Chromium's system packages without hanging on a mirror that stops answering?
+- **Options:**
+  - **A.** Give each Chromium install step and the wait step a `timeout-minutes` of their own, at least three times the 3.4 minutes of a slow mirror, so 11 minutes. A hang then fails fast, and a rerun can start. It reverses the decision of 2026-11-26 to add no time limit, so it needs the user's approval. Effort: Small.
+  - **B.** Add `Acquire::Retries` and short `Acquire::http::Timeout` and `Acquire::https::Timeout` values to the apt settings that the step writes. apt's defaults did not end this stall, so first find which fetch stayed silent. B helps only if these settings cover that fetch. Effort: Medium.
+  - **C.** On a cache hit, install the cached `.deb` files with no index fetch, and run `playwright install chromium` without `--with-deps`. Fall back to the present install when the cached set does not satisfy the image, because the key lets a new image of the same release reuse the entry. Give the `xvfb` install of the Desktop row its own package source. Leave the release workflows as their tests pin them. Only a cache miss then reaches the apt mirrors. Effort: Medium.
+- **Left out:**
+  - A container image with Chromium's packages, such as the Playwright image: it changes the environment of every browser job for a mirror problem that a cache hit can avoid.
+  - A rerun by hand only: each hang still holds a runner up to its job limit before the rerun.
+- **Wider fix:** C. It removes the apt mirrors from the path of every browser row with a cache hit.
+- **Previous examples:** The hang of CI run 45749948941 on 2026-11-26, recorded in the item `chromium-install-wait-hangs.md`, which commit `a006e6a99` deleted. Commit `8f267fd21` (#535) recorded a slow mirror in Azure westus2 that took 110 to 202 seconds for these downloads on 5 of 11 jobs.
+- **Related:**
+  - `plans/follow-ups/ci-npm-registry-stalls.md`: the same class, a CI job that fails on a download source that stalls. That item covers the npm registry.
+  - `plans/follow-ups/ci-timeout-duration-report.md`: its audit of three-times headroom would also cover the step limits of option A.
+- **Recommendation:** C. It keeps the mirrors out of every cached install, and it keeps the decision of 2026-11-26.
+- **Action:** fix after merge, apply C, because the hang is outside the branch that met it.

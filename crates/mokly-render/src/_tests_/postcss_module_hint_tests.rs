@@ -23,6 +23,7 @@ fn modules_without_a_digest_share_one_projection_hint() {
         configuration_directory: String::new(),
         module_resolution: ModuleResolution::default(),
         context: "base".into(),
+        vite_inputs: None,
     };
     let hints: Arc<Mutex<Vec<Vec<PathBuf>>>> = Arc::default();
     let recorded = hints.clone();

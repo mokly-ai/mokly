@@ -1,6 +1,6 @@
 //! Only render calls take the debug render deadline; every other call keeps its own.
 
-use crate::methods::{Call, Generation, RenderPage};
+use crate::methods::{Call, Describe, RenderPage};
 
 use super::{TestDeadlines, deadline};
 
@@ -12,8 +12,9 @@ fn render() -> Call {
 }
 
 fn describe() -> Call {
-    Call::Describe(Generation {
+    Call::Describe(Describe {
         generation: "generation".into(),
+        storybook_entries: Default::default(),
     })
 }
 

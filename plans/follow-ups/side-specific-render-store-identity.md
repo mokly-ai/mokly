@@ -8,8 +8,8 @@
   chose fix after merge with option A, in the render store area.
 - **Location:** `crates/mokly-graph/src/session_persistence.rs:22-48`,
   `crates/mokly-render/src/persistent_identity.rs:6-25`,
-  `crates/mokly-render/src/graph.rs:200-212`,
-  `packages/mokly/src/sidecar/bundle-recipe.ts:231-247`,
+  `crates/mokly-render/src/graph.rs:262-273`,
+  `packages/mokly/src/sidecar/bundle-recipe.ts:203-219`,
   `packages/mokly/src/sidecar/config-inputs.ts:118-133`,
   `packages/mokly/src/sidecar/physical-inputs.ts:87-95`,
   `docs/protocol/mokly-sidecar-recipes.md:12-17`, and
@@ -36,14 +36,14 @@
   - **Metadata identity:** the hash of the physical identity inputs of a
     compilation, each named by its path relative to the side's source root,
     with its digest or its absence
-    (`packages/mokly/src/sidecar/bundle-recipe.ts:231-247`).
+    (`packages/mokly/src/sidecar/bundle-recipe.ts:203-219`).
   - **Cache namespace:** the folder of the Mokly cache that holds one
     repository's base extractions and installs.
 - **Background:**
   - `Session::stored_key` builds the store key of a JavaScript document from
     its document key, the native build identity, and the generation's
     persistence identity (`crates/mokly-graph/src/session_persistence.rs:22-48`).
-    `crates/mokly-render/src/graph.rs:200-212` passes that identity in.
+    `crates/mokly-render/src/graph.rs:262-273` passes that identity in.
   - The contract says: "The head side and the base side share a stored
     document when both keys are equal"
     (`docs/protocol/mokly-render-store.md:56-57`). The code meets the reading
@@ -68,7 +68,7 @@
   - The render input keys solved the same problem with a path mapper: a path
     under the working root becomes relative, and a path under the cache
     namespace gets the `cache:` prefix
-    (`crates/mokly-render/src/render_environment.rs:42-92`). The persistence
+    (`crates/mokly-render/src/render_environment.rs:51-101`). The persistence
     identity has no such mapping.
   - On 2026-12-01 Cal chose a remote render cache in stages, which the open
     branch builds. Its stage 1 lets `build` and `publish` read and write the
@@ -128,7 +128,7 @@
 - **Wider fix:** A. One naming rule then serves both the render input keys and
   the store identity.
 - **Previous examples:** The render environment path mapper
-  (`crates/mokly-render/src/render_environment.rs:42-92`) made the render
+  (`crates/mokly-render/src/render_environment.rs:51-101`) made the render
   input keys side-independent. `plans/follow-ups/fallback-keys-checkout-folder.md`
   records the same class for the whole-bundle fallback key.
 - **Related:**

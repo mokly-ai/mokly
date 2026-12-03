@@ -9,7 +9,7 @@ use crate::bindings::Bindings;
 use crate::compiled_fixture::compiled;
 use crate::definitions::Definitions;
 use crate::methods::{
-    Bundle, Call, CssModules, Generation, ModuleResolution, ProcessCss, RenderPage,
+    Bundle, Call, CssModules, Describe, ModuleResolution, ProcessCss, RenderPage,
 };
 use crate::pool::{Pool, SidecarPool};
 use crate::pool_options::{Launch, PoolOptions};
@@ -27,6 +27,7 @@ fn definitions() -> MethodResult {
         folders: Vec::new(),
         components: Vec::new(),
         stories: Vec::new(),
+        story_registrations: None,
         diagnostics: Vec::new(),
     })
 }
@@ -73,10 +74,14 @@ fn seed(worker: Unimock, loaded: bool) -> Pool {
         state.bundles.insert(
             "g".into(),
             Bundle {
+                vite: false,
+                vite_inputs: None,
                 evaluation: None,
                 entry_files: vec!["entry.ts".into()],
                 renderer: None,
                 stories_files: Vec::new(),
+                instance_name_props: None,
+                storybook_folders: Default::default(),
                 module_resolution: ModuleResolution::default(),
                 source_root: "/repo".into(),
                 configuration_directory: ".".into(),
@@ -94,6 +99,8 @@ fn seed(worker: Unimock, loaded: bool) -> Pool {
             "g".into(),
             CssModules {
                 generation: "g".into(),
+                named_exports: None,
+                folder_graphs: Default::default(),
                 class_maps: BTreeMap::new(),
             },
         );
@@ -110,8 +117,9 @@ fn maps_installed_on_another_worker_are_replayed_before_describe() {
     ));
     let pool = seed(worker, true);
     assert!(matches!(
-        pool.request(Call::Describe(Generation {
-            generation: "g".into()
+        pool.request(Call::Describe(Describe {
+            generation: "g".into(),
+            storybook_entries: Default::default(),
         }))
         .unwrap(),
         MethodResult::Definitions(_)

@@ -18,9 +18,13 @@ fn bundle() -> Call {
         preparation: None,
         plan: None,
         params: Bundle {
+            vite: false,
+            vite_inputs: None,
             evaluation: None,
             entry_files: vec![],
             stories_files: vec![],
+            instance_name_props: None,
+            storybook_folders: Default::default(),
             renderer: None,
             source_root: "/repo".into(),
             configuration_directory: ".".into(),
@@ -44,6 +48,7 @@ fn a_late_old_epoch_release_preserves_the_same_ids_new_lifetime() {
                     plan: None,
                     unmapped_dependency_directories: None,
                     epoch: 0,
+                    already_described: false,
                     cache: None,
                     compile_count: 1,
                     compiled: Arc::new(compiled("g")),
@@ -100,6 +105,8 @@ fn a_late_old_epoch_release_preserves_the_same_ids_new_lifetime() {
     assert!(pool.lock().bundles.contains_key("g"));
     pool.request(Call::CssModules(CssModules {
         generation: "g".into(),
+        named_exports: None,
+        folder_graphs: Default::default(),
         class_maps: BTreeMap::new(),
     }))
     .unwrap();

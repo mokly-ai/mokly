@@ -32,6 +32,8 @@ cache lease alive. Serve compares every view in full when it keeps no
 comparison. It also compares every view in full when the base commit, the
 selected base reference, the adopted configuration, or an effective comparison
 setting differs from that of the kept comparisons.
+The configuration check uses each root's effective Storybook folder and omits
+[`storybook.url`](./mokly-storybook-links.md#the-storybook-url).
 
 The kept comparisons and the comparisons that each running classification
 collects share one fixed byte bound of at most 32 MiB. A cancelled
