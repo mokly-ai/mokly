@@ -2496,6 +2496,37 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
         `components/inspection/browse`.
   - [ ] `docs/protocol/mokly-viewer-appearance-mockups.md`, section "Canvas
         Family", lines 45-46: the Frames filter sits in Browse.
+- [ ] Correct the product rules that still put a part that moves to Browse in
+      Inspect. Also correct the rules that name only the Inspect and Changes
+      tabs. Browse holds the head with its Details rows, the rationale, the
+      evidence of an entry without Changes, Variants, and Frames. The line
+      numbers are those of commit `55cc59b57`. The pages, then a search for
+      the rest:
+  - [ ] `docs/protocol/mokly-branch-point-lookup.md`, section "Consumers",
+        lines 103 and 109-110: Variants now belongs to Browse.
+  - [ ] `docs/protocol/mokly-changes-controls.md`, section "Screen controls",
+        lines 83 and 86: the head with its `Changed views` row now belongs to
+        Browse.
+  - [ ] `docs/protocol/mokly-component-explorer.md`, section "Catalogue And
+        Component Pages", lines 23-24: Variants now belongs to Browse.
+  - [ ] `docs/protocol/mokly-html-screens.md`, section "Front Matter", line 37:
+        the Address row is one of the head's Details rows, which now belong
+        to Browse.
+  - [ ] `docs/protocol/mokly-moves.md`, section "Result", lines 182-184:
+        Variants now belongs to Browse.
+  - [ ] `docs/protocol/mokly-removed-previews.md`, section "Behavior", lines
+        14-15: the head with the base commit's record now belongs to Browse.
+  - [ ] `docs/protocol/mokly-shell-design.md`, section "Layout", lines
+        146-148: the rule names only the Inspect and Changes tabs, without
+        Browse. Line 155: the head with its Details rows now belongs to
+        Browse.
+  - [ ] `docs/protocol/mokly-shell-design-navigation.md`, section "Tree",
+        line 97: Variants now belongs to Browse.
+  - [ ] `docs/protocol/mokly-variant-navigation.md`, section "Navigation
+        Rows", lines 6, 21, and 33-34, and section "Changes Rows", lines 56-60
+        and 73-75: Variants now belongs to Browse.
+  - [ ] Search `docs/protocol` for "Inspect's" and "in Inspect". Correct each
+        other rule that still puts a moved part in Inspect.
 - [ ] Start each changed page whose behaviour is not built with a status line.
       Link the milestone that builds it: Milestone 7, 8, 18, 19, 20, or 21.
       Keep each page under the 250-line cap.
