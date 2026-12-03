@@ -2,7 +2,7 @@
 
 Status: Active. On branch `calummoore/public-private-choice-95pl`, no pull
 request yet. The pull request that completes the work deletes this plan, as
-the `plans` skill says. The plan waits for the answers to decisions 1, 2 and 3.
+the `plans` skill says.
 
 Mokly Cloud creates a project on the repository step, `/:workspace/-/new`, and
 on the CLI form, `/:workspace/-/new/cli`. Today the reader does not choose the
@@ -55,6 +55,27 @@ Design calls, made by the agent on 2026-12-03:
   the project. Without this, the compact hand-over loses them on every option
   of decision 1.
 
+The design of decision 1 E, made by the agent on 2026-12-03:
+
+- The step and the CLI form each keep a draft in session storage, keyed by
+  the form and the workspace: the repository, the config path, the slug when
+  the reader edited it, and the visibility. Each form restores its draft when
+  it opens and removes it when it creates the project.
+- When the settings dialog opens the `billing` pane over a page, the app
+  records that page in session storage: the workspace, the page's path and
+  its query without the dialog's and Checkout's keys, and an expiry one hour
+  later, the life of a stored Checkout request. A later open overwrites the
+  record. On a compact screen, the record is made before the dialog replaces
+  the page with the full-screen Billing route.
+- A Checkout landing, success or cancelled, for the workspace of a live record
+  uses the record once and removes it. On a wide screen, the hand-over goes to
+  the recorded page with the pane open and the landing's query, so the pane
+  confirms the plan over the step. On a compact screen, the full-screen pane
+  confirms the plan as today. When the confirmation ends, or at once for a
+  cancelled landing, the app replaces the address with the recorded page.
+- Without a live record, the landing behaves as today. The API still builds
+  every return address.
+
 Contract owners:
 
 - [Billing plan gates](../docs/protocol/cloud/billing-plan-gates.md).
@@ -70,9 +91,21 @@ Contract owners:
 
 ## Decisions
 
-Each decision waits for Cal's answer. The options check of 2026-12-03 added
-options and changed the recommendations of decisions 1 and 3. Its report is in
-`.context/project-visibility-on-create/options-check-report.md`.
+Cal answered each decision on 2026-12-03: decision 1 **E**, decision 2
+**B**, decision 3 **D**. The options check of the same day added options and
+changed the recommendations of decisions 1 and 3 before Cal answered. Its
+report is in `.context/project-visibility-on-create/options-check-report.md`.
+
+- Decision 1, **E**: the step keeps its answers in session storage, and the
+  app records the page beneath the Billing pane when the pane opens. The
+  Checkout landing returns to that page with the pane open. The API still
+  builds every return address.
+- Decision 2, **B**: the repository step and the CLI form both offer the
+  choice, with the same control and the same upgrade flow.
+- Decision 3, **D**: on Free, choosing Private shows "Private projects are on
+  Team" through `PlanConsequence`. An owner gets **Open billing**. Every other
+  reader gets "Ask an owner to upgrade to Team." **Create project** stays
+  disabled while Private is chosen, until the plan is Team.
 
 ### 1. The upgrade loses the step's answers
 
@@ -142,6 +175,7 @@ options and changed the recommendations of decisions 1 and 3. Its report is in
 - **Recommendation:** E. The reader comes back to the filled step on both
   screen sizes, with no API input, and a reused Checkout request still
   works. The plan first recommended C.
+- **Answer:** E, chosen by Cal on 2026-12-03.
 - **Action:** ask the user, because E changes the hand-over rule of the
   settings dialog, and no user decision covers that rule.
 
@@ -178,6 +212,7 @@ options and changed the recommendations of decisions 1 and 3. Its report is in
 - **Related:** Decision 1 decides whether the CLI form gets a way back.
 - **Recommendation:** B. Both forms create the same kind of project, so they
   must follow one rule. With decision 1 D, choose C.
+- **Answer:** B, chosen by Cal on 2026-12-03.
 - **Action:** ask the user, because B changes the CLI form, and the request
   names only the repository step.
 
@@ -233,6 +268,7 @@ options and changed the recommendations of decisions 1 and 3. Its report is in
 - **Recommendation:** D. The billing copy already gives owners **Open
   billing**, that label says what the press does, and readers who are not
   owners get the same composition. The plan first recommended B.
+- **Answer:** D, chosen by Cal on 2026-12-03.
 - **Action:** ask the user, because the options have real trade-offs and
   the request asks for this flow.
 
@@ -253,7 +289,7 @@ the choice and the upgrade flow.
 - [ ] Add a mockup of a reader who is not an owner, with Private chosen on
       Free.
 - [ ] Add a mockup of the compact Billing route opened from the step.
-- [ ] Add the choice to the CLI form mockup, when decision 2 says so.
+- [ ] Add the choice and the upgrade flow to the CLI form mockup.
 - [ ] Update the mockup tests that name "Projects are public on the free
       plan."
 - [ ] Run the check that `docs/mockups/README.md` gives. Smoke-test the
@@ -279,34 +315,33 @@ Depends on: 1
 
 ## Milestone 3: API
 
-Depends on: 2
+Depends on: none. The decisions fix the API change, so it runs beside the
+mockups. This is the agent's call of 2026-12-03.
 
 - [ ] Add the optional `visibility` to both forms of `CreateProject` in
       `crates/mkc-api/src/project_input.rs`.
 - [ ] In `crates/mkc-api/src/platform/project_creation.rs`, use the input
       when present, and call `require_private_projects` for `private`.
-- [ ] Add the optional return path to Checkout, only when decision 1
-      chooses C. Refuse a path that is not on the app origin.
 - [ ] Add API tests: no input on each plan, `public` on Team, `private` on
       Team, and `private` on Free refused with `plan-required`.
-- [ ] Run `cargo xtask openapi` and commit the regenerated document and
+- [ ] Run `cargo xtask openapi` to regenerate the document and the
       client.
 
 ## Milestone 4: App
 
 Tags: ui
 
-Depends on: 3
+Depends on: 1, 2, 3
 
 - [ ] Add the visibility choice to `RepositoryForm` and its wait.
 - [ ] Send `visibility` from `useRepositoryProject`.
-- [ ] Add the owner's upgrade flow of decision 3, with the Billing pane
-      opened over the step.
-- [ ] Add the sentence for a reader who is not an owner, when decision 3
-      does not already give it.
-- [ ] Add the same choice to the CLI form, when decision 2 says so.
+- [ ] Add the plan consequence of decision 3 through `PlanConsequence`:
+      **Open billing** for an owner, which opens the Billing pane over the
+      step, and "Ask an owner to upgrade to Team." for everyone else.
+- [ ] Add the same choice and flow to the CLI form.
 - [ ] Keep the step's answers in session storage, and restore them.
-- [ ] Add the Checkout return of decision 1.
+- [ ] Record the page beneath the Billing pane, and return the Checkout
+      landing to it, as the design of decision 1 E says.
 - [ ] Add logic tests and Playwright specs for each state above.
 - [ ] Smoke-test the step in the browser on Free and on Team.
 
