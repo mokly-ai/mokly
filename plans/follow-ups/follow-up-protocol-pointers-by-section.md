@@ -171,6 +171,10 @@
     here names that section and the **Location** slot of that template as
     the places of the rule of D. One pull request to the skills repository
     can carry both. Neither item waits for the other.
+  - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
+    options that interact. It corrects line pointers into protocol pages in
+    `vite-renderer-pruning-css-modules.md`, and its option C gives them
+    section links in the form of D here.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more

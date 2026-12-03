@@ -224,6 +224,11 @@
     kept compilation here, and options C and D there coalesce the misses of
     the same call. A change of `bundle` for either item must keep the rule
     of the other. Neither item waits for the other.
+  - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
+    a weak link, the same code. Its option B records in
+    `graph-preparation-compiles-roots-twice.md` that option D there could
+    reuse `ClosureCompilations`, whose kept compilations A here commits in the
+    batch. Neither item waits for the other.
 - **Recommendation:** A. The class-map pass of a cold head attempt then
   compiles each closure root once while the attempt keeps the compilation,
   and its timed check guards the batch path that the E2B check measured.

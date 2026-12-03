@@ -50,5 +50,6 @@
   - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same code. Its option C changes the score of `follow-ups.sh`, which option B here extends.
   - [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md): a shared wider fix. Its option B adds a report of items that a status line links with no **Done when**, and of one-way **Related** links, to the same script.
   - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md): a weak link, the same script. Its option B changes the score of `follow-ups.sh`, and option B here adds a report mode to it. Neither item waits for the other.
+  - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md): a shared wider fix. It corrects `vite-renderer-pruning-css-modules.md`, which names the section "Imports Inside Stylesheets" of `docs/protocol/mokly-vite-adapter-styles.md` and still gives a case that the CSS Module rule of that section fixed. Option B here lists such an item at each change of the section.
 - **Recommendation:** B. It finds the copies to check at each change, without a manual search.
 - **Action:** ask the user, because B changes two rules and a script of the shared skills of every repository that uses them.
