@@ -43,15 +43,40 @@ impl Scheme {
     }
 }
 
-/// One current screen/view pair derived from an accepted comparison.
+/// One current screen path and its distinct views from an accepted comparison.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ScreenView {
+pub struct ScreenViews {
     /// Current validated entry path, never an inferred route.
     pub screen_path: EntryPath,
-    /// Accepted viewport.
-    pub viewport: Viewport,
-    /// Accepted color scheme.
-    pub scheme: Scheme,
+    views: [Option<(Viewport, Scheme)>; 4],
+}
+
+impl ScreenViews {
+    /// Group accepted view pairs under their one validated screen path.
+    pub fn new(
+        screen_path: EntryPath,
+        views: impl IntoIterator<Item = (Viewport, Scheme)>,
+    ) -> Self {
+        let mut distinct = [None; 4];
+        for (viewport, scheme) in views {
+            let slot = match (viewport, scheme) {
+                (Viewport::Desktop, Scheme::Light) => 0,
+                (Viewport::Desktop, Scheme::Dark) => 1,
+                (Viewport::Mobile, Scheme::Light) => 2,
+                (Viewport::Mobile, Scheme::Dark) => 3,
+            };
+            distinct[slot] = Some((viewport, scheme));
+        }
+        Self {
+            screen_path,
+            views: distinct,
+        }
+    }
+
+    /// Yield each accepted viewport and scheme once in screen-list order.
+    pub fn views(&self) -> impl Iterator<Item = (Viewport, Scheme)> {
+        self.views.iter().flatten().copied()
+    }
 }
 
 /// Optional view filters for an exact entry path.
@@ -68,11 +93,11 @@ pub struct Selection {
 /// Queries over the accepted screen selections; callers own authorization.
 #[unimock::unimock(api = PublicationScreensMock)]
 pub trait PublicationScreens {
-    /// Insert selections while validating, in the same transaction as ready.
+    /// Insert the grouped selections while validating, in the same transaction as ready.
     fn insert_publication_screen_views(
         &mut self,
         publication: PublicationId,
-        views: &[ScreenView],
+        screens: &[ScreenViews],
     ) -> Result<()>;
     /// Test whether one accepted current view satisfies every supplied filter.
     fn publication_screen_selection(

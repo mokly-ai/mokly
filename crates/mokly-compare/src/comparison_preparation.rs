@@ -14,8 +14,10 @@ use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison_documents;
 use crate::comparison_error::CompareResult;
+use crate::comparison_read_limit::{self, SideReadLimit};
 use crate::comparison_resources::{self, Resources};
 use crate::error::Result;
+use crate::instance_policy::Transparency;
 use crate::reuse_generation::RecordingGeneration;
 use crate::reuse_probes::Probes;
 use crate::reuse_reads::Recorder;
@@ -44,9 +46,16 @@ pub(crate) enum ViewInput {
 
 /// Read a paired view without shared comparison caches.
 pub(crate) trait ViewPreparation: Send + Sync {
-    /// Prepare retained base inputs only. Base Git source reads write a fatal
-    /// SourceFailures channel that can replace the returned comparison error.
-    /// Deferring all base source IO preserves the set and order of those writes.
+    /// Prepare retained base inputs and defer uncaptured source work.
+    /// Build and publish prepare uncaptured inputs on workers, with half the
+    /// capture capacity per side, at least one, to keep both sidecar roots busy.
+    /// A thread with a read permit never waits for another, because a blocking
+    /// wait can run another comparison task on that thread.
+    /// Serve leaves them in the ordered pass because its workers also serve
+    /// foreground requests and base calls wait at an admission gate.
+    /// A failed retained restore keeps its ordered fallback under either policy.
+    /// The comparison returns the first view's error in order. A later worker's
+    /// fatal base read can already have reached the source failure channel.
     fn retained(&self, before: Option<&str>, after: Option<&str>, moved: bool)
     -> Result<ViewInput>;
     /// Read documents before closures; open a failed restore recipe once, in order.
@@ -69,8 +78,11 @@ pub(crate) struct Preparation<'a> {
     pub(crate) after: &'a dyn RenderGeneration,
     /// Accepted entry relocations, fixed before view preparation starts.
     pub(crate) paths: &'a BTreeMap<String, String>,
+    pub(crate) transparent: &'a Transparency,
     /// Catalogue pairing preserved every original path spelling.
     pub(crate) paths_preserved: bool,
+    /// Bounds of source reads for uncaptured inputs prepared by workers.
+    pub(crate) reads: Option<&'a SideReadLimit>,
 }
 
 impl ViewPreparation for Preparation<'_> {
@@ -95,9 +107,11 @@ impl ViewPreparation for Preparation<'_> {
                 before: &previous,
                 after: &current,
                 paths: self.paths,
+                transparent: self.transparent,
                 paths_preserved: self.paths_preserved,
                 probes: None,
                 recording: None,
+                reads: self.reads,
             }
             .retained(before, after, moved)?;
             return Ok(match input {
@@ -133,6 +147,7 @@ impl ViewPreparation for Preparation<'_> {
                         before,
                         after,
                         Some(RetainedComparisonInput::Ready(input)),
+                        None,
                     )?;
                     Ok(ViewInput::Ready(Box::new(comparison_documents::prepare(
                         artifacts,
@@ -141,6 +156,7 @@ impl ViewPreparation for Preparation<'_> {
                         self.paths,
                         moved,
                         equal,
+                        self.transparent,
                     ))))
                 }
                 Some(RetainedComparisonInput::Deferred(recipe)) => {
@@ -184,9 +200,11 @@ impl ViewPreparation for Preparation<'_> {
                 before: &previous,
                 after: &current,
                 paths: self.paths,
+                transparent: self.transparent,
                 paths_preserved: self.paths_preserved,
                 probes: None,
                 recording: None,
+                reads: self.reads,
             }
             .prepare(before_route, after_route, moved, retained)?;
             if fallback {
@@ -195,16 +213,31 @@ impl ViewPreparation for Preparation<'_> {
             prepared.recorder = Some(recorder);
             return Ok(prepared);
         }
+        let reads = if before_route.is_some() && retained.is_none() {
+            self.reads
+        } else {
+            None
+        };
         let before = match (&retained, before_route) {
             (Some(RetainedComparisonInput::Ready(input)), _) => Some(input.artifact.clone()),
             (Some(RetainedComparisonInput::Deferred(recipe)), Some(route)) => {
                 Some(recipe.document(route).compare()?)
             }
-            (_, Some(route)) => Some(self.before.comparison_document(route).compare()?),
+            (_, Some(route)) => Some(
+                comparison_read_limit::read(reads, ReviewSide::Before, || {
+                    self.before.comparison_document(route)
+                })
+                .compare()?,
+            ),
             _ => None,
         };
         let after = after_route
-            .map(|route| self.after.comparison_document(route).compare())
+            .map(|route| {
+                comparison_read_limit::read(reads, ReviewSide::After, || {
+                    self.after.comparison_document(route)
+                })
+                .compare()
+            })
             .transpose()?;
         let artifacts = [before, after];
         let resources = comparison_resources::closures(
@@ -213,6 +246,7 @@ impl ViewPreparation for Preparation<'_> {
             before_route,
             after_route,
             retained,
+            reads,
         )?;
         Ok(comparison_documents::prepare(
             artifacts,
@@ -221,6 +255,7 @@ impl ViewPreparation for Preparation<'_> {
             self.paths,
             moved,
             false,
+            self.transparent,
         ))
     }
 }

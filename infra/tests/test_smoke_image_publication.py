@@ -16,7 +16,7 @@ class ImagePublicationTests(unittest.TestCase):
         self.assertEqual(json.loads(files[".mokly-export-artifact"])["schemaVersion"], 3)
         self.assertNotIn("comparisonPath", envelope)
         index = json.loads(files["mokly-viewer/index.json"])
-        self.assertEqual(index["schemaVersion"], 9)
+        self.assertEqual(index["schemaVersion"], 10)
         self.assertRegex(index["comparisonUrl"], r"^mokly-viewer/diffs/generations/[a-f0-9]{64}/$")
         self.assertEqual(index["baseCommit"], envelope["baseSha"])
         self.assertIn("mokly-viewer/entries/start.json", files)

@@ -1,5 +1,6 @@
 //! Request, response and event envelopes.
 
+use mokly_model::bounded_json;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -14,6 +15,7 @@ use crate::methods::Call;
 use crate::operations::Operation;
 use crate::postcss_failure::PostcssFailure;
 use crate::results;
+use crate::storybook::ReadStorybookReply;
 
 /// A client request; params are present even for no-argument methods.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
@@ -101,18 +103,43 @@ pub enum Frame {
 pub enum MethodResult {
     /// Hello package version.
     Hello(results::Hello),
+    /// The discovery outcome for a Storybook main file.
+    Storybook(ReadStorybookReply),
     /// Bundle generation and module graph.
     Bundle(Box<results::Bundle>),
     /// Exported definitions.
     Definitions(Definitions),
     /// Fragment render.
     Render(results::Render),
+    /// Story fragment or failure in the story's own work.
+    StoryRender(results::StoryRender),
     /// Complete page render.
     Page(results::Page),
     /// Consumer stylesheet transformation.
     Css(results::Css),
+    /// Vite inline stylesheet transformation.
+    ViteCss(results::ViteCss),
     /// No return value.
     Empty,
+}
+
+impl MethodResult {
+    /// Whether the reply contains rendered markup.
+    pub(crate) fn is_successful_render(&self) -> bool {
+        match self {
+            Self::Render(_)
+            | Self::StoryRender(results::StoryRender::Rendered(_))
+            | Self::Page(_) => true,
+            Self::Hello(_)
+            | Self::Storybook(_)
+            | Self::Bundle(_)
+            | Self::Definitions(_)
+            | Self::StoryRender(results::StoryRender::Failed { .. })
+            | Self::Css(_)
+            | Self::ViteCss(_)
+            | Self::Empty => false,
+        }
+    }
 }
 
 impl Response {
@@ -146,17 +173,20 @@ impl Response {
         let result = self.payload()?;
         match &request.call {
             Call::Hello(_) => Ok(MethodResult::Hello(decode(&result)?)),
+            Call::ReadStorybook(_) => Ok(MethodResult::Storybook(decode(&result)?)),
             Call::Bundle(_) => Ok(MethodResult::Bundle(origins.resolve(decode::<
                 BundleReply,
             >(
                 &result
             )?)?)),
             Call::Describe(_) => Ok(MethodResult::Definitions(decode(&result)?)),
-            Call::RenderScreen(_) | Call::RenderComponent(_) | Call::RenderStory(_) => {
+            Call::RenderScreen(_) | Call::RenderComponent(_) => {
                 Ok(MethodResult::Render(decode(&result)?))
             }
+            Call::RenderStory(_) => Ok(MethodResult::StoryRender(decode(&result)?)),
             Call::RenderPage(_) => Ok(MethodResult::Page(decode(&result)?)),
             Call::ProcessCss(_) => Ok(MethodResult::Css(decode(&result)?)),
+            Call::TransformViteCss(_) => Ok(MethodResult::ViteCss(decode(&result)?)),
             Call::CssModules(_)
             | Call::RestoreGeneration(_)
             | Call::Bindings(_)
@@ -170,8 +200,9 @@ impl Response {
 
 /// Keep legacy last-key decoding on the exceptional typed-decode path.
 fn decode<T: DeserializeOwned>(value: &RawValue) -> Result<T> {
-    let decoded = serde_json::from_str(value.get())
-        .or_else(|_| serde_json::from_str::<Value>(value.get()).and_then(serde_json::from_value));
+    let bytes = value.get().as_bytes();
+    let decoded = bounded_json::from_slice(bytes)
+        .or_else(|_| bounded_json::from_slice::<Value>(bytes).and_then(serde_json::from_value));
     match decoded {
         Ok(value) => Ok(value),
         Err(source) => Err(Error::Protocol(ProtocolError::Json { source })),

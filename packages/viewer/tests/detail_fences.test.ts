@@ -6,7 +6,7 @@ import type { EntryDetailV4 } from "@mokly/model";
 import { detailKey, fenceDetail } from "../src/catalogue/detail_fences.js";
 import { readEntryDetail } from "../src/catalogue/detail_reader.js";
 
-import { indexFixture, rawDetailFixtures } from "./catalogue_v9_fixture.js";
+import { indexFixture, rawDetailFixtures } from "./catalogue_v10_fixture.js";
 
 const OTHER = "d".repeat(64);
 const RETIRED =
@@ -70,6 +70,10 @@ test("a current detail needs the index identity, detail id and revision", () => 
   assert.deepEqual(fenceDetail(index, request, identity), {
     kind: "rejected",
   });
+  const title = current(request.path, (detail) => {
+    (detail.identity as { title: string }).title = "Another catalogue";
+  });
+  assert.deepEqual(fenceDetail(index, request, title), { kind: "rejected" });
   const deployment = current(request.path, (detail) => {
     detail.detailId = OTHER;
   });

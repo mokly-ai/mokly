@@ -10,9 +10,8 @@ import { elisionText } from "./build-copy";
 const fullWindowBytes = 262_144 - 65_536;
 
 /**
- * How much output after the head the reader keeps once Mokly has dropped some:
- * what Mokly itself keeps, one MiB less the first 256 KiB. A reader watching a
- * build that writes without end keeps what Mokly keeps rather than all of it.
+ * The reader uses Mokly's 768 KiB tail limit once Mokly drops output.
+ * Mokly reserves the other 256 KiB for the head.
  */
 export const keptTailBytes = 1_048_576 - 262_144;
 
@@ -120,24 +119,33 @@ export interface OutputLine {
   text: string;
 }
 
-/** A system chunk's lines; the newline that ends the chunk ends its last line. */
-function systemLines(text: string): string[] {
-  const lines = text.split("\n");
-  if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
-  return lines;
+/** An unfinished line with text from one stream. */
+interface OpenLine {
+  stream: HeldChunk["stream"];
+  text: string;
+  /** The next text from this stream replaces the line after a carriage return. */
+  redraw: boolean;
 }
 
 /**
- * The output as lines. Standard output and standard error read alike; a
- * command or result line Mokly wrote starts a line of its own; and one line
- * marks where retained output was dropped, after the head Mokly kept.
+ * Each output line belongs to one stream. A nonempty chunk from another stream
+ * ends an open line before it adds text. After a lone carriage return, the
+ * open line keeps its text until the same stream writes its replacement.
+ * A carriage return before a newline ends the line, even across chunks.
+ * One line marks where Mokly dropped output after the head.
  */
 export function outputLines(view: LogView): OutputLine[] {
   const lines: OutputLine[] = [];
-  let open: OutputLine | undefined;
+  let open: OpenLine | undefined;
   let elision = view.elision;
-  const close = () => {
-    if (open) lines.push(open);
+  const close = (stream?: HeldChunk["stream"]) => {
+    const owner = open?.stream ?? stream;
+    if (owner !== undefined) {
+      lines.push({
+        kind: owner === "system" ? "system" : "ink",
+        text: open?.text ?? "",
+      });
+    }
     open = undefined;
   };
   const elide = () => {
@@ -148,22 +156,19 @@ export function outputLines(view: LogView): OutputLine[] {
   };
   for (const chunk of view.chunks) {
     if (elision && chunk.sequence > elision.afterSequence) elide();
-    if (chunk.stream === "system") {
-      close();
-      for (const text of systemLines(chunk.text)) {
-        lines.push({ kind: "system", text });
+    if (chunk.text === "") continue;
+    if (open && open.stream !== chunk.stream) close();
+    // Each newline and each carriage return is a piece of its own.
+    for (const piece of chunk.text.split(/([\r\n])/)) {
+      if (piece === "\n") {
+        close(chunk.stream);
+      } else if (piece === "\r") {
+        if (open) open.redraw = true;
+      } else if (piece !== "") {
+        const kept = open && !open.redraw ? open.text : "";
+        open = { stream: chunk.stream, text: kept + piece, redraw: false };
       }
-      continue;
     }
-    chunk.text.split("\n").forEach((part, index) => {
-      if (index > 0) {
-        lines.push(open ?? { kind: "ink", text: "" });
-        open = undefined;
-      }
-      if (part.length > 0) {
-        open = { kind: "ink", text: (open?.text ?? "") + part };
-      }
-    });
   }
   close();
   elide();

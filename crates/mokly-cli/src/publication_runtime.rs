@@ -9,11 +9,12 @@ use mokly_cli::output::Style;
 use mokly_cli::publication::build::{BuildRequest, StaticOutput};
 use mokly_cli::publication::error::{ExchangeResult, Result};
 use mokly_cli::publication::mapping;
+use mokly_cli::publication::source::InstalledBlobs;
 use mokly_cli::redaction::Redactor;
 use mokly_cli::static_build::{Phase, Phases};
 use mokly_graph::cache::RenderCache;
 use mokly_publish::runtime;
-use mokly_publish::snapshot::{Finalized, OutputSnapshot};
+use mokly_publish::snapshot::Prepared;
 use mokly_sidecar::pool::SidecarPool;
 
 use crate::static_runtime::{self, Context, PublicationInput};
@@ -32,7 +33,7 @@ impl StaticOutput for Output {
         &self,
         request: &BuildRequest,
         _: &dyn runtime::Cancellation,
-    ) -> Result<Arc<dyn OutputSnapshot>> {
+    ) -> Result<Arc<Prepared>> {
         let options = Build {
             common: Common {
                 config: request
@@ -66,7 +67,8 @@ impl StaticOutput for Output {
         );
         let artifact = mapping::build_result(built)?.0;
         self.phases.start(Phase::PreparingUpload);
-        Ok(Arc::new(Finalized::new(artifact).publication()?))
+        let source = Arc::new(InstalledBlobs::open(&artifact.directory).publication()?);
+        Ok(Arc::new(Prepared::new(artifact, source).publication()?))
     }
 }
 

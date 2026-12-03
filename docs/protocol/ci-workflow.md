@@ -5,7 +5,8 @@
 `.github/workflows/ci.yml` runs on pull requests, pushes to `main`, and manual
 `workflow_dispatch` for any branch. A manual run uses the selected branch's
 workflow file, which must include that trigger. The workflow has read-only
-repository contents permission and cancels superseded runs.
+repository contents permission and cancels superseded runs. A later push
+never cancels the push run of a Release Please merge, which is release evidence.
 The runtime profile job is every verification job's only prerequisite, so the
 repository job's audit-first suite runs in parallel with the others. The suite
 receives `--dependency-audit "$DEPENDENCY_AUDIT"`, and the
@@ -39,19 +40,18 @@ directory from another job.
 
 For ordinary pull requests, pushes to `main`, and manual dispatch, the workflow fans out to:
 
-- five repository shards on Node 24;
-- three viewer shards, fourteen browser shards, and one static-delivery job per delivery mode on Node 22.15.0; and
+- four repository shards on Node 24;
+- three viewer shards, nine browser shards, and one static-delivery job per delivery mode on Node 22.15.0; and
 - five native shards on macOS and eight on Windows at Node 22.15.0.
 
 The [cloud jobs](./ci-workflow-cloud.md) run beside them on Linux. The [shard totals](./ci-suite-evidence.md#shard-totals) set the shard counts.
 
-For a same-repository Release Please pull request, every viewer shard also
-runs on Node 24; browser and static delivery stay on Node 22.15.0. A release
-pull request selects this profile only when its head repository is this
-repository and either its head ref starts with `release-please--` or it has
-an `autorelease:` label. A fork cannot opt into the more expensive profile by
-choosing a matching branch name. Decision: Node 24 repeats only the Node
-tests of the viewer suite. Rejected: 16 more browser and delivery jobs.
+In the release profile, every viewer shard also runs on Node 24; browser and
+static delivery stay on Node 22.15.0. A same-repository pull request selects it
+when its head ref starts with `release-please--` or it has an `autorelease:`
+label, so a fork cannot opt in. A push to `main` selects it when its commit
+message starts with the Release Please title `chore(main): release `. Decision:
+Node 24 repeats only the viewer Node tests. Rejected: 16 more browser and delivery jobs.
 
 The runtime profile job resolves floating Node 24 once per run and publishes
 that exact version, the selected matrix, and the report-runtime identities as

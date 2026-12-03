@@ -13,8 +13,10 @@ import tempfile
 
 
 TEMPLATE_HOME = "/home/user"
+SWAPFILE_SIZE_KIB = 4194300
 PROBE_KEY = "MKC_TEMPLATE_PROBE"
 PROBE_VALUE = "stream-process-added-env"
+BUILD_TOOLS = ("cc", "c++", "make", "pkg-config", "libtool")
 SECRET_KEYS = {
     "E2B_API_KEY", "MKC_E2B_API_KEY", "MOKLY_TOKEN", "GITHUB_TOKEN", "GH_TOKEN",
     "GIT_ASKPASS", "SSH_ASKPASS", "GOOGLE_APPLICATION_CREDENTIALS",
@@ -43,6 +45,28 @@ NPM_CLEAN_INSTALL = ["npm", "ci", "--offline", "--ignore-scripts", "--no-audit",
 # Git 2.43.0 is the oldest release with a recorded working comparison.
 GIT_MINIMUM = (2, 43)
 GIT_NUL_BATCH = ["git", "cat-file", "--batch", "--filters", "-Z"]
+NATIVE_BUILD_FAILURE = "native build with make, cc, g++, ar and ld failed"
+NATIVE_BUILD_FILES = {
+    "value.c": "int probe_value(void) { return 42; }\n",
+    "probe.cpp": r"""#include <iostream>
+
+extern "C" int probe_value(void);
+
+int main() {
+    if (probe_value() != 42) {
+        return 1;
+    }
+    std::cout << "native-build-ok\n";
+    return 0;
+}
+""",
+    "Makefile": (
+        "probe: probe.o libprobe.a\n"
+        "\t$(CXX) $(LDFLAGS) -o $@ $^ $(LDLIBS)\n"
+        "libprobe.a: value.o\n"
+        "\t$(AR) rcs $@ $^\n"
+    ),
+}
 
 
 class TemplateAssertionError(RuntimeError):
@@ -54,15 +78,34 @@ def require(condition, message):
         raise TemplateAssertionError(message)
 
 
-def command(argv, cwd=None):
+def command(argv, cwd=None, *, must_fail=False):
     """Run a bounded probe on empty stdin without a shell or environment replacement."""
     try:
         result = subprocess.run(argv, capture_output=True, text=True, timeout=10, cwd=cwd,
                                 stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired) as error:
+        if must_fail and isinstance(error, FileNotFoundError):
+            return ""
         raise TemplateAssertionError(f"{argv[0]} could not run") from error
-    require(result.returncode == 0, f"{argv[0]} exited nonzero")
+    if must_fail:
+        require(result.returncode != 0, f"{' '.join(argv)} must fail for user")
+    else:
+        require(result.returncode == 0, f"{argv[0]} exited nonzero")
     return result.stdout.strip()
+
+
+def verify_tools_on_path():
+    directories = os.get_exec_path()
+    for executable in ("node", "npm", "npx", "corepack", "python3", "git"):
+        real_files = set()
+        for directory in directories:
+            candidate = os.path.join(directory, executable)
+            if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+                real_files.add(os.path.realpath(candidate))
+        require(real_files, f"{executable} is missing from PATH")
+        require(len(real_files) == 1, f"{executable} has multiple copies on PATH")
+    for executable in ("curl", "sha256sum", "g++", "ar", "ld", *BUILD_TOOLS):
+        require(shutil.which(executable) is not None, f"{executable} is missing from PATH")
 
 
 def verify_npm_clean_install(workspace):
@@ -89,6 +132,42 @@ def verify_git_base_reads(workspace):
         raise TemplateAssertionError("git cat-file --batch --filters -Z failed") from error
 
 
+def verify_native_build(workspace):
+    """Build and run a small native program with make's default tools."""
+    try:
+        with tempfile.TemporaryDirectory(dir=workspace) as project:
+            for name, source in NATIVE_BUILD_FILES.items():
+                Path(project, name).write_text(source)
+            command(["make"], cwd=project)
+            output = command(["./probe"], cwd=project)
+    except (OSError, UnicodeError, TemplateAssertionError) as error:
+        raise TemplateAssertionError(NATIVE_BUILD_FAILURE) from error
+    require(output == "native-build-ok", NATIVE_BUILD_FAILURE)
+
+
+def proc_fields(path):
+    try:
+        contents = Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        raise TemplateAssertionError(f"{path} could not be read") from error
+    return (line.split() for line in contents.splitlines())
+
+
+def verify_swap_and_root_access():
+    require(
+        any(len(fields) >= 3 and fields[0] == "/swapfile" and fields[2] == str(SWAPFILE_SIZE_KIB)
+            for fields in proc_fields("/proc/swaps")),
+        f"/proc/swaps must list /swapfile with size {SWAPFILE_SIZE_KIB} KiB",
+    )
+    command(["sudo", "-n", "true"], must_fail=True)
+    command(["sudo", "-S", "true"], must_fail=True)
+    require(
+        any(len(fields) >= 6 and fields[4] == "/" and "nosuid" in fields[5].split(",")
+            for fields in proc_fields("/proc/self/mountinfo")),
+        "/ must be mounted nosuid",
+    )
+
+
 def verify(node_version):
     require(os.environ.get(PROBE_KEY) == PROBE_VALUE, "added environment entry is missing")
     require(os.environ.get("HOME") == TEMPLATE_HOME, "template HOME changed")
@@ -112,13 +191,13 @@ def verify(node_version):
             probe.write(b"workspace-write-probe")
     except OSError as error:
         raise TemplateAssertionError("/workspace is not writable") from error
-    for executable in ("node", "npm", "corepack", "git", "curl", "sha256sum", "python3"):
-        require(shutil.which(executable) is not None, f"{executable} is missing from PATH")
+    verify_tools_on_path()
     require(command(["node", "--version"]) == "v" + node_version, "Node release differs from .nvmrc")
-    for executable in ("npm", "corepack", "curl", "sha256sum", "python3"):
+    for executable in ("npm", "corepack", "curl", "sha256sum", "python3", *BUILD_TOOLS):
         command([executable, "--version"])
     verify_git_base_reads(workspace)
     verify_npm_clean_install(workspace)
+    verify_native_build(workspace)
     require(Path("/bin/sh").is_file() and os.access("/bin/sh", os.X_OK), "/bin/sh is missing")
     require(command(["/bin/sh", "-c", "printf shell-ok"]) == "shell-ok", "/bin/sh failed")
     require(not SECRET_KEYS.intersection(os.environ), "credential environment entry exists")
@@ -130,6 +209,7 @@ def verify(node_version):
             except PermissionError:
                 require(home == Path("/root"), "credential file cannot be inspected")
     require(not Path("/var/run/mokly-secrets").exists(), "cloud secret mount exists")
+    verify_swap_and_root_access()
 
 
 def main():

@@ -2,29 +2,65 @@
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 
-## Subscription And Adapters
+## Events And Adapters
 
 A host sets `canvasInput: true` for each mount whose canvas needs these
 events. Decision: the host opts in for each mount, not always, because a
 non-passive wheel listener can delay scrolling, and a host without a canvas
 keeps the browser's own zoom.
 
+```ts
+type CanvasInputEvent =
+  | {
+      type: "canvas-wheel";
+      deltaY: number;
+      deltaMode: 0 | 1 | 2;
+      x: number;
+      y: number;
+    }
+  | { type: "canvas-pinch"; scale: number; x: number; y: number }
+  | {
+      type: "canvas-scroll";
+      deltaX: number;
+      deltaY: number;
+      deltaMode: 0 | 1 | 2;
+    }
+  | { type: "canvas-press" }
+  | {
+      type: "canvas-key";
+      key: "zoom-in" | "zoom-out" | "zoom-100" | "fit" | "escape" | "search";
+    }
+  | { type: "canvas-focus"; visible: boolean }
+  | { type: "canvas-blur" };
+```
+
 Both built-in adapters forward the same events while a listener is subscribed.
 The events need no instance usage. The cross-origin adapter forwards them
-through the [wire protocol](./mokly-frame-probe-wire.md#wire-protocol-v4).
+through the [wire protocol](./mokly-frame-probe-wire.md#wire-protocol-v5).
 Decision: forward the input, not a zoom value, because the canvas owns its
 zoom, its limits and its speed.
 
+`FrameMount.canvasScroll: true` asks a mount with `canvasInput` to forward
+`canvas-scroll` from the start. `MountedFrame.canvasScroll(forward)` turns the
+forwarding on or off for a mounted frame, and resolves when the frame applies
+the choice. Without `canvasInput`, both are ignored. A mount of a version 4
+probe never forwards `canvas-scroll`, and its `canvasScroll` resolves without a
+change. Decision: the host turns the scroll forwarding on and off, not the
+frame itself, because only the host knows which frame is active.
+
 The frame holds no wheel or gesture listener while the subscription names
-neither `canvas-wheel` nor `canvas-pinch`. A wheel or gesture listener runs
-while its event is named. Unsubscribing removes that listener and discards its pending input.
-Disposal removes the listeners and cancels pending reports.
+none of `canvas-wheel`, `canvas-pinch` and `canvas-scroll`. A wheel or gesture
+listener runs while its event is named. Unsubscribing removes that listener and
+discards its pending input. Disposal removes the listeners and cancels pending
+reports.
 
 ## Wheel And Pinch
 
 `canvas-wheel` reports a wheel event with Ctrl or Command held. Most desktop
 browsers also send a trackpad pinch as Ctrl with the wheel. A plain wheel
-keeps its normal scrolling. Each forwarded wheel cancels its default action.
+keeps its normal scrolling unless the subscription names `canvas-scroll`, as
+[Scroll And Press](#scroll-and-press) says. Each forwarded wheel cancels its
+default action.
 
 `deltaY` adds the signed vertical deltas of consecutive wheel events with
 the same `deltaMode`. Mode 0 measures pixels, mode 1 measures lines, and mode
@@ -51,6 +87,28 @@ box.
 
 The frame sends at most one wheel and one pinch report per animation frame
 and at most 60 of each per second.
+
+## Scroll And Press
+
+While the subscription names `canvas-scroll`, the frame cancels each wheel
+without Ctrl or Command and reports it as `canvas-scroll`. The frame also stops
+the propagation of that wheel, so the document's own wheel listeners do not
+hear it. Decision: an inactive frame hides the wheel from its document, not
+only its scroll, because a map or a carousel in the page would otherwise move
+while the canvas pans.
+
+`deltaX` and `deltaY` add the signed deltas of consecutive wheel events with
+the same `deltaMode`, as `canvas-wheel` does. When the mode changes, the
+earlier batch goes out first. A batch whose two sums are zero sends no event.
+A wheel with Shift held and a horizontal delta of zero counts its vertical
+delta as horizontal, as the canvas's own wheel does. The frame sends at most
+one scroll report per animation frame and at most 60 per second.
+
+`canvas-press` reports each `pointerdown` in the document of the primary
+button, or of any touch or pen contact. The frame hears it before the
+document does and sends it immediately. The press keeps its default action
+and its propagation. The frame sends no press while the subscription does not
+name `canvas-press`.
 
 ## Keys
 

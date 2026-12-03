@@ -13,7 +13,9 @@
   `crates/mokly-cli/src/serve_eager_admission.rs:42` to line 48,
   `crates/mokly-cli/src/serve_gate.rs:102` to line 160,
   `crates/mokly-cli/src/serve_pool.rs:166` to line 178,
-  `crates/mokly-sidecar/src/pool_eager.rs:11` to line 62, and the Admission
+  `crates/mokly-sidecar/src/pool_eager.rs:14` (`eager_claim`) to line 66,
+  `scripts/large/options.ts:22` (`options`),
+  `scripts/large/benchmark.ts:68` (`benchmark`) to line 74, and the Admission
   section of `docs/protocol/mokly-eager-base-preparation.md`.
 - **Reason:** On 2026-11-21 the owner accepted the Ready-only policy and gave
   this investigation to the time after the merge, so it does not block the
@@ -33,6 +35,9 @@
     of its sidecar stage, but its whole future can still run.
   - **Claim:** The place of one sidecar call in the shared capacity of the
     pool, which the default memory admission sets.
+  - **Default pool:** The sidecar pool that Serve starts when neither
+    `--sidecars` nor `MOKLY_SIDECARS` sets its size, with one slot for each
+    logical CPU that Serve can use.
 - **Background:**
   - Serve compares the working catalogue, the head, with the catalogue at
     the merge-base commit, the base. Changes classification starts only after
@@ -124,6 +129,9 @@
     - One bundle call can use about 55% of four cores.
     - One spare sidecar claim does not bound CPU, because one call runs both
       a Node process and an esbuild process.
+    - Since #479 on 2026-11-22, the pool sends `prepareContext` before the
+      base `bundle` call when the configuration names a PostCSS module. The
+      PostCSS child of the base context then starts during that call.
     - Views that the render store serves use CPU, but they make no sidecar
       call. So a gap in sidecar calls does not show an idle view slot.
     - The pass calls `PendingChanges::dispatched` when it has started its last
@@ -146,16 +154,67 @@
       rule gives the base bundle no slot. The end of a head view makes its
       process idle, not empty. So a cold start can then get no bundle overlap.
 - **Task:**
-  1. On a calm host, measure the accepted Ready-only policy against its
+  1. Before the rounds, give `benchmark:large` a value, such as
+     `--sidecars default`, that starts a default pool.
+     - Today the harness always passes `--sidecars` to Serve, at
+       `scripts/large/benchmark.ts:68` (`benchmark`) to line 74. Its default
+       count is 2, at `scripts/large/options.ts:22` (`options`).
+     - At a count of 2, Serve starts no eager base preparation, at
+       `crates/mokly-cli/src/serve_eager.rs:75` (`EagerAttempts::configure`).
+       An exact count also starts the pool without memory admission, at
+       `crates/mokly-cli/src/render_runtime.rs:136` (`Services::with_profile`).
+     - With the new value, the harness passes neither `--sidecars` nor
+       `MOKLY_SIDECARS` to Serve.
+     - Keep 2 as the harness default, so that each existing command keeps
+       its pool.
+     - Add a case to the test
+       `benchmark options reject unused generation flags and record opt-in limits`
+       in `tests/large_process.test.ts`. Add a line to
+       `tests/fixtures/large/README.md`.
+     - The control commit predates the new value. Make the same change in
+       the checkout of the control.
+     - `docs/protocol/mokly-timings.md:185` says that the benchmark holds the
+       sidecar count constant. A default pool keeps its limit. Memory
+       admission can still start fewer sidecars. So the harness change also
+       changes that protocol sentence. The owner approves that change first.
+  2. On a calm host, measure the accepted Ready-only policy against its
      control on the full large React fixture and on `mokly-cloud`, cold and
      warm, in interleaved rounds. Record first Changes, head usage,
      readiness, the first edit, and the cold ten-edit peak memory of the
      whole process tree.
-  2. Build option A as a candidate. Measure it against the same control and
+     - Run every arm in a default pool. On the large React fixture, use the
+       value of step 1. Start the `mokly-cloud` rounds with
+       `npx mokly serve --config mokly.config.json --debug-timings` from the
+       repository root, without `--sidecars` and `MOKLY_SIDECARS`. Use the
+       rounds and the memory method of the accepted measurement that
+       **Background** describes.
+     - Record, for each round, the count of logical CPUs that Serve can use.
+       It sets the size of the default pool.
+     - The cold run of the harness empties only the `renders` folder of the
+       cache, at `scripts/large/render_store.ts:27` (`resetRenderStore`). It
+       keeps the source, dependency, and bundle entries. So after the first
+       extraction, each "cold" eager run of the harness takes the warm path.
+     - Before each cold round, delete the cache folder of the arm. Serve
+       prints that folder in its `Mokly cache:` line.
+  3. Build option A as a candidate. Measure it against the same control and
      the Ready-only policy, in the same rounds.
-  3. Give the owner every sample, its spread, and the effect of each option.
+  4. Count a round only when its own timing records show that its policy
+     ran:
+     - A round of the Ready-only policy or of option A counts only when a
+       `review.base-extraction` span starts before its first
+       `serve.background` span ends.
+     - A control round counts only when no `review.base-extraction` span
+       starts before that point.
+     - A cold round counts only when one of its `review.base-extraction`
+       spans records `action` `extract`. A span that finds a complete
+       extraction records `reuse`.
+     - `CachedExtraction` writes these extraction spans, at
+       `crates/mokly-compare/src/extraction.rs:60` (`acquire`) and line 99
+       (`existing`). `UsagePass::fill_window` writes `serve.background`, at
+       `crates/mokly-server/src/background.rs:90`.
+  5. Give the owner every sample, its spread, and the effect of each option.
      The owner chooses. No final fix is chosen now.
-  4. Keep these requirements in every option:
+  6. Keep these requirements in every option:
      - Every published byte stays equal on the basic, large HTML, large
        React, and `mokly-cloud` fixtures.
      - Readiness, head usage, and edits do not become slower beyond
@@ -204,18 +263,56 @@
   and a later first Changes while eager base work runs beside the pass. The
   noisy local rounds can neither prove nor rule out this cost, and nobody
   measured the Ready-only policy on the large React fixture.
-- **Needs:** Release builds of the control and of each candidate with the same
-  dist, Node, npm, and esbuild. A calm host with at least 4 vCPU and no other
-  heavy process. The full large React fixture and the `mokly-cloud`
-  catalogue. Stable caches outside the repository and `/tmp`. The same
-  whole-tree memory accounting as the accepted measurement. The approval of
-  the owner for option C or for a root switch.
+- **Needs:**
+  - Release builds of the control and of each candidate with the same dist,
+    Node, npm, and esbuild.
+  - One checkout and one fixture for each arm. The default `workspace`
+    toolchain links the `node_modules` of the fixture to its checkout, at
+    `scripts/large/toolchain.ts:33` (`prepareToolchain`). Before the `serve`
+    scenario, the harness builds the release binary of its own checkout. It
+    rejects a fixture whose binary differs, at
+    `scripts/large/acceptance_build.ts:126` (`verifyAcceptanceBinary`).
+  - A calm host with at least 4 vCPU and no other heavy process.
+  - The full large React fixture and the `mokly-cloud` catalogue.
+    `npm run fixture:large -- --variant react --root .context/large-react`
+    makes the full fixture with its default sizes, as
+    `tests/fixtures/large/README.md` says. The `mokly-cloud` catalogue is the
+    cloud mockup catalogue, which now lives under `docs/mockups`.
+  - The large React benchmark, with the value of step 1. Each call runs one
+    scenario or `all`. The task needs two scenarios:
+    - `npm run benchmark:large -- --root .context/large-react --scenario serve`
+      measures Serve startup and delivered Changes, cold and then warm.
+    - `--scenario watch` measures three edits in one live Serve process. A
+      call with only this scenario builds no release binary. So run it after
+      a `serve` call in the same checkout. That call copies its release
+      binary into the native package of the checkout, at
+      `scripts/large/acceptance_build.ts:86` (`buildAcceptanceBinary`).
+    - `--scenario all` also runs `build` and `changes`. `mokly build`
+      prepares no base early, so `build` adds a large build outside the
+      policy.
+  - The report of the benchmark gives no head usage time. The timing file of
+    each run holds its `serve.background` span. The harness writes that file
+    to `.context/{scenario}-{state}-timings.json` under the fixture root, at
+    `scripts/large/run_output.ts:37` (`finishRun`). The benchmark runs no
+    interleaved control rounds.
+  - The benchmark gives no cold ten-edit peak. Measure that peak with the
+    method of the accepted measurement: cold ten-edit pairs with fresh caches
+    and a quiet-snapshot gate.
+  - A `--memory-stop-kib` value above the default of 1,750,000 KiB for the
+    React rounds. `tests/fixtures/large/README.md` says that React Serve
+    needs a larger stop. A safety stop records a failure.
+  - Stable caches outside the repository and `/tmp`.
+  - The same whole-tree memory accounting as the accepted measurement.
+  - The approval of the owner for option C, for a root switch, and for the
+    change of `docs/protocol/mokly-timings.md` in step 1.
 - **Done when:** A calm interleaved measurement compares the Ready-only policy
   and the option A candidate with the control, cold and warm, on the full
   large React fixture and on `mokly-cloud`, with every sample kept. The
   owner ships one option, or records that the current policy stays. A
   shipped change to the eager admission rules updates the Admission section
-  of `docs/protocol/mokly-eager-base-preparation.md` in the same change.
+  of `docs/protocol/mokly-eager-base-preparation.md` in the same change. The
+  harness value of step 1 merges with its test case, its README line, and
+  the approved change of `docs/protocol/mokly-timings.md`.
 - **Related:**
   - [eager-base-postcss-edit-peak-variance.md](./eager-base-postcss-edit-peak-variance.md): occasional higher edit peaks after head usage. That task covers memory spread, while this item covers CPU contention during usage.
   - [eager-base-warm-readiness-cost.md](./eager-base-warm-readiness-cost.md):
@@ -224,3 +321,34 @@
   - [cold-start-base-overlap-memory.md](./cold-start-base-overlap-memory.md):
     the memory of early base work beside head usage. This item covers its CPU
     contention with the head usage pass. Neither result answers the other.
+  - [eager-claim-slot-ranking.md](./eager-claim-slot-ranking.md): the same
+    `eager_claim` slot choice in `pool_eager.rs`, whose rule option A keeps.
+  - [css-bundling-global-pool.md](./css-bundling-global-pool.md): a shared
+    cost, because eager base preparation can bundle base roots on the global
+    Rayon pool during the pass.
+  - [background-base-render-pool.md](./background-base-render-pool.md): the
+    same Serve gate in `serve_gate.rs`, where base work waits for head work.
+  - [capacity-reading-sampling-cost.md](./capacity-reading-sampling-cost.md):
+    the same code, because `Pool::eager_claim` runs `Pool::admission` at
+    `crates/mokly-sidecar/src/pool_eager.rs:22`. That item makes this reading
+    cheaper.
+  - [native-html-head-usage-overhead.md](./native-html-head-usage-overhead.md):
+    the same code, the head usage pass in the `serve.background` span. No arm
+    of its option B runs the eager base work of this item, because every arm
+    precedes #461 at `87e8984cf`.
+  - [default-sidecar-count.md](./default-sidecar-count.md): the same code, the
+    default limit, which sets the size of the default pool of step 1. Its
+    option D can set the limit below 3, for example to 2 on a host with 2
+    cores of 2 threads each. Serve then starts no eager base preparation, so
+    step 4 rejects those rounds.
+  - [compact-copies-after-preparation.md](./compact-copies-after-preparation.md):
+    the same code, the harness default of 2 sidecars at
+    `scripts/large/options.ts:22`. That task keeps 2 sidecars on purpose, so
+    that no arm starts eager base preparation. Step 1 here keeps that default.
+  - [large-benchmark-memory-default.md](./large-benchmark-memory-default.md):
+    the same code, `scripts/large/options.ts`, `tests/large_process.test.ts`,
+    and the README of the large fixture. Its decision sets the memory stop
+    that the React rounds here need.
+  - [large-react-head-validation-timing.md](./large-react-head-validation-timing.md):
+    the same code. Both tasks run the large React benchmark from one checkout
+    for each arm.

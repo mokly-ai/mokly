@@ -26,10 +26,12 @@ complete source or dependency cache entry shows no step of its own, so the
 label keeps the earlier step. Each step label replaces the earlier frame
 immediately, and the timer keeps the step on later frames.
 
-The step never reaches a durable line. `Changes ready` and
-`Changes unavailable` keep their form and their duration. Plain mode and a
-forced-rich pipe show no step, because neither animates the spinner. In
-Serve, a step of a replaced comparison never changes the label of the
+In rich output, the step never reaches a durable line. `Changes ready` and
+`Changes unavailable` keep their form and their duration. A forced-rich pipe
+shows no step, because it does not animate the spinner. Plain `build` and
+`publish` print each step as a
+[step line](./mokly-terminal-progress.md#plain-lines), and plain Serve shows no
+step. In Serve, a step of a replaced comparison never changes the label of the
 comparison that replaced it.
 
 In Serve, [eager base preparation](./mokly-eager-base-preparation.md#reporting)

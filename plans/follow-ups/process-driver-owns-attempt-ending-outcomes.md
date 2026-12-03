@@ -1,0 +1,34 @@
+# Process driver lets a caller drop an attempt-ending error
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-11-28, from the branch `calummoore/build-sandbox-add-4-gib-of-swap-rjrb`, the split-off wider fix of review finding 4 of round 2.
+- **Location:** `crates/mkc-build-sandbox/src/process.rs` (`ProcessExecutor::run`), `crates/mkc-build-sandbox/src/failure.rs` (`Failure`), `crates/mkc-build-sandbox/src/runner.rs:175` (the `session.execute()` result), and the 13 `.run(` call sites in `checkout.rs`, `install.rs`, and `publish.rs` of the same crate. `BuildOutcome` is in `crates/mkc-build-interface/src/outcome.rs:29`, and the runner tests are under `crates/mkc-build-sandbox/src/_tests_/runner/`.
+- **Reason:** The fix changes `process.rs` and `failure.rs`, which the branch that found the gap did not touch, and no current call site drops an error.
+
+- **Terms:**
+  - **Process driver:** the trait `ProcessDriver` at `crates/mkc-build-sandbox/src/process.rs:22`, with the one implementation `ProcessExecutor` in the same file. Its `run(&self, step, command)` runs one build process and returns `Ok(ProcessResult)` with an exit code, or `Err(BuildOutcome)`. The runner and each step hold it only as `&dyn ProcessDriver` (`crates/mkc-build-sandbox/src/runner.rs:150`).
+  - **Attempt-ending outcome:** an `Err(BuildOutcome)` of the driver: a credential found in an argument, which the driver returns before it starts a process (`process.rs:67`), a timeout, an output overflow, or a transport, backpressure, or sink failure. `## Budgets` of `docs/protocol/cloud/cloud-build-runner.md` maps each stream outcome.
+  - **Session:** `Session` in `crates/mkc-build-sandbox/src/session.rs`, which runs the checkout, install, and publish steps of one attempt in order.
+  - **Sink:** the `BuildLogSink` of `crates/mkc-build-interface/src/log.rs`, which receives the build log and the start of each step.
+- **Background:**
+  - Each step of a cloud build calls the driver and ends the attempt on an `Err` with `?`. All 13 call sites do this today.
+  - Some call sites read a nonzero exit status themselves, on purpose. The decision probes `git merge-base` and `test -x` then move on, and the local CLI's `--version` maps it to `UnsupportedMoklyVersion`. `## Steps` of `docs/protocol/cloud/cloud-build-runner.md` gives both rules.
+  - At such a call site, a later change can also drop the `Err` by mistake, for example `let _ = self.process.run(...).await;` for a best-effort command. The attempt then goes on after a lost transport or a passed deadline.
+  - A review found the gap on 2026-11-28 in the runner's swap setup. Its four `sudo -n` swap commands and their cleanup, `sudo -n rm -f /swapfile`, ignored a nonzero exit. No test covered a lost connection of the cleanup, so that branch added one.
+  - A change of 2026-11-30 moved the swap setup into the start command of the build template. It deleted the runner's swap commands, their cleanup, and their tests.
+- **Problem:** The rule that an attempt-ending outcome ends the attempt lives at each call site. Only a test of each call site protects it.
+- **Impact if no action:** A future best-effort command can drop an attempt-ending error unseen. The next process usually fails the same way, so the harm is small, but a short transport loss can let a build go on in a sandbox in an unknown state.
+- **Root question:** How does every attempt-ending outcome of a process end the attempt, whatever its call site does with the result?
+- **Options:**
+  - **A.** Keep the rule at each call site, and add a regression test for each new best-effort call site, as the swap branch did for its cleanup. Effort: Small for each call site.
+  - **B.** Make the driver own the rule. `ProcessExecutor` records the first attempt-ending outcome. After it, the driver starts no process and returns that outcome for each later call. The runner returns the recorded outcome, also when the session returns `Ok` or another outcome. `run` takes `&self`, so the record needs interior mutability, such as a `Mutex`, and the runner needs a new `ProcessDriver` method or the concrete `ProcessExecutor` to read it. `BuildOutcome` is not `Clone`, so the driver records a fact that it can rebuild, such as a `Copy` failure kind with the step and the budget, and that fact also covers a credential in an argument. Add one driver test and one sentence to the crate README. It changes no outcome of the current code. The sink can still see the next step start before the driver refuses its first process. Effort: Medium.
+  - **C.** Add a test table that checks a lost connection for every process whose nonzero exit the runner ignores. It is a test for the class, so it needs the user's approval, and it misses a new call site that nobody adds to the table. Effort: Medium.
+- **Left out:** A lint such as `clippy::let_underscore_must_use`, because it catches only `let _ =` and not `if let Err(..) = .. { warn!(..) }`, and a new lint needs the user. A live E2B fault test, because it needs fault control of the provider.
+- **Wider fix:** B. It removes the wrong case at every call site, now and later, with no test for the class.
+- **Previous examples:** None found. Every call site uses `?` today.
+- **Related:**
+  - `plans/follow-ups/log-text-states-unsettled-outcome.md` comes from the same review round of the swap branch, but it changes a shared log-text rule, not the driver.
+  - `plans/follow-ups/runner-reports-missing-native-package-as-old-mokly.md` (its option C) and `plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md` (its option B) fall back when the repository's CLI cannot start. That makes the `--version` probe in `publish.rs` a call site that ignores a nonzero exit, the case that this item guards. B here protects that new fallback too.
+- **Recommendation:** B. It is the only option that makes a dropped error harmless at every call site.
+- **Action:** fix after merge, apply B, because it changes `process.rs` and `failure.rs` outside the branch that found the gap, and no current call site drops an error.

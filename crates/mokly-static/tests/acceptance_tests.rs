@@ -4,13 +4,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use mokly_model::output::artifact::Artifact;
-use mokly_model::output::inventory::Inventory;
+use mokly_model::output::ownership::{Entry, Ownership};
+use mokly_model::output::validation::{MARKER, digest};
+use mokly_model::versions::EXPORT_OWNERSHIP;
 use mokly_platform::rename::{Rename, SystemRename};
 use mokly_static::error::Error;
 use mokly_static::filesystem::SystemFiles;
 use mokly_static::location::Boundary;
-use mokly_static::transaction::{Cancellation, OutputTransactions, Transactions};
+use mokly_static::transaction::{Cancellation, OutputTransactions, Transaction, Transactions};
 use tempfile::TempDir;
 
 struct Cancel(bool);
@@ -33,16 +34,23 @@ fn writer(rename: Arc<dyn Rename>) -> OutputTransactions {
         rename,
     }
 }
-fn artifact(output: &Path, text: &'static [u8]) -> Artifact {
-    let mut files = Inventory::default();
-    files.insert("index.html".into(), text.into()).unwrap();
-    Artifact::finalize(output.into(), files, None).unwrap()
+fn stage(transaction: &dyn Transaction, bytes: &[u8]) {
+    let mut stage = transaction.open_stage(Arc::new(Cancel(false))).unwrap();
+    stage.write("index.html", bytes).unwrap();
+    stage.finish(None).unwrap();
 }
-fn owned(output: &Path, text: &'static [u8]) {
+fn owned(output: &Path, bytes: &[u8]) {
     fs::create_dir(output).unwrap();
-    for file in artifact(output, text).files {
-        fs::write(output.join(file.path), file.bytes).unwrap();
-    }
+    fs::write(output.join("index.html"), bytes).unwrap();
+    let ownership = Ownership {
+        schema_version: EXPORT_OWNERSHIP,
+        files: vec![Entry {
+            path: "index.html".into(),
+            sha256: digest(bytes),
+            size: bytes.len() as u64,
+        }],
+    };
+    fs::write(output.join(MARKER), ownership.bytes().unwrap()).unwrap();
 }
 struct Race {
     case: &'static str,
@@ -84,9 +92,7 @@ fn a_different_owned_output_before_or_after_capture_is_retained() {
         }))
         .open(&output, boundary(&root))
         .unwrap();
-        transaction
-            .stage(&artifact(&output, b"new"), &Cancel(false))
-            .unwrap();
+        stage(transaction.as_ref(), b"new");
         if case == "before-check" {
             fs::rename(&output, root.join("original")).unwrap();
             owned(&output, b"other");
@@ -115,9 +121,7 @@ fn empty_install_conflicts_survive_with_and_without_an_earlier_site() {
         }))
         .open(&output, boundary(&root))
         .unwrap();
-        transaction
-            .stage(&artifact(&output, b"new"), &Cancel(false))
-            .unwrap();
+        stage(transaction.as_ref(), b"new");
         let error = transaction.install(&Cancel(false)).unwrap_err();
         assert_eq!(matches!(error, Error::Recovery { .. }), existed);
         assert!(output.is_dir());
@@ -144,9 +148,7 @@ fn concurrent_destination_and_unowned_backup_are_both_preserved() {
     }))
     .open(&output, boundary(&root))
     .unwrap();
-    transaction
-        .stage(&artifact(&output, b"new"), &Cancel(false))
-        .unwrap();
+    stage(transaction.as_ref(), b"new");
     assert!(matches!(
         transaction.install(&Cancel(false)),
         Err(Error::Recovery { .. })
@@ -181,9 +183,7 @@ fn independent_and_abandoned_reservations_do_not_steal_or_clean_other_paths() {
         Err(Error::Reserved { .. })
     ));
     let third = factory.open(&root.join("third"), boundary(&root)).unwrap();
-    third
-        .stage(&artifact(third.output(), b"third"), &Cancel(false))
-        .unwrap();
+    stage(third.as_ref(), b"third");
     third.install(&Cancel(false)).unwrap();
     assert!(abandoned.is_dir());
     assert_eq!(fs::read(unrelated.join("keep")).unwrap(), b"foreign");
@@ -210,9 +210,7 @@ fn cancellation_without_previous_output_keeps_its_type_and_cleans_once() {
     let transaction = writer(Arc::new(SystemRename))
         .open(&root.join("site"), boundary(&root))
         .unwrap();
-    transaction
-        .stage(&artifact(transaction.output(), b"new"), &Cancel(false))
-        .unwrap();
+    stage(transaction.as_ref(), b"new");
     assert!(matches!(
         transaction.install(&Cancel(true)),
         Err(Error::Cancelled)

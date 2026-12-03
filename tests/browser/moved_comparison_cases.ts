@@ -14,29 +14,32 @@ import {
   revealInPanel,
 } from "./workspace_actions.js";
 
-/** The comparison panes for one side, named by the snapshot path they show. */
-function panes(page: Page, side: "after" | "before", path: string) {
+/** The comparison panes for one side, named by the document path they show. */
+function panes(
+  page: Page,
+  prefix: "snapshots/before" | "snapshots/after" | "static",
+  path: string,
+) {
   return page.locator(
-    `iframe[data-mokly-comparison-frame][data-mokly-preview-source*="/snapshots/${side}/mokly-generated/${path}/"]`,
+    `iframe[data-mokly-comparison-frame][data-mokly-preview-source*="/${prefix}/mokly-generated/${path}/"]`,
   );
 }
 
 async function expectBothSides(
   page: Page,
+  host: MovedHost,
   [previous, path]: readonly [string, string],
   [before, after]: readonly [RegExp, RegExp],
 ): Promise<void> {
-  await expect(panes(page, "before", previous).first()).toBeAttached();
-  await expect(panes(page, "after", path).first()).toBeAttached();
-  await expect(panes(page, "before", path)).toHaveCount(0);
-  await expect(panes(page, "before", previous).first()).toHaveAttribute(
-    "srcdoc",
-    before,
-  );
-  await expect(panes(page, "after", path).first()).toHaveAttribute(
-    "srcdoc",
-    after,
-  );
+  const beforePane = panes(page, "snapshots/before", previous).first();
+  const afterPrefix =
+    host.comparisons === "on demand" ? "snapshots/after" : "static";
+  const afterPane = panes(page, afterPrefix, path).first();
+  await expect(beforePane).toBeAttached();
+  await expect(afterPane).toBeAttached();
+  await expect(panes(page, "snapshots/before", path)).toHaveCount(0);
+  await expect(beforePane).toHaveAttribute("srcdoc", before);
+  await expect(afterPane).toHaveAttribute("srcdoc", after);
 }
 
 /**
@@ -50,10 +53,11 @@ async function sideBySide(page: Page, host: MovedHost): Promise<void> {
 }
 
 /**
- * Register the moved screen and moved component variant comparisons on
- * `host`, which `test` serves.
+ * Register the moved screen comparison on `host`, which `test` serves. Serve
+ * runs this case alone: it captures the comparison at the previous path on
+ * demand.
  */
-export function registerMovedComparisonCases(
+export function registerMovedScreenComparison(
   test: typeof baseTest,
   host: MovedHost,
 ): void {
@@ -77,10 +81,10 @@ export function registerMovedComparisonCases(
       [/Due in 14 days/u, /Due on 14 March/u],
     ] as const;
     await sideBySide(page, host);
-    await expectBothSides(page, ...sides);
+    await expectBothSides(page, host, ...sides);
     for (const mode of ["Overlay", "Difference"] as const) {
       await chooseMode(page, mode);
-      await expectBothSides(page, ...sides);
+      await expectBothSides(page, host, ...sides);
     }
     await chooseMode(page, "Current");
     await expect(comparisonFrames(page)).toHaveCount(0);
@@ -91,6 +95,17 @@ export function registerMovedComparisonCases(
       `The previous version is at ${PREVIOUS}/invoice, where it was before the move.`,
     );
   });
+}
+
+/**
+ * Register the moved screen and moved component variant comparisons on
+ * `host`, which `test` serves.
+ */
+export function registerMovedComparisonCases(
+  test: typeof baseTest,
+  host: MovedHost,
+): void {
+  registerMovedScreenComparison(test, host);
 
   test("a moved component variant compares with its version at the previous path", async ({
     page,
@@ -100,6 +115,7 @@ export function registerMovedComparisonCases(
     await sideBySide(page, host);
     await expectBothSides(
       page,
+      host,
       [`${PREVIOUS}/action/iconic`, moves.nestedMovedVariant],
       [/>arrow</u, />chevron</u],
     );

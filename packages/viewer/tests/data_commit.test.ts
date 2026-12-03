@@ -19,7 +19,7 @@ import {
   detailFixture,
   detailPairs,
   indexFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_v10_fixture.js";
 
 const OTHER = "f".repeat(64);
 const RETIRED =
@@ -106,7 +106,10 @@ test("a publication rebinds the routed record and keeps interaction state", () =
     query: "home",
     frames: { ...initial.frames, dark: false },
     panelTab: "changes" as const,
-    disclosures: { ...initial.disclosures, "variants:components/action": true },
+    disclosures: {
+      ...initial.disclosures,
+      "folder:components:components": false,
+    },
   };
   const after = withIndex(
     before,
@@ -121,7 +124,7 @@ test("a publication rebinds the routed record and keeps interaction state", () =
   assert.equal(next.query, "home");
   assert.equal(next.frames.dark, false);
   assert.equal(next.panelTab, "changes");
-  assert.equal(next.disclosures["variants:components/action"], true);
+  assert.equal(next.disclosures["folder:components:components"], false);
   assert.equal(next.changesStatus, "ready");
 });
 

@@ -39,7 +39,7 @@ the index publishes, and absent otherwise. The event has no `route`,
 `viewHref(path)` of the [artifact path contract](./mokly-artifact-paths.md)
 for its shell URL.
 
-`index` is the catalogue index v9. For an object source, `baseUrl` is
+`index` is the catalogue index v10. For an object source, `baseUrl` is
 required and supplies the HTTP(S) artifact origin root. A URL or string source
 must be an absolute HTTP(S) URL; its validated final response URL establishes
 that root, and `baseUrl` is invalid for it. Do not resolve artifact paths
@@ -49,7 +49,7 @@ The viewer checks the version of every index, detail, and live descriptor
 under the [version gates](./mokly-viewer-namespace.md#version-gates), and it
 fences every detail under the rules below. It does not check the other
 content of a document of a supported version. It reads that content as
-[read model v9](./mokly-catalogue.md) and entry detail v4. Decision: a
+[read model v10](./mokly-catalogue.md) and entry detail v4. Decision: a
 receiver checks the read model once, when it accepts an upload under the
 [upload check](./mokly-upload-validation.md#catalogue-content), and no viewer
 checks it. A check in every viewer either ships the core's readers, which add
@@ -102,7 +102,10 @@ explicitly provide `postMessageAdapter({ frameOrigin })` under the
 independent frames; it owns no global document state.
 A preview frame whose mount rejects, or whose session fails after it loaded,
 shows `This preview could not be loaded.` below the frame with `Try again`.
-Try again mounts that frame again and keeps the rest of the shell as it is. An
+Try again mounts that frame again and keeps the rest of the shell as it is. A
+mount that rejects with `version` shows `This preview was built with an older
+version of Mokly. Update Mokly in the project, then publish it again.` without
+`Try again`. An
 inspection error, such as the box limit, leaves the preview usable and shows no
 such line.
 

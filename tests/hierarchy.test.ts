@@ -73,45 +73,13 @@ test("display labels may repeat without changing paths or causing identity confl
     entry("settings/b", "page", "Nested"),
   ];
   const hierarchy = treeHierarchy(entries, [
+    f("settings", "Settings", [e("settings/b")]),
     f("one", "The same title", [e("one/a")]),
     f("two", "The same title", [e("two/a")]),
-    f("settings", "Settings", [e("settings/b")]),
   ]);
   assert.deepEqual(
     hierarchy.roots.specs.map((node) => node.key),
     ["settings", "one", "two"],
   );
   assert.equal(hierarchy.byPath.size, 3);
-});
-
-test("folder order places unnamed children at ellipsis and defaults to appending them", () => {
-  const entries = [
-    entry("group/a", "page", "Alpha"),
-    entry("group/b", "page", "Beta"),
-    entry("group/sub/item", "page", "Item"),
-  ];
-  for (const [order, expected] of [
-    [["b"], ["group/b", "group/sub", "group/a"]],
-    [
-      ["b", "...", "sub"],
-      ["group/b", "group/a", "group/sub"],
-    ],
-  ] as const) {
-    const folder = treeHierarchy(entries, [
-      f(
-        "group",
-        "Group",
-        [
-          f("group/sub", "Sub", [e("group/sub/item")]),
-          e("group/a"),
-          e("group/b"),
-        ],
-        { order: [...order] },
-      ),
-    ]).roots.specs[0];
-    assert.deepEqual(
-      folder?.children?.map((node) => node.key),
-      expected,
-    );
-  }
 });

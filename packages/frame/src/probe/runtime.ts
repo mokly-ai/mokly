@@ -36,6 +36,22 @@ export const probeRuntime = (
   let pointer: MouseEvent | null | false = false;
   let focusPending = false;
   let lastFocus: boolean | null | undefined;
+  // Hover and click reuse the last measurement, or its error, until the
+  // next geometry event, `list`, or `highlight`, because one list of a large
+  // page can take longer than a frame.
+  let listed: (() => readonly InstanceBoundary[]) | undefined;
+  const measure = () => {
+    try {
+      const boundaries = reader.__list();
+      listed = () => boundaries;
+    } catch (error) {
+      listed = () => {
+        throw error;
+      };
+    }
+    return listed();
+  };
+  const list = () => (listed ? listed() : measure());
   const emit = (event: Exclude<ProbeRuntimeEvent, { type: "error" }>) => {
     if (events.includes(event.type)) send(event);
   };
@@ -52,12 +68,12 @@ export const probeRuntime = (
     send({ type: "error", code: inspectionError(error) });
   };
   const point = (event: MouseEvent | null) => {
-    const boundaries = reader.__list();
     let boundary: InstanceBoundary | undefined;
     let deepest = -1;
     if (event) {
       const { clientX, clientY } = event;
-      for (const candidate of boundaries) {
+      // A pointer exit needs no measurement, so a kept error cannot hold it.
+      for (const candidate of list()) {
         if (active && !keys.includes(candidate.key)) continue;
         for (const { id, boxes } of candidate.ranges) {
           const depth = depths[Number(id.slice(2))]!;
@@ -94,7 +110,7 @@ export const probeRuntime = (
     let hover: ReturnType<typeof point> | undefined;
     try {
       if (pointer !== false && events.includes("hover")) hover = point(pointer);
-      else if (active) reader.__list();
+      else if (active) list();
     } catch (error) {
       pointer = false;
       fail(error);
@@ -142,6 +158,7 @@ export const probeRuntime = (
     events = subscribed;
   };
   const changed = () => {
+    listed = undefined;
     dirty = true;
     schedule();
   };
@@ -185,6 +202,12 @@ export const probeRuntime = (
   };
   on("pointermove", move);
   on("pointerleave", () => move(null));
+  // A press reports at once and keeps its default action, so the press still
+  // reaches the page. A mouse press counts with its primary button only.
+  on("pointerdown", (event) => {
+    if (event.pointerType !== "mouse" || event.button === 0)
+      emit({ type: "canvas-press" });
+  });
   on("click", activate);
   on("auxclick", activate);
   on("keydown", (event) => {
@@ -227,15 +250,17 @@ export const probeRuntime = (
   };
   win.addEventListener("pagehide", dispose, options);
   return {
-    __list: () => run(reader.__list),
+    __list: () => run(measure),
     __highlight: (
       requested: readonly string[],
       mode: "off" | "highlight" | "pick",
     ) =>
       run(() => {
+        // Every highlight request ends the reuse, a clear and a refusal too.
+        listed = undefined;
         if (mode !== "off") {
           reader.__keys(requested);
-          reader.__list();
+          measure();
         }
         keys = requested;
         active = mode !== "off";

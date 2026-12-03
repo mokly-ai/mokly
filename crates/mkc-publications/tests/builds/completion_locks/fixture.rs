@@ -1,5 +1,6 @@
 //! A real admitted comparison, durable reference, build and upload grant.
 
+use std::slice;
 use std::sync::Arc;
 
 use chrono::{DateTime, Duration, Utc};
@@ -10,6 +11,7 @@ use mkc_mokly_contract::limits::Limits;
 use mkc_mokly_contract::manifest::UploadManifest;
 use mkc_publications::ingest::{Ingest, PublicationIngest, UploadAuthorization};
 use mkc_publications::policy::DatabaseAccessPolicy;
+use mkc_publications::stored_index::BoundedStoredIndexReader;
 use mkc_store_interface::blob::{Blob, PublicationFile};
 use mkc_store_interface::build::NewBuild;
 use mkc_store_interface::build_attempt::BuildAttempt;
@@ -24,7 +26,7 @@ use super::super::fixtures::Fixture;
 
 pub(super) const INDEX_BYTES: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../mkc-mokly-contract/fixtures/index-v9.json"
+    "/../mkc-mokly-contract/fixtures/index-v10.json"
 ));
 
 pub(super) struct Upload {
@@ -122,30 +124,31 @@ impl Upload {
             q.start_build(build.id, &attempt).unwrap().unwrap();
             assert!(q.mint_build_grant(&grant).unwrap());
             q.insert_publication(&publication).unwrap();
-            q.insert_blob(&blob).unwrap();
-            q.insert_publication_file(&PublicationFile {
+            q.reserve_blobs(slice::from_ref(&blob)).unwrap();
+            q.insert_publication_files(slice::from_ref(&PublicationFile {
                 publication_id: publication.id,
                 project_id: f.project.id,
                 path: path.into(),
                 key: blob.key.clone(),
                 size: blob.size,
                 content_type: blob.content_type.clone(),
-            })
+            }))
             .unwrap();
             assert!(q.mark_blob_stored(&blob.key).unwrap());
         });
         let empty = Arc::new(Unimock::new(()));
+        let files = Arc::new(Unimock::new(
+            FileStoreMock::get
+                .each_call(matching!(_))
+                .answers(&|_, _| Ok(Some(INDEX_BYTES.to_vec()))),
+        ));
         let ingest: Arc<dyn Ingest> = Arc::new(PublicationIngest {
             transactions: f.transactions.clone(),
             runtime: f.runtime.clone(),
             policy: Arc::new(DatabaseAccessPolicy),
             validator: empty.clone(),
             writer: empty,
-            files: Arc::new(Unimock::new(
-                FileStoreMock::get
-                    .each_call(matching!(_))
-                    .answers(&|_, _| Ok(Some(INDEX_BYTES.to_vec()))),
-            )),
+            files: Arc::new(BoundedStoredIndexReader::new(files)),
         });
         let authorization = ingest
             .authorize_completion(f.project.id, &bearer, publication.id)

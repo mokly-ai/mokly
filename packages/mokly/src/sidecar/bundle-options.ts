@@ -16,6 +16,13 @@ import type { ResolutionEvidence } from "./resolution-evidence.js";
 import { resolutionOptions } from "./resolution.js";
 import type { ServeEditImports } from "./serve-edit-imports.js";
 
+/** Warnings that can leave the require target unknown until evaluation. */
+export const runtimeRequireWarnings = {
+  "unsupported-require-call": "warning",
+  "indirect-require": "warning",
+  "direct-eval": "warning",
+} as const;
+
 interface BundleBuild {
   params: BundleParams;
   paths: ModulePaths;
@@ -25,7 +32,7 @@ interface BundleBuild {
   resolution: Resolution;
   reads: Map<string, Uint8Array>;
   contents: string;
-  preview: string | null | undefined;
+  previews: ReadonlyMap<string, string>;
   evidence: ResolutionEvidence | undefined;
   editImports: ServeEditImports | undefined;
   resolveFilters: readonly RegExp[] | undefined;
@@ -42,18 +49,21 @@ export function bundleOptions({
   resolution,
   reads,
   contents,
-  preview,
+  previews,
   evidence,
   editImports,
   resolveFilters,
   handledImports,
 }: BundleBuild) {
   const settings = params.moduleResolution;
-  if (preview) paths.addConfigured(preview);
+  for (const file of previews.values()) paths.addConfigured(file);
   if (evidence) paths.workspaceLookups.recordInto(evidence.physical);
   const loaders = Object.fromEntries(
     Object.entries(settings.loaders).filter(
-      ([extension]) => extension !== ".css" && extension !== ".module.css",
+      ([extension, loader]) =>
+        loader !== "file" &&
+        extension !== ".css" &&
+        extension !== ".module.css",
     ),
   );
   return {
@@ -79,7 +89,10 @@ export function bundleOptions({
     keepNames: true,
     metafile: true,
     logLevel: "silent",
-    ...(resolution.mode === "native" ? { logOverride: nativeLogOverride } : {}),
+    logOverride: {
+      ...(resolution.mode === "native" && nativeLogOverride),
+      ...(editImports && runtimeRequireWarnings),
+    },
     plugins: [
       configuredFiles(paths, resolution),
       ...(evidence ? [evidence.plugin] : []),

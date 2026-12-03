@@ -11,6 +11,12 @@ export type SelectedImport =
   { kind: "physical"; file: string } | { kind: "unknown" };
 type Selection = SelectedImport | { kind: "own" };
 
+function wrapsDependency(file: string): boolean {
+  return (
+    file.startsWith("mokly-style:") || file.startsWith("mokly-jsx-source:")
+  );
+}
+
 export interface MetafileCursor {
   input: number;
   edge: number;
@@ -52,11 +58,15 @@ export class MetafileEdges {
     this.entry = path.join(sourceRoot, virtualEntry);
   }
 
+  entryImports() {
+    return this.metafile.inputs[this.entry]?.imports ?? [];
+  }
+
   own(file: string): boolean {
     return (
       file.startsWith("mokly-authoring:") ||
       file.startsWith("mokly-jsx:") ||
-      file.startsWith("mokly-style:") ||
+      wrapsDependency(file) ||
       file === virtualEntry ||
       file === this.entry ||
       (file.includes(virtualEntry) && path.normalize(file) === this.entry)
@@ -76,7 +86,7 @@ export class MetafileEdges {
   /** A style wrapper selects its first import, before any registry dependency. */
   selection(file: string): Selection {
     let seen: Set<string> | undefined;
-    while (file.startsWith("mokly-style:")) {
+    while (wrapsDependency(file)) {
       seen ??= new Set<string>();
       if (seen.has(file)) return { kind: "unknown" };
       seen.add(file);
@@ -157,11 +167,27 @@ export class MetafileEdges {
     return (this.metafile.inputs[file]?.imports ?? []).flatMap((edge) =>
       edge.external
         ? []
-        : edge.path.startsWith("mokly-style:")
+        : wrapsDependency(edge.path)
           ? this.imports(edge.path)
           : this.own(edge.path)
             ? []
             : [this.physical(edge.path)],
     );
+  }
+
+  /** Package-name edges reach the selected module of a style wrapper. */
+  packageImports(): Set<string> {
+    const modules = new Set<string>();
+    for (const [file, input] of Object.entries(this.metafile.inputs)) {
+      if (this.own(file)) continue;
+      for (const edge of input.imports) {
+        if (edge.external || !edge.original || !bareSpecifier(edge.original))
+          continue;
+        const selected = this.selection(edge.path);
+        if (selected.kind === "physical") modules.add(selected.file);
+        else if (!this.own(edge.path)) modules.add(this.physical(edge.path));
+      }
+    }
+    return modules;
   }
 }

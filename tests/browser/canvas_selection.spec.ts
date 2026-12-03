@@ -99,6 +99,37 @@ test("a click in Inspect selects the innermost instance, and Escape or the empty
   await expect(page.getByRole("img", { name: /selected, / })).toHaveCount(0);
 });
 
+test("a click that reveals Selection scrolls Inspect alone, and the shell stays in place", async ({
+  page,
+}) => {
+  await openWelcome(page);
+  // A host page that scrolls, as the cloud app's does, around a shell whose
+  // Inspect is too short to bring Selection to its top.
+  await page.evaluate(() => {
+    const below = document.createElement("div");
+    below.style.height = "600px";
+    document.body.append(below);
+  });
+  await clickToolbar(page, canvasFrame("desktop", "dark"));
+  await expect(
+    selection(page).getByRole("link", { name: "Toolbar", exact: true }),
+  ).toBeVisible();
+  // Inspect's own scroller moves Selection up; no element around it moves,
+  // and the page does not.
+  const scrolled = await selection(page).evaluate((section) => {
+    const moved: string[] = [];
+    const scroller = section.closest("[data-floating-scroll]");
+    for (let at = section.parentElement; at; at = at.parentElement) {
+      if (at === scroller) moved.push(`Inspect ${at.scrollTop > 0}`);
+      else if (at.scrollTop !== 0 || at.scrollLeft !== 0)
+        moved.push(at.className);
+    }
+    if (window.scrollY !== 0 || window.scrollX !== 0) moved.push("window");
+    return moved;
+  });
+  expect(scrolled).toEqual(["Inspect true"]);
+});
+
 test("Escape pressed inside a frame clears the selection that a click in it made", async ({
   page,
 }) => {

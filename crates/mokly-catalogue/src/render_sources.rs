@@ -31,13 +31,23 @@ pub struct JavaScriptGeneration {
     pub resolution_directories: BTreeMap<String, BTreeSet<String>>,
     /// Exact consumed-byte digests; a missing digest remains explicit for static validation.
     pub module_digests: BTreeMap<String, Option<String>>,
+    /// Logical module paths that used the asset-default loader.
+    pub imported_assets: BTreeSet<String>,
     /// Logical module paths and ordered imports, including dependencies.
     pub modules: BTreeMap<String, Vec<String>>,
+    /// Per-folder module and stylesheet inputs when Vite compiles several folders.
+    pub folder_graphs: Arc<[JavaScriptFolderGraph]>,
+    /// Module targets reached by a bundled package-name import.
+    pub package_imports: BTreeSet<String>,
     /// Digest of the bundle settings without the source root, the selected dependency
     /// directories, and the resolved runtime packages, shared by every render input key.
     pub environment: String,
     /// Present resolution files by logical name without the installed-input prefix.
     pub resolution_digests: BTreeMap<String, String>,
+    /// Selected previews by folder, with no module name when the graph cannot name it.
+    pub storybook_previews: BTreeMap<String, Option<String>>,
+    /// Digests of Vite stylesheet inputs keyed by the preview module that consumes them.
+    pub preview_stylesheet_digests: BTreeMap<String, String>,
     /// CSS Modules stylesheet path to the digest of its class map.
     pub class_map_digests: BTreeMap<String, String>,
     /// Names of the packages that the sidecar loads at render time and does not bundle.
@@ -45,6 +55,44 @@ pub struct JavaScriptGeneration {
     /// Handles of the definitions that the unattributed API made, whose declaring module
     /// the sidecar does not report.
     pub unattributed: BTreeSet<String>,
+    /// Story component registration inputs, in handle order.
+    pub story_registrations: Arc<[StoryRegistration]>,
+}
+
+/// One story component lookup and the module closures that can observe it.
+#[derive(Clone, Debug)]
+pub struct StoryRegistration {
+    /// The stories entry whose binding supplies the resolved path and title.
+    pub handle: String,
+    /// Component identity, or `opaque` when the core uses the stories closure.
+    pub identity: String,
+    /// Whether a use receives implicit content slots.
+    pub content_slots: bool,
+    /// Declaring modules by graph. An empty map addresses the shared render input.
+    pub modules: BTreeMap<String, Vec<String>>,
+}
+
+/// Private render inputs of the Vite folder that owns a set of entries.
+#[derive(Clone, Debug)]
+pub struct JavaScriptFolderGraph {
+    /// Repository-relative Storybook folder.
+    pub folder: String,
+    /// Discovered JavaScript entry and stories modules of this graph.
+    pub roots: BTreeSet<String>,
+    /// A renderer is available to this graph's React entries.
+    pub renderer: bool,
+    /// Logical modules and their ordered imports in this graph.
+    pub modules: BTreeMap<String, Vec<String>>,
+    /// Consumed bytes of those modules.
+    pub module_digests: BTreeMap<String, Option<String>>,
+    /// Logical render inputs of the graph and its imported stylesheets.
+    pub resolution_digests: BTreeMap<String, String>,
+    /// CSS Module binding digest by stylesheet.
+    pub class_map_digests: BTreeMap<String, String>,
+    /// Transformed stylesheet input digest by preview module.
+    pub preview_stylesheet_digests: BTreeMap<String, String>,
+    /// Digest of the Vite setup of this graph.
+    pub setup_digest: String,
 }
 
 /// A JavaScript definition's rendering operation.
@@ -111,6 +159,15 @@ pub struct ExcludedProp {
     pub key: String,
 }
 
+/// Ignored Storybook parameter before its final entry path exists.
+#[derive(Clone, Debug)]
+pub struct IgnoredStoryParameter {
+    /// Dotted parameter path.
+    pub path: String,
+    /// Warning reason text for this value.
+    pub reason: &'static str,
+}
+
 /// A path reference or an imported definition handle.
 #[derive(Clone, Debug)]
 pub enum EntryReference {
@@ -131,6 +188,8 @@ pub struct ProvidedRendering {
     pub story_hints: BTreeMap<String, BTreeMap<String, StoryControlHint>>,
     /// Excluded data keys awaiting identity resolution.
     pub excluded_props: Vec<ExcludedProp>,
+    /// Ignored Storybook parameters keyed by slug, with the empty key for the parent.
+    pub ignored_parameters: BTreeMap<String, Vec<IgnoredStoryParameter>>,
     /// Parent and variant flow memberships keyed by slug.
     pub use_cases: BTreeMap<String, Vec<EntryReference>>,
     /// Imported screen references in step order.

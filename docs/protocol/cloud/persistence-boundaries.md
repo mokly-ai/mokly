@@ -79,8 +79,9 @@ Attempt endings reuse that stored ID for the failed event. The
 scheduler, worker and check outbox run in every configured API replica.
 Ingest checks the stored grant and build on each request and transaction;
 consumption sets the build's publication in the ready transaction. Build claim transactions lock
-a workspace before counting its live leases and locking one candidate.
-The caller must start, reject or recover it in that transaction. Log appends lock
+a workspace before they count its builds and lock one candidate.
+The caller must handle that candidate in the same transaction, as the
+[lifecycle](./cloud-build-lifecycle.md#claims-leases-and-retries) defines. Log appends lock
 the build and allocate sequences from a counter that retries never reset.
 Build check bumps preserve the independent five-minute delivery claim;
 claimed attempts fence success and failure, including after a state bump.

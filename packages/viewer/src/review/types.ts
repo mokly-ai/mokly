@@ -10,6 +10,7 @@ import type {
   ResourceEvidence,
   ReviewState,
   RuleEvidence,
+  True,
   Viewport,
 } from "@mokly/model";
 
@@ -21,6 +22,7 @@ export interface ReviewView {
   colorScheme: ColorScheme;
   state: ReviewState;
   ignoredIds: readonly string[];
+  sameDocument?: True;
   rules?: readonly RuleEvidence[];
   resources?: readonly ResourceEvidence[];
 }
@@ -29,8 +31,8 @@ export interface ReviewView {
 export interface ComparedEntry {
   /** The current path, or the base path of a removed entry. */
   path: string;
-  /** The base side's path: a moved entry's previous path or a renamed spelling. */
-  basePath: string;
+  /** The base side's explicit path, which may carry a move or a previous spelling. */
+  basePath?: string;
   /** Direct reasons, empty for a pure move or an entry outside Changes. */
   reasons: readonly EntryChangeReason[];
   /** The ready views in viewport and scheme order. */

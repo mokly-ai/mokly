@@ -1,5 +1,7 @@
 # Static Build Safety And Public Files
 
+Status: A build creates its output reservation and the missing parent directories before it checks the output against the roots from `main.*`. The [reservation order item](../../plans/follow-ups/output-reservation-before-storybook-roots.md) checks the whole boundary before the first write.
+
 This document supplements the [static build contract](./mokly-export.md)
 with output confinement and ownership reservations.
 
@@ -16,7 +18,9 @@ cannot redirect installation. `publish` builds into its own private directory
 outside the repository; every other rule on this page applies to that
 directory too.
 
-Output must neither contain nor be contained by a configured root, and must
+Output must neither contain nor be contained by a root directory: the `dir`
+of a configured root or the directory of a
+[root from `main.*`](./mokly-root-discovery.md#roots-from-main). It must
 not contain any resolved entry module or document,
 or the directory holding one. It must not contain [inventoried](./mokly-source-protection.md#complete-source-inventory) authoring inputs, the
 config, renderer module, or a consumer package's `package.json`. Reject

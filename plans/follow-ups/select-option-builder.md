@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: the second options check of the plan for the viewer's leftover layers, decision 3, option E.
-- **Location:** `crates/mokly-catalogue/src/provided_entries.rs:55-67` and `crates/mokly-model/src/controls.rs:74-147`.
+- **Location:** `crates/mokly-catalogue/src/provided_entries.rs:72-85` and `crates/mokly-model/src/controls.rs:74-147`.
 - **Reason:** On 2026-11-02 the user chose option E and asked for it in a later branch, after the branch that applied option D merges.
 
 - **Source:** Review.
@@ -12,20 +12,20 @@
   - **Derived control:** a Props field that the core makes from a prop's schema when the author declares no control, in `crates/mokly-model/src/controls.rs`.
 - **Background:**
   - The core makes a select control from a prop's `enum` values, its `oneOf` constants, or Storybook `argTypes.options`.
-  - `docs/protocol/mokly-component-controls.md:48-49` requires select options that are non-empty and unique, with values that the schema accepts.
+  - `docs/protocol/mokly-component-controls.md:51-52` requires select options that are non-empty and unique, with values that the schema accepts.
   - The viewer trusts catalogue controls. Live prop edits check the selected value against the schema and control bounds.
   - The Rust index reader checks no control options. A receiver's read-model check does not repair them.
   - On 2026-11-01 the core started to derive each `enum` or `oneOf` value once, to compare numbers by value, and to derive no control when no option is left. That was option D.
   - On 2026-11-02 the user chose option E, to apply in a later branch.
 - **Problem:**
-  - Storybook `argTypes.options` become select options with no check for repeats, emptiness, or schema acceptance, in `crates/mokly-catalogue/src/provided_entries.rs:55-67`.
+  - Storybook `argTypes.options` become select options with no check for repeats, emptiness, or schema acceptance, in `crates/mokly-catalogue/src/provided_entries.rs:72-85`.
   - An `enum` or `oneOf` value that the property's type or a bound rejects still becomes an option.
   - These cases leave Props with empty, duplicate, or schema-invalid choices.
 - **Impact if no action:** A reader can see duplicate or unusable choices. An option outside the schema fails a live edit.
 - **Root question:** Which select controls does the core write so Props offers valid choices?
 - **Options:** The letters follow the options of decision 3.
   - **D.** Keep the change of 2026-11-01 only. Effort: Small.
-  - **E.** One option builder in `crates/mokly-model` makes every select, also from Storybook. It keeps each value once and only values that the property schema accepts. A schema with no value left gets no control, and the Storybook path keeps its derived control. It edits `docs/protocol/mokly-sidecar.md:193-194`. Effort: Medium.
+  - **E.** One option builder in `crates/mokly-model` makes every select, also from Storybook. It keeps each value once and only values that the property schema accepts. A schema with no value left gets no control, and the Storybook path keeps its derived control. It edits `docs/protocol/mokly-storybook.md:155-156`, section "Controls", where an argType's `options` give the choices of the derived select. Effort: Medium.
   - **F.** A receiver checks each select in the Rust read-model reader. This adds stricter upload validation. Effort: Medium.
 - **Left out:** The viewer drops a bad control: it fails the goal, because the core still writes it.
 - **Wider fix:** E, because one builder then makes every select.

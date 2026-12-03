@@ -50,6 +50,7 @@ impl Command {
                 request.upload_endpoint.as_str().into(),
             );
             envs.insert("MOKLY_TOKEN".into(), request.upload_token.expose().into());
+            envs.insert("MOKLY_PROGRESS".into(), "redraw".into());
         }
         envs
     }

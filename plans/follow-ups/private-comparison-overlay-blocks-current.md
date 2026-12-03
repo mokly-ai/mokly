@@ -14,7 +14,7 @@
 - **Background:**
   - A private comparison fails, because the viewer reads the documents of a comparison with `credentials: "omit"`, as `docs/protocol/cloud/viewer.md:36-40` says. On the `comparison` error of a credentialed source, the app keys the error to the selection, at `published.web.tsx:99-108`, and shows its overlay, at lines 128-135.
   - The overlay is the card **Open the catalogue in its own tab** with the action **Open catalogue in a new tab**, at `stage.tsx:229-253`, with `pointerEvents: "auto"`. The mockups draw the same card and action, at `published-slots.tsx:221-240`.
-  - `docs/protocol/cloud/viewer.md:51-62` requires a message without an action that stays until the selection changes. Its decision offers no new tab. Under `docs/protocol/cloud/`, `catalogue-hosting.md:181`, `product-mockups-viewer.md:159-166`, `mokly-artifact-compatibility.md:188` and `preview-seed-local.md:44` describe the same overlay, and so does `docs/ops/preview.md:29`. So the app and the mockups do not apply Decision 5 yet.
+  - `docs/protocol/cloud/viewer.md:51-62` requires a message without an action that stays until the selection changes. Its decision offers no new tab. Under `docs/protocol/cloud/`, `catalogue-hosting.md:186-188`, `product-mockups-viewer.md:159-166`, `mokly-artifact-compatibility.md:188` and `preview-seed-local.md:44` describe the same overlay, and so does `docs/ops/preview.md:29`. So the app and the mockups do not apply Decision 5 yet.
   - Since the Canvas viewer, the viewer draws the stage overlay over the canvas and under the floating panels, at `packages/ui/src/embedded-layout/embedded-layout.css:82-87`. So the right panel's Changes tab, with its compare modes and **Current**, stays usable.
   - The app keys the overlay to the selection. `comparisonKey`, at `published.web.tsx:29-43`, holds the origin, the screen, the snapshot, the view, the viewport, the scheme, the search, and the tags. The app clears the overlay on each selection change from the viewer, at lines 92-98.
   - The compare mode is not part of the controlled selection, as `docs/protocol/mokly-viewer-selection.md:15-17` says, and the viewer sends no event when it changes. So a pick of **Current** changes nothing that the app sees, and the overlay stays over the current frames. With `pointerEvents: "auto"`, it also takes the pointer from the canvas under it.
@@ -37,6 +37,8 @@
   - Remount the viewer after the error, because the reader loses their place.
 - **Wider fix:** G for the overlay. F removes the failure itself, and `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md` holds the restore of private Changes.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/blocked-cookie-message-has-no-words.md`, same code. The overlay reuses the blocked-cookie card in `packages/app/src/viewer/stage.tsx`, so both answers land in one change.
+- **Related:**
+  - `plans/follow-ups/blocked-cookie-message-has-no-words.md`, same code. The overlay reuses the blocked-cookie card in `packages/app/src/viewer/stage.tsx`, so both answers land in one change.
+  - `plans/follow-ups/viewer-credential-rule.md`: its option B makes every viewer read omit credentials, which reverses the standalone `same-origin` rule that line 22 here relies on. That item recommends A, which keeps the rule. Neither item waits for the other.
 - **Recommendation:** C. It shows the current frames after **Current** with app code alone, and it uses only documented slot properties. F removes the failure best.
 - **Action:** ask the user, because C changes the overlay rule of `docs/protocol/cloud/viewer.md:51-57`, and no recorded user decision covers that change.

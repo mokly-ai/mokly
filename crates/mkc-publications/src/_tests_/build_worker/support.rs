@@ -7,6 +7,7 @@ use std::time::Duration;
 use mkc_build_interface::runner::BuildRunner;
 use mkc_github_interface::credentials::Tokens;
 use mkc_store_interface::build::BuildsMock;
+use mkc_store_interface::build_attempt::BuildAttempt;
 use mkc_store_interface::build_grant::BuildUploadGrantsMock;
 use mkc_store_interface::build_state::BuildState;
 use mkc_store_interface::publication::{PublicationFailure, PublicationsMock};
@@ -80,18 +81,28 @@ pub(super) fn start_queries_at(number: i32) -> impl Clause {
                     attempt.lease_expires_at,
                     now() + chrono::Duration::minutes(2)
                 );
-                assert_eq!(attempt.deadline_at, now() + chrono::Duration::minutes(15));
+                assert_eq!(attempt.deadline_at, now() + chrono::Duration::minutes(30));
+                let BuildAttempt {
+                    now: started_at,
+                    operation_id,
+                    lease_token,
+                    lease_expires_at,
+                    deadline_at,
+                } = attempt.clone();
                 let mut running = build(BuildState::Running);
                 running.attempt = number;
-                running.attempt_operation_id = Some(attempt.operation_id);
-                running.lease_token = Some(attempt.lease_token);
+                running.attempt_operation_id = Some(operation_id);
+                running.lease_token = Some(lease_token);
+                running.started_at = Some(started_at);
+                running.lease_expires_at = Some(lease_expires_at);
+                running.deadline_at = Some(deadline_at);
                 Ok(Some(running))
             })),
         BuildUploadGrantsMock::mint_build_grant
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, grant| {
                 assert_eq!(grant.attempt, number);
-                assert_eq!(grant.expires_at, now() + chrono::Duration::minutes(15));
+                assert_eq!(grant.expires_at, now() + chrono::Duration::minutes(30));
                 assert_eq!(grant.token_digest.len(), 32);
                 assert!(grant.consumed_at.is_none());
                 Ok(true)

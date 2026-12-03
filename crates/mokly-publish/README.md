@@ -2,7 +2,7 @@
 
 `mokly-publish` prepares immutable static output for Mokly Cloud and implements
 the public upload exchange. Callers use its traits for the exchange, Git
-checks, output snapshots, HTTP, timing, cancellation, and reporting. The CLI
+checks, file reads, HTTP, timing, cancellation, and reporting. The CLI
 owns publication orchestration and the static output adapter.
 
 ## Responsibilities
@@ -15,14 +15,15 @@ owns publication orchestration and the static output adapter.
 
 ## What This Crate Does
 
-`mokly_model::output` owns the shared upload and ownership shapes and the
-single marker writer. The static builder installs its exact immutable bytes.
-The CLI adapter constructs `Finalized` once and retains both the artifact and
-its prepared upload. Repeated `OutputSnapshot::capture` calls share typed
-metadata, finalized hashes, and the compressed Plan body. No directory walk occurs.
-Preparation trusts the typed metadata and ownership inventory retained by the
-same build. The Plan archive carries the envelope, the ownership marker, and the
-index, so a receiver reads Changes from the index without another request.
+`mokly_model::output` owns the shared upload and ownership formats. The CLI
+build adapter constructs `Prepared` from the installed artifact and its
+`BlobSource`, then returns `Arc<Prepared>` to the command. `Prepared` holds the
+typed metadata, finalized hashes, and compressed Plan body for all upload
+rounds. Preparation rebuilds the manifest and marker from finalized data and
+reads the index through the source. The Plan archive carries those three files,
+so a receiver reads Changes from the index without another request.
+Preparation releases the raw marker bytes after archive creation. Progress
+uses the raw sizes of the archived files.
 The installed index and every generation file enter the same upload inventory.
 Disabled or unavailable Changes has no generation and null comparison metadata.
 The index still records unavailable Changes and its selected base ref.
@@ -34,6 +35,10 @@ roots. An empty operating system store does not prevent public HTTPS uploads.
 Redirects and implicit retries are disabled. The exchange owns five attempts
 and one re-plan. A failed Blob drops the other active requests. The reporter resets the phase label at every Plan, including an empty re-plan.
 Progress counts a digest once even when `missing` overlaps a Plan-archive digest.
+Each Blob locates its file by digest in the ownership entries. The source reads
+and checks the installed file when the Blob starts. All attempts of the Blob
+reuse the prepared body. A Blob request for the manifest digest uses the
+rebuilt manifest.
 When a Plan lists gzip, each Blob uses gzip only when the compressed body is
 smaller than the file. Otherwise it sends the exact file bytes. Progress size
 counts decoded file bytes.
@@ -66,9 +71,10 @@ cargo run -p mokly-cli --bin mokly -- publish --help
 ```
 
 For a client integration, construct `Client` at the composition root. Pass it
-as `&dyn Exchange`. Supply a `Prepared` upload, validated `Settings`, and
-`&dyn Cancellation`. The receipt contains the upload counts, publication
-outcome, and an optional normalized viewer URL.
+as `&dyn Exchange`. Create the `Prepared` upload from a finalized artifact
+and a `BlobSource`. Call the exchange with the prepared upload, validated
+`Settings`, and `&dyn Cancellation`. The receipt contains the upload counts,
+publication outcome, and an optional normalized viewer URL.
 
 ## Development
 
@@ -86,16 +92,16 @@ trait mocks to downstream tests.
 
 - [`src/exchange.rs`](./src/exchange.rs) defines `Exchange` and `Client`,
   which send Plan, the missing Blobs, and Complete with bounded retries.
-- [`src/snapshot.rs`](./src/snapshot.rs) defines `Finalized`, `Prepared`, and
-  `OutputSnapshot`, which prepare finalized output once and keep the prepared
-  upload.
+- [`src/snapshot.rs`](./src/snapshot.rs) defines `BlobSource`, the checked read
+  boundary, and `Prepared`, which holds the Plan archive and the ownership
+  entries indexed by digest.
 - [`src/settings.rs`](./src/settings.rs) defines `Settings`, the validated
   endpoint, credential, and concurrency, and `Token`, which wraps a `Secret`
   after the bearer-token grammar check. `Settings::new` takes a `Secret`.
 - [`src/http.rs`](./src/http.rs) defines `Http` and `ReqwestHttp`, the
   one-attempt HTTP boundary and its rustls adapter.
-- [`src/blob_body.rs`](./src/blob_body.rs) prepares a deterministic gzip Blob
-  body and keeps raw bytes when gzip is not smaller.
+- [`src/blob_body.rs`](./src/blob_body.rs) prepares one request body per Blob
+  and uses gzip when it makes the body smaller.
 - [`src/runtime.rs`](./src/runtime.rs) defines the injected `Clock`,
   `Cancellation`, and `Reporter` traits.
 - [`src/checkout.rs`](./src/checkout.rs) defines `Checkout` and `GitCheckout`,

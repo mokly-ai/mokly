@@ -4,7 +4,7 @@ use diesel::prelude::*;
 use diesel::sql_types::{Text, Uuid};
 use mkc_domain::blob::BlobHash;
 use mkc_store_interface::publication::PublicationState;
-use mkc_store_interface::publication_screens::{Scheme, ScreenView, Selection, Viewport};
+use mkc_store_interface::publication_screens::{Scheme, ScreenViews, Selection, Viewport};
 use mkc_store_interface::store::Callback;
 
 use super::fixtures::{project, publication, store};
@@ -33,11 +33,10 @@ fn screen_lookup_uses_sha256_utf8_digests() {
                 }
                 q.insert_publication_screen_views(
                     row.id,
-                    &[ScreenView {
-                        screen_path: screen.parse().unwrap(),
-                        viewport: Viewport::Desktop,
-                        scheme: Scheme::Light,
-                    }],
+                    &[ScreenViews::new(
+                        screen.parse().unwrap(),
+                        [(Viewport::Desktop, Scheme::Light)],
+                    )],
                 )?;
                 assert!(q.publication_screen_selection(
                     row.id,

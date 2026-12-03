@@ -1,8 +1,10 @@
 //! Repeated completions of one upload publish it once and never release its files.
 
+use std::slice;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Barrier, Mutex};
+use std::sync::{Arc, Barrier, Mutex, mpsc};
 use std::thread;
+use std::time;
 
 use chrono::{Duration, Utc};
 use mkc_auth::runtime::{SystemRuntime, hash};
@@ -11,6 +13,7 @@ use mkc_mokly_contract::index::INDEX_PATH;
 use mkc_publications::error::Result;
 use mkc_publications::ingest::{Ingest, PublicationIngest};
 use mkc_publications::policy::DatabaseAccessPolicy;
+use mkc_publications::stored_index::BoundedStoredIndexReader;
 use mkc_publications::transaction::{QueryWork, StoreTransactions, Transactions};
 use mkc_store_interface::publication::PublicationState;
 use mkc_store_interface::publication_event::EventKind;
@@ -71,11 +74,17 @@ fn overlapping_completions_of_one_upload_publish_it_once_and_keep_its_files() {
         .transaction(&mut Callback(&mut |queries| {
             queries.insert_token(&token)?;
             queries.insert_publication(&upload)?;
-            queries.insert_blob(&stored)?;
+            queries.reserve_blobs(slice::from_ref(&stored))?;
             assert!(queries.mark_blob_stored(&stored.key)?);
-            queries.insert_publication_file(&index)
+            queries.insert_publication_files(slice::from_ref(&index))
         }))
         .unwrap();
+    let files = Arc::new(Unimock::new(
+        FileStoreMock::get
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, _| Ok(Some(bytes.clone()))))
+            .n_times(2),
+    ));
     let ingest = Arc::new(PublicationIngest {
         transactions: Arc::new(Overlap {
             inner: StoreTransactions {
@@ -89,28 +98,32 @@ fn overlapping_completions_of_one_upload_publish_it_once_and_keep_its_files() {
         policy: Arc::new(DatabaseAccessPolicy),
         validator: Arc::new(Unimock::new(())),
         writer: Arc::new(Unimock::new(())),
-        files: Arc::new(Unimock::new(
-            FileStoreMock::get
-                .each_call(matching!(_))
-                .answers_arc(Arc::new(move |_, _| Ok(Some(bytes.clone()))))
-                .n_times(2),
-        )),
+        files: Arc::new(BoundedStoredIndexReader::new(files)),
     });
-    let requests: Vec<_> = (0..2)
-        .map(|_| {
+    let completed = {
+        let (send, completed) = mpsc::channel();
+        for _ in 0..2 {
             let ingest = ingest.clone();
             let bearer = bearer.clone();
+            let send = send.clone();
             let (project_id, upload_id) = (project.id, upload.id);
             thread::spawn(move || {
-                let authorization = ingest.authorize(project_id, &bearer).unwrap();
-                let done = ingest.complete(authorization, upload_id).unwrap();
-                (done.publication.id, done.publication.state, done.replay)
-            })
+                let outcome = ingest
+                    .authorize(project_id, &bearer)
+                    .and_then(|authorization| ingest.complete(authorization, upload_id))
+                    .map(|done| (done.publication.id, done.publication.state, done.replay));
+                let _ = send.send(outcome);
+            });
+        }
+        completed
+    };
+    let outcomes: Vec<_> = (0..2)
+        .map(|_| {
+            completed
+                .recv_timeout(time::Duration::from_secs(10))
+                .expect("both completions must reach their ready transactions")
+                .unwrap()
         })
-        .collect();
-    let outcomes: Vec<_> = requests
-        .into_iter()
-        .map(|request| request.join().unwrap())
         .collect();
 
     let mut files = 0;

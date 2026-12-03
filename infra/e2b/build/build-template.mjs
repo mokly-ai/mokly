@@ -23,6 +23,20 @@ const PROVIDER_ERRORS = [
 /** One HTTP header token: Node prints an invalid header value in its error. */
 const KEY_SYNTAX = /^[\x21-\x7e]+$/;
 
+const START = `sudo -n sh -c "${[
+  "set -eu",
+  "fallocate -l 4GiB /swapfile",
+  "chmod 600 /swapfile",
+  "mkswap /swapfile",
+  "swapon /swapfile",
+  "sed -i '/^user ALL=(ALL:ALL) NOPASSWD: ALL$/d' /etc/sudoers",
+  "gpasswd -d user sudo",
+  "passwd -l user",
+  "mount -o remount,nosuid /",
+  "touch /run/mokly-template-ready",
+].join("; ")}"`;
+const READY = "test -e /run/mokly-template-ready";
+
 const usage =
   "usage: node build-template.mjs SDK_DIRECTORY TEMPLATE_DIRECTORY NAME CPU_COUNT MEMORY_MB";
 const [sdkDirectory, templateDirectory, name, cpuCount, memoryMb] =
@@ -84,7 +98,7 @@ async function release() {
   stage = "build the template";
   const { Template, defaultBuildLogger } = sdk;
   const info = await Template.build(
-    Template().fromDockerfile(dockerfile),
+    Template().fromDockerfile(dockerfile).setStartCmd(START, READY),
     name,
     {
       apiKey,
@@ -92,6 +106,7 @@ async function release() {
       debug: false,
       cpuCount: Number(cpuCount),
       memoryMB: Number(memoryMb),
+      skipCache: true,
       onBuildLogs: defaultBuildLogger(),
     },
   );

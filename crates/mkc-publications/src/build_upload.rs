@@ -1,4 +1,4 @@
-//! Live build-grant authorization, upload scoping and atomic ready consumption.
+//! Running-attempt grant authorization, upload scoping and atomic consumption.
 
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::{ProjectId, PublicationId};
@@ -69,7 +69,6 @@ impl BuildAuthorization for PublicationIngest {
         } else if grant.expires_at <= at
             || build.state != BuildState::Running
             || build.attempt != grant.attempt
-            || build.lease_expires_at.is_none_or(|until| until <= at)
             || build.deadline_at.is_none_or(|until| until <= at)
         {
             return Err(Error::Unauthorized);

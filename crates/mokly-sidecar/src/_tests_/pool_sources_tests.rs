@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use unimock::{MockFn, Unimock, matching};
 
-use crate::methods::{Bundle, Call, Generation, ProcessCss, RenderPage};
+use crate::methods::{Bundle, Call, Describe, ProcessCss, RenderPage};
 use crate::pool::{Pool, SidecarPool};
 use crate::pool_options::{Launch, PoolOptions};
 use crate::postcss_preparation::PrepareContext;
@@ -197,14 +197,19 @@ fn reloaded_generations_select_the_original_base_root() {
             entry_files: vec![],
             renderer: None,
             stories_files: vec![],
+            instance_name_props: None,
+            storybook_folders: Default::default(),
             module_resolution: Default::default(),
             repository_roots: vec![],
+            vite: false,
+            vite_inputs: None,
             evaluation: None,
         },
     );
     for call in [
-        Call::Describe(Generation {
+        Call::Describe(Describe {
             generation: "base".into(),
+            storybook_entries: Default::default(),
         }),
         Call::RenderPage(RenderPage {
             generation: "base".into(),

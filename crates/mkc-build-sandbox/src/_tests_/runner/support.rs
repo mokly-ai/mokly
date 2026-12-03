@@ -1,6 +1,6 @@
 //! Strict backend and sink expectations for a complete attempt.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::VecDeque;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -14,12 +14,15 @@ use mkc_build_interface::runner::BuildRunner;
 use sandbox_interface::{
     Error as SandboxError, SandboxFilesMock, SandboxLifecycleMock, SandboxProcessesMock,
 };
-use unimock::{MockFn, Unimock, matching};
+use unimock::{Clause, MockFn, Unimock, matching};
 
 use crate::clock::{BuildClock, BuildClockMock};
 use crate::runner::{BuildSandboxCapabilities, SandboxBuildRunner};
 
-use super::fixtures::{INSTALLATION, UPLOAD, create, now, provider, sandbox};
+use super::fixtures::{
+    INSTALLATION, UPLOAD, create, now, process_environment, provider, run_first, sandbox,
+};
+use super::publish_script;
 use super::script::Call;
 
 /// Serve every capability that the runner uses from one strict mock.
@@ -29,6 +32,12 @@ pub(super) fn capabilities(backend: Arc<Unimock>) -> BuildSandboxCapabilities {
         files: backend.clone(),
         processes: backend,
     }
+}
+
+pub(super) fn accept_sandbox() -> impl Clause {
+    BuildLogSinkMock::sandbox_acquired
+        .next_call(matching!(_, _))
+        .returns(Ok(()))
 }
 
 pub(super) struct Harness {
@@ -57,11 +66,15 @@ impl Harness {
         calls: Vec<Call>,
         sink: Option<Arc<dyn BuildLogSink>>,
     ) -> Self {
-        Self::with_cleanup(request, calls, sink, false, None)
+        Self::with_cleanup(request, calls, sink, Some(false), None)
     }
 
     pub(super) fn with_destroy_failure(request: BuildRequest, calls: Vec<Call>) -> Self {
-        Self::with_cleanup(request, calls, None, true, None)
+        Self::with_cleanup(request, calls, None, Some(true), None)
+    }
+
+    pub(super) fn with_detach(request: BuildRequest, calls: Vec<Call>) -> Self {
+        Self::with_cleanup(request, calls, None, None, None)
     }
 
     /// A harness whose runner caps each stream at `output_limit` bytes, so a
@@ -71,18 +84,24 @@ impl Harness {
         calls: Vec<Call>,
         output_limit: usize,
     ) -> Self {
-        Self::with_cleanup(request, calls, None, false, Some(output_limit))
+        Self::with_cleanup(request, calls, None, Some(false), Some(output_limit))
     }
 
     fn with_cleanup(
         request: BuildRequest,
         calls: Vec<Call>,
         sink: Option<Arc<dyn BuildLogSink>>,
-        destroy_fails: bool,
+        destroy_fails: Option<bool>,
         output_limit: Option<usize>,
     ) -> Self {
         let expected_limit = output_limit.unwrap_or(SPEC_OUTPUT_LIMIT);
         let has_process = !calls.is_empty();
+        let has_publish = calls.iter().any(|call| call.publish.is_some());
+        let reads_publish = calls.iter().any(|call| {
+            call.publish
+                .as_ref()
+                .is_some_and(|script| script.publishes_files)
+        });
         let plans = Arc::new(Mutex::new(VecDeque::from(calls)));
         let script = plans.clone();
         let time = Arc::new(Mutex::new(now()));
@@ -96,7 +115,6 @@ impl Harness {
             .max(0) as u64;
         let expected_create = create(&request, (budget + 120).min(3600));
         let operation = request.attempt_operation_id;
-        let project_id = request.project_id;
         let common = (
             SandboxLifecycleMock::create_sandbox
                 .next_call(matching!(_))
@@ -117,18 +135,20 @@ impl Harness {
                     assert!(!format!("{actual:?}").contains(INSTALLATION));
                     Ok(())
                 })),
+        );
+        let destroy = destroy_fails.map(|fails| {
             SandboxLifecycleMock::destroy_sandbox
                 .next_call(matching!(_))
                 .answers_arc(Arc::new(move |_, actual| {
                     assert_eq!(actual, provider());
                     destroy_count.fetch_add(1, Ordering::SeqCst);
-                    if destroy_fails {
+                    if fails {
                         Err(SandboxError::internal_message(INSTALLATION))
                     } else {
                         Ok(())
                     }
-                })),
-        );
+                }))
+        });
         let processes = SandboxProcessesMock::stream_process
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, actual| {
@@ -137,28 +157,12 @@ impl Harness {
                     .unwrap()
                     .pop_front()
                     .expect("unexpected process");
+                assert!(call.publish.is_none(), "publish must use the launcher");
                 assert_eq!(actual.sandbox_provider_ref, provider());
                 assert_eq!(actual.command, call.program);
                 assert_eq!(actual.args, call.args);
                 assert_eq!(actual.cwd.as_deref(), Some(call.cwd.as_str()));
-                let mut envs: BTreeMap<String, String> = [
-                    ("CI", "1"),
-                    ("NO_COLOR", "1"),
-                    ("FORCE_COLOR", "0"),
-                    ("GIT_TERMINAL_PROMPT", "0"),
-                    ("COREPACK_ENABLE_DOWNLOAD_PROMPT", "0"),
-                ]
-                .into_iter()
-                .map(|(k, v)| (k.into(), v.into()))
-                .collect();
-                if call.publish {
-                    envs.insert(
-                        "MOKLY_ENDPOINT".into(),
-                        format!("https://api.mokly.ai/v1/projects/{project_id}/publications"),
-                    );
-                    envs.insert("MOKLY_TOKEN".into(), UPLOAD.into());
-                }
-                assert_eq!(actual.envs, envs);
+                assert_eq!(actual.envs, process_environment());
                 assert_eq!(actual.stdout_limit, expected_limit);
                 assert_eq!(actual.stderr_limit, expected_limit);
                 assert_eq!(actual.deadline, Duration::from_secs(call.budget));
@@ -182,8 +186,22 @@ impl Harness {
                         .unwrap_or_else(|| Box::pin(stream::iter(call.events)))),
                 }
             }));
-        let backend: Arc<Unimock> = if has_process {
-            Arc::new(Unimock::new((common, processes)))
+        let backend: Arc<Unimock> = if has_publish {
+            let (script, launcher, reads) =
+                publish_script::mocks(&request, plans.clone(), time.clone(), expected_limit);
+            let publish = (common, processes, script, launcher);
+            match (reads_publish, destroy) {
+                (true, Some(destroy)) => Arc::new(Unimock::new((publish, reads, destroy))),
+                (true, None) => Arc::new(Unimock::new((publish, reads))),
+                (false, Some(destroy)) => Arc::new(Unimock::new((publish, destroy))),
+                (false, None) => Arc::new(Unimock::new(publish)),
+            }
+        } else if let Some(destroy) = destroy {
+            if has_process {
+                Arc::new(Unimock::new((common, processes, destroy)))
+            } else {
+                Arc::new(Unimock::new((common, destroy)))
+            }
         } else {
             Arc::new(Unimock::new(common))
         };
@@ -191,8 +209,17 @@ impl Harness {
         let output = chunks.clone();
         let steps = Arc::new(Mutex::new(Vec::new()));
         let progress = steps.clone();
+        let before_steps = steps.clone();
         let sink: Arc<dyn BuildLogSink> = sink.unwrap_or_else(|| {
             Arc::new(Unimock::new((
+                BuildLogSinkMock::sandbox_acquired
+                    .next_call(matching!(_, _))
+                    .answers_arc(Arc::new(move |_, attempt, reference| {
+                        assert_eq!(attempt, operation);
+                        assert_eq!(reference, provider().as_str());
+                        assert!(before_steps.lock().unwrap().is_empty());
+                        Ok(())
+                    })),
                 BuildLogSinkMock::step_started
                     .each_call(matching!(_, _))
                     .answers_arc(Arc::new(move |_, attempt, step| {
@@ -248,7 +275,7 @@ impl Harness {
             },
             None => built,
         };
-        let outcome = runner.run(self.request.clone(), self.sink.clone()).await;
+        let outcome = run_first(runner, self.request.clone(), self.sink.clone()).await;
         assert!(
             self.calls.lock().unwrap().is_empty(),
             "some expected processes did not run"

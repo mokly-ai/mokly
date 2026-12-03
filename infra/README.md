@@ -8,6 +8,13 @@ origins. PR catalogue records are DNS-only and use cert-manager TLS. The
 [architecture doc](../docs/architecture/cloud.md) places these components; this
 guide covers the files under `infra/` and how to operate and check them.
 
+The cluster collects only the free GKE system metrics. Autopilot keeps Managed
+Service for Prometheus on, but the kube state, cAdvisor and kubelet metric
+packages stay off, because they bill as Prometheus samples and nothing reads
+them. The autoscalers use the metrics server, and the alerts read logs. To
+turn a package back on, add it to `monitoring_config` in
+`terraform/modules/gke/main.tf` and to the module's contract test.
+
 The chart's optional GitHub App integration is explicit: disabled releases
 render no GitHub settings; enabled releases combine three reviewed identifiers
 from the environment's app-config JSON with three API-only CSI mounts. See
@@ -116,8 +123,10 @@ and renders those local archives; it reports an explicit skip if the first pull
 cannot reach the chart repositories. Platform scripts also require OpenSSL for
 the certificate checks and the system `libpsl` runtime for the ICANN/private
 suffix validation, which finishes before any provider call. The build template
-test runs the template probe's Git checks with the host Git, so it needs Git
-2.43 or newer, the template's own floor. Run
+test requires host Git 2.43 or newer, the template's own floor. It also needs
+host `make`, `cc`, `g++`, and `ar` on `PATH`. It checks that the probe asks for
+its 10-second limit on each command, but it runs the host tools without that
+limit, so a slow host cannot fail it. Run
 `python3 infra/scripts/run-infrastructure-tests.py contracts` to replay the
 preview lifecycle's recorded Cloudflare, gcloud, Helm, kubectl and API-log
 fixtures and the workspace Mokly CLI's recorded capture output without cloud
@@ -153,8 +162,8 @@ MKC_TEST_DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
 ```
 
 The smoke executes product image filesystems in chroot as UID/GID 65532,
-using real migrations, random signing material, private catalogue access and
-app SPA/asset requests. It is a local runtime test, not OCI/GKE isolation
+using real migrations, random signing material, private catalogue access,
+the catalogue image's own frame probe and app SPA/asset requests. It is a local runtime test, not OCI/GKE isolation
 proof. `check-image.sh` builds the three archives and needs neither Postgres
 nor cloud credentials. Neither local verification nor the image build requires
 a Docker daemon.
@@ -253,7 +262,7 @@ the PR comment, evidence, costs and cleanup.
 ### Key Code
 
 - `toolchains.json` — the pinned versions of Terraform, Helm, BuildKit, crane, gcloud, the cert-manager and ingress-nginx charts and the Postgres image digest that every script and chart reads.
-- `docker/mkc-api.Dockerfile`, `docker/mkc-catalogue-server.Dockerfile` and `docker/app.Dockerfile` — the three workload images. The `MKC_BUILD_SHA` build argument bakes the revision. `docker/entrypoint.sh` and `docker/catalogue-entrypoint.sh` load mounted secrets before they exec the binary. The API entrypoint accepts a mounted preview verifier with the `$scrypt$` prefix and warns when it ignores another format.
+- `docker/mkc-api.Dockerfile`, `docker/mkc-catalogue-server.Dockerfile` and `docker/app.Dockerfile` — the three workload images. The catalogue image builds `@mokly/frame` in a Node stage and sets `MKC_FRAME_PROBE_FILE` to its frame probe, and its `.dockerignore` matches the app image. The `MKC_BUILD_SHA` build argument bakes the revision. `docker/entrypoint.sh` and `docker/catalogue-entrypoint.sh` load mounted secrets before they exec the binary. The API entrypoint accepts a mounted preview verifier with the `$scrypt$` prefix and warns when it ignores another format.
 - `docker/app-server.mjs` and `docker/app-build-config.mjs` — the Node server for the Expo export, which asserts the baked origins, serves `/`, `/_health` and `/_config`, marks every document `noindex` and sends the Content Security Policy whose catalogue sources come from the `MKC_CATALOGUE_BASE_DOMAIN` that the build configuration records beside the baked origins.
 - `e2b/build/e2b.Dockerfile` and `e2b/build/e2b.toml` — the credential-free cloud build sandbox image and its versioned template definition.
 - [e2b/build/build-template.mjs](./e2b/build/build-template.mjs) — the operator script that builds one template release through the E2B SDK with the team key and writes its local `e2b.toml`.

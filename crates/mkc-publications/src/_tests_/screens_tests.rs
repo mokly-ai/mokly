@@ -1,10 +1,42 @@
 //! Index screens exercise the shared projection and admission mapping.
 
+use std::slice;
+
+use mkc_mokly_contract::index_records::{Screen, ViewAxes};
+use mkc_mokly_contract::index_values;
 use mkc_store_interface::publication_screens::{Scheme, Viewport};
 
 use crate::{screen_observation, screens};
 
 use super::index_fixture;
+
+#[test]
+fn repeated_pairs_produce_one_listed_view_and_one_stored_selection() {
+    let view = ViewAxes {
+        viewport: index_values::Viewport::Desktop,
+        color_scheme: index_values::ColorScheme::Light,
+    };
+    let record = Screen {
+        path: "home".to_owned(),
+        title: "Home".to_owned(),
+        views: vec![view, view],
+    };
+    let records = slice::from_ref(&record);
+    let current = screens::current(records);
+    let stored = screen_observation::views(records);
+    assert_eq!(
+        (
+            current.first().map(|screen| screen.views.as_slice()),
+            stored.len()
+        ),
+        (Some([&view].as_slice()), 1)
+    );
+    assert_eq!(stored[0].screen_path.as_str(), "home");
+    assert_eq!(
+        stored[0].views().collect::<Vec<_>>(),
+        [(Viewport::Desktop, Scheme::Light)]
+    );
+}
 
 #[test]
 fn current_screens_and_admission_share_the_utf8_identity_boundary() {
@@ -78,14 +110,27 @@ fn current_screens_and_admission_selections_agree() {
     assert_eq!(
         observed
             .iter()
-            .map(|v| (v.screen_path.as_str(), v.viewport, v.scheme))
+            .map(|screen| (
+                screen.screen_path.as_str(),
+                screen.views().collect::<Vec<_>>()
+            ))
             .collect::<Vec<_>>(),
         [
-            ("a-kept", Viewport::Desktop, Scheme::Light),
-            ("a-kept", Viewport::Mobile, Scheme::Light),
-            ("mixed", Viewport::Desktop, Scheme::Light),
-            ("mixed", Viewport::Desktop, Scheme::Dark),
-            ("z-new", Viewport::Mobile, Scheme::Light),
+            (
+                "a-kept",
+                vec![
+                    (Viewport::Desktop, Scheme::Light),
+                    (Viewport::Mobile, Scheme::Light)
+                ]
+            ),
+            (
+                "mixed",
+                vec![
+                    (Viewport::Desktop, Scheme::Light),
+                    (Viewport::Desktop, Scheme::Dark)
+                ]
+            ),
+            ("z-new", vec![(Viewport::Mobile, Scheme::Light)]),
         ]
     );
 }

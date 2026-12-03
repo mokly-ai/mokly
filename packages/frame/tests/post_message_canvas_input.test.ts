@@ -14,6 +14,7 @@ const canvasEvents = [
   { type: "canvas-key", key: "zoom-in" },
   { type: "canvas-focus", visible: false },
   { type: "canvas-blur" },
+  { type: "canvas-press" },
 ] as const satisfies readonly MessageBody[];
 const canvasNames = canvasEvents.map(({ type }) => type);
 /** The keys of the shell, which a document forwards as canvas keys too. */
@@ -38,7 +39,7 @@ test("a postMessage canvas subscription survives a usage update and empties on u
   const unsubscribe = fake.mounted.subscribe(() => {});
   assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
     channel: "mokly-frame-probe",
-    version: 4,
+    version: 5,
     nonce: fake.sessionNonce,
     type: "subscribe",
     requestId: 1,

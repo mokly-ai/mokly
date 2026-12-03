@@ -1,16 +1,20 @@
 //! Pure records and unimock-backed transaction/clock fixtures.
 
+use std::collections::HashMap;
 use std::io::Cursor;
 use std::sync::Arc;
 
 use chrono::{DateTime, Duration, Utc};
 use mkc_auth::runtime::{Runtime, RuntimeMock, hash};
+use mkc_domain::blob::{BlobHash, BlobKey};
 use mkc_domain::ids::{OrganizationId, ProjectId, PublicationId, TokenId, UserId};
 use mkc_domain::slug::{ProjectSlug, WorkspaceSlug};
 use mkc_domain::values::{Plan, Visibility};
 use mkc_mokly_contract::archive::GzipTarReader;
 use mkc_mokly_contract::bundle::{ContractValidator, PlanBundle, UploadValidator};
+use mkc_mokly_contract::inventory::MARKER_PATH;
 use mkc_mokly_contract::limits::Limits;
+use mkc_store_interface::blob::Blob;
 use mkc_store_interface::organization::{Organization, OrganizationsMock};
 use mkc_store_interface::project::Project;
 use mkc_store_interface::publication::{Publication, PublicationMetadata, PublicationState};
@@ -21,8 +25,11 @@ use mkc_upload_memory::budget::ProcessUploadMemoryBudget;
 use unimock::{Clause, MockFn, Unimock, matching};
 use uuid::Uuid;
 
+use crate::ingest::{PublicationIngest, UploadAuthorization};
 use crate::locations::Locations;
+use crate::policy::AccessPolicyMock;
 use crate::transaction::{QueryWork, Transactions, TransactionsMock};
+use crate::upload_authorization::Credential;
 
 pub(super) const PROJECT: ProjectId = ProjectId(Uuid::from_u128(1));
 pub(super) const PUBLICATION: PublicationId = PublicationId(Uuid::from_u128(2));
@@ -159,6 +166,85 @@ pub(super) fn bundle() -> PlanBundle {
             "../../../mkc-mokly-contract/fixtures/plan.tar.gz"
         )))
         .unwrap()
+}
+
+pub(super) fn reservation_authorization() -> UploadAuthorization {
+    UploadAuthorization {
+        project: PROJECT,
+        credential: Credential::Project(hash(&bearer())),
+        build_id: None,
+        organization_slug: organization_slug(),
+        project_slug: project_slug(),
+    }
+}
+
+pub(super) fn reservation_ingest(transactions: Arc<dyn Transactions>) -> PublicationIngest {
+    PublicationIngest {
+        transactions,
+        runtime: runtime(),
+        policy: Arc::new(Unimock::new(
+            AccessPolicyMock::token
+                .each_call(matching!(_, _, _))
+                .answers(&|_, _, _, _| Ok((project(), token()))),
+        )),
+        validator: Arc::new(Unimock::new(())),
+        writer: Arc::new(Unimock::new(())),
+        files: Arc::new(Unimock::new(())),
+    }
+}
+
+/// Every path the reservation records: declared files plus the private marker.
+pub(super) fn declared_reservation_paths(bundle: &PlanBundle) -> Vec<(BlobHash, String, i64)> {
+    let marker = bundle
+        .artifacts()
+        .into_iter()
+        .find(|artifact| artifact.path == MARKER_PATH)
+        .unwrap();
+    let mut files: Vec<_> = bundle
+        .inventory()
+        .files
+        .iter()
+        .map(|file| {
+            (
+                file.sha256.parse().unwrap(),
+                file.path.clone(),
+                file.size as i64,
+            )
+        })
+        .collect();
+    files.push((
+        BlobHash::digest(&marker.bytes),
+        marker.path,
+        marker.bytes.len() as i64,
+    ));
+    files
+}
+
+pub(super) fn reservation_blob_rows(
+    bundle: &PlanBundle,
+    stored_at: Option<DateTime<Utc>>,
+) -> HashMap<BlobHash, Blob> {
+    declared_reservation_paths(bundle)
+        .into_iter()
+        .map(|(hash, _, size)| {
+            (
+                hash.clone(),
+                Blob {
+                    project_id: PROJECT,
+                    key: BlobKey {
+                        hash,
+                        incarnation: Uuid::from_u128(11),
+                    },
+                    size,
+                    content_type: "application/octet-stream".into(),
+                    ref_count: 1,
+                    deleting: false,
+                    unreferenced_at: None,
+                    stored_at,
+                },
+            )
+        })
+        .collect()
 }
 
 /// Mock the five-minute claim and the returned current failure budget.

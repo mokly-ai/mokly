@@ -14,6 +14,7 @@ import type { Session } from "../api/types";
 import { onShellFocus } from "../navigation/shell-focus";
 
 import { createSessionReadOwner } from "./read-owner";
+import { recordSessionState } from "./signed-in-flag";
 
 /** What the application knows about the reader right now. */
 export type SessionState =
@@ -55,7 +56,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           }),
         );
       },
-      publish: setState,
+      // The site home reads the signed-in key, so it changes with the state,
+      // not in a later effect that a page change could cut off.
+      publish: (next) => {
+        recordSessionState(next);
+        setState(next);
+      },
       setCsrfToken,
     }),
   );

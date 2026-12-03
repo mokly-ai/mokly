@@ -3,23 +3,18 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-20, from the render-store branch and PR #394, design call 6.
-- **Location:** `crates/mokly-sidecar/src/pool_return.rs`,
-  `crates/mokly-sidecar/src/pool_head.rs`,
-  `crates/mokly-sidecar/src/pool_return_spawn.rs`,
-  `crates/mokly-sidecar/src/pool_start.rs`, and
-  `crates/mokly-sidecar/src/pool_warmup_state.rs`.
+- **Location:** `crates/mokly-sidecar/src/pool_return.rs:13`
+  (`Pool::schedule_return`) and line 60 (`Pool::maintain_return`),
+  `crates/mokly-sidecar/src/pool_head.rs:36` (`Head::notify`),
+  `crates/mokly-sidecar/src/pool_return_spawn.rs:13` (`Pool::spawn_return`),
+  `crates/mokly-sidecar/src/pool_start.rs:10` (`StartLease`), and
+  `crates/mokly-sidecar/src/pool_warmup_state.rs:10` (`REPLAYS`).
 - **Reason:** The admitted fill needs a separate start path, reservation rollback,
   harness extensions, and lifecycle tests. Its checked effort exceeds the accepted
   under-one-hour limit for the render-store change.
 
 - **Source:** Design.
 - **Category:** Performance.
-- **Related:**
-  - `plans/follow-ups/render-store-idle-work-owners.md` covers other
-    writer-activity owners. This fill uses the maintenance worker's existing lease.
-  - `docs/protocol/mokly-render-store.md` requires indexed reads to survive
-    index contention. Fewer such misses can leave more head slots without a
-    process before the first edit.
 - **Terms:**
   - **Sidecar:** A Node process that runs JavaScript renders for Mokly Serve.
   - **Head slot:** A place in the sidecar pool for a process that serves the
@@ -31,14 +26,24 @@
     process through the existing return pass.
 - **Background:**
   - Serve starts sidecars on demand. A restart can restore complete head
-    documents from the render store without a sidecar render.
+    documents from the render store without a sidecar render. The
+    [render store](../../docs/protocol/mokly-render-store.md) keeps the
+    complete documents that Serve renders, so that a later Serve process can
+    reuse them.
   - A usable stored head document records its top-level JavaScript request for
     the newest head generation. This records no call and starts no process.
     HTML-body calls and memory hits add no such request.
-  - After completed Changes, the return pass returns base processes and warms
-    existing cold head processes. It does not start processes in unused slots.
+  - Changes is the Mokly review of the views that differ between the working
+    tree and its base commit. After completed Changes, the return pass returns
+    base processes and warms existing cold head processes. It does not start
+    processes in unused slots.
   - The accepted early candidate had enough processes because concurrent store
     misses happened to start them. A warmer store removes that incidental work.
+  - The [Reads](../../docs/protocol/mokly-render-store.md#reads) rules of the
+    render store require indexed reads to survive index contention. Fewer such
+    misses can leave more head slots without a process before the first edit.
+  - The performance orchestrator was the coordinating session of the Serve
+    speed work of 2026-11-18 to 2026-11-24.
 - **Problem:** The first edit starts the missing processes, then pays their
   hello, description, and cold render costs during the edit.
 - **Impact if no action:**
@@ -65,9 +70,13 @@
     Effort: Medium.
 - **Left out:**
   - A second warm-up worker or channel breaks the single-mechanism requirement.
+    That requirement makes the fill a step of the one return pass, at
+    `docs/protocol/mokly-sidecar-return-warmup.md:131`.
   - A start during the store read breaks its record-only boundary.
   - Filling before Changes competes with startup work.
-  - A larger pool breaks the existing resource requirement.
+  - A larger pool breaks the existing resource requirement. That requirement
+    keeps the pool size and the normal memory admission of each start, at
+    `docs/protocol/mokly-sidecar-return-warmup.md:135`.
   - Filling beyond four processes exceeds the process-count evidence on larger
     hosts. The source cap controls process count, not measured resident memory.
   - Starting at the next edit competes with its bundle and saves only start
@@ -78,11 +87,16 @@
     accepted scope and memory evidence.
 - **Assumptions:**
   - The startup must record a store-served top-level head JavaScript request.
-    The Startup Fill contract keeps HTML-only and cold sessions unchanged.
-  - Fill follows the first completed Changes result. The performance decision
-    keeps optional work off its measured startup path.
-  - Store recording sends no call and starts no process. The Recorded Renders
-    contract owns this boundary.
+    The
+    [Startup Fill](../../docs/protocol/mokly-sidecar-return-warmup.md#startup-fill)
+    section gives no fill to a session without such a request, such as an
+    HTML-only or a cold session.
+  - Fill follows the first completed Changes result. The Startup Fill decision
+    rejects a fill before that result, because it competes with the cold
+    startup, at `docs/protocol/mokly-sidecar-return-warmup.md:152`.
+  - Store recording sends no call and starts no process. The
+    [Recorded Renders](../../docs/protocol/mokly-sidecar-return-warmup.md#recorded-renders)
+    section owns this boundary.
   - Keep the existing pool size and memory admission. Each new reservation
     must pass the normal admission rule.
   - Keep one worker, no setting, no timer, and no new channel. These are the
@@ -91,7 +105,9 @@
   - Arm only once, at the pool's first return pass, after completed Changes.
     Latch whether the newest head generation saw an eligible stored request.
     The latch must survive changes to the 30-request window.
-  - Fence each step with the generation and its epoch. A newer head generation
+  - Fence each step with the generation and its epoch. An epoch is the number
+    that the pool gives each successful `bundle`, at
+    `crates/mokly-sidecar/src/pool_requests.rs:76`. A newer head generation
     ends the fill. Later same-generation publications must not rearm it.
   - Finish all base return steps before fill. Fill before warm-up.
     Start one process at a time, only with no waiting request and no pool claim.
@@ -110,14 +126,21 @@
     Never publish a rolled-back index to the available queue.
   - Keep the `starting` lock during the factory call. Register process control
     before hello so stop and cancellation can kill the child.
-  - Preserve existing failed-hello kill and reap handling, slot retirement,
+  - Preserve existing failed-hello kill and exit wait handling, slot retirement,
     background-disable behavior, and whole-pool stop rules.
+    On 2026-11-26, #557 replaced the reap of these paths with an exit wait.
+    The process tree reaps the root when it drops.
   - Do not reuse `spawn_return` unchanged. It merges started and not-started
     failures, and records a root-switch replacement for every start.
     A first start must retain its normal spawn timing record.
-  - Keep every warm-up rule: quiet calls, request priority, continuation when
-    idle, generation and root end events, failed reap behavior, 30 replays,
-    and the stop before a replay would bring the process to 500 renders.
+  - Keep every warm-up rule:
+    - quiet calls
+    - request priority
+    - continuation when idle
+    - generation and root end events
+    - failed exit wait behavior
+    - 30 replays
+    - the stop before a replay would bring the process to 500 renders
   - Hold the existing maintenance writer-activity lease for fill steps.
     Keep the first-Changes writer latch. Started writer units may finish.
   - Change no rendered output, comparison count, cache identity, stored record,
@@ -125,13 +148,29 @@
 - **Wider fix:** A gives idle slot preparation one owner instead of depending
   on concurrent cache misses. An eager generation install after an edit bundle
   needs the same slot readiness. A separate measurement found about 0.25 seconds
-  less per edit with eager installation. Both can share this owner later.
-  That measurement does not show the effect of startup fill.
+  less per edit with eager installation. Only the description of #394 gives
+  that figure. No record of its run remains in the repository. Both can share
+  this owner later. That measurement does not show the effect of startup fill.
 - **Previous examples:** The earlier accepted restart had three render processes
   plus a bundling process before its first edit. Later warmer-store runs had
   only one or two render processes and started the missing ones during edit one.
-- **Recommendation:** A for later implementation. The independent source check
-  estimates 1.5 to 3 hours, including tests and review.
+- **Related:**
+  - [render-store-idle-work-owners.md](./render-store-idle-work-owners.md)
+    covers other writer-activity owners. This fill uses the maintenance
+    worker's existing lease.
+  - [serve-sidecar-prestart.md](./serve-sidecar-prestart.md): the same wait for
+    sidecar starts, in the first pass of a cold start that the store does not
+    serve.
+  - [serve-head-generation-preload.md](./serve-head-generation-preload.md): the
+    eager generation install of the **Wider fix**, whose three measured
+    attempts gave no net edit gain.
+  - [sidecar-maintenance-admission.md](./sidecar-maintenance-admission.md):
+    each fill step adds return-pass maintenance that Serve admission does not
+    count.
+- **Recommendation:** A for later implementation. A avoids the measured
+  first-edit cost that B keeps and the smaller preparation of JavaScript from
+  HTML bodies that C gives. The independent source check estimates 1.5 to 3
+  hours, including tests and review.
 - **Action:** fix after merge, with A. On 2026-11-20, the performance orchestrator
   accepted B for the render-store PR because A is Medium rather than Small.
   Keep the measured first-edit cost explicit until the fill is verified.

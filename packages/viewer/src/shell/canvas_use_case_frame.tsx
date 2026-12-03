@@ -3,7 +3,8 @@
  * screen's view through its adapter, as a screen's frame does, under the
  * step's own frame identity, so instance events and markers name the step.
  * `@mokly/ui/canvas-frame` draws the frame with the step's number, the link
- * that opens the step's screen, and the step's description.
+ * that opens the step's screen, and the step's description. Its document's
+ * canvas input moves the canvas, as a screen's frame's does.
  */
 
 import { useContext } from "react";
@@ -14,6 +15,7 @@ import { PreviewIframe } from "@mokly/ui/preview-frame";
 import type { ShellCatalogueScreen } from "../catalogue/scoped_types.js";
 import { viewHref } from "../navigation/routes.js";
 
+import { useCanvasFrameInput } from "./canvas_frame_input.js";
 import type { CanvasFrameSize } from "./canvas_frame_size.js";
 import type { CanvasStepPlan } from "./canvas_frames.js";
 import type { UseCaseFramePlan } from "./canvas_use_case_frames.js";
@@ -45,6 +47,7 @@ export function CanvasUseCaseFrame({
   size: CanvasFrameSize;
 }) {
   const stage = useContext(FrameStageContext);
+  const input = useCanvasFrameInput(plan.key);
   const { entry, scheme, step, viewport } = plan;
   const view = (colorScheme: "dark" | "light") =>
     entry.views.find(
@@ -54,7 +57,9 @@ export function CanvasUseCaseFrame({
     );
   const frame = useViewFrame({
     entry,
+    forwardScroll: input.forwardScroll,
     fragment,
+    onCanvasInput: input.listener,
     preview: undefined,
     sources: hasDarkFragments
       ? viewSources(
@@ -76,6 +81,8 @@ export function CanvasUseCaseFrame({
     <CanvasFrame
       description={step.description}
       error={frame.status === "error"}
+      outdated={frame.status === "outdated"}
+      focusVisible={input.focusVisible}
       height={size.height}
       kind={plan.kind}
       label={step.title}

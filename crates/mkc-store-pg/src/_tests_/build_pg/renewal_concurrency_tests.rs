@@ -1,4 +1,4 @@
-//! Expired owners cannot restore a lease after another replica fills capacity.
+//! Expired running rows keep their slots and cannot renew.
 
 use chrono::{DateTime, Duration, Utc};
 use diesel::prelude::*;
@@ -26,7 +26,7 @@ fn live(connection: &mut PgConnection, at: DateTime<Utc>) -> i64 {
 }
 
 #[test]
-fn an_expired_locked_owner_cannot_renew_after_a_replica_starts_the_third_build() {
+fn an_expired_locked_owner_blocks_the_third_build_and_cannot_renew() {
     let Some(f) = fixture() else { return };
     let builds: Vec<_> = (0..3).map(|i| f.build(&format!("branch-{i}"), i)).collect();
     for build in &builds {
@@ -56,10 +56,10 @@ fn an_expired_locked_owner_cannot_renew_after_a_replica_starts_the_third_build()
                 .execute(connection)?;
             assert_eq!(live(&mut observer, at), 1);
             rc(&mut replica, |q| {
-                assert_eq!(q.claim_build(&|| at).unwrap().unwrap().id, builds[2].id);
-                assert!(q.start_build(builds[2].id, &attempt(at)).unwrap().is_some());
+                assert!(q.claim_build(&|| at).unwrap().is_none());
+                assert!(q.start_build(builds[2].id, &attempt(at)).unwrap().is_none());
             });
-            assert_eq!(live(&mut observer, at), 2);
+            assert_eq!(live(&mut observer, at), 1);
             Ok(())
         })
         .unwrap();
@@ -74,7 +74,7 @@ fn an_expired_locked_owner_cannot_renew_after_a_replica_starts_the_third_build()
             .unwrap()
         );
     });
-    assert_eq!(live(&mut observer, at), 2);
+    assert_eq!(live(&mut observer, at), 1);
 }
 
 #[test]

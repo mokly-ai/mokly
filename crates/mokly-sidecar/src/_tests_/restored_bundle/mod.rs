@@ -72,10 +72,14 @@ fn params() -> Bundle {
         entry_files: vec!["entry.ts".into()],
         renderer: None,
         stories_files: vec![],
+        instance_name_props: None,
+        storybook_folders: Default::default(),
         source_root: "/repo".into(),
         configuration_directory: ".".into(),
         repository_roots: vec![],
         module_resolution: Default::default(),
+        vite: false,
+        vite_inputs: None,
     }
 }
 
@@ -139,14 +143,18 @@ fn restore(id: u64, generation: &str, identity: &str) -> Request {
             compiled: Arc::new(recipe),
             modules: vec![
                 results::Module {
+                    package_import: None,
                     digest: Some(format!("digest:{identity}")),
                     path: "entry.ts".into(),
                     imports: vec!["theme.module.css".into(), "shared.ts".into()],
+                    imported_asset: None,
                 },
                 results::Module {
+                    package_import: None,
                     digest: Some("shared-digest".into()),
                     path: "shared.ts".into(),
                     imports: vec![],
+                    imported_asset: None,
                 },
             ]
             .into(),
