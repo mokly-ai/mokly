@@ -1,7 +1,6 @@
-//! Uncaptured views use command-specific preparation and bounded source reads.
+//! Uncaptured views keep their command-specific preparation and read order.
 
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
 
 use mokly_css::parsed_cache::MemoryParsedCss;
 use mokly_graph::error::GraphError;
@@ -22,7 +21,7 @@ fn uncaptured_documents_are_read_on_comparison_workers() {
         rolling: true,
         ..Default::default()
     });
-    let reads = Reads::new(false, false);
+    let reads = Reads::new(false);
     let result = compare(
         generation(0, 1, control.clone(), reads.clone()),
         generation(1, 1, control, reads.clone()),
@@ -49,41 +48,13 @@ fn uncaptured_documents_are_read_on_comparison_workers() {
 }
 
 #[test]
-fn uncaptured_reads_share_half_the_capture_capacity_per_side() {
-    for (capacity, expected) in [(4, [2, 2]), (3, [1, 1]), (1, [1, 1]), (0, [1, 1])] {
-        let control = Arc::new(Control {
-            rolling: true,
-            capacity: Some(4),
-            capture_capacity: Some(capacity),
-            ..Default::default()
-        });
-        let reads = Reads::new(capacity == 4, false);
-        let result = compare(
-            generation(0, 4, control.clone(), reads.clone()),
-            generation(1, 4, control, reads.clone()),
-        )
-        .unwrap();
-        assert_eq!(result.entries[0].documents.len(), 4);
-        assert_eq!(
-            reads
-                .peak
-                .each_ref()
-                .map(|peak| peak.load(Ordering::SeqCst)),
-            expected,
-            "each side must overlap its available reads and never exceed half the capture capacity: {capacity}"
-        );
-        assert_eq!(reads.events.lock().unwrap().len(), 16);
-    }
-}
-
-#[test]
 fn first_view_error_wins_after_a_later_fatal_base_read_runs_on_a_worker() {
     let control = Arc::new(Control {
         rolling: true,
         later_first: true,
         ..Default::default()
     });
-    let reads = Reads::new(false, true);
+    let reads = Reads::new(true);
     let error = compare(
         generation(0, 2, control.clone(), reads.clone()),
         generation(1, 2, control.clone(), reads.clone()),
@@ -109,7 +80,7 @@ fn serve_reuse_attempt_reads_uncaptured_views_on_the_calling_thread() {
         rolling: true,
         ..Default::default()
     });
-    let reads = Reads::new(false, false);
+    let reads = Reads::new(false);
     let attempt = MemoryComparisons::new(1024 * 1024).begin(
         Engine {
             moves: Arc::new(Detector),

@@ -4,6 +4,7 @@
 
 mod bundle;
 mod bundle_attempt;
+mod bundle_class_maps;
 mod bundle_finish;
 mod bundle_inputs;
 mod context_retention;

@@ -4,12 +4,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Weak};
-use std::thread;
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::discovery::SourceFile;
 use mokly_catalogue::render_sources::JavaScriptGeneration;
 use mokly_css::types::StylesheetRoot;
+use mokly_graph::workers::RenderWorkers;
 use mokly_model::material::digest;
 use mokly_sidecar::compiled::ReuseEvidence;
 use mokly_sidecar::definitions::Definitions;
@@ -26,7 +26,8 @@ use crate::side::SideInputs;
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheet_compiler::StylesheetPreparation;
 use crate::{
-    bundle_attempt, bundle_finish, bundle_inputs, persistent_identity, render_environment,
+    bundle_attempt, bundle_class_maps, bundle_finish, bundle_inputs, persistent_identity,
+    render_environment,
 };
 use crate::{physical_inputs, sources, stylesheets};
 
@@ -86,7 +87,15 @@ pub(crate) fn describe(
     let context = attempt.context;
     let mut prepared_maps = None;
     if let Some(previous) = candidates.first() {
-        let maps = class_maps(compiler.as_ref(), &previous.modules, &params)?;
+        let maps = class_maps(
+            compiler.as_ref(),
+            &previous.modules,
+            &params,
+            runtime
+                .head_styles
+                .as_ref()
+                .map(|_| runtime.workers.as_ref()),
+        )?;
         let digest = maps_digest(&maps);
         if let Some(existing) = candidates
             .iter()
@@ -108,7 +117,15 @@ pub(crate) fn describe(
     let mut modules = bundle_attempt::modules(&result);
     let maps = match prepared_maps {
         Some(maps) => maps,
-        None => class_maps(compiler.as_ref(), &modules, &params)?,
+        None => class_maps(
+            compiler.as_ref(),
+            &modules,
+            &params,
+            runtime
+                .head_styles
+                .as_ref()
+                .map(|_| runtime.workers.as_ref()),
+        )?,
     };
     let class_maps_digest = maps_digest(&maps);
     if bundle_attempt::existing(runtime, &result.generation)
@@ -232,6 +249,7 @@ fn class_maps(
     compiler: &dyn ClassMapCompiler,
     modules: &BTreeMap<String, Vec<String>>,
     params: &Bundle,
+    workers: Option<&dyn RenderWorkers>,
 ) -> Result<ClassMaps> {
     let entries: Vec<_> = params
         .entry_files
@@ -245,11 +263,7 @@ fn class_maps(
         &entries,
         &params.module_resolution.loaders,
     );
-    let parallelism = thread::available_parallelism().map_or(1, usize::from);
-    let mut maps = match compiler.class_maps(&roots, parallelism) {
-        Ok(maps) => maps,
-        Err(source) => return Err(RenderError::Css { source }),
-    };
+    let mut maps = bundle_class_maps::roots(compiler, &roots, workers)?;
     for path in modules.keys().filter(|path| path.ends_with(".module.css")) {
         if !maps.contains_key(path)
             && !stylesheets::ignored(path, &params.module_resolution.loaders)

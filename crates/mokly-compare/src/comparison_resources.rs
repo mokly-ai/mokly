@@ -14,7 +14,6 @@ use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
 use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison_error::CompareResult;
-use crate::comparison_read_limit::{self, SideReadLimit};
 use crate::css_documents;
 use crate::error::Result;
 use crate::material::mapped;
@@ -36,24 +35,18 @@ pub(crate) fn closures(
     before_route: Option<&str>,
     after_route: Option<&str>,
     retained: Option<RetainedComparisonInput>,
-    reads: Option<&SideReadLimit>,
 ) -> Result<Resources> {
     let left = match retained {
         Some(RetainedComparisonInput::Ready(input)) => input.closure,
         Some(RetainedComparisonInput::Deferred(recipe)) => recipe.closure(),
         None => before_route.map_or_else(
             || Ok(Closure::default()),
-            |route| {
-                comparison_read_limit::read(reads, ReviewSide::Before, || before.closure(route))
-                    .compare()
-            },
+            |route| before.closure(route).compare(),
         )?,
     };
     let right = after_route.map_or_else(
         || Ok(Closure::default()),
-        |route| {
-            comparison_read_limit::read(reads, ReviewSide::After, || after.closure(route)).compare()
-        },
+        |route| after.closure(route).compare(),
     )?;
     Ok(Resources {
         before: left,

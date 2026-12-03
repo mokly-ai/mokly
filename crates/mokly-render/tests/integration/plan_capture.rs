@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use mokly_sidecar::compiled::UncapturedEvidence;
 use mokly_sidecar::error::Result;
 use mokly_sidecar::methods::{BundleCapture, Call};
-use mokly_sidecar::pool::SidecarPool;
+use mokly_sidecar::pool::{RootCallBound, SidecarPool};
 use mokly_sidecar::wire::MethodResult;
 
 use super::support::CapturedPool;
@@ -62,6 +62,9 @@ impl PlanPool {
 }
 
 impl SidecarPool for PlanPool {
+    fn bound_calls_per_root(&self, _limit: usize) -> Box<dyn RootCallBound> {
+        Box::new(())
+    }
     fn request(&self, call: Call) -> Result<MethodResult> {
         let full = matches!(&call, Call::Bundle(request)
             if request.capture.unwrap_or_default() == BundleCapture::Full);

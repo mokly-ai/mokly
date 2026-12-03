@@ -236,16 +236,16 @@ Depends on: 1
 
 This milestone implements decision 1, option H.
 
-- [ ] Write the red test first: a base attempt bundles its class-map roots
+- [x] Write the red test first: a base attempt bundles its class-map roots
       through `RenderWorkers::stylesheets`, merges the maps in root order,
       and returns the first failure in root order.
-- [ ] Route the class maps of a base attempt through the runtime's
+- [x] Route the class maps of a base attempt through the runtime's
       `RenderWorkers::stylesheets`, with a worker that keeps only the class
       map of each root. Keep the head path and Serve unchanged.
-- [ ] Keep each class-map test of `crates/mokly-render/src/_tests_/class_maps`
+- [x] Keep each class-map test of `crates/mokly-render/src/_tests_/class_maps`
       that still applies, and record each changed scenario.
-- [ ] Update the class-map paragraph of `crates/mokly-render/README.md`.
-- [ ] Run `cargo nextest run -p mokly-render`.
+- [x] Update the class-map paragraph of `crates/mokly-render/README.md`.
+- [x] Run `cargo nextest run -p mokly-render`.
 
 ## Milestone 3: Root bound in the pool
 
@@ -254,20 +254,20 @@ Depends on: 1
 This milestone implements decision 2, option F, without a common read
 limit.
 
-- [ ] Write the red tests first: the pool admits at most the bound of calls
+- [x] Write the red tests first: the pool admits at most the bound of calls
       for each source root, a waiting call continues after a release, a stop
       wakes it, and the bound ends with its guard.
-- [ ] Add the bound to `SidecarPool` and `Pool::request_call`, and forward
+- [x] Add the bound to `SidecarPool` and `Pool::request_call`, and forward
       it in `ScheduledPool`.
-- [ ] Install the bound around `compare_prepared` for `build` and `publish`,
+- [x] Install the bound around `compare_prepared` for `build` and `publish`,
       with half of the capture capacity, at least one.
-- [ ] Remove `SideReadLimit` and its permits from `crates/mokly-compare`.
+- [x] Remove `SideReadLimit` and its permits from `crates/mokly-compare`.
       Move the side-bound and release cases of
       `uncaptured_reads_share_half_the_capture_capacity_per_side` and
       `comparison_read_limit_tests.rs` to the pool and the wrapper.
-- [ ] Update `crates/mokly-compare/README.md`, `crates/mokly-sidecar/README.md`,
+- [x] Update `crates/mokly-compare/README.md`, `crates/mokly-sidecar/README.md`,
       and `crates/mokly-cli/README.md` where they name the side bound.
-- [ ] Run `cargo nextest run -p mokly-sidecar -p mokly-compare -p mokly-cli`.
+- [x] Run `cargo nextest run -p mokly-sidecar -p mokly-compare -p mokly-cli`.
 
 ## Milestone 4: Proof
 

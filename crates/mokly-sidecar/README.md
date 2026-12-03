@@ -39,6 +39,18 @@ with a claim on the same capacity, and a claim that starts no new slot ends
 with its call. The
 [memory contract](../../docs/protocol/mokly-sidecar-memory.md) owns these rules.
 
+`SidecarPool::bound_calls_per_root` installs a concurrent-call bound and
+returns a guard. Each source root gets that bound independently. The root is
+the call's source root, or the launch repository when the call names none.
+The bound is at least one. Concurrent guards apply their smallest bound,
+and each guard removes only its own bound. Calls already in progress count
+when a guard starts. A call beyond the bound waits before slot acquisition,
+so it holds no process while it waits. Admission covers the complete exchange,
+including retry, recycling, and release, and ends on success, error, or panic.
+Dropping a guard wakes waiters to apply the remaining bounds. Dropping the last
+guard removes the bound. A pool stop wakes waiters with `Error::Cancelled`.
+Shutdown calls bypass this admission.
+
 `Pool::new` keeps the supplied size exact. For a default size, the composition
 root calls `Pool::with_memory_admission` with `dyn HostMemory`.
 `PoolCapacity::capacity` reads the same prospective capacity that reserves new
@@ -479,6 +491,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   generation state that a call needs. For a `bundle` call, it then prefers the
   newest `Slot::last_compilation`, the epoch that `Pool::execute` records
   after a head compile. Growth reuses a free slot before it adds a new one.
+- [`src/pool_root_bound.rs`](./src/pool_root_bound.rs) installs scoped root
+  bounds and admits each exchange before `Pool::acquire`.
+  `RootCallBound` in [`src/pool.rs`](./src/pool.rs) owns the bound's lifetime.
 - [`src/pool_head.rs`](./src/pool_head.rs) defines `Head`, which holds the
   warm head worker, the candidates of the return pass, the
   `return_disabled` flag, and the warm-ups, and `Pool::record_head`, which

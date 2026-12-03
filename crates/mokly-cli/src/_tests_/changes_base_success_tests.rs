@@ -155,7 +155,8 @@ fn native_base_success_keeps_scripts_off_after_a_tier_two_install() {
             Arc::new(Unimock::new(
                 RenderWorkersMock::stylesheets
                     .next_call(matching!((roots, _) if roots.is_empty()))
-                    .returns(Ok(Vec::new())),
+                    .answers(&|_, _, _| Ok(Vec::new()))
+                    .n_times(2),
             )),
             "test".into(),
             None,

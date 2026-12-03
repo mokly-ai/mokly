@@ -59,6 +59,13 @@ shared pool and cache. The render workers of a command are `CaptureWorkers`
 over one `ThreadWorkers` pool. Their `PoolCaptureCapacity` limits each capture
 window by the current admission bound of the sidecar pool, under the
 [capture rules](../../docs/protocol/mokly-comparison-capture.md).
+`RootBoundComparison` bounds concurrent calls per source root on that shared
+pool during `compare_prepared` for `build` and `publish`. The bound is half
+of the base generation's capture capacity, rounded down, with a minimum of
+one. Capture calls install no bound. The guard covers the inner comparison
+and ends on every exit. Serve uses its own comparison service and installs
+no root bound. The [sidecar README](../mokly-sidecar/README.md) defines the
+pool admission and guard rules.
 A `CommandProfile` selects the few policies that differ between the commands.
 `build` and `publish` use `CommandProfile::OneShot`. Their pool recycles a
 sidecar only when its resident memory passes the recycle bound, and each
@@ -388,6 +395,9 @@ changed.
   and `CountedComparison`, which give each head and base capture its total
   from the side's render plans and report each count to the one-shot reporter.
   The early base renders and the fallback head render pass do not count.
+  Its `RootBoundComparison` bounds sidecar exchanges during prepared view
+  comparison. [`src/changes_runtime.rs`](./src/changes_runtime.rs) wires it
+  to the shared pool of each build or publish command.
 - [`src/bundle_runtime.rs`](./src/bundle_runtime.rs) composes the bundle store
   of one command over a `DiskCache` that the command's cancellation stops,
   and maps each store outcome to its warning lines.

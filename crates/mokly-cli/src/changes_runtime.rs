@@ -10,7 +10,7 @@ use mokly_cli::cancellation::Cancellation;
 use mokly_cli::grammar::Build;
 use mokly_cli::output::{Mode, Style, bounded};
 use mokly_cli::redaction::Redactor;
-use mokly_cli::render_counts::CountedComparison;
+use mokly_cli::render_counts::{CountedComparison, RootBoundComparison};
 use mokly_cli::static_build::{Phase, Phases};
 use mokly_compare::base_render::{Changes, ChangesService, GitSourceFactory, selected_base};
 use mokly_compare::base_selection::{BaseLookup, GitBaseLookup, PinnedBase};
@@ -49,9 +49,12 @@ pub(super) fn service(
         command: cancellation.clone(),
         token: Token::default(),
     });
-    let engine: Arc<dyn Comparison> = Arc::new(Engine {
-        moves: Arc::new(Detector),
-        css: Arc::new(MemoryParsedCss::new(64 * 1024 * 1024)),
+    let engine: Arc<dyn Comparison> = Arc::new(RootBoundComparison {
+        inner: Arc::new(Engine {
+            moves: Arc::new(Detector),
+            css: Arc::new(MemoryParsedCss::new(64 * 1024 * 1024)),
+        }),
+        pool: services.runtime.pool.clone(),
     });
     let comparison = match &services.counts {
         Some(counts) => Arc::new(CountedComparison {

@@ -143,13 +143,19 @@ captured results of its compilation. Empty directory recipes observe later
 additions.
 Each stylesheet root compiles through its own recording tree, resolver, and
 compiler, so roots that compile in parallel never share captured results.
-Class-map preparation compiles cold plain-CSS roots in bounded parallel chunks
+Head class-map preparation compiles cold plain-CSS roots in bounded parallel chunks
 when both stylesheet stores are empty and no head store is live. It needs at
 least two distinct roots and two available workers. The worker
 bound is the available parallelism, four, or the root count, whichever is
 smallest. Other cases use serial preparation. Maps, records, observations,
 watch inputs, and dependency usage follow root order. A failed chunk can finish
 up to three later roots, but their dependency usage and records are discarded.
+Base class-map preparation uses the runtime's ordered stylesheet workers and
+the attempt compiler's ordinary lookup, including the head store. Each worker
+returns only class maps. Maps merge in root order, and the first failure in
+root order keeps its CSS diagnostic. Records, observations, and dependency
+usage follow completion order. Serve's `SerialStylesheets` keeps base roots
+serial on the caller. Uncovered CSS Module files still compile after the roots.
 The recording tree keeps each read, digest, unretained digest, and projection
 of the core CSS compiler, its resolver, and the nested-import check of
 PostCSS. A read keeps the digest of the returned bytes, so a `package.json`
@@ -506,6 +512,9 @@ view after the edit and counts real process starts and hello calls.
 - [`src/stylesheet_class_maps.rs`](./src/stylesheet_class_maps.rs) defines
   `ClassMapCompiler`, the bounded preparation boundary for class-map roots.
   It keeps serial preparation for warm stores, live head stores, and PostCSS.
+- [`src/bundle_class_maps.rs`](./src/bundle_class_maps.rs) routes base roots
+  through `RenderWorkers::stylesheets` and retains only their class maps.
+  Head roots keep the `ClassMapCompiler::class_maps` path.
 - [`src/stylesheet_commit.rs`](./src/stylesheet_commit.rs) gives serial and
   parallel preparation one record insertion and delivery path.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines

@@ -17,7 +17,7 @@ use mokly_render::physical_inputs::SystemPhysicalInputs;
 use mokly_render::runtime::Runtime;
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::operations::Operation;
-use mokly_sidecar::pool::{Pool, SidecarPool};
+use mokly_sidecar::pool::{Pool, RootCallBound, SidecarPool};
 use mokly_sidecar::pool_options::{Launch, PoolOptions};
 use mokly_sidecar::process_clock::SystemClock;
 use mokly_sidecar::process_factory::NodeFactory;
@@ -52,6 +52,9 @@ pub(super) struct CapturedPool {
 }
 
 impl SidecarPool for CapturedPool {
+    fn bound_calls_per_root(&self, _limit: usize) -> Box<dyn RootCallBound> {
+        Box::new(())
+    }
     fn served_generation(&self, generation: &str, epoch: u64) {
         self.inner.served_generation(generation, epoch);
     }

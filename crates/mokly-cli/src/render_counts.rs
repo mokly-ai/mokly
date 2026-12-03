@@ -6,6 +6,7 @@ use mokly_compare::comparison_types::{Comparison, ComparisonRequest, ComparisonR
 use mokly_compare::error::Result;
 use mokly_graph::collection::CaptureObserver;
 use mokly_graph::types::RenderGeneration;
+use mokly_sidecar::pool::SidecarPool;
 
 use crate::static_build::{Phases, RenderCount};
 
@@ -106,6 +107,40 @@ impl Comparison for CountedComparison {
         self.inner.compare_prepared(request, before, after)
     }
 }
+
+/// Bound sidecar exchanges only while a one-shot command compares prepared views.
+pub struct RootBoundComparison {
+    /// Existing comparison policy.
+    pub inner: Arc<dyn Comparison>,
+    /// The pool shared by the head and base runtimes of this command.
+    pub pool: Arc<dyn SidecarPool>,
+}
+
+impl Comparison for RootBoundComparison {
+    fn capture_head(&self, after: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {
+        self.inner.capture_head(after)
+    }
+
+    fn capture_base(&self, before: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {
+        self.inner.capture_base(before)
+    }
+
+    fn compare_prepared(
+        &self,
+        request: &ComparisonRequest,
+        before: Arc<dyn RenderGeneration>,
+        after: Arc<dyn RenderGeneration>,
+    ) -> Result<ComparisonResult> {
+        let _bound = self
+            .pool
+            .bound_calls_per_root((before.capture_parallelism() / 2).max(1));
+        self.inner.compare_prepared(request, before, after)
+    }
+}
+
+#[cfg(test)]
+#[path = "_tests_/root_bound_comparison_tests.rs"]
+mod root_bound_comparison_tests;
 
 #[cfg(test)]
 #[path = "_tests_/render_count_support.rs"]

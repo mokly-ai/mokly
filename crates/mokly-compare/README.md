@@ -269,15 +269,10 @@ Without equal evidence, the task restores the retained base input.
 
 Build and publish use worker preparation for an uncaptured view, whose base
 input no capture kept. Its task reads the base document, head document, base
-closure, and head closure, in that order. Each side permits at most half of
-`before.capture_parallelism()` such reads at once, with a minimum of one. Each
-sidecar serves one source root: the base checkout or the working tree. A full
-pool can restart an idle sidecar of the other root when no sidecar of the
-requested root is idle. The side bound leaves capacity for both roots and
-prevents repeated switches. A read releases its permit on success, error, or
-panic. A thread with a read permit never waits for another, because a blocking
-wait can run another comparison task on that thread. Build and publish have no
-foreground requests.
+closure, and head closure, in that order. The command bounds sidecar calls per
+source root through its shared pool, as the
+[CLI README](../mokly-cli/README.md) describes. Core composition and closure
+walks hold no read permit. Build and publish have no foreground requests.
 
 Serve uses the ordered pass for uncaptured views, with no side bound. Its
 render workers also serve foreground requests, and its base calls wait at an
@@ -528,8 +523,6 @@ dependencies, and no test uses the internet.
   document through the base's retained evidence. The private
   `comparison_documents` and `equal_material` modules build the shared
   matching tree and the material of that view.
-  [`src/comparison_read_limit.rs`](./src/comparison_read_limit.rs) bounds
-  uncaptured worker source reads per side and releases permits on every exit.
 - [`src/comparison_reuse.rs`](./src/comparison_reuse.rs) defines
   `ComparisonReuse`, `ReuseAttempt`, `MemoryComparisons`, `ReuseFence`, and
   `ReuseWork`, the bounded view comparison reuse of Serve. The private
