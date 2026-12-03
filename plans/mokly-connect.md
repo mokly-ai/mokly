@@ -2,8 +2,10 @@
 
 Status: Active. On branch `calummoore/agents-panel-mokly-connect-plan-o4ll`,
 no pull request yet. The pull request that completes the work deletes this
-plan, as the `plans` skill says. Decisions 15, 18 and 19 are open.
-Implementation waits for Cal's approval of this plan.
+plan, as the `plans` skill says. Cal answered decisions 18 and 19 on
+2026-12-03. The rest of his answer to decision 18 is pending. Decision 15 of
+the agents panel plan is open. Implementation waits for Cal's approval of
+this plan.
 
 Mokly Cloud adds an agents panel beside its viewer, in the
 [agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md)
@@ -66,6 +68,14 @@ those of that plan.
   a later plan with a seam, because Mokly sandboxes keep a second path.
 - **14 A**, 2026-12-02: each turn picks its login when it starts: personal
   login, then workspace login, then Mokly credits.
+- **31 C**, 2026-12-03: the starter ends a session from the panel, and an
+  owner or admin can end any session. A session also ends after 30 minutes
+  with no turn and no member in its panel.
+- **42 B**, 2026-12-03: Mokly stops a turn after 2 hours, and the panel says
+  why. The turn token expires a little after the cap.
+- **50 B**, 2026-12-03: the gateway reads a cut answer to its end only for
+  the logins that Mokly meters, which are Mokly's own keys. Other logins
+  cancel at once. It narrows decision 21 C.
 - Repository rule: Mokly never depends on the cloud. So the link is a public
   Mokly protocol under `docs/protocol/`, and Mokly Cloud implements its host
   side in `mkc-` crates. Live cloud features use Rust, Postgres and
@@ -75,7 +85,7 @@ those of that plan.
 
 This decision belongs to the agents panel plan. This plan depends on it, so it
 is repeated here with the same letters, as that plan gives them at commit
-`4cbff854c`. The agents panel plan holds the full item.
+`6abfa244d`. The agents panel plan holds the full item.
 
 - **Root question:** How does each kind of machine get a model login, with no
   login passing through a party that its vendor or its owner did not allow?
@@ -97,195 +107,93 @@ is repeated here with the same letters, as that plan gives them at commit
   permission does not cover Mokly.
 - **Effect here:** under B, `connect` needs no login work. Under A or C,
   Milestone 11 adds a local sidecar. Under D or E, Milestone 11 adds the
-  machine login, and decision 18 must let the pinned program read it.
+  machine login, which the machine's own programs of decision 18 D read.
 
-### 18. Agent programs on a member's machine (open)
+### 18. Agent programs on a member's machine: D
 
-- **Severity:** High. **Effort:** Medium.
-- **Source:** Design.
-- **Category:** Product bug.
-- **Location:** `crates/runner-agents/src/claude/launch.rs:26` and
-  `crates/runner-agents/src/codex/launch.rs:25` in `Firna-AI/agent-runner`
-  at `e26c691`.
-- **Terms:**
-  - **Version pin:** the one version of `claude` or `codex` that the runner
-    accepts. Today it is Claude Code 2.1.318 and Codex 0.170.0.
-- **Background:**
-  - The runner probes each agent program at start. It offers an agent only
-    when the program reports the pinned version exactly.
-  - A new pin needs a check of the stream format of that version, as the
-    `runner-agents` README says.
-  - Claude Code updates itself on most computers.
-  - Design call D6 of 2026-12-02 says that `connect` uses the machine's own
-    `claude` and `codex`, and names the versions that work.
-- **Problem:** On most members' machines, the installed version is not the
-  pinned version. Then `connect` offers no agent.
-- **Impact if no action:** `connect` starts, but no turn runs on most members'
-  machines. Each new pin breaks them again.
-- **Root question:** How does a connected machine get an agent program that
-  the embedded runner supports?
-- **Options:**
-  - **A.** Keep D6. `connect` uses the machine's own programs. When a version
-    differs, it offers no such agent and prints the install command of the
-    pinned version. The member must change their own install, and a
-    self-update undoes the change. Effort: Small.
-  - **B.** `connect` installs the pinned versions from npm into a private
-    cache folder of Mokly, and uses only these. The member's own programs
-    stay as they are. The first run downloads both programs. The session
-    sandbox template fills the same cache when it is built. Effort: Medium.
-  - **C.** agent-runner accepts a range of versions, each checked, and
-    `connect` uses the machine's own programs. The runner must then parse
-    each version in the range, and the range still lags each new release.
-    The agent-runner page `docs/turns-and-agents.md` already asks for a
-    range. Effort: Large.
-  - **D.** agent-runner offers a program at or above its pin, and marks a
-    newer version as unchecked in its `hello`. `connect` uses the machine's
-    own programs, and the panel warns about an unchecked version. A vendor
-    release that changes the stream format or the markers that the gateway
-    checks then breaks turns with no check first. Added by the options
-    check. Effort: Medium.
-  - **E.** agent-runner installs its own pinned programs. Its build holds the
-    npm package and the digest of each pin. When the settings give no path,
-    `runner-agents` downloads the package, checks the digest, and runs the
-    program from its own storage. `connect`, the session template, desktop
-    sessions and own servers then share one source. It adds archive and
-    platform code to agent-runner, and it ignores the member's npm settings,
-    such as a registry mirror. Added by the options check. Effort: Large.
-- **Left out:**
-  - The agent programs inside the `@mokly/mokly` npm package. It
-    redistributes Claude Code, and every CLI install and every cloud build
-    would then download both programs. B gives the same pin without that
-    cost.
-  - A runner release that holds the agent programs, as the agent-runner
-    update doc allows. `connect` embeds the runner as a library, so no runner
-    release runs. Self-update runs only on Linux, and a Mokly feed would
-    redistribute Claude Code.
-  - The machine's own program when it matches, and B otherwise. A match is
-    rare, and the runner gives each agent its own configuration folder, so
-    the member's install adds only the binary.
-  - A container image with the pinned programs. It needs Docker on every
-    machine. On macOS, the checkout's `node_modules` holds the macOS build of
-    the CLI that serve needs, and a Linux container cannot run it.
-- **Assumptions:**
-  - All options keep one runner build for every place (decision 1 G).
-  - A, B and E keep exact pins, from the agent-runner code. The reason
-    holds: a new version can change the stream format and the gateway
-    markers. C and D drop the exact pins.
-  - A, B, C and D let the host program give each program path, from the
-    `runner-agents` README. E drops it.
-- **Wider fix:** E. Each program's source then stays next to its pin, so every
-  program that hosts the runner gets a supported program. The plan first
-  named B. The options check changed it to E.
-- **Previous examples:** The session template of the agents panel plan pins
-  `claude` and `codex` for the same reason. Conductive pins both programs
-  through npm, with an integrity hash for each package, in
-  `runner/sdk-helper/package-lock.json`.
-- **Related:** Decision 15. Under 15 D or E, a turn on a member's machine can
-  use the machine login. The runner gives each agent process a private
-  configuration folder, which hides that login today. So under B and E, the
-  runner change of 15 D must also let the pinned program read the machine
-  login.
-- **Recommendation:** B. It works on every machine with no change to the
-  member's own tools, and the runner keeps its tested pins. E protects the
-  codebase best, but it moves the work into agent-runner for every host.
-- **Action:** ask the user, because B downloads and runs vendor programs on
-  members' machines, which no requirement covers, and it replaces D6.
+Decided 2026-12-03, Cal: **D**. Cal's words: "D - agent-runner should neg".
+His message ended there. The rest of his sentence is pending, and the
+orchestrator of the agents panel workspace asks him for it. The rest can
+narrow how agent-runner treats a newer version, so the TODOs that build the
+version rule wait for it.
 
-### 19. Limits on connected machines (open)
+The choice: agent-runner offers an agent program at or above its version
+pin, and marks a newer version as unchecked in its `hello`. `connect` uses
+the machine's own `claude` and `codex`, and the panel warns about an
+unchecked version. A program below the pin is not offered. The pin is the one
+version of each program that agent-runner checks: Claude Code 2.1.318 and
+Codex 0.170.0 at commit `e26c691`. Accepted risk: a vendor release that
+changes the stream format, or the markers that the gateway checks, breaks
+turns before anyone checks that release.
 
-- **Severity:** Medium. **Effort:** Small.
-- **Source:** Design.
-- **Category:** Security.
-- **Location:** None.
-- **Background:**
-  - Each link holds a WebSocket, an HTTP/2 connection and a runner receiver
-    on one `mkc-api` replica.
-  - Design call D14 allows one active session for each checkout. Design call
-    D16 says that members' own machines do not count toward the limit of two
-    active sessions.
-  - Builds have a cap for each process, `MKC_BUILDS_PER_PROCESS`, and wait
-    in a queue. The upload admission refuses at once with 503 when a process
-    is full.
-    Desktop grants allow 20 attempts for each peer IP in 60 seconds.
-- **Problem:** No rule limits the links of one member or of one replica, or
-  the rate of new links.
-- **Impact if no action:** One member with many checkouts, or a script, can
-  hold enough links to slow every replica. A loop of exchanges for one
-  checkout ends and starts sessions again and again, and each change sends a
-  notice to every open viewer of the project.
-- **Root question:** How does the API keep the load of connected machines
-  within its capacity, so that one member or one script cannot take it from
-  the others? The options check of 2026-12-02 rewrote this question, because
-  the first one counted only open links.
-- **Options:**
-  - **A.** A cap for each process only, as a deployment setting. A full
-    replica refuses the link, and `connect` tries again, often on another
-    replica. One member can still fill every replica. Effort: Small.
-  - **B.** A, plus at most 5 active connected sessions for each user account,
-    across all its workspaces. The count is made after an exchange ends the
-    earlier session of its checkout. The sixth exchange is refused with a
-    message that names the open sessions. A deployment setting holds the
-    number. Effort: Small.
-  - **C.** A, plus a cap for each workspace that grows with its seats. Free
-    seats are unlimited, so the cap grows with each account that a workspace
-    adds. Effort: Medium.
-  - **D.** No cap beyond one session for each checkout. The machine computes
-    the checkout identity, so this limits no script. Effort: Small.
-  - **E.** B, plus the rate windows of desktop grants on code creation and on
-    the exchange: at most 20 attempts for each peer IP in 60 seconds, then
-    429 `rate-limited` with `Retry-After`. It reuses the store of
-    `crates/mkc-store-pg/src/rate_limit.rs` and an existing reason. An office
-    behind one address shares one window. Added by the options check.
-    Effort: Small.
-  - **F.** B, but a full cap first ends the member's oldest offline session,
-    and refuses only when all five are online. A sleeping laptop can then
-    find its session ended. Added by the options check. Effort: Small.
-  - **G.** One budget for every long-lived connection of `mkc-api`, for each
-    process and each member, weighted by kind. Links and live channel
-    sockets take from it, and a later kind gets the limit too. It reaches
-    into the live channel, which is not on `main` yet. Added by the options
-    check. Effort: Large.
-  - **H.** B, with the links on their own Deployment behind the connect
-    Service, so that link load never slows REST requests. It needs a new
-    workload, its Helm values, its identity and its smoke test. Added by the
-    options check. Effort: Large.
-- **Left out:**
-  - A fixed cap for each workspace, because invitations are unlimited and new
-    workspaces start on Free. It stops no script that B misses, and it limits
-    large teams.
-  - A cap for the whole cluster, because the cap for each process times the
-    replica ceiling already limits the total.
-  - A count for each IP address alone, because members share office and
-    cloud addresses.
-  - A queue for links, because a link is interactive, and A already retries.
-- **Assumptions:**
-  - All options keep D14 and D16, design calls of 2026-12-02. Their reasons
-    hold.
-  - A to G keep the links on the API replicas, a call of this plan. H drops
-    it.
-  - A to D and F to H limit only open links. E drops it.
-  - The number 5 is not measured. A deployment setting lets operators change
-    it without a release.
-- **Wider fix:** G. B and E protect against links only. G limits every kind
-  of long-lived connection. The plan first named B. The options check
-  changed it to G.
-- **Previous examples:** `MKC_BUILDS_PER_PROCESS` for builds, the upload
-  admission, the rate windows of desktop grants, and the limit of two active
-  sandbox sessions in the agents panel plan.
-- **Recommendation:** E. It keeps B and adds the windows that the API's other
-  code exchanges already have, at small cost and with an existing reason. The
-  plan first recommended B. The options check changed it to E. F can join E
-  if no machine that is gone should hold a slot.
-- **Action:** ask the user, because the recommended option adds two refusals
-  and a rate window.
+Not chosen:
+
+- **A.** The exact pin, and `connect` prints the install command of the
+  pinned version. The member must change their own install, and a self-update
+  undoes the change.
+- **B.** `connect` installs the pinned versions from npm into a private cache.
+  It was the recommendation. It downloads vendor programs on members'
+  machines.
+- **C.** A checked range of versions. The range still lags each new release.
+- **E.** agent-runner installs its own pinned programs for every host. It was
+  the wider fix. It adds archive and platform code to agent-runner.
+
+Left out: the programs inside the `@mokly/mokly` package, a runner release
+that holds the programs, the member's program only when it matches, and a
+container image. The options check report gives the reasons, in
+`.context/mokly-connect/options-check-2026-12-02.md`.
+
+D settles design call D6: `connect` uses the machine's own programs. Under
+decision 15 D or E, the runner change of that decision lets these programs
+read the machine login.
+
+### 19. Limits on connected machines: E
+
+Decided 2026-12-03, Cal: **E**. The options check of 2026-12-02 wrote the
+root question: how does the API keep the load of connected machines within
+its capacity, so that one member or one script cannot take it from the
+others?
+
+The choice has three parts:
+
+- A cap on the links of each `mkc-api` process, as a deployment setting.
+- At most 5 active connected sessions for each user account, across all its
+  workspaces. The count is made after an exchange ends the earlier session of
+  its checkout. A sixth exchange is refused with a message that names the
+  open sessions. A deployment setting holds the number.
+- The rate windows of desktop sign-in grants on code creation and on the
+  exchange: at most 20 attempts for each peer IP in 60 seconds, then 429
+  `rate-limited` with `Retry-After`. They reuse the store of
+  `crates/mkc-store-pg/src/rate_limit.rs`.
+
+Not chosen:
+
+- **A.** The cap for each process only. One member can still fill every
+  replica.
+- **B.** A and the cap for each member, without the rate windows. A loop of
+  exchanges stays under every count cap.
+- **C.** A cap for each workspace that grows with its seats. Free seats are
+  unlimited.
+- **D.** No cap beyond one session for each checkout. It limits no script.
+- **F.** E, where a full cap first ends the member's oldest offline session.
+- **G.** One budget for every long-lived connection of `mkc-api`. It was the
+  wider fix. It reaches into the live channel.
+- **H.** The links on their own Deployment.
+
+My call of 2026-12-03: an offline session counts toward the cap until it
+ends. The inactivity end of agents-panel decision 31 C ends it after 30
+minutes with no turn and no member in its panel, so a machine that is gone
+frees its slot without F. Cal gave no reason for E. Its recommendation said
+that it adds the windows that the API's other code exchanges already have,
+at small cost and with an existing reason.
 
 ## Design
 
 ### Design calls of the brainstorm, 2026-12-02
 
 The orchestrator of the agents panel workspace made these calls in the
-brainstorm. This plan keeps each one, except D6, which decision 18 asks
-again.
+brainstorm. This plan keeps each one. Decision 18 D of 2026-12-03 settles D6,
+and decision 31 C adds an end to D17.
 
 - **D1.** `mokly connect` is a command of the MIT CLI. It takes an endpoint
   and a token, and names no cloud.
@@ -299,7 +207,8 @@ again.
 - **D5.** Mokly's session sandbox template pins the CLI version used for
   `connect`.
 - **D6.** `connect` uses the machine's own `claude` and `codex` programs, and
-  names the versions that work. Decision 18 asks this again.
+  names the versions that work. Decision 18 D: a version at or above the pin
+  works, and a newer version is unchecked.
 - **D7.** The link forwards screen requests only to the serve that `connect`
   started, on loopback, with a loopback `Host`.
 - **D8.** The session host forwards no reader's cookies or credential headers
@@ -323,7 +232,7 @@ again.
   toward the limit of two active sessions.
 - **D17.** The panel shows the machine as offline while the link is down. The
   session ends when `connect` stops. The runner's outbox keeps events across
-  reconnects.
+  reconnects. Decision 31 C of 2026-12-03 adds the inactivity end.
 - **D18.** `connect` warns that the agent runs commands as this user with no
   approval prompts, says that Ctrl-C ends the session, and recommends a
   container.
@@ -438,6 +347,14 @@ Each item is my call of 2026-12-02.
   checkout identity. Self-update, ports, skills, the context folder, secret
   runs and backend tools stay off. Reason: `connect` knows the port of serve,
   and a source edit needs none of the rest.
+- **The agent programs.** Decision 18 D. `connect` finds `claude` and
+  `codex` on its `PATH` and gives their paths to the runner. The runner's
+  `hello` says which agents it offers and which versions are unchecked.
+  `connect` prints one line for each agent: checked, unchecked because it is
+  newer than the pin, or not offered with the version that works. My call of
+  2026-12-03. Reason: the member sees at once why an agent is missing. The
+  session template of agents-panel Milestone 9 installs the pinned versions,
+  so a Mokly sandbox always runs checked programs.
 - **The runner helpers.** The runner starts `{program} mcp` and
   `{program} git-credential` for each agent process. `mokly` must not take
   these names as top-level commands. So agent-runner lets the host program
@@ -448,11 +365,24 @@ Each item is my call of 2026-12-02.
 - **The banner.** Before the link opens, `connect` prints these facts: the
   agent runs commands as this user with no approval prompts (D18), a
   container is safer (D18), members of the project can read the session and
-  its screens (D10), and Ctrl-C ends the session (D18). Then it prints the
-  address of the session.
+  its screens (D10), Ctrl-C ends the session (D18), and the session ends
+  after 30 minutes with no turn and nobody in its panel (decision 31 C). Then
+  it prints the agent lines and the address of the session.
 - **The end.** Ctrl-C sends the goodbye, stops a running turn, stops serve,
-  and exits with code 0. A second Ctrl-C exits at once. When the host ends
-  the session, `connect` prints why and exits.
+  and exits with code 0. A second Ctrl-C exits at once.
+- **An end from the host.** The host ends a session when the starter ends it
+  in the panel, when an owner or admin ends it, after 30 minutes of
+  inactivity (decision 31 C), or when the member loses their role. `connect`
+  then prints the reason, stops serve, and exits. To connect again, the
+  member creates a new code. My call of 2026-12-03. Reason: the link token
+  belongs to one session, and decision 19 E counts each open session, so an
+  idle machine must free its slot.
+- **A cut answer.** Ctrl-C, or an end from the host, stops the agent process
+  in the middle of an answer. On Mokly's own keys, the gateway reads the
+  answer to its end and counts it against the pool. On every other login, the
+  gateway cancels at once (decision 50 B). So `connect` adds no rule of its
+  own. `docs/protocol/mokly-connect.md` links the gateway page of the agents
+  panel for this fact.
 
 ### The host
 
@@ -482,15 +412,37 @@ Each item is my call of 2026-12-02.
 - **Access checks again.** The host checks the member's role every 30
   seconds, as the live channel does. A lost role ends the session, and
   `connect` exits with the reason.
-- **Offline never ends a session.** A sleeping laptop comes back to the same
-  session. The member ends a session in the panel, or with Ctrl-C.
+- **Offline alone never ends a session.** A laptop that comes back within
+  the inactivity time of decision 31 C finds the same session. The 30
+  minutes count offline time too. A turn with no stored end counts as a
+  running turn, so a machine that drops off during a turn keeps its session.
+  My call of 2026-12-03: a turn that passes the 2-hour cap of decision 42 B
+  while its machine is offline counts as ended for the inactivity end. So a
+  machine that never comes back ends its session 30 minutes after the cap.
+  Reason: otherwise such a session holds a slot of decision 19 E for ever.
+  The agents panel builds the inactivity end, and this plan gives it the
+  online state of each link.
+- **The turn cap on a machine.** Mokly stops a turn after 2 hours with a
+  `stop` on the link (decision 42 B). While the link is down, the `stop`
+  waits for the link, and the expiry of the turn token ends model requests
+  through the cloud gateway. Under decision 15 D or E, a turn on the machine
+  login has no turn token. Milestone 11 then makes `connect` stop that turn
+  itself after the cap. My call of 2026-12-03.
+- **Limits.** Decision 19 E. A replica at its cap refuses the link upgrade
+  with 503 `unavailable`, and `connect` tries again with its delay. The
+  exchange and code creation answer 429 `rate-limited` with `Retry-After`
+  when a rate window is full, and `connect` prints the wait. The sixth
+  session of a user account gets a refusal whose reason code is proposed as
+  a decision in Milestone 7. My calls of 2026-12-03. Reason: both answers
+  reuse existing reasons of the REST API, and the agents panel proposes its
+  new start reasons in the same way.
 - **Requests from other replicas.** Each replica serves an internal route
   for screen requests on a port that only pods reach. A NetworkPolicy admits
   only `mkc-api` and the catalogue server. A replica or the session host
   sends each screen request to the replica that holds the link. Needed by
-  agents-panel Milestone 12. Runner commands of other replicas are agents
-  panel work. My recommendation there: a Postgres notice to the holding
-  replica, because a command must survive a replica restart.
+  agents-panel Milestone 12. Runner commands of other replicas reach the
+  holding replica through a Postgres notice, as the agents panel plan took
+  from this plan on 2026-12-02. Its Milestone 10 builds them.
 
 ### Scope of the user interface
 
@@ -513,10 +465,13 @@ agents panel pages import later. Each screen has a desktop and a mobile
 variant.
 
 - [ ] Draw "Connect a machine": the command with its code and a copy action,
-      waiting for the machine, connected, the code expired, and the checkout
-      of another project.
+      waiting for the machine, connected, the code expired, the checkout of
+      another project, and too many attempts (decision 19 E).
 - [ ] Draw the machine states in the panel: online with the machine label and
-      branch, offline, and ended because `connect` stopped.
+      branch, offline, ended because `connect` stopped, and ended after 30
+      minutes of inactivity (decision 31 C).
+- [ ] Draw the warning of an unchecked agent version, and an agent that the
+      machine does not offer (decision 18 D).
 - [ ] Draw the session list with the place of each session: a Mokly sandbox
       or a named machine.
 - [ ] Register each screen in
@@ -530,21 +485,23 @@ variant.
 
 ## Milestone 2: Documentation and protocol
 
-Depends on: 1, decisions 18 and 19
+Depends on: 1
 
+The agent program rules wait for the rest of Cal's answer to decision 18.
 State the requirements and the decisions of this plan. Each new page starts
 with a status line that links this plan.
 
 - [ ] Write `docs/protocol/mokly-connect.md`: the command, its arguments, the
-      checkout rules, serve supervision, the agent programs of decision 18,
-      the banner, the platforms, and the exit codes. Link it from
+      checkout rules, serve supervision, the agent programs of decision 18 D,
+      the banner, the ends from the host, the platforms, and the exit codes. Link it from
       [the protocol index](../docs/protocol/README.md).
 - [ ] Write `docs/protocol/mokly-connect-link.md`: the exchange, the
       WebSocket, the HTTP/2 roles, the channels, the status lines, the
       limits, and the versions.
 - [ ] Write `docs/protocol/cloud/connected-machines.md`: codes, link tokens,
-      roles, D9, D10, D14, D16 and D17, the online state, the notices, the
-      Service, and the limits of decision 19.
+      roles, D9, D10, D14, D16 and D17, the online state, the inactivity end
+      and the turn cap on a machine (decisions 31 C and 42 B), the notices,
+      the Service, and the limits of decision 19 E.
 - [ ] Add the connect routes and their refusal reasons to
       [REST API](../docs/protocol/cloud/rest-api.md).
 - [ ] Add the link to the [cloud architecture doc](../docs/architecture/cloud.md).
@@ -552,8 +509,8 @@ with a status line that links this plan.
 
 ## Milestone 3: Embedding changes to agent-runner
 
-Depends on: none for the library entry and the helpers, and decision 18 for
-the version TODOs
+Depends on: none. The version TODO waits for the rest of Cal's answer to
+decision 18.
 
 A sub-workspace on `Firna-AI/agent-runner` makes each change and merges it
 into its `main`, as agents-panel Milestone 3 did. This plan then pins the
@@ -564,13 +521,12 @@ merged commit.
       copy of the composition of `runner-cli`.
 - [ ] Let the host program name the arguments of its `mcp` and
       `git-credential` helpers.
-- [ ] Under decision 18 A or B: export each version pin with the npm package
-      that holds it, so that a host program names or installs the pinned
-      version. Today the pins are crate-private constants.
-- [ ] Only if decision 18 chooses C or D: accept a checked range of versions,
-      or a version at or above the pin, for each agent program.
-- [ ] Only if decision 18 chooses E: install each pinned program, with a
-      digest check, when the settings give no path.
+- [ ] Export each version pin, so that a host program names the version
+      that works. Today the pins are crate-private constants.
+- [ ] Offer an agent program at or above its pin, and mark a newer version
+      as unchecked in the `hello`, as decision 18 D says. Update
+      `docs/protocol.md` and `docs/turns-and-agents.md` of agent-runner,
+      which asks for a version range today.
 - [ ] Record the merged commit for Mokly to pin.
 
 ## Milestone 4: Link crate
@@ -603,7 +559,8 @@ JSON reporter to serve.
       second up to 30 seconds. Needed by agents-panel Milestone 9.
 - [ ] Forward screen requests to serve with a loopback `Host` and without
       credential headers. Send the status lines and the goodbye.
-- [ ] Print the banner, and end on Ctrl-C and on a host end.
+- [ ] Print the banner, end on Ctrl-C, and print the reason of each end
+      from the host, the inactivity end of decision 31 C included.
 - [ ] Test against a host of `mokly-link` in the same process: each refusal,
       the forwarding rules, a serve crash, and a reconnect.
 - [ ] Add `docs/guides/cli/connect.md`, and update
@@ -611,28 +568,34 @@ JSON reporter to serve.
 
 ## Milestone 6: The embedded runner
 
-Depends on: 3, 5, decision 18
+Depends on: 3, 5
 
 - [ ] Pin the agent-runner commit of Milestone 3 for Unix targets, and run
       the runner through its library entry over the runner channel.
-- [ ] Provide the agent programs as decision 18 chooses. Under B, install the
-      pinned versions into the cache folder from a lock file with an
-      integrity hash for each package, after the exchange, so that a slow
-      download never expires the code. Add the command that fills the cache
-      for the session template. Needed by agents-panel Milestone 9.
+- [ ] Find `claude` and `codex` on the `PATH`, give their paths to the
+      runner, and print one line for each agent from the `hello`: checked,
+      unchecked, or not offered with the version that works (decision 18 D).
+- [ ] Test with stub programs that report the pin, a newer version and an
+      older version.
 - [ ] Test a runner `hello` that reaches a test receiver through the link,
       and a reconnect that resends unconfirmed events.
 
 ## Milestone 7: Codes and links in Postgres
 
-Depends on: 2, decision 19
+Depends on: 2
 
 - [ ] Add the tables of the connect codes and the links to `mkc-db`, with
       their store in `mkc-store-pg`.
 - [ ] Add `POST /v1/projects/{projectId}/connect-codes` and the reads of a
       project's links, with the OpenAPI document.
 - [ ] Add `POST /v1/connect/exchange`: the code check, the project check, the
-      end of an earlier session of the checkout, and the limits of decision 19.
+      end of an earlier session of the checkout, and the cap of 5 sessions
+      for each user account (decision 19 E).
+- [ ] Add the rate windows of decision 19 E to code creation and to the
+      exchange, through `crates/mkc-store-pg/src/rate_limit.rs`.
+- [ ] Propose the reason code of the sixth session as one decision with the
+      start refusals of agents-panel Milestone 4. Then add it to the code,
+      the reason catalogue and `connected-machines.md` in one change.
 - [ ] Add a store function that creates a code for a session of a Mokly
       sandbox. Needed by agents-panel Milestone 9.
 - [ ] Test each route and each refusal against Postgres.
@@ -647,6 +610,9 @@ Depends on: 4, 7
       heartbeat of each replica, and add the sweeper of the links of stale
       replicas.
 - [ ] Check the member's role every 30 seconds.
+- [ ] Close the link with its reason when its session ends, for each end
+      that the agents panel gives, the inactivity end of decision 31 C
+      included. Needed by agents-panel Milestone 4.
 - [ ] Add the seams that the agents panel uses: a runner handler that takes
       the runner transport of a link, and a function that sends one screen
       request to the serve of a link. Needed by agents-panel Milestones 10
@@ -657,14 +623,15 @@ Depends on: 4, 7
 
 ## Milestone 9: Replicas and Kubernetes
 
-Depends on: 8, decision 19
+Depends on: 8
 
 - [ ] Serve the internal screen route on a port that only pods reach, and
       send each screen request to the replica that holds its link. Needed by
       agents-panel Milestone 12.
 - [ ] Add the connect Service, its `BackendConfig`, the NetworkPolicy, and
       the preview Ingress under `infra/`.
-- [ ] Add the cap for each process of decision 19 as a deployment setting.
+- [ ] Add the cap for each process of decision 19 E as a deployment setting.
+      A replica at its cap refuses the upgrade with 503 `unavailable`.
       Set its default from a measurement of the memory of one busy link, an
       8 MiB runner message and the 1 MiB windows included, against the memory
       limit of the API container. Save the measurement under
@@ -691,8 +658,12 @@ The agents panel plan makes the agent-runner change that D and E need.
       decision 15 allows, sign the turn tokens of local logins, and pass the
       local gateway in the runner's settings.
 - [ ] Under D or E: turn on the runner setting for the machine login on a
-      member's machine, never in a Mokly sandbox, and let the agent programs
-      of decision 18 read that login.
+      member's machine, never in a Mokly sandbox, and let the machine's own
+      programs of decision 18 D read that login.
+- [ ] Under D or E: stop a turn on the machine login after the 2-hour cap of
+      decision 42 B, also while the link is down, because no turn token
+      expires for it. Make the agent-runner change that this needs in a
+      sub-workspace.
 - [ ] Update `docs/protocol/mokly-connect.md` with the logins of the machine.
 
 ## Milestone 12: Live proof
