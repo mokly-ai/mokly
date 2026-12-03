@@ -259,7 +259,14 @@ Open branches of the performance orchestrator change the same code.
   - **Live capacity:** the number of sidecar processes that the pool may run. `--sidecars`, `MOKLY_SIDECARS`, the core count, and free memory set it.
 - **Background:**
   - The pass needs one process on each root. The split of the design gives the base at least one process and the head the rest, so at a live capacity of one the head gets none.
-  - A process changes its root only by a restart: the pool ends it, starts Node in the other root, and loads the bundle again. Nobody has measured that cost on Conductive.
+  - A process changes its root only by a restart: the pool ends it, starts Node in the other root, and loads the bundle again.
+  - Measured on 2026-12-03 in one E2B `mokly-build-v11` sandbox, on Conductive #709 at `fa86dd8b1` with `--base 9d94cdcc`, with a release core of `be5e12e36` and timing records. One root change costs about 2.6 s of one sidecar's time, the time of about 220 renders:
+    - Stopping the old process: about 1 ms.
+    - Starting the new process up to its hello: median 490 ms, at most 579 ms, over 94 changes.
+    - The describe that each new process runs: median 1.71 s, at most 2.1 s.
+    - The first render of the new process: median 451 ms, against about 11 ms for later renders.
+    - No bundle compile: the core restores the compiled bundle.
+  - With `--sidecars 2`, today's build took 449.2 s, timed, with 4 root changes. With `--sidecars 1`, it took 983.6 s, with 90 root changes. 75 of the 89 changed processes rendered one view before the next change, and the comparison stage took 297.5 s instead of 45.8 s. So today's comparison already changes roots for single views at a capacity of one, and those changes cost about 4 minutes.
   - Today a one-process build renders the whole head, changes roots once, and renders the whole base.
   - A capacity of one comes from `--sidecars 1`, `MOKLY_SIDECARS=1`, a one-core host, a container with a quota of one CPU, or low free memory. The E2B template runs four.
   - At higher capacities the fixed split has the same kind of gap: a run of moved-key views, a split rounded to whole processes, or a capacity that grows during the pass leaves the processes of one root waiting.
@@ -269,7 +276,7 @@ Open branches of the performance orchestrator change the same code.
 - **Root question:** How does the pass keep each allowed sidecar busy with work of its own root, at any live capacity, when a root change restarts the process?
 - **Options:**
   - **A.** Give each root one process, so the pass runs one process above the live capacity. Cost: on a host that admits one process for memory, the second process can exhaust memory, and it breaks the exact size of `--sidecars 1` and `MOKLY_SIDECARS=1`. Effort: Small.
-  - **B.** Keep one process. It changes roots when the window holds a base read that waits and no head read can start. Cost: a root change for most windows on #709, so the build can take several times longer than today. Effort: Small.
+  - **B.** Keep one process. It changes roots when the window holds a read of the other root that waits and nothing of its own root can start. Cost: a root change of about 2.6 s for most views of #709, thousands of changes, because today's comparison already makes 90 changes for single views. Effort: Small.
   - **C.** Let held compositions of the side that reads first spill into a buffer of packed compositions of at most 256 MiB, the bound of today's head capture, when the other side falls behind. At a capacity of one, the one process changes roots when the buffer is full or the first side ends. Equal-key views of the second side take their composition from the buffer. Cost: a bounded buffer and its code. At every capacity the buffer can hold up to 256 MiB beyond the window while the base side falls behind, which takes back part of the memory gain. It does not help a run of equal-key views. Effort: Medium.
   - **D.** Added by the options check. At a capacity of one, keep today's stage order. Cost: two flows for Changes builds, each with its own progress lines and timing records, and the captures keep a consumer. Effort: Small.
   - **E.** Added by the options check. At a capacity of one only, render the base views that need a base render first, on the base root, into a packed buffer with C's bound. Then change roots and run the pass on the head root. Cost: a second order and a buffer that only a one-process build runs, and nothing for runs at a higher capacity. Effort: Medium.
@@ -281,7 +288,7 @@ Open branches of the performance orchestrator change the same code.
   - A refusal, or a head-only build, at a capacity of one: it fails the goal.
 - **Wider fix:** G. It moves processes to the work in every shape of the gap, and at a capacity of one it is C's rule.
 - **Previous examples:** Serve starts no eager base preparation at a configured pool size below three, in `docs/protocol/mokly-eager-base-preparation.md:37-41`.
-- **Recommendation:** F. It keeps all of C and gives the idle processes of the side that ends first to the other root, with no timer. The first draft recommended C. G best protects the codebase, and the measurement of Milestone 4 should decide between F and G.
+- **Recommendation:** F. It keeps all of C and gives the idle processes of the side that ends first to the other root, with no timer. On the E2B template it makes at most three root changes, about 8 s of sidecar time. G moves a process only when a run of one side's work outlasts a root change, about 220 renders for each moved process, and the spread measurement of Milestone 4 shows whether #709 has such runs. The first draft recommended C. G best protects the codebase.
 - **Action:** ask the user, because the options trade memory risk, speed, and code size, and no option is clearly best.
 
 ## Design
@@ -576,9 +583,12 @@ The sidecar pool holds one limit for each source root while a pass runs.
       that waits for its root limit holds no head slot.
 - [ ] Add the split of the design: B from the key counts, at least one, and H
       from the rest of the live capacity. Apply the answer of Decision 5.
-- [ ] Measure the cost of a root change on Conductive, a process start and a
+- [x] Measure the cost of a root change on Conductive, a process start and a
       generation restore, before Decision 5 sets its limits. Save it under
       `.context/per-view-build-pass/`.
+  - Measured on 2026-12-03, before Milestone 4 started: about 2.6 s for each
+    change. The scripts, logs, and analyses are in
+    `.context/per-view-build-pass/e2b/`.
 - [ ] Move the tests of `RootBoundComparison` and `render_counts::comparison`
       to the root limits of the pass, with every assertion that still holds.
 - [ ] Measure how the moved-key views of #709 spread in walk order, from the
