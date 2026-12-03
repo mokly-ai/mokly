@@ -48,6 +48,7 @@ impl Session {
             .map(|plan| plan.key.0.clone())
             .collect();
         Self {
+            view_validation: None,
             state: Arc::new(State {
                 prefetch: Mutex::new(None),
                 fresh: Mutex::new(BTreeMap::new()),

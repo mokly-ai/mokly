@@ -19,16 +19,16 @@ enum Contents {
 }
 
 /// Pending bytes stay outside the generation inventory until a reader needs them.
-pub(crate) struct DeferredDocuments<'a> {
+pub(crate) struct DeferredDocuments {
     files: Arc<dyn Files>,
     scratch: PathBuf,
     memory_limit: usize,
     buffered_bytes: usize,
     spilled: bool,
-    documents: Vec<(&'a str, Contents)>,
+    documents: Vec<(String, Contents)>,
 }
 
-impl<'a> DeferredDocuments<'a> {
+impl DeferredDocuments {
     pub(crate) fn new(files: Arc<dyn Files>, scratch: PathBuf, memory_limit: usize) -> Self {
         Self {
             files,
@@ -40,7 +40,7 @@ impl<'a> DeferredDocuments<'a> {
         }
     }
 
-    pub(crate) fn save(&mut self, route: &'a str, bytes: &[u8]) -> Result<()> {
+    pub(crate) fn save(&mut self, route: &str, bytes: &[u8]) -> Result<()> {
         let contents = if bytes.len() <= self.memory_limit - self.buffered_bytes {
             self.buffered_bytes += bytes.len();
             Contents::Buffered(bytes.to_vec())
@@ -53,29 +53,39 @@ impl<'a> DeferredDocuments<'a> {
                 .write(&self.scratch.join(self.documents.len().to_string()), bytes)?;
             Contents::Spilled(bytes.len())
         };
-        self.documents.push((route, contents));
+        self.documents.push((route.into(), contents));
         Ok(())
     }
 
     /// Hold a route whose document the writer did not read.
-    pub(crate) fn defer(&mut self, route: &'a str) {
-        self.documents.push((route, Contents::Unread));
+    pub(crate) fn defer(&mut self, route: &str) {
+        self.documents.push((route.into(), Contents::Unread));
+    }
+
+    /// Clear scratch when the comparison generation is discarded.
+    pub(crate) fn discard(self) -> Result<()> {
+        if self.spilled {
+            self.files.remove_stage(&self.scratch)?;
+        }
+        Ok(())
     }
 
     /// Write the documents selected by the scan, render each unread one from
     /// `generation`, and clear scratch before the stage can be installed.
     pub(crate) fn write_embedded(
-        self,
+        mut self,
         generation: &dyn RenderGeneration,
-        embedded: &EmbeddedDocuments<'_>,
-        writer: &mut PendingComparison<'_>,
+        embedded: &EmbeddedDocuments,
+        writer: &mut PendingComparison,
     ) -> Result<()> {
-        for (index, (route, contents)) in self.documents.into_iter().enumerate() {
-            if !embedded.contains(route) {
+        for (index, (route, contents)) in
+            std::mem::take(&mut self.documents).into_iter().enumerate()
+        {
+            if !embedded.contains(&route) {
                 continue;
             }
             writer.checkpoint()?;
-            let path = generated_snapshot_path(route);
+            let path = generated_snapshot_path(&route);
             match contents {
                 Contents::Buffered(bytes) => writer.write(&path, &bytes)?,
                 Contents::Spilled(size) => {
@@ -85,14 +95,11 @@ impl<'a> DeferredDocuments<'a> {
                     writer.write(&path, &bytes)?;
                 }
                 Contents::Unread => {
-                    let artifact = graph(generation.render(route))?;
+                    let artifact = graph(generation.render(&route))?;
                     writer.write(&path, &artifact.bytes)?;
                 }
             }
         }
-        if self.spilled {
-            self.files.remove_stage(&self.scratch)?;
-        }
-        Ok(())
+        self.discard()
     }
 }

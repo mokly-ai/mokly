@@ -60,7 +60,7 @@ fn append_generation(result: ComparisonResult) -> (CatalogueReadModel, Vec<File>
     for file in &writes.files {
         let entry = stage
             .entries()
-            .iter()
+            .into_iter()
             .find(|entry| entry.path == file.path)
             .unwrap();
         assert_eq!(entry.sha256, digest(&file.bytes));

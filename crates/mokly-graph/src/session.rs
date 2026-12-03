@@ -38,6 +38,7 @@ use crate::types::{
     ComparisonCapture, DocumentPlan, RenderGeneration, RenderSummary, ResourcePlan,
     TemporaryDocument,
 };
+use crate::view_validation::ViewValidation;
 use crate::workers::{ComparisonTask, RenderWorkers, check_cancelled};
 use crate::{session_prefetch, styles, temporary, validation};
 
@@ -45,6 +46,7 @@ use crate::{session_prefetch, styles, temporary, validation};
 /// A prepared graph session with per-view validation and render-store admission.
 pub struct Session {
     pub(crate) state: Arc<State>,
+    pub(crate) view_validation: Option<Arc<ViewValidation>>,
 }
 
 pub(crate) struct State {
@@ -95,6 +97,10 @@ pub(crate) struct SessionInput {
 }
 
 impl RenderGeneration for Session {
+    fn view_pass_session(&self) -> Option<Self> {
+        Some(self.clone())
+    }
+
     fn module_imports(&self) -> Option<ModuleImports<'_>> {
         Some(ModuleImports {
             javascript: self.state.catalogue.javascript.generation.as_ref(),
@@ -192,6 +198,9 @@ impl RenderGeneration for Session {
         self.state.workers.comparison_tasks(count, task);
     }
     fn comparison_document(&self, route: &str) -> Result<Arc<Artifact>> {
+        if let Some(validation) = &self.view_validation {
+            return validation.comparison_document(self, route);
+        }
         let artifact = self.raw(route)?;
         if let Some(document) = &artifact.document {
             validation::links(self, &document.links)?;
@@ -211,6 +220,9 @@ impl RenderGeneration for Session {
         self.state.workers.document(route, self)
     }
     fn closure(&self, route: &str) -> Result<Closure> {
+        if let Some(validation) = &self.view_validation {
+            return validation.comparison_closure(route);
+        }
         self.state.workers.closure(route, self)
     }
     fn render_all(&self) -> Result<RenderSummary> {

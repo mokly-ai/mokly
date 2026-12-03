@@ -2,19 +2,17 @@
 
 use std::sync::Arc;
 
-use mokly_catalogue::config::relative;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::types::RenderGeneration;
-use mokly_model::material::catalogue_key;
 
+use crate::base_for_build::WorkingBase;
 use crate::base_reader::BaseReader;
-use crate::base_render::{BaseRequest, Changes, PreparedBase, selected_base};
+use crate::base_render::{BaseRequest, Changes, PreparedBase};
 use crate::base_retention::{BaseRetentionRequest, BaseReuse, KeptBase};
-use crate::comparison_steps::Step;
+use crate::comparison_steps::{Step, Steps};
 use crate::comparison_types::{ComparisonRequest, ComparisonResult};
 use crate::error::{Error, Result};
-use crate::ignored_modules;
 use crate::source_failures::SourceFailures;
 
 /// A prepared graph and its source failures before comparison capture begins.
@@ -43,37 +41,15 @@ impl Changes {
         install_scripts: Option<bool>,
         warnings: &mut Vec<Warning>,
     ) -> Result<ComparisonResult> {
-        self.steps.step(Step::Reading);
-        let selected = match &self.pinned {
-            Some(pinned) => pinned.clone(),
-            None => self
-                .lookup
-                .pin(&config.repo_root, selected_base(config, base))?,
-        };
-        warnings.extend(ignored_modules::warnings(
-            selected.repository.as_ref(),
+        let working = WorkingBase {
             config,
-            head.as_ref(),
-        )?);
-        let request = BaseRetentionRequest {
-            selected: &selected,
-            working_config: config,
+            base,
             head: head.as_ref(),
-            install_scripts: install_scripts
-                .or_else(|| {
-                    config
-                        .input
-                        .review
-                        .as_ref()
-                        .and_then(|review| review.base_install_scripts)
-                })
-                .unwrap_or(false),
+            install_scripts,
         };
-        let comparison = ComparisonRequest {
-            base_ref: selected.reference.clone(),
-            base_commit: selected.commit.to_string(),
-            catalogue_identity: catalogue_key(&relative(&config.file, &config.repo_root)),
-        };
+        let selected = self.select_base(&working, warnings)?;
+        let request = working.retention(&selected);
+        let comparison = working.comparison(&selected);
         let attempt = {
             let span = tracing::info_span!(
                 "review.base-tree",
@@ -125,6 +101,14 @@ impl Changes {
         &self,
         request: &BaseRetentionRequest<'_>,
     ) -> Result<BasePreparation> {
+        self.prepare_selected_base(request, self.steps.clone())
+    }
+
+    pub(crate) fn prepare_selected_base(
+        &self,
+        request: &BaseRetentionRequest<'_>,
+        steps: Arc<dyn Steps>,
+    ) -> Result<BasePreparation> {
         let commit = &request.selected.commit;
         let sources = match self.provider.historical_sources(request)? {
             Some(sources) => sources,
@@ -142,7 +126,7 @@ impl Changes {
             commit: commit.clone(),
             sources,
             install_scripts: request.install_scripts,
-            steps: self.steps.clone(),
+            steps,
         });
         let scripts_off = prepared
             .as_ref()
@@ -266,7 +250,7 @@ impl Changes {
     }
 }
 
-fn base_error(commit: &str, scripts_off: bool, source: Error) -> Error {
+pub(crate) fn base_error(commit: &str, scripts_off: bool, source: Error) -> Error {
     Error::Base {
         commit: commit.into(),
         scripts_off,

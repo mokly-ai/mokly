@@ -73,6 +73,9 @@ fn accepted_warnings_precede_ready_changes_and_output_installation() {
         .iter()
         .position(|event| *event == "warnings")
         .unwrap();
+    let stage = events.iter().position(|event| *event == "stage").unwrap();
+    assert_eq!(events[stage - 1], "protect");
+    assert!(stage < warnings);
     assert_eq!(events[warnings + 1], "changes");
     assert!(!events.contains(&"abandon"));
     assert!(events.contains(&"stage") && events.contains(&"install"));

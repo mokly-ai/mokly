@@ -5,7 +5,8 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use mokly_graph::types::RenderGenerationMock;
-use mokly_static::assembly::AssemblerMock;
+use mokly_static::assembly::{AssemblerMock, Assembly};
+use mokly_static::assembly_pass::ViewOutput;
 use mokly_static::error::Error;
 use mokly_static::fingerprint::InputTreeMock;
 use mokly_static::transaction::TransactionMock;
@@ -53,12 +54,18 @@ pub(super) fn mocks_with_cancellation(
         let events = events.clone();
         Unimock::new(
             BuildServiceMock::prepare
-                .some_call(matching!(_, _))
-                .answers_arc(Arc::new(move |_, _, _| {
+                .some_call(matching!(_, _, _))
+                .answers_arc(Arc::new(move |_, _, _, stage| {
                     record(&events, "render");
                     if case.fail == "render" {
                         return Err(BuildError::Viewer);
                     }
+                    let views = if case.ready {
+                        let writer = stage.unwrap().open(graph.as_ref())?;
+                        Some(ViewOutput::new(writer, graph.clone(), graph.clone()).unwrap())
+                    } else {
+                        None
+                    };
                     Ok(PreparedBuild {
                         config: config(),
                         generation: graph.clone(),
@@ -76,6 +83,7 @@ pub(super) fn mocks_with_cancellation(
                                 vec![]
                             },
                         },
+                        views,
                     })
                 })),
         )
@@ -84,19 +92,28 @@ pub(super) fn mocks_with_cancellation(
         Unimock::new(())
     } else {
         let events = events.clone();
-        Unimock::new(
-            AssemblerMock::assemble
-                .some_call(matching!(_, _))
-                .answers_arc(Arc::new(move |_, input, _| {
-                    record(&events, "assemble");
-                    step(case, "assemble")?;
-                    assert_eq!(input.changes.ready().is_some(), case.ready);
-                    if let Some(metadata) = input.publication {
-                        assert_eq!(metadata.exported_at, "2026-10-15T12:00:00.000Z");
-                    }
-                    Ok(artifact())
-                })),
-        )
+        let assemble = move |input: Assembly<'_>| {
+            record(&events, "assemble");
+            step(case, "assemble")?;
+            assert_eq!(input.changes.ready().is_some(), case.ready);
+            if let Some(metadata) = input.publication {
+                assert_eq!(metadata.exported_at, "2026-10-15T12:00:00.000Z");
+            }
+            Ok(artifact())
+        };
+        if case.ready {
+            Unimock::new(
+                AssemblerMock::assemble_pass
+                    .some_call(matching!(_, _))
+                    .answers_arc(Arc::new(move |_, input, _| assemble(input))),
+            )
+        } else {
+            Unimock::new(
+                AssemblerMock::assemble
+                    .some_call(matching!(_, _))
+                    .answers_arc(Arc::new(move |_, input, _| assemble(input))),
+            )
+        }
     };
     let capture_events = events.clone();
     let begin = InputTreeMock::begin

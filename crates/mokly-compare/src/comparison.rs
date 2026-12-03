@@ -37,6 +37,13 @@ pub(crate) struct ComparisonPlan<'a> {
 }
 
 impl Comparison for Engine {
+    fn compare_pass(
+        &self,
+        input: crate::build_comparison::PassInput<'_>,
+    ) -> mokly_graph::error::Result<crate::build_comparison::CompletedPass> {
+        self.run_view_pass(input)
+    }
+
     #[tracing::instrument(name = "review.compare-views", skip_all, fields(status = "error", views = tracing::field::Empty, admitted_views = 0u64, unchanged = tracing::field::Empty, changed = tracing::field::Empty, ignored_only = tracing::field::Empty))]
     fn compare_prepared(
         &self,

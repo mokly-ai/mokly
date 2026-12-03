@@ -651,49 +651,52 @@ preparation, the pass, and `finding changes`, then the Changes line and
 `Writing static output`. The timing records keep today's span names where
 the work still exists, and the capture spans leave Changes builds.
 
-- [ ] Write the failing tests first: an equal-key view that renders once,
+- [x] Write the failing tests first: an equal-key view that renders once,
       the base failure part way with Changes unavailable and no comparison
       generation, the base failure set that fails the build, the head failure
       after base work, the removed entries that pairing does not compare, and
       the strict failure that abandons a stage with pass writes.
-- [ ] Run the order of the design: the head preparation, the base preparation
+- [x] Run the order of the design: the head preparation, the base preparation
       without early renders or a base capture, move pairing, the pass over
       the comparison stream with both sides uncaptured, the removed base
       views, and the closing work.
-- [ ] Validate each head view and each base view at its read with the
+- [x] Validate each head view and each base view at its read with the
       per-view validation of Milestone 3, and close each side's validation
       after the pass.
-- [ ] Write the per-view outputs through the view sink of Milestone 3 at
+- [x] Write the per-view outputs through the view sink of Milestone 3 at
       each view's turn, and the outputs that need every view after the pass.
-- [ ] Move the output protection before the first stage write. Keep the
+- [x] Move the output protection before the first stage write. Keep the
       publication timestamp late.
-- [ ] Apply the failure rules of the design.
-- [ ] Keep the interim progress lines and timing records above. Keep the
+- [x] Apply the failure rules of the design.
+- [x] Keep the interim progress lines and timing records above. Keep the
       line forms that `infra/scripts/catalogue_recording_streams.py` accepts.
-- [ ] Delete the base capture of the build path, the early base renders of
+- [x] Delete the base capture of the build path, the early base renders of
       the build, and each build-only part that no consumer then uses. When
       Milestone 5 is done, also delete the head capture and the capture
       observers of `render_counts.rs`. Run the deletion audit of the
       `git-commit` skill.
-- [ ] Move the tests that assert the old order, with every assertion.
-- [ ] Change the `--strict` help text of `build` from "before writing output"
+- [x] Move the tests that assert the old order, with every assertion.
+- [x] Change the `--strict` help text of `build` from "before writing output"
       to "before installing output", in `crates/mokly-cli/src/grammar.rs` and
       `docs/protocol/mokly-terminal-help.md`. Change "before output is
       written" in `docs/guides/authoring/links.md` to "before the output is
       installed".
-- [ ] Delete the capture decision that each side has its own bound because the
+- [x] Delete the capture decision that each side has its own bound because the
       head is captured first, when no build captures two sides any more.
-- [ ] Align `docs/protocol/mokly-build-pass.md` with the design calls of
+- [x] Align `docs/protocol/mokly-build-pass.md` with the design calls of
       2026-12-03: one render of an equal-key view through the render cache,
       a window bounded by its view count, and the counts of the root limits
       when each slot reads the base first.
-- [ ] Update the READMEs whose entry points change.
-- [ ] Remove or narrow the status lines that link this milestone.
+- [x] Update the READMEs whose entry points change.
+- [x] Remove or narrow the status lines that link this milestone.
 - [ ] Check each item under "Follow-up items that the pass changes" again,
       with the fresh item check of the `plans` skill. Delete each item that
       the pass fixes, and update the others.
 - [ ] Prove the output of `examples/basic` with `--strict` and of Conductive
       #709 byte-identical to `main`, and count the renders of #709.
+  - `examples/basic` matched the `main` baseline in all 1,358 files on
+    2026-12-03. The local #709 baseline ran out of memory, so #709 runs on
+    E2B.
 - [ ] After the draft is committed, merge `main` at `68a6f6904` or later.
       #687 moved the memory section of `docs/architecture/rust-core.md` into
       `docs/architecture/memory-bounds.md`, so the merge conflicts in
@@ -704,6 +707,8 @@ the work still exists, and the capture spans leave Changes builds.
 - [ ] Run the targeted tests of `mokly-cli`, `mokly-compare`, `mokly-static`,
       `mokly-graph`, and `mokly-server`, and the Node tests of the static
       build.
+- The implementor's reports, logs, and proofs are in
+  `.context/per-view-build-pass/milestone-6/`.
 
 ## Milestone 6b: The pass under the root limits
 

@@ -1,6 +1,6 @@
 # Static Build
 
-Status: A build checks the output against the roots from `main.*` only after it reserves the output and resolves Git. The [reservation order item](../../plans/follow-ups/output-reservation-before-storybook-roots.md) moves that check before both. A build with Changes does not run the view pass yet, and its strict check still runs before any write. [Milestone 6 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-6-the-pass-for-changes-builds) builds the view pass and the later strict check.
+Status: A build checks the output against the roots from `main.*` only after it reserves the output and resolves Git. The [reservation order item](../../plans/follow-ups/output-reservation-before-storybook-roots.md) moves that check before both.
 
 ## Scope
 

@@ -27,6 +27,20 @@ pub(crate) fn current(
     result: &ComparisonResult,
     cancellation: &dyn Cancellation,
 ) -> Result<()> {
+    project(
+        details,
+        result,
+        WorkspaceProjection::new(result),
+        cancellation,
+    )
+}
+
+pub(crate) fn project(
+    details: &mut BTreeMap<String, EntryDetailV4>,
+    result: &ComparisonResult,
+    projection: WorkspaceProjection<'_>,
+    cancellation: &dyn Cancellation,
+) -> Result<()> {
     projection_detail::apply_evidence(details, result);
     let slots: Vec<_> = details
         .values_mut()
@@ -34,7 +48,7 @@ pub(crate) fn current(
         .collect();
     {
         let projections = Projections {
-            projection: WorkspaceProjection::new(result),
+            projection,
             details: details.iter().collect(),
             slots: &slots,
             failed: AtomicUsize::new(usize::MAX),

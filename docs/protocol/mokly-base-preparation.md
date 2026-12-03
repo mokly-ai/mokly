@@ -1,7 +1,5 @@
 # Base Source And Dependency Preparation
 
-Status: `build` and `publish` still start early renders. [Milestone 6 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-6-the-pass-for-changes-builds) builds the rule that they start none.
-
 This page defines how Mokly prepares the sources and the dependencies of the
 base side. The [comparison contract](./mokly-comparison.md#sides) owns rendered
 sides. The [Git runtime](./mokly-git.md) owns history, blobs and extraction.

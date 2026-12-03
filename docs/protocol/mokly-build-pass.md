@@ -1,11 +1,11 @@
 # Build View Pass
 
-Status: No build runs the view pass yet. [Milestone 6 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-6-the-pass-for-changes-builds) builds it, and [Milestone 4 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-4-root-limits-for-the-pass) builds its root limits. How the root limits behave at a sidecar capacity of one, and whether they move while the view pass runs, is not decided yet.
+Status: The view pass still uses the shared sidecar pool without per-root limits. [Milestone 4 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-4-root-limits-for-the-pass) builds the limits, and [Milestone 6b](../../plans/per-view-build-pass.md#milestone-6b-the-pass-under-the-root-limits) applies them to the view pass. How the root limits behave at a sidecar capacity of one, and whether they move while the view pass runs, is not decided yet.
 
 This page defines the view pass of a build with Changes. A build with Changes
 is a `mokly build` or a `mokly publish` that includes Changes under the
 [publication option](./mokly-publication.md#publication-option). In the view
-pass, each view goes through its head render, its base read, its comparison,
+pass, each view goes through its base read, its head read, its comparison,
 and its writes. Several views are in the view pass at once, each at its own
 step. An equal-key view is a view whose
 [document key](./mokly-shell-delivery.md#catalogue-index) is the same on both
@@ -34,8 +34,8 @@ A build with Changes runs in this order:
 7. The [closing work](#closing-work) and installation.
 
 No head view renders before the base preparation ends. When the base
-preparation makes Changes unavailable, the view pass reads only the head side.
-The build then skips move pairing and reads no base view.
+preparation makes Changes unavailable, the build captures the head and follows
+the head-only assembly flow.
 
 Decision: a build with Changes runs the view pass. Rejected: the stage order,
 which renders each whole side into a capture before the next stage starts,
@@ -57,26 +57,20 @@ they would also render the base side of each equal-key view.
 
 ## Renders
 
-The view pass renders each view at most once on each side. The base side of
-an equal-key view takes the rendered document of the head side and does not
-render. The base side still resolves the resource closure of that view from
-the base sources. It also keeps the warnings and the link checks of that view
-on the base side. Move pairing can render a move candidate before the view
-pass. The view pass then renders that candidate again only when the
-[render cache](./mokly-runtime.md#render-graph-and-cache) no longer holds it.
-
-Decision: the base side of an equal-key view takes the head document from the
-view pass. Rejected: a lookup in the render cache alone, because the cache can
-evict the head document before the base reads it.
+The view pass reads the base and then the head in the same slot. For an
+equal-key view, the base read fills the render cache and the head read uses
+that composition. Each side resolves its resource closure from its own
+sources and keeps its own warnings and link facts. Move pairing can render
+a move candidate before the view pass. The pass renders that candidate again
+only when the [render cache](./mokly-runtime.md#render-graph-and-cache) no
+longer holds it.
 
 ## Window
 
-The window of the view pass holds a view from the start of its head render
+The window of the view pass holds a view from the start of its first read
 until the end of its writes. The window holds at most twice the
 [worker count](./mokly-on-demand.md#background-work-and-replacement) of views.
-The rendered documents that it holds use at most 64 MiB. The window always
-admits one view, also when that view alone needs more room. A document over
-64 MiB still fails the build under the
+Only the view count bounds the window. The size of each output file follows the
 [assembly rule](./mokly-export.md#assembly-and-installation).
 
 ## Root Limits
@@ -85,10 +79,10 @@ While the view pass runs, the sidecar pool holds one limit for each source
 root: the head limit and the base limit. The two limits together are at most
 N, the [sidecar capacity](./mokly-sidecar-memory.md#capacity) when the view
 pass starts. Each limit is at least one. Before the view pass, the build
-counts h, the head views of the view pass, and m, its base views that are not
-the base side of an equal-key view. The base limit is N × m / (h + m), rounded
-to the nearest whole number and kept within these bounds. The head limit is N
-minus the base limit. The limits do not change while the view pass runs. The
+counts m, all base views, and h, the head views that are outside equal-key
+pairs. The base limit is N × m / (h + m), rounded to the nearest whole
+number and kept within these bounds. The head limit is N minus the base
+limit. The limits do not change while the view pass runs. The
 [root scheduling rules](./mokly-sidecar-root-scheduling.md#view-pass-limits)
 give how a request waits for its limit.
 
@@ -118,10 +112,10 @@ the render cache after the view pass, because they render views again.
 
 After the view pass, the build runs its closing work in this order:
 
-1. The closing head validation. It reports every head failure in
-   [route order](./mokly-comparison-capture.md). It also runs the checks that
-   need every head view, such as the [link validation](./mokly-link-validation.md)
-   across views.
+1. The closing validation of both sides. It reports view failures in
+   [route order](./mokly-comparison-capture.md) and runs the checks that need
+   every view, such as the [link validation](./mokly-link-validation.md)
+   across views. Head failures take precedence over base failures.
 2. The catalogue-wide comparison. It computes CSS attribution, the affected
    consumers, the entry classification, and the Changes result from every view
    comparison.

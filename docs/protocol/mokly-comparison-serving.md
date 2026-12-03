@@ -1,7 +1,5 @@
 # Comparison Generation And Serving
 
-Status: A build with Changes does not run the view pass yet. [Milestone 6 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-6-the-pass-for-changes-builds) builds it.
-
 ## Generation And Serving
 
 A comparison generation is an immutable set of files under

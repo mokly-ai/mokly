@@ -22,9 +22,10 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 `CatalogueAssembler` implements `dyn Assembler`. It consumes a render generation
 and the matching viewer package bytes, plus the command's retained `dyn ChangeState`. It omits only logical links that cannot cross the frame probe wire boundary.
 Other ranges and links stay inspectable. Frame probe failures carry a typed reason
-and the document route. Assembly reads its documents through the generation's
-ordered comparison stream, so workers render a window of documents ahead of
-it while it writes each one in route order. It builds the canonical index and entry detail files
+and the document route. A head-only build writes its documents in route order
+through the assembly's ordered stream. A build with Changes sends each
+compared view to `ViewOutput`, which stages both sides. Closing assembly
+uses the staged views' usage to build the canonical index and entry detail files
 with revision zero and no live capability, then writes the static deployment
 file after computing the deployment identity. The
 [format inventory](../../docs/protocol/mokly-format-versions.md) gives their
@@ -43,12 +44,8 @@ generation file holds them. The generation omits repeated before documents
 under the [before side rule](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
 It keeps the documents that before documents or copied public files embed
 and those that removed previews read.
-The comparison result supplies byte equality and records which before
-documents hold an element that loads another document or a `base` element,
-the markup that the scan reads. The writer reads no head document. It renders
-an equal before document for the scan when that document holds such an
-element. It defers the other equal documents by route and renders them after
-the scan when an embed or the fallback below needs them.
+The view pass uses byte equality to defer repeated before documents. It holds
+their bytes in memory or in private scratch until it finishes the embed scan.
 
 The `mokly-html` document reader scans copied public files. It uses the same
 MIME lookup as Serve and Mokly Cloud, includes unknown types, and skips types
@@ -58,8 +55,7 @@ resolves directory indexes and follows active HTML embed sources. An HTML
 skips `template` contents and considers embed sources in the HTML namespace.
 The writer keeps every equal before document when the scan cannot resolve a
 local embed address or base, or a target under `mokly-generated/` has no
-planned document or generated resource. It renders any unread documents it
-keeps under this fallback.
+planned document or generated resource.
 
 Every before resource stays. The after pane and a marked before pane read the
 current document from `static/mokly-generated/`. See the
@@ -164,8 +160,11 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/assembly.rs`](./src/assembly.rs) defines `Assembler` and
   `CatalogueAssembler`, which assemble each document and reached resource
   into the private stage.
-- [`src/assembly_views.rs`](./src/assembly_views.rs) renders the planned
-  documents through the ordered stream and writes them in route order.
+- [`src/assembly_views.rs`](./src/assembly_views.rs) writes head documents and
+  copies their usage into their details. It also runs the stream for head-only builds.
+- [`src/assembly_pass.rs`](./src/assembly_pass.rs) provides `ViewOutput` for
+  writing the head and before documents in each comparison slot and keeping
+  their usage for closing assembly.
 - [`src/comparison_details.rs`](./src/comparison_details.rs) applies the
   comparison evidence and projects the workspace of every current detail on
   the render workers.

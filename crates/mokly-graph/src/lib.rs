@@ -155,6 +155,7 @@ mod session_persistence;
 mod session_prefetch;
 pub mod store_memory;
 pub mod validation_summary;
+pub mod view_validation;
 pub mod write_activity;
 
 #[cfg(test)]

@@ -13,6 +13,7 @@ mod ownership;
 mod reservation;
 
 pub mod assembly;
+pub mod assembly_pass;
 mod assembly_views;
 pub mod changes;
 mod comparison_deferred;
@@ -21,6 +22,7 @@ mod comparison_embeds;
 mod comparison_facts;
 mod comparison_files;
 mod comparison_output;
+mod comparison_pass_files;
 pub mod frame_probe;
 mod identity;
 

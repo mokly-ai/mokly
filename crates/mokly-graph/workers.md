@@ -38,10 +38,9 @@ Wrappers forward `comparison_parallelism`, `capture_parallelism`,
 `schedule_comparison_stream` to their inner generation. A capture wrapper and
 a checking wrapper keep these forwards too. `RenderWorkers` wrappers forward
 `comparison_parallelism`, `capture_parallelism`, `capture_window`,
-`early_render_workers`, `capture_observer`, `prefetch_tasks`, `comparison_tasks`,
-and `comparison_stream` in the same way. Forwarding `early_render_workers`
-preserves the inner worker selection for an early-render batch. The `None`
-default of `capture_observer` reports no render count.
+`capture_observer`, `prefetch_tasks`, `comparison_tasks`, and
+`comparison_stream` in the same way. The `None` default of
+`capture_observer` reports no render count.
 
 Without the scheduling forwards, the comparison runs one view at a time. A scheduled
 task still calls the wrapper's own methods, so the wrapper's checks stay

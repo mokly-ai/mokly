@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use mokly_model::axes::EntryKind;
 use mokly_model::public_detail::{EntryDetailV4, Workspace};
+use mokly_model::usage::CatalogueUsage;
 
 use crate::comparison_types::ComparisonResult;
 use crate::error::Result;
@@ -21,12 +22,7 @@ pub fn apply(
     details: &mut BTreeMap<String, EntryDetailV4>,
     result: &ComparisonResult,
 ) -> Result<()> {
-    let projection = WorkspaceProjection::new(result);
-    for (path, detail) in details {
-        let workspace = detail.workspace.take();
-        detail.workspace = projection.workspace(path, detail, workspace)?;
-    }
-    Ok(())
+    WorkspaceProjection::new(result).apply(details)
 }
 
 /// Metadata, counterparts, removals, and consumer links of one result, indexed once so
@@ -35,6 +31,7 @@ pub struct WorkspaceProjection<'a> {
     context: Context<'a>,
     affected: Affected,
     result: &'a ComparisonResult,
+    before_usage: Option<&'a BTreeMap<String, CatalogueUsage>>,
 }
 
 impl<'a> WorkspaceProjection<'a> {
@@ -46,7 +43,28 @@ impl<'a> WorkspaceProjection<'a> {
             context,
             affected,
             result,
+            before_usage: None,
         }
+    }
+
+    /// Project from the base usage retained by the static view pass.
+    pub fn with_before_usage(
+        result: &'a ComparisonResult,
+        before_usage: &'a BTreeMap<String, CatalogueUsage>,
+    ) -> Self {
+        Self {
+            before_usage: Some(before_usage),
+            ..Self::new(result)
+        }
+    }
+
+    /// Update the workspaces of a batch of details in path order.
+    pub fn apply(&self, details: &mut BTreeMap<String, EntryDetailV4>) -> Result<()> {
+        for (path, detail) in details {
+            let workspace = detail.workspace.take();
+            detail.workspace = self.workspace(path, detail, workspace)?;
+        }
+        Ok(())
     }
 
     /// Project the settled `workspace` of the detail at `path`, as `apply` does.
@@ -99,6 +117,7 @@ impl<'a> WorkspaceProjection<'a> {
             classification,
             context,
             self.result,
+            self.before_usage,
         )?;
         Ok(Some(workspace))
     }

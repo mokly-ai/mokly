@@ -7,9 +7,7 @@ use std::sync::Arc;
 
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::cancelled_work::CancellableWorkers;
-use mokly_cli::capture_workers::{
-    CaptureWorkers, CountedWorkers, EarlyRenderThreads, PoolCaptureCapacity,
-};
+use mokly_cli::capture_workers::{CaptureWorkers, CountedWorkers, PoolCaptureCapacity};
 use mokly_cli::grammar::{Common, SidecarSource};
 use mokly_cli::render_counts::CaptureCounts;
 use mokly_cli::static_build::Phases;
@@ -142,10 +140,6 @@ impl Services {
             inner: workers.clone(),
             capture: workers,
             capacity: Arc::new(PoolCaptureCapacity { pool: pool.clone() }),
-            early_render_threads: match profile {
-                CommandProfile::Serve => EarlyRenderThreads::Shared,
-                CommandProfile::OneShot => EarlyRenderThreads::Own,
-            },
         });
         let (workers, counts) = capture_reporting(workers, phases);
         let runtime = runtime(tree, pool.clone(), workers, cancellation, cache);

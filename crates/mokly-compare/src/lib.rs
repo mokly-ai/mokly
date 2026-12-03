@@ -129,6 +129,7 @@ mod snapshots;
 
 pub mod ancestor_roots;
 mod base_classification;
+mod base_for_build;
 pub mod base_freshness;
 mod base_reader;
 pub mod base_render;
@@ -136,6 +137,7 @@ pub mod base_retention;
 pub mod base_selection;
 pub mod base_sources;
 pub mod base_vite_env;
+pub mod build_comparison;
 pub mod comparison;
 mod ignored_modules;
 pub mod install_inputs;

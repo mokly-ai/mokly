@@ -8,11 +8,12 @@ use mokly_model::public_detail::{EntryDetailV4, Workspace};
 use mokly_model::public_index::{CatalogueReadModel, RemovedEntry, RemovedPreview};
 use mokly_model::public_records::CatalogueRecord;
 use mokly_model::snapshot::RemovedPagePreview;
+use mokly_model::usage::CatalogueUsage;
 use mokly_model::versions;
 
 use crate::comparison_error::CompareResult;
 use crate::comparison_types::ComparisonResult;
-use crate::error::Result;
+use crate::error::{InternalError, Result};
 use crate::{projection_detail, projection_index};
 
 /// Select removed records from the matching projected base index in snapshot order.
@@ -62,6 +63,23 @@ pub fn details(
     result: &ComparisonResult,
     historical: &CatalogueReadModel,
 ) -> Result<BTreeMap<String, EntryDetailV4>> {
+    details_with(result, historical, None)
+}
+
+/// Build removed details with the before usage retained during the static view pass.
+pub fn details_from_usage(
+    result: &ComparisonResult,
+    historical: &CatalogueReadModel,
+    usage: &BTreeMap<String, CatalogueUsage>,
+) -> Result<BTreeMap<String, EntryDetailV4>> {
+    details_with(result, historical, Some(usage))
+}
+
+fn details_with(
+    result: &ComparisonResult,
+    historical: &CatalogueReadModel,
+    usage: Option<&BTreeMap<String, CatalogueUsage>>,
+) -> Result<BTreeMap<String, EntryDetailV4>> {
     let mut details = projection::pending_details(
         &result.before.catalogue().model,
         historical,
@@ -91,15 +109,23 @@ pub fn details(
         detail.revision = None;
         detail.entry.snapshot_id = Some(removed.snapshot_id.clone());
         for plan in plans.get(path).into_iter().flatten() {
-            let artifact = result.before.render(&plan.route).compare()?;
-            let document = artifact
-                .document
-                .as_ref()
-                .expect("the graph composes a document for every historical render plan");
+            let artifact;
+            let before_usage = if let Some(usage) = usage {
+                if plan.viewport.is_none() {
+                    continue;
+                }
+                usage.get(&plan.route)
+            } else {
+                artifact = result.before.render(&plan.route).compare()?;
+                artifact.document.as_ref().map(|document| &document.usage)
+            }
+            .ok_or_else(|| InternalError::MissingViewUsage {
+                route: plan.route.clone(),
+            })?;
             if let Some(view) = detail.views.iter_mut().find(|view| {
                 Some(view.viewport) == plan.viewport && view.color_scheme == plan.color_scheme
             }) {
-                view.usage = document.usage.clone();
+                view.usage = before_usage.clone();
             }
         }
     }

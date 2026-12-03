@@ -7,7 +7,7 @@ use mokly_model::usage::{CatalogueUsage, ComponentInputOwner};
 
 use crate::comparison_error::CompareResult;
 use crate::comparison_types::{ComparisonResult, EntryClassification};
-use crate::error::Result;
+use crate::error::{InternalError, Result};
 use crate::projection_context::Context;
 
 /// Append the caller input changes of the paired views of one entry.
@@ -22,6 +22,7 @@ pub(crate) fn append(
     classification: &EntryClassification,
     context: &Context<'_>,
     result: &ComparisonResult,
+    before_usage: Option<&BTreeMap<String, CatalogueUsage>>,
 ) -> Result<()> {
     for document in &classification.documents {
         if document.same_document {
@@ -44,10 +45,16 @@ pub(crate) fn append(
         else {
             continue;
         };
-        let previous = result.before.comparison_usage(route).compare()?;
-        let usage = previous
-            .as_ref()
-            .expect("the graph composes a document for every comparison view plan");
+        let previous;
+        let usage = if let Some(usage) = before_usage {
+            usage.get(route)
+        } else {
+            previous = result.before.comparison_usage(route).compare()?;
+            previous.as_ref()
+        }
+        .ok_or_else(|| InternalError::MissingViewUsage {
+            route: route.clone(),
+        })?;
         let CatalogueUsage::Ready {
             instances: before, ..
         } = usage

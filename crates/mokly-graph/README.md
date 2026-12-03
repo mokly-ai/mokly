@@ -113,6 +113,9 @@ retention disabled.
 - [`src/validation_summary.rs`](./src/validation_summary.rs) provides
   `Session::validation_summary` and `Summary::finish` to accumulate view
   results and close validation for the generation.
+- [`src/view_validation.rs`](./src/view_validation.rs) provides
+  `ViewValidation`, which keeps each view's local checks and supplies its
+  closure to the comparison slot before closing validation.
 - [`src/session_persistence.rs`](./src/session_persistence.rs) provides
   `Session::retain_validated_view` to record the closure and offer a fresh
   document to the render store after validation succeeds.

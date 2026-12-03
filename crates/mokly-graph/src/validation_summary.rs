@@ -1,15 +1,25 @@
 //! Complete-validation facts retain original failure, warning, and namespace order.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use mokly_catalogue::diagnostic::normalize_warnings;
+use mokly_catalogue::diagnostic::{Warning, normalize_warnings};
 
 use crate::error::{GraphError, Result};
 use crate::route_inventory::RouteInventory;
 use crate::session::Session;
-use crate::types::RenderSummary;
 use crate::validation;
 use crate::workers::ValidatedView;
+
+/// Build's retained evidence contains no catalogue-wide parsed tree set.
+#[derive(Clone, Debug, Default)]
+pub struct RenderSummary {
+    /// Rendered documents, excluding use cases.
+    pub documents: usize,
+    /// Sorted unique diagnostics from preparation and composition.
+    pub warnings: Vec<Warning>,
+    /// Complete authored resource closure for the generation.
+    pub closure: BTreeSet<String>,
+}
 
 /// Accumulate per-view facts for one generation's closing validation.
 pub struct Summary<'a> {

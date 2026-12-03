@@ -1,7 +1,5 @@
 # Base And Head Capture
 
-Status: A build with Changes still captures both sides, and it does not run the view pass yet. [Milestone 6 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-6-the-pass-for-changes-builds) builds it.
-
 This page expands the [comparison serving contract](./mokly-comparison-serving.md).
 
 A capture holds one side's rendered views within its own 256 MiB bound beside
@@ -16,8 +14,6 @@ read restores each kept head view without a render. A larger render cache and
 bounded render batches were rejected. A cache that the head exceeds still
 thrashes, and batches still render each document several times. The
 [view pass decision](./mokly-build-pass.md#order) covers a build with Changes.
-Decision: each side has its own bound. A shared bound was rejected, because the
-head is captured first and could leave no room for the base.
 
 Route order is the byte order of the view routes. A capture takes each view at
 its turn in route order, whatever order the renders end in. At that turn, it

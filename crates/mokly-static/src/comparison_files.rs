@@ -40,10 +40,10 @@ pub(crate) fn write_before(
     facts: &DocumentFacts<'_>,
     details: &mut BTreeMap<String, EntryDetailV4>,
     removed: &BTreeMap<String, EntryDetailV4>,
-    writer: &mut PendingComparison<'_>,
+    writer: &mut PendingComparison,
 ) -> Result<()> {
     let plans = generation.plans();
-    let mut embedded = EmbeddedDocuments::new(plans);
+    let mut embedded = EmbeddedDocuments::new();
     let mut deferred = writer.deferred_documents();
     for plan in plans.values() {
         writer.checkpoint()?;
@@ -63,7 +63,7 @@ pub(crate) fn write_before(
         }
         let artifact = graph(generation.render(&plan.route))?;
         if let Some(document) = &artifact.document {
-            embedded.collect(&namespace::generated(&plan.route), &document.tree);
+            embedded.collect(plans, &namespace::generated(&plan.route), &document.tree);
         }
         if equal && !embedded.contains(&plan.route) {
             deferred.save(&plan.route, &artifact.bytes)?;
@@ -71,6 +71,15 @@ pub(crate) fn write_before(
             writer.write(&generated_snapshot_path(&plan.route), &artifact.bytes)?;
         }
     }
+    write_resources(generation, &mut embedded, writer)?;
+    deferred.write_embedded(generation, &embedded, writer)
+}
+
+pub(crate) fn write_resources(
+    generation: &dyn RenderGeneration,
+    embedded: &mut EmbeddedDocuments,
+    writer: &mut PendingComparison,
+) -> Result<()> {
     let resources = generation.resource_routes();
     for route in &resources {
         writer.checkpoint()?;
@@ -87,14 +96,14 @@ pub(crate) fn write_before(
         let Some(bytes) = graph(generation.resource_bytes(&route))? else {
             return Err(Error::Invalid { path: route });
         };
-        embedded.collect_file(&route, &bytes);
+        embedded.collect_file(generation.plans(), &route, &bytes);
         writer.write(
             &routes::comparison_snapshot(ReviewSide::Before, &path),
             &bytes,
         )?;
     }
     embedded.check_resources(&resources);
-    deferred.write_embedded(generation, &embedded, writer)
+    Ok(())
 }
 
 pub(crate) fn generated_snapshot_path(route: &str) -> String {
@@ -107,7 +116,7 @@ pub(crate) fn generated_snapshot_path(route: &str) -> String {
 /// Whether the before document of `plan` repeats its current page under the
 /// generation's rules, with the byte equality that the comparison proved. A
 /// current view that repeats its page gets the `sameDocument` marker.
-fn same_document(
+pub(crate) fn same_document(
     head: &dyn RenderGeneration,
     entry: &ModelEntry,
     detail: Option<&mut EntryDetailV4>,

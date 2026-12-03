@@ -42,7 +42,7 @@ fn cancellation_precedes_document_generated_resource_and_authored_resource_reads
     };
     for phase in 0..4 {
         let mut result = comparison(Arc::new(Unimock::new(())), Arc::new(Unimock::new(())));
-        let (graph, (mut stage, writes), written) = match phase {
+        let (graph, (stage, writes), written) = match phase {
             0 => (
                 Unimock::new(
                     RenderGenerationMock::plans

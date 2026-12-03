@@ -5,7 +5,6 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 
 use mokly_catalogue::config_types::ResolvedConfig;
-use mokly_catalogue::diagnostic::Warning;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_css::dependencies::DirectoryDependency;
 use mokly_css::types::{OpaqueAsset, StylesheetRoot};
@@ -26,8 +25,10 @@ use crate::head_validation::{DocumentChecks, HeadValidation, ValidationRead};
 use crate::key::NodeKey;
 use crate::prefetch::PrefetchGuard;
 use crate::resource_inputs::ResourceObserver;
+use crate::session::Session;
 use crate::stylesheet_text::KeptStylesheet;
 pub use crate::transient_documents::{ComparisonDocument, TemporaryDocument};
+pub use crate::validation_summary::RenderSummary;
 use crate::workers::ComparisonTask;
 
 /// A document's input key and render recipe, available before rendering.
@@ -58,17 +59,6 @@ pub(crate) struct ResourcePlan {
     pub(crate) asset: Option<OpaqueAsset>,
 }
 
-/// Build's retained evidence contains no catalogue-wide parsed tree set.
-#[derive(Clone, Debug, Default)]
-pub struct RenderSummary {
-    /// Rendered documents, excluding use cases.
-    pub documents: usize,
-    /// Sorted unique diagnostics from preparation and composition.
-    pub warnings: Vec<Warning>,
-    /// Complete authored resource closure for the generation.
-    pub closure: BTreeSet<String>,
-}
-
 /// Private comparison inputs retained over one original generation.
 #[derive(Clone)]
 pub struct ComparisonCapture {
@@ -85,6 +75,8 @@ pub struct ComparisonCapture {
 /// Shared generation interface for Serve, comparison, and static output.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = RenderGenerationMock))]
 pub trait RenderGeneration: GeneratedResources {
+    /// Give static comparison a prepared session when it can read this generation directly.
+    fn view_pass_session(&self) -> Option<Session>;
     /// Complete head validation before pairing, with optional caller-owned facts.
     fn validate_head(&self, _validation: &dyn HeadValidation) -> Result<RenderSummary> {
         self.render_all()

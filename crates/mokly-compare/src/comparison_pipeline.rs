@@ -1,5 +1,7 @@
 //! Ordered caller policy shares only bounded preparation slots with workers.
 
+use std::sync::Arc;
+
 use mokly_graph::comparison_input::RetainedComparisonInput;
 use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::types::RenderGeneration;
@@ -24,9 +26,9 @@ pub(crate) mod view_sink {
     use crate::comparison_types::ViewKey;
     use crate::error::Result;
 
-    /// Read compared artifacts in stream order.
+    /// Read artifacts after their comparison, in stream order.
     #[cfg_attr(test, unimock::unimock(api = ViewSinkMock))]
-    pub(crate) trait ViewSink {
+    pub trait ViewSink {
         /// Receive the view's key, routes, and available artifacts.
         fn view(
             &self,
@@ -110,29 +112,29 @@ impl ViewStream<'_> {
             memo,
         });
         let consumer: &dyn ViewConsumer = recording.as_ref().map_or(original, |consumer| consumer);
-        let warnings = self.results[route.pair].warnings.len();
-        let admitted = prepared.equal_document;
-        if let Some(sink) = self.sink {
-            let [before, after] = prepared.artifacts.each_ref().map(Option::as_deref);
+        let result = &mut self.results[route.pair];
+        let warnings = result.warnings.len();
+        let admitted = prepared.equal_document
+            || (self.sink.is_some()
+                && route.before == route.after
+                && matches!(&prepared.artifacts, [Some(before), Some(after)] if Arc::ptr_eq(before, after)));
+        let artifacts = self.sink.map(|_| prepared.artifacts.clone());
+        consumer.consume(result, route.key, route.before, route.after, *prepared)?;
+        if let (Some(sink), Some(artifacts), Some(view)) =
+            (self.sink, &artifacts, result.views.last())
+        {
+            let [before, after] = artifacts.each_ref().map(Option::as_deref);
             sink.view(
                 route.key,
-                route.before.as_deref().zip(before),
-                route.after.as_deref().zip(after),
+                view.document.before_route.as_deref().zip(before),
+                view.document.after_route.as_deref().zip(after),
             )?;
         }
-        consumer.consume(
-            &mut self.results[route.pair],
-            route.key,
-            route.before,
-            route.after,
-            *prepared,
-        )?;
         self.admitted_views += usize::from(admitted);
-        if let Some(reuse) = &mut self.reuse {
-            let result = &self.results[route.pair];
-            if let Some(view) = result.views.last() {
-                reuse.compared(slot.key, view, &result.warnings[warnings..], recorder);
-            }
+        if let Some(reuse) = &mut self.reuse
+            && let Some(view) = result.views.last()
+        {
+            reuse.compared(slot.key, view, &result.warnings[warnings..], recorder);
         }
         Ok(())
     }

@@ -6,7 +6,7 @@ use mokly_model::output::validation::MARKER;
 use mokly_model::routes;
 
 use crate::comparison_files::generated_snapshot_path;
-use crate::stage_support::{active, writer};
+use crate::stage_support::{active, writer, writer_for_discard};
 
 #[test]
 fn interleaved_head_and_comparison_writes_keep_each_record_and_the_marker() {
@@ -81,4 +81,29 @@ fn interleaved_head_and_comparison_writes_keep_each_record_and_the_marker() {
             ),
         ]
     );
+}
+
+#[test]
+fn discarding_comparison_files_and_deferred_bytes_keeps_the_head_writes() {
+    let (stage, writes) = writer_for_discard();
+    let mut pending = stage.comparison().unwrap();
+    let mut deferred = pending.deferred_documents();
+    pending.write("static/base.html", b"base").unwrap();
+    deferred.save("later/index.html", b"deferred").unwrap();
+    stage.write_file("static/head.html", b"head").unwrap();
+
+    deferred.discard().unwrap();
+    pending.discard().unwrap();
+    let output = stage.finish(None).unwrap();
+    assert_eq!(output.ownership.files.len(), 1);
+    assert_eq!(output.ownership.files[0].path, "static/head.html");
+    let writes = writes.lock().unwrap();
+    let files = writes.sorted();
+    assert_eq!(files["static/head.html"], b"head");
+    assert_eq!(
+        Ownership::parse(files[MARKER]).unwrap().files,
+        output.ownership.files
+    );
+    assert_eq!(files.len(), 2);
+    assert!(!writes.directories.iter().any(|path| path.contains("diffs")));
 }
