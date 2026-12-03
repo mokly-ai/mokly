@@ -32,7 +32,7 @@ fn check_release(outcome: Outcome) {
         .get(Path::new("/head"))
         .copied();
     let next = harness.start(1, "/head");
-    let pending = harness.pending();
+    let pending = harness.pending(2);
     harness.release(0);
     let result = first.join();
     let failed_as_expected = match outcome {
@@ -68,7 +68,7 @@ fn dropping_the_last_guard_wakes_a_waiting_call() {
     let first = harness.start(0, "/head");
     assert_eq!(harness.events.recv().unwrap(), 0);
     let second = harness.start(1, "/head");
-    let pending = harness.pending();
+    let pending = harness.pending(2);
     drop(bound);
     assert_eq!(harness.events.recv().unwrap(), 1);
     harness.release_all();
@@ -85,7 +85,7 @@ fn pool_stop_wakes_root_waiters_and_shutdown_bypasses_the_bound() {
         let first = harness.start(0, "/head");
         assert_eq!(harness.events.recv().unwrap(), 0);
         let second = harness.start(1, "/head");
-        let pending = harness.pending();
+        let pending = harness.pending(2);
         let stopped = if shutdown {
             harness
                 .pool
@@ -118,7 +118,7 @@ fn overlapping_guards_keep_the_smallest_bound_and_drop_in_either_order() {
         let mut older = Some(harness.pool.bound_calls_per_root(1));
         let mut newer = Some(harness.pool.bound_calls_per_root(2));
         let second = harness.start(1, "/head");
-        let pending = harness.pending();
+        let pending = harness.pending(2);
         let initial: Vec<_> = harness
             .pool
             .lock()
@@ -153,5 +153,42 @@ fn overlapping_guards_keep_the_smallest_bound_and_drop_in_either_order() {
         assert_eq!(initial, [1, 2]);
         assert_eq!(remaining, [if older_first { 2 } else { 1 }]);
         assert!(harness.pool.lock().root_calls.bounds.is_empty());
+    }
+}
+
+#[test]
+fn dropping_the_tighter_guard_wakes_a_call_under_the_remaining_bound() {
+    let harness = Harness::new(Outcome::Success);
+    let tighter = harness.pool.bound_calls_per_root(1);
+    let _looser = harness.pool.bound_calls_per_root(2);
+    let first = harness.start(0, "/head");
+    assert_eq!(harness.events.recv().unwrap(), 0);
+    let second = harness.start(1, "/head");
+    assert_eq!(harness.pending(2), (1, 1));
+
+    drop(tighter);
+    let remaining: Vec<_> = harness
+        .pool
+        .lock()
+        .root_calls
+        .bounds
+        .values()
+        .copied()
+        .collect();
+    assert_eq!(
+        remaining,
+        [2],
+        "dropping the tighter guard must restore the two-call bound"
+    );
+    assert_eq!(harness.events.recv().unwrap(), 1);
+
+    let third = harness.start(2, "/head");
+    assert_eq!(harness.pending(3), (1, 2));
+    harness.release(0);
+    assert!(matches!(first.join().unwrap(), Ok(MethodResult::Empty)));
+    assert_eq!(harness.events.recv().unwrap(), 2);
+    harness.release_all();
+    for call in [second, third] {
+        assert!(matches!(call.join().unwrap(), Ok(MethodResult::Empty)));
     }
 }

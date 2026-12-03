@@ -123,10 +123,10 @@ impl Harness {
         thread::spawn(move || pool.request(call))
     }
 
-    /// Either admission registered a waiter, or the broken unbounded path took a ticket.
-    pub(super) fn pending(&self) -> (usize, u64) {
+    /// Wait for a root waiter or the expected number of slot tickets.
+    pub(super) fn pending(&self, expected_tickets: u64) -> (usize, u64) {
         let mut state = self.pool.lock();
-        while state.root_calls.waiting == 0 && state.ticket < 2 {
+        while state.root_calls.waiting == 0 && state.ticket < expected_tickets {
             state = self.pool.ready.wait(state).unwrap();
         }
         (state.root_calls.waiting, state.ticket)
