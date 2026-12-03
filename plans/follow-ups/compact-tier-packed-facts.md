@@ -12,13 +12,13 @@
   - **Compact tier:** the part of the 256 MiB render cache that holds evicted documents as `EncodedView` values, up to 128 MiB, as `docs/protocol/mokly-runtime.md` says.
   - **Usage records:** the component instance, slot, and region records of one view, `CatalogueUsage` in `crates/mokly-model/src/usage.rs`.
   - **Comparison capture:** the bounded in-memory store of one side's rendered views that `build`, `publish`, and Serve fill for Changes, as `docs/protocol/mokly-comparison-capture.md` says.
-  - **Packed view:** `PackedView`, which holds an exact copy of a document's compressed payload and one zlib buffer of postcard records of its usage, resources, components, and links. Since commit `f76884cf6`, the comparison capture keeps its views in this form.
+  - **Packed view:** `PackedView`, which holds an exact copy of a document's compressed payload and one zlib buffer of postcard records of its usage, resources, components, and links. Since commit `406de1f5f`, the comparison capture keeps its views in this form.
 - **Background:**
   - An `EncodedView` keeps its document bytes and tree compressed, but its usage records, resources, components, and links stay plain Rust values.
   - A probe build of `main` 45518b4f1 on Conductive pull request #709 (head `fa86dd8b1`, command `mokly build --config mokly.config.json --base 9d94cdcc`) measured the 6,868 views of each side. `EncodedView::retained_bytes` averaged about 126.7 KB per view. The usage records were about 98 KB of it, 77.5%, and the compressed payload about 25 KB.
   - The postcard records of the same metadata, compressed with zlib at the fast level, averaged about 11.8 KB per view, and the usage alone about 11.4 KB.
   - A packed entry of such a view would charge about 41 KB: an exact payload block of about 28 KB, and the facts. So the 128 MiB compact tier would hold about 3,260 such documents instead of about 1,055.
-  - Since commit `f76884cf6`, the comparison capture keeps packed views. On #709 its kept views went from 986 to 6,651 of 6,868 per side.
+  - Since commit `406de1f5f`, the comparison capture keeps packed views. On #709 its kept views went from 986 to 6,651 of 6,868 per side.
   - The probe measured about 0.08 ms to inflate the metadata and the closure of an average view. Nobody measured the postcard decode.
   - The capture builds each packed view from an `EncodedView`: `EncodedView::encode_identified` walks the plain metadata for the cache charge `metadata_bytes`, `Metadata::capture` at `crates/mokly-graph/src/document_metadata.rs:31-58` clones the facts, and `from_payload` shrinks the payload. `PackedView::pack` then drops `metadata_bytes`, packs the cloned facts, and copies the payload again.
   - The 64-level props test `capture_preserves_valid_props_at_the_64_level_limit` in `crates/mokly-graph/src/_tests_/document_codec_tests.rs` checks both `EncodedView` and the packed form that the capture encodes. B and C give the held entries one props decoder, so that test then covers it for both holders.
@@ -35,7 +35,7 @@
   - Pack only the usage records, or share equal usages between entries: a simulation of the comparison capture on #709 with honest charges kept 4,002 and 1,604 views per side with them, against 5,336 with all metadata packed. A smaller plain form or one compressed stream for the whole entry kept about as many views as packing, for more code or slower usage reads.
   - Measure first, with no change: no counter counts renders after a compact eviction today, so a measurement needs a probe of its own. It does not answer the root question by itself.
 - **Wider fix:** B. One packed form for every holder removes the plain metadata wherever an encoded document lives, and the capture then packs once. B removes the `metadata_bytes` walk and the second payload copy. The `Metadata::capture` copy goes only if B packs straight from the composed document.
-- **Previous examples:** The comparison capture kept the same plain usage records until commit `f76884cf6`. Commit `439c6bb99` (#481) removed repeated work from the plan-candidate collector of the sidecar.
+- **Previous examples:** The comparison capture kept the same plain usage records until commit `406de1f5f`. Commit `439c6bb99` (#481) removed repeated work from the plan-candidate collector of the sidecar.
 - **Related:**
   - `plans/follow-ups/compact-payload-doubled-blocks.md`: the same compact entries hold doubled payload blocks. B and C both copy the payload exactly and charge its block, so this item can close that item too.
   - `plans/follow-ups/restore-decoder-charge.md`: restores of compact documents run uncharged. B and C add a second decoder and about 31 KB of decoded records to each restore.

@@ -31,7 +31,7 @@
   - A hash index for lookups: a small table holds several buckets for one view, more than the slot allows, and the trim still needs route order.
   - A docs note: it removes neither the sort nor the trust in the handoff.
 - **Wider fix:** C with the admission check of B. One store owns the order and the charge of its own storage, and it cannot hold views out of order whatever shape the handoff takes.
-- **Previous examples:** The `BTreeMap` that held the finished views until commit `f76884cf6`. Commit `439c6bb99` removed repeated work from the plan-candidate collector of the sidecar.
+- **Previous examples:** The `BTreeMap` that held the finished views until commit `406de1f5f`. Commit `439c6bb99` removed repeated work from the plan-candidate collector of the sidecar.
 - **Related:**
   - `plans/follow-ups/capture-encode-span-omits-packing.md`: the same files. Its option C removes the `Encoder` at `capture_collection.rs:99-113` and changes `comparison_capture.rs:59-73` and the trait in `collection_input.rs`.
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: it cites `capture_collection.rs:78-82`, which C rewrites, and its disk-store option changes where dropped views live.

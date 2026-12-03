@@ -16,7 +16,7 @@
   - When a paired view kept its route, comparison preparation reads the head document and computes its codec identity with `comparison_identity`, then compares it with the identity of the base's kept view.
   - `comparison_identity` first builds an owned `Metadata` with `Metadata::capture`, which clones every field, and an owned list of flat tree records, which clones every element name, attribute, and text. It then hashes the metadata as JSON and the records as postcard bytes.
   - On Conductive pull request #709 the usage records of a view hold about 98 KB of heap on average.
-  - Since commit `f76884cf6`, each capture of #709 keeps 6,651 of 6,868 views instead of 986, so about 6,650 pairs per build compute this identity instead of about 986. For a kept head view the head capture already holds the same identity.
+  - Since commit `406de1f5f`, each capture of #709 keeps 6,651 of 6,868 views instead of 986, so about 6,650 pairs per build compute this identity instead of about 986. For a kept head view the head capture already holds the same identity.
   - Nobody measured the cost of the copies against the hash.
 - **Problem:** Each identity proof at `comparison_preparation.rs:129` clones the head document's metadata and tree only to hash them, also when the head capture already holds that identity.
 - **Impact if no action:** Each kept pair of a build spends CPU and transient memory on copies that it drops at once. The cost grows with the number of kept views.
