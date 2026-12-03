@@ -1,0 +1,48 @@
+# Docs copy the CI shard totals by hand
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-11-26, from pull request #547, review round 1, for the report count of the Testbox doc only. Widened on 2026-12-03 by pull request #700, review round 1, finding 1, to every copy of the totals.
+- **Location:** `docs/protocol/ci-workflow.md:44`, `docs/protocol/remote-verification-testbox.md:86` and `:238-239`, `xtask/remote/README.md:78-79`.
+- **Reason:** Pull request #700 raised the viewer total under a task that allowed only the changes that the new total needs, so it updated the copies.
+
+- **Terms:**
+  - **Shard totals:** the number of viewer shards and the number of browser shards in `scripts/verification/ci-shards.json`.
+  - **Remote verification:** the complete gate, `cargo xtask check`, with the remote executor, which runs each command on its own Blacksmith Testbox box.
+  - **Aggregate:** `scripts/verification/aggregate.mjs`, which checks the viewer and browser reports of one run against the shard totals.
+- **Background:**
+  - `docs/protocol/ci-suite-evidence.md`, section Shard Totals, says that the aggregate and remote verification "read the same file, so a shard count change is one edit". The CI runtime profile job reads it too.
+  - Pull request #700, commit `1f97d89d6`, raised the viewer total from 3 to 5. On 2026-12-03 the shard file holds 5 viewer shards and 9 browser shards.
+  - A complete remote run has one repository command, one command for each viewer and browser shard, one static-delivery command, and seven cloud commands.
+  - `xtask/src/remote/plan.rs:194-201` gives the seven cloud commands: the four cloud app shards of `CLOUD_APP_SHARDS` at line 22, and three unsharded cloud groups. The shard file does not hold them.
+  - So a complete remote run has 23 commands and 14 reports now.
+  - Four places, on five lines, copy the totals or a count that comes from them. Each place is correct on 2026-12-03:
+    - `docs/protocol/ci-workflow.md:44`, section Runtime Profiles: "five viewer shards, nine browser shards". The same list gives the repository and native shard counts, which `.github/workflows/ci.yml` sets as matrix values. Line 47 links the section Shard Totals.
+    - `docs/protocol/remote-verification-testbox.md:86`, section Remote Commands: "Its 5 viewer and 9 browser shards give 23 commands." Lines 84 and 85 name the shard file but link nothing.
+    - `docs/protocol/remote-verification-testbox.md:238-239`, section Report Download And Aggregation: "exactly one report for each viewer and browser shard, 14 now".
+    - `xtask/remote/README.md:78-79`: "5 viewer and 9 browser shards now, so a complete run has 23 commands and 14 reports." Line 77 links the shard file.
+  - Both protocol docs have exactly 250 lines. The repository gate fails a changed protocol doc above 250 lines, and `xtask/protocol-document-caps.json` holds no exception. So an edit of these two docs must not add a line.
+  - Four example commands show old totals: `docs/protocol/ci-verification.md:22` and `:25`, and `xtask/README.md:259` and `:260`. They show the form of the `--shard` flag, not the CI totals, so they stay.
+- **Problem:** Each change of the shard totals needs hand edits at four places in three files, and no check finds a place that nobody edited. The command count also changes when the cloud commands of `xtask/src/remote/plan.rs` change. The README line kept "3 viewer and 14 browser shards" from pull request #537 to #700, through two changes of the browser total.
+- **Impact if no action:** The next change of a total can leave a wrong count in a protocol doc or in the README again. A reader then trusts a count that differs from CI and from remote verification.
+- **Root question:** How do the docs stay correct when the shard totals or the cloud commands change?
+- **Options:**
+  - **A.** Keep the copies, and edit all four places with each change of a total or of the cloud commands. This needs no change now. Effort: Small.
+  - **B.** Remove only the count at `docs/protocol/remote-verification-testbox.md:239`. Keep the rule of one report for each viewer and browser shard, and link the section Shard Totals on the same lines. The other three copies stay. Effort: Small.
+  - **C.** Remove the copied totals and the counts that come from them at all four places. Effort: Small.
+    - Each place keeps its rule: one command for each shard, and one report for each viewer and browser shard.
+    - The protocol docs link the section Shard Totals, as `docs/protocol/ci-workflow.md:47` does. The README keeps its link to the shard file at line 77.
+    - Then a change of a total, or of the cloud commands, needs no doc edit.
+    - The docs then give no number of boxes for a run. Each remote run prints its probe count, as `xtask/remote/README.md:68-70` says. The aggregate error names the expected number of reports, at `scripts/verification/aggregate.mjs:67-69`.
+    - The fan-out list at `docs/protocol/ci-workflow.md:43-45` keeps numbers only for the repository and native shards.
+  - **D.** Generate the counts at the four places from the shard file and `xtask/src/remote/plan.rs`, and add a drift check of the generated text to the gate. The docs keep the numbers. This adds a generator and a new check, and a new check needs the user. Effort: Medium.
+- **Left out:**
+  - Deleting the item alone. The copies would stay with no record.
+  - A test that compares the doc words with the shard file. The repository rules let no test assert the words of a protocol page, and D is the drift check that the `testing` skill allows.
+- **Wider fix:** None. The `documentation` skill already says that each fact lives in one place and that other docs link to it. C applies that rule here.
+- **Previous examples:** The review of pull request #547 found "12 now" in the Testbox doc while the totals gave 17. The README line kept a browser total of 14 from pull request #578 to pull request #700.
+- **Related:**
+  - `plans/follow-ups/flaky-example-serve-stop-git-revision.md:79`: the same source file. Its option A says that CI has run nine browser shards since pull request #594. A change of the browser total makes that sentence wrong, and C does not reach it. Neither item waits for the other.
+  - `plans/follow-ups/follow-up-copies-of-changed-protocol-sections.md`: the same class in follow-up items. The earlier text of this item went wrong when the totals changed. Neither item waits for the other.
+- **Recommendation:** C. It keeps one source for the totals with a Small edit and no new tool. D also keeps the numbers right, but it needs a generator and a new check.
+- **Action:** fix after merge, apply C, because the task of pull request #700 allowed only the changes that the new viewer total needs.
