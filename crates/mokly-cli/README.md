@@ -47,6 +47,19 @@ return to the operating system. Before that point, and in `build` and
 `publish`, the delay stays at mimalloc's own default of 1,000 ms. A valid
 `MIMALLOC_PURGE_DELAY` value in the environment keeps priority over both values.
 
+On Linux, the binary turns off transparent huge pages for its process when it
+starts, for every command. So each memory range that mimalloc returns to the
+operating system becomes free at once, and no partly freed 2 MiB huge page keeps
+it allocated. A valid `MIMALLOC_ALLOW_THP` value in the environment also keeps
+priority, so `1` or `2` keeps transparent huge pages on.
+
+When the binary itself turned off transparent huge pages, its sidecars with
+their esbuild, the package managers, and full-tree Git start with the host
+setting. A browser that Serve opens also starts with the host setting.
+Plain-group Git, the Git commands that start no helper, keeps the binary's
+setting. When something else turned them off first, such as a parent process or
+`MIMALLOC_ALLOW_THP=0`, every child keeps them off.
+
 Build and Serve share the same runtime composition. Each command owns one
 lazy sidecar pool. `--sidecars` and `MOKLY_SIDECARS` set an exact size.
 The default uses the core count as its upper bound and applies the
@@ -363,7 +376,11 @@ changed.
 - [`src/allocator.rs`](./src/allocator.rs) defines the `PurgeDelay` boundary
   and its mimalloc implementation, `MimallocPurgeDelay`. `Source::finished`
   calls `return_freed_memory_sooner` after each ready Changes result. Only the
-  first call in a process sets the 30 ms default purge delay.
+  first call in a process sets the 30 ms default purge delay. On Linux, the
+  file also defines the `TransparentHugePages` boundary and its implementation,
+  `ProcessHugePages`. `main` in [`src/main.rs`](./src/main.rs) calls its
+  `turn_off_by_default` first, which turns off transparent huge pages through
+  `mokly_platform::huge_pages`.
 - [`src/grammar.rs`](./src/grammar.rs) defines `Cli`, `Verb`, and `Common`,
   the clap grammar, and [`src/options.rs`](./src/options.rs) normalizes
   options and environment fallbacks. `Publish.token` and `Environment.token`

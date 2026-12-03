@@ -62,13 +62,20 @@ npx mokly ...                  @mokly/mokly shim: Node version gate, binary look
 
 `mokly-static` and `mokly-publish` share output shapes through `mokly-model`
 and never depend on each other. The CLI composes the crates for each command
-and turns a finished static output into one upload. To decrease allocator CPU
-cost and peak memory, the CLI selects mimalloc as the global allocator for the
-binary's Rust allocations. On every platform, the CLI shortens mimalloc's purge
-delay after Serve's first ready Changes, to decrease the binary's resident
-memory. The purge delay is the time after which a freed memory range becomes
-due for its return to the operating system. Each crate's README names its entry
-points.
+and turns a finished static output into one upload. Each crate's README names
+its entry points.
+
+To decrease allocator CPU cost and peak memory, the CLI selects mimalloc as the
+global allocator for the binary's Rust allocations. On every platform, the CLI
+shortens mimalloc's purge delay after Serve's first ready Changes, to decrease
+the binary's resident memory. The purge delay is the time after which a freed
+memory range becomes due for its return to the operating system. On Linux, the
+CLI turns off transparent huge pages for the binary's process when it starts,
+for every command, so that the memory that mimalloc returns does not stay
+allocated in partly freed 2 MiB pages. When the CLI itself turned them off, the
+sidecars, the package managers, full-tree Git, and a browser that Serve opens
+start with the host setting. In every other case, a child keeps the binary's
+setting.
 
 ## npm Packages
 
@@ -197,22 +204,8 @@ comparison model.
 
 ## Memory Bounds
 
-- Comparison data lives in the core, outside the sidecar's JavaScript heap. A
-  view's trees are discarded when its comparison ends. The
-  [builds page](./rust-core-builds.md#memory) gives the bounds of the captures
-  and of the views that a build holds.
-- Parsed CSS, the render cache, the base-side extraction cache, the
-  dependency cache, the bundle cache, and the render store are bounded by
-  bytes. The render cache keeps the documents that its full tier evicts in a
-  compact tier inside the same bound, and render store writes stay inside it
-  too. A dependency install has a time limit.
-- Sidecars are recycled when their resident size passes a fixed cap, and in
-  Serve also after a fixed number of renders. The fragment cache makes a
-  recycle cheap.
-  The [sidecar memory contract](../protocol/mokly-sidecar-memory.md) owns
-  the limits.
-- The [diagnostics contract](../protocol/mokly-timings.md) records the time
-  and memory budgets for the large fixture.
+The [memory bounds](./memory-bounds.md) page describes the bounds on the
+comparison data, the caches, and the sidecars.
 
 ## Formats
 
@@ -227,6 +220,7 @@ format.
 
 - [Package and consumer boundary](./package-boundary.md)
 - [Builds and Changes](./rust-core-builds.md)
+- [Rust core memory bounds](./memory-bounds.md)
 - [Sidecar contract](../protocol/mokly-sidecar.md)
 - [HTML screens](../protocol/mokly-html-screens.md) and
   [HTML components](../protocol/mokly-html-components.md)
