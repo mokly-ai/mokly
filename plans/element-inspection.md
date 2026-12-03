@@ -2027,7 +2027,7 @@ uses: the element events, the list delivery, and the settle rules.
 - [ ] Keep a control render's element map as a file of its preview bundle in
       Serve, remove `elements` from the control render response, and read the
       map from the bundle under the load rule above. Update the controls
-      contract and the map contract.
+      contract and the routes page `docs/protocol/mokly-element-map-routes.md`.
 - [ ] Add viewer tests for the loader, the reducer, and the host features.
 
 ## Milestone 8: Element selection UI
