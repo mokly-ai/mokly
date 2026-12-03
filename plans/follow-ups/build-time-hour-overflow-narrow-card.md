@@ -25,5 +25,6 @@
 - **Related:**
   - `plans/follow-ups/site-desktop-layouts-at-200-percent-text.md`: the same class of overflow at enlarged text, on the marketing site. The fixes are separate.
   - `plans/follow-ups/site-defect-classes-lack-site-wide-checks.md`: the same gap, checks at 320px with 200% text that miss content past an edge, on the marketing site. The fixes are separate.
+  - `plans/follow-ups/build-time-production-smoke.md`: the post-merge check of the same build card. Its narrow-width step checks the group that this fix changes.
 - **Recommendation:** D. It keeps the short SHA, the dot and the time together wherever they fit today, and wraps only when the group is wider than a line.
 - **Action:** fix after merge, apply D, because the overflow needs an hour-long time in a 320px window with 200% text, which only retried builds or long read failures reach.
