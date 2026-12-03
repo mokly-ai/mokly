@@ -12,6 +12,8 @@ use std::thread;
 use std::time::Duration;
 
 use crate::error::{Error, Result};
+#[cfg(target_os = "linux")]
+use crate::huge_pages;
 use crate::processes::ProcessGroup;
 #[cfg(target_os = "macos")]
 use crate::unix_group_members::{self, SystemMembers};
@@ -59,6 +61,7 @@ fn path_string(path: &Path) -> Result<CString> {
 /// Configure a new session and, on Linux, a child subreaper before `execve`.
 /// Subreaping keeps orphans inside the owned tree reachable through parent
 /// links while the manager runs, including children in other sessions.
+/// A Linux child clears the THP flag only when Mokly set it at startup.
 pub(crate) fn configure(command: &mut Command) {
     // SAFETY: The child runs this async-signal-safe call before exec. A new
     // session gives shells and their descendants one process group.
@@ -72,6 +75,7 @@ pub(crate) fn configure(command: &mut Command) {
                     // SAFETY: The child is single-threaded in this pre-exec
                     // hook. The option and arguments are integer constants.
                     let _ = libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0);
+                    huge_pages::reset_in_child();
                 }
                 Ok(())
             }

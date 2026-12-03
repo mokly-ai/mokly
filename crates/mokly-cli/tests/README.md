@@ -130,6 +130,12 @@ without `MIMALLOC_PURGE_DELAY`. A unit test in
 [`serve_changes_tests.rs`](../src/_tests_/serve_changes_tests.rs) checks that
 only a ready Changes result calls `PurgeDelay`.
 
+On Linux, the `allocator-huge-pages` value of `MOKLY_TEST_STATIC_FAULTS` runs
+the THP probe instead of the command. The probe prints
+`allocator-huge-pages-disabled` and the process flag from `PR_GET_THP_DISABLE`,
+then exits with success. [`allocator_tests.rs`](./allocator_tests.rs) checks
+that the flag is `1` by default and `0` with `MIMALLOC_ALLOW_THP=1`.
+
 The optional `MOKLY_TEST_STATIC_READY`, `MOKLY_TEST_STATIC_EVENTS`,
 `MOKLY_TEST_STATIC_PREVIOUS`, and `MOKLY_TEST_STATIC_COLUMNS` values provide
 isolated test paths and terminal width. Release builds compile none of these
