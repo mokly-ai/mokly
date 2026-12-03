@@ -4,8 +4,8 @@ JOIN LATERAL (
     JOIN projects p ON p.id = b.project_id
     WHERE p.organization_id = o.id AND
       ((b.state = 'queued' AND b.next_attempt_at <= $1 AND
-        (SELECT count(*) FROM builds live JOIN projects lp ON lp.id = live.project_id
-         WHERE lp.organization_id = o.id AND live.state = 'running' AND live.lease_expires_at > $1) < 2)
+        (SELECT count(*) FROM builds running JOIN projects rp ON rp.id = running.project_id
+         WHERE rp.organization_id = o.id AND running.state = 'running') < 2)
        OR (b.state = 'running' AND b.lease_expires_at <= $1))
     ORDER BY b.next_attempt_at, b.created_at, b.id LIMIT 1
 ) candidate ON true

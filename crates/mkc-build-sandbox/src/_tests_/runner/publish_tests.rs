@@ -6,8 +6,10 @@ use mkc_build_interface::outcome::{BuildOutcome, BuildStep};
 use sandbox_interface::{ProcessStreamEvent, ProcessStreamOutcome};
 
 use crate::command::REPO;
+use crate::supervisor::{EXIT_FILE, HEARTBEAT_FILE, OUTPUT_FILES};
 
 use super::fixtures::request;
+use super::publish_script::{PublishScript, content, missing};
 use super::script::{Call, checkout, events, fallback, local_test, locks};
 use super::support::Harness;
 
@@ -76,23 +78,33 @@ async fn older_unparseable_and_failed_versions_never_publish() {
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn publish_failure_carries_only_the_last_plain_stderr_code() {
     let mut calls = checkout();
     calls.extend([locks(), local_test(REPO)]);
-    let mut publish = fallback();
-    publish.events = vec![
-        ProcessStreamEvent::Started { pid: 12 },
-        ProcessStreamEvent::Stdout(b"[mokly/stdout-code] ignored\n".to_vec()),
-        ProcessStreamEvent::Stderr(b"[mokly/first-code] first\n[mok".to_vec()),
-        ProcessStreamEvent::Stderr(b"ly/upload-failed] last\ntrailing output\n".to_vec()),
-        ProcessStreamEvent::Exited {
-            exit_code: 1,
-            exited: true,
-        },
-        ProcessStreamEvent::Outcome(ProcessStreamOutcome::Completed),
-    ];
-    calls.push(publish);
+    let first_stderr = b"[mokly/first-code] first\n[mok";
+    let stderr = b"[mokly/first-code] first\n[mokly/upload-failed] last\ntrailing output\n";
+    let mut read_stderr = false;
+    calls.push(
+        fallback().supervised_by(PublishScript::new(move |file, read| {
+            let bytes = match file {
+                EXIT_FILE if !read_stderr => return Err(missing()),
+                EXIT_FILE => b"1\n".as_slice(),
+                HEARTBEAT_FILE => b"1\n",
+                _ if file == OUTPUT_FILES[0] => b"[mokly/stdout-code] ignored\n",
+                _ if !read_stderr => {
+                    assert_eq!(read.offset, 0);
+                    read_stderr = true;
+                    first_stderr
+                }
+                _ => {
+                    assert_eq!(read.offset, first_stderr.len() as u64);
+                    stderr
+                }
+            };
+            Ok(content(read, bytes))
+        })),
+    );
     match Harness::new(request(), calls).run().await {
         BuildOutcome::StepFailed {
             step,
@@ -109,16 +121,25 @@ async fn publish_failure_carries_only_the_last_plain_stderr_code() {
 
 #[tokio::test]
 async fn publish_without_an_error_code_keeps_none() {
-    let mut calls = checkout();
-    calls.extend([locks(), local_test(REPO), fallback().exit(2)]);
-    assert!(matches!(
-        Harness::new(request(), calls).run().await,
-        BuildOutcome::StepFailed {
-            step: BuildStep::Publish,
-            exit_code: Some(2),
-            cli_error: None
+    for expected in [Some(2), None] {
+        let mut calls = checkout();
+        let mut publish = fallback().exit(2);
+        if expected.is_none() {
+            publish = publish.supervised_by(PublishScript::exited(None, b"", b""));
         }
-    ));
+        calls.extend([locks(), local_test(REPO), publish]);
+        match Harness::new(request(), calls).run().await {
+            BuildOutcome::StepFailed {
+                step: BuildStep::Publish,
+                exit_code,
+                cli_error,
+            } => {
+                assert_eq!(exit_code, expected);
+                assert_eq!(cli_error, None);
+            }
+            outcome => panic!("{outcome:?}"),
+        }
+    }
 }
 
 #[tokio::test]

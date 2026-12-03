@@ -52,7 +52,7 @@
 - **Related:**
   - `plans/follow-ups/transaction-callbacks-can-hide-store-failures.md`: the same code. It describes the retry rule of `crates/mkc-store-pg/src/retry.rs`. With option C here, a deadlock becomes a store failure, and a callback that turns it into a rejection hides it from the retry.
   - `plans/follow-ups/transaction-callbacks-keep-outer-state.md`: the same code. Its option B moves the claim callback at `crates/mkc-publications/src/build_worker/claim.rs:46-163`, which option D here can change.
-  - `plans/follow-ups/lease-count-misses-concurrent-renewal.md`: the same code. It records an unchecked race between the build claim and a lease renewal, `renew_build` at `crates/mkc-store-pg/src/build/queries.rs:66-92`. Option D here and its option C both change the lock rules of the claim path, so the two must agree.
+  - [Claims, leases and retries](../../docs/protocol/cloud/cloud-build-lifecycle.md#claims-leases-and-retries) defines the capacity rule for the claim path that option D can change. The count includes every running build, so a change to a lease expiry cannot add a build to that count.
   - `plans/follow-ups/api-worker-pause-wiring-untested.md`: the same code. It concerns the worker pauses of the same test server, at `harness.rs:136-137`. A change of those pauses changes how often the suspected race can happen in the test.
 - **Recommendation:** A. It names the error at the next failure at the lowest cost, and each fix depends on that error. D best protects the codebase if the cause is a wait outside the lock order, because it keeps the documented order without deadlock retries.
 - **Action:** ask the user, because no fix is clearly best while the error behind the 500 is unknown.

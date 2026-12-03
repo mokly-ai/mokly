@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+import signal
 import sys
 import uuid
 
@@ -94,6 +95,12 @@ def unconfigured_optional_operations(api):
         ]:
             error, _ = api.call("POST", path, body, expected=503, extra={"Origin": origin})
             assert error["error"]["reason"] == "operation-unavailable"
+
+
+def assert_signal_exit(api, stop_signal):
+    api.process.send_signal(stop_signal)
+    status = api.process.wait(timeout=5)
+    assert status == 0, f"API exited {status} after {stop_signal.name}: {''.join(api.lines)}"
 
 
 def smoke(api):
@@ -279,12 +286,14 @@ if __name__ == "__main__":
     api = Api(sys.argv[1], overrides=preview_settings(preview_email))
     try:
         smoke(api)
+        assert_signal_exit(api, signal.SIGINT)
     finally:
         api.close()
     assert all(PREVIEW_PASSWORD not in line for line in api.lines)
     api = Api(sys.argv[1], overrides={"MKC_PREVIEW_SIGN_IN_EMAIL": preview_email})
     try:
         preview_without_verifier(api)
+        assert_signal_exit(api, signal.SIGTERM)
     finally:
         api.close()
     assert all(PREVIEW_PASSWORD not in line for line in api.lines)
