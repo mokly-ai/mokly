@@ -58,16 +58,34 @@
   commands. Keep every assertion, timeout, retry count, and platform condition.
   These are fixture changes only.
 - **Wider fix:** A extends the shared cache-home owner already used by all
-  Serve starters. A later launcher can reuse that same owner.
-- **Previous examples:** The Serve process fixtures now use the shared owner.
-  The existing `changes_support/mod.rs` and `diagnostic_support/fixture.rs`
-  already supply child HOME and OS-cache variables with owned temporary data.
+  Serve starters. A later launcher can reuse that same owner. The owner is a
+  module of the `mokly-cli` tests, so a launcher in another crate repeats its
+  three variables. Moving it into `mokly-test-support` lets every crate share
+  it.
+- **Previous examples:**
+  - The Serve process fixtures now use the shared owner. The existing
+    `changes_support/mod.rs` and `diagnostic_support/fixture.rs` already
+    supply child HOME and OS-cache variables with owned temporary data.
+  - On 2026-12-02, the `mokly-render` test
+    `a_build_with_preview_css_and_a_javascript_image_writes_only_public_paths`,
+    in `crates/mokly-render/tests/integration/preview_stylesheet_tests.rs`, ran
+    `mokly build` with the host cache home. On Linux without `~/.cache`, its
+    first cache write creates that folder in the home folder. The home folder
+    is an ancestor of the durable plan fixtures under `target`, so a
+    concurrent plan test lost its saved plan. It failed in the CI run with
+    the number 46901711832. The branch
+    `calummoore/mokly-storybook-integration` gave that child its own `HOME`,
+    `XDG_CACHE_HOME`, and `LOCALAPPDATA` in the test itself.
 - **Related:**
-  [isolated-git-in-every-test-helper.md](./isolated-git-in-every-test-helper.md):
-  the same kind of cause. A CLI child in a test keeps part of the
-  environment of the developer: the cache home here, and the Git settings
-  there. Its option B adds the Git variables to `Cache::environment`, the
-  owner that option A here uses.
+  - [isolated-git-in-every-test-helper.md](./isolated-git-in-every-test-helper.md):
+    the same kind of cause. A CLI child in a test keeps part of the
+    environment of the developer: the cache home here, and the Git settings
+    there. Its option B adds the Git variables to `Cache::environment`, the
+    owner that option A here uses.
+  - [ancestor-churn-disables-durable-capture.md](./ancestor-churn-disables-durable-capture.md):
+    a child with the host cache home can add a folder to the home folder
+    during another test's capture. That item records how such a change
+    makes the capture not durable.
 - **Recommendation:** A. It reuses the existing ownership and environment
   boundary, with fewer repeated platform rules.
 - **Action:** fix after merge, apply A. The two non-Serve launchers predate the

@@ -17,9 +17,10 @@
   `crates/mokly-compare/src/comparison_resources.rs:179` and `:205-229`,
   `crates/mokly-compare/src/resource_memo.rs:101` and `:159`,
   `crates/mokly-compare/src/resource_comparison.rs:24` and `:69`,
-  `crates/mokly-server/src/assets.rs:139`,
-  `crates/mkc-publications/src/reservation/reserve.rs:212-215`, and
-  `docs/protocol/mokly-public-closure.md:59`.
+  `crates/mokly-server/src/public_read.rs:63-67`,
+  `crates/mkc-publications/src/reservation/reserve.rs:213`,
+  `crates/mokly-content-types/src/lib.rs:67-78`, and
+  `docs/protocol/mokly-public-closure.md:56-62`.
 - **Reason:** The same lines are on `origin/main` at `41d89192c`, so the
   review of the branch put the problem outside its scope, and each fix adds
   validation that the user must choose.
@@ -44,10 +45,10 @@
     Cloud use to choose the content type of a public file from its
     extension.
 - **Background:**
-  - Serve, at `crates/mokly-server/src/assets.rs:139`, and Mokly Cloud, at
-    `crates/mkc-publications/src/reservation/reserve.rs:212-215`, choose the
-    content type of a public file with `mime_guess` 2.0.5. Its lookup ignores
-    case. It types `.html`, `.htm`, `.shtml`, and `.hxt` as `text/html`, and
+  - Serve and Mokly Cloud use `delivered_content_type` at the paths above.
+    It checks the generated asset table before the `mime_guess` fallback.
+    The fallback ignores case. It types `.html`, `.htm`, `.shtml`, and `.hxt`
+    as `text/html`, and
     `.xhtml` and `.xht` as `application/xhtml+xml`. So both serve
     `wrapper.HTM` as HTML and `theme.CSS` as `text/css`.
   - The closure walk reads the references of a public file only when its
@@ -75,10 +76,10 @@
   - So a changed `.CSS` file goes to the file evidence of
     `crates/mokly-compare/src/comparison_resources.rs:205-229`. It keeps each
     view that reaches it in Changes, also when no changed rule can apply.
-  - `docs/protocol/mokly-public-closure.md:59` says that "authored HTML and
+  - `docs/protocol/mokly-public-closure.md:56-58` says that "authored HTML and
     CSS are walked transitively". It does not say which file names are HTML
-    or CSS. Under `:118-122`, Serve answers 404 for a file outside the
-    closure. Under `:127-129`, `build` copies exactly the closure, with
+    or CSS. Under `:116-121`, Serve answers 404 for a file outside the
+    closure. Under `:125-127`, `build` copies exactly the closure, with
     exact paths and bytes.
   - The static build has its own scan of embedded documents for the before
     side of a comparison, `EmbeddedDocuments` in
@@ -89,7 +90,7 @@
   - Since a later fix of the same day, the scan reads each copied public
     file through `mokly_html::delivered_document::read`, in
     `crates/mokly-html/src/delivered_document.rs`. The reader chooses by the
-    same `mime_guess` lookup as Serve and Mokly Cloud. It parses HTML types
+    same asset table and `mime_guess` fallback as Serve and Mokly Cloud. It parses HTML types
     and files of unknown type as HTML, and XML types, `text/xml`,
     `application/xml`, and every `+xml` type, as HTML and also as XML. It
     skips every other known type, because no browser renders it as markup.
@@ -148,18 +149,15 @@
     crate such as `mokly-model`. The closure walk, the planning, the CSS
     evidence of embedded documents, and the rule diff call it. The static
     scan keeps its wider rule, which also reads files of unknown type. The
-    servers keep their own `mime_guess` table, so the two lists can drift
-    apart again. A broken reference in a mixed-case HTML file then fails the
+    servers still use the delivery lookup, so the two lists can drift apart. A broken reference in a mixed-case HTML file then fails the
     build, which is new validation. So does a directory or padded address in
     such a file, as in B. UTF-16 files stay misread. Effort: Medium.
-  - **D.** Add one function on the `mime_guess` table, in a Mokly crate such
-    as `mokly-model`, that names the kind of a public file: HTML document,
-    stylesheet, or other. The closure walk, the planning, the CSS evidence
-    of embedded documents, the rule diff, Serve's `content_type`, and Mokly
-    Cloud's reservation call it. The walk then follows the table by which
-    the servers deliver each file. `mkc-publications` then depends on a
-    `mokly-*` crate, which the repository allows. The change of the files
-    that Mokly walks is new validation, and the closure rule of
+  - **D.** Add a shared file-kind lookup for HTML documents, stylesheets,
+    and other files, based on the same media types as `delivered_content_type`.
+    The closure walk, the planning, the CSS evidence of embedded documents,
+    and the rule diff use it. Serve and Mokly Cloud already share the type
+    lookup through `mokly-content-types`. The change of the files that Mokly
+    walks is new validation, and the closure rule of
     `docs/protocol/mokly-public-closure.md` changes. A directory or padded
     address in a newly walked file fails the build, as in B. UTF-16 files
     stay misread. Effort: Medium.
@@ -200,8 +198,8 @@
   `calummoore/comparison-copies-by-reference-nvrk` replaced it on 2026-12-02.
   The same scan decoded every file as UTF-8 until later that day.
   [generated-asset-media-types.md](./generated-asset-media-types.md) records
-  another place where the type of Serve's `mime_guess` and a Mokly table
-  disagree.
+  an earlier mismatch between Serve's MIME lookup and the generated asset
+  table. The shared delivery lookup fixed that mismatch on 2026-11-25.
 - **Related:**
   - [embedded-document-closures.md](./embedded-document-closures.md): its
     option C reads embedded documents from the closure, so it waits for this
@@ -209,10 +207,9 @@
   - [asset-copies-retain-payloads.md](./asset-copies-retain-payloads.md):
     its option C moves the whole read of each public file that the embed
     scan reads into the closure walk, so that option waits for this fix.
-  - [generated-asset-media-types.md](./generated-asset-media-types.md): the
-    same `content_type` of `crates/mokly-server/src/assets.rs`. D here moves
-    the lookup of authored files to a shared function. B there gives
-    generated assets the types of the compiler's extension table. Neither
+  - [generated-asset-media-types.md](./generated-asset-media-types.md): both
+    touch delivered media types. D here applies the authored-file lookup to
+    the closure walk. B there gives generated assets a closed type. Neither
     item waits for the other, because they change different lookups.
   - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):
     the same function, `collect` of `crates/mokly-compare/src/css_documents.rs`.

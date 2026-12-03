@@ -12,7 +12,7 @@
   `scripts/verification/dependency-audit.mjs`,
   `scripts/verification/dependency-audit-exceptions.json`, steps 5 and 6 of
   `docs/protocol/dependency-audit-update-pr.md:132-134`, and the Update
-  Policy of `docs/protocol/dependency-security.md:165-182`.
+  Policy of `docs/protocol/dependency-security.md:163-180`.
 - **Reason:** Each option changes a requirement of the daily updater or of the
   audit, and no option covers both observed cases at a low cost.
 

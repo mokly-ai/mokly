@@ -92,6 +92,9 @@
   workspace package be imported by name on both sides.
 - **Previous examples:** The Rust design fixtures and the packed consumer
   smoke test both copy `packages/ui/src`.
+- **Related:** `plans/follow-ups/storybook-row-rule-single-source.md`: its
+  option B adds design library files that import a new `@mokly/ui` row by
+  repository path. The answer here decides the form of those imports.
 - **Recommendation:** D. It removes the deep paths without losing Changes,
   once its prerequisite lands.
 - **Action:** ask the user, because D changes the repository-path import

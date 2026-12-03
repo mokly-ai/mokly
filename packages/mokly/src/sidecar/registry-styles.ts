@@ -4,6 +4,15 @@ import type { AtRule, ChildNode, Root, Rule } from "postcss";
 
 import type { HtmlInput } from "./html_input.js";
 
+const nextFonts = new WeakMap<object, Set<string>>();
+
+/** Each graph supplies its own registered font sheets during recipe evaluation. */
+export function registerNextFont(adapters: object, css: string): void {
+  let sheets = nextFonts.get(adapters);
+  if (!sheets) nextFonts.set(adapters, (sheets = new Set()));
+  sheets.add(css);
+}
+
 /** The class tokens of every element of the fragment. */
 export function classTokens(input: HtmlInput): Set<string> {
   const tokens = new Set<string>();
@@ -88,6 +97,66 @@ export function pruned(root: Root, needed: ReadonlySet<ChildNode>): string {
   return root.toString();
 }
 
+function matchesClasses(rule: Rule, tokens: ReadonlySet<string>): boolean {
+  return rule.selectors.some((selector) =>
+    selectorClasses(selector).every((name) => tokens.has(name)),
+  );
+}
+
+function fontFamily(value: string): string {
+  const quoted = /^(['"])([\s\S]*)\1$/u.exec(value);
+  return (quoted?.[2] ?? value.replace(/\s+/gu, " ")).toLowerCase();
+}
+
+function addFontFamilies(families: Set<string>, value: string): void {
+  for (const item of postcss.list.comma(
+    value.replace(/\s*!important\s*$/iu, ""),
+  ))
+    families.add(fontFamily(item.trim()));
+}
+
+function inlineFontFamilies(input: HtmlInput): Set<string> {
+  const families = new Set<string>();
+  function visit(node: DefaultTreeAdapterMap["node"]) {
+    if ("attrs" in node) {
+      const style = node.attrs.find(({ name }) => name === "style")?.value;
+      if (style)
+        for (const declaration of postcss.list.split(style, [";"], false)) {
+          const value = /^\s*font-family\s*:\s*([\s\S]*)$/iu.exec(
+            declaration,
+          )?.[1];
+          if (value) addFontFamilies(families, value);
+        }
+    }
+    if ("childNodes" in node) node.childNodes.forEach(visit);
+  }
+  visit(input.tree);
+  return families;
+}
+
+/** Keep used font classes and all faces for the families they or inline styles name. */
+export function nextFontStyles(adapters: object, input: HtmlInput): string {
+  const sheets = nextFonts.get(adapters);
+  if (!sheets) return "";
+  const root = postcss.parse([...sheets].join("\n"));
+  const tokens = classTokens(input);
+  const families = inlineFontFamilies(input);
+  const needed = new Set<ChildNode>();
+  root.walkRules((rule) => {
+    if (!matchesClasses(rule, tokens)) return;
+    needed.add(rule);
+    rule.walkDecls(/^(?:font-family$|--)/iu, ({ value }) => {
+      addFontFamilies(families, value);
+    });
+  });
+  root.walkAtRules(/^font-face$/iu, (rule) => {
+    rule.walkDecls(/^font-family$/iu, ({ value }) => {
+      if (families.has(fontFamily(value.trim()))) needed.add(rule);
+    });
+  });
+  return needed.size ? pruned(root, needed) : "";
+}
+
 /** Filter persistent registries by fragment classes, then close rule dependencies. */
 export function registryStyles(css: string, input: HtmlInput): string {
   if (!css) return "";
@@ -101,10 +170,7 @@ export function registryStyles(css: string, input: HtmlInput): string {
   });
   root.walkRules((rule) => {
     if (inKeyframes(rule)) return;
-    const matches = rule.selectors.some((selector) =>
-      selectorClasses(selector).every((name) => tokens.has(name)),
-    );
-    if (matches) {
+    if (matchesClasses(rule, tokens)) {
       needed.add(rule);
       rule.walkDecls((declaration) => {
         declarations.push(declaration.value);

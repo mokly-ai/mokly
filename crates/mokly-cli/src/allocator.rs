@@ -69,3 +69,7 @@ impl PurgeDelay for MimallocPurgeDelay {
         });
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/allocator_tests.rs"]
+mod allocator_tests;

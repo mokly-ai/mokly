@@ -208,7 +208,7 @@
       binary and its child processes unless `MIMALLOC_ALLOW_THP` is set. The
       second said that Serve keeps the mimalloc setting.
     - An update of the Key Code entry of `src/allocator.rs` in
-      `crates/mokly-cli/README.md:349-352`, and of the module doc of
+      `crates/mokly-cli/README.md:366-369`, and of the module doc of
       `crates/mokly-cli/src/allocator.rs`.
     - `libc` is already a `cfg(unix)` dependency of `mokly-cli`.
 - **Problem:** With THP on, the memory that no process RSS explains was 878 MiB
@@ -238,7 +238,7 @@
     Only cloud builds change. The pairs timed this variable on the released
     0.24.0 core, at about 1.1% of `publish` time. The runner then depends on
     the allocator of the core, which no protocol doc names. C also changes the
-    environment that `docs/protocol/cloud/cloud-build-runner.md:84-86`
+    environment that `docs/protocol/cloud/cloud-build-runner.md:90-92`
     requires. On 2026-12-02, Cal placed the staging fix of the same memory
     problem in the CLI. Effort: Small.
   - **D.** When a change needs the memory, turn off THP for the core in

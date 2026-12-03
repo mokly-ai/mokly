@@ -2,14 +2,14 @@
 
 use std::sync::{Arc, Mutex, mpsc};
 
-use mokly_sidecar::methods::{Call, Generation};
+use mokly_sidecar::methods::{Call, Describe};
 use mokly_sidecar::pool::{PoolMock, SidecarPool};
 use mokly_sidecar::wire::MethodResult;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::postcss_cache::CssCache;
 
-use super::{BundleLease, ContextLease};
+use super::{BundleEpoch, BundleLease, ContextLease};
 
 #[test]
 fn final_leases_return_while_a_pool_request_and_cache_lock_are_held() {
@@ -38,8 +38,9 @@ fn final_leases_return_while_a_pool_request_and_cache_lock_are_held() {
     std::thread::scope(|scope| {
         let active = pool.clone();
         let request = scope.spawn(move || {
-            active.request(Call::Describe(Generation {
+            active.request(Call::Describe(Describe {
                 generation: "busy".into(),
+                storybook_entries: Default::default(),
             }))
         });
         started.recv().unwrap();
@@ -47,9 +48,12 @@ fn final_leases_return_while_a_pool_request_and_cache_lock_are_held() {
             let mut cache = cache.lock().unwrap();
             {
                 let _lease = BundleLease {
-                    id: "old".into(),
-                    epoch: 7,
-                    pool: pool.clone(),
+                    epoch: BundleEpoch {
+                        id: "old".into(),
+                        number: 7,
+                        pool: pool.clone(),
+                    },
+                    class_maps_digest: "installed".into(),
                 };
             }
             {

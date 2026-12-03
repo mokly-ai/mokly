@@ -71,12 +71,12 @@
 - **Left out:**
   - A second warm-up worker or channel breaks the single-mechanism requirement.
     That requirement makes the fill a step of the one return pass, at
-    `docs/protocol/mokly-sidecar-return-warmup.md:112`.
+    `docs/protocol/mokly-sidecar-return-warmup.md:131`.
   - A start during the store read breaks its record-only boundary.
   - Filling before Changes competes with startup work.
   - A larger pool breaks the existing resource requirement. That requirement
     keeps the pool size and the normal memory admission of each start, at
-    `docs/protocol/mokly-sidecar-return-warmup.md:116`.
+    `docs/protocol/mokly-sidecar-return-warmup.md:135`.
   - Filling beyond four processes exceeds the process-count evidence on larger
     hosts. The source cap controls process count, not measured resident memory.
   - Starting at the next edit competes with its bundle and saves only start
@@ -93,7 +93,7 @@
     HTML-only or a cold session.
   - Fill follows the first completed Changes result. The Startup Fill decision
     rejects a fill before that result, because it competes with the cold
-    startup, at `docs/protocol/mokly-sidecar-return-warmup.md:133`.
+    startup, at `docs/protocol/mokly-sidecar-return-warmup.md:152`.
   - Store recording sends no call and starts no process. The
     [Recorded Renders](../../docs/protocol/mokly-sidecar-return-warmup.md#recorded-renders)
     section owns this boundary.
