@@ -1,6 +1,7 @@
 //! A renderer closure read keeps the cold class-map batch of a head attempt parallel.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
@@ -13,7 +14,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::bundle_style_roots::{ModuleRoots, prepare_roots};
 use crate::dependency_usage::{DependencyUsage, UsedDependencies};
-use crate::error::Result;
+use crate::error::{RenderError, Result};
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheet_store::StylesheetCache;
 
@@ -229,7 +230,17 @@ fn a_failed_renderer_closure_keeps_its_dependency_usage() {
         Arc::new(Unimock::new(())),
         &shared,
     );
-    assert!(prepare(&compiler).is_err());
+    let error = prepare(&compiler).unwrap_err();
+    let RenderError::Css {
+        source: CssError::Internal(InternalError::Provider { source }),
+    } = error
+    else {
+        panic!("expected a CSS provider error, got {error:?}");
+    };
+    assert!(
+        matches!(source.downcast_ref::<SourceError>(), Some(SourceError::Cancelled { path }) if path == Path::new("/repo/theme.css")),
+        "expected cancellation for /repo/theme.css, got {source:?}"
+    );
     assert_eq!(
         usage.unmapped_directories(),
         ["/outside/render.tsx/node_modules"]
