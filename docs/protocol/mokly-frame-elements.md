@@ -1,5 +1,7 @@
 # Frame Elements
 
+Status: The `inspect` message is not built. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds it.
+
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines the element methods of a mounted frame. The
 [element map contract](./mokly-element-map.md#element-numbers) defines the
@@ -165,7 +167,8 @@ pick.
 ## Wire Messages
 
 Version 6 of the [frame probe wire](./mokly-frame-probe-wire-v6.md) adds these
-element messages.
+element messages, and the `inspect` message of the
+[Inspect state](./mokly-frame-inspect-state.md).
 
 | Type                 | Direction | Additional fields                                           |
 | -------------------- | --------- | ----------------------------------------------------------- |
@@ -175,10 +178,13 @@ element messages.
 | `measure-element`    | H → F     | `requestId`, `element: number`                              |
 | `scroll-to-element`  | H → F     | `requestId`, `element: number`                              |
 | `pick-elements`      | H → F     | `requestId`, `active: boolean`                              |
+| `inspect`            | H → F     | `requestId`, `on: boolean`                                  |
 
 `check-elements`, `scroll-to-element` and `pick-elements` return `ack` or
-`error`. `list-elements` returns `element-boundaries` or `error`. A list
-whose reply passes the message cap comes as several `element-boundaries`
+`error`. `inspect` returns `ack`. The probe answers `inspect` also when its
+published map is missing or reports an error, as it answers
+`measure-content`. `list-elements` returns `element-boundaries` or `error`. A
+list whose reply passes the message cap comes as several `element-boundaries`
 messages with `more`, under the
 [list parts rules](./mokly-frame-probe-wire-v6.md#list-parts).
 `measure-element` returns the version 4 `box-model` reply or `error`.
@@ -208,3 +214,4 @@ tag, text, attribute, or selector.
 - [Frame box model](./mokly-frame-box-model.md)
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
 - [Frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md)
+- [Frame Inspect state](./mokly-frame-inspect-state.md)

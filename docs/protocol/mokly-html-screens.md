@@ -1,5 +1,7 @@
 # HTML Screens, Pages, And Use Cases
 
+Status: The shell has no Browse tab yet, so the Address row shows in the Details of Inspect. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
+
 ## File Kinds Without JavaScript
 
 | Kind      | File suffix       | Body                                              |
@@ -34,7 +36,7 @@ is required because `title` is required; a missing block fails with
 | `movedFrom`    | string           | previous complete path for the [move contract](./mokly-moves.md)                                  |
 | `rationale`    | string           | design rationale shown in Details                                                                 |
 | `relatedDocs`  | string list      | related document links                                                                            |
-| `address`      | string           | screens: the address that the Address row of Inspect's Details shows                              |
+| `address`      | string           | screens: the address that the Address row of the Browse tab's Details shows                       |
 | `useCasePaths` | string list      | screens: use cases the screen belongs to                                                          |
 | `colorSchemes` | string list      | screens and components: non-empty subset including `light`                                        |
 | `propSchema`   | map              | a JSON Schema object under the prop schema profile; optional for screens, required for components |

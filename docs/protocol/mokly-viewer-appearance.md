@@ -1,5 +1,7 @@
 # Viewer Appearance
 
+Status: The shell has no Browse tab yet, so the Frames filter sits in Inspect. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
+
 ## Interface Appearance And Frame Schemes
 
 The model has two inputs: the interface appearance around the frames, and the
@@ -21,7 +23,8 @@ The [canvas stage](./mokly-shell-canvas-stage.md) shows both schemes at once.
 Each frame renders its own scheme's view, whatever the interface appearance: a
 screen opens as its Light and Dark frames, and a component opens as its
 variant set, with each variant in Light beside Dark. The
-[Frames filter](./mokly-shell-canvas-stage.md#frames-filter) in Inspect turns
+[Frames filter](./mokly-shell-canvas-stage.md#frames-filter) in the
+[Browse tab](./mokly-component-inspector-design.md#browse) turns
 the Light frames and the Dark frames on and off. It chooses frames and never
 changes the interface appearance. A screen with no dark view holds only its
 Light frames, and the Frames filter's Dark toggle is disabled and reads Light

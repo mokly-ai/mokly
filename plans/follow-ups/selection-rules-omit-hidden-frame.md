@@ -5,8 +5,8 @@
 - **Added:** 2026-12-03, from the branch
   `calummoore/element-inspection-mockups-m16-a9kk`: a problem outside the
   scope that the check of finding 17 of its second review found.
-- **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:72-77` and
-  `docs/protocol/mokly-viewer-element-selection.md:88-91`, the rules that
+- **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:138-143` and
+  `docs/protocol/mokly-viewer-element-selection.md:122-125`, the rules that
   clear a selection; and the product in
   `packages/viewer/src/shell/canvas_selection.ts:107-108` and
   `packages/viewer/src/shell/canvas_compact.ts:101-109`.
@@ -27,11 +27,11 @@
 - **Background:**
   - The canvas selection contract clears a selection when its frame is
     replaced, and an instance selection when the instance leaves its frame's
-    ready usage (`docs/protocol/mokly-viewer-selection-canvas.md:72-77`).
+    ready usage (`docs/protocol/mokly-viewer-selection-canvas.md:138-143`).
   - The element selection page clears an element selection when its frame is
     replaced, when its frame's usage stops being ready, when the map of its
     document key is not available, and when the runtime check fails
-    (`docs/protocol/mokly-viewer-element-selection.md:88-91`).
+    (`docs/protocol/mokly-viewer-element-selection.md:122-125`).
   - In the product, the reducer of the canvas selection clears a selection
     whose frame no longer shows
     (`packages/viewer/src/shell/canvas_selection.ts:107-108`). A frame stops

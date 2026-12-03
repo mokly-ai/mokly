@@ -11,37 +11,88 @@ variants.
 Canvas links stay inside the Canvas family: a control opens the Canvas
 artboard that shows its outcome, and a control without one is a depiction.
 
-| Control/context                                                               | Destination or behavior                                                                                                                                               |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Brand, missing-route recovery                                                 | `design/canvas/stage/home`                                                                                                                                            |
-| Home: Open the first screen                                                   | `design/canvas/overview`                                                                                                                                              |
-| All catalogue: Welcome / Details / Profile                                    | `design/canvas/overview` / `design/canvas/outcomes/added` / `design/canvas/inspect/unchanged`                                                                         |
-| All catalogue: Action / Toolbar / Payment terms / Example tour                | `design/canvas/stage/component-set` / `design/canvas/stage/component-set/toolbar` / `design/canvas/stage/document` / `design/canvas/flows/tour`                       |
-| Changed catalogue on Inspect: Welcome / Details / Invoice / Payment terms     | `design/canvas/stage/catalogue` / `design/canvas/outcomes/added` / `design/canvas/outcomes/moved/inspect` / `design/canvas/stage/document`                            |
-| Changed catalogue on Changes: Welcome / Details / Invoice                     | `design/canvas/changes/current` / `design/canvas/outcomes/added/changes` / `design/canvas/outcomes/moved`                                                             |
-| Changed catalogue: Example tour, on Changes / on Inspect                      | `design/canvas/flows/tour/changes` / `design/canvas/flows/tour`                                                                                                       |
-| Changed catalogue: Farewell, on Changes / on Inspect                          | `design/canvas/outcomes/removed` / `design/canvas/outcomes/removed/inspect`                                                                                           |
-| Changed catalogue: Survey / Invite / Archive / Timeline                       | `design/canvas/outcomes/removed/long` / `…/loading` / `…/unavailable` / `…/no-view`                                                                                   |
-| Welcome Changes filter / catalogue All filter                                 | `design/canvas/stage/catalogue` / `design/canvas/overview`                                                                                                            |
-| Dock Catalogue / catalogue sheet close                                        | `design/canvas/stage/catalogue` / `design/canvas/overview`                                                                                                            |
-| Right panel: Inspect / Changes tab                                            | The artboard of the same entry on that tab, such as `design/canvas/overview` / `design/canvas/changes/current` for Welcome                                            |
-| Zoom pill: Zoom in / Fit                                                      | `design/canvas/stage/zoomed` from Welcome / the fitted artboard of the same state: the artboard itself, or `design/canvas/overview` from `design/canvas/stage/zoomed` |
-| Component tree, highlight label                                               | The artboard that selects that instance, such as `design/canvas/inspect/selection`                                                                                    |
-| Dock's current tab, selection pill                                            | The artboard with the panel sheet open, such as `design/canvas/inspect/sections` from `design/canvas/inspect/selection`                                               |
-| Selection head, Used by row                                                   | The artboard of that component or consumer, such as `design/canvas/stage/component-set`                                                                               |
-| A screen's Used by chip of the Example tour                                   | `design/canvas/flows/tour`                                                                                                                                            |
-| MiniWelcome / MiniDetails                                                     | Open the details screen: `design/canvas/outcomes/added`; Return to welcome: `design/canvas/overview`                                                                  |
-| Use-case step title                                                           | Welcome: `design/canvas/overview`; Details: `design/canvas/outcomes/added`                                                                                            |
-| Handbook removal: Getting started / Field guide / Printing tips / Style notes | `design/canvas/outcomes/removed-document` / `…/long` / `…/loading` / `…/unavailable`                                                                                  |
-| Removal branch: Farewell in Compact's affected list, or its row on Inspect    | `design/canvas/components/removed/consumer`                                                                                                                           |
-| Removal branch: Farewell's row on Changes, or Compact's Previous change       | `design/canvas/components/removed/consumer-changes`                                                                                                                   |
+| Control/context                                                                         | Destination or behavior                                                                                                                                                                      |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Brand, missing-route recovery                                                           | `design/canvas/stage/home`                                                                                                                                                                   |
+| Home: Open the first screen                                                             | `design/canvas/overview`                                                                                                                                                                     |
+| All catalogue: Welcome / Details / Profile                                              | `design/canvas/overview` / `design/canvas/outcomes/added` / `design/canvas/inspect/unchanged`                                                                                                |
+| All catalogue: Action / Toolbar / Payment terms                                         | `design/canvas/stage/component-set` / `design/canvas/stage/component-set/toolbar` / `design/canvas/stage/document`                                                                           |
+| All catalogue: Example tour / Getting started                                           | `design/canvas/flows/tour` / `design/canvas/browse/page`                                                                                                                                     |
+| All catalogue on Inspect: Welcome / Details                                             | `design/canvas/layers/default` / `design/canvas/outcomes/added/inspect`                                                                                                                      |
+| All catalogue on Inspect: Action / Toolbar                                              | `design/canvas/stage/component-set/inspect` / `design/canvas/stage/component-set/toolbar-inspect`                                                                                            |
+| Changed catalogue on Browse or Inspect: Welcome / Invoice / Payment terms               | `design/canvas/stage/catalogue` / `design/canvas/outcomes/moved/inspect` / `design/canvas/stage/document`                                                                                    |
+| Changed catalogue: Details, on Browse / on Inspect                                      | `design/canvas/outcomes/added` / `design/canvas/outcomes/added/inspect`                                                                                                                      |
+| Changed catalogue on Changes: Welcome / Details / Invoice                               | `design/canvas/changes/current` / `design/canvas/outcomes/added/changes` / `design/canvas/outcomes/moved`                                                                                    |
+| Changed catalogue: Example tour, on Changes / on Browse or Inspect                      | `design/canvas/flows/tour/changes` / `design/canvas/flows/tour`                                                                                                                              |
+| Changed catalogue: Farewell, on Changes / on Browse or Inspect                          | `design/canvas/outcomes/removed` / `design/canvas/outcomes/removed/inspect`                                                                                                                  |
+| Changed catalogue: Survey / Invite / Archive / Timeline                                 | `design/canvas/outcomes/removed/long` / `…/loading` / `…/unavailable` / `…/no-view`                                                                                                          |
+| Welcome Changes filter / catalogue All filter                                           | `design/canvas/stage/catalogue` / `design/canvas/overview`                                                                                                                                   |
+| Dock Catalogue / catalogue sheet close                                                  | `design/canvas/stage/catalogue` / `design/canvas/overview`                                                                                                                                   |
+| Right panel: Browse / Inspect / Changes tab                                             | The artboard of the same entry on that tab, such as `design/canvas/overview` / `design/canvas/layers/default` / `design/canvas/changes/current` for Welcome                                  |
+| Zoom pill: Zoom in                                                                      | `design/canvas/stage/zoomed` from Welcome                                                                                                                                                    |
+| Zoom pill: Fit                                                                          | The fitted artboard of the same state: the artboard itself, or `design/canvas/overview` from `design/canvas/stage/zoomed`, `design/canvas/browse/link`, and `design/canvas/browse/highlight` |
+| Layers row, highlight label                                                             | The artboard that selects that component or element, such as `design/canvas/inspect/selection`                                                                                               |
+| Dock's current tab, selection pill                                                      | The artboard with the panel sheet open, such as `design/canvas/inspect/sections` from `design/canvas/inspect/selection`                                                                      |
+| Selection head, Used by row                                                             | The artboard of that component or consumer, such as `design/canvas/stage/component-set`                                                                                                      |
+| A screen's Used by chip of the Example tour                                             | `design/canvas/flows/tour`                                                                                                                                                                   |
+| Sketch links on the Browse tab: Open the details screen / View details / Browse details | `design/canvas/outcomes/added`                                                                                                                                                               |
+| Sketch links on the Browse tab: Return to welcome / Browse welcome / Open Welcome       | `design/canvas/overview`                                                                                                                                                                     |
+| Use-case step title                                                                     | Welcome: `design/canvas/overview`; Details: `design/canvas/outcomes/added`                                                                                                                   |
+| Handbook removal: Getting started / Field guide / Printing tips / Style notes           | `design/canvas/outcomes/removed-document` / `…/long` / `…/loading` / `…/unavailable`                                                                                                         |
+| Removal branch: Farewell in Compact's affected list, or its row on Browse or Inspect    | `design/canvas/components/removed/consumer`                                                                                                                                                  |
+| Removal branch: Farewell's row on Changes, or Compact's Previous change                 | `design/canvas/components/removed/consumer-changes`                                                                                                                                          |
 
-A catalogue row keeps the right panel's tab where its entry has an artboard on
-that tab, and the selected row opens the artboard that draws it. The All
-filter of a removed screen of the canonical branch opens
-`design/canvas/stage/home`, because the removed entry is not in All. The
-handbook removal, the light-only removal and the variant removal are branches
-of their own, so their All filter is a depiction.
+A catalogue row opens the link that the tab strip of its destination draws
+for the current tab, so the row keeps the right panel's tab where its entry
+has an artboard on that tab. Where that strip has no link for the tab, the
+row opens its destination, or on Inspect the strip's Browse link where one
+exists. The selected row opens the artboard that draws it. The All filter of a
+removed screen of the canonical branch opens `design/canvas/stage/home`,
+because the removed entry is not in All. The handbook removal, the light-only
+removal and the variant removal are branches of their own, so their All
+filter is a depiction.
+
+These pairs show one subject on the Browse tab and on Inspect. The tab of
+each artboard of a pair opens the other, so the subject stays across the
+tabs:
+
+| Subject                                | Browse tab                                                   | Inspect                                               |
+| -------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
+| Welcome, nothing selected              | `design/canvas/overview`                                     | `design/canvas/layers/default`                        |
+| Welcome's View details Action selected | `design/canvas/browse/selection`                             | `design/canvas/inspect/selection`                     |
+| Welcome with Highlight components on   | `design/canvas/browse/highlight`                             | `design/canvas/layers/default/highlight`              |
+| Details, nothing selected              | `design/canvas/outcomes/added`                               | `design/canvas/outcomes/added/inspect`                |
+| The Action's set                       | `design/canvas/stage/component-set`                          | `design/canvas/stage/component-set/inspect`           |
+| The Toolbar's set                      | `design/canvas/stage/component-set/toolbar`                  | `design/canvas/stage/component-set/toolbar-inspect`   |
+| Default chosen                         | `design/canvas/stage/component-set/default`                  | `design/canvas/props/editing`                         |
+| Disabled chosen                        | `design/canvas/stage/component-set/disabled`                 | `design/canvas/stage/component-set/disabled-inspect`  |
+| Default chosen in a static build       | `design/canvas/props/read-only/browse`                       | `design/canvas/props/read-only`                       |
+| Disabled chosen in a static build      | `design/canvas/props/read-only/disabled-browse`              | `design/canvas/props/read-only/disabled`              |
+| The Toolbar's first Action selected    | `design/canvas/stage/component-set/toolbar-browse`           | `design/canvas/stage/component-set/toolbar-primary`   |
+| The Toolbar's second Action selected   | `design/canvas/stage/component-set/toolbar-secondary-browse` | `design/canvas/stage/component-set/toolbar-secondary` |
+
+The Browse tab of Welcome's other states on Inspect opens
+`design/canvas/overview`, and that of `design/canvas/inspect/sections` opens
+`design/canvas/browse/selection`. The Browse tab of
+`design/canvas/layers/default/highlight-nested` opens
+`design/canvas/browse/highlight`. The Browse tab of each state of the
+`editing`, `states`, and `preparing` screens of `design/canvas/props` opens
+`design/canvas/stage/component-set/default`. The Inspect tab of
+`design/canvas/inspect/frames` opens `design/canvas/layers/default`, and the
+Inspect tab of `design/canvas/outcomes/added/changes` opens
+`design/canvas/outcomes/added/inspect`.
+
+On `design/canvas/layers/default/highlight`, the Action · primary row opens
+`design/canvas/layers/default/highlight-nested`, which keeps Highlight
+components on. A highlight label of an entry that shows the Browse tab alone,
+such as the Example tour, is a depiction. The links inside a page sketch
+follow only on an artboard of the Browse tab: the sketches of Welcome and
+Details, the Toolbar's set, and the Getting started page. On Inspect, on the
+Changes tab, in a library sample, and on a branch of its own, these links are
+depictions. The dock of `design/canvas/layers/default/closed` opens
+`design/canvas/layers/default`, and the dock of
+`design/canvas/outcomes/added/inspect` opens
+`design/canvas/outcomes/added/inspect-sheet`.
 
 Folder rows and folder-only crumbs are not link targets: a folder row only
 expands or collapses, and a folder crumb opens the folder's own page only when
@@ -51,14 +102,19 @@ explicit paths or stay depictions. A depicted home crumb has a distinct label
 and the home destination.
 
 A sheet's close control opens the artboard that shows the canvas without that
-sheet, and stays a depiction where no artboard shows it. An icon-only close
-control needs an accessible label. Do not imply a preserved origin screen or
-simulate closing a sheet by linking back to the open state.
+sheet, and stays a depiction where no artboard shows it. Close panel of
+`design/canvas/inspect/props` and of `design/canvas/layers/default` opens
+`design/canvas/layers/default/closed`. Close panel of
+`design/canvas/props/read-only/no-props` and of
+`design/canvas/outcomes/added/inspect-sheet` opens
+`design/canvas/outcomes/added/inspect`. An icon-only close control needs an
+accessible label. Do not imply a preserved origin screen or simulate closing a
+sheet by linking back to the open state.
 
-Inspect data and links must describe the depicted subject. Each entry's
-Inspect shows its own subject's path, tags, and description, not Welcome's.
-Removed screens have no live product target or live-use-case link; their
-inspector names the previous version's base commit. Related-doc labels
+The right panel's data and links must describe the depicted subject. Each
+entry's Browse tab shows its own subject's path, tags, and description, not
+Welcome's. Removed screens have no live product target or live-use-case link;
+their Browse tab names the previous version's base commit. Related-doc labels
 without a portable public document stay plain text. A related doc that names
 a document links to that document's design destination, as the product's
 Related docs row does under the [documents contract](./mokly-documents.md).
@@ -67,25 +123,29 @@ Related docs row does under the [documents contract](./mokly-documents.md).
 
 A screen's variants are ordinary catalogue entries of their parent. The
 catalogue lists no variants, so the parent row keeps its own destination and
-stands for them. A Variants row in Inspect without an authored destination
-stays a depiction: no artboard of the canonical branch shows a Welcome
-variant, so Welcome's Variants rows are depictions there.
+stands for them. A Variants row of the Browse tab without an authored
+destination stays a depiction: no artboard of the canonical branch shows a
+Welcome variant, so Welcome's Variants rows are depictions there.
 
-The Variants section of a component's Inspect opens the artboard that chooses
-each variant on the same branch: from `design/canvas/stage/component-set`,
-Default opens `design/canvas/props/editing` and Disabled opens
-`design/canvas/stage/component-set/disabled`. A variant without such an
-artboard is a depiction.
+The Variants section of a component's Browse tab opens the artboard that
+chooses each variant on the same branch, also on the Browse tab: from
+`design/canvas/stage/component-set`, Default opens
+`design/canvas/stage/component-set/default` and Disabled opens
+`design/canvas/stage/component-set/disabled`. In a static build, Default and
+Disabled open `design/canvas/props/read-only/browse` and
+`design/canvas/props/read-only/disabled-browse`. The Toolbar's Default opens
+`design/canvas/browse/variant`. A variant without such an artboard is a
+depiction.
 
 `design/canvas/outcomes/removed-variant` depicts a removed variant, Welcome's
 `Save failed`, under its surviving parent, on a branch of its own. Its parent
 row is a depiction: the deletion is a later state of the same group, so it
 must not open another scenario. Its All filter is a depiction too, because no
-artboard shows that branch in All. Its Inspect lists
-`Save failed · Removed` after Welcome's current variants, whose rows are
-depictions. The removed variant has no live product destination and no
-compare mode; its canvas shows the variant's inert previous version, and its
-two tabs open each other.
+artboard shows that branch in All. Its Browse tab,
+`design/canvas/outcomes/removed-variant/inspect`, lists `Save failed · Removed`
+after Welcome's current variants, whose rows are depictions. The removed
+variant has no live product destination and no compare mode; its canvas shows
+the variant's inert previous version, and its two tabs open each other.
 
 ## Related Docs
 

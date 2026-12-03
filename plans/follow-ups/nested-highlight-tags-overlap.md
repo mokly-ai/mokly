@@ -16,9 +16,9 @@
   `examples/basic/design-library/canvas/selection.css:69-95` with
   `examples/basic/specs/design/library/canvas/selection.view.tsx`, the same
   tags in the mockups;
-  `docs/protocol/mokly-component-explorer.md:167-171`;
-  `docs/protocol/mokly-component-workspace-design.md:33-35`; and
-  `docs/protocol/mokly-viewer-selection-canvas.md:62-65`.
+  `docs/protocol/mokly-component-explorer.md:141-160`;
+  `docs/protocol/mokly-component-workspace-design.md:35-37`; and
+  `docs/protocol/mokly-viewer-selection-canvas.md:128-131`.
 - **Reason:** The options trade tags that cover each other against canvas
   behaviour that no requirement covers, so the mockups keep today's places
   until the user chooses.
@@ -53,7 +53,7 @@
   - The selection draws its 20px name tag with its bottom 6px above the
     selected box, and its size tag 8px below the box
     (`packages/ui/src/canvas-selection/canvas-selection.css:85-111`;
-    `docs/protocol/mokly-viewer-selection-canvas.md:62-65`). The mockups
+    `docs/protocol/mokly-viewer-selection-canvas.md:128-131`). The mockups
     draw the same tags with their own selection part: `.cv-sel-name` and
     `.cv-sel-size` in `examples/basic/design-library/canvas/selection.css:69-95`,
     from `examples/basic/specs/design/library/canvas/selection.view.tsx`.
@@ -65,13 +65,17 @@
   - The workspace design says that a label is a separate chip with a small
     gap above an intact outline, and that the chip must not overlap the
     outline's corner or obscure the component, at outer and nested regions
-    alike (`docs/protocol/mokly-component-workspace-design.md:33-35`). It
+    alike (`docs/protocol/mokly-component-workspace-design.md:35-37`). It
     says nothing of a chip that covers another chip or another instance.
   - A design call of 2026-12-03 keeps today's places at the nested depth:
     each label stands 22px above its box, and the selection's tags draw as
     today. Reason: the highlight keeps today's rules in Inspect, under a
     design call of 2026-12-02, and a placement rule adds canvas behaviour
-    that no requirement covers.
+    that no requirement covers. The explorer contract now states these
+    places at `docs/protocol/mokly-component-explorer.md:156-159`: "Each
+    label stands 22px above its box, and the selection's tags stand where the
+    canvas selection puts them, so a tag can cover a label." B and C change
+    that sentence too.
 - **Problem:** On the phone render of
   `design/canvas/layers/default/highlight-nested`, the name tag covers the
   label `Action · primary`, the label `Action · secondary` covers the lower

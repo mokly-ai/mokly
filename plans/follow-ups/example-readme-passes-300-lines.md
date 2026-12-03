@@ -104,12 +104,10 @@
   - [crate-topic-pages-skip-link-check.md](crate-topic-pages-skip-link-check.md):
     the same gap of the link test for topic pages beside a README. Option C
     here waits for the same answer.
-  - Three items cite lines of the section that A, B, and C move, so the
+  - Two items cite lines of the section that A, B, and C move, so the
     move changes their line references:
     [docs-deny-package-canvas-parts.md](docs-deny-package-canvas-parts.md)
-    cites `examples/basic/README.md:189-194`,
-    [canvas-inventory-after-storybook-stories.md](canvas-inventory-after-storybook-stories.md)
-    cites `:173-174` and its option C removes those totals, and
+    cites `examples/basic/README.md:189-194`, and
     [removal-branch-action-row-target.md](removal-branch-action-row-target.md)
     recounts `:173-174` in its option B.
 - **Recommendation:** A. It keeps the text in a README beside the design

@@ -43,7 +43,7 @@
   - The other completion effects of Serve also skip a replaced comparison on
     purpose, such as `resume` in `crates/mokly-graph/src/document_store.rs:99`.
     The protocol says "Superseded generations stay silent"
-    (`docs/protocol/mokly-moves.md:161`).
+    (`docs/protocol/mokly-moves.md:164-165`).
   - The README of `mokly-cli` and the docs of `allocator.rs` say that the
     switch comes after Serve publishes its first ready Changes. In this race,
     they do not match the code.

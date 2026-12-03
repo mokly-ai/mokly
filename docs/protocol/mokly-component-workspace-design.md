@@ -1,9 +1,11 @@
 # Component Workspace Design
 
+Status: The Browse tab and the Layers tree are not built yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with the Frames filter and the comparison evidence of an entry without Changes. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree, which shows the components that a component renders.
+
 ## Frames Filter And Highlighting
 
-The [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) in Inspect
-replaces the viewport choice and holds the Highlight components switch. The
+The [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) in the Browse
+tab replaces the viewport choice and holds the Highlight components switch. The
 [preview scheme rules](./mokly-shell-device-chrome.md#color-scheme) give the
 standalone Appearance selector, the Dark preview control of an embedded host,
 and the scheme of each frame and its label. Highlighting has no separate
@@ -17,14 +19,14 @@ The [canvas frames](./mokly-shell-device-chrome.md#canvas-frames) give each
 frame's size, its scale and its scrolling. A change of the Frames filter keeps
 the selected variant and edited fields.
 
-These mockup controls work without scripts, including inside Browse's
+These mockup controls work without scripts, including inside the Browse shell's
 sandboxed frames. Both preview contexts show the same fixture values. They do
 not render newly entered prop values. Highlighting uses the fixture's overlay
 geometry and never dims an ancestor of a highlighted component.
 
 Disable highlighting when no registered components exist, inspection is
-unavailable, a comparison is selected, or the screen was removed and has no
-current preview. The tooltip and accessible description
+unavailable, a compare mode other than Current shows, or the screen was removed
+and has no current preview. The tooltip and accessible description
 state that specific reason; zero usage must not be confused with missing data.
 Each artboard draws the toggle in the state that the shell shows for its view.
 Decision: the shell's state, not a disabled toggle where an artboard gives no
@@ -60,14 +62,18 @@ height that its state gives. The runtime adds pan gestures and snap heights.
 
 ## Nested Components
 
-A component can render other registered components. Its Inspect lists those
-children in its Nested components section, excluding the component whose page
-is open, under the
+A component can render other registered components. The
+[Layers tree](./mokly-viewer-layers.md) at the top of its Inspect shows them
+where they sit on the page of one frame, under the
 [inspector design](./mokly-component-inspector-design.md#inspect).
-`design/canvas/stage/component-set/toolbar` demonstrates the Toolbar's two
-nested Actions. Leaf components, including Action, have no such section.
-Screen pages keep their Components section, including the explicit empty and
-unavailable states.
+`design/canvas/stage/component-set/toolbar` shows the Toolbar's variant set
+with the Browse tab selected. The Layers tree of
+`design/canvas/stage/component-set/toolbar-inspect` shows the Toolbar's two
+nested Actions, and its Inspect has no Components section and no Nested
+components section. A leaf component, such as Action, renders no registered
+component, so its tree lists elements alone. On a screen page and on a
+component page, the [head of the Layers tree](./mokly-viewer-layers.md#head)
+holds the count line and the explicit waiting, empty, and unavailable states.
 
 ## Comparison Availability
 
@@ -132,13 +138,13 @@ when a parent or variant moves or changes letter case.
 
 Comparison evidence, when present, lives in the comparison details of the
 [Changes tab](./mokly-changes-controls.md#changes-tab), and an entry without
-Changes keeps it in Inspect, under
+Changes keeps it in the Browse tab, under
 [Changes and evidence](./mokly-component-inspector-design.md#changes-and-evidence).
 Do not add a comparison disclosure below the canvas or a separate explanatory
 banner above it. Ordinary Unmodified mockups omit the comparison section unless
 there is retained or excluded rendered-resource evidence.
 `design/canvas/evidence/unchanged/action` depicts the unmodified Action with
-excluded stylesheet evidence in Inspect and no Changes tab.
+excluded stylesheet evidence in the Browse tab and no Changes tab.
 `design/canvas/components/usage` depicts the changed Action with Welcome and
 Details under Affected screens. `design/canvas/components/affected` depicts
 the unmodified Welcome, which only the changed Action affects, in Side by

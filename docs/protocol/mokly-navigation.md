@@ -5,7 +5,7 @@
 This document defines how links authored in mockup documents behave when a
 composed document is opened on its own, in served Browse, and in the static
 build. The
-[active catalogue visibility rules](./mokly-viewer-selection.md#active-catalogue-visibility)
+[active catalogue visibility rules](./mokly-viewer-catalogue-visibility.md)
 keep the shell's route and catalogue tree aligned after every navigation. The
 shell routes, the catalogue index and the entry details that the shell
 navigates with are the [shell delivery contract](./mokly-shell-delivery.md).
@@ -26,8 +26,8 @@ namespace. A component parent has its own view, rendered from its own props,
 under the [entry props contract](./mokly-entry-props.md). A link to a
 component parent resolves to that view in the effective viewport and colour
 scheme, and a link to a variant resolves to that variant's own view; Browse
-opens the parent's page or the variant's page, and on the variant's page
-Inspect's [Variants list](./mokly-component-inspector-design.md#inspect) checks
+opens the parent's page or the variant's page, and on the variant's page the
+[Variants list](./mokly-component-inspector-design.md#browse) checks
 the variant. The [explorer contract](./mokly-component-explorer.md) owns usage
 queries and selecting an actual consumer instance; variants follow the
 [variant contract](./mokly-variants.md). View and theme swaps replace iframe
@@ -237,7 +237,7 @@ fragment scope, local and cross-origin transports, and host revalidation.
 
 - [Shell delivery and read model routes](./mokly-shell-delivery.md)
 - [Logical link composition](./mokly-logical-links.md)
-- [Active catalogue visibility](./mokly-viewer-selection.md#active-catalogue-visibility)
+- [Active catalogue visibility](./mokly-viewer-catalogue-visibility.md)
 - [HTML screens, pages, and use cases](./mokly-html-screens.md)
 - [Package and authoring contract](./mokly-package.md)
 - [Paths, roots, and identity](./mokly-paths.md)

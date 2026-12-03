@@ -6,7 +6,7 @@
 - **Location:** `packages/viewer/src/shell/frame_mount_hook.ts`, `packages/viewer/src/shell/workspace_inspection_runtime.ts:74`, `packages/ui/src/frames-filter/frames-filter.tsx:150`.
 - **Category:** UX wording.
 
-- **Background:** When a mount rejects with `version`, the canvas frame shows "This preview was built with an older version of Mokly. Update Mokly in the project, then publish it again." The frame session in the registry records only `error`. Inspect reads the session to explain why Highlight components is off.
+- **Background:** When a mount rejects with `version`, the canvas frame shows "This preview was built with an older version of Mokly. Update Mokly in the project, then publish it again." The frame session in the registry records only `error`. Inspect reads the session to explain why Highlight components is off. Cal chose on 2026-12-02 and 2026-12-03 that the right panel has the tabs Browse, Inspect, and Changes, and that the Browse tab holds the Highlight components switch. Until the shell builds the Browse tab, the switch and its reason stay in Inspect.
 - **Problem:** Inspect then says "This preview could not be loaded." for a failure that the canvas names exactly.
 - **Impact if no action:** A reader who checks the disabled switch gets a vaguer reason than the canvas gives.
 - **Root question:** How can the canvas and Inspect explain one frame failure the same way?

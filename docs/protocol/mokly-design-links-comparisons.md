@@ -27,10 +27,14 @@ Action's Default variant opens `design/canvas/components/compare/current`,
 `design/canvas/components/compare` for Overlay, and
 `design/canvas/components/compare/difference`. In Side by side, the chip of the
 compared frame opens its own artboard, and the other chips are depictions.
-The Inspect tab of a Changes artboard opens the same entry on Inspect:
-Welcome's opens `design/canvas/overview`, and the Default variant's in Overlay
-opens `design/canvas/components/compare/props`, where Inspect shows the
-current frames and Props edits them while Overlay stays chosen. The stepper's
+The Browse tab of a Changes artboard opens the same entry on the Browse tab:
+Welcome's opens `design/canvas/overview`, and the Default variant's opens
+`design/canvas/components/usage/browse`. Its Inspect tab opens the same entry
+on Inspect where an artboard shows it: Welcome's opens
+`design/canvas/layers/default`, the Default variant's in Current opens
+`design/canvas/components/usage`, and the Default variant's in Overlay opens
+`design/canvas/components/compare/props`, where Inspect shows the current
+frames and Props edits them while Overlay stays chosen. The stepper's
 Previous change and Next change open the Changes artboard of the neighbouring
 change in the order of the Changes filter, and a change without one is a
 depiction.
@@ -43,14 +47,15 @@ previous version do nothing. The removed pages, the light-only document, the
 removed variant and the removed consumer follow the same rules. Retry of an
 unavailable previous version is a depiction, because no artboard shows that
 entry while its previous version loads again. The Example tour offers no
-compare mode, and its step frames' inner links do nothing, because each
-step's title opens its screen. In the comparison details of its Changes tab,
-each changed step's title opens that screen on its Changes tab: Welcome
+compare mode. On its Browse tab, the links inside its step frames open the
+artboards of the screens that they name, as each step's title does. On its
+Changes tab, these links do nothing. In the comparison details of its Changes
+tab, each changed step's title opens that screen on its Changes tab: Welcome
 `design/canvas/changes/current` and Details
 `design/canvas/outcomes/added/changes`. The ignored-only Welcome, in All, and
 the empty Changes filter show the current version without compare modes. The
-ignored-only Welcome keeps its evidence in Inspect, and the All filter of the
-empty Changes filter opens `design/canvas/overview`.
+ignored-only Welcome keeps its evidence in the Browse tab, and the All filter
+of the empty Changes filter opens `design/canvas/overview`.
 
 Each comparison evidence design depicts a branch of its own. On the branch
 whose changed stylesheet applies to Welcome, Matched styles and Excluded
@@ -60,13 +65,13 @@ Unnamed, Excluded content only and Component with excluded styles open from
 the catalogue tree. The changed page's two tabs open each other. Every other
 row, tab and mode of these branches is a depiction.
 
-| Control/context                     | Destination                                               |
-| ----------------------------------- | --------------------------------------------------------- |
-| Matched styles: All filter          | Excluded styles, `design/canvas/evidence/styles/excluded` |
-| Excluded styles: Changes filter     | Matched styles, `design/canvas/evidence/styles`           |
-| Excluded styles: Details row        | Evidence in Inspect, `design/canvas/evidence/unchanged`   |
-| Changed page: Inspect tab           | The page's Inspect, `design/canvas/evidence/page/inspect` |
-| Changed page's Inspect: Changes tab | The changed page, `design/canvas/evidence/page`           |
+| Control/context                        | Destination                                                  |
+| -------------------------------------- | ------------------------------------------------------------ |
+| Matched styles: All filter             | Excluded styles, `design/canvas/evidence/styles/excluded`    |
+| Excluded styles: Changes filter        | Matched styles, `design/canvas/evidence/styles`              |
+| Excluded styles: Details row           | Evidence in Browse, `design/canvas/evidence/unchanged`       |
+| Changed page: Browse tab               | The page's Browse tab, `design/canvas/evidence/page/inspect` |
+| Changed page's Browse tab: Changes tab | The changed page, `design/canvas/evidence/page`              |
 
 Matched, Unresolved and Unnamed show only their changed screen in Changes. The
 linked Excluded and Matched states show the same comparison details, with both
@@ -97,12 +102,13 @@ with its saved variants.
 
 The query, chips, filtered rows, and picker visibility must agree. Selection
 closes the picker; opening it must not invent a query. Use the same mapping for
-Inspect's Tags chips in Welcome's search states. A filtered state keeps its
-query: its Fit opens the same filter with the picker closed, and its Changes
-filter, Changes tab and Zoom in are depictions, because no artboard shows the
-query with them. Other subjects, other branches, and comparison states keep
-non-link tag depictions. Search typing stays a depicted input, not a form that
-submits or a link that pretends to implement search.
+the Tags chips of the Browse tab in Welcome's search states. A filtered state
+keeps its query: its Fit opens the same filter with the picker closed, and its
+Changes filter, its Inspect and Changes tabs, and Zoom in are depictions,
+because no artboard shows the query with them. Other subjects, other
+branches, and comparison states keep non-link tag depictions. Search typing
+stays a depicted input, not a form that submits or a link that pretends to
+implement search.
 
 ## Related Docs
 

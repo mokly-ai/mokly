@@ -3,14 +3,14 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from the finding check of finding 6 in round 1 of the review of the branch `calummoore/element-inspection-host-transport-m10-cin5`, which listed it outside the scope.
-- **Location:** `docs/protocol/mokly-shell-design.md:211-212`.
+- **Location:** `docs/protocol/mokly-shell-design.md:186-187`.
 - **Reason:** The line dates from commit `b4314fec7`, and the branch that found it does not change it.
 - **Category:** Docs or spec.
 
 - **Terms:**
   - **Compare modes:** Current, Side by side, Overlay, Difference, and Swipe, in the right panel's Changes tab of the Mokly viewer.
 - **Background:**
-  - The section "In-place Comparisons" of `docs/protocol/mokly-shell-design.md`, lines 204-214, describes the Changes tab and its compare modes. Its paragraph at lines 206-214 says: "Diffs load on demand on the same canvas while navigation, Inspect, Refresh, and Retry stay available."
+  - The section "In-place Comparisons" of `docs/protocol/mokly-shell-design.md`, lines 179-190, describes the Changes tab and its compare modes. Its paragraph at lines 181-190 says: "Diffs load on demand on the same canvas while navigation, the Browse tab, Inspect, Refresh, and Retry stay available." The sentence names the Browse tab because Cal chose on 2026-12-03 that the right panel has the tabs Browse, Inspect, and Changes.
   - A failed comparison shows "The comparison could not be loaded." with **Try again**, as `docs/protocol/mokly-comparison-panes.md`, section "Lifecycle", requires.
   - The only **Retry** in the viewer is the recovery of a removed entry's previous version, "Previous version unavailable" with **Retry**, which `docs/protocol/mokly-removed-previews.md`, section "Frames And Lifecycle", requires and `packages/viewer/src/previews/copy.ts` writes.
 - **Problem:** The sentence names **Retry** among the controls that stay available while diffs load, but the recovery control of a comparison is **Try again**. A reader who checks the comparison canvas against the sentence looks for a control that does not exist there.

@@ -1,6 +1,6 @@
 # Viewer Selection, Events And Shell State
 
-Status: A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher.
+Status: The right panel has no Browse tab and no split of Inspect yet, and a highlight limits hover and click in every tab. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab, the tab rules of a page load and of a navigation, and the highlight rule of the Browse tab. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the split of Inspect between the Layers tree and the details. A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher.
 
 This continues the [embeddable viewer contract](./mokly-viewer.md), which
 defines the props and the types that this page uses.
@@ -27,7 +27,7 @@ retargeting. The `snapshot` query of the removed entry's `/view/<path>/` URL,
 its survival across axis and filter changes, and its removal by navigation to
 current content follow the
 [shell destination contract](./mokly-shell-destinations.md). Direct URLs and
-Back/Forward restore the exact record, and titles, breadcrumbs, Inspect,
+Back/Forward restore the exact record, and titles, breadcrumbs, the right panel,
 status, active rows, preview lookup, and navigation events always use it.
 Removed screens expose only their read-only previous version, with no
 component picking, inspection, or comparison action.
@@ -45,8 +45,8 @@ reject without committing. A partial selection that explicitly supplies
 `screenPath` without `snapshotId` returns to current content and clears a
 historical selection; viewport, scheme, filter, search and tag changes keep
 it. Shell links and pending route intents propose `{ screenPath, snapshotId }`
-atomically. On a screen, Inspect's
-[Variants list](./mokly-component-inspector-design.md#inspect) links to the
+atomically. On a screen, the Browse tab's
+[Variants list](./mokly-component-inspector-design.md#browse) links to the
 parent's own entry and its variant entries, proposing `select({ screenPath })`
 for the chosen entry. On a component's variant set, choosing a variant on the
 wide canvas selects the variant's Light frame in place, under the
@@ -105,15 +105,28 @@ refreshes the usage of mounted frames without reloading a frame whose
 multi-frame highlighting, marker positioning and boundary refreshes belong to
 the [marker contract](./mokly-viewer-markers.md).
 
-Hover names the instance that a click at the same point would report. In a
-frame with a highlight or an active pick, hover and click report only the
-highlighted or pickable keys. In a frame without either, hover and click
-report any instance. When reportable instances nest under the pointer, the
-innermost one wins, for hover and for click. Decision: hover reports only the
-highlighted or pickable keys, like click, not every instance under the
-pointer, because hover then matches click in every mode. Inside the shell, the
-right panel's selected tab decides what a click on a frame selects, under the
-[canvas selection](./mokly-viewer-selection-canvas.md) contract.
+Hover names the instance that a click at the same point would report. In
+every tab, a frame with an active pick reports only the pickable keys, for
+hover and for click. In Inspect and Changes, a frame with a highlight reports
+only the highlighted keys. In the Browse tab, every highlight only draws its
+masks and its labels. It leaves the frames in mode `off` of the
+[frame adapter](./mokly-frame-adapter.md#public-interface), so the page's
+links follow, and hover and click report any instance. A frame without a
+highlight or a pick reports any instance. When reportable instances nest under
+the pointer, the innermost one wins, for hover and for click. Decision: hover
+reports only the highlighted or pickable keys, like click, not every instance
+under the pointer, because hover then matches click in every frame mode.
+
+Decision by Cal on 2026-12-03: in the Browse tab, every highlight only draws,
+as an element highlight does, because the Browse tab then keeps the page's
+links with no frame change. A frame mode that keeps the links but limits hover
+and click was rejected, because it adds a frame change and a wire value. A
+host highlight that shows only in Inspect and Changes was rejected, because a
+full page load opens the Browse tab, where the reader would not see it.
+
+Inside the shell, the right panel's selected tab decides what a click on a
+frame does, under the
+[canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) contract.
 
 `highlightInstance`, `highlightInstances` and `scrollToInstance` operate on
 exact current views and reject missing or unavailable instances without
@@ -174,13 +187,27 @@ A mounted viewer keeps this shell state:
   the compact frame picker, replaces the query of the current history entry.
   Decision: the address names the viewport, not the shell's memory alone, so
   a copied address opens the shown viewport.
-- **Panel** is the right panel's selected tab, Inspect or Changes. It survives
-  in-shell navigation when the destination has that tab; otherwise, and on a
-  full page load, Inspect is selected.
-- **Disclosure** covers navigation groups, navigation split width and the
-  compact sheets. Group storage and reconciliation follow the
+- **Panel** is the right panel's selected tab: Browse, Inspect, or Changes, as
+  the [inspector design](./mokly-component-inspector-design.md#right-panel)
+  gives them. A full page load selects the Browse tab, or Inspect when its
+  route names an instance, or Changes when it honours a comparison intent of
+  the [Changes screen controls](./mokly-changes-controls.md#screen-controls).
+  In-shell navigation selects Changes when the destination honours a
+  comparison intent, and Inspect when the destination's route names an
+  instance. Otherwise it keeps the selected tab when the destination has that
+  tab. When the destination does not have the kept tab, navigation selects
+  the Browse tab. The inspector design records the decisions of these rules.
+  The tab is shell state: no field of the public selection, no address query,
+  no prop, and no event names it. Decision by Cal on 2026-12-03: no viewer
+  prop and no address query sets the first tab, so the tab stays out of every
+  public input. A host needs no tab, because a host pick takes the click in
+  every tab.
+- **Disclosure** covers navigation groups, navigation split width, the
+  [split of Inspect](./mokly-viewer-layers.md#place-and-size) between the
+  Layers tree and the details, and the compact sheets. Group storage and
+  reconciliation follow the
   [disclosure persistence contract](./mokly-disclosure-persistence.md).
-  Split-width choices persist per origin; the sheets and the tag picker panel
+  Both split choices persist per origin; the sheets and the tag picker panel
   reset on a full page load.
 - **Scroll** of comparison-document regions and the Scroll together choice
   follow their [scrolling contracts](./mokly-comparison-scrolling.md).
@@ -203,47 +230,11 @@ no descriptor, and a React host has no live capability, so its controls are
 read-only under the [controls contract](./mokly-component-controls.md).
 Private tokens never enter the index or a detail.
 
-## Active Catalogue Visibility
-
-Every successful outer route change, including in-shell navigation, Back,
-and Forward, establishes one navigation invariant: when the route has a
-catalogue row, that row is visible and marked `aria-current="page"`.
-
-To establish the invariant, Browse must:
-
-1. remove `aria-current` from every other row;
-2. open each ancestor disclosure of the active row, including its Specs or
-   Components section. The active row of a variant is its parent's row, as
-   the [variant navigation contract](./mokly-variant-navigation.md) defines;
-3. preserve unrelated folder disclosures;
-4. clear a search query only when it would hide the destination;
-5. switch Changes to All only when the destination is not changed and its
-   row, a variant's parent's row, is not in Changes;
-6. reapply navigation visibility after those adjustments; and
-7. scroll the active row into the nearest visible part of the catalogue pane.
-
-The catalogue sheet of the compact layout closes after navigation so it does
-not cover the new screen. Its tree keeps the opened destination path for the
-next time it is opened. A user may collapse the active path afterward; the
-next route change re-establishes the invariant.
-
-Each user edit to search or the All/Changes filter opens groups to reveal the
-rows matching the updated constraints. Reapplying the same active constraints
-during a route change or a Serve publication must instead preserve groups the
-user subsequently collapsed; only the destination row's ancestor path may be
-reopened. Clearing every filtering constraint restores the disclosure state
-captured before filtering began, except that an ancestor opened for the
-navigated destination stays open so the active row stays visible.
-
-Enhanced navigation preserves the selected viewport, colour scheme, and the
-right panel's tab. Filters and search stay unchanged when the destination is
-already visible. Destination queries for the view axes and removed-entry snapshots
-follow the [shell destination contract](./mokly-shell-destinations.md).
-
 ## Related Docs
 
 - [Embeddable viewer](./mokly-viewer.md)
 - [Canvas selection](./mokly-viewer-selection-canvas.md)
+- [Active catalogue visibility](./mokly-viewer-catalogue-visibility.md)
 - [Element selection](./mokly-viewer-element-selection.md)
 - [Viewer markers and multi-instance highlights](./mokly-viewer-markers.md)
 - [Shell delivery and read model routes](./mokly-shell-delivery.md)

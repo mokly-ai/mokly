@@ -1,6 +1,6 @@
 # Component Controls
 
-Status: The [select option builder](../../plans/follow-ups/select-option-builder.md) repairs duplicate or unusable select choices from Storybook and schema choices. The shell does not read the element map of a render response yet, until [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) reads it.
+Status: The [select option builder](../../plans/follow-ups/select-option-builder.md) repairs duplicate or unusable select choices from Storybook and schema choices. The shell does not read the element map of a render response yet, until [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) reads it. The shell has no Browse tab yet, so Inspect alone shows the current frames while Changes holds a compare mode, until [Milestone 18](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
 
 ## Scope And User Behaviour
 
@@ -79,16 +79,17 @@ in a URL, local storage, a comparison, or a Changes count, and never enters
 the catalogue model.
 
 Temporary edits operate on the current frames. A comparison shows only while
-the Changes tab shows a compare mode; while a mode stays chosen there, Inspect
-shows the current frames, so Props edits them and Highlight components works.
+the Changes tab shows a compare mode; while a mode stays chosen there, the
+Browse tab and Inspect show the current frames, so Props edits them and
+Highlight components works.
 Showing a compare mode in Changes discards the edit in progress and restores
 the saved props, and the comparison compares the base render with the current
 render of the saved props. A return to Inspect starts Props again from the
 saved props. Decision: the edit goes when a compare mode shows, not when the
-tab changes alone, because a comparison never shows temporary props, and
-Inspect keeps its current frames whatever mode Changes holds. A render
-response cannot overwrite a comparison, another entry, another viewport or
-scheme, or a different page.
+tab changes alone, because a comparison never shows temporary props, and the
+Browse tab and Inspect keep their current frames whatever mode Changes holds.
+A render response cannot overwrite a comparison, another entry, another
+viewport or scheme, or a different page.
 The [controls mockups](./mokly-component-controls-design.md) show the states.
 
 ## Rendering Boundary

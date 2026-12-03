@@ -21,8 +21,9 @@
     pick through the picking state in
     `packages/viewer/src/viewer/picking.ts`. At line 33, the promise races
     the activation against the cancellation signal.
-  - `docs/protocol/mokly-component-explorer.md:223` says that a frame
-    replacement ends host picking.
+  - `docs/protocol/mokly-component-inspection-boundary.md:55`, section
+    "Frame And Delivery Boundary", says that a frame replacement ends host
+    picking.
   - The first CI run of PR #224, 40933916619, failed in
     `tests/browser/viewer_async.spec.ts`. On Node 22.15.0 and Playwright
     Chromium 149.0.7827.55, the branch passed 7 of 20 repetitions and failed 13. `main` at `162e8e2a` passed all 20.

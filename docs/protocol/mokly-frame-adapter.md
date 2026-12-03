@@ -1,5 +1,7 @@
 # Viewer Frame Adapter
 
+Status: The frame's Inspect state is not built. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds `inspect` to both built-in adapters.
+
 ## Public Interface
 
 The [frame package](./mokly-frame-package.md) defines these types and the
@@ -84,6 +86,7 @@ interface MountedFrame {
   boxModel?(key: string): Promise<InstanceBoxModel | null>;
   contentBox?(): Promise<Box | null>;
   canvasScroll?(forward: boolean): Promise<void>;
+  inspect?(on: boolean): Promise<void>;
   subscribe(listener: (event: FrameEvent) => void): () => void;
   dispose(): void;
 }
@@ -163,8 +166,9 @@ adapter or the frame probe, because each of those drawings is a second
 implementation outside the shell's React tree.
 
 Highlighting preserves consumer pixels/layout/styles, and `off` restores
-normal link activation. Pick intercepts instance selection before product
-links; Escape emits `pick-end`. Every adapter follows the hover rule of the
+normal link activation unless the [Inspect state](#inspect-state) is on. Pick
+intercepts instance selection before product links; Escape emits `pick-end`.
+Every adapter follows the hover rule of the
 [selection contract](./mokly-viewer-selection.md#selection-events-and-imperative-use):
 `hover` names the instance that a `click` at the same point would report.
 While the latest `highlight` call holds mode `highlight` or `pick`, hover and
@@ -172,11 +176,10 @@ click report only its keys; in mode `off`, they report any instance. Of nested
 reportable instances under the pointer, the innermost wins. A click without a
 pointer position, such as Enter or Space on a focused control, reports its
 target, not the point at the frame's top-left corner. A right-button
-`auxclick` is not a click. Subscriptions
-share one installation and return idempotent cleanup. Disposal removes
-listeners, observers and scheduled work, rejects pending operations, and is
-idempotent. Host-side errors use the codes above; diagnostics are not
-extracted from consumer text.
+`auxclick` is not a click. Subscriptions share one installation and return
+idempotent cleanup. Disposal removes listeners, observers and scheduled work,
+rejects pending operations, and is idempotent. Host-side errors use the codes
+above; diagnostics are not extracted from consumer text.
 
 ## Usage
 
@@ -210,6 +213,13 @@ wheel scrolls it or reaches the canvas. The
 [frame canvas input contract](./mokly-frame-canvas-input.md#events-and-adapters)
 defines `CanvasInputEvent`, both choices, and the subscription.
 
+## Inspect State
+
+The optional `inspect(on)` turns the frame's Inspect state on and off. While
+the state is on, the frame stops the default action of each unmodified
+primary press and click, and it still reports the click. The
+[frame Inspect state contract](./mokly-frame-inspect-state.md) defines it.
+
 ## Same-Origin Documents
 
 `sameOriginAdapter` mounts documents on the viewer's origin. The
@@ -230,6 +240,7 @@ defines its state channel and links the contracts of its mount and its wire.
 - [Frame elements](./mokly-frame-elements.md)
 - [Frame box model](./mokly-frame-box-model.md)
 - [Frame canvas input](./mokly-frame-canvas-input.md)
+- [Frame Inspect state](./mokly-frame-inspect-state.md)
 - [Frame content box](./mokly-frame-content-box.md)
 - [Same-origin frame documents](./mokly-frame-adapter-same-origin.md)
 - [Cross-origin frame adapter](./mokly-frame-adapter-cross-origin.md)

@@ -48,8 +48,11 @@
 - **Background:**
   - The rule of 2026-12-02 in
     [Changes Rows](../../docs/protocol/mokly-variant-navigation.md#changes-rows)
-    opens the parent entry from its catalogue row. Inspect's Variants list
-    opens individual variants. The parent's dot comes from its variants.
+    opens the parent entry from its catalogue row. The Variants list of the
+    Browse tab opens individual variants. Cal chose on 2026-12-02 and
+    2026-12-03 that the right panel has the tabs Browse, Inspect, and Changes,
+    and that the Browse tab holds Variants. The parent's dot comes from its
+    variants.
     The unmodified parent adds no change to the count. The [Tree rule](../../docs/protocol/mokly-shell-design-navigation.md#tree)
     permits the Changes filter to stay selected while the active row remains
     visible.
@@ -65,8 +68,10 @@
     state from the child records. The active key and links to the shown
     artboard also participate in the current-state check.
   - Three branches have an aggregate row. The Menu opens its own Changes
-    filter artboard from Inspect. Its row on Expanded's Changes tab is a
-    picture because the Menu has no matching artboard. Welcome stands for
+    filter artboard, `design/canvas/stories/storybook/changes-filter`, from
+    every tab, also from Expanded's Changes tab. The Menu's page has no
+    Inspect or Changes artboard, so that artboard shows the Browse tab, which
+    Cal chose on 2026-12-03 beside Inspect and Changes. Welcome stands for
     its removed variant Save failed. Its row is a picture on that separate
     branch, whose All filter is also a picture.
   - The removal branch reuses `ACTION_ROWS` from the Action and direct-change
@@ -139,7 +144,8 @@
     product on 2026-09-20.
   - Commit `54e0a948e` initially made the Menu row open the Menu's All page.
     Commit `0bab89816` used the earlier rule on 2026-11-25. The current
-    fixture opens the Menu's Changes filter page on Inspect.
+    fixture opens the Menu's Changes filter page, on the Browse tab, from
+    every tab.
   - Commit `a52bb078a` retargeted the Action row to Compact when the tree
     stopped listing variants.
 - **Related:** [removal-branch-action-row-target.md](removal-branch-action-row-target.md)

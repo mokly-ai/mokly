@@ -1,5 +1,7 @@
 # Shell Canvas Frames, Preview Scheme And Compact Layout
 
+Status: The dock and the panel sheet have no Browse tab, the pill names no element, and the Inspect sheet holds no Layers tree yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab and the rules of each tab, [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the pill of an element, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree to the Inspect sheet.
+
 ## Canvas Frames
 
 Every view on the canvas stands in a frame. The
@@ -25,8 +27,9 @@ side by side, at one zoom.
   named by its step, not by its viewport and scheme: the step's number in a
   dark tag, which reads as `Step 1`, and the step's title. Where one frame
   stands for the entry, as in the compact layout, the entry's slug leads the
-  name: `welcome · Mobile · Light`. The label of the frame that holds the selection,
-  a selected instance or the frame itself, reads in the signal colour.
+  name: `welcome · Mobile · Light`. The label of the frame that holds a
+  selection that the canvas draws, a selected instance or the frame itself,
+  reads in the signal colour.
 - **Size tag** — above the frame's right edge: the nominal width and height in
   CSS pixels, such as `1280 × 800`. The size tag reads whole CSS pixels,
   rounded, so a component's document of 147.73 × 86 reads `148 × 86`. The
@@ -139,19 +142,34 @@ frame at a time:
   canvas width and reflows its document instead of scaling it.
 - The zoom pill is absent. A pinch zooms the canvas, and the dock's Fit
   refits the shown frame to the canvas.
-- Every frame is [active](./mokly-shell-canvas-stage.md#active-frame), so the
-  wheel and a swipe scroll the shown frame's document without a tap first.
+- Every frame is [active](./mokly-shell-canvas-stage.md#active-frame) in every
+  tab, so the wheel and a swipe scroll the shown frame's document without a
+  tap first.
 - The dock floats at the bottom centre of the canvas: a group named
   `Canvas controls` with 44px targets. It holds Catalogue, which opens the
-  catalogue sheet; the right panel's current tab, Inspect or Changes, which
-  names what a tap on the frame does and opens the panel sheet; and Fit. Fit
-  shows only while the canvas holds a section, as the
+  catalogue sheet; the right panel's selected tab, Browse, Inspect, or
+  Changes, which names what a tap on the frame does and opens the panel sheet;
+  and Fit. The dock's Browse control draws an open eye. Fit shows only while
+  the canvas holds a section, as the
   [zoom pill](./mokly-shell-canvas-stage.md#canvas) does. So while the
   selected entry's preview loads or failed, the dock holds Catalogue and the
-  current tab. With nothing selected, the dock holds Catalogue alone. The dock
-  hides while a sheet is open.
-- While an instance is selected, a pill above the dock names the selection and
-  opens the panel sheet. The pill hides while a sheet is open.
+  selected tab. With nothing selected, the dock holds Catalogue alone. The
+  dock hides while a sheet is open.
+- A tap in the Browse tab acts on the page, and a tap in Inspect selects,
+  under the
+  [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
+  A phone draws no hover in any tab.
+- The panel sheet holds the
+  [right panel](./mokly-component-inspector-design.md#right-panel), and its
+  tab strip switches the tab. The Inspect sheet holds the Layers tree at its
+  top and the details below it. The sheet has no separator. Its tree takes up
+  to two fifths of the sheet's body at each sheet height, and less while its
+  open rows need less, under the
+  [Layers tree](./mokly-viewer-layers.md#place-and-size) rules. The catalogue
+  sheet holds the catalogue alone.
+- While an instance or an element is selected, a pill above the dock names
+  the selection and opens the panel sheet. The pill shows in Inspect only, and
+  it hides while a sheet is open.
 - The top bar has no menu button: the dock's Catalogue opens the catalogue
   sheet, and a sheet's close control closes it.
 - With Highlight components on, the frame draws its highlight also while the
@@ -168,5 +186,7 @@ controls need thumb-sized targets.
 
 - [Shell design contract](./mokly-shell-design.md)
 - [Shell canvas stage](./mokly-shell-canvas-stage.md)
+- [Canvas selection](./mokly-viewer-selection-canvas.md)
+- [Layers tree](./mokly-viewer-layers.md)
 - [Viewer appearance](./mokly-viewer-appearance.md)
 - [Viewer semantic palette](./mokly-viewer-palette.md)

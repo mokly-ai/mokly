@@ -172,9 +172,9 @@ path of each map and the routes that deliver the map.
 
 ## Reads
 
-The viewer reads a map only on the first element interaction of a frame, as
-the [element selection contract](./mokly-viewer-element-selection.md#maps)
-lists them, and keeps each map for its document key until its source changes.
+The viewer reads a map when a frame first shows in Inspect, or in another tab on
+the frame's [first element interaction](./mokly-viewer-element-selection.md#maps),
+and keeps each map for its document key until its source changes.
 It sends an ordinary GET to the source origin, with the credentials of the
 [fetch rules](./mokly-shell-fences.md#fetch-and-fences), or passes the read to
 its [host transport](./mokly-shell-fences.md#host-transport). It accepts the
@@ -188,8 +188,8 @@ a version failure of the catalogue, and component inspection goes on. Such a
 read emits no `onError`, because the Selection section already names the
 state. A host call that needs the map rejects under its own rules. The viewer
 keeps a 404 answer and an invalid map for the document key, because neither
-changes for one key. It reads the map again at the next element interaction
-after any other failure.
+changes for one key. After any other failure, it reads the map again when a
+frame next shows in Inspect, or in another tab on its next element interaction.
 
 ### Valid Maps
 

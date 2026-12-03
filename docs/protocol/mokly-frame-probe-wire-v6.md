@@ -1,9 +1,11 @@
 # Frame Probe Wire Protocol v6
 
+Status: The `inspect` request of version 6 is not built. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds it.
+
 This continues the
 [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md). It
-defines version 6 of the wire: its element messages and its list replies in
-parts.
+defines version 6 of the wire: its element messages, its Inspect state
+message, and its list replies in parts.
 
 ## Version 6
 
@@ -14,6 +16,11 @@ Hover and click can carry `element`. A click can carry `key: null` with empty
 boxes when it carries `element`. See
 [element messages](./mokly-frame-elements.md#wire-messages) and
 [element pick](./mokly-frame-elements.md#element-pick).
+
+Version 6 also adds the `inspect` request, which turns the frame's
+[Inspect state](./mokly-frame-inspect-state.md) on and off. The
+[wire messages](./mokly-frame-elements.md#wire-messages) give its fields and
+its reply.
 
 ## List Parts
 
@@ -62,5 +69,6 @@ JSON from inside a string.
 
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
 - [Frame elements](./mokly-frame-elements.md)
+- [Frame Inspect state](./mokly-frame-inspect-state.md)
 - [Viewer frame adapter](./mokly-frame-adapter.md)
 - [Frame probe](./mokly-frame-probe.md)

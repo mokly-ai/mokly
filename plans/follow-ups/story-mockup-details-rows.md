@@ -3,19 +3,22 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 402.
-- **Location:** `examples/basic/specs/design/canvas/stories/parts/inspect.tsx:52-75`, the `StoryHead` function, which draws `Schemes` at lines 67-69. `examples/basic/specs/design/canvas/stories/failed.tsx:29-49`, the Failed story artboard. `examples/basic/specs/design/canvas/stories/storybook.tsx:28` and `:46`, the `MenuPage` and `AddedStory` artboards. `packages/viewer/src/shell/inspect_head.tsx:89-130`, the viewer's Details rows. `packages/viewer/src/shell/details_rows.tsx:32-44`, the `ChangedViewsRow` function, and `:150-173`, the `VariantOfChip` function. `packages/viewer/src/shell/view_marks.ts:32-40`, the `changedViewsLabel` function. `docs/protocol/mokly-shell-design.md:155-166`, the Details rows of Inspect.
+- **Location:** `examples/basic/specs/design/canvas/stories/parts/inspect.tsx:52-75`, the `StoryHead` function, which draws `Schemes` at lines 67-69. `examples/basic/specs/design/canvas/stories/failed.tsx:29-49`, the Failed story artboard. `examples/basic/specs/design/canvas/stories/storybook.tsx:28` and `:46`, the `MenuPage` and `AddedStory` artboards. `packages/viewer/src/shell/inspect_head.tsx:89-130`, the viewer's Details rows. `packages/viewer/src/shell/details_rows.tsx:32-44`, the `ChangedViewsRow` function, and `:150-173`, the `VariantOfChip` function. `packages/viewer/src/shell/view_marks.ts:32-40`, the `changedViewsLabel` function. `docs/protocol/mokly-shell-design.md:128-140`, the Details rows of the Browse tab.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The mockup and the viewer show different Details rows, and the fix decides which side is right.
 
 - **Source:** Review.
 - **Category:** Mockup.
 - **Terms:**
   - **Inspect:** the viewer panel that shows the selected entry's Details
-    rows and its frames.
+    rows and its frames. Cal chose on 2026-12-02 and 2026-12-03 that the
+    right panel has the tabs Browse, Inspect, and Changes, and that the
+    Browse tab holds the head with its Details rows. The shell does not have
+    the Browse tab yet.
   - **Artboard:** one drawn state of a screen in the design mockups under
     `examples/basic/specs/design`.
   - **Canvas family:** the design mockups of the product's Browse screens
     under `examples/basic/specs/design/canvas`. Its shared head parts draw
-    the head of Inspect.
+    the head of the Browse tab.
   - **Stories entry:** the component entry that Mokly makes from a stories
     file, with a parent page for the first story and a variant page for
     each other story.
@@ -36,7 +39,7 @@
   - The `Changed views` row is hidden while it names no view, at
     `details_rows.tsx:32-44`. It names each view as `Viewport · Scheme`, at
     `view_marks.ts:32-40`, mobile before desktop and light before dark,
-    under `docs/protocol/mokly-shell-design.md:163-166`. The viewer lists an
+    under `docs/protocol/mokly-shell-design.md:137-140`. The viewer lists an
     added view as changed.
 - **Problem:** `StoryHead` draws `Schemes` after the Storybook link, and it
   draws no `Changed views` or `Variant of` row. A static render of the
@@ -87,7 +90,7 @@ Desktop · Dark`.
     mockups on `origin/main`. Effort: Large.
 - **Left out:**
   - Crop the artboard to the Story and Storybook rows. The design draws the
-    full Inspect state.
+    full state of the Browse tab.
   - Remove the rows from the viewer. The viewer's rows are right, and A is
     better on every point.
   - Fix the whole family later and leave these pages as they are. The

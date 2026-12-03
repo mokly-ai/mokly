@@ -35,7 +35,7 @@
   - **Compared row:** the canvas frames of one screen, component, or
     component variant, when a reader can open their comparison. One eligible
     shown view makes the whole row compare, under
-    `docs/protocol/mokly-changes-controls.md:16-28`.
+    `docs/protocol/mokly-changes-controls.md:18-30`.
   - **Marked view:** a view whose entry detail carries `sameDocument: true`,
     because its before bytes equal its current page. The build writes no
     before snapshot of its document unless a before document or a copied
@@ -50,7 +50,7 @@
     fact `same_document` says that both sides hold its route with the same
     bytes. Its fact `before_embed_markup` says that the before document
     holds a frame element or a `base` element. It is not the comparison
-    record of a view that `docs/protocol/mokly-removed-previews.md:91-92`
+    record of a view that `docs/protocol/mokly-removed-previews.md:93-94`
     names.
 - **Background:**
   - A build writes no after snapshot. Under
@@ -118,7 +118,7 @@
     on 2026-12-02, all 220 current screen and component details carried
     `workspace`.
   - Pages and Markdown documents have no comparison pane.
-    `docs/protocol/mokly-removed-previews.md:91-92` says that they have no
+    `docs/protocol/mokly-removed-previews.md:93-94` says that they have no
     comparison record, the record of a compared view. Each of them still has
     a `DocumentComparison` with its two facts. So only a nested frame or a
     removed preview reads the before snapshot of a page or a Markdown

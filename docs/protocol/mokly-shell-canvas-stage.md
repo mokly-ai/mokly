@@ -1,5 +1,7 @@
 # Shell Canvas Stage
 
+Status: The Browse tab, the Layers tree, and the element selection are not built yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with the Frames filter, where Variants, a frame's label, and a highlight label make a frame active. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers rows that make their frame active. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element selection and keeps the frame active after an Escape that steps up the selection. [Milestone 21](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds the step from a nested component to the component that holds it.
+
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the canvas below the top bar: the panels that float over it, the selected
 entry's section with its frames, a use case's section, the Frames filter, and
@@ -69,11 +71,12 @@ The selected entry stands on the canvas as one section.
 
 ## Frames Filter
 
-The Frames filter in [Inspect](./mokly-component-inspector-design.md) turns the
-frames of each viewport and each scheme on and off. It replaces the viewport
-choice. Decision: one filter of the shown frames, not a viewport dropdown with
-a scheme control, because the canvas shows every frame at once and the reader
-hides only the frames that they do not compare.
+The Frames filter sits in the Frames section of the
+[Browse tab](./mokly-component-inspector-design.md#browse). It turns the frames
+of each viewport and each scheme on and off. It replaces the viewport choice.
+Decision: one filter of the shown frames, not a viewport dropdown with a scheme
+control, because the canvas shows every frame at once and the reader hides only
+the frames that they do not compare.
 
 - The viewport toggles show the selection's `viewport`, whatever sets it: Both
   turns both toggles on, and Mobile or Desktop turns that toggle on alone.
@@ -106,7 +109,10 @@ meaning, the preview scheme.
 - A screen without a dark view disables the Dark toggle, which reads
   `Light only`.
 - The filter holds the Highlight components switch. With the switch on, every
-  shown frame draws the highlight of its view's registered instances.
+  shown frame draws the highlight of its view's registered instances. The
+  switch keeps one state in every tab, and
+  [Highlight components](./mokly-component-explorer.md#highlight-components)
+  gives what the highlight does in each tab.
 - A toggle that hides a changed view carries the change dot: a 6px accent dot
   in its top-right corner, ringed 1.5px in the surface colour. The toggle names
   a visually hidden `Other viewport changed` or `Other theme changed` through
@@ -139,20 +145,37 @@ meaning, the preview scheme.
 ## Active Frame
 
 At most one frame of the canvas is active. Only the active frame scrolls its
-document with the wheel. Every frame still takes clicks, hover and keys.
+document with the wheel. Every frame still takes clicks, hover and keys. These
+rules hold in every tab of the
+[right panel](./mokly-component-inspector-design.md#right-panel): the Browse
+tab, Inspect, and Changes.
 
-- A press in a frame's document makes that frame active. The press also
-  reaches the page, so one click on an inactive frame activates the frame and
-  clicks the element under the pointer. A move into a frame's document by Tab
-  also makes it active.
-- In Inspect, selecting an instance or a frame, by a click, the component
-  tree, Variants or a link, also makes that frame active.
+- A press in a frame's document makes that frame active. The press still
+  reaches the frame, so one click on an inactive frame activates the frame
+  and also acts as a click of the selected tab, under the
+  [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab). In the
+  Browse tab, that click reaches the element under the pointer, and in
+  Inspect, it selects. A move into a frame's document by Tab also makes it
+  active.
+- Selecting an instance, an element, or a frame also makes the frame that
+  holds the selection active. In the Browse tab, Variants and a frame's label
+  select a frame of a variant set, and a highlight label selects its
+  component and Inspect. In Inspect, a click, a frame's label, a highlight
+  label, a row of the [Layers tree](./mokly-viewer-layers.md), and a link
+  that names an instance, such as a Used by link, select.
+- A component or element selection stays while the Browse tab or Changes
+  shows. When Inspect shows again, the frame that holds that selection
+  becomes the active frame.
 - In Changes, both versions of one comparison frame are active together, in
   every compare mode.
 - A click on the empty canvas, Escape, a press in another frame, and a change
   between the compact and the wide layout end the active frame. An Escape that
-  ends Highlight components or a pick keeps it, as it keeps the selection. A
-  move of focus out of the frame, such as into the right panel, keeps it.
+  ends Highlight components or a pick keeps it, as it keeps the selection. An
+  Escape that steps up the selection also keeps it: a step from an element,
+  and a step from a nested component to the component that holds it, under
+  the [element selection](./mokly-viewer-element-selection.md#escape-and-hover)
+  rules. Every other Escape ends it. A move of focus out of the frame, such as
+  into the right panel, keeps it.
 - Every frame of the
   [compact layout](./mokly-shell-device-chrome.md#compact-layout) is active.
 - The canvas draws no mark for the active frame.
@@ -163,12 +186,21 @@ the pointer. Decision: a click activates the frame and still reaches the page,
 not a first click that only activates, because the reader then clicks once.
 Decision: a press in the document, not a focus change, activates a frame,
 because a page that cancels `mousedown` keeps focus away, and a document that
-already holds focus reports no new focus. Decision: one active frame in both
-tabs, not only the frame that holds the selection, because Changes selects
-nothing and its frames must still scroll. Decision: every frame of the compact
+already holds focus reports no new focus. Decision: every frame of the compact
 layout is active, not a tap before each scroll, because the one frame fills
 the screen there. Decision: no mark, because the active frame shows itself
 when it scrolls.
+
+Decision by Cal on 2026-12-03: one active frame and these scroll rules hold in
+every tab, not only for the frame that holds the selection, because the Browse
+tab and Changes select no instance and their frames must still scroll. The
+wheel in Inspect does not pan the canvas over every frame, as in a design tool,
+because a reader must reach content below the fold to click it.
+
+Decision of the element inspection orchestrator on 2026-12-03: an Escape that
+steps up the selection keeps its frame active, and does not end it as an Escape
+that clears does. A selection makes its frame active, and a step leaves the
+selection in the same frame, so the wheel stays on that frame's page.
 
 ## Use Case
 

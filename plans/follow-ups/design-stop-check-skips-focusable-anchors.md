@@ -47,7 +47,7 @@
     the Props inputs of
     `examples/basic/specs/design/canvas/parts/component_props.tsx:86`.
   - `docs/protocol/mokly-component-design-inventory.md#storybook-stories` and
-    `docs/protocol/mokly-design-component-library.md:129-132` say that the static
+    `docs/protocol/mokly-design-component-library.md:128-131` say that the static
     `Open in Storybook` link opens nothing and adds no keyboard stop.
   - `keyboardStopViolations` checks each served design screen. The test at
     `tests/design_catalogue.test.ts:209` runs it over one Serve of the example.

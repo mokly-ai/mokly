@@ -25,7 +25,7 @@
   `examples/basic/specs/design/components/parts/highlight.tsx`; the state
   record of Details in `canvas/outcomes/added.tsx:29-49`;
   `docs/protocol/mokly-design-links.md:17-26`; and
-  `docs/protocol/mokly-design-links-navigation.md:27`.
+  `docs/protocol/mokly-design-links-navigation.md:31`.
 - **Reason:** The fix rewrites the links of every Canvas folder that open
   another state, and it turns each unpaired state into an explicit choice,
   which is more than the review fixes of the branch needed.
@@ -62,7 +62,7 @@
     navigation links page and the comparison links page define keep their
     subject or their compare mode
     (`docs/protocol/mokly-design-links.md:17-26`). The tab row of the
-    navigation links page is `docs/protocol/mokly-design-links-navigation.md:27`.
+    navigation links page is `docs/protocol/mokly-design-links-navigation.md:31`.
   - `canvas/parts/tab_pairs.ts` holds the one pair record, `TabPair`: a
     Browse destination and an Inspect destination. `HIGHLIGHT_PAIR` pairs
     `design/canvas/browse/highlight` and
@@ -196,7 +196,7 @@
   The comparison links keep the chosen compare mode across tabs through
   destinations that are paired by hand: the Default variant's Inspect tab in
   Overlay opens `components/compare/props`, where Overlay stays chosen
-  (`docs/protocol/mokly-design-links-comparisons.md:31-33`). For one entry,
+  (`docs/protocol/mokly-design-links-comparisons.md:35-37`). For one entry,
   `ADDED_STATES` in `canvas/outcomes/added.tsx:29-49` already names the
   artboard, the tab, and the sheet of each Details state with nothing
   selected, as C does for every state.

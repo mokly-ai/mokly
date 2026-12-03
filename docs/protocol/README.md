@@ -158,11 +158,14 @@ The static output of `build`, its safety and ownership rules, publication, and t
 
 The Browse shell: the embeddable viewer, appearance, navigation, frames, inspection, comparison panes, and evidence presentation.
 
+- [Active Catalogue Visibility](./mokly-viewer-catalogue-visibility.md)
 - [Canvas Selection](./mokly-viewer-selection-canvas.md)
 - [Changes Screen Controls](./mokly-changes-controls.md)
 - [Comparison Pane Presentation](./mokly-comparison-panes.md)
 - [Comparison Scroll Together](./mokly-comparison-scroll-together.md)
 - [Comparison Scrolling](./mokly-comparison-scrolling.md)
+- [Component Inspection Boundary](./mokly-component-inspection-boundary.md)
+- [Component Page Comparisons And Links](./mokly-component-page-comparisons.md)
 - [Component Pages And Screen Inspection](./mokly-component-explorer.md)
 - [Cross-Origin Frame Adapter](./mokly-frame-adapter-cross-origin.md)
 - [CSS Evidence In The Shell](./mokly-css-evidence-shell.md)
@@ -175,12 +178,14 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 - [Frame Canvas Input](./mokly-frame-canvas-input.md)
 - [Frame Content Box](./mokly-frame-content-box.md)
 - [Frame Elements](./mokly-frame-elements.md)
+- [Frame Inspect State](./mokly-frame-inspect-state.md)
 - [Frame Link Navigation](./mokly-frame-link-navigation.md)
 - [Frame Package](./mokly-frame-package.md)
 - [Frame Probe](./mokly-frame-probe.md)
 - [Frame Probe Handshake And Wire Protocol](./mokly-frame-probe-wire.md)
 - [Frame Probe Wire Protocol v6](./mokly-frame-probe-wire-v6.md)
 - [Frame Usage](./mokly-frame-usage.md)
+- [Layers Tree](./mokly-viewer-layers.md)
 - [Logical Link Composition](./mokly-logical-links.md)
 - [Mokly Catalogue Navigation Contract](./mokly-navigation.md)
 - [Mokly Shell Brand](./mokly-shell-brand.md)
@@ -221,6 +226,7 @@ The design catalogue that depicts the shell, its inventories, and the shared des
 - [Shell Design Inventory](./mokly-shell-design-inventory.md)
 - [Shell Navigation Design](./mokly-shell-design-navigation.md)
 - [Shell Tag Picker Design](./mokly-shell-design-tag-picker.md)
+- [Shell Top Bar Design](./mokly-shell-design-top-bar.md)
 - [Viewer Appearance Mockups](./mokly-viewer-appearance-mockups.md)
 
 ## CI, Verification, And Release

@@ -1785,6 +1785,74 @@ an answer of Cal of 2026-12-03 and adds no rule beyond that answer.
   then reaches the probe in its own order, the stop, the highlight, and then
   the subscription, and no call waits after its mount ends.
 
+### Design calls of Milestone 17
+
+The orchestrator of Milestone 17 made these calls on 2026-12-03, and the
+protocol pages state them. Each settles a detail that a decision or a design
+call above leaves open. The briefs and the reports of the docs implementors are
+in `.context/element-inspection/m17/`.
+
+- In-shell navigation to an entry without the kept tab selects the Browse tab.
+  Reason: every entry has the Browse tab, and decision 18's A opens it first.
+- The element selection page, the element map page, and the cloud's catalogue
+  hosting page state the map load rule of Cal's answer A to finding 95. After
+  a failed read that can pass, the next read comes at the frame's next show in
+  Inspect, or in another tab at its next element interaction. Reason: decision
+  15's C removes the keyboard path, for which a component selection read the
+  map, and the retry follows the load moments.
+- An instance that renders nothing has a component row with no children, at
+  the place of its empty region on the page. Reason: the tree replaces the
+  Components section, which listed such instances, and the count line counts
+  them.
+- The separator of the Layers tree takes the keys of the catalogue's
+  separator, turned to the vertical: Up and Down move it by 16px, Home and End
+  move it to its bounds, and a double-click restores two fifths. Reason: the
+  call of 2026-12-03 in "The Layers tree" takes the catalogue's resize as its
+  model.
+- A press or Enter on a slot row opens or closes it, and the pointer on it
+  draws no canvas outline. Reason: a slot row selects nothing, as a folder row
+  of the catalogue tree.
+- At the default depth, a slot row that holds a component stands open. In the
+  compact layout, the tree lists the picked frame. Reason: the paths down to
+  the outermost components then stay open, and the compact layout shows one
+  frame.
+- In Inspect, while Highlight components is on, an element selection focuses
+  the highlight on the element's holding component when that component is
+  nested. Reason: the selection takes the highlight's nested focus, and
+  decision 16's B makes the holding component the component of an element.
+- An Escape that ends the highlight returns focus to the switch in the Browse
+  tab. In Inspect and Changes, where the switch does not show, focus stays
+  where it is.
+- When Inspect shows again, the frame that holds the kept selection becomes
+  the active frame. Reason: a selection makes its frame active, and the built
+  viewer does this.
+- In Inspect, a mount without `inspect` keeps the default action of each press
+  and click, so a click that follows a link opens it and selects nothing.
+  Reason: decision 20's A keeps the rule without the state for such a mount.
+- The frame's Inspect state: the method is `inspect?(on: boolean)`, and the
+  version 6 request is `inspect` with `on`, which returns `ack`. Each mount
+  starts with the state off, and a usage update, a highlight, a pick, and
+  Escape keep it. A press or a click is unmodified when none of Meta, Ctrl,
+  and Shift is held, as for a modified activation of the navigation contract.
+  A stopped click sends no `navigation`, and the state stops no key, wheel,
+  pinch, or touch scroll. Reason: decision 20's A, the canvas input rules, and
+  decision 19's A.
+- In an entry that shows the Browse tab alone, a highlight label only draws,
+  and the clicks over it reach the page. In Changes, while Highlight
+  components is on, a click on an outlined region selects nothing and follows
+  no link. Reason: decision 21's A, and the calls of 2026-12-02 and 2026-12-03
+  in "Highlight components".
+- The Highlight components switch is disabled while a compare mode other than
+  Current shows, not while a comparison is chosen. Reason: the chosen compare
+  mode shows only in Changes, so the Browse tab shows current frames.
+- Decision 21's A is recorded once, in the selection contract, and the element
+  selection page and the explorer link it. Reason: each fact lives in one
+  place.
+- Five pages split off for the 250-line cap: active catalogue visibility, the
+  top bar rules, the frame's Inspect state, the explorer's inspection
+  boundary, and its component page comparisons. Each split kept every heading
+  that another page or a README links.
+
 ### Size and cost
 
 - The example catalogue has 710 screen and component views, with a median of
@@ -2438,26 +2506,46 @@ Depends on: 16
 Write the requirements and the decisions in force for option I of decision 8
 and for Cal's answers of 2026-12-03 to decisions 13 to 22.
 
-- [ ] Moved from Milestone 2: write the click rules of decisions 7 and 8 as
+- [x] Moved from Milestone 2: write the click rules of decisions 7 and 8 as
       the rules of each mode. Inspect never follows a link, and Browse never
       selects a component or an element. The pages:
-  - [ ] `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By
         Tab".
-  - [ ] `docs/protocol/mokly-component-inspector-design.md`: the tabs
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-component-inspector-design.md`: the tabs
         Browse, Inspect, and Changes, the panel split with the Layers tree at
         the top of Inspect, and the full page load of decision 18's A.
-  - [ ] `docs/protocol/mokly-viewer-selection.md`: the panel state.
-  - [ ] `docs/protocol/mokly-shell-device-chrome.md`: the dock, the pill,
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-viewer-selection.md`: the panel state.
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-shell-device-chrome.md`: the dock, the pill,
         and the Inspect sheet with the tree at its top and the details below
         it. The sheet has no separator. Its tree takes up to two fifths of the
         sheet's body at each sheet height, and less while its open rows need
         less (design call of 2026-12-03 in "The Layers tree").
-- [ ] Write decision 7's D for nested components, the holding component of
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] Lines that the checks found under the same decisions: the Used by
+        link, "in every tab", and the rule of a mount without `inspect`
+        (decision 20's A) in the canvas selection page, and the record of a
+        removed screen, the Variants link, the split of Inspect, and "every
+        frame mode" in `docs/protocol/mokly-viewer-selection.md`. The section
+        "Active Catalogue Visibility" moved to
+        `docs/protocol/mokly-viewer-catalogue-visibility.md` for the 250-line
+        cap, and the links of `docs/protocol/mokly-branch-point-lookup.md` and
+        `docs/protocol/mokly-navigation.md` follow it.
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+- [x] Write decision 7's D for nested components, the holding component of
       decision 16's B, and the Escape of decision 17's C in
       `docs/protocol/mokly-viewer-element-selection.md`. Drop "a click
       outside every link" there. Write the chip and the source of slot
       content in `docs/protocol/mokly-component-inspector-design.md`.
-- [ ] Add a page for the Layers tree, such as
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] The record of decision 2 on the element selection page names an
+        element mode inside Inspect and a list of the view's components, so
+        it does not conflict with the modes of decision 8.
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+- [x] Add a page for the Layers tree, such as
       `docs/protocol/mokly-viewer-layers.md`, with the tree's place, data,
       rows, default depth, following rules, keys, and unavailable state. The
       page and the inspector design say that the tree is the top part of
@@ -2475,7 +2563,12 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
       opens at its default depth, and a selection that clears on the same
       frame keeps each row as the reader left it (design calls of 2026-12-03
       in "The Layers tree").
-- [ ] Under decision 15's C, remove the rules of the Components list from
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] The page also states the design calls of 2026-12-03 in "Design calls
+        of Milestone 17": the row of an instance that renders nothing, the
+        separator keys, and a press on a slot row.
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+- [x] Under decision 15's C, remove the rules of the Components list from
       `docs/protocol/mokly-component-explorer.md`, section "Components In
       The Screen Inspector", and keep the rules of that section that still
       hold, such as what Selection shows, the labels, and the Used by route.
@@ -2491,7 +2584,21 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
       selection's path and its own row, so it shows a selected component's
       top elements and a selected element's children (design call of
       2026-12-03 in "The Layers tree").
-- [ ] Move the Frames filter and Highlight components to Browse in
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] The section "Maps" of the element selection page, the section
+        "Reads" of `docs/protocol/mokly-element-map.md`, and the read sentence
+        of `docs/protocol/cloud/catalogue-hosting.md` state the map load rule
+        of Cal's answer A to finding 95, because decision 15's C removes the
+        keyboard path that a component selection read the map for. The
+        hairline list of `docs/protocol/mokly-viewer-palette.md` drops the
+        instance tree. The explorer's highlight masks and its section "Frame
+        And Delivery Boundary" moved to
+        `docs/protocol/mokly-component-inspection-boundary.md`, and its
+        compare modes and links to
+        `docs/protocol/mokly-component-page-comparisons.md`, for the 250-line
+        cap.
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+- [x] Move the Frames filter and Highlight components to Browse in
       `docs/protocol/mokly-shell-canvas-stage.md`,
       `docs/protocol/mokly-component-workspace-design.md`, and
       `docs/protocol/mokly-component-explorer.md`. Write the highlight rule of
@@ -2510,16 +2617,31 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
       own area, also where it covers a page link, and every other click of
       Browse reaches the page (design calls of 2026-12-02 and 2026-12-03 in
       "Highlight components").
-- [ ] Under decision 19's A, the scroll rules of
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] The explorer states the highlight focus of a selected element and the
+        Escape focus of each tab (design calls of 2026-12-03 in "Design calls
+        of Milestone 17"). The workspace design and
+        `docs/protocol/mokly-component-design.md` disable the switch while a
+        compare mode other than Current shows. Decision 21's A is recorded
+        once, in the selection contract, which the element selection page and
+        the explorer link.
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+- [x] Under decision 19's A, the scroll rules of
       `docs/protocol/mokly-shell-canvas-stage.md`, section "Active Frame",
       stay. Update that section for the modes: Variants and a frame's label
       make a frame active in Browse too, a Layers row replaces the component
       tree, and one active frame holds in every tab.
-- [ ] In `docs/protocol/mokly-shell-canvas-stage.md`, section "Active Frame",
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] The section also states that the frame of a kept selection becomes
+        active when Inspect shows again (design call of 2026-12-03 in "Design
+        calls of Milestone 17").
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+- [x] In `docs/protocol/mokly-shell-canvas-stage.md`, section "Active Frame",
       write that an Escape that steps up the selection keeps its frame active.
       Every other Escape keeps today's rule for the active frame (design call
       of 2026-12-03 in "How the frame stops links in Inspect").
-- [ ] Add the frame's Inspect state of decision 20's A to
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
+- [x] Add the frame's Inspect state of decision 20's A to
       `docs/protocol/mokly-frame-adapter.md` and to the wire messages of
       `docs/protocol/mokly-frame-elements.md`, in wire version 6. In
       `docs/protocol/mokly-frame-canvas-input.md`, section "Scroll And Press",
@@ -2527,7 +2649,16 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
       While the Inspect state is on, the frame stops the default action of
       each unmodified primary press. A mount without the method keeps today's
       rule.
-- [ ] Update `docs/protocol/mokly-shell-canvas-inventory.md`,
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] The contract of the state is the new page
+        `docs/protocol/mokly-frame-inspect-state.md`, and the state is a kind
+        of the state channel of
+        `docs/protocol/mokly-frame-adapter-cross-origin.md`. The adapter's
+        `off` restores link activation unless the state is on, and the
+        version 6 page and the frame wire row of
+        `docs/protocol/mokly-format-versions.md` name the `inspect` request.
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+- [x] Update `docs/protocol/mokly-shell-canvas-inventory.md`,
       `docs/protocol/mokly-design-component-library-canvas.md`, the artboard
       table of the inspector design, and the cloud page
       `docs/protocol/cloud/product-mockups-viewer.md`. In the Canvas
@@ -2540,7 +2671,8 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
       `docs/protocol/mokly-design-components.md:20-23` and `:62`. Keep the
       rest of each sentence, so that the inventory tables stay the only list.
       The line numbers below are those of commit `402ec545e`:
-  - [ ] The Canvas inventory lists the Browse and Layers folders, and its
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] The Canvas inventory lists the Browse and Layers folders, and its
         folder summary at lines 7-12 names them. Under
         `design/canvas/layers/default`, it lists three saved states. `closed`
         shows Welcome on Inspect with nothing selected and no phone sheet, and
@@ -2548,7 +2680,8 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
         Highlight components on and nothing selected. `highlight-nested` shows
         the Toolbar's first Action selected at the highlight's nested depth. A
         phone opens the Inspect sheet on both highlighted states.
-  - [ ] Details' rows of the Canvas inventory, lines 60-65, gain
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] Details' rows of the Canvas inventory, lines 60-65, gain
         `outcomes/added/inspect`, Details on Inspect with nothing selected
         and no phone sheet, and `outcomes/added/inspect-sheet`, the same
         state with the Inspect sheet open. The dock of the first opens the
@@ -2556,20 +2689,31 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
         that of `outcomes/added/changes` open `outcomes/added/inspect`. The
         `outcomes/added` row of the inspector design's artboard table, line
         176, names these Inspect states.
-  - [ ] The links of these states: Close panel of `inspect/props` and of
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] The links of these states: Close panel of `inspect/props` and of
         `layers/default` opens `layers/default/closed`, and Close panel of
         `props/read-only/no-props` and of `outcomes/added/inspect-sheet`
         opens `outcomes/added/inspect`. A catalogue row opens the link of its
         destination's tab strip for the current tab. Where the strip has no
         link for that tab, the row opens the destination, or on Inspect the
         strip's Browse link where one exists.
-  - [ ] The change that rewrites the Canvas inventory's folder summary at
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] The change that rewrites the Canvas inventory's folder summary at
         lines 7-12 and its totals at lines 88-89 also narrows or deletes
         `plans/follow-ups/canvas-inventory-after-storybook-stories.md`.
-- [ ] Correct the statements about the Canvas artboards, their tabs, and their
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] The Canvas inventory also gains `elements/hover/nested` and the
+        Milestone 16 states of the stage parent, and it rewrites the rows of
+        the fifteen artboards that Milestone 16 redrew. The change deletes
+        `plans/follow-ups/canvas-inventory-after-storybook-stories.md`,
+        because its option A is complete with the row of the Storybook
+        stories branch in the section "Depicted Branches".
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+- [x] Correct the statements about the Canvas artboards, their tabs, and their
       design links that the Milestone 16 mockups made false. The line numbers
       are those of commit `55cc59b57`. The pages:
-  - [ ] `docs/protocol/mokly-component-controls-design.md`, section "Controls
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-component-controls-design.md`, section "Controls
         Panel", lines 8-9 and 37-38: the Layers tree stands above Props.
         Variants sits in Browse, on `stage/component-set/default`, which the
         Browse tab of `props/editing` opens. Section "Owning Catalogue", lines
@@ -2581,7 +2725,8 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
         Props states. At commit `402ec545e`, the count sits at line 101, and
         line 120 names `stories/failed/inspect`, which now holds the failed
         story's Props.
-  - [ ] `docs/protocol/mokly-component-design.md`, section "Component Pages",
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-component-design.md`, section "Component Pages",
         lines 12-13, 29-32, 102, and 134-137: the panel has Browse, Inspect,
         and Changes. Variants, Farewell's record on
         `components/removed/consumer`, and the evidence of an entry without
@@ -2591,7 +2736,8 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
         202-206 of commit `402ec545e`: the Variants list sits in Browse, and
         `stories/failed` shows Browse, so Props edits the story's args on
         `stories/failed/inspect`.
-  - [ ] `docs/protocol/mokly-component-design-inventory.md`, section "Owning
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-component-design-inventory.md`, section "Owning
         Catalogue", lines 18-52: the table gains the saved states
         `components/usage/browse`, `components/inspection/browse`,
         `components/inspection/unavailable-browse`,
@@ -2607,20 +2753,24 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
         `stories/storybook/changes-filter`, on the Changes tab too, where it
         was a picture. The Menu has no Changes or Inspect artboard, so the
         row opens that Browse page.
-  - [ ] `docs/protocol/mokly-component-workspace-design.md`, section "Nested
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-component-workspace-design.md`, section "Nested
         Components", lines 63-69: `stage/component-set/toolbar` shows Browse.
         The Layers tree of `stage/component-set/toolbar-inspect` shows the
         Toolbar's nested Actions, and no Components or Nested components
         section remains. Section "Comparison Details", lines 133-141: the
         evidence of an entry without Changes sits in Browse.
-  - [ ] `docs/protocol/mokly-css-evidence-shell.md`, section "Shell
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-css-evidence-shell.md`, section "Shell
         Presentation", lines 28-29, 67-69, and 73-74: the evidence of an entry
         without Changes, such as `evidence/unchanged`, sits in Browse.
-  - [ ] `docs/protocol/mokly-design-components.md`, section "Reuse And
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-design-components.md`, section "Reuse And
         Component Boundaries", lines 106-111: Browse holds the descriptions,
         the metadata, the tags, and the Frames filter. Inspect holds the
         props.
-  - [ ] `docs/protocol/mokly-design-links-comparisons.md`, section "Scheme,
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-design-links-comparisons.md`, section "Scheme,
         Comparison, And Tag States", lines 30-33: a Changes artboard's Browse
         tab opens `overview` for Welcome and `components/usage/browse` for the
         Default variant. Welcome's Inspect tab opens `layers/default`. Lines
@@ -2629,7 +2779,8 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
         These lines hold the ignored-only Welcome's evidence, the title of
         `evidence/unchanged`, the changed page's tab and state, and the Tags
         chips.
-  - [ ] `docs/protocol/mokly-design-links-navigation.md`, section "Navigation
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-design-links-navigation.md`, section "Navigation
         Controls", lines 20, 22, 23, 27, 29, 33, and 58-61: the "on Inspect"
         rows open the same Browse artboards from Browse and Inspect, apart from
         Details, whose row opens `outcomes/added/inspect` from Inspect. The tab
@@ -2647,7 +2798,8 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
         Browse, and Default opens `stage/component-set/default`. In a static
         build, Default and Disabled open `props/read-only/browse` and
         `props/read-only/disabled-browse`.
-  - [ ] `docs/protocol/mokly-design-links-navigation.md`, the states of the
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-design-links-navigation.md`, the states of the
         second review, at the lines of commit `402ec545e`. Line 27:
         `browse/highlight` and `layers/default/highlight` are a pair that
         keeps Highlight components on across the tabs, and the Browse tab of
@@ -2671,13 +2823,15 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
         `inspect/props` and of `layers/default` opens
         `layers/default/closed`. Close panel of `props/read-only/no-props`
         and of `outcomes/added/inspect-sheet` opens `outcomes/added/inspect`.
-  - [ ] `docs/protocol/mokly-shell-canvas-inventory-states.md`, section
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-shell-canvas-inventory-states.md`, section
         "Inventory", lines 34, 35, 37, and 38: these rows show Browse, also in
         the phone sheet. Section "Loading And Recovery", lines 47-50 and
         56-57: `loading/entry` keeps Browse, and Welcome has Browse and
         Inspect while Changes checks. Section "Search And Evidence", lines 64
         and 70-71: the tag chips and the evidence sit in Browse.
-  - [ ] `docs/protocol/mokly-shell-design-catalogue.md`, sections "Depicted
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-shell-design-catalogue.md`, sections "Depicted
         Catalogue" and "Canvas States", lines 24-25 and 85-86: Browse shows
         the Path row, and Profile has Browse and Inspect. Lines 98-101:
         Farewell and Timeline open on Browse. Section "Transitions", lines
@@ -2697,46 +2851,87 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
         `layers/default/highlight` opens `layers/default/highlight-nested`,
         and the Example tour's highlight labels are pictures (design call of
         2026-12-03 in "Highlight components").
-  - [ ] `docs/protocol/mokly-shell-design-inventory.md`, section "Loading
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-shell-design-inventory.md`, section "Loading
         State Retries", lines 40-47: the runtime-only states add
         `components/inspection/browse`.
-  - [ ] `docs/protocol/mokly-viewer-appearance-mockups.md`, section "Canvas
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-viewer-appearance-mockups.md`, section "Canvas
         Family", lines 45-46: the Frames filter sits in Browse.
-- [ ] Correct the product rules that still put a part that moves to Browse in
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] Lines that the checks found under the same mockups:
+        `docs/protocol/mokly-component-design.md` (the empty line of the
+        Layers head and the switch in the Browse tab),
+        `docs/protocol/mokly-design-links-comparisons.md` (the Inspect tab of
+        a filtered tag state), `docs/protocol/mokly-design-links-navigation.md`
+        (the Getting started, Fit, and Default rows), and the Fit bullet of
+        `docs/protocol/mokly-shell-design-catalogue.md`.
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+- [x] Correct the product rules that still put a part that moves to Browse in
       Inspect. Also correct the rules that name only the Inspect and Changes
       tabs. Browse holds the head with its Details rows, the rationale, the
       evidence of an entry without Changes, Variants, and Frames. The line
       numbers are those of commit `55cc59b57`. The pages, then a search for
       the rest:
-  - [ ] `docs/protocol/mokly-branch-point-lookup.md`, section "Consumers",
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-branch-point-lookup.md`, section "Consumers",
         lines 103 and 109-110: Variants now belongs to Browse.
-  - [ ] `docs/protocol/mokly-changes-controls.md`, section "Screen controls",
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-changes-controls.md`, section "Screen controls",
         lines 83 and 86: the head with its `Changed views` row now belongs to
         Browse.
-  - [ ] `docs/protocol/mokly-component-explorer.md`, section "Catalogue And
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-component-explorer.md`, section "Catalogue And
         Component Pages", lines 23-24: Variants now belongs to Browse.
-  - [ ] `docs/protocol/mokly-html-screens.md`, section "Front Matter", line 37:
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-html-screens.md`, section "Front Matter", line 37:
         the Address row is one of the head's Details rows, which now belong
         to Browse.
-  - [ ] `docs/protocol/mokly-moves.md`, section "Result", lines 182-184:
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-moves.md`, section "Result", lines 182-184:
         Variants now belongs to Browse.
-  - [ ] `docs/protocol/mokly-removed-previews.md`, section "Behavior", lines
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-removed-previews.md`, section "Behavior", lines
         14-15: the head with the base commit's record now belongs to Browse.
-  - [ ] `docs/protocol/mokly-shell-design.md`, section "Layout", lines
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-shell-design.md`, section "Layout", lines
         146-148: the rule names only the Inspect and Changes tabs, without
         Browse. Line 155: the head with its Details rows now belongs to
         Browse.
-  - [ ] `docs/protocol/mokly-shell-design-navigation.md`, section "Tree",
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-shell-design-navigation.md`, section "Tree",
         line 97: Variants now belongs to Browse.
-  - [ ] `docs/protocol/mokly-variant-navigation.md`, section "Navigation
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] `docs/protocol/mokly-variant-navigation.md`, section "Navigation
         Rows", lines 6, 21, and 33-34, and section "Changes Rows", lines 56-60
         and 73-75: Variants now belongs to Browse.
-  - [ ] Search `docs/protocol` for "Inspect's" and "in Inspect". Correct each
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] Search `docs/protocol` for "Inspect's" and "in Inspect". Correct each
         other rule that still puts a moved part in Inspect.
-- [ ] Start each changed page whose behaviour is not built with a status line.
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] The search also changed `docs/protocol/mokly-navigation.md`,
+        `mokly-viewer-appearance.md`, `mokly-component-controls.md`,
+        `mokly-viewer-palette.md`, and the current frames of
+        `mokly-changes-controls.md` and `mokly-variant-navigation.md`. The top
+        bar rules of `docs/protocol/mokly-shell-design.md` moved to
+        `docs/protocol/mokly-shell-design-top-bar.md` for the 250-line cap, and
+        the search keys link of `docs/protocol/mokly-frame-canvas-input.md` and
+        the tag picker's Related Docs follow it.
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+- [x] Start each changed page whose behaviour is not built with a status line.
       Link the milestone that builds it: Milestone 7, 8, 18, 19, 20, or 21.
       Keep each page under the 250-line cap.
-- [ ] Add the new page to `docs/protocol/README.md`.
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
+- [x] Add the new page to `docs/protocol/README.md`.
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] Add the five pages that the milestone split off for the 250-line cap.
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+- [x] Update the follow-up items that name a changed protocol section, as the
+      `plans` skill says, and fix the links to the deleted item.
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
+
+Evidence: `.context/element-inspection/m17/` holds the ledger, the briefs, and
+the report of each part.
 
 ## Milestone 18: Browse and Inspect in the shell
 

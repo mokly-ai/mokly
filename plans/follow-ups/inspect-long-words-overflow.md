@@ -40,7 +40,11 @@
 - **Terms:**
   - **Inspect:** The tab of the right panel of the viewer shell. It shows the
     selected entry's title, its Details rows, and its variants.
-    `packages/ui/src/inspect-panel` draws it.
+    `packages/ui/src/inspect-panel` draws it. Cal chose on 2026-12-02 and
+    2026-12-03 that the right panel has the tabs Browse, Inspect, and
+    Changes, and that the Browse tab holds the head with its Details rows and
+    the variants. The shell does not have the Browse tab yet, so Inspect
+    still shows them.
   - **Details:** The rows below the title of Inspect, such as Source, Story,
     and Storybook. `MetadataRow` draws each row as a label column and a value
     column.
@@ -74,7 +78,7 @@
     and `.mbk-path-part` keeps each folder name whole with
     `white-space: nowrap`.
   - So a path wraps only after a `/`, as
-    `docs/protocol/mokly-shell-design.md:160` says.
+    `docs/protocol/mokly-shell-design.md:134` says.
   - Other sections of Inspect already wrap a long word with
     `overflow-wrap: anywhere`:
     - the prop names of the Selection section, at

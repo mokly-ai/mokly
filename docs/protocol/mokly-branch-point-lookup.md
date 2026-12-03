@@ -1,5 +1,7 @@
 # Branch-Point Entry Lookup
 
+Status: The shell has no Browse tab yet, so the Variants list sits in Inspect. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
+
 ## Scope
 
 This page owns the lookup between base identities and the current
@@ -100,16 +102,17 @@ validation. A surviving parent's new title never changes this stored title.
 ## Consumers
 
 In Serve, the static build, and the embedded viewer, affected-consumer
-destinations, Inspect's Variants list, Before and Current props, supplied-input
-pairing, removed-variant tree attachment, component workspace keys, and
-parent breadcrumbs follow the rules of this page. A workspace
+destinations, the Variants list of the
+[Browse tab](./mokly-component-inspector-design.md#browse), Before and Current
+props, supplied-input pairing, removed-variant tree attachment, component
+workspace keys, and parent breadcrumbs follow the rules of this page. A workspace
 key uses the resolved eligible parent's identity. It must not use the old
 `variantOf` of a removed child when that parent moved or changed letter case.
 
 The change stepper follows the row order of the navigation tree, with each
-variant after its parent in the order of Inspect's Variants list. Filter and
+variant after its parent in the order of the Browse tab's Variants list. Filter and
 activation presentation stay
-under [navigation](./mokly-viewer-selection.md#active-catalogue-visibility) and
+under [navigation](./mokly-viewer-catalogue-visibility.md) and
 [variant navigation](./mokly-variant-navigation.md#changes-rows).
 
 ## Related Docs

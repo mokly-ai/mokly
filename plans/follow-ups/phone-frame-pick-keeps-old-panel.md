@@ -50,7 +50,7 @@
     tree and the selection.
   - **Frame picker:** the native select named `Frame` at the end of the
     phone's entry bar. It lists the entry's frames
-    (`docs/protocol/mokly-shell-device-chrome.md:121-126`).
+    (`docs/protocol/mokly-shell-device-chrome.md:124-129`).
   - **Variant set:** a component's section on the canvas, with a frame for
     each scheme of the component's own example and of each saved variant,
     such as `Default · Light`.
@@ -80,7 +80,7 @@
     So on a variant set, the panel follows the picked frame. The device
     chrome page shows the selected frame of a variant set alone with the
     picker, and it lets a pick set the selected viewport and scheme of a
-    screen (`docs/protocol/mokly-shell-device-chrome.md:127-138`).
+    screen (`docs/protocol/mokly-shell-device-chrome.md:130-141`).
   - On a screen, a phone pick shows the picked frame alone and hides the
     others (`pickedAlone`, `packages/viewer/src/shell/canvas_compact.ts:101-109`).
     The canvas selection clears when its frame no longer shows
@@ -209,7 +209,7 @@
     phone's entry bar a picker that lists the entry's frames.
   - A closed panel sheet on these phone artboards, because the controls
     design opens the phone's panel sheet at Props over the chosen frame
-    (`docs/protocol/mokly-component-controls-design.md:10-11`).
+    (`docs/protocol/mokly-component-controls-design.md:11-12`).
   - Marks that hide in place while another frame shows, because the tree
     would keep the open path, and a tree whose frame changes opens at its
     default depth.

@@ -1,5 +1,7 @@
 # Product Mockups: Viewer
 
+Status: The right panel of the viewer drawings has no Browse tab yet, so a branch drawing does not open on it. [Milestone 18 of the element inspection plan](../../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab to the drawings.
+
 This inventory is part of [Product mockups](./product-mockups.md).
 Its paths match the current source and generated catalogue.
 
@@ -48,9 +50,12 @@ the publication pill, History with its history glyph, Share, the avatar, and
 More with its chevron. The layout also holds the catalogue navigation and the
 workspace on the canvas. A desktop drawing's canvas shows the current screen's
 section with its frames, Desktop beside Mobile and Light above Dark, the zoom
-pill, and the right panel with Inspect and Changes. A phone drawing shows the
-compact layout: the entry bar, the one frame of the document's scheme and the
-dock. A sample screen fills each frame in the frame's own scheme. The
+pill, and the right panel with Browse, Inspect, and Changes. A branch drawing
+shows the Browse tab, which a
+[full page load](../mokly-component-inspector-design.md#right-panel) opens. A
+phone drawing shows the compact layout: the entry bar, the one frame of the
+document's scheme and the dock. A sample screen fills each frame in the
+frame's own scheme. The
 navigation rows and the sample screen come from cloud fixtures, never from a
 fixture file of an installed package. A static document cannot measure its
 canvas, so the drawing keeps the view that Fit gives in a document of the size

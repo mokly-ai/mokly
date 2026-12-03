@@ -41,19 +41,22 @@
   - **Artboard:** One mockup page that shows a specific viewer state.
 - **Background:**
   - Changes lists Farewell first and Compact second. The unmodified Action
-    has an aggregate row because Compact is in Changes. Inspect's Variants
-    list shows it as `Compact · Removed`.
+    has an aggregate row because Compact is in Changes. The Variants list of
+    the Browse tab shows it as `Compact · Removed`. Cal chose on 2026-12-02
+    and 2026-12-03 that the right panel has the tabs Browse, Inspect, and
+    Changes, and that the Browse tab holds Variants.
   - The rule of 2026-12-02 in
     [Changes Rows](../../docs/protocol/mokly-variant-navigation.md#changes-rows)
-    opens the Action's parent page from its catalogue row. Inspect's Variants
-    list opens Compact's own page. The [Tree rule](../../docs/protocol/mokly-shell-design-navigation.md#tree)
+    opens the Action's parent page from its catalogue row. The Browse tab's
+    Variants list opens Compact's own page. The [Tree rule](../../docs/protocol/mokly-shell-design-navigation.md#tree)
     permits the Changes filter to stay selected while the active row remains
     visible. `tests/browser/comparison_variants.spec.ts:56-79` checks the
     parent navigation and filter for an unmodified parent.
-  - The removal branch has four artboards under `design/canvas/components/removed`.
-    The base path and `/changes` show Compact on Inspect and Changes.
-    The `/consumer` and `/consumer-changes` paths show Farewell on the same
-    tabs. None shows the Action parent page on this branch.
+  - The removal branch has five artboards under `design/canvas/components/removed`.
+    The base path, `/browse`, and `/changes` show Compact on Inspect, Browse,
+    and Changes. The `/consumer` and `/consumer-changes` paths show Farewell
+    on Browse and Changes, because a previous version has no Inspect. None
+    shows the Action parent page on this branch.
   - Transitions keeps links within that sample catalogue state. Navigation
     Controls keeps the right panel's tab when the destination has an
     artboard on that tab. A control without its outcome is a picture.
@@ -63,7 +66,7 @@
     separately from the Next change link to Compact. The current prototype
     link appears in [Component Pages](../../docs/protocol/mokly-component-design.md#component-pages).
 - **Problem:** The Action row opens Compact from Farewell on both tabs.
-  The same row links to the shown artboard on both Compact views, where
+  The same row links to the shown artboard on the three Compact views, where
   Compact's selection marks Action as current. The mockups lack an artboard
   for the unmodified Action parent on this branch.
 - **Impact if no action:** A reviewer following the Action row sees the wrong
@@ -72,24 +75,24 @@
   Action's parent page from the Changes filter?
 - **Options:**
   - **A.** Remove the Action-to-Compact entries from `REMOVAL_TARGETS` so the
-    Action row is a picture on all four removal artboards. Give the two
+    Action row is a picture on all five removal artboards. Give the two
     Action expectations from Farewell a `null` target. Add the same
-    expectation on both Compact artboards, which have none for Action today.
-    Describe the picture in Component Pages. Keep the stepper link from
+    expectation on the three Compact artboards, which have none for Action
+    today. Describe the picture in Component Pages. Keep the stepper link from
     Farewell to Compact and the link from Compact's affected list to
     Farewell. Effort: Small.
   - **B.** Draw the unmodified Action parent on the removal branch in the
-    Changes filter, on Inspect and Changes. Link to those parent artboards
-    from the Action row and document the new destinations. Let the parent's
-    Inspect Variants list open Compact. Use the shared lookup in
-    [canvas-aggregate-row-targets.md](canvas-aggregate-row-targets.md) when
+    Changes filter, on Browse, Inspect, and Changes. Link to those parent
+    artboards from the Action row and document the new destinations. Let the
+    Variants list of the parent's Browse tab open Compact. Use the shared
+    lookup in [canvas-aggregate-row-targets.md](canvas-aggregate-row-targets.md) when
     it is available. Update Component Pages, Navigation Controls, and
     the new entries in both test inventories:
     `tests/fixtures/design/inventory.json:18-21` and
     `tests/fixtures/design-library/browser-inventory.json:86-103`.
     Update the link expectations and the Component Explorer table in
-    `docs/protocol/mokly-component-design-inventory.md:37-40`. Recount the
-    family in `docs/protocol/mokly-shell-canvas-inventory.md:81-82` and
+    `docs/protocol/mokly-component-design-inventory.md:40-44`. Recount the
+    family in `docs/protocol/mokly-shell-canvas-inventory.md:117-118` and
     `examples/basic/README.md:173-174`. Effort: Medium.
 - **Left out:**
   - Keeping the catalogue link to Compact breaks the Changes Rows rule.
@@ -117,8 +120,6 @@
   covers a separate dock link on Farewell's Changes artboard.
   [design-screen-lists-single-source.md](design-screen-lists-single-source.md)
   tracks the test inventories that B updates.
-  [canvas-inventory-after-storybook-stories.md](canvas-inventory-after-storybook-stories.md)
-  tracks the family totals that B updates.
   [package-pictures-act-like-controls.md](package-pictures-act-like-controls.md)
   covers the pointer cursor and hover styling of the pictures in A.
   [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md) moves

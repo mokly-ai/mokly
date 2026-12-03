@@ -1,5 +1,7 @@
 # Mokly Shell Design Contract
 
+Status: The shell has no Browse tab yet, so the right panel shows Inspect and Changes, and Inspect holds the head with its Details rows. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
+
 ## Scope
 
 This document records the design of the package-owned Browse shell and its
@@ -20,11 +22,11 @@ canvas stage and the right panel replace that layout.
 
 The [Canvas design inventory](./mokly-shell-canvas-inventory.md), with the
 pages that it links, lists the `design/canvas` screens, and it owns their
-family rules. They depict the canvas stage, the floating panels, Inspect,
-Changes and the compact layout. They also depict a use case, loading and
-recovery, the tag search, the added and moved outcomes, a removed entry's
-previous version, the comparison evidence, the component explorer pages and
-the Props states. The
+family rules. They depict the canvas stage, the floating panels, the Browse
+tab, Inspect with its Layers tree, Changes and the compact layout. They also
+depict a use case, loading and recovery, the tag search, the added and moved
+outcomes, a removed entry's previous version, the comparison evidence, the
+component explorer pages and the Props states. The
 [component design inventory](./mokly-component-design-inventory.md) lists the
 component explorer and Props screens. The
 [shell design inventory](./mokly-shell-design-inventory.md) indexes those
@@ -100,41 +102,9 @@ panels, the selected entry's section, pan, zoom and Fit. The
 [canvas frames contract](./mokly-shell-device-chrome.md) fixes each frame, the
 preview scheme and the compact layout.
 
-- **Top bar** — one 48px row, surface background, hairline bottom border, in
-  three columns. The outer two share the room that the middle one leaves, so
-  the middle column sits in the centre of the bar. The start column holds the
-  [Mokly mark](./mokly-shell-brand.md), then an embedded host's start slot,
-  which fills the rest of the column. The middle column holds an embedded
-  host's centre slot. The end column holds the search field, then the end
-  control, then an embedded host's end slot. The end control is the
-  Auto/Light/Dark Appearance control in the standalone shell. An embedded root
-  has no end control. An empty slot takes no room. A centre slot beside an empty
-  start slot takes the free room after the mark instead, as the
-  [viewer contract](./mokly-viewer.md#rendered-features-and-slots) says.
-  Decision: the Canvas order, the mark first and a compact search at the end,
-  not a wide search field after the brand, so that a host's centre slot can
-  hold the middle of the bar. The standalone bar draws the mark with the
-  wordmark, and an embedded bar draws the mark alone, because the host's start
-  slot follows it. Decision: the bar has no menu button, because the dock's
-  Catalogue opens the catalogue sheet within thumb reach in the
-  [compact layout](./mokly-shell-device-chrome.md#compact-layout). The search
-  field is compact: about 180px on the muted field surface, led by a 15px
-  stroked magnifier icon and ended by the tag picker control. It gives way when
-  its column runs short. In the standalone bar it keeps at least 150px down to
-  a 320px window, and an embedded root switches to its [compact
-  search](./mokly-viewer.md#rendered-features-and-slots) instead. Search uses
-  `Search catalogue` as its accessible name and `Search` as its placeholder in
-  both viewport sizes, covering screens, pages, and flows. `⌘K` and Ctrl+K move
-  focus to the search field from anywhere in the shell, and from a canvas frame
-  [outside its editable elements](./mokly-frame-canvas-input.md#keys). `/` does
-  the same while focus is not in a text field. At or above 900px, a key hint
-  before the tag picker names `⌘K` on Apple's platforms and `Ctrl K` elsewhere.
-  Assistive technology skips the hint, and the field names its keys to it. The
-  standalone bar carries no preview mode switch; Appearance is the one setting
-  that belongs there. Decision: the standalone shell keeps Appearance in its top
-  bar, not in an account menu, because it has no account menu. Matching uses the
-  single [search rule](./mokly-folders.md#titles). Filtering hides empty groups
-  and opens retained groups, and composes with the All/Changes filter.
+- **Top bar** — one 48px row with the Mokly mark, the host slots, the search
+  field and its keys, and the end control, under the
+  [top bar design](./mokly-shell-design-top-bar.md).
 - **Tag picker** — the tag-icon control at the trailing edge of the search
   field and the panel of tag chips that it opens, under the
   [tag picker design](./mokly-shell-design-tag-picker.md).
@@ -145,15 +115,18 @@ preview scheme and the compact layout.
   with the zoom pill at the bottom centre, under the
   [canvas stage](./mokly-shell-canvas-stage.md).
 - **Right panel** — while an entry is selected, a panel floats at the right
-  edge of the canvas, with the Inspect tab and, where the Changes filter lists
-  the entry or the canvas offers the compare modes, the Changes tab. The
-  [component inspector design](./mokly-component-inspector-design.md) fixes
-  the panel, its tabs and its sections.
+  edge of the canvas, with the tabs Browse, Inspect, and Changes, in that
+  order. Every entry has the Browse tab. An entry whose Inspect would hold
+  nothing has no Inspect tab. The Changes tab shows where the Changes filter
+  lists the entry or the canvas offers the compare modes. The
+  [component inspector design](./mokly-component-inspector-design.md#right-panel)
+  fixes the panel, its tabs and its sections.
 - **Breadcrumbs** — the breadcrumb trail names the selected entry's folders,
   with `›` separators. A folder crumb opens the folder's own page when one
   exists, and otherwise expands that folder in the catalogue.
 
-Inspect's head names the entry, its kind and its change status, and shows its
+The head of the [Browse tab](./mokly-component-inspector-design.md#browse)
+names the entry, its kind and its change status, and shows its
 description and its Details rows: Path, Source, Story, Storybook, Address,
 Moved from, Schemes,
 Changed views, Tags, Related docs, Dependencies and Used by, in that order. A
@@ -210,10 +183,11 @@ modes, which apply to every frame of a compared row: Current, Side by side,
 Overlay, Difference and Swipe, with the keys 1 to 5. Current starts selected. A
 row that does not compare keeps its current frames. Overlay, Difference and
 Swipe show both versions in each compared frame; Side by side shows one chosen
-frame's pair. Diffs load on demand on the same canvas while navigation, Inspect,
-Refresh, and Retry stay available. Static catalogues without comparison data
-have no Changes tab. Decision: compare on every frame of the compared rows, not
-on one chosen view, because the canvas shows every viewport and scheme at once.
+frame's pair. Diffs load on demand on the same canvas while navigation, the
+Browse tab, Inspect, Refresh, and Retry stay available. Static catalogues
+without comparison data have no Changes tab. Decision: compare on every frame
+of the compared rows, not on one chosen view, because the canvas shows every
+viewport and scheme at once.
 
 Loading, failure, evidence, and ignored details stay secondary and never report
 a count or a percentage of changed pixels. The
@@ -246,5 +220,6 @@ mode. See [Changes](./mokly-changes.md),
 - [Shell canvas stage](./mokly-shell-canvas-stage.md)
 - [Shell canvas frames, preview scheme and compact layout](./mokly-shell-device-chrome.md)
 - [Shell focus design](./mokly-shell-design-focus.md)
+- [Shell top bar design](./mokly-shell-design-top-bar.md)
 - [Shell tag picker design](./mokly-shell-design-tag-picker.md)
 - [Canvas design inventory](./mokly-shell-canvas-inventory.md)

@@ -1,5 +1,7 @@
 # Cross-Origin Frame Adapter
 
+Status: The Inspect state kind of the state channel is not built. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds it.
+
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin, and
 how it sends the state changes of a mount.
@@ -15,11 +17,12 @@ that the static build injects.
 
 ## State Channel
 
-The state channel of a mount holds three kinds of state: the instance
-highlight, the element pick, and the subscription. `highlight`,
-`pickElements`, `updateUsage`, `canvasScroll`, and each listener change send
-their state changes through the channel. `sameOriginAdapter` applies each
-state change at once, so it has no channel.
+The state channel of a mount holds four kinds of state: the instance
+highlight, the element pick, the subscription, and the
+[Inspect state](./mokly-frame-inspect-state.md). `highlight`, `pickElements`,
+`inspect`, `updateUsage`, `canvasScroll`, and each listener change send their
+state changes through the channel. `sameOriginAdapter` applies each state
+change at once, so it has no channel.
 
 The channel sends at most one request of each kind at a time. While a request
 of a kind is out, a later call of that kind waits. A call that a newer call of
@@ -51,3 +54,4 @@ rejection would report an error for a valid call.
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
 - [Frame usage](./mokly-frame-usage.md)
 - [Frame elements](./mokly-frame-elements.md)
+- [Frame Inspect state](./mokly-frame-inspect-state.md)

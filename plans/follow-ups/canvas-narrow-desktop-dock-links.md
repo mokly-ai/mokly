@@ -27,7 +27,7 @@
   - `tests/fixtures/design/expectations.json:326-330`, the `links` entry of
     the Catalogue of `design/canvas/overview`, which names no viewport.
   - `docs/protocol/mokly-design-links.md:43-50`, the link behaviour, and
-    `docs/protocol/mokly-design-links-navigation.md:26` and `:30`, the rows
+    `docs/protocol/mokly-design-links-navigation.md:30` and `:35`, the rows
     of the dock and the selection pill.
 - **Reason:** The links lie in the shared Canvas shell and in sixteen states
   outside the Storybook mockups that the branch draws.
@@ -40,7 +40,8 @@
     an open panel is a bottom sheet, and the dock shows while no sheet is
     open.
   - **Dock:** the floating controls of the compact form: Catalogue, the
-    right panel's current tab, Inspect or Changes, and Fit.
+    right panel's selected tab, Browse, Inspect, or Changes, and Fit. Cal
+    chose on 2026-12-03 that the right panel has these three tabs.
   - **Selection pill:** the pill above the dock that names a selected
     instance and opens the panel sheet.
   - **Picture:** a drawn control without an address. A Canvas mockup draws a
@@ -61,7 +62,7 @@
     and `:179-197` show. A desktop render draws both panels as floating
     panels.
   - The Canvas inventory says that a desktop render turns compact below the
-    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:102-103`.
+    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:138-139`.
     There, `design-canvas-compact.css:7-10` hides each floating panel that is
     not a sheet, and `:26-37` shows the dock while no sheet is open.
   - So a desktop document never shows a sheet. In its compact form it shows
@@ -105,8 +106,8 @@
   `design/canvas/inspect/unchanged` shows Profile's frame and the dock, with
   no panel. Inspect in the dock reopens the same view. No picture was saved.
 - **Impact if no action:** A reader of a narrow desktop document follows
-  Catalogue, Inspect, or Changes and gets a stage with no catalogue and no
-  panel. A link to the shown artboard gives the same stage again. Each
+  Catalogue, Browse, Inspect, or Changes and gets a stage with no catalogue
+  and no panel. A link to the shown artboard gives the same stage again. Each
   control is a keyboard stop that promises an outcome that no desktop
   document shows.
 - **Root question:** How does a narrow desktop document offer the dock's
@@ -151,7 +152,7 @@
   - **E.** Let a desktop document keep the wide layout at every width, so
     that only a mobile render draws the compact form. The panels then cover
     most of a narrow stage. E changes the family rule at
-    `docs/protocol/mokly-shell-canvas-inventory.md:102-103`, so it needs the
+    `docs/protocol/mokly-shell-canvas-inventory.md:138-139`, so it needs the
     user's decision. Effort: Medium.
   - **F.** Add a design catalogue check. In a desktop view, a dock control or
     a selection pill has no address, or it opens an artboard whose desktop

@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-23, from `calummoore/canvas-redesign-m25-canvas-gestures-mp0s`. The primary orchestrator kept the touch pinch out of that branch on 2026-11-23.
-- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:126-127`, `docs/protocol/mokly-shell-device-chrome.md:140`, `docs/protocol/mokly-frame-canvas-input.md:57-89`, `packages/frame/src/probe/canvas_input.ts:106-117` and `:130-158`, `packages/frame/src/probe/runtime.ts:138`
+- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:132-133`, `docs/protocol/mokly-shell-device-chrome.md:143`, `docs/protocol/mokly-frame-canvas-input.md:59-91`, `packages/frame/src/probe/canvas_input.ts:106-117` and `:130-158`, `packages/frame/src/probe/runtime.ts:138`
 - **Reason:** A touch pinch needs a non-passive touch listener in every canvas frame, and that trade against touch scrolling needs its own decision.
 
 - **Terms:**
@@ -12,8 +12,8 @@
   - **Non-passive listener:** an event listener that may call `preventDefault`. The browser waits for it before each scroll that the event can start.
   - **Shared runtime:** `probeRuntime` in `packages/frame/src/probe/runtime.ts`, the event core that both built-in frame adapters run in each frame's document, which starts the canvas input of `canvas_input.ts`.
 - **Background:**
-  - The canvas stage contract at `docs/protocol/mokly-shell-canvas-stage.md:126-127` says that a two-finger pinch zooms the canvas about the pinch over every frame.
-  - The compact layout of `docs/protocol/mokly-shell-device-chrome.md` shows one frame at a time and says at line 140 that a pinch zooms the canvas.
+  - The canvas stage contract at `docs/protocol/mokly-shell-canvas-stage.md:132-133` says that a two-finger pinch zooms the canvas about the pinch over every frame.
+  - The compact layout of `docs/protocol/mokly-shell-device-chrome.md` shows one frame at a time and says at line 143 that a pinch zooms the canvas.
   - A frame's document receives every touch that starts over it. The host page never sees those touches.
   - Canvas input forwards a wheel event with Ctrl or Command, which is how Chrome, Edge and Firefox report a trackpad pinch. It also forwards the WebKit gesture events, which Safari sends for a trackpad pinch and iOS sends for a two-finger touch pinch.
   - Chrome on Android and the browsers of touch-screen Windows report a two-finger touch pinch only as touch and pointer events.
