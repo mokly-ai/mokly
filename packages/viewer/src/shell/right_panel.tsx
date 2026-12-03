@@ -1,34 +1,57 @@
 /**
  * The right panel of the routed entry: it floats over the canvas's right
  * edge, or opens as the panel's sheet in the compact layout. Its head is the
- * tab strip, Inspect always and Changes where the entry has it, and its body
- * scrolls the selected tab's content while the strip stays. The store holds
- * the selected tab, which survives in-shell navigation to an entry that has
- * it; once the shell knows that an entry has no Changes, Inspect is
- * selected. The body of the other tab stays mounted and hidden, so its
- * folded sections and fields keep their state.
+ * tab strip, Inspect always, Changes where the entry has it, and the host's
+ * tab last where the host gives one, and its body shows the selected tab's
+ * content while the strip stays. The store holds the selected tab, which
+ * survives in-shell navigation to an entry that has it; once the shell knows
+ * that an entry has no Changes, Inspect is selected. The body of each other
+ * tab stays mounted and hidden, so its folded sections, its fields and the
+ * host's content keep their state.
  */
 
 import { useEffect, type ReactNode } from "react";
 
 import { FloatingPanel } from "@mokly/ui/floating-panel";
 import {
+  PanelHostTabBody,
   PanelTabBody,
   PanelTabs,
-  type PanelTab,
+  type PanelStripTab,
   type PanelTabItem,
 } from "@mokly/ui/panel-tabs";
 
+import { useHostTab } from "./host_tab.js";
 import { useShellIdentifierScope } from "./identifier_context.js";
+import { useShellRoot } from "./root_context.js";
 import { usePanelSheet } from "./sheets.js";
 import { useShellStore } from "./store_context.js";
 
 const INSPECT: PanelTabItem = { id: "inspect", label: "Inspect" };
 const CHANGES: PanelTabItem = { id: "changes", label: "Changes" };
 
-/** The tab that the panel shows: the store's, where the entry has it. */
-export function shownPanelTab(stored: PanelTab, hasChanges: boolean): PanelTab {
-  return stored === "changes" && hasChanges ? "changes" : "inspect";
+/** The tab that the panel shows: the store's, where the panel has it. */
+function shownPanelTab(
+  stored: PanelStripTab,
+  hasChanges: boolean,
+  hasHostTab: boolean,
+): PanelStripTab {
+  if (stored === "changes" && hasChanges) return "changes";
+  return stored === "host" && hasHostTab ? "host" : "inspect";
+}
+
+/** The tab that the routed entry's panel shows, by whether it has Changes. */
+export function useShownPanelTab(hasChanges: boolean): PanelStripTab {
+  const stored = useShellStore().state.panelTab;
+  return shownPanelTab(stored, hasChanges, useHostTab() !== undefined);
+}
+
+/**
+ * Whether a click on a frame selects while `tab` shows: in Inspect, and in
+ * the host's tab, which stays shown. In Changes a click selects nothing.
+ */
+export function tabSelects(tab: PanelStripTab): boolean {
+  return tab !== "changes";
 }
 
 export function EntryRightPanel({
@@ -46,24 +69,28 @@ export function EntryRightPanel({
   settled?: boolean | undefined;
 }) {
   const store = useShellStore();
+  const host = useHostTab();
+  const slotRef = useShellRoot()?.elements.slots.ref("hostTab");
   const identifier = useShellIdentifierScope();
   const hasChanges = changes !== undefined;
   const stored = store.state.panelTab;
-  const tab = shownPanelTab(stored, hasChanges);
+  const tab = shownPanelTab(stored, hasChanges, host !== undefined);
   useEffect(() => {
     if (settled && stored !== tab) store.setPanelTab(tab);
   }, [settled, stored, tab]);
-  const tabId = (id: PanelTab) => identifier(`mb-panel-tab-${id}`);
-  const panelId = (id: PanelTab) => identifier(`mb-panel-body-${id}`);
+  const tabId = (id: PanelStripTab) => identifier(`mb-panel-tab-${id}`);
+  const panelId = (id: PanelStripTab) => identifier(`mb-panel-body-${id}`);
+  const tabs: PanelTabItem[] = hasChanges ? [INSPECT, CHANGES] : [INSPECT];
+  if (host) tabs.push({ id: "host", label: host.label });
   return (
     <FloatingPanel
       head={
         <PanelTabs
-          onSelect={(next) => store.setPanelTab(next)}
+          onSelect={(next) => store.choosePanelTab(next)}
           panelId={panelId}
           selected={tab}
           tabId={tabId}
-          tabs={hasChanges ? [INSPECT, CHANGES] : [INSPECT]}
+          tabs={tabs}
         />
       }
       label="Panel"
@@ -87,6 +114,16 @@ export function EntryRightPanel({
         >
           {changes}
         </PanelTabBody>
+      ) : null}
+      {host ? (
+        <PanelHostTabBody
+          hidden={tab !== "host"}
+          id={panelId("host")}
+          labelledBy={tabId("host")}
+          slotRef={slotRef}
+        >
+          {host.content}
+        </PanelHostTabBody>
       ) : null}
     </FloatingPanel>
   );

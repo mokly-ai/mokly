@@ -10,7 +10,7 @@
 import { useCallback, useMemo, useState } from "react";
 
 import type { FramesToggleName } from "@mokly/ui/frames-filter";
-import type { PanelTab } from "@mokly/ui/panel-tabs";
+import type { PanelStripTab } from "@mokly/ui/panel-tabs";
 import { SelectionPill } from "@mokly/ui/selection-pill";
 
 import type { GeneratedComponentView } from "../components/views.js";
@@ -30,6 +30,7 @@ import {
   type ShellFrameSession,
 } from "./frame_registry.js";
 import { useInstanceBoxModel } from "./instance_box_model.js";
+import { tabSelects } from "./right_panel.js";
 import {
   pillDetails,
   selectedInstanceRecord,
@@ -66,7 +67,8 @@ export function useWorkspaceSelection({
   onPick(frame: CanvasFramePlan): void;
   picks: WorkspaceCanvasSelection;
   previewViews: readonly GeneratedComponentView[];
-  tab: PanelTab;
+  /** The right panel's shown tab, which decides what a click selects. */
+  tab: PanelStripTab;
   wide: boolean;
 }) {
   const store = useShellStore();
@@ -75,7 +77,7 @@ export function useWorkspaceSelection({
     Readonly<Record<string, CanvasFrameSize>>
   >({});
   const selected = picks.state.selected;
-  const inspecting = tab === "inspect";
+  const inspecting = tabSelects(tab);
   const set = data.entry.kind === "component";
   const plan = frames.find((frame) => frame.key === selected?.frame);
   const session = selected ? picks.sessions.get(selected.frame) : undefined;

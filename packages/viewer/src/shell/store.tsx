@@ -35,6 +35,11 @@ import { withFilterSelection } from "./store_filters.js";
 import { type EmbeddedShellEnvironment, useShellHost } from "./store_host.js";
 import { hostRoute } from "./store_host_routes.js";
 import { createInitialShellState } from "./store_initial.js";
+import {
+  usePanelTabControl,
+  withNamedPanelTab,
+  type PanelTabControl,
+} from "./store_panel_tab.js";
 import { useStableShellContext } from "./store_projection.js";
 import type { ShellInitialState, ShellState } from "./store_state.js";
 import { WorkspaceProvider } from "./workspace_context.js";
@@ -56,6 +61,8 @@ interface ShellStoreProviderProps {
   onAppearanceRoute?:
     ((scheme: "dark" | "light" | undefined) => void) | undefined;
   onVersionError?: (error: MoklyVersionError) => void;
+  /** A host's part in the right panel's tab; absent, the shell keeps it. */
+  panelTab?: PanelTabControl | undefined;
   /** The detail and live transports; absent, the shell renders the index only. */
   source?: ShellDataSource;
   /** The route the shell starts on, resolved in the starting catalogue. */
@@ -84,11 +91,12 @@ function ShellStoreContents({
   interactive,
   onVersionError,
   onAppearanceRoute,
+  panelTab,
   route,
   source,
 }: ShellStoreProviderProps) {
   const [initial] = useState(() => initialSnapshot(index, initialDetails));
-  const [state, setState] = useState(() =>
+  const [kept, setState] = useState(() =>
     initialShellState(
       initial.catalogue,
       {
@@ -103,6 +111,8 @@ function ShellStoreContents({
       embeddedHost,
     ),
   );
+  const state = withNamedPanelTab(kept, panelTab);
+  usePanelTabControl(state.panelTab, setState, panelTab);
   const stateRef = useRef(state);
   stateRef.current = state;
   const data = useShellDataStore({
@@ -158,6 +168,7 @@ function ShellStoreContents({
     embedded: activeContext.embedded === true,
     interactive,
     navigation: embeddedHost ? host : browser,
+    panelTab,
     propose: host.select,
     sections,
     setState,

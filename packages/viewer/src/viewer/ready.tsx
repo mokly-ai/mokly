@@ -18,6 +18,7 @@ import { EntryUnavailableError, viewerFailures } from "../host/failures.js";
 import type { MoklyViewerProps, ViewerSelection } from "../host/types.js";
 import type { ScrollTogetherPreference } from "../shell/comparison_scroll_preference.js";
 import { EmbeddedViewerShell } from "../shell/embedded_viewer.js";
+import { panelTabOf, panelTabValue } from "../shell/host_tab.js";
 import { ShellIdentifierProvider } from "../shell/identifier_context.js";
 import {
   defaultSelection,
@@ -27,6 +28,7 @@ import {
 import { ShellStoreProvider } from "../shell/store.js";
 import { hostRoute } from "../shell/store_host_routes.js";
 import { viewRoute } from "../shell/store_initial.js";
+import type { PanelTabControl } from "../shell/store_panel_tab.js";
 import { normalizeTheme } from "../shell/theme.js";
 
 import {
@@ -133,6 +135,21 @@ function MountedViewer(
       ),
     [props.loaded, props.normalized, props.selection !== undefined],
   );
+  // The host's value names a tab of the panel, by the host tab's id.
+  const hostTab = props.slots?.hostTab;
+  const panelTab = useMemo<PanelTabControl>(
+    () => ({
+      named:
+        props.panelTab === undefined
+          ? undefined
+          : panelTabOf(props.panelTab, hostTab),
+      onChange: (tab) =>
+        callbacks.current.onPanelTabChange?.(
+          panelTabValue(tab, callbacks.current.slots?.hostTab),
+        ),
+    }),
+    [props.panelTab, hostTab?.id],
+  );
   const comparisonEnvironment = useMemo(
     () =>
       viewerComparisonEnvironment(
@@ -162,6 +179,7 @@ function MountedViewer(
         index={props.loaded.index}
         interactive={interactive}
         onVersionError={props.onVersionError}
+        panelTab={panelTab}
         route={(catalogue) =>
           viewRoute(
             catalogue,

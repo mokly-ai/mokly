@@ -126,6 +126,8 @@ function hostEvents(events: ViewerEvents, errors: HostErrors): ViewerEvents {
     guarded.onInstanceHover = hostCall(events.onInstanceHover, errors);
   if (events.onMarkerChange)
     guarded.onMarkerChange = hostCall(events.onMarkerChange, errors);
+  if (events.onPanelTabChange)
+    guarded.onPanelTabChange = hostCall(events.onPanelTabChange, errors);
   if (events.onPickEnd) guarded.onPickEnd = hostCall(events.onPickEnd, errors);
   if (events.onPickStart)
     guarded.onPickStart = hostCall(events.onPickStart, errors);
@@ -153,7 +155,7 @@ function hostSlots(slots: ViewerSlots, errors: HostErrors): ViewerSlots {
     <HostContent mark={errors.mark}>{node}</HostContent>
   );
   const guarded: ViewerSlots = { ...slots };
-  const { sidePanel, stageOverlay } = slots;
+  const { hostTab, sidePanel, stageOverlay } = slots;
   for (const name of [
     "changesStart",
     "emptyState",
@@ -164,6 +166,12 @@ function hostSlots(slots: ViewerSlots, errors: HostErrors): ViewerSlots {
     "topBarStart",
   ] as const)
     if (slots[name] !== undefined) guarded[name] = content(slots[name]);
+  if (hostTab)
+    guarded.hostTab = {
+      ...hostTab,
+      content: content(hostTab.content),
+      icon: content(hostTab.icon),
+    };
   if (sidePanel)
     guarded.sidePanel = { ...sidePanel, content: content(sidePanel.content) };
   if (stageOverlay)

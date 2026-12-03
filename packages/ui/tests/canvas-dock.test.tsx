@@ -64,3 +64,26 @@ test("the host receives Catalogue and the tab, which it focuses when a sheet clo
     screen.getByRole("button", { name: "Inspect" }),
   );
 });
+
+test("a host's tab is the dock's tab with the host's glyph and label, which the host receives", () => {
+  const pressed: string[] = [];
+  const tab = createRef<HTMLButtonElement>();
+  render(
+    <CanvasDock
+      onCatalogue={() => pressed.push("catalogue")}
+      onFit={() => pressed.push("fit")}
+      onTab={() => pressed.push("tab")}
+      tab={{ icon: <svg data-host-glyph="" />, label: "Agent" }}
+      tabRef={tab}
+    />,
+  );
+  const group = screen.getByRole("group", { name: "Canvas controls" });
+  assert.deepEqual(names(group), ["Catalogue", "Agent", "Fit"]);
+  const agent = within(group).getByRole("button", { name: "Agent" });
+  assertSameElement(tab.current, agent);
+  // The host's glyph leads the control, before its label.
+  assert.equal(agent.firstElementChild?.getAttribute("data-host-glyph"), "");
+  assert.equal(agent.getAttribute("data-dock-control"), "host");
+  fireEvent.click(agent);
+  assert.deepEqual(pressed, ["tab"]);
+});

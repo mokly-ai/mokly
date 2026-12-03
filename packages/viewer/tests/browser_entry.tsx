@@ -19,6 +19,7 @@ import type {
 } from "@mokly/viewer";
 
 import { browserDetails } from "./browser_details.js";
+import { harnessHostTab, type HarnessHostTab } from "./browser_host_tab.js";
 import { installFrameHookHarness } from "./frame_hook_harness.js";
 
 interface HostOptions {
@@ -33,6 +34,8 @@ interface HostOptions {
   topBarSlots?: boolean;
   /** With `topBarSlots`, also fill the top bar's centre slot. */
   topBarCenter?: boolean;
+  /** The content of the right panel's host tab, the Agent tab. */
+  hostTab?: HarnessHostTab;
 }
 interface Host {
   root: Root;
@@ -157,6 +160,7 @@ const start = (id: string, options: HostOptions = {}) => {
     onPickStart: () => log("pick-start"),
     onPickEnd: (event) => log("pick-end", event),
     onMarkerChange: (states) => log("markers", states),
+    onPanelTabChange: (tab: string) => log("panel-tab", tab),
     onError: (error) => log("error", error),
   } as MoklyViewerProps;
   if (options.slots || options.topBarSlots)
@@ -189,6 +193,11 @@ const start = (id: string, options: HostOptions = {}) => {
             emptyState: <p>Host home</p>,
           }
         : {}),
+    };
+  if (options.hostTab)
+    host.props.slots = {
+      ...host.props.slots,
+      hostTab: harnessHostTab(options.hostTab),
     };
   hosts.set(id, host);
   host.render();

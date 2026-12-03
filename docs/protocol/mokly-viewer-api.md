@@ -2,7 +2,8 @@
 
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The contract defines their
-behavior and delivery rules.
+behavior and delivery rules, and the [host tab](#host-tab) section below defines
+the host tab of the right panel.
 
 ```ts
 import type { CSSProperties, ReactNode, Ref } from "react";
@@ -53,6 +54,14 @@ type PickEnd =
     };
 type ViewerError = import("@mokly/viewer").ViewerError;
 type ViewerTheme = "auto" | "light" | "dark";
+/** "inspect", "changes", or the `id` of the host tab. */
+type ViewerPanelTab = string;
+interface ViewerHostTab {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  content: ReactNode;
+}
 interface ViewerSlots {
   topBarStart?: ReactNode;
   topBarCenter?: ReactNode;
@@ -60,6 +69,7 @@ interface ViewerSlots {
   railStart?: ReactNode;
   railEnd?: ReactNode;
   changesStart?: ReactNode;
+  hostTab?: ViewerHostTab;
   sidePanel?: { content: ReactNode; width: CSSProperties["width"] };
   stageOverlay?: { content: ReactNode; pointerEvents: "none" | "auto" };
   emptyState?: ReactNode;
@@ -84,6 +94,8 @@ interface MoklyViewerProps {
   markers?: readonly ViewerMarker[];
   onMarkerChange?: (states: readonly MarkerState[]) => void;
   slots?: ViewerSlots;
+  panelTab?: ViewerPanelTab;
+  onPanelTabChange?: (tab: ViewerPanelTab) => void;
   onScreenNavigate?: (event: ScreenNavigateEvent) => void;
   onInstanceHover?: (event: InstanceEvent) => void;
   onInstanceClick?: (event: InstanceEvent) => void;
@@ -93,3 +105,35 @@ interface MoklyViewerProps {
   ref?: Ref<MoklyViewerHandle>;
 }
 ```
+
+## Host Tab
+
+`slots.hostTab` adds one host tab to the right panel. Without it, the panel
+has no host tab.
+
+- The strip lists the host tab last, after Inspect and Changes, with its
+  `label`. The tab follows the keys and the look of the strip that the
+  [inspector design](./mokly-component-inspector-design.md) defines.
+- The tab's body holds `content` as a host slot. As in every slot, the shell
+  never reaches into its DOM or event handlers, and the package's rules do not
+  style it, so the content keeps the host's own look and focus marks.
+- In the compact layout, the panel's sheet holds the host tab too. While the
+  host tab is the current tab, the dock's control for the current tab draws
+  `icon` and `label`, and it opens the sheet on the host tab.
+- `panelTab` names the current tab. A host that gives `panelTab` also gives
+  `onPanelTabChange`, and it controls the tab: a choice of the reader in the
+  strip, the sheet or the dock emits `onPanelTabChange` with the chosen tab,
+  and the panel shows that tab when the host passes it. Without `panelTab`,
+  the viewer keeps the tab and emits `onPanelTabChange` at each change. A
+  value that names no tab of the panel shows Inspect.
+- The host tab stays current through in-shell navigation, because every
+  destination has it.
+- While the host tab is current, a click on a frame selects the element, as
+  in Inspect, and the host tab stays current, as the
+  [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules
+  say.
+
+Decision: a host tab in the right panel, beside `sidePanel`, so that a host
+panel can share the right panel and leave the canvas its room. The host
+selects the tab through `panelTab`, so that a control of the host can open
+the panel on it.

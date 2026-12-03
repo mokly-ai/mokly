@@ -127,10 +127,12 @@ parent's detail.
 The viewer owns catalogue presentation, navigation, comparison, and inspection.
 The host owns the surrounding product experience and connects it through:
 
-- **Slots** — add React content to the top bar, the navigation rail, a side
-  panel, the preview stage overlay, or the catalogue home.
-- **Events** — observe selection, screen navigation, instance hover and click,
-  picking, marker visibility, and safe viewer errors.
+- **Slots** — add React content to the top bar, the navigation rail, the
+  Changes tab, a tab of your own in the right panel, a side panel, the preview
+  stage overlay, or the catalogue home.
+- **Events** — observe selection, the right panel's tab, screen navigation,
+  instance hover and click, picking, marker visibility, and safe viewer
+  errors.
 - **Markers** — place host-owned React content on an exact `InstanceRef`; the
   host keeps ownership of comment data and interaction.
 - **Imperative methods** — select entries, highlight or scroll to component
