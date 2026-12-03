@@ -2,16 +2,20 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use crate::cache::Artifact;
 use crate::closure::Closure;
+use crate::comparison_input::{RetainedComparisonInput, RetainedDocumentEvidence};
+use crate::comparison_proof::{ComparisonRead, ContentIdentity, content_identity};
+use crate::comparison_stream::ComparisonConsumer;
+use crate::document_codec::EncodedView;
 use crate::error::{InternalError, Result};
 use crate::session::Session;
 use crate::types::{ComparisonDocument, RenderGeneration, RenderSummary};
-use crate::workers::ValidatedView;
+use crate::workers::{ComparisonTask, RenderWorkers, ValidatedView};
 
-/// Compact validation results for one side, plus closures that its current slots need.
+/// Compact validation results for one side, plus the inputs of its active reads.
 pub struct ViewValidation {
     stopped: Arc<AtomicBool>,
     records: Mutex<Records>,
@@ -20,8 +24,33 @@ pub struct ViewValidation {
 #[derive(Default)]
 struct Records {
     views: BTreeMap<String, Result<ValidatedView>>,
-    closures: BTreeMap<String, Closure>,
+    inputs: BTreeMap<String, Arc<SlotInput>>,
     failed: bool,
+}
+
+struct SlotInput {
+    document: ComparisonDocument,
+    identity: OnceLock<Option<ContentIdentity>>,
+}
+
+impl SlotInput {
+    fn identity(&self) -> Option<ContentIdentity> {
+        *self
+            .identity
+            .get_or_init(|| EncodedView::comparison_identity(&self.document.artifact).ok())
+    }
+}
+
+/// Keep the checked document and closure available until the worker finishes preparing the slot.
+pub struct ValidatedSlot<'a> {
+    validation: &'a ViewValidation,
+    route: &'a str,
+}
+
+impl Drop for ValidatedSlot<'_> {
+    fn drop(&mut self) {
+        self.validation.records().inputs.remove(self.route);
+    }
 }
 
 impl ViewValidation {
@@ -49,11 +78,29 @@ impl ViewValidation {
         Some(input.artifact)
     }
 
+    /// Validate a stream read and lend its checked input to the comparison worker.
+    pub fn read_slot<'a>(&'a self, session: &Session, route: &'a str) -> Option<ValidatedSlot<'a>> {
+        if self.stopped.load(Ordering::Acquire) {
+            return None;
+        }
+        let document = self.validate(session, route)?;
+        self.records().inputs.insert(
+            route.into(),
+            Arc::new(SlotInput {
+                document,
+                identity: OnceLock::new(),
+            }),
+        );
+        Some(ValidatedSlot {
+            validation: self,
+            route,
+        })
+    }
+
     /// Run the capture's route-ordered closing checks and retain the validated views.
     pub fn finish(&self, session: &Session) -> Result<RenderSummary> {
         let mut summary = session.validation_summary();
         let mut records = self.records();
-        records.closures.clear();
         for (route, view) in std::mem::take(&mut records.views) {
             summary.record_view(&route, view);
         }
@@ -65,28 +112,62 @@ impl ViewValidation {
         Ok(summary)
     }
 
-    pub(crate) fn comparison_document(
-        &self,
-        session: &Session,
-        route: &str,
-    ) -> Result<Arc<Artifact>> {
+    pub(crate) fn comparison_document(&self, route: &str) -> Result<Arc<Artifact>> {
         if self.stopped.load(Ordering::Acquire) {
             return Err(InternalError::ViewValidationStopped.into());
         }
-        let Some(input) = self.validate(session, route) else {
-            return Err(InternalError::ViewValidationStopped.into());
-        };
-        self.records().closures.insert(route.into(), input.closure);
-        Ok(input.artifact)
+        self.input(route)
+            .map(|input| input.document.artifact.clone())
+            .ok_or_else(|| InternalError::ViewValidationStopped.into())
     }
 
     pub(crate) fn comparison_closure(&self, route: &str) -> Result<Closure> {
-        self.records().closures.remove(route).ok_or_else(|| {
-            InternalError::MissingViewClosure {
-                route: route.into(),
-            }
-            .into()
+        self.input(route)
+            .map(|input| input.document.closure.clone())
+            .ok_or_else(|| {
+                InternalError::MissingViewClosure {
+                    route: route.into(),
+                }
+                .into()
+            })
+    }
+
+    pub(crate) fn retained_document_evidence(
+        &self,
+        route: &str,
+    ) -> Option<RetainedDocumentEvidence> {
+        let input = self.input(route)?;
+        Some(RetainedDocumentEvidence {
+            identity: input.identity()?,
+            closure: input.document.closure.clone(),
         })
+    }
+
+    pub(crate) fn retained_comparison_input(&self, route: &str) -> Option<RetainedComparisonInput> {
+        let input = self.input(route)?;
+        Some(RetainedComparisonInput::Ready(ComparisonDocument {
+            artifact: input.document.artifact.clone(),
+            closure: input.document.closure.clone(),
+        }))
+    }
+
+    pub(crate) fn comparison_identity(
+        &self,
+        read: ComparisonRead,
+        route: &str,
+    ) -> Option<ContentIdentity> {
+        let input = self.input(route)?;
+        match read {
+            ComparisonRead::Document => input.identity(),
+            ComparisonRead::Closure => Some(content_identity(
+                &serde_json::to_vec(&input.document.closure).ok()?,
+            )),
+            ComparisonRead::Resource => None,
+        }
+    }
+
+    fn input(&self, route: &str) -> Option<Arc<SlotInput>> {
+        self.records().inputs.get(route).cloned()
     }
 
     fn validate(&self, session: &Session, route: &str) -> Option<ComparisonDocument> {
@@ -116,12 +197,50 @@ impl ViewValidation {
     }
 }
 
+/// Read the available sides of one admitted slot before preparing its comparison.
+pub trait ViewPassReads: Send + Sync {
+    /// Keep the validated inputs available during this task's preparation.
+    fn run(&self, index: usize, task: &dyn ComparisonTask);
+}
+
+pub(crate) struct ViewPass {
+    pub(crate) validation: Arc<ViewValidation>,
+    reads: Option<Arc<dyn ViewPassReads>>,
+}
+
+impl ViewPass {
+    pub(crate) fn schedule(
+        &self,
+        workers: &dyn RenderWorkers,
+        task: &dyn ComparisonTask,
+        consumer: &mut dyn ComparisonConsumer,
+    ) {
+        let with_reads = self.reads.as_deref().map(|reads| SlotTask { reads, task });
+        workers.comparison_stream(with_reads.as_ref().map_or(task, |slot| slot), consumer);
+    }
+}
+
+struct SlotTask<'a> {
+    reads: &'a dyn ViewPassReads,
+    task: &'a dyn ComparisonTask,
+}
+
+impl ComparisonTask for SlotTask<'_> {
+    fn run(&self, index: usize) {
+        self.reads.run(index, self.task);
+    }
+}
+
 impl Session {
-    /// Use per-view validation for document and closure reads in the comparison stream.
-    pub fn for_view_pass(&self, validation: Arc<ViewValidation>) -> Self {
+    /// Use validated inputs in the comparison stream and optionally drive each slot's reads.
+    pub fn for_view_pass(
+        &self,
+        validation: Arc<ViewValidation>,
+        reads: Option<Arc<dyn ViewPassReads>>,
+    ) -> Self {
         Self {
             state: self.state.clone(),
-            view_validation: Some(validation),
+            view_pass: Some(Arc::new(ViewPass { validation, reads })),
         }
     }
 }

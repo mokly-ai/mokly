@@ -1,15 +1,24 @@
 //! Incremental validation retains the capture's ordering and store admission.
 
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
+use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::MemoryCache;
 use crate::collection::ComparisonCollectorMock;
+use crate::comparison_input::RetainedComparisonInput;
+use crate::comparison_proof::{ComparisonRead, ProofMode};
+use crate::document_codec::EncodedView;
 use crate::error::{GraphError, Result};
+use crate::policy::{PublicFile, PublicPolicyMock};
 use crate::public_inputs::MemoryClosureInputs;
+use crate::resource_inputs::ResourceInputsMock;
 use crate::session::Session;
 use crate::types::{RenderGeneration, RenderSummary};
+use crate::view_validation::ViewValidation;
 use crate::workers::{ComparisonWorker, ValidatedView};
 
 use super::collection_support::{self, warning};
@@ -28,6 +37,84 @@ fn validate(session: &Session) -> Result<RenderSummary> {
         session.retain_validated_view(view);
     }
     Ok(summary)
+}
+
+#[test]
+fn comparison_uses_the_validated_closure_without_walking_it_again() {
+    let route = "page-000/index.html";
+    let reads = Arc::new(Unimock::new((
+        SourceTreeMock::project
+            .each_call(matching!(_))
+            .answers(&|_, _| {
+                Ok(Some(Node {
+                    identity: "/repo/icon.png".into(),
+                    kind: FileKind::File,
+                    lexical_kind: FileKind::File,
+                }))
+            }),
+        SourceTreeMock::digest
+            .each_call(matching!(_))
+            .answers(&|_, _| Ok("icon-digest".into())),
+        PublicPolicyMock::check
+            .some_call(matching!("icon.png"))
+            .returns(Ok(PublicFile {
+                path: "icon.png".into(),
+                absolute: "/repo/icon.png".into(),
+            })),
+        ResourceInputsMock::record
+            .some_call(matching!("page-000/index.html", "icon.png", _))
+            .returns(())
+            .once(),
+        ResourceInputsMock::retain
+            .some_call(matching!("page-000/index.html"))
+            .returns(()),
+        ResourceInputsMock::paths
+            .some_call(matching!("page-000/index.html"))
+            .returns(BTreeMap::new()),
+        ResourceInputsMock::release
+            .some_call(matching!("page-000/index.html"))
+            .returns(()),
+    )));
+    let probe = collection_support::probe_with_asset(reads);
+
+    let validation = Arc::new(ViewValidation::new(Arc::new(AtomicBool::new(false))));
+    let pass = probe.session.for_view_pass(validation.clone(), None);
+    let slot = validation.read_slot(&probe.session, route).unwrap();
+    let artifact = pass.comparison_document(route).unwrap();
+    let retained = pass.retained_comparison_input(route);
+    assert!(
+        matches!(&retained, Some(RetainedComparisonInput::Ready(input))
+        if input.closure.files == BTreeSet::from(["icon.png".into()])
+            && Arc::ptr_eq(&input.artifact, &artifact)),
+        "expected the validated input, got {retained:?}"
+    );
+    let evidence = pass.retained_document_evidence(route).unwrap();
+    assert_eq!(evidence.closure.files, BTreeSet::from(["icon.png".into()]));
+    assert_eq!(
+        evidence.identity,
+        EncodedView::comparison_identity(&artifact).unwrap()
+    );
+    assert_eq!(
+        pass.comparison_identity(ComparisonRead::Document, route, ProofMode::Retained),
+        Some(evidence.identity)
+    );
+    assert!(
+        pass.comparison_identity(ComparisonRead::Closure, route, ProofMode::Retained)
+            .is_some()
+    );
+    assert_eq!(pass.closure(route).unwrap().files, evidence.closure.files);
+    drop(slot);
+    assert!(pass.retained_document_evidence(route).is_none());
+    assert!(pass.retained_comparison_input(route).is_none());
+    assert_eq!(
+        pass.comparison_identity(ComparisonRead::Document, route, ProofMode::Retained),
+        None
+    );
+    assert_eq!(
+        pass.comparison_identity(ComparisonRead::Closure, route, ProofMode::Retained),
+        None
+    );
+    assert_eq!(validation.finish(&probe.session).unwrap().documents, 1);
 }
 
 #[test]

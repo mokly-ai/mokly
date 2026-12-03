@@ -17,6 +17,15 @@ use crate::requests::MemoryRequests;
 use crate::session::{Session, SessionInput, State};
 use crate::session_proof;
 
+impl Drop for State {
+    fn drop(&mut self) {
+        for plan in self.plans.values() {
+            self.inputs.resources.release(&plan.resource_key);
+            self.inputs.closures.release(&plan.key.0);
+        }
+    }
+}
+
 impl Graph {
     /// Prepare a session for callers that drive validation one view at a time.
     pub fn prepare_session(
@@ -48,7 +57,7 @@ impl Session {
             .map(|plan| plan.key.0.clone())
             .collect();
         Self {
-            view_validation: None,
+            view_pass: None,
             state: Arc::new(State {
                 prefetch: Mutex::new(None),
                 fresh: Mutex::new(BTreeMap::new()),

@@ -14,8 +14,11 @@ use mokly_compare::source_failures::SourceFailures;
 use mokly_css::parsed_cache::MemoryParsedCss;
 use mokly_graph::cache::{Artifact, MemoryCache};
 use mokly_graph::error::GraphError;
+use mokly_graph::session::Session;
+use mokly_graph::types::RenderGeneration;
 use mokly_graph::workers::ThreadWorkers;
 use mokly_source_interface::tree::SourceTree;
+use mokly_test_support::capture::Trace;
 
 #[expect(dead_code, reason = "the shared fixture has separate capture helpers")]
 mod engine_support;
@@ -30,6 +33,7 @@ const AFTER: &str =
 struct Writes {
     routes: RefCell<Vec<Routes>>,
     shared: Cell<usize>,
+    equal: Cell<usize>,
 }
 
 type Routes = (Option<String>, Option<String>);
@@ -58,10 +62,11 @@ impl ViewSink for Writes {
         before: Option<(&str, &Artifact)>,
         after: Option<(&str, &Artifact)>,
     ) -> Result<()> {
-        if let (Some((_, before)), Some((_, after))) = (before, after)
-            && std::ptr::eq(before, after)
-        {
-            self.shared.set(self.shared.get() + 1);
+        if let (Some((_, before)), Some((_, after))) = (before, after) {
+            self.shared
+                .set(self.shared.get() + usize::from(std::ptr::eq(before, after)));
+            self.equal
+                .set(self.equal.get() + usize::from(before.bytes == after.bytes));
         }
         self.routes.borrow_mut().push((
             before.map(|(route, _)| route.into()),
@@ -81,11 +86,7 @@ impl PassSink for Writes {
     }
 }
 
-fn run(
-    fixture: &Fixture,
-    sink: &Writes,
-    steps: &Progress,
-) -> std::result::Result<CompletedPass, GraphError> {
+fn prepare(fixture: &Fixture) -> [Session; 2] {
     let cache = Arc::new(MemoryCache::new(4 * 1024 * 1024, 0));
     let workers = Arc::new(ThreadWorkers::new(1).unwrap());
     let prepare = |tree: Arc<dyn SourceTree>| {
@@ -98,8 +99,18 @@ fn run(
         .unwrap();
         graph.prepare_session(config, catalogue, None).unwrap()
     };
-    let before = prepare(fixture.base_tree(runner(), 48 * 1024 * 1024));
-    let after = prepare(Arc::new(WorkingTree));
+    [
+        prepare(fixture.base_tree(runner(), 48 * 1024 * 1024)),
+        prepare(Arc::new(WorkingTree)),
+    ]
+}
+
+fn run_prepared(
+    fixture: &Fixture,
+    [before, after]: &[Session; 2],
+    sink: &Writes,
+    steps: &Progress,
+) -> std::result::Result<CompletedPass, GraphError> {
     let engine = Engine {
         moves: Arc::new(Detector),
         css: Arc::new(MemoryParsedCss::new(1024 * 1024)),
@@ -110,12 +121,20 @@ fn run(
             base_commit: fixture.commit.to_string(),
             catalogue_identity: "a".repeat(64),
         },
-        before: &before,
-        after: &after,
+        before,
+        after,
         steps,
         sink,
         source_failures: &CleanSources,
     })
+}
+
+fn run(
+    fixture: &Fixture,
+    sink: &Writes,
+    steps: &Progress,
+) -> std::result::Result<CompletedPass, GraphError> {
+    run_prepared(fixture, &prepare(fixture), sink, steps)
 }
 
 #[test]
@@ -177,6 +196,28 @@ fn an_equal_key_pair_uses_the_same_composition_in_both_sides() {
     assert_eq!(pass.head.documents, 1);
     assert_eq!(pass.comparison.unwrap().counts.changes, 0);
     assert_eq!(sink.shared.get(), 1);
+}
+
+#[test]
+fn the_pass_admits_equal_documents_with_different_render_keys() {
+    let fixture = Fixture::new(&[("specs/a.page.html", BEFORE)]);
+    fixture.edit(
+        "specs/a.page.html",
+        &BEFORE.replace("<p>Before</p>", "<P>Before</P>"),
+    );
+    let sides = prepare(&fixture);
+    let route = "a/index.html";
+    assert_ne!(sides[0].plans()[route].key, sides[1].plans()[route].key);
+
+    let sink = Writes::default();
+    let trace = Trace::default();
+    let pass = trace.in_scope(|| run_prepared(&fixture, &sides, &sink, &Progress::default()));
+    assert_eq!(pass.unwrap().comparison.unwrap().counts.changes, 0);
+    assert_eq!(sink.equal.get(), 1);
+    assert_eq!(
+        trace.closed("review.compare-views")[0].fields["admitted_views"],
+        "1"
+    );
 }
 
 #[test]

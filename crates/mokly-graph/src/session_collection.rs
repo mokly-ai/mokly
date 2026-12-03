@@ -55,6 +55,20 @@ impl CaptureConsumer for Consumer<'_> {
 }
 
 impl Session {
+    pub(crate) fn validate_all(&self) -> Result<RenderSummary> {
+        let routes: Vec<_> = self.state.plans.keys().cloned().collect();
+        let results = self.state.workers.run(&routes, self);
+        let mut summary = self.validation_summary();
+        for (route, result) in routes.iter().zip(results) {
+            summary.record_view(route, result);
+        }
+        let (summary, _) = summary.finish()?;
+        for route in &routes {
+            self.offer_document(route);
+        }
+        Ok(summary)
+    }
+
     pub(crate) fn collect_validated(
         &self,
         collector: &mut dyn ComparisonCollector,
