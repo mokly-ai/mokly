@@ -3,22 +3,29 @@
 use std::alloc::{GlobalAlloc, Layout};
 use std::cell::Cell;
 use std::mem;
+use std::sync::Arc;
 
 use libmimalloc_sys::mi_usable_size;
 use mimalloc::MiMalloc;
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use mokly_compare::comparison_types::Comparison;
 use mokly_graph::allocation::block_bytes;
 use mokly_graph::cache::Artifact;
 use mokly_graph::closure::Closure;
+use mokly_graph::collection_input::EncodedComparisonDocument;
 use mokly_graph::document_codec::EncodedView;
 use mokly_graph::packed_closure::PackedClosure;
 use mokly_graph::packed_view::PackedView;
 use mokly_graph::resource_reach::ResourceReach;
+use mokly_graph::types::{
+    ComparisonDocument, RenderGeneration, RenderGenerationMock, RenderSummary,
+};
 use mokly_html::composition::Composed;
 use mokly_html::links::Reference;
 use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
 use mokly_model::wire_props::{ComponentWireValue, StringTag};
+use unimock::{MockFn, Unimock, matching};
 
 thread_local! {
     static FREED_BYTES: Cell<Option<usize>> = const { Cell::new(None) };
@@ -88,6 +95,50 @@ fn packed_capture_inputs_free_no_more_heap_than_their_charge() {
     assert!(
         closure_heap <= charged_closure_heap,
         "packed closure freed {closure_heap} heap bytes with a charge of {charged_closure_heap}"
+    );
+}
+
+#[test]
+fn one_view_capture_frees_no_more_heap_than_its_charge() {
+    let source: Arc<dyn RenderGeneration> = Arc::new(Unimock::new((
+        RenderGenerationMock::comparison_capture
+            .some_call(matching!())
+            .returns(None),
+        RenderGenerationMock::collect_comparison
+            .some_call(matching!(_))
+            .answers(&|_, collector| {
+                let route = "home/index.html";
+                let summary = RenderSummary {
+                    documents: 1,
+                    ..Default::default()
+                };
+                collector.summary(&summary);
+                let input = EncodedComparisonDocument::encode(
+                    route,
+                    ComparisonDocument {
+                        artifact: Arc::new(artifact()),
+                        closure: closure(),
+                    },
+                    collector.encoder().as_ref(),
+                )?;
+                collector.collect(route, input)?;
+                Ok(summary)
+            }),
+        RenderGenerationMock::resource_routes
+            .some_call(matching!())
+            .returns(vec![]),
+    )));
+    // Keep the source alive so its allocations stay outside the measurement.
+    let captured = Unimock::new(()).capture_head(source.clone()).unwrap();
+    let retained_bytes = {
+        let info = captured.comparison_capture().unwrap();
+        assert_eq!(info.views, 1);
+        info.retained_bytes
+    };
+    let heap = freed_bytes(captured);
+    assert!(
+        heap <= retained_bytes,
+        "one-view capture freed {heap} heap bytes with a charge of {retained_bytes}"
     );
 }
 
