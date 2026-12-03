@@ -3,11 +3,8 @@ import { mockLink } from "@mokly/mokly";
 import { CanvasGlyph } from "../../library/canvas/glyphs.js";
 import { useDesignInstance } from "../../library/composition.js";
 import { boxModel } from "../../library/inspector/box-model.js";
-import { useCurrentPage } from "../../parts/design_navigation.js";
 import { MetaRow } from "../../parts/metadata_row.js";
 
-import { componentRoot } from "./component_identity.js";
-import type { ElementStep } from "./elements.js";
 import { SCHEMES, frameSize, type CanvasFrameSpec } from "./frames.js";
 import { WrappingPath } from "./inspect.js";
 import { contentSize, instanceSize, type CanvasInstance } from "./instances.js";
@@ -33,68 +30,9 @@ function ComponentChip({ instance }: { instance: CanvasInstance }) {
   );
 }
 
-/** The class of the Selection section, which the panel may open scrolled to. */
+/** The class of the Selection section, which the details may open scrolled to. */
 export function sectionClass(initial: boolean | undefined): string {
   return initial ? "cv-sec cv-initial" : "cv-sec";
-}
-
-/**
- * One step of an element path or one child: a button that selects it, drawn
- * as a link to the artboard that shows it selected, or else a picture of
- * itself. A nested component's step carries the component glyph.
- */
-export function StepButton({ step }: { step: ElementStep }) {
-  const current = useCurrentPage();
-  const name = (
-    <>
-      {step.kind === "instance" ? (
-        <CanvasGlyph name="component" size={11} />
-      ) : null}
-      {step.name}
-    </>
-  );
-  return step.to === undefined ? (
-    <span className="cv-el-step" data-cv-kind={step.kind}>
-      {name}
-    </span>
-  ) : (
-    <a
-      aria-current={current(step.to)}
-      className="cv-el-step"
-      data-cv-kind={step.kind}
-      href={mockLink(step.to)}
-    >
-      {name}
-    </a>
-  );
-}
-
-/**
- * A row of steps one level down: the top element of a selected instance, or
- * the children of a selected element, each a button that selects it.
- */
-export function StepsRow({
-  label,
-  name,
-  steps,
-}: {
-  label: string;
-  name: string;
-  steps: readonly ElementStep[];
-}) {
-  return (
-    <dl className="cv-props cv-el-down">
-      <MetaRow label={label} name={name} presentation="props">
-        <ul className="cv-el-steps">
-          {steps.map((step, index) => (
-            <li key={index}>
-              <StepButton step={step} />
-            </li>
-          ))}
-        </ul>
-      </MetaRow>
-    </dl>
-  );
 }
 
 /** The line that says a frame gives no element details. */
@@ -109,24 +47,23 @@ function ElementsUnavailable() {
 /**
  * The Selection section with an instance selected: its component and the
  * frame it was picked on, the props that the instance record holds, its
- * size, its box model, its top element, which a keyboard reader selects to
- * move into the instance, and its component's source file. On a frame whose
- * element details are not available, a line says so in place of the top
- * element.
+ * size, its box model, and its component's source file. The Layers tree
+ * above the section shows where the instance sits, and its row stands open
+ * on what it holds. On a frame whose element details are not available, a
+ * line under the head says so.
  */
 export function InspectSelected({
   initial,
   instance,
   unavailable = false,
 }: {
-  /** The panel opens scrolled to the Selection section. */
+  /** The details open scrolled to the Selection section. */
   initial?: boolean | undefined;
   instance: CanvasInstance;
   /** The frame gives no element details. */
   unavailable?: boolean | undefined;
 }) {
   const size = instanceSize(instance);
-  const root = componentRoot(instance.component);
   return (
     <section aria-label="Selection" className={sectionClass(initial)}>
       <h3 className="cv-sec-head">
@@ -159,13 +96,6 @@ export function InspectSelected({
         left={instance.padding.left}
         {...contentSize(instance)}
       />
-      {unavailable || root === undefined ? null : (
-        <StepsRow
-          label="Elements"
-          name="instance-elements"
-          steps={[{ kind: "element", name: root, to: instance.elementsPage }]}
-        />
-      )}
       <p className="cv-source">
         <CanvasGlyph name="document" size={13} />
         <span>
@@ -187,7 +117,7 @@ export function InspectFrameSelected({
   variant,
 }: {
   frame: CanvasFrameSpec;
-  /** The panel opens scrolled to the Selection section. */
+  /** The details open scrolled to the Selection section. */
   initial?: boolean | undefined;
   /** The title of the saved variant that the frame shows. */
   variant: string;

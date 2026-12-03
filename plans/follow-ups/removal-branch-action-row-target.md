@@ -121,6 +121,11 @@
   tracks the family totals that B updates.
   [package-pictures-act-like-controls.md](package-pictures-act-like-controls.md)
   covers the pointer cursor and hover styling of the pictures in A.
+  [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md) moves
+  every catalogue row target into one record in its option D, this row's
+  target among them.
+  [example-readme-passes-300-lines.md](example-readme-passes-300-lines.md)
+  moves the totals of `examples/basic/README.md:173-174` that B recounts.
 - **Recommendation:** A. It depicts the correct control where the current
   mockup has no parent outcome. Option C of the Canvas item prevents a repeat.
 - **Action:** ask the user, because A and B replace the removal mockup links

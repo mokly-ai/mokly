@@ -35,19 +35,17 @@ export interface SelectionFrame {
 
 /**
  * One registered instance of a depicted entry, as its instance record holds
- * it: its component, the instance that renders it, the props that its owner
- * supplies, the frame that the reader selects it on with its measurements
- * there, its component's source, the artboard that shows it selected, the
- * Canvas artboard that opens its component, and the artboard that shows its
- * top element selected.
+ * it: its component, the props that it receives, the frame that the reader
+ * selects it on with its measurements there, its component's source, the
+ * artboard that shows it selected, and the Canvas artboard that opens its
+ * component. The Layers tree of the entry's view holds where the instance
+ * sits and what holds it.
  */
 export interface CanvasInstance extends SketchMeasure {
   id: string;
   /** The title of the instance's component. */
   component: string;
-  /** The instance that renders it; none for the entry's own instances. */
-  parent?: string | undefined;
-  /** The props that the entry or the parent supplies, each value as code. */
+  /** The props that the instance receives, each value as code. */
   props: readonly { name: string; value: string }[];
   frame: SelectionFrame;
   /** The component's source file. */
@@ -56,8 +54,6 @@ export interface CanvasInstance extends SketchMeasure {
   page: CanvasDestination;
   /** The Canvas artboard that opens the instance's component, if any. */
   componentPage?: CanvasDestination | undefined;
-  /** The artboard that shows the instance's top element selected, if any. */
-  elementsPage?: CanvasDestination | undefined;
 }
 
 /** The instances of one depicted entry, by id, in the order of its records. */
@@ -121,7 +117,7 @@ export function actionProps(label: string, tone: string, destination: string) {
 export function toolbarAction(
   id: keyof typeof TOOLBAR_ACTIONS,
   at: { x: number; y: number },
-  record: Pick<CanvasInstance, "frame" | "page" | "parent">,
+  record: Pick<CanvasInstance, "frame" | "page">,
 ): CanvasInstance {
   const action = TOOLBAR_ACTIONS[id];
   return {

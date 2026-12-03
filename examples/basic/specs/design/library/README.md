@@ -2,20 +2,22 @@
 
 ## Scope
 
-These twenty-one components render both Mokly's design artboards and the
-independent pages under **Components → Design → Shared components**. This is the
-consumer's mockup library. Ten render the `@mokly/ui` component that the shipped
-shell uses: each view imports its component, and each component sheet imports the
-package stylesheets of the component and of each package component that it
-renders, each by its repository path under `packages/ui/src`, so each side of a
-comparison renders its own package files. The eleven parts of the Canvas viewer,
-which `@mokly/ui` does not provide yet, implement their own markup; [Canvas
-viewer parts](#canvas-viewer-parts) describes them. The Mokly browser shell
-itself remains in the package source.
+These twenty-three components render both Mokly's design artboards and the
+independent pages under **Components → Design → Shared components**. This is
+the consumer's mockup library. Ten render the `@mokly/ui` component that the
+shipped shell uses: each view imports its component, and each component sheet
+imports the package stylesheets of the component and of each package component
+that it renders, each by its repository path under `packages/ui/src`, so each
+side of a comparison renders its own package files. The twelve parts of the
+Canvas viewer, which `@mokly/ui` does not provide yet, and the pointer, which
+pictures the reader's input over a frame, implement their own markup;
+[Canvas viewer parts](./canvas-parts.md) describes them. The Mokly browser
+shell itself remains in the package source.
 
 The artboards follow the same rule for every other part that a package component
 provides, such as the Canvas scaffolds of `../canvas/parts/`, the panels and
-lists of Inspect, and the highlight mask of `../components/parts/highlight.tsx`.
+lists of the right panel, and the highlight mask of
+`../components/parts/highlight.tsx`.
 Each such part renders the package component, its sheet imports the package
 stylesheets by repository path, and no artboard keeps a copy of that markup or
 CSS. A Canvas startup page draws its one state directly in the Canvas root,
@@ -59,7 +61,7 @@ Catalogue navigation also saves the two screen-variant states: **Variant
 open** shows `Welcome` as the current row while one of its variants shows,
 and **Changed variant** shows the Changes filter holding `Welcome`, whose own
 render is unmodified, with the changed mark of its changed variant. The tree
-lists no variants. Inspect's Variants list opens them and marks each changed
+lists no variants. The Variants list opens them and marks each changed
 one. The fixtures keep each entry's variant rows in their authored order, so
 that the row of the entry can carry their changed mark and their current
 state, and the Canvas artboards reuse those identities. The changed mark is a
@@ -112,11 +114,10 @@ The prop field frames the native control of its slot, and draws an optional
 field's Set check box, its control, and its Not set line. The package's rule for
 a static field reads the check box, so the control and Not set swap in place.
 The panels of the artboards render the shipped components as well: the
-comparison evidence, the instance tree of the Components section, the supplied
-props and the selected instance's props panel, the Usage lists and their loading
-states, the controls' form with its alerts, and the edit status over the
-preview. The panels' actions and the tree's instances link to the artboards that
-show the outcome. Their stylesheets follow the shell's breakpoint, and a mobile
+comparison evidence, the supplied props and the selected instance's props
+panel, the Usage lists and their loading states, the controls' form with its
+alerts, and the edit status over the preview. The panels' actions link to the
+artboards that show the outcome. Their stylesheets follow the shell's breakpoint, and a mobile
 render draws the narrow field column and status pill at every width.
 
 The external link is the shipped `@mokly/ui` link that leaves the catalogue,
@@ -133,149 +134,16 @@ surface.
 
 ## Canvas viewer parts
 
-The `canvas` group, the `panels` group, and the inspector's Frames filter
-and box model draw the Canvas viewer that the `design/canvas/**` family
-depicts: `canvas/canvas-frame`, a bare frame with its mono label and its
-size tag in whole CSS pixels that holds a screen at its nominal size scaled
-by the zoom, in the frame's own scheme, and an unclipped overlay, such as a
-selection, that its caller places at the frame's scale; a component's frame
-takes its document's measured size, names its saved variant, or the
-component's title for its own example, such as `Action · Light`, and keeps
-its whole label also where the frame is narrower; the frame that holds the
-selection lights its label; in a comparison the frame
-holds both versions in the shipped stacked layers, or names its version in a
-tag in Side by side; a use case's step frame leads its label with the step
-number, links its title to the step's screen, and reads its description below
-the label; a frame that keeps its light view under Dark adds `Light only`
-after its name; `canvas/zoom-pill`, zoom out, the zoom level, zoom in
-and Fit, whose Fit-only form the dock holds; `canvas/selection`, the
-selected instance's or element's outline with eight handles, its name and
-size tags, and the redline of its padding from inside its border to its
-content, where an element's name tag reads its tag and first class, a
-selected frame's outline with a handle at each corner and its size, or,
-under the pointer, the thin outline and soft name tag of what the next
-click selects, whose marks keep their size at every zoom;
-`canvas/swipe-divider`,
-Swipe's divider over a frame, with its grip and the Before and Current tags;
-`panels/floating-panel`, the floating catalogue and right panel, and their
-bottom sheets with a grabber and a close control; `panels/panel-tabs`, the
-right panel's text tabs, Inspect and, on an entry that the branch changed or
-that a changed component affects, Changes;
-`panels/phone-dock`, the phone's dock with Catalogue, the current tab, and
-Fit while the canvas holds a section; `panels/change-stepper`, the entry's
-place among the branch's changes
-with Previous change and Next change; `panels/compare-modes`, the compare
-modes as tiles with their keys, the compared frame's chips in Side by side,
-which name a screen's four frames or a variant set's frames as their labels
-do, and Scroll together and Refresh; `inspector/frames-filter`, the
-viewport and scheme toggles of Inspect with the Highlight components switch,
-which a use case draws as two pairs of radio buttons, one viewport and one
-scheme; and
-`inspector/box-model`, the selected instance's padding on each side around
-its content size inside the border and the padding. The
-`CANVAS_SAMPLES` set of `metadata.ts` names them, and `LibraryHost` gives
-their sample root the Canvas palette scope that a Canvas artboard's root
-carries. A static artboard runs no script, so each control links to the
-Canvas artboard that shows its outcome, a control without one is a picture
-of itself, and the toggles, the switch, and the compact frame picker are
-native controls that the Canvas stylesheets read in place.
-
-Inspect's sections render the shipped parts of today's inspector tabs: the
-Selection section draws the selected instance's props in metadata rows, its
-box model, and its top element in an Elements row, a selected element's
-owner, path, tag, `id`, classes, box model, children, and source, or the
-selected frame's size, variant, and scheme; Props
-holds the entry's edit form with its prop fields; Usage draws the shipped
-usage list; and Components draws the shipped instance tree. The owner chip,
-the path's steps, the children, and the Elements row each link to the
-artboard that shows their element or instance selected, where one exists,
-and are pictures otherwise, so a keyboard reader moves through the
-artboards up and down. A component
-opens as its variant set, so its Props edits the saved variant of the
-selected frame, or of the frame that holds the selected instance, and says
-to choose a variant while nothing is selected; choosing a variant selects
-its Light frame, and on a phone its frame of the scheme that the artboard
-renders in. A leaf component, such as the Action, has no component
-tree, and a composed one, such as the Toolbar, lists its Nested components.
-The shipped tree draws an instance without an address as a button, so every
-instance of a depicted tree links to the artboard that shows it selected:
-the saved states of `selection` select Welcome's four instances, those of
-`outcomes/added` Details' four, and those of `stage/component-set` the
-Toolbar's two Actions. `../canvas/parts/instance_records.ts` holds each
-entry's instance records, with each instance's frame, outer box, border,
-and padding, from which the box model and the samples of
-`inspector/box-model` and `canvas/selection` derive their sizes.
-`../canvas/elements/parts/records.ts` holds the element records of the
-Element selection states in the same form, with each element's owner,
-path, children, and source. A
-static artboard opens the panel scrolled to the section that its state is
-about, the selection or an unfolded section. The Canvas family shows each
-component as the example defines it: `../canvas/parts/component_identity.ts`
-reads the title, the description, and the tags from the definitions under
-`examples/basic/src/components`, and every head, selection, chip, source
-line, usage row, and tree row reads that record.
-
-The Changes tab draws the stepper, then Compared, the version before and
-the current version on a rail, then the compare modes, and the shipped
-comparison evidence of today's inspector, whose base sentence the rail
-replaces. In a mode other than Current, the evidence starts with the outcome
-line of each compared frame, such as `Desktop · Light · Screen changed`,
-which `../canvas/parts/frame_outcomes.ts` words from the frames of the
-stage. The compare modes apply to the frames: Overlay and Difference
-stack both versions in each frame in the shipped layers, Swipe splits each
-frame at one divider, and Side by side shows the compared frame's two
-versions next to each other, while the stage holds every frame's pair, so
-the compact frame picker picks another pair in place. A comparison cannot
-be highlighted. An entry that the branch added has Current alone, and its
-rail holds the current version alone.
-
-The palette scope is `canvasScope` of `../parts/canvas_palette.ts`, the one
-module that maps the Canvas palette of `@mokly/ui`, imported by repository
-path, to custom properties: the Canvas roles as `--cv-*`, and the shell tokens
-that the package components read, each mapped from a Canvas role, so the
-package's top bar, catalogue, chips, and metadata rows draw in Canvas. The
-scope declares them in the root's inline style. A role that the palette lacks,
-such as the hover fill, the frame ring, and the shadows, mixes Canvas roles in
-`design-canvas.css`; the change and removal statuses keep the theme's values.
-
-The Canvas scaffolds live in `../canvas/parts/`: `CanvasShell` draws the top
-bar, the floating panels over the dot-grid canvas, the zoom pill while the
-canvas holds a section, and the dock, and turns compact below the shell's
-breakpoint and in every mobile
-render, where only the sheet that a state opens is drawn, at its expanded
-height where the state asks, and where the pill above the dock names a
-selection; `CanvasStage` draws the selected entry's section with its frames,
-panned onto a frame where the state asks, with what lies over each frame,
-such as the selection, and the compact entry bar with the frame picker,
-which a variant set shows only once a selection picks a frame, and then that
-frame alone. The picker lists a screen's Mobile frames before its Desktop
-frames, Light before Dark, as the shell's picker does. The compact form
-opens a screen on the frame that holds its selection, else on its Mobile
-frame in the scheme that the artboard renders in, or on the first frame
-that the picker lists where the picker does not list that one;
-`../canvas/parts/picked_frames.ts` decides it for every Canvas stage, and
-the frame that choosing a saved variant selects. While a stage draws its
-frames at less than 60% of their size, as the compact form draws a desktop
-frame, the frames draw no highlight labels and no selection tags. Each
-frame stands in a slot that draws no box. The Frames
-filter hides the slot, so a frame that it turns off stays hidden whatever
-rule shows the frame, and each frame takes its grid cell by its viewport
-and scheme, so the filter keeps one row per scheme when it hides a
-viewport. They take the destination, the viewport, the catalogue's
-filter and row, the entry's title, path, and status, a render of each
-frame's sketch by viewport and scheme, and the Inspect body.
-`ScreenSelection` composes them for a screen with an instance selected, and
-`VariantSetArtboard` for a variant set with or without a selection. The
-catalogue's selected row, which the shipped tree marks as the current page,
-opens the artboard that renders it. A depicted view that the shell
-highlights
-shows its highlight in the compact form also while the panel sheet, which
-holds the switch, is closed. Canvas links stay inside the Canvas family:
-`../canvas/parts/destinations.ts` names its artboards, and the `canvas`
-transitions of each artboard's navigation state name the artboards that its
-tabs, zoom controls, Fit, dock, selection pill, and sheet close open.
+[Canvas viewer parts](./canvas-parts.md) describes the parts of the Canvas
+viewer, the tabs of the right panel and where each part sits, the Changes
+tab, the palette scope of a Canvas root, and the Canvas scaffolds.
 
 ## Authoring
+
+A part's description says what the part draws and names no tab of the right
+panel, in its definition and on these pages. The
+[tabs of the right panel](./canvas-parts.md#tabs-of-the-right-panel) say where
+each part sits.
 
 For each component, `{group}/{slug}.tsx` calls `defineComponent` with a
 literal JSON prop schema, its own props, its slots, its saved variants and its

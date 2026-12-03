@@ -1,6 +1,31 @@
 [
   {
     "kind": "screen",
+    "path": "design/canvas/browse/highlight",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/browse/link",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/browse/page",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/browse/selection",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/browse/variant",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/changes/current",
     "colorSchemes": ["light", "dark"]
   },
@@ -77,7 +102,19 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/components/inspection/browse",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/components/inspection"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/components/inspection/unavailable",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/components/inspection"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/components/inspection/unavailable-browse",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/components/inspection"
   },
@@ -85,6 +122,12 @@
     "kind": "screen",
     "path": "design/canvas/components/removed",
     "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/components/removed/browse",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/components/removed"
   },
   {
     "kind": "screen",
@@ -111,6 +154,12 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/components/usage/browse",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/components/usage"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/components/usage/failed",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/components/usage"
@@ -125,6 +174,12 @@
     "kind": "screen",
     "path": "design/canvas/elements/hover",
     "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/elements/hover/nested",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/elements/hover"
   },
   {
     "kind": "screen",
@@ -282,6 +337,55 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/layers/components",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/layers/default",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/layers/default/closed",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/layers/default"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/layers/default/highlight",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/layers/default"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/layers/default/highlight-nested",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/layers/default"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/layers/element",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/layers/element/hover",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/layers/element"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/layers/sheet",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/layers/slot",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/loading/catalogue",
     "colorSchemes": ["light", "dark"]
   },
@@ -350,6 +454,18 @@
   {
     "kind": "screen",
     "path": "design/canvas/outcomes/added/changes",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/outcomes/added"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/outcomes/added/inspect",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/outcomes/added"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/outcomes/added/inspect-sheet",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/outcomes/added"
   },
@@ -520,7 +636,19 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/props/read-only/browse",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/props/read-only"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/props/read-only/disabled",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/props/read-only"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/props/read-only/disabled-browse",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/props/read-only"
   },
@@ -612,13 +740,43 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/stage/component-set/default",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/stage/component-set"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/stage/component-set/disabled",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/stage/component-set"
   },
   {
     "kind": "screen",
+    "path": "design/canvas/stage/component-set/disabled-inspect",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/stage/component-set"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/stage/component-set/inspect",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/stage/component-set"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/stage/component-set/toolbar",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/stage/component-set"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/stage/component-set/toolbar-browse",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/stage/component-set"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/stage/component-set/toolbar-inspect",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/stage/component-set"
   },
@@ -631,6 +789,12 @@
   {
     "kind": "screen",
     "path": "design/canvas/stage/component-set/toolbar-secondary",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/stage/component-set"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/stage/component-set/toolbar-secondary-browse",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/stage/component-set"
   },
@@ -663,6 +827,12 @@
   {
     "kind": "screen",
     "path": "design/canvas/stories/failed/changes",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/stories/failed"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/stories/failed/inspect",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/stories/failed"
   },
@@ -723,6 +893,23 @@
     "path": "design/library/canvas/canvas-frame/swipe",
     "colorSchemes": ["light"],
     "variantOf": "design/library/canvas/canvas-frame"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/canvas/pointer",
+    "colorSchemes": ["light"]
+  },
+  {
+    "kind": "component",
+    "path": "design/library/canvas/pointer/mouse",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/canvas/pointer"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/canvas/pointer/touch",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/canvas/pointer"
   },
   {
     "kind": "component",
@@ -1056,6 +1243,65 @@
   },
   {
     "kind": "component",
+    "path": "design/library/inspector/layers-tree",
+    "colorSchemes": ["light"]
+  },
+  {
+    "kind": "component",
+    "path": "design/library/inspector/layers-tree/components",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/inspector/layers-tree"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/inspector/layers-tree/deep",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/inspector/layers-tree"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/inspector/layers-tree/default",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/inspector/layers-tree"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/inspector/layers-tree/element",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/inspector/layers-tree"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/inspector/layers-tree/hover",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/inspector/layers-tree"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/inspector/layers-tree/sheet",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/inspector/layers-tree"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/inspector/layers-tree/slot",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/inspector/layers-tree"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/inspector/layers-tree/unavailable",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/inspector/layers-tree"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/inspector/layers-tree/waiting",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/inspector/layers-tree"
+  },
+  {
+    "kind": "component",
     "path": "design/library/inspector/metadata-row",
     "colorSchemes": ["light"]
   },
@@ -1200,6 +1446,12 @@
   },
   {
     "kind": "component",
+    "path": "design/library/panels/panel-tabs/document",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/panels/panel-tabs"
+  },
+  {
+    "kind": "component",
     "path": "design/library/panels/panel-tabs/unchanged",
     "colorSchemes": ["light"],
     "variantOf": "design/library/panels/panel-tabs"
@@ -1208,6 +1460,12 @@
     "kind": "component",
     "path": "design/library/panels/phone-dock",
     "colorSchemes": ["light"]
+  },
+  {
+    "kind": "component",
+    "path": "design/library/panels/phone-dock/browse",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/panels/phone-dock"
   },
   {
     "kind": "component",

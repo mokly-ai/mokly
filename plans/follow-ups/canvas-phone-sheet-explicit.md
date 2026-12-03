@@ -185,6 +185,9 @@
   render, and F would make them open documents that show the sheet. So F
   replaces D. If F lands first, its branch also closes that item. If D lands
   first, the branch of F restores the desktop links that D removes.
+  [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md): its
+  option C makes each Canvas state name its entry, its tab, and its sheet
+  once, in one record. E here can use that record.
 - **Recommendation:** E. Each artboard then states its phone sheet in the
   code, so a dropped panel shows in the typecheck and in review. F best
   serves a reader of a narrow desktop document, but it needs the user's

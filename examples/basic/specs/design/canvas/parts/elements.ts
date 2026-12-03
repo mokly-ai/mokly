@@ -6,18 +6,6 @@ import type {
 } from "./instances.js";
 
 /**
- * One step of a selected element's path, or one of its children: an element
- * by its tag and first class, or a nested component's instance, whose top
- * element the child is. A step opens the artboard that shows it selected, or
- * is a picture of itself where no artboard shows that.
- */
-export interface ElementStep {
-  kind: "element" | "instance";
-  name: string;
-  to?: CanvasDestination | undefined;
-}
-
-/**
  * The owner of an element: the innermost component instance that holds it,
  * or the screen itself for an element outside every component.
  */
@@ -39,9 +27,8 @@ export type ElementSource =
 /**
  * One element of a depicted view, as its element map names it, with its
  * measurements on the frame where the reader selects it: its tag, its
- * authored `id` and classes, its owner, its path from the owner's top element
- * down to its parent, its children, its source, and the artboard that shows
- * it selected.
+ * authored `id` and classes, its owner, its source, and the artboard that
+ * shows it selected. The view's Layers tree holds its path and its children.
  */
 export interface CanvasElement extends SketchMeasure {
   tag: string;
@@ -51,8 +38,6 @@ export interface CanvasElement extends SketchMeasure {
   classes: readonly string[];
   owner: ElementOwner;
   frame: SelectionFrame;
-  path: readonly ElementStep[];
-  children: readonly ElementStep[];
   source: ElementSource;
   page: CanvasDestination;
 }
@@ -61,8 +46,8 @@ export interface CanvasElement extends SketchMeasure {
 export const NO_SIDES = { top: 0, right: 0, bottom: 0, left: 0 } as const;
 
 /**
- * An element's name as the canvas, the path, and the pill show it: its tag
- * and its first class, such as `div.example-toolbar-actions`.
+ * An element's name as the canvas, the Layers tree, and the pill show it:
+ * its tag and its first class, such as `div.example-toolbar-actions`.
  */
 export function elementName({
   classes,

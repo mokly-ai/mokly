@@ -1,0 +1,193 @@
+/* The Layers tree at the top of Inspect: a head with the label, the frame's
+   label, and the count line, then the rows in a region of their own that
+   scrolls both ways. Each level indents 12px from an 8px root inset and
+   draws one faint 1px guide for each ancestor level, as the catalogue tree
+   draws its guides. A row never wraps and never ends in an ellipsis, and its
+   hover and selected fills span the region's whole scroll width. The
+   separator's grip lies on the tree's lower hairline. */
+.cv-layers {
+  border-bottom: 1px solid var(--cv-border);
+  color: var(--cv-text);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+}
+
+.cv-layers-head {
+  flex: none;
+  padding: 12px 14px 8px;
+}
+
+.cv-layers-title {
+  align-items: baseline;
+  display: flex;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 8px;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.cv-layers-frame {
+  color: var(--cv-text-muted);
+  font: 400 11.5px/1 var(--cv-mono);
+}
+
+/* A head that holds a label for each frame of the compact picker names the
+   first one on the wide canvas, the first shown frame; the compact form
+   names the picked one instead. */
+.cv-layers-pick:not(:first-child) {
+  display: none;
+}
+
+.cv-layers-line {
+  color: var(--cv-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 4px 0 0;
+}
+
+/* The rows scroll apart from the head, down and sideways. The list takes the
+   width of its widest row, and at least the region's, so every row's fill
+   spans the whole scroll width. */
+.cv-layers-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 8px;
+  scrollbar-color: var(--cv-line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.cv-layers-rows {
+  list-style: none;
+  margin: 0;
+  min-width: 100%;
+  padding: 0;
+  width: max-content;
+}
+
+/* A row: its indent from its depth, and its guides, a 1px line at the centre
+   of each ancestor level's disclosure, from a gradient that repeats every
+   12px across the indent. */
+.cv-layer {
+  align-items: center;
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0 6px,
+    var(--cv-border) 6px 7px,
+    transparent 7px 12px
+  );
+  background-position: 8px 0;
+  background-repeat: no-repeat;
+  background-size: calc(var(--cv-depth, 0) * 12px) 100%;
+  color: var(--cv-text-secondary);
+  display: flex;
+  font-size: 12px;
+  gap: 5px;
+  height: 24px;
+  padding: 0 14px 0 calc(8px + var(--cv-depth, 0) * 12px);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cv-layer-disclosure {
+  color: var(--cv-text-muted);
+  display: inline-flex;
+  flex: none;
+  height: 12px;
+  width: 12px;
+}
+
+.cv-layer-disclosure[data-cv-disclosure="closed"] > .cv-glyph {
+  transform: rotate(-90deg);
+}
+
+.cv-layer > .cv-glyph {
+  color: var(--cv-text-muted);
+  flex: none;
+}
+
+/* A component reads as a component chip reads: its glyph in signal text and
+   its title in the panel's face. An element and a slot read in mono, as the
+   selection's name tag reads an element. */
+.cv-layer[data-cv-kind="component"] > .cv-glyph {
+  color: var(--cv-signal-deep);
+}
+
+.cv-layer[data-cv-kind="component"] > .cv-layer-name {
+  color: var(--cv-text);
+  font-weight: 560;
+}
+
+.cv-layer:is([data-cv-kind="element"], [data-cv-kind="slot"]) > .cv-layer-name {
+  font-family: var(--cv-mono);
+  font-size: 11.5px;
+}
+
+.cv-layer-detail {
+  color: var(--cv-text-muted);
+}
+
+a.cv-layer:hover,
+.cv-layer[data-cv-state="hover"] {
+  background-color: var(--cv-hover);
+}
+
+/* The selected row opens in view in the tree's region, with a row of its
+   path above it. */
+.cv-layer[data-cv-state="selected"] {
+  background-color: var(--cv-signal-soft);
+  color: var(--cv-text);
+  scroll-initial-target: nearest;
+  scroll-margin-block: 24px;
+}
+
+.cv-layer[data-cv-state="selected"] > .cv-layer-name {
+  color: var(--cv-text);
+  font-weight: 600;
+}
+
+.cv-layer[data-cv-state="selected"] > .cv-glyph {
+  color: var(--cv-signal-deep);
+}
+
+/* A focused row draws the inset glow, which the scrolling region cannot
+   cut. Forced colours drop the glow, so there a row takes the system
+   outline inside its box. */
+a.cv-layer:focus-visible {
+  box-shadow: inset 0 0 0 4px
+    color-mix(in srgb, var(--cv-signal-deep) 75%, transparent);
+}
+
+@media (forced-colors: active) {
+  a.cv-layer:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* The separator: a picture of its grip on the tree's lower hairline, which a
+   reader drags to split Inspect's height between the tree and the details. */
+.cv-layers-separator {
+  bottom: -5px;
+  cursor: row-resize;
+  height: 9px;
+  left: 0;
+  position: absolute;
+  right: 0;
+  z-index: 1;
+}
+
+.cv-layers-separator::after {
+  background: var(--cv-line-strong);
+  border-radius: 999px;
+  content: "";
+  height: 3px;
+  left: calc(50% - 16px);
+  position: absolute;
+  top: 3px;
+  width: 32px;
+}

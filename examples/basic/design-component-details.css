@@ -1,8 +1,6 @@
-/* Component props and instance details in the design catalogue. The
-   instance trees, the supplied props, and the text buttons of their states
-   are the shipped ones, from their @mokly/ui stylesheets, in the package's
-   order. */
-@import "../../packages/ui/src/instance-tree/instance-tree.css";
+/* Component props and their states in the design catalogue. The supplied
+   props and the text buttons of their states are the shipped ones, from
+   their @mokly/ui stylesheets, in the package's order. */
 @import "../../packages/ui/src/props-panel/props-panel.css";
 @import "../../packages/ui/src/text-button/text-button.css";
 

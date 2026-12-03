@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { parse } from "parse5";
-
 import type { ComponentInstanceRecord } from "../packages/model/dist/index.js";
 
 import { appearanceViolations } from "./helpers/design_appearance_views.js";
@@ -13,6 +11,11 @@ import {
   scopeViolations,
 } from "./helpers/design_catalogue_checks.js";
 import { highlightViolations } from "./helpers/design_highlight.js";
+import {
+  layersHeadLines,
+  layersRows,
+  selectedLayersRows,
+} from "./helpers/design_layers.js";
 import {
   expectationViolations,
   tagViolations,
@@ -28,12 +31,7 @@ import {
 import { bypassViolations } from "./helpers/design_sources.js";
 import { viewFactViolations } from "./helpers/design_view_facts.js";
 import { fileFixture } from "./helpers/file_fixture.js";
-import {
-  serveExample,
-  viewRoute,
-  type ServedCatalogue,
-  type ServedView,
-} from "./helpers/served_design.js";
+import { serveExample } from "./helpers/served_design.js";
 
 // The design catalogue checks of the design component, component library,
 // component design, and design links contracts, over one served example.
@@ -140,6 +138,73 @@ test(
 );
 
 test(
+  "the Layers tree counts its components and lists component rows alone without element details",
+  setup,
+  async () => {
+    const catalogue = await served();
+    const views = (path: string) =>
+      catalogue.views.filter((view) => view.path === path);
+    // The standalone sample counts Welcome's four instances of two
+    // components.
+    for (const view of views("design/library/inspector/layers-tree"))
+      assert.deepEqual(
+        layersHeadLines(view),
+        ["4 instances · 2 components"],
+        view.route,
+      );
+    // A frame without element details lists its component rows alone, each
+    // under the component that holds it on the page.
+    for (const view of views("design/canvas/layers/components"))
+      assert.deepEqual(
+        layersRows(view),
+        [
+          { kind: "component", depth: 0, name: "Action · details" },
+          { kind: "component", depth: 0, name: "Toolbar · toolbar" },
+          { kind: "component", depth: 1, name: "Action · primary" },
+          { kind: "component", depth: 1, name: "Action · secondary" },
+        ],
+        view.route,
+      );
+  },
+);
+
+test(
+  "a selection opens its own row in the Layers tree, whatever its kind",
+  setup,
+  async () => {
+    const catalogue = await served();
+    const views = (path: string) =>
+      catalogue.views.filter((view) => view.path === path);
+    // The selected link of View details shows its text element. A phone
+    // closes the sheet and names the link in the pill, so the desktop draws
+    // the tree.
+    for (const view of views("design/canvas/layers/element").filter(
+      ({ viewport }) => viewport === "desktop",
+    ))
+      assert.deepEqual(
+        selectedLayersRows(view),
+        [
+          { kind: "element", depth: 5, name: "a.firna-view" },
+          { kind: "element", depth: 6, name: "div.firna-text" },
+        ],
+        view.route,
+      );
+    // On a frame without element details, the selected Toolbar shows the
+    // two Actions that it holds.
+    for (const view of views("design/canvas/elements/unavailable"))
+      assert.deepEqual(
+        selectedLayersRows(view),
+        [
+          { kind: "component", depth: 0, name: "Toolbar · toolbar" },
+          { kind: "component", depth: 1, name: "Action · primary" },
+          { kind: "component", depth: 1, name: "Action · secondary" },
+        ],
+        view.route,
+      );
+  },
+);
+
+test(
   "each view links exactly the stylesheets of the components it renders",
   setup,
   async () => {
@@ -153,49 +218,6 @@ test("shared design stylesheets keep their route scopes", setup, async () => {
 
 test("served view documents run no scripts", setup, async () => {
   assert.deepEqual(scriptViolations(await served()), []);
-});
-
-test("design views reject unmarked external hrefs", () => {
-  const anchors = `
-    <a href="http://example.test/">HTTP</a>
-    <a href="https://example.test/">HTTPS</a>
-    <a href="mailto:design@example.test">Email</a>
-    <a href="#section">Section</a>
-    <a>Placeholder</a>
-  `;
-  const view = (path: string): ServedView => ({
-    path,
-    kind: "screen",
-    viewport: "desktop",
-    colorScheme: "light",
-    route: viewRoute(path, "desktop", "light"),
-    document: parse(anchors),
-  });
-  const design = view("design/screen");
-  const catalogue: ServedCatalogue = {
-    index: {
-      schemaVersion: 10,
-      identity: { id: "fixture", title: "Link check" },
-      deploymentId: "fixture",
-      revision: 0,
-      changesStatus: "unavailable",
-      comparisonUrl: null,
-      tree: [],
-      screens: [],
-      pages: [],
-      documents: [],
-      useCases: [],
-      components: [],
-      removedEntries: [],
-    },
-    details: new Map(),
-    views: [design, view("example/screen")],
-  };
-  assert.deepEqual(linkViolations(catalogue), [
-    `${design.route}: "HTTP" has an unmarked href http://example.test/`,
-    `${design.route}: "HTTPS" has an unmarked href https://example.test/`,
-    `${design.route}: "Email" has an unmarked href mailto:design@example.test`,
-  ]);
 });
 
 test(

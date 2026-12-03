@@ -168,6 +168,10 @@
   - `plans/follow-ups/inspect-long-words-overflow.md`: the same README,
     `packages/ui/README.md`, and the same contract fixture. Each item edits
     another paragraph and another rule, so they do not conflict.
+  - [docs-deny-package-canvas-parts.md](docs-deny-package-canvas-parts.md):
+    the mockup copy at `examples/basic/design-library/canvas/canvas-frame.css:94`
+    exists because the canvas frame part keeps its own markup. Option C
+    there makes the part render `CanvasFrame` and removes that copy.
 - **Recommendation:** C. Every view loads the one rule before its component
   stylesheets. So each hidden label stays out of sight, also in a view that
   misses a component stylesheet.

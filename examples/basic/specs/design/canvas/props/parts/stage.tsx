@@ -57,6 +57,7 @@ export function ChosenVariantArtboard({
       entry={entry}
       panel={panel}
       sheet="panel"
+      tab="inspect"
       viewport={viewport}
       zoom={section ? SET_FITS.action.zoom : undefined}
     >

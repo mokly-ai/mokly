@@ -1,10 +1,7 @@
 /* The Canvas viewer's Inspect parts of a selected element, which
    `design-canvas-sections.css` imports before its own rules: the line that
-   names the owner of an element's source, the element's path, the steps of
-   the path and of the row one level down, and the line that says a frame
-   gives no element details. The row one level down restyles the selection's
-   property rows, so its rules name both classes to win over the later
-   `.cv-props` rules. */
+   names the owner of an element's source, and the line that says a frame
+   gives no element details. */
 
 /* An element's source line names its owning component before the line where
    that component is used, in the panel's own face. */
@@ -12,101 +9,6 @@
   font-family: var(--cv-sans);
 }
 
-/* ---- Element steps -------------------------------------------------- */
-
-/* A selected element's path from its owner's top element: the steps in a
-   row that wraps between them, joined by a quiet chevron. */
-.cv-el-path {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  list-style: none;
-  margin: 0 0 10px;
-  padding: 0;
-}
-
-.cv-el-path > li {
-  align-items: center;
-  display: inline-flex;
-  gap: 4px;
-  max-width: 100%;
-  min-width: 0;
-}
-
-.cv-el-sep {
-  color: var(--cv-text-muted);
-  font-size: 12px;
-}
-
-/* One step of the path or one child, a button that selects it: an element's
-   tag and first class in mono, on the muted surface with a hairline. A
-   nested component's step carries its glyph in signal text. The selected
-   element ends the path as bold signal text with no chip, because it is
-   where the reader stands, not a button. */
-.cv-el-step {
-  align-items: center;
-  background: var(--cv-surface-muted);
-  border-radius: 5px;
-  box-shadow: inset 0 0 0 1px var(--cv-border);
-  color: var(--cv-text);
-  display: inline-flex;
-  font: 500 12px/1 var(--cv-mono);
-  gap: 5px;
-  height: 22px;
-  max-width: 100%;
-  overflow: hidden;
-  padding: 0 7px;
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-a.cv-el-step:hover {
-  background: var(--cv-hover);
-}
-
-.cv-el-step[data-cv-kind="instance"] {
-  color: var(--cv-signal-deep);
-}
-
-.cv-el-step[data-cv-current] {
-  background: none;
-  box-shadow: none;
-  color: var(--cv-signal-deep);
-  font-weight: 650;
-  padding: 0 2px;
-}
-
-/* The row one level down: a selected instance's top element, or a selected
-   element's children. Its label stands above its steps, which take the
-   section's width and wrap; a step longer than the width ends in an
-   ellipsis. */
-.cv-props.cv-el-down {
-  margin: 12px 0 0;
-}
-
-.cv-props.cv-el-down > div {
-  align-items: start;
-  gap: 6px;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.cv-el-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.cv-el-steps > li {
-  max-width: 100%;
-  min-width: 0;
-}
-
-/* The line that says a frame gives no element details, under the head. */
 .cv-el-note {
   margin: 0 0 10px;
 }

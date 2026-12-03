@@ -97,6 +97,18 @@ export function registerDesignPortable() {
       await expect(page).toHaveURL(
         design("design/canvas/outcomes/added", viewport),
       );
+      // With Highlight components on in Browse, a click on View details in
+      // the frame under the pointer, Mobile · Light, reaches the link through
+      // the pointer, the mask, and the labels, and opens Details.
+      await page.goto(design("design/canvas/browse/highlight", viewport));
+      const pointed = page.locator('.cv-frame[data-cv-frame="mobile-light"]');
+      await expect(pointed.locator(".mbk-highlight-mask")).toBeVisible();
+      await pointed
+        .getByRole("link", { name: "View details", exact: true })
+        .click();
+      await expect(page).toHaveURL(
+        design("design/canvas/outcomes/added", viewport),
+      );
       await context.close();
     });
   }

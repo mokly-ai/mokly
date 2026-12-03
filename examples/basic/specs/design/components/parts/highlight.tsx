@@ -10,7 +10,10 @@ import {
   type HighlightMaskPlacement,
 } from "../../../../../../packages/ui/src/highlight-mask/highlight-mask.js";
 import type { ArtboardViewport } from "../../parts/artboards.js";
-import { useHighlightRegions } from "../../parts/depicted_view.js";
+import {
+  useFrameLabelTargets,
+  useHighlightRegions,
+} from "../../parts/depicted_view.js";
 import { useCurrentPage } from "../../parts/design_navigation.js";
 
 /** The shipped mask fills the depicted document, below the labels. */
@@ -34,11 +37,21 @@ function labelTop(y: HighlightLength): HighlightLength {
  * The shell's highlight over one viewport's depicted document: the shipped
  * mask and labels of the regions in the depicted view's record, drawn from
  * fixed boxes. The Highlight components switch reveals the layer without a
- * script. A label whose instance has an artboard of its selection links to
- * it, and the others are pictures of the shell's label.
+ * script. A label whose instance has an artboard of its selection in the
+ * view of the label's frame links to it, in either switch state. The other
+ * labels, and every label of a sketch that draws itself inert, such as on a
+ * branch of its own, are pictures of the shell's label.
  */
-export function HighlightLayer({ viewport }: { viewport: ArtboardViewport }) {
+export function HighlightLayer({
+  inert = false,
+  viewport,
+}: {
+  /** The sketch carries no links, so its labels carry none either. */
+  inert?: boolean | undefined;
+  viewport: ArtboardViewport;
+}) {
   const regions = useHighlightRegions(viewport);
+  const targets = useFrameLabelTargets();
   const current = useCurrentPage();
   if (!regions.length) return null;
   return (
@@ -51,20 +64,20 @@ export function HighlightLayer({ viewport }: { viewport: ArtboardViewport }) {
       />
       <div className="ce-highlight-labels">
         <LabelLayer placement="root">
-          {regions.map((region) => (
-            <HighlightLabel
-              key={region.label}
-              left={region.box.x}
-              text={region.label}
-              top={labelTop(region.box.y)}
-              {...(region.to === undefined
-                ? { interactive: false }
-                : {
-                    current: current(region.to) === "page",
-                    href: mockLink(region.to),
-                  })}
-            />
-          ))}
+          {regions.map((region) => {
+            const to = inert ? undefined : targets.get(region.label);
+            return (
+              <HighlightLabel
+                key={region.label}
+                left={region.box.x}
+                text={region.label}
+                top={labelTop(region.box.y)}
+                {...(to === undefined
+                  ? { interactive: false }
+                  : { current: current(to) === "page", href: mockLink(to) })}
+              />
+            );
+          })}
         </LabelLayer>
       </div>
     </div>

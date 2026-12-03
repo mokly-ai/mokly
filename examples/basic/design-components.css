@@ -2,14 +2,13 @@
 
 /* Prose links take the deep sage. The links that @mokly/ui components draw
    keep the look of their package stylesheets, as the shipped shell draws
-   them: the brand, the catalogue rows, the instance tree, Reset, the text
-   buttons, an empty state's action, and a highlight label. */
+   them: the brand, the catalogue rows, Reset, the text buttons, an empty
+   state's action, and a highlight label. */
 .ce-design
   a:where(
     :not(
       .mbk-brand,
       .mbk-nav-row,
-      .mbk-instance-select,
       .mbk-controls-reset,
       .mbk-text-button,
       .mbk-empty-link,
@@ -24,7 +23,6 @@
     :not(
       .mbk-brand,
       .mbk-nav-row,
-      .mbk-instance-select,
       .mbk-controls-reset,
       .mbk-text-button,
       .mbk-empty-link,

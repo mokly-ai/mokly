@@ -18,9 +18,10 @@ import { CanvasStage } from "../parts/stage.js";
 const SELECTED: WelcomeInstanceId = "details";
 
 /**
- * The selection of View details, with Inspect's Usage and Components
- * sections unfolded below the Selection section. On a phone, the Inspect
- * sheet is expanded over the frame, with the same sections.
+ * The selection of View details, with Inspect's Usage section unfolded below
+ * the Selection section, and the Layers tree above them with the selection's
+ * row marked. On a phone, the Inspect sheet is expanded over the frame, with
+ * the tree at its top and the same sections below it.
  */
 function Sections({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.welcome;
@@ -36,11 +37,12 @@ function Sections({ viewport }: { viewport: ArtboardViewport }) {
         <WelcomeInspect
           design={CANVAS_PAGES.sections}
           initial="selection"
-          open={["usage", "components"]}
+          open={["usage"]}
           selected={SELECTED}
         />
       }
       sheet="panel"
+      tab="inspect"
       viewport={viewport}
       zoom={100}
     >
@@ -60,13 +62,13 @@ function Sections({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasSectionsScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Inspect with Usage and Components unfolded: Welcome's consumers, which a screen has none of, and its component tree, where each instance opens its selection. On a phone, the expanded Inspect sheet holds the same sections.",
+    "Inspect with Usage unfolded below the selected View details: Welcome's consumers, which a screen has none of. The Layers tree above the details keeps the selection's row, and each instance's row opens its selection. On a phone, the expanded Inspect sheet holds the tree at its top and the same sections below it.",
   ...artboards({
     desktop: <Sections viewport="desktop" />,
     mobile: <Sections viewport="mobile" />,
   }),
   slug: "sections",
   rationale:
-    "Usage and the component tree are sections of Inspect, so one right panel holds every part of the inspector: the details, the props, the usage, and the components.",
-  title: "Usage and components",
+    "Usage is a section of Inspect below the selection, so one right panel holds every part of the inspector: the layers, the selection, the props, and the usage.",
+  title: "Usage",
 });

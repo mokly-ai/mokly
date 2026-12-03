@@ -13,10 +13,12 @@ import { WELCOME_ELEMENTS, type WelcomeElementId } from "./parts/records.js";
 import { WelcomeElementStage } from "./parts/stage.js";
 
 /**
- * One step of the keyboard path in Welcome's Toolbar on Mobile · Light: the
- * canvas draws the selected element, and Inspect opens at the Selection
- * section, whose owner chip and path steps move up and whose children move
- * down. On a phone, the expanded sheet holds the same section.
+ * One step down Welcome's Toolbar on Mobile · Light, by a row of Inspect's
+ * Layers tree: the canvas draws the selected element, the tree opens its
+ * path and marks its row, with its parent's row above it and its children's
+ * rows under it, and the details open at the Selection section, whose owner
+ * chip names the Toolbar. On a phone, the expanded sheet holds the same tree
+ * and section.
  */
 function PathStep({
   element,
@@ -55,14 +57,14 @@ function step(id: WelcomeElementId) {
 export const elementPathScreen = defineScreen({
   ...elementDesignMetadata,
   description:
-    "The Toolbar's top element, which the Elements row of the selected Toolbar selects: Inspect's owner chip moves up to the Toolbar, and each child moves down. On a phone, the expanded sheet holds the same section.",
+    "The Toolbar's top element, which its row under the Toolbar's row in the Layers tree selects: the tree marks the row, with the rows of its children under it, and the owner chip of the Selection section names the Toolbar. On a phone, the expanded sheet holds the same tree and section.",
   ...artboardStates(
     { state: "toolbar", title: "Toolbar · section", ...step("toolbar") },
     [
       {
         colorSchemes: elementDesignMetadata.colorSchemes,
         description:
-          "One step down: the Toolbar's row of Actions. Its path step moves back up, and each child is a nested Action, which selects that component.",
+          "One step down: the Toolbar's row of Actions, whose row stands under the section's row. Each of its child rows is a nested Action, which selects that component.",
         ...step("actions"),
         slug: "actions",
         title: "Toolbar · actions",
@@ -71,6 +73,6 @@ export const elementPathScreen = defineScreen({
   ),
   slug: "path",
   rationale:
-    "The owner chip, the path and the children are buttons, so a keyboard reader moves up and down from a selected component without a pointer, as the component tree already allows for components.",
-  title: "Keyboard path",
+    "The Layers tree is a tree widget, so a keyboard reader moves up and down from a selected component without a pointer, and the owner chip stays the quick way back to the component.",
+  title: "Layers path",
 });

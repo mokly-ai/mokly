@@ -1,47 +1,24 @@
 import type { ReactNode } from "react";
 
-import type { FramesFilterProps } from "../../library/inspector/frames-filter.js";
-import { SUBJECTS, type ScreenSubject } from "../../parts/subjects.js";
-import type { CatalogueTag } from "../../parts/tags.js";
+import { DesignInstances } from "../../library/composition.js";
 
 import type { CanvasDestination } from "./destinations.js";
 import type { CanvasElement } from "./elements.js";
-import type { CanvasEntry } from "./entries.js";
-import {
-  InspectFold,
-  InspectFrames,
-  InspectHead,
-  InspectRationale,
-  InspectSelection,
-} from "./inspect.js";
+import { InspectFold, InspectSelection } from "./inspect.js";
 import { InspectElementSelected } from "./inspect_element.js";
-import { SubjectRows } from "./inspect_entries.js";
-import { InstanceComponents, ScreenUsage } from "./inspect_folds.js";
+import { ScreenUsage } from "./inspect_folds.js";
+import {
+  InspectBody,
+  InspectLayers,
+  layerAt,
+  screenPickerFrames,
+} from "./inspect_layers.js";
 import { InspectSelected } from "./inspect_selection.js";
-import { InspectVariants, type InspectVariant } from "./inspect_variants.js";
-import type { CanvasInstance, InstanceRecords } from "./instances.js";
+import type { InstanceRecords, SelectionFrame } from "./instances.js";
+import type { LayerNode, LayersStatus } from "./layers.js";
 
 /** A folded section of Inspect, by its name. */
-type InspectFoldName = "components" | "props" | "usage";
-
-/** The frames that Inspect counts, and the Frames filter's state. */
-interface InspectFramesState {
-  count: number;
-  filter: FramesFilterProps;
-}
-
-/** The four frames of a screen in both schemes, as the Frames filter shows them. */
-const ALL_FRAMES = {
-  count: 4,
-  filter: {
-    viewports: true,
-    mobile: true,
-    desktop: true,
-    light: true,
-    dark: true,
-    highlight: false,
-  },
-} as const satisfies InspectFramesState;
+type InspectFoldName = "props" | "usage";
 
 /** The state of a screen's Inspect that an artboard depicts. */
 export interface ScreenInspectState<Id extends string> {
@@ -51,32 +28,49 @@ export interface ScreenInspectState<Id extends string> {
   selected?: Id | undefined;
   /** The element that the reader selected on a frame, in place of an instance. */
   element?: CanvasElement | undefined;
+  /**
+   * The frames whose page the Layers tree lists while nothing is selected:
+   * the first shown frame, or a phone's picker frames, of which the head
+   * names the picked one.
+   */
+  frames?: readonly SelectionFrame[] | undefined;
   /** The selected instance's frame gives no element details. */
   unavailable?: boolean | undefined;
+  /**
+   * The view's usage records are not ready: the tree waits for them, or
+   * names that the view cannot be inspected.
+   */
+  records?: Extract<LayersStatus, "unavailable" | "waiting"> | undefined;
+  /** The row of the Layers tree under the pointer. */
+  hover?: LayerNode | undefined;
+  /** The rows of the Layers tree that the reader opened. */
+  openRows?: readonly LayerNode[] | undefined;
+  /** The rows of the Layers tree that open another artboard than their own. */
+  rowLinks?: ReadonlyMap<LayerNode, CanvasDestination> | undefined;
+  /** The share of Inspect's height where the reader dragged the separator. */
+  share?: number | undefined;
   /** The folded sections that start unfolded. */
   open?: readonly InspectFoldName[] | undefined;
-  /** The section that the panel opens scrolled to. */
-  initial?: InspectFoldName | "frames" | "selection" | undefined;
-  /** The Frames section: the shown frames, and the filter's state. */
-  frames?: InspectFramesState | undefined;
-  /** The tag that the search field enters, whose chip the Tags row marks. */
-  activeTag?: CatalogueTag | undefined;
+  /** The section that the details open scrolled to. */
+  initial?: InspectFoldName | "selection" | undefined;
 }
 
 /** What a screen's Inspect shows of the screen itself. */
 interface ScreenInspectSubject<Id extends string> {
-  entry: CanvasEntry;
-  subject: ScreenSubject;
-  variants: readonly InspectVariant[];
   /** The Props section's body, with its field count where it has fields. */
   props: { count?: number | undefined; body: ReactNode };
   /** The registered instances that the screen renders. */
   instances: InstanceRecords<Id>;
+  /** The screen's Layers tree, the same on each of its frames. */
+  layers: readonly LayerNode[];
+  /** The Usage section's body; a screen has no recorded consumer. */
+  usage?: ReactNode;
 }
 
 /**
  * The Selection section of a screen's Inspect: the selected element, the
- * selected instance, or the hint while nothing is selected.
+ * selected instance, or the hint while nothing is selected. A selected
+ * instance on a frame without element details carries the line that says so.
  */
 function SelectionSection<Id extends string>({
   element,
@@ -107,59 +101,94 @@ function SelectionSection<Id extends string>({
 }
 
 /**
- * Inspect for a depicted screen: its head and its rationale, its variants
- * and frames, the Selection section with the selected instance or element,
- * and the folded sections that hold its props, its usage, and its component
- * tree.
+ * Inspect for a depicted screen: the Layers tree of the frame that holds the
+ * selection, else of the shown frame, with the selection's path open; then
+ * the Selection section with the selected instance or element, and the
+ * folded sections that hold its props and its usage. With a selection, it
+ * also holds a copy of itself with the selection cleared, as the product
+ * clears it once the compact frame picker shows another frame: the Layers
+ * tree of the picked frame at its default depth, and the Selection hint.
+ * The compact form shows that copy while the picker shows another frame
+ * than the selection's, and the wide canvas never shows it.
  */
-export function ScreenInspect<Id extends string>({
-  activeTag,
-  design,
-  element,
-  entry,
-  frames = ALL_FRAMES,
-  initial,
-  instances,
-  open = [],
-  props,
-  selected,
-  subject: id,
-  unavailable,
-  variants,
-}: ScreenInspectState<Id> & ScreenInspectSubject<Id>) {
-  const subject = SUBJECTS[id];
-  const all: readonly CanvasInstance[] = Object.values(instances);
-  const roots = all.filter((instance) => instance.parent === undefined);
+export function ScreenInspect<Id extends string>(
+  state: ScreenInspectState<Id> & ScreenInspectSubject<Id>,
+) {
+  const instance =
+    state.selected === undefined ? undefined : state.instances[state.selected];
+  const selected = instance?.frame ?? state.element?.frame;
+  if (selected === undefined) return <ScreenInspectBody {...state} />;
   return (
     <>
-      <InspectHead
-        description={subject.description}
-        entry={entry}
-        rows={<SubjectRows activeTag={activeTag} subject={id} />}
-        source={subject.source}
-      />
-      <InspectRationale noun="screen" text={subject.rationale} />
-      <InspectVariants variants={variants} />
-      <InspectFrames
-        count={frames.count}
-        filter={frames.filter}
-        initial={initial === "frames"}
-      />
+      <div
+        className="cv-ins-copy"
+        data-cv-copy="selection"
+        data-cv-selection-frame={selected.id}
+      >
+        <ScreenInspectBody {...state} />
+      </div>
+      <DesignInstances name="cleared">
+        <div className="cv-ins-copy" data-cv-copy="cleared">
+          <ScreenInspectBody
+            frames={screenPickerFrames()}
+            instances={state.instances}
+            layers={state.layers}
+            props={state.props}
+            records={state.records}
+            usage={state.usage}
+          />
+        </div>
+      </DesignInstances>
+    </>
+  );
+}
+
+/** One copy of a screen's Inspect, as the state that it depicts gives it. */
+function ScreenInspectBody<Id extends string>(
+  state: ScreenInspectState<Id> & ScreenInspectSubject<Id>,
+) {
+  const { design, element, initial, instances, layers, open = [] } = state;
+  const instance =
+    state.selected === undefined ? undefined : instances[state.selected];
+  const selected = instance?.frame ?? element?.frame;
+  const frames = selected === undefined ? state.frames : [selected];
+  if (frames === undefined)
+    throw new Error("Inspect lists the frame that holds the selection.");
+  const status: LayersStatus =
+    state.records ?? (state.unavailable ? "components" : "elements");
+  return (
+    <InspectBody
+      layers={
+        <InspectLayers
+          frames={frames}
+          nodes={layers}
+          share={state.share}
+          status={status}
+          view={{
+            selected: layerAt(layers, instance?.page ?? element?.page),
+            hover: state.hover,
+            open: state.openRows,
+            links: state.rowLinks,
+            design,
+          }}
+        />
+      }
+    >
       <SelectionSection
         element={element}
         initial={initial}
         instances={instances}
-        selected={selected}
-        unavailable={unavailable}
+        selected={state.selected}
+        unavailable={state.unavailable}
       />
       <InspectFold
-        count={props.count}
+        count={state.props.count}
         initial={initial === "props"}
         name="props"
         open={open.includes("props")}
         title="Props"
       >
-        {props.body}
+        {state.props.body}
       </InspectFold>
       <InspectFold
         initial={initial === "usage"}
@@ -167,22 +196,8 @@ export function ScreenInspect<Id extends string>({
         open={open.includes("usage")}
         title="Usage"
       >
-        <ScreenUsage />
+        {state.usage === undefined ? <ScreenUsage /> : state.usage}
       </InspectFold>
-      <InspectFold
-        count={roots.length}
-        initial={initial === "components"}
-        name="components"
-        open={open.includes("components")}
-        title="Components"
-      >
-        <InstanceComponents
-          design={design}
-          expanded={open.includes("components")}
-          records={instances}
-          selected={selected}
-        />
-      </InspectFold>
-    </>
+    </InspectBody>
   );
 }

@@ -3,6 +3,7 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { mockLink } from "@mokly/mokly";
 
 import { CanvasGlyph } from "../../library/canvas/glyphs.js";
+import { pointer } from "../../library/canvas/pointer.js";
 import { selection } from "../../library/canvas/selection.js";
 import { optional, useDesignInstance } from "../../library/composition.js";
 import { useDesignNavigation } from "../../parts/design_navigation.js";
@@ -120,16 +121,43 @@ export function HoverOutline({
 }
 
 /**
+ * The reader's pointer over a box of a frame: the registered pointer at the
+ * box's centre, a mouse's hand on a desktop or a tap on a phone. Browse draws
+ * no outline under it, so the pointer alone shows where it rests.
+ */
+export function StagePointer({
+  box,
+  kind,
+}: {
+  box: SketchBox;
+  kind: "mouse" | "touch";
+}) {
+  return (
+    <SelectionPlace box={box}>
+      <pointer.Component
+        moklyInstance={useDesignInstance("pointer")}
+        kind={kind}
+      />
+    </SelectionPlace>
+  );
+}
+
+/**
  * The pill above the phone's dock, which names the selection: a chip with
  * the selection's name and glyph, its other values in mono, and a chevron.
  * Like the dock's current tab, it opens the panel sheet where an artboard
  * shows the sheet with the selection, and is a picture of itself otherwise.
+ * It names its frame, so the compact form hides it once the frame picker
+ * shows another frame of a screen, which clears the selection.
  */
 function Pill({
+  frame,
   glyph,
   name,
   values,
 }: {
+  /** The id of the frame that holds the selection. */
+  frame: string;
   glyph: "component" | "element";
   name: string;
   values: readonly { key: string; value: ReactNode }[];
@@ -157,9 +185,11 @@ function Pill({
     </>
   );
   return to === undefined ? (
-    <span className="cv-pill">{content}</span>
+    <span className="cv-pill" data-cv-selection-frame={frame}>
+      {content}
+    </span>
   ) : (
-    <a className="cv-pill" href={mockLink(to)}>
+    <a className="cv-pill" data-cv-selection-frame={frame} href={mockLink(to)}>
       {content}
     </a>
   );
@@ -173,6 +203,7 @@ export function SelectionPill({ instance }: { instance: CanvasInstance }) {
   const [first] = instance.props;
   return (
     <Pill
+      frame={instance.frame.id}
       glyph="component"
       name={instance.component}
       values={[
@@ -192,6 +223,7 @@ export function SelectionPill({ instance }: { instance: CanvasInstance }) {
 export function ElementPill({ element }: { element: CanvasElement }) {
   return (
     <Pill
+      frame={element.frame.id}
       glyph="element"
       name={elementName(element)}
       values={[

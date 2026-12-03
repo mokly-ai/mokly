@@ -11,12 +11,12 @@ import { CanvasStage } from "../parts/stage.js";
 import { EVIDENCE_ENTRIES, HANDBOOK_CHANGES } from "./parts/branches.js";
 import { PageChanges } from "./parts/changes.js";
 import { EVIDENCE_PAGES as E } from "./parts/destinations.js";
-import { PageInspect } from "./parts/inspect_entries.js";
+import { PageBrowse } from "./parts/inspect_entries.js";
 import { evidenceMetadata, evidenceState } from "./parts/metadata.js";
 import { handbookFrames } from "./parts/sketches.js";
 
 /** The tab that a state of the changed page shows. */
-type PageState = "changes" | "inspect";
+type PageState = "browse" | "changes";
 
 /**
  * The Getting started page, which the handbook branch changed, as one
@@ -39,7 +39,7 @@ function Page({
       compactZoom={FITS.document}
       design={changes ? E.evidencePage : E.evidencePageInspect}
       entry={entry}
-      panel={changes ? <PageChanges /> : <PageInspect />}
+      panel={changes ? <PageChanges /> : <PageBrowse />}
       sheet="panel"
       tab={state}
       viewport={viewport}
@@ -47,7 +47,7 @@ function Page({
     >
       <CanvasStage
         entry={entry}
-        frames={handbookFrames()}
+        frames={handbookFrames({ inert: true })}
         zoom={FITS.document}
       />
     </CanvasShell>
@@ -68,9 +68,9 @@ export const canvasEvidencePageScreen = defineScreen({
     [
       evidenceState(
         "inspect",
-        "Inspect",
-        "The page's Inspect, which holds its head alone, with Changed beside its title. On a phone, the Inspect sheet is open.",
-        (viewport) => <Page state="inspect" viewport={viewport} />,
+        "Browse",
+        "The page's Browse, which holds its head alone, with Changed beside its title. A page has no Inspect tab. On a phone, the Browse sheet is open.",
+        (viewport) => <Page state="browse" viewport={viewport} />,
       ),
     ],
   ),

@@ -9,11 +9,11 @@ import { FITS, WELCOME_VIEW, welcomeFrames } from "../../parts/sketches.js";
 import { CanvasStage } from "../../parts/stage.js";
 
 /**
- * Welcome at 100%, panned onto Mobile · Light, where the element states
- * select: the canvas draws what lies over that frame and lights its label,
- * and the Inspect that the caller gives opens at the Selection section. On a
- * phone, the one frame draws the same overlay, with the pill above the dock,
- * or with the panel sheet that the caller opens.
+ * Welcome at 100% on Inspect, panned onto Mobile · Light, where the element
+ * states select: the canvas draws what lies over that frame and lights its
+ * label, and the Inspect that the caller gives opens its details at the
+ * Selection section. On a phone, the one frame draws the same overlay, with
+ * the pill above the dock, or with the panel sheet that the caller opens.
  */
 export function WelcomeElementStage({
   design,
@@ -48,6 +48,7 @@ export function WelcomeElementStage({
       panel={panel}
       pill={pill}
       sheet={sheet}
+      tab="inspect"
       viewport={viewport}
       zoom={100}
     >

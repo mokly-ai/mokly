@@ -14,8 +14,6 @@ import type { DesignDestination } from "./destinations.js";
 export interface HighlightRegion {
   box: HighlightBox;
   label: string;
-  /** The artboard that shows the instance selected, which the label opens. */
-  to?: DesignDestination | undefined;
 }
 
 /** The regions of one viewport's preview: at least one. */
@@ -73,4 +71,32 @@ export function useHighlightRegions(
 ): readonly HighlightRegion[] {
   const view = useContext(View);
   return view !== undefined && "regions" in view ? view.regions[viewport] : [];
+}
+
+/** The artboards that the highlight labels of one frame open, by label. */
+export type LabelTargets = ReadonlyMap<string, DesignDestination>;
+
+const FrameLabels = createContext<LabelTargets>(new Map());
+
+/**
+ * Holds the artboards that the highlight labels of one stage frame open:
+ * each label whose instance has an artboard of its selection in that
+ * frame's view.
+ */
+export function FrameLabelsScope({
+  children,
+  targets,
+}: {
+  children?: ReactNode;
+  targets: LabelTargets;
+}) {
+  return <FrameLabels value={targets}>{children}</FrameLabels>;
+}
+
+/**
+ * The artboards that the highlight labels of the frame open: none outside a
+ * stage frame, such as in a library sample or a use case's step frame.
+ */
+export function useFrameLabelTargets(): LabelTargets {
+  return useContext(FrameLabels);
 }
