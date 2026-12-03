@@ -26,6 +26,7 @@ use crate::head_validation::{DocumentChecks, HeadValidation, ValidationRead};
 use crate::key::NodeKey;
 use crate::prefetch::PrefetchGuard;
 use crate::resource_inputs::ResourceObserver;
+use crate::stylesheet_text::KeptStylesheet;
 pub use crate::transient_documents::{ComparisonDocument, TemporaryDocument};
 use crate::workers::ComparisonTask;
 
@@ -254,6 +255,10 @@ pub trait RenderGeneration: GeneratedResources {
     fn collect_comparison(&self, collector: &mut dyn ComparisonCollector) -> Result<RenderSummary>;
     /// All generated stylesheet and asset routes of this generation.
     fn resource_routes(&self) -> Vec<String>;
+    /// Share the compressed stylesheet and digest kept for this route.
+    fn kept_stylesheet(&self, _route: &str) -> Option<KeptStylesheet> {
+        None
+    }
     /// Consumer PostCSS directory watches, including empty matching sets.
     fn stylesheet_directories(&self) -> &[DirectoryDependency];
     /// Exact physical CSS resolution probes, including absent candidates.

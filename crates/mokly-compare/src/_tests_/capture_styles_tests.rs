@@ -8,17 +8,59 @@ use std::thread;
 use mokly_graph::capture_window::CaptureConsumer;
 use mokly_graph::closure::GeneratedResourcesMock;
 use mokly_graph::error::{GraphError, Result};
+use mokly_graph::stylesheet_text::KeptStylesheet;
 use mokly_graph::types::RenderGenerationMock;
 use mokly_graph::workers::{RenderWorkers, ThreadWorkers};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::capture_weight::Budget;
 
-use super::{EncodedResource, capture};
+use super::{Content, EncodedResource, capture};
 
 const FIRST: &str = "styles/a.css";
 const SECOND: &str = "styles/b.css";
 const THIRD: &str = "styles/c.css";
+
+#[test]
+fn capture_shares_the_kept_stylesheet_buffer_and_digest_without_a_resource_read() {
+    let encoded = Arc::from(
+        b"\x78\x01\x2b\xa8\x4e\xce\xcf\xc9\x2f\xb2\x2a\x4a\x4d\xa9\x05\x00\x20\xcd\x04\xfd"
+            .as_slice(),
+    );
+    let digest = "a746c5fae9f9c946fd3013bac516fc90f1e563605da4756d2e21640eb64f17ae";
+    let capture_with_budget = |bytes_short: usize| {
+        let route = FIRST.to_owned();
+        // Charge the slot, route, resource, 64-byte digest and 20-byte compressed stylesheet.
+        let full_charge = 256 + route.capacity() + mem::size_of::<EncodedResource>() + 64 + 20;
+        let source = Unimock::new((
+            RenderGenerationMock::resource_routes
+                .some_call(matching!())
+                .returns(vec![route]),
+            RenderGenerationMock::kept_stylesheet
+                .some_call(matching!((route) if *route == FIRST))
+                .returns(Some(KeptStylesheet {
+                    digest: digest.into(),
+                    encoded: Arc::clone(&encoded),
+                })),
+        ));
+        capture(
+            &source,
+            &mut Budget::new(full_charge - bytes_short),
+            &mut |_| {},
+        )
+        .unwrap()
+    };
+
+    let resources = capture_with_budget(0);
+    let resource = &resources[FIRST];
+    assert_eq!(resource.digest.as_deref(), Some(digest));
+    assert!(
+        matches!(&resource.content, Content::Style(Some(bytes)) if Arc::ptr_eq(bytes, &encoded)),
+        "the capture must retain the generation's compressed buffer"
+    );
+
+    assert!(capture_with_budget(1).is_empty());
+}
 
 #[test]
 fn later_stylesheet_completion_keeps_the_first_route_in_the_budget() {
@@ -95,6 +137,9 @@ impl Fixture {
                     );
                 }))
                 .at_least_times(0),
+            RenderGenerationMock::kept_stylesheet
+                .each_call(matching!(_))
+                .returns(None),
             GeneratedResourcesMock::resource
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, route| {

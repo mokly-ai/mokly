@@ -116,6 +116,10 @@
     files. Its options change the record charge and the eviction in
     `crates/mokly-render/src/stylesheet_store.rs`, and a certificate here
     adds to the charge of each core-only record.
+  - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md):
+    the same record files. Its option F makes each record smaller, and the
+    certificate here adds proofs to each core-only record, so both change
+    the record charge. Neither item waits for the other.
 - **Recommendation:** B, when the user wants the restart gain of catalogues
   without PostCSS. It is the only option that admits a record on proof, and
   its gain is bounded by the measured CSS union.

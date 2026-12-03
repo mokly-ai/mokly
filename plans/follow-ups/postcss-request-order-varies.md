@@ -137,6 +137,11 @@
     this item did not link back to `basic-stylesheet-chain.md`. The
     serial-work branch added that back link on 2026-12-03, and that item
     states the fix.
+  - `plans/follow-ups/graph-preparation-compiles-roots-twice.md`: the same
+    request order. Its option B changes the order in which graph preparation
+    asks for roots, and its options C, D, and E hand graph preparation bundles
+    that the class-map pass compiled in its own order. Neither item waits for
+    the other.
 - **Recommendation:** A. It keeps the parallel gain and turns the
   open behaviour into a stated rule. B best protects output equality for a
   stateful plugin.
