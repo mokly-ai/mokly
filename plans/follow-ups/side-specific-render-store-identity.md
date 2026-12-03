@@ -108,7 +108,12 @@
     identical sources on both sides and expects one persistence identity. It
     changes the rule of `docs/protocol/mokly-sidecar-recipes.md:16-17` that
     each file counts by its path relative to the source root and by its
-    absence. Effort: Medium.
+    absence. That change needs no user decision, as the performance
+    orchestrator found on 2026-12-03: for a fixed source root, a file that
+    appears, changes, or disappears above the root still adds, changes, or
+    removes its record, so the identity still changes in every case that the
+    rule protects. Only the encoding of absence changes, and it lets two roots
+    with no such file above them get one identity. Effort: Medium.
 - **Left out:**
   - Change nothing: it fails the goal.
   - Drop the sidecar part of the store key: it fails the goal, because a
