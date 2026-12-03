@@ -242,13 +242,17 @@ Depends on: 1
 
 Depends on: 2, 3
 
-- [ ] Byte proof against `main`: the full Conductive #709 output and
-      `examples/basic`.
-- [ ] Run the targeted tests, the repository suite, and the complete gate
-      named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch. Send the SHA to
+- [x] Byte proof against `main`: the full Conductive #709 output and
+      `examples/basic`. Evidence:
+      `.context/core-transparent-huge-pages-off/evidence/`.
+- [x] Run the targeted tests, the repository suite, and every suite of the
+      complete gate named in `AGENTS.md`. Blocked on this machine: the image
+      builds of `cloud-infrastructure`, and three known flaky API-start
+      timeouts of `cloud-rust` that pass alone. CI runs both. Evidence:
+      `.context/core-transparent-huge-pages-off/ledger.md`.
+- [x] Commit with Conventional Commits and push the branch. Send the SHA to
       the performance orchestrator.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
