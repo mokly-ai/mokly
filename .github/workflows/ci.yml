@@ -119,9 +119,24 @@ jobs:
         run: npm install --global npm@11.21.0
       - name: Set up Rust
         run: rustup toolchain install
-      # The checks shard builds Clippy metadata and installs the audit tool. The
-      # test shards build full Mokly test builds. Each keeps its own entry.
+      # The cache key hashes every installed toolchain. The runner image's
+      # toolchain changed across images and split each entry into two keys.
+      # Keep only the pin and make it the default before restoring.
+      - &pinned-rust-toolchain
+        name: Keep only the pinned Rust toolchain
+        shell: bash
+        run: |
+          pinned=$(rustup show active-toolchain | cut -d ' ' -f 1)
+          rustup default "$pinned"
+          for toolchain in $(rustup toolchain list --quiet | tr -d '\r'); do
+            if [ "$toolchain" != "$pinned" ]; then
+              rustup toolchain uninstall "$toolchain"
+            fi
+          done
+      # Shard 1 caches Clippy metadata and the installed audit tool. The test
+      # shards share a separate entry.
       - name: Restore Rust build cache
+        id: checks-rust-cache
         if: startsWith(matrix.shard, '1/')
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -129,17 +144,25 @@ jobs:
           cache-directories: .context/rust-audit-tool
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      # The test shards also build xtask and the native binary, so every Linux
-      # job that builds only those two restores this entry and never saves it.
-      # Of the test shards, only the first saves: its library unit tests and
-      # doc tests build every crates.io dependency of the Rust tests.
+      # The test shards also build xtask and the native binary. Linux jobs that
+      # build only those two restore this entry. Shard 2 saves it because its
+      # unit and doc tests build every crates.io dependency of the Rust tests.
       - name: Restore Rust build cache
+        id: tests-rust-cache
         if: ${{ !startsWith(matrix.shard, '1/') }}
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: mokly-tests
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' && startsWith(matrix.shard, '2/') }}
+      # A partial restore can leave builds from an older lockfile beside new
+      # builds in the saved entry. The shard that saves on main starts with an
+      # empty target folder when its restore is not an exact match, so it
+      # saves only the builds of this commit. The native and check jobs do
+      # the same.
+      - name: Drop a partial Rust build cache
+        if: github.ref == 'refs/heads/main' && (steps.checks-rust-cache.outputs.cache-hit == 'false' || (startsWith(matrix.shard, '2/') && steps.tests-rust-cache.outputs.cache-hit == 'false'))
+        run: rm -rf target
       - name: Install cargo-nextest
         uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
@@ -195,6 +218,7 @@ jobs:
         run: npm install --global npm@11.21.0
       - name: Set up Rust
         run: rustup toolchain install
+      - *pinned-rust-toolchain
       - name: Restore Rust build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -211,7 +235,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Save npm download cache
-        if: github.ref == 'refs/heads/main' && steps.npm-cache.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && matrix.shard == 1 && matrix.node == '22.15.0' && steps.npm-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.npm
@@ -265,6 +289,7 @@ jobs:
         run: npm install --global npm@11.21.0
       - name: Set up Rust
         run: rustup toolchain install
+      - *pinned-rust-toolchain
       - name: Restore Rust build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -420,15 +445,20 @@ jobs:
         run: npm install --global npm@11.21.0
       - name: Set up Rust
         run: rustup toolchain install
-      # Every shard restores the test build entry of its host. Only the first
-      # test shard saves it: its library unit tests and doc tests build every
-      # crates.io dependency of the Rust tests. The lint shard never saves, and
-      # Clippy reuses the build scripts and procedural macros of the entry.
+      - *pinned-rust-toolchain
+      # Every shard restores its host's test entry. Shard 2 saves it because
+      # its unit and doc tests build every crates.io dependency of the Rust
+      # tests. Clippy reuses the entry's build scripts and procedural macros.
       - name: Restore Rust build cache
+        id: rust-cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' && startsWith(matrix.shard, '2/') }}
+      - name: Drop a partial Rust build cache
+        if: github.ref == 'refs/heads/main' && startsWith(matrix.shard, '2/') && steps.rust-cache.outputs.cache-hit == 'false'
+        shell: bash
+        run: rm -rf target
       - name: Install cargo-nextest
         uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
@@ -448,7 +478,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Save npm download cache
-        if: github.ref == 'refs/heads/main' && steps.npm-cache.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && startsWith(matrix.shard, '2/') && steps.npm-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ steps.npm-cache-path.outputs.path }}
@@ -490,6 +520,7 @@ jobs:
         run: npm install --global npm@11.21.0
       - name: Set up Rust
         run: rustup toolchain install
+      - *pinned-rust-toolchain
       - name: Restore Rust build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -545,9 +576,9 @@ jobs:
         include:
           # The workspace suites run in three rows, grouped by what they need:
           # the cloud Rust tests with Postgres, the suites that use the
-          # workspace build, and the infrastructure and policy suites. A row
-          # with rust_cache_key restores the entry of that key and never saves
-          # it, so the row adds no cache entry.
+          # workspace build, and the infrastructure and policy suites.
+          # The Rust row and App shard 1 each save an entry. Every App shard
+          # builds the same crates. Other rows only restore rust_cache_key.
           - name: Workspace checks (Rust)
             command: cloud-rust
             install_dependencies: true
@@ -600,6 +631,7 @@ jobs:
             postgres: true
             infrastructure: false
             rust_cache: true
+            rust_cache_key: cloud-app
           - name: App checks 3/7
             command: cloud-app
             shard: "3/7"
@@ -608,6 +640,7 @@ jobs:
             postgres: true
             infrastructure: false
             rust_cache: true
+            rust_cache_key: cloud-app
           - name: App checks 4/7
             command: cloud-app
             shard: "4/7"
@@ -616,6 +649,7 @@ jobs:
             postgres: true
             infrastructure: false
             rust_cache: true
+            rust_cache_key: cloud-app
           - name: App checks 5/7
             command: cloud-app
             shard: "5/7"
@@ -624,6 +658,7 @@ jobs:
             postgres: true
             infrastructure: false
             rust_cache: true
+            rust_cache_key: cloud-app
           - name: App checks 6/7
             command: cloud-app
             shard: "6/7"
@@ -632,6 +667,7 @@ jobs:
             postgres: true
             infrastructure: false
             rust_cache: true
+            rust_cache_key: cloud-app
           - name: App checks 7/7
             command: cloud-app
             shard: "7/7"
@@ -640,6 +676,7 @@ jobs:
             postgres: true
             infrastructure: false
             rust_cache: true
+            rust_cache_key: cloud-app
           - name: Mockup checks 1/5
             command: cloud-mockups
             shard: "1/5"
@@ -714,15 +751,21 @@ jobs:
         run: npm install --global npm@11.21.0
       - name: Set up Rust
         run: rustup toolchain install
+      - *pinned-rust-toolchain
       - name: Restore Rust dependencies
+        id: rust-cache
         if: matrix.rust_cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # The Rust and App partitions build mkc- crates and save an entry
-          # each. Every other partition restores the entry of rust_cache_key.
+          # The Rust row and App shard 1 save their entries. Every App shard
+          # builds the same crates. Each other row only restores the entry
+          # named by rust_cache_key.
           shared-key: ${{ matrix.rust_cache_key || matrix.command }}
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' && !matrix.rust_cache_key }}
+      - name: Drop a partial Rust build cache
+        if: github.ref == 'refs/heads/main' && matrix.rust_cache && !matrix.rust_cache_key && steps.rust-cache.outputs.cache-hit == 'false'
+        run: rm -rf target
       - name: Install cargo-nextest
         if: matrix.nextest
         uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
@@ -860,8 +903,8 @@ jobs:
           npm ci
       - name: Set up Rust
         run: rustup toolchain install
-      # The App partitions build xtask and mkc-catalogue-server, the host
-      # builds of this job, and save the entry.
+      - *pinned-rust-toolchain
+      # App shard 1 saves the entry with the host builds that this job needs.
       - name: Restore Rust build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -1023,6 +1066,7 @@ jobs:
           printf 'CHROME_PATH=%s\n' "$chrome_path" >> "$GITHUB_ENV"
       - name: Set up Rust
         run: rustup toolchain install
+      - *pinned-rust-toolchain
       - name: Restore Rust build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
