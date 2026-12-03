@@ -295,6 +295,6 @@ Depends on: every other milestone
       once, and report.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
-- [ ] Open the pull request. Its description gives the decisions and the
-      design calls of this plan with their dates, a permalink to this plan,
-      and the follow-up items that the change adds.
+- [ ] Open the pull request. Its description gives the decisions and design
+      calls with dates, a plan permalink, the added follow-up items, and the
+      merge notes of `.context/serial-work/merge-e7631becf/justification.md`.
