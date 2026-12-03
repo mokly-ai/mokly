@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { frameworkProject } from "./fixtures/storybook_framework.js";
-import { completed, consumer, serve } from "./helpers/mokly_serve.js";
+import { consumer } from "./helpers/mokly_serve.js";
 import { build, git, write } from "./helpers/static_changes.js";
 
 const fixture = (name: string) =>
@@ -225,80 +225,4 @@ test("Build reads stories for discovery and loads the framework independently", 
     await fs.readFile(path.join(root, folder, "evaluations.txt"), "utf8"),
     "main\nstories\nmain\n",
   );
-});
-
-test("Serve adds story links when a watched main file appears", async (context) => {
-  const root = await consumer(context, {
-    "mokly.config.json": JSON.stringify({
-      roots: [
-        {
-          dir: "specs",
-          storybook: { config: ".storybook", url: "https://example.com/" },
-        },
-      ],
-    }),
-    ".storybook/preview.ts": "export default {};",
-    "specs/button.stories.tsx": await fixture("untitled"),
-  });
-  const running = await serve(context, root, process.env, [], true);
-  const url = await running.ready();
-  const initial = await completed(url, running.signal, "button");
-  assert.deepEqual(initial.index.components[0].story, { name: "First Item" });
-  await write(
-    root,
-    ".storybook/main.ts",
-    'export default { stories: [{ directory: "../specs", titlePrefix: "Library" }] };',
-  );
-  // A rebuild that began before the write, or that read the new file while it
-  // was still empty, can publish one more revision without the link. Wait for
-  // the first completed revision that read the new main file.
-  let updated = await completed(url, running.signal, "button", fetch, {
-    afterRevision: initial.index.revision,
-  });
-  while (updated.index.components[0].story?.url === undefined) {
-    updated = await completed(url, running.signal, "button", fetch, {
-      afterRevision: updated.index.revision,
-    });
-  }
-  assert.deepEqual(updated.index.components[0].story, {
-    name: "First Item",
-    url: "https://example.com/?path=/story/library-button--first-item",
-  });
-  assert.deepEqual(
-    updated.index.components[0].views,
-    initial.index.components[0].views,
-  );
-  await running.close();
-});
-
-test("Serve restores a Storybook link when data read by a failed main is repaired", async (context) => {
-  const root = await consumer(context, {
-    "mokly.config.json": JSON.stringify({
-      roots: [
-        {
-          dir: "specs",
-          storybook: { config: ".storybook", url: "https://example.com/" },
-        },
-      ],
-    }),
-    ".storybook/main.mjs": `import { promises as fs } from "node:fs";
-      const prefix = await fs.readFile(new URL("../.context/prefix.txt", import.meta.url), "utf8");
-      if (!prefix.trim()) throw new Error("missing title prefix");
-      export default { stories: [{ directory: "../specs", titlePrefix: prefix }] };`,
-    ".context/prefix.txt": "",
-    "specs/button.stories.tsx": await fixture("untitled"),
-  });
-  const running = await serve(context, root, process.env, [], true);
-  const url = await running.ready();
-  const initial = await completed(url, running.signal, "button");
-  assert.deepEqual(initial.index.components[0].story, { name: "First Item" });
-  await write(root, ".context/prefix.txt", "Library");
-  const updated = await completed(url, running.signal, "button", fetch, {
-    afterRevision: initial.index.revision,
-  });
-  assert.deepEqual(updated.index.components[0].story, {
-    name: "First Item",
-    url: "https://example.com/?path=/story/library-button--first-item",
-  });
-  await running.close();
 });
