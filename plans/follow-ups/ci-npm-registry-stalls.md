@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-03, from the CI of pull request #681 and the CI of `main` at `45518b4f1`, two CI infrastructure failures of that day.
-- **Location:** The 29 npm self-installs, `npm install --global npm@11.21.0`, in 12 files under `.github/workflows/`. `grep -n 'npm install --global npm@' .github/workflows/*.yml` lists them. `ci.yml` has 8: the six `Set up npm` steps at `:118-119`, `:194-195`, `:264-265`, `:419-420`, `:489-490`, and `:996-997`, `Install npm` at `:713-714`, and the `images` job at `:856-860`. `.github/workflows/ci.yml:442-449` holds the npm download cache restore and the `Install dependencies` step of the native job.
+- **Location:** The 29 npm self-installs, `npm install --global npm@11.21.0`, in 12 files under `.github/workflows/`. `grep -n 'npm install --global npm@' .github/workflows/*.yml` lists them. `ci.yml` has 8: the six `Set up npm` steps of the `repository`, `viewer`, `browser`, `native`, `static-delivery`, and `site-lighthouse` jobs, the `Install npm` step of the `check` job, and the `Install npm and dependencies` step of the `images` job. The `native` job of `.github/workflows/ci.yml` holds the npm download cache restore, in its `Restore npm download cache` step, and the `Install dependencies` step.
 - **Reason:** The branches that met the failures do not change CI, and each failed job passed on one rerun.
 
 - **Source:** Implementation.
@@ -21,7 +21,7 @@
   - Each time, Required CI failed, because it needs the native job. Neither change touched CI.
   - `tests/ci_workflow_policies.test.ts:211-218` requires the `Set up npm` step of `blacksmith-testbox.yml` to equal the step of the CI repository job.
 - **Problem:** A stall of the npm registry fails a verification job, and with it Required CI. npm's own retry does not cover a stalled response body, so a stall in a self-install or in `npm ci` fails the job.
-- **Impact if no action:** Required CI turns red now and then without a cause in the branch. Each case costs a rerun and a CI wait, and the native job limit of 60 minutes (`ci.yml:373`) lets a stalled job run long first.
+- **Impact if no action:** Required CI turns red now and then without a cause in the branch. Each case costs a rerun and a CI wait, and the native job limit of 60 minutes (`timeout-minutes` of the `native` job in `ci.yml`) lets a stalled job run long first.
 - **Root question:** How does each CI job get npm and its packages without failing on a short stall of the npm registry?
 - **Options:**
   - **A.** Wrap each npm self-install and each `npm ci` step in a retry of the whole command, for example one more attempt after a failure, and lower npm's `fetch-timeout`, so that a silent request ends sooner. The retry also covers a stalled body. The edit repeats in 29 self-installs and in each `npm ci` step, and a real failure takes longer to report. Effort: Medium.
