@@ -44,5 +44,7 @@
   - Hold every state call behind each older waiting call of any kind. A newer stop that replaces the update's stop would still go out after the update's highlight and subscription, so it fails the goal, and it delays other kinds behind a busy kind.
 - **Wider fix:** D. It keeps the order at every place of the group and for a later kind, with a change of about the size of A. A works only when the replaced call sits between two others.
 - **Previous examples:** None found. Commit `e50f01f16` fixed a related defect: a usage update that did not end the element pick.
+- **Related:**
+  - [inspect-state-propagation-undecided.md](./inspect-state-propagation-undecided.md): work that waits for the answer. The first TODO of Milestone 20 of `plans/element-inspection.md` applies the answers of both items before it builds the frame's Inspect state. That state becomes a fourth kind of this channel. Neither answer depends on the other.
 - **Recommendation:** D. It keeps the stop first for each of the three states with a small change in one file. If Cal wants no order across kinds, E, because today the order has no visible effect.
 - **Action:** ask the user, because D adds a requirement for the order of a usage update's messages that no protocol page states, and E, which drops that order, is a real alternative with other costs.

@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from `calummoore/page-unresponsive-3p0k`, a finding check of review round 2.
 - **Location:** `packages/frame/src/probe/runtime.ts:79-87`
-- **Reason:** The `catch` that holds back `geometry` predates #634, and changing it changes when the host lists again.
+- **Reason:** The `catch` that holds back `geometry` is older than the branch whose review found it, `calummoore/page-unresponsive-3p0k`, and a fix changes when the host lists again.
 
 - **Terms:**
   - **Probe tick:** the animation-frame callback in `runtime.ts`. It reads the pointer hit, or measures when a pick or highlight is active, then sends `geometry` when the page changed, then sends the hover.
@@ -24,11 +24,12 @@
 - **Wider fix:** A. No failure of one event can drop another.
 - **Previous examples:** The pull request of `calummoore/page-unresponsive-3p0k` stopped a kept error from dropping the null hover of a pointer exit.
 - **Related:**
-  - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: the same failing tick.
+  - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: the same code, the failing tick. Its option C sends a null hover from the `catch` at `runtime.ts:83-87`, which A here also changes. The change that lands second rebases on the first and measures the probe again.
   - `plans/follow-ups/probe-highlight-double-measurement.md`: it changes the same `try` block.
+  - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same probe budget. Every option of both items changes the built probe, whose size `packages/frame/tests/probe_budget.test.ts:11` checks. So the change that lands second measures the probe again and regenerates the cloud contract fixtures.
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): it also adds probe bytes under the same budget rule.
   - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): its option A also adds probe bytes under the same budget rule.
   - [frame-clip-edges-follow-containing-blocks.md](./frame-clip-edges-follow-containing-blocks.md), [frame-clip-ignores-transforms.md](./frame-clip-ignores-transforms.md), [frame-paint-rule-misses-css-cases.md](./frame-paint-rule-misses-css-cases.md), [frame-cover-check-follows-hits-not-paint.md](./frame-cover-check-follows-hits-not-paint.md), and [frame-clip-ignores-clip-path.md](./frame-clip-ignores-clip-path.md): the same probe budget. Each one changes the frame's clip or cover rules and adds probe bytes under the same budget rule. The change that lands second measures the probe again.
   - [instance-list-box-total-untested.md](./instance-list-box-total-untested.md): the same code. Its option B rewrites `box_budget.ts:1-11` and the calls at `inspection.ts:41` and `:47-48`, which **Background** here cites. When that option lands, update the citations here.
 - **Recommendation:** A. It keeps the error before `geometry`, as hosts see it today, and still sends `geometry`, where B reorders the events.
-- **Action:** fix after merge, apply A, because #634, the change that found it, did not change the `catch`.
+- **Action:** fix after merge, apply A, because the branch whose review found it, `calummoore/page-unresponsive-3p0k`, did not change the `catch`.

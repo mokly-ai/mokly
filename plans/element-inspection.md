@@ -1787,10 +1787,14 @@ an answer of Cal of 2026-12-03 and adds no rule beyond that answer.
 
 ### Size and cost
 
-- The example catalogue has 710 screen and component views, with a median of
-  222 body elements and at most 786. Their maps, without source locations,
-  are about 4.6 MB raw and 1.1 MB with gzip. The measurement is in
-  `.context/json-views/element-counts.json`.
+- On 2026-11-30, the example catalogue had 710 screen and component views,
+  with a median of 222 body elements and at most 786. Their maps, without
+  source locations, were about 4.6 MB raw and 1.1 MB with gzip. The
+  measurement is in `.context/json-views/element-counts.json`.
+- On 2026-12-03, the strict example build at commit `81d4e1730` had 920
+  screen and component views. It wrote one element map for each view. The
+  median map holds 261 body elements. The largest holds 880. The measurement
+  is in `.context/element-inspection/element-counts-2026-12-03.txt`.
 - Building a map walks the normalized tree of its view once. Milestone 3
   measures the cost on the example and on the large fixture against the
   budgets of `docs/protocol/mokly-timings.md`.
@@ -2869,6 +2873,12 @@ after `main` takes the release window's new frame wire number, a later change
 of the frame messages waits for the next release window, as
 `docs/protocol/mokly-format-versions.md` says.
 
+- [ ] Before building the state, apply Cal's answers to
+      `plans/follow-ups/usage-update-order-breaks-on-replacement.md`, the
+      order of a usage update's messages in the state channel, and
+      `plans/follow-ups/inspect-state-propagation-undecided.md`, whether the
+      state also stops the propagation of each press and click that it stops.
+      Write each answered rule into the frame pages with the code.
 - [ ] Add the frame's Inspect state of decision 20's A to the shared
       runtime, the probe, and both adapters: an optional `MountedFrame`
       method, such as `inspect(on)`, and one wire message in version 6.

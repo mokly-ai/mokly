@@ -19,7 +19,7 @@
 - **Root question:** How does an installed desktop shell keep its previews when its adapter is older than the cloud's probe?
 - **Options:**
   - **A.** Keep the outage, and record the limit in `docs/protocol/cloud/desktop-app.md`. Effort: Small.
-  - **C.** The probe also answers the previous wire version. It keeps the version of the first hello that it accepts, 5 or 6 today. A version 5 session uses the request and event shapes from before the element messages. The probe keeps the previous version until the user retires the desktop releases that speak it. The current budget is 17,664 minified, uncompressed bytes. If the probe needs more room, raise the budget to the measured size rounded up to the next 256 bytes. Effort: Medium.
+  - **C.** The probe also answers the previous wire version. It keeps the version of the first hello that it accepts, 5 or 6 today. A version 5 session uses the request and event shapes from before the element messages. The probe keeps the previous version until the user retires the desktop releases that speak it. The current budget is 18,432 minified, uncompressed bytes, at `packages/frame/tests/probe_budget.test.ts:11`. If the probe needs more room, raise the budget to the measured size rounded up to the next 256 bytes. Effort: Medium.
 - **Left out:**
   - A rule that a desktop release ships before each wire change makes each change wait for installed shells to update.
   - A probe served by the shell cannot reach shells already installed, and probe fixes then reach the shell only by release.
@@ -27,5 +27,7 @@
   - An update message in the frame and a minimum desktop version keep no previews.
 - **Wider fix:** C. The probe then supports older adapters, so no release order matters.
 - **Previous examples:** The version 4 fallback of the adapter, in the section "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`.
+- **Related:**
+  - [viewer-frames-refuse-desktop-host.md](./viewer-frames-refuse-desktop-host.md): the same cause, an installed adapter that does not speak the wire version of the cloud's probe. That task proves the screen frames of an installed shell. It needs a desktop release with a version 6 adapter, because the cloud's probe speaks only version 6. C here would let desktop 0.5.0 show cloud frames again, and that proof would then need no new desktop release.
 - **Recommendation:** C. The user chose it on 2026-12-02 for the time before the product goes live.
 - **Action:** fix after merge, apply C, because the user chose it for later and accepted the outage until then.
