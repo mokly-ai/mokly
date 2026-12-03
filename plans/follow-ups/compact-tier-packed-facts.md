@@ -1,0 +1,41 @@
+# Compact cache entries keep plain usage records
+
+- **Severity:** Low. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, option J of the decision on how a kept capture view holds fewer heap bytes. The performance orchestrator, for Cal, chose option F for the capture and asked for option J as a follow-up item.
+- **Location:** `crates/mokly-graph/src/cache.rs:241`, `compact_cost`, which charges each compact entry with `EncodedView::retained_bytes`. `crates/mokly-graph/src/cache_encoding.rs:56-57` and `:76`, which encode compact entries through `EncodedView::encode_pooled`. `crates/mokly-graph/src/document_codec.rs:29-36`, `EncodedView`, and `:170-175`, its `retained_bytes`. `crates/mokly-graph/src/packed_view.rs:21-28`, `PackedView`, with `pack` at `:45` and `retained_bytes` at `:118-126`.
+- **Reason:** The render cache serves Serve and build alike, so a smaller compact entry changes their memory and their restore cost, and that needs its own measurement and review.
+
+- **Source:** Design.
+- **Category:** Performance.
+- **Terms:**
+  - **Compact tier:** the part of the 256 MiB render cache that holds evicted documents as `EncodedView` values, up to 128 MiB, as `docs/protocol/mokly-runtime.md` says.
+  - **Usage records:** the component instance, slot, and region records of one view, `CatalogueUsage` in `crates/mokly-model/src/usage.rs`.
+  - **Comparison capture:** the bounded in-memory store of one side's rendered views that `build`, `publish`, and Serve fill for Changes, as `docs/protocol/mokly-comparison-capture.md` says.
+  - **Packed view:** `PackedView`, which holds an exact copy of a document's compressed payload and one zlib buffer of postcard records of its usage, resources, components, and links. Since commit `f76884cf6`, the comparison capture keeps its views in this form.
+- **Background:**
+  - An `EncodedView` keeps its document bytes and tree compressed, but its usage records, resources, components, and links stay plain Rust values.
+  - A probe build of `main` 45518b4f1 on Conductive pull request #709 (head `fa86dd8b1`, command `mokly build --config mokly.config.json --base 9d94cdcc`) measured the 6,868 views of each side. `EncodedView::retained_bytes` averaged about 126.7 KB per view. The usage records were about 98 KB of it, 77.5%, and the compressed payload about 25 KB.
+  - The postcard records of the same metadata, compressed with zlib at the fast level, averaged about 11.8 KB per view, and the usage alone about 11.4 KB.
+  - A packed entry of such a view would charge about 41 KB: an exact payload block of about 28 KB, and the facts. So the 128 MiB compact tier would hold about 3,260 such documents instead of about 1,055.
+  - Since commit `f76884cf6`, the comparison capture keeps packed views. On #709 its kept views went from 986 to 6,651 of 6,868 per side.
+  - The probe measured about 0.08 ms to inflate the metadata and the closure of an average view. Nobody measured the postcard decode.
+- **Problem:** A compact cache entry of a Conductive view charges about 127 KB, of which about 98 KB are plain usage records that compress to about 11 KB. So the 128 MiB compact tier holds about a third of the documents that packed entries would allow.
+- **Impact if no action:** `build` and `publish` render again each evicted document that the compact tier cannot keep. Serve first reads the render store, and renders when the store does not hold the document either.
+- **Root question:** How does the compact tier keep more evicted documents within its 128 MiB?
+- **Options:**
+  - **A.** Pack the metadata inside `EncodedView` itself, for every holder: the compact tier, the export path, and the store path. One encoded form then serves the cache and the capture, and `PackedView` folds into it. The compact holders in `cache_export.rs:29` and `:92`, `cache_state.rs:17`, `cache_transit.rs:50`, and `cache.rs:123` and `:135` keep their type. The export path through `write_stored` (`document_persistence.rs:35`) and `StoredMetadata::new` (`document_store_metadata.rs:171`) and the store path through `from_stored` (`document_persistence.rs:97`) need a packed read. Each compact restore also decodes the facts. Effort: Large.
+  - **B.** Keep compact entries as `PackedView` values: encode with `EncodedView::encode_pooled`, pack with `PackedView::pack`, and charge `PackedView::retained_bytes`. The cache types change, and the export and store paths need a conversion. Effort: Large.
+- **Left out:**
+  - A larger compact tier: the bound is a decision of `docs/protocol/mokly-runtime.md`, and memory then grows with the catalogue.
+  - Pack only the usage records, or share equal usages between entries: a simulation of the comparison capture on #709 with honest charges kept 4,002 and 1,604 views per side with them, against 5,336 with all metadata packed. A smaller plain form or one compressed stream for the whole entry kept about as many views as packing, for more code or slower usage reads.
+  - Measure first, with no change: no counter counts renders after a compact eviction today, so a measurement needs a probe of its own. It does not answer the root question by itself.
+- **Wider fix:** A. One packed form for every holder removes the plain metadata wherever an encoded document lives.
+- **Previous examples:** The comparison capture kept the same plain usage records until commit `f76884cf6`.
+- **Related:**
+  - `plans/follow-ups/compact-payload-doubled-blocks.md`: the same compact entries hold doubled payload blocks. A and B both copy the payload exactly and charge its block, so this item can close that item too.
+  - `plans/follow-ups/restore-decoder-charge.md`: restores of compact documents run uncharged. A and B add a second decoder and about 31 KB of decoded records to each restore.
+  - `plans/follow-ups/early-base-capture-evicted-results.md`: its extra compact restores would each pay the facts decode of A or B.
+  - `plans/follow-ups/mimalloc-v3-7-upgrade.md`: the block charge of A and B uses the size classes of mimalloc v3.3.2.
+- **Recommendation:** A. It is the structural fix: one encoded form for every holder, and it best protects the codebase. The branch `calummoore/remote-cache-feature-jkjb` changes tests of the render cache, so start after it lands.
+- **Action:** fix after merge, apply A, because the render cache is outside the branch that packed the captures, and its effect on Serve needs its own measurement.

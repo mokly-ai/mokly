@@ -235,7 +235,7 @@ charge becomes honest.
 - [x] Update the capture paragraphs of the `mokly-compare` README, among
       them the usage read that now decodes, and the entry points in
       `crates/mokly-graph/code.md`.
-- [ ] Record option J, the packed form for the compact tier of the render
+- [x] Record option J, the packed form for the compact tier of the render
       cache, and the style charge, whose compressed buffers also keep
       doubled blocks, as follow-up items, with a fresh check of the items.
 - [x] Run the targeted tests of `mokly-graph`, `mokly-compare`,
@@ -245,16 +245,23 @@ charge becomes honest.
 
 Depends on: 2
 
-- [ ] Build `main` and the branch in separate worktrees and target
+- [x] Build `main` and the branch in separate worktrees and target
       directories.
-- [ ] Compare the full static output, stdout, and stderr of a cold
+- [x] Compare the full static output, stdout, and stderr of a cold
       Conductive #709 build of both, byte for byte. Do the same for
-      `examples/basic`.
-- [ ] Compare the capture counts, the renders of each phase, the CPU time,
+      `examples/basic`. Evidence: `.context/capture-packed-views/proof/`.
+      The stderr of #709 differs only in the count of a React development
+      warning that Conductive's components print once for each sidecar
+      process that renders them. The performance orchestrator accepted
+      that difference on 2026-12-03.
+- [x] Compare the capture counts, the renders of each phase, the CPU time,
       the peak memory, and the lowest `MemAvailable` of both.
-- [ ] Run interleaved E2B pairs in one `mokly-build-v11` sandbox when the
-      local numbers hold.
-- [ ] Update the counts of dropped and uncaptured views in the three
+- [ ] Report the official E2B check of the performance orchestrator: 3
+      interleaved pairs in `mokly-build-v11` of the branch merged with
+      `main` 1a86f5182 against that `main`. Design call, 2026-12-03: this
+      workspace runs no E2B pairs of its own, because the official check
+      runs the same pairs on the same merge and decides.
+- [x] Update the counts of dropped and uncaptured views in the three
       follow-up items that the decision names under **Related**, from the
       measured counts.
 

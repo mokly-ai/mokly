@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, the charge measurement of comparison captures on Conductive pull request #709.
-- **Location:** `crates/mokly-graph/src/document_codec.rs:139`, the `into_boxed_slice` call in `EncodedView::from_payload`. Its callers are `EncodedView::encode` at line 45, `EncodedView::encode_identified` at line 69, `EncodedView::encode_pooled` at line 104, and `EncodedView::encode_export` in `crates/mokly-graph/src/document_export.rs:69`. The compact tier encodes through `encode_pooled`, from `crates/mokly-graph/src/cache_encoding.rs:56-57` and `:76`, and charges each entry with `compact_cost` in `crates/mokly-graph/src/cache.rs:241`.
+- **Location:** `crates/mokly-graph/src/document_codec.rs:140`, the `into_boxed_slice` call in `EncodedView::from_payload`. Its callers are `EncodedView::encode` at line 46, `EncodedView::encode_identified` at line 70, `EncodedView::encode_pooled` at line 105, and `EncodedView::encode_export` in `crates/mokly-graph/src/document_export.rs:69`. The compact tier encodes through `encode_pooled`, from `crates/mokly-graph/src/cache_encoding.rs:56-57` and `:76`, and charges each entry with `compact_cost` in `crates/mokly-graph/src/cache.rs:241`.
 - **Reason:** The branch that found the gap changes only the comparison capture, and a fix here changes the memory of the render cache in Serve and in build, and the export memory observations that its tests bound.
 
 - **Source:** Implementation.
@@ -13,14 +13,14 @@
   - **Allocator block:** the block that the allocator holds for one allocation, its usable size. The `mokly` binary uses mimalloc as its global allocator, set in `crates/mokly-cli/src/main.rs:100-101`. `libmimalloc-sys` 0.1.49 builds the vendored mimalloc v3.3.2.
   - **Size class:** the block size that mimalloc gives one request: the request rounded up to one of four sizes in each power of two, at most 25% above the request. `mi_good_size`, behind the `extended` feature of `libmimalloc-sys`, returns it. `mi_bin` in its `src/page-queue.c` defines it.
 - **Background:**
-  - Each encoder writes the zlib payload into a `Vec<u8>` that grows while the encoder writes. `encode_pooled` starts each payload from `Vec::new()` at `document_codec.rs:102`.
+  - Each encoder writes the zlib payload into a `Vec<u8>` that grows while the encoder writes. `encode_pooled` starts each payload from `Vec::new()` at `document_codec.rs:103`.
   - `EncodedView::from_payload` turns that vector into a `Box<[u8]>` with `into_boxed_slice`. When the capacity passes the length, this calls `realloc` to the length.
   - mimalloc v3.3.2 keeps the old block in `realloc` when the new size is at most the block size and at least half of it, in `src/alloc.c:374-385`. The `mimalloc` 0.1.52 crate sends `GlobalAlloc::realloc` to `mi_realloc_aligned`. A disassembly of a release `mokly` binary of `main` 45518b4f1 shows `into_boxed_slice` calling it.
   - `EncodedView::retained_bytes` charges `payload.len()`, so the compact tier charges the length, not the block.
   - A probe build of `main` 45518b4f1 on Conductive #709, command `mokly build --config mokly.config.json --base 9d94cdcc`, logged the usable size of each payload that a comparison capture encoded. It used a counting global allocator around mimalloc that sums `mi_usable_size`. The capture encodes through `encode_identified`, which ends in the same `from_payload`.
   - Over the 6,868 views of one side, the payloads were 173.6 MB long and held 244.6 MB of blocks, 41% more. 5,126 payloads, 75%, already sat in the block of an exact allocation, at a median of 1.12 times their length. The other 1,742 payloads held the whole gap, in blocks up to twice their length. Exact allocations would hold about 192.1 MB, 10.6% above the length.
   - The entry charges of those views, `EncodedView::retained_bytes`, were 871.3 MB, so the 71.0 MB gap is about 8% of them. The payload is about a fifth of an entry's charge, because the plain usage records dominate.
-  - `ExportBuffer::Compressed` reports the vector capacity at `document_export.rs:51-54` and `payload.len()` at `document_codec.rs:140-142`. The tests at `crates/mokly-compare/src/_tests_/render_writer_tests.rs:129-137` bound those observations.
+  - `ExportBuffer::Compressed` reports the vector capacity at `document_export.rs:51-54` and `payload.len()` at `document_codec.rs:141-143`. The tests at `crates/mokly-compare/src/_tests_/render_writer_tests.rs:129-137` bound those observations.
 - **Problem:** A quarter of the payloads hold blocks up to twice their length, and the compact tier charges only the length. The probe measured the capture path, not the compact tier itself, but both paths end in the same `from_payload`.
 - **Impact if no action:** The compact tier can hold about 8% more real memory than its 128 MiB charge. Exact blocks still hold about 10% more than their length, which no charge counts.
 - **Root question:** How does a compact document hold no more memory than the compact tier charges for it?
@@ -35,5 +35,7 @@
   - `plans/follow-ups/restore-decoder-charge.md`: the same class, memory of the compact tier that its bound does not count. Neither fix replaces the other.
   - `plans/follow-ups/parsed-tree-memory.md`: the same cause. A shrink to the length keeps the old block under mimalloc, so its gain needs a new measurement.
   - `plans/follow-ups/mimalloc-v3-7-upgrade.md`: the upgrade replaces mimalloc v3.3.2, whose `realloc` rule and size classes this item uses. Check both again after it.
+  - `plans/follow-ups/compact-tier-packed-facts.md`: it packs the plain metadata of the same compact entries. Each of its options also copies the payload exactly and charges its block, so it closes this item when it lands first. Since commit `f76884cf6` the capture packs each view at once, so the compact tier is the only long-lived holder of a `from_payload` buffer.
+  - `plans/follow-ups/capture-style-buffers-doubled-blocks.md`: the same cause in the style buffers of the comparison capture.
 - **Recommendation:** C. It removes the doubled blocks and makes the compact charge an honest bound for one copy and one pure function.
 - **Action:** fix after merge, apply C, because the render cache is outside the branch that found the gap.

@@ -53,7 +53,12 @@
   computer, assembly took 93 s and 110 s in two runs, out of 255 s and 272 s
   of build time. That assembly time also holds the file writes and the
   restore of the 986 kept views. Each second render took 43 to 49 ms, because
-  4 sidecars share 4 cores with the native process.
+  4 sidecars share 4 cores with the native process. Since the captures keep packed
+  views (`PackedView` in `crates/mokly-graph/src/packed_view.rs`), a cold
+  `mokly build --base 9d94cdcc` of Conductive pull request #709 on 2026-12-03
+  kept 6,651 of 6,868 head views, and the page writes rendered 152 views a
+  second time. A catalogue drops head views again when its packed views pass
+  the 256 MiB bound: at about 6,650 views of the size of Conductive's.
 - **Impact if no action:** Large builds and publishes spend most of their
   assembly time on renders that already ran. The cost grows with the number
   of views beyond the capture bound. Pull request builds with Changes can
