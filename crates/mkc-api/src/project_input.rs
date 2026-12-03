@@ -1,6 +1,7 @@
 //! Closed project creation alternatives with an optional installed repository link.
 
 use mkc_domain::slug::ProjectSlug;
+use mkc_domain::values::Visibility;
 use serde::Deserialize;
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -26,6 +27,10 @@ pub(crate) struct InstalledProject {
     /// Repository-relative config path ending in .json.
     /// Required by the API; the app supplies mokly.config.json as its default.
     pub(crate) config_path: String,
+    /// Omit visibility to use the workspace plan's default.
+    #[schema(nullable = false)]
+    #[serde(default)]
+    pub(crate) visibility: Option<Visibility>,
 }
 
 /// Project inputs backed by the Mokly CLI's portable repository identity.
@@ -41,6 +46,10 @@ pub(crate) struct RepositoryProject {
     /// Repository-relative config path ending in .json.
     /// Required by the API; the app supplies mokly.config.json as its default.
     pub(crate) config_path: String,
+    /// Omit visibility to use the workspace plan's default.
+    #[schema(nullable = false)]
+    #[serde(default)]
+    pub(crate) visibility: Option<Visibility>,
 }
 
 impl CreateProject {
@@ -62,6 +71,14 @@ impl CreateProject {
         match self {
             Self::Installed(input) => &input.config_path,
             Self::Repository(input) => &input.config_path,
+        }
+    }
+
+    /// Return the visibility requested by the caller, if supplied.
+    pub(crate) fn visibility(&self) -> Option<Visibility> {
+        match self {
+            Self::Installed(input) => input.visibility,
+            Self::Repository(input) => input.visibility,
         }
     }
 }

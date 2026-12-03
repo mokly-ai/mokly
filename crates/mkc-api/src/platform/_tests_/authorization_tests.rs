@@ -44,6 +44,7 @@ fn capabilities() -> BTreeMap<&'static str, Vec<Capability>> {
                     name: "Project".into(),
                     slug: "project".parse().unwrap(),
                     config_path: "mokly.config.json".into(),
+                    visibility: None,
                 }),
             ))],
         ),

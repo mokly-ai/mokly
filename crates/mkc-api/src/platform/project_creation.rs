@@ -3,7 +3,7 @@
 use mkc_domain::ids::{OrganizationId, RepositoryId};
 use mkc_domain::repository::RepositoryIdentity;
 use mkc_domain::validation;
-use mkc_domain::values::Role;
+use mkc_domain::values::{Role, Visibility};
 use mkc_publications::build_eligibility::BuildEligibility;
 use mkc_store_interface::error;
 use mkc_store_interface::grant::Grant;
@@ -44,6 +44,17 @@ impl Execution<'_> {
         {
             return Err(Error::DuplicateProject(existing.id));
         }
+        let visibility = match input.visibility() {
+            Some(Visibility::Private) => {
+                self.entitlements
+                    .require_private_projects(queries, workspace_id)?;
+                Visibility::Private
+            }
+            Some(Visibility::Public) => Visibility::Public,
+            None => self
+                .entitlements
+                .default_visibility(queries, workspace_id)?,
+        };
         let project = Project {
             id: self.id.into(),
             organization_id: workspace_id,
@@ -51,9 +62,7 @@ impl Execution<'_> {
             slug: input.slug().clone(),
             repository,
             config_path: input.config_path().to_owned(),
-            visibility: self
-                .entitlements
-                .default_visibility(queries, workspace_id)?,
+            visibility,
             require_approval: false,
             automatic_builds: link.is_some(),
             version: 1,

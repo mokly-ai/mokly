@@ -108,6 +108,7 @@ fn list_projects() {}
         reasons::OPERATION_UNAVAILABLE,
         reasons::PAYLOAD_TOO_LARGE,
         reasons::PERMISSION_DENIED,
+        reasons::PLAN_REQUIRED,
         reasons::SESSION_EXPIRED,
         reasons::SLUG_TAKEN,
         reasons::UNAUTHENTICATED,

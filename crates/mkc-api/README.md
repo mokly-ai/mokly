@@ -54,10 +54,11 @@ recorded effects, such as the invitation mail, after the commit. Workspace
 and project create and full-update commands take typed slugs; a conflict
 returns `slug-taken`, or the workspace-only `slug-reserved`, with a safe
 suggestion, and current and retired slug lookups resolve the stable UUID
-before the ordinary authorization policy runs. Entitlements are
-transactional: Free projects are created public and Team projects private, a
-Free private transition is refused with `plan-required`, and a private upload
-refusal maps to `upload-plan-required`. Project responses carry the current
+before the ordinary authorization policy runs. The platform checks project
+visibility in the write transaction. Project creation defaults to public on
+Free and private on Team. On Free, requests to create a private project or make
+a project private return `plan-required`. Private upload refusals map to
+`upload-plan-required`. Project responses carry the current
 workspace slug and `publishingAllowed`. Project creation and the project
 slug suggestion require a repository-relative config path that ends in
 `.json`. The API supplies no default. The slug suggestion removes the final

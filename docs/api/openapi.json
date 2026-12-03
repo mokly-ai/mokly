@@ -2414,6 +2414,7 @@
           "operation-unavailable",
           "payload-too-large",
           "permission-denied",
+          "plan-required",
           "session-expired",
           "slug-taken",
           "unauthenticated",
@@ -7053,6 +7054,10 @@
           "configPath": {
             "type": "string",
             "description": "Repository-relative config path ending in .json.\nRequired by the API; the app supplies mokly.config.json as its default."
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility",
+            "description": "Omit visibility to use the workspace plan's default."
           }
         },
         "additionalProperties": false
@@ -8213,6 +8218,10 @@
           "configPath": {
             "type": "string",
             "description": "Repository-relative config path ending in .json.\nRequired by the API; the app supplies mokly.config.json as its default."
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility",
+            "description": "Omit visibility to use the workspace plan's default."
           }
         },
         "additionalProperties": false
@@ -9016,6 +9025,14 @@
           }
         },
         "additionalProperties": false
+      },
+      "Visibility": {
+        "type": "string",
+        "description": "Whether anonymous reads are permitted.",
+        "enum": [
+          "private",
+          "public"
+        ]
       },
       "Workspace": {
         "type": "object",

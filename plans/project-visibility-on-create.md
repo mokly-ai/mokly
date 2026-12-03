@@ -318,13 +318,13 @@ Depends on: 1
 Depends on: none. The decisions fix the API change, so it runs beside the
 mockups. This is the agent's call of 2026-12-03.
 
-- [ ] Add the optional `visibility` to both forms of `CreateProject` in
+- [x] Add the optional `visibility` to both forms of `CreateProject` in
       `crates/mkc-api/src/project_input.rs`.
-- [ ] In `crates/mkc-api/src/platform/project_creation.rs`, use the input
+- [x] In `crates/mkc-api/src/platform/project_creation.rs`, use the input
       when present, and call `require_private_projects` for `private`.
-- [ ] Add API tests: no input on each plan, `public` on Team, `private` on
+- [x] Add API tests: no input on each plan, `public` on Team, `private` on
       Team, and `private` on Free refused with `plan-required`.
-- [ ] Run `cargo xtask openapi` to regenerate the document and the
+- [x] Run `cargo xtask openapi` to regenerate the document and the
       client.
 
 ## Milestone 4: App
