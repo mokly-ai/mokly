@@ -1,8 +1,8 @@
-import { parseFragment } from "parse5";
-
 import type { RenderSession } from "../authoring/runtime.js";
 import type { MarkerDraft } from "../generated/sidecar/MarkerDraft.js";
 import type { MarkerPayload } from "../generated/sidecar/MarkerPayload.js";
+
+import { markerAttributes } from "./marker-attributes.js";
 
 /** Capture only boundaries whose private template token has been authenticated. */
 export function markerRecords(session: RenderSession) {
@@ -36,11 +36,7 @@ export function markerRecords(session: RenderSession) {
           comment,
         );
       if (!match) throw new Error("unknown authenticated marker");
-      const node = parseFragment(`<i ${match[3]}></i>`).childNodes[0];
-      if (!node || !("attrs" in node)) throw new Error("invalid marker");
-      const attributes = Object.fromEntries(
-        node.attrs.map((attribute) => [attribute.name, attribute.value]),
-      );
+      const attributes = markerAttributes(match[3]!);
       const id = attributes.id!;
       if (match[2] === "end") {
         const start = stack.pop();

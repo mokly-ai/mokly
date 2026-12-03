@@ -43,9 +43,3 @@ pub(super) struct ByteCount {
     #[diesel(sql_type = BigInt)]
     pub(super) bytes: i64,
 }
-
-#[derive(QueryableByName)]
-pub(super) struct Sequence {
-    #[diesel(sql_type = BigInt)]
-    pub(super) log_sequence: i64,
-}

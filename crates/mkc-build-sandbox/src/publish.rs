@@ -6,7 +6,7 @@ use mkc_build_interface::request::{BuildRequest, Comparison};
 
 use crate::command::{Command, REPO, args, directories, directory};
 use crate::process::ProcessDriver;
-use crate::session::{probe, require};
+use crate::session::probe;
 use crate::versions::supported;
 
 /// Build the npm fallback command for the newest published CLI.
@@ -27,7 +27,7 @@ pub(crate) fn fallback_cli() -> Command {
 
 #[async_trait]
 pub(crate) trait Publish: Send + Sync {
-    async fn publish(&self, installed: Option<&str>) -> Result<(), BuildOutcome>;
+    async fn prepare(&self, installed: Option<&str>) -> Result<Command, BuildOutcome>;
 }
 
 pub(crate) struct Publisher<'a> {
@@ -37,7 +37,7 @@ pub(crate) struct Publisher<'a> {
 
 #[async_trait]
 impl Publish for Publisher<'_> {
-    async fn publish(&self, installed: Option<&str>) -> Result<(), BuildOutcome> {
+    async fn prepare(&self, installed: Option<&str>) -> Result<Command, BuildOutcome> {
         let step = BuildStep::Publish;
         let mut local = None;
         for parent in directories(self.request.config_path.as_str()) {
@@ -79,7 +79,6 @@ impl Publish for Publisher<'_> {
             }
         });
         command.publish = true;
-        require(self.process.run(step, command).await?, step)?;
-        Ok(())
+        Ok(command)
     }
 }

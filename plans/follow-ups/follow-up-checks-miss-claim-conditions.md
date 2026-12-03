@@ -70,6 +70,7 @@
 - **Wider fix:** C. Each copied claim then carries its conditions. The check then compares them with the source, whoever writes the item.
 - **Previous examples:**
   - The twelve problems of 2026-12-01 and the four problems of 2026-12-02 that **Background** lists.
+  - On 2026-12-02 the review of pull request #669 found four more in new items whose fresh item checks had passed: a count with the wrong unit (export candidates called modules read), a measurement asked for in a mode that does not print it, memory bars without the runs they compare, and an "only" claim that missed a second way to select the Node executable. They are findings 15, 16, 18, and 20 of round 4 of the branch `calummoore/conductive-captures-at-full-cpu-75ve`.
   - On 2026-11-22, [item-fields-after-added-facts.md](./item-fields-after-added-facts.md) recorded that `plans/follow-ups/core-rss-retained-free-pages.md` gave a cause whose probe ran before the event that the cause names.
 - **Related:**
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same page. Its option B also changes the follow-up template and the prompt of the item check.
@@ -79,5 +80,6 @@
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same class. Its option B lists the items that cite a changed protocol section, as option D here does for any changed file.
   - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): the same class, item claims that their source does not back. There, two items asked the user about the probe cap before anyone counted the bytes of their fixes.
   - [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): the same cause. The runbook gives no main-preview release time for `mokly-build-v11`, which its option A adds.
+  - [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md): the same cause. The fresh item checks of one pull request missed a **Done when** slot and a back link that their prompt asks for.
 - **Recommendation:** C. The new writing rule gives the extended check the conditions that it compares with each source.
 - **Action:** ask the user, because C changes the shared skills of every repository that uses them.

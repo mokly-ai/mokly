@@ -1,8 +1,9 @@
 # Cloud Build Runner
 
 The runner executes one [cloud build](./cloud-builds.md) attempt in a one-shot
-E2B sandbox. `mkc-build-interface` owns the `BuildRunner` trait (one `run`
-operation returning a boxed, cancellable future), `BuildRequest`, `BuildLogSink`, `BuildStep` and `BuildOutcome`.
+E2B sandbox. It can start a new attempt or resume supervised publish in an
+existing sandbox. Each operation returns a cancellable future.
+`mkc-build-interface` owns the runner, request, log sink, step and outcome contracts.
 `mkc-build-sandbox` implements the runner over `sandbox-interface` capabilities;
 `mkc-api` alone constructs the `sandbox-e2b` backend.
 The runner knows no database, HTTP route or schedule. It runs the published
@@ -10,6 +11,8 @@ The runner knows no database, HTTP route or schedule. It runs the published
 runner is a library; `infra/e2b/build` owns the template.
 [Cloud build sandbox](./cloud-build-sandbox.md) defines the sandbox, the
 output stream and the reconciliation of stray sandboxes.
+[Cloud build takeover](./cloud-build-takeover.md) defines the supervised
+publish command, the resume of a publish step and the stop without a kill.
 
 ## Request And Outcomes
 
@@ -35,7 +38,7 @@ the [upload exchange](./publication-upload-exchange.md). The two tokens are secr
 | `UnsupportedMoklyVersion`                   | The installed CLI failed its compatibility check              |
 | `TimedOut { step, budget }`                 | A step hit the attempt deadline or its idle budget            |
 | `OutputOverflow { step }`                   | A stream passed its 64 MiB cap                                |
-| `Infrastructure(InternalError)`             | Sandbox, transport, backpressure, sink or file-write failure  |
+| `Infrastructure(InternalError)`             | Sandbox, transport, backpressure, sink or file failure        |
 
 The [lifecycle](./cloud-builds.md#claims-leases-and-retries) maps outcomes to
 build states. A sink failure ends the run as `Infrastructure`. For the publish
@@ -78,8 +81,11 @@ which every attempt runs, and the candidate assertion that checks each release.
 
 ## Steps
 
-Every process runs through `stream_process` as the workload user with an
-explicit argv, a `cwd` and an environment map; no step uses a shell. `R` is
+Every process runs as the workload user with an explicit argv, a `cwd` and an
+environment map. No step uses a shell. The publish command runs under the
+[publish supervisor](./cloud-build-takeover.md#supervisor), which a launcher
+starts through `run_process`. Every other process runs through
+`stream_process`. `R` is
 `/workspace/repo`, `C` is `/home/user/.mokly-git-credentials` and `B` is the
 base branch. Every step's environment is `CI=1`, `NO_COLOR=1`,
 `FORCE_COLOR=0`, `GIT_TERMINAL_PROMPT=0` and
@@ -149,8 +155,8 @@ fallback CLI can be newer than the running cloud until the next deploy. The
 validate the version in the failure sentence.
 In CI mode a CLI release that reads `MOKLY_PROGRESS` prints progress lines that
 redraw in place, as [CLI progress](../mokly-terminal-progress.md#redraw-mode)
-defines. An older supported release ignores the variable and prints no progress
-lines. Each release keeps the counted result line, such as
+defines. Releases that predate progress ignore the variable. Each release
+keeps the counted result line, such as
 `Published Mokly catalogue. 3 files uploaded, 41 unchanged.`, and the viewer
 URL. A replay prints `Mokly catalogue already published for this commit.`
 and the existing viewer URL.
@@ -184,14 +190,18 @@ the [publish-step rule](./cloud-builds.md#claims-leases-and-retries).
 
 ## Budgets
 
-The attempt deadline is absolute. Each process receives the remaining time,
-capped at 3600 seconds, as its deadline; no time left is `TimedOut` with the
-deadline budget. Idle budgets count time without stdout or stderr bytes:
-two minutes for every `checkout` process, five minutes for every `install`
-process, and none for `publish`, so its idle timeout equals its deadline. No
-idle budget exceeds its process deadline. Decision: publish keeps no idle
-budget. Rejected: an idle budget for publish, because an older repository CLI
-prints no progress, and graph preparation can stay quiet for minutes.
+The attempt deadline is absolute, also across a takeover. Each streamed
+process receives the remaining time as its deadline, capped at 3600 seconds.
+If no time remains, the streamed step ends as `TimedOut` with the deadline budget.
+Idle budgets count time without stdout or stderr bytes. They are two minutes
+for checkout and five minutes for install, bounded by the process deadline.
+The supervisor uses the remaining budget to stop the publish process group
+at expiry and records the result. The [poll loop's grace](./cloud-build-takeover.md#poll-loop)
+covers file reads and output delivery.
+
+Decision: publish keeps no idle budget. Rejected: an idle budget, because
+older CLIs print no progress and graph preparation can stay quiet for minutes.
+
 `stdout_limit` and `stderr_limit` are 64 MiB. A stream outcome maps as
 follows: `Completed` with an exit code continues or fails the step,
 `IdleTimeout` and `DeadlineExpired` are `TimedOut`, overflow is
@@ -199,6 +209,8 @@ follows: `Completed` with an exit code continues or fails the step,
 `Infrastructure`. The 64 MiB cap is a failure limit for each stream, separate
 from the [one MiB retained log](./cloud-build-api.md#listbuildlog). Dropping
 retained output alone does not fail a build, including a successful one.
+The [poll loop](./cloud-build-takeover.md#poll-loop) maps the outcomes of the
+supervised publish command, with the same caps.
 
 ## Configuration
 
@@ -234,4 +246,5 @@ error or `Debug` output. The
 sandbox and output cases of the same tests. The build template's
 assertion script and the credentialed live proof are operational checks.
 CLI-code tests cover split lines, multiple errors, unknown codes and missing
-codes.
+codes. The [takeover verification](./cloud-build-takeover.md#verification)
+lists the supervised publish and resume cases.
