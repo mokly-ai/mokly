@@ -33,6 +33,7 @@ use mokly_static::fingerprint::CapturedTree;
 use mokly_static::modules::preview_calls_mock;
 use mokly_static::transaction::{OutputTransactions, Transaction, Transactions};
 
+use crate::pool_drain::PoolDrain;
 #[cfg(debug_assertions)]
 use crate::test_faults;
 use crate::{changes_runtime, static_setup, viewer_assets};
@@ -134,10 +135,7 @@ fn prepare(
         .pool
         .lock()
         .unwrap_or_else(|error| error.into_inner()) = Some(services.pool.clone());
-    let drain: Arc<dyn Drain> = Arc::new(PoolDrain {
-        pool: services.pool.clone(),
-        stopped: Mutex::new(false),
-    });
+    let drain: Arc<dyn Drain> = Arc::new(PoolDrain::new(services.pool.clone()));
     let config = match pre_installation::settle(
         expand(config.clone(), services.runtime.as_ref(), transaction),
         context.cancellation.as_ref(),
@@ -261,39 +259,6 @@ struct LoadedConfig(ResolvedConfig);
 impl ConfigLoader for LoadedConfig {
     fn load(&self, _: &Path, _: Option<&str>) -> mokly_catalogue::error::Result<ResolvedConfig> {
         Ok(self.0.clone())
-    }
-}
-struct PoolDrain {
-    pool: Arc<mokly_sidecar::pool::Pool>,
-    stopped: Mutex<bool>,
-}
-impl Drain for PoolDrain {
-    fn release_idle(&self) {
-        if let Err(error) = self.pool.release_idle() {
-            tracing::warn!(%error, "could not release idle sidecars");
-        }
-    }
-
-    fn stop(&self) -> Result<(), BuildError> {
-        let mut stopped = self
-            .stopped
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        if *stopped {
-            return Ok(());
-        }
-        *stopped = true;
-        match self.pool.shutdown() {
-            Ok(()) => Ok(()),
-            Err(source) => Err(BuildError::Rendering {
-                source: Box::new(mokly_graph::error::GraphError::Internal(
-                    mokly_graph::error::InternalError::Provider {
-                        source: Box::new(source),
-                    },
-                )),
-                warnings: Vec::new(),
-            }),
-        }
     }
 }
 struct SystemTimestamp;
