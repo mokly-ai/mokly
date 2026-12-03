@@ -42,7 +42,7 @@ export class DeclaringPathIndex {
   }
 }
 
-function objectValue(value: unknown): value is object {
+export function objectValue(value: unknown): value is object {
   return (
     (typeof value === "object" && value !== null) || typeof value === "function"
   );
