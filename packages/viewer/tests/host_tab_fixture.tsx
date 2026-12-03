@@ -72,7 +72,7 @@ export async function renderHostedViewer(t: TestContext, props: HostProps) {
   const details = new Map<string, EntryDetailV4>(
     richDetails().map((detail) => [detail.entry.path, detail]),
   );
-  const { adapter, receivers } = recordingAdapter();
+  let { adapter, receivers } = recordingAdapter();
   const index = rawIndexFixture();
   // One detail source for the viewer's life, as a host memoizes it: a new
   // source starts a new viewer.
@@ -112,6 +112,16 @@ export async function renderHostedViewer(t: TestContext, props: HostProps) {
       view.rerender(node(next));
       await act(flush);
       if (strip() !== before) throw new Error("The viewer mounted again");
+    },
+    /**
+     * Pass new props, which may replace the viewer's loaded contents, and
+     * with `newAdapter` a new frame adapter, which always replaces them.
+     */
+    replace: async (next: HostProps, newAdapter = false) => {
+      if (newAdapter) ({ adapter, receivers } = recordingAdapter());
+      view.rerender(node(next));
+      await act(flush);
+      await act(flush);
     },
   };
 }

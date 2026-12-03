@@ -46,6 +46,8 @@ interface HostBridgeProps {
   failureOwner: object;
   handleRef: MoklyViewerProps["ref"];
   navigationEnd: MutableRefObject<(() => void) | undefined>;
+  /** Tells the mounted viewer whether the right panel shows. */
+  onPanelShown(shown: boolean): void;
   replaced(): boolean;
   root: RefObject<HTMLElement | null>;
 }
@@ -56,6 +58,7 @@ export function ViewerHostBridge({
   failureOwner,
   handleRef,
   navigationEnd,
+  onPanelShown,
   replaced,
   root,
 }: HostBridgeProps) {
@@ -67,7 +70,7 @@ export function ViewerHostBridge({
   );
   const store = useShellStore();
   const latestStore = useRef(store);
-  usePanelShownReport(callbacks);
+  usePanelShownReport(onPanelShown);
   const active = useRef(false);
   const [presentation, setPresentation] = useState<
     ViewerInspectionPresentation | undefined

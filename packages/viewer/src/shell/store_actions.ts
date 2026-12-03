@@ -69,7 +69,7 @@ export function shellStore(input: StoreActionsInput): ShellStore {
     sections: input.sections,
     state: input.state,
     ...input.navigation,
-    ...panelTabActions(input.setState, input.panelTab),
+    ...panelTabActions(input.setState, input.panelTab, input.stateRef),
     collapseAll() {
       input.setState((current) => {
         const disclosures = Object.fromEntries(

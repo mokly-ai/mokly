@@ -101,6 +101,17 @@ export function MoklyViewer(props: MoklyViewerProps) {
       (!props.onSelectionChange || props.defaultSelection !== undefined));
   const callbacks = useRef(props);
   callbacks.current = props;
+  // Each generation tells this viewer whether its right panel shows. The
+  // host hears each change from here, outside the generation's catcher, so
+  // a value that its callback throws stays the host's, and a generation
+  // that goes, or a state without a panel, reports that the panel is gone.
+  const [panelShown, setPanelShown] = useState(false);
+  const reportedShown = useRef(false);
+  useEffect(() => {
+    if (reportedShown.current === panelShown) return;
+    reportedShown.current = panelShown;
+    callbacks.current.onPanelShownChange?.(panelShown);
+  }, [panelShown]);
   const reported = useRef<
     { key: unknown; invalid: boolean; version: unknown } | undefined
   >(undefined);
@@ -167,6 +178,7 @@ export function MoklyViewer(props: MoklyViewerProps) {
           adapter={selectedAdapter}
           bridgeOwner={bridgeOwner.current}
           identifierPrefix={identifierPrefix}
+          onPanelShown={setPanelShown}
           onVersionError={(error) =>
             setDetailVersion({ key: source.key, error })
           }

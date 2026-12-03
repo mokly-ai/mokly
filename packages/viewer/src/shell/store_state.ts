@@ -52,6 +52,12 @@ export interface ShellState {
    * routed entry does not have, such as Changes on an entry without Changes.
    */
   panelShown: PanelStripTab | undefined;
+  /**
+   * The tabs of the mounted right panel, once the shell knows whether the
+   * routed entry has Changes; nothing while it does not know yet or while
+   * no panel is mounted. A choice of a tab outside them does nothing.
+   */
+  panelTabs: readonly PanelStripTab[] | undefined;
   query: string;
   /**
    * The folder disclosure a breadcrumb last revealed, with the selection when

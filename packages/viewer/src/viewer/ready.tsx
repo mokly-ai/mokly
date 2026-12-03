@@ -44,6 +44,8 @@ type ReadyProps = MoklyViewerProps & {
   adapter: NonNullable<MoklyViewerProps["frameAdapter"]>;
   bridgeOwner: object;
   identifierPrefix: string;
+  /** Tells the mounted viewer whether this generation's right panel shows. */
+  onPanelShown(shown: boolean): void;
   replaced: () => boolean;
   /** The mounted viewer's Scroll together choice, kept across sources. */
   scrollTogether: ScrollTogetherPreference;
@@ -187,6 +189,7 @@ function MountedViewer(
             interactive ? (
               <ViewerHostBridge
                 callbacks={callbacks}
+                onPanelShown={props.onPanelShown}
                 failureOwner={props.bridgeOwner}
                 handleRef={props.ref}
                 navigationEnd={navigationEnd}

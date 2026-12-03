@@ -10,7 +10,7 @@
  * host's content keep their state.
  */
 
-import { useEffect, useLayoutEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, type ReactNode } from "react";
 
 import { FloatingPanel } from "@mokly/ui/floating-panel";
 import {
@@ -81,10 +81,23 @@ export function EntryRightPanel({
   // The dock names the tab that this panel shows, also while a host names
   // a tab that the entry does not have.
   const latest = useLatestShellStore(store);
+  // The panel's tabs, once the shell knows whether the entry has Changes.
+  const hasHost = host !== undefined;
+  const offered = useMemo<readonly PanelStripTab[] | undefined>(
+    () =>
+      settled
+        ? [
+            "inspect",
+            ...(hasChanges ? (["changes"] as const) : []),
+            ...(hasHost ? (["host"] as const) : []),
+          ]
+        : undefined,
+    [settled, hasChanges, hasHost],
+  );
   useLayoutEffect(() => {
-    latest.current.showPanelTab(tab);
+    latest.current.showPanelTab(tab, offered);
     return () => latest.current.showPanelTab(undefined);
-  }, [latest, tab]);
+  }, [latest, offered, tab]);
   const tabId = (id: PanelStripTab) => identifier(`mb-panel-tab-${id}`);
   const panelId = (id: PanelStripTab) => identifier(`mb-panel-body-${id}`);
   const tabs: PanelTabItem[] = hasChanges ? [INSPECT, CHANGES] : [INSPECT];

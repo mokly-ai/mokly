@@ -25,8 +25,9 @@ The [package README](./README.md) describes the public entry points and usage.
 - [`src/shell/store_panel_tab.ts`](./src/shell/store_panel_tab.ts) — the
   right panel's tab in the store: the reader's choice, the tab that a shell
   rule selects, the tab that a host names or shows with `showPanel`, and the
-  reports of each change; `src/viewer/host_bridge_panel.ts` reports to the
-  host whether the panel shows
+  reports of each change; `src/viewer/host_bridge_panel.ts` tells the
+  mounted viewer whether the panel shows, and `src/viewer/component.tsx`
+  reports each change to the host
 - [`src/shell/workspace_panel.tsx`](./src/shell/workspace_panel.tsx) and
   [`src/shell/workspace_inspect.tsx`](./src/shell/workspace_inspect.tsx) — the
   right panel of a screen or a component, and its Inspect in the order of the

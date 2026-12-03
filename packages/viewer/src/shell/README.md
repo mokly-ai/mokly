@@ -481,9 +481,11 @@ The store keeps the tab with `store_panel_tab.ts`: a host that passes
 the store selects it and reports each change. The mounted panel reports the
 tab that it shows, and the dock names that tab, also while a host names a
 tab that the entry does not have. A host's `showPanel` chooses a tab as the
-reader does and opens the panel's sheet in the compact layout, and
-`host_bridge_panel.ts` of the viewer reports to the host whether the panel
-shows. The compact layout's selection pill opens the sheet on Inspect. A
+reader does and opens the panel's sheet in the compact layout. A choice of
+a tab that the mounted panel does not have does nothing, and a host hears a
+choice only when it differs from the shown tab. `host_bridge_panel.ts` of the
+viewer tells the mounted viewer whether the panel shows, and the viewer
+reports each change to the host outside each generation's catcher. The compact layout's selection pill opens the sheet on Inspect. A
 screen's or
 a component's workspace has Changes while Changes lists its entry or while
 the workspace offers its compare modes. `workspace_panel.tsx` and

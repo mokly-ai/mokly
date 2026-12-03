@@ -63,10 +63,14 @@ export interface ShellStore {
    */
   setPanelTab(tab: PanelStripTab): void;
   /**
-   * The mounted right panel reports the tab that it shows, or nothing when
-   * it unmounts, so the dock and the comparison mode follow the panel.
+   * The mounted right panel reports the tab that it shows and, once it knows
+   * them, its tabs, or nothing when it unmounts, so the dock and a choice of
+   * tab follow the panel.
    */
-  showPanelTab(tab: PanelStripTab | undefined): void;
+  showPanelTab(
+    tab: PanelStripTab | undefined,
+    tabs?: readonly PanelStripTab[] | undefined,
+  ): void;
   /**
    * A host shows the right panel on a tab: the tab is chosen as the reader
    * chooses one, and in the compact layout the panel's sheet opens while an

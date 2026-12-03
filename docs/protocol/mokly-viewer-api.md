@@ -146,8 +146,11 @@ has no host tab. `panelTab`, `onPanelTabChange` and `showPanel` name it
 - `panelTab` names the current tab. A host that gives `panelTab` also gives
   `onPanelTabChange`, and it controls the tab: the reader's choice of another
   tab in the strip, also in the sheet, emits `onPanelTabChange` with the
-  chosen tab, and the panel shows that tab when the host passes it. A press
-  on the current tab emits nothing, and the dock's control opens the sheet
+  chosen tab, and the panel shows that tab when the host passes it. The
+  current tab is the tab that the panel shows, also while `panelTab` names
+  a tab that the entry does not have. A press on the current tab emits
+  nothing, a choice of a tab that the panel does not have, such as `"host"`
+  without a host tab, does nothing, and the dock's control opens the sheet
   on the current tab without a choice. Without `panelTab`, the viewer keeps
   the tab and emits `onPanelTabChange` at each change. A value that names no
   tab of the panel shows Inspect.
@@ -158,7 +161,10 @@ has no host tab. `panelTab`, `onPanelTabChange` and `showPanel` name it
 - `onPanelShownChange` reports each change of whether the right panel
   shows: in the wide layout while an entry shows, and in the compact layout
   while its sheet is open. Before the first call, the panel does not show.
-  So a host control can show that its tab is in view.
+  While the viewer loads or replaces its contents, or shows no entry, the
+  panel does not show either. So a host control can show that its tab is in
+  view. A value that the callback throws stays the host's, as for every
+  host callback.
 - The host tab stays current through in-shell navigation, because every
   destination has it. Its `content` can mount again when the reader opens
   another entry, so a host keeps the state that must outlast an entry, such

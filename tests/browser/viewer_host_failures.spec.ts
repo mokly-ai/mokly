@@ -52,6 +52,7 @@ async function expectHostReceived(page: Page) {
 for (const [source, journey] of [
   ["callback", "a host callback that throws inside a viewer effect"],
   ["primitive", "a host callback that throws a primitive inside an effect"],
+  ["panel", "a host's panel visibility callback that throws"],
   ["slot", "host slot content that throws while it renders"],
   [
     "centre",
@@ -77,6 +78,15 @@ for (const [source, journey] of [
         window.addEventListener("error", (event) => {
           if (event.error === error) probe.same = true;
         });
+        if (source === "panel") {
+          // The home entry's panel shows; the catalogue home has none.
+          host.props.onPanelShownChange = () => {
+            throw error;
+          };
+          host.render();
+          host.ref.current.select({ screenPath: null });
+          return;
+        }
         if (source === "slot" || source === "centre") {
           const content = window.viewerHarness.thrower(error);
           host.props.slots =

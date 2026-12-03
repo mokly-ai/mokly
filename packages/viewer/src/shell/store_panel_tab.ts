@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
 import type { PanelStripTab } from "@mokly/ui/panel-tabs";
 
@@ -68,15 +68,19 @@ export function usePanelTabControl(
 export function panelTabActions(
   setState: Dispatch<SetStateAction<ShellState>>,
   control: PanelTabControl | undefined,
+  stateRef: MutableRefObject<ShellState>,
 ) {
   const keep = (tab: PanelStripTab) =>
     setState((current) =>
       current.panelTab === tab ? current : { ...current, panelTab: tab },
     );
+  // A choice names a tab of the mounted panel, and a host hears it only when
+  // it differs from the tab that the panel shows.
   const choose = (tab: PanelStripTab) => {
-    const named = control?.named;
-    if (named === undefined) keep(tab);
-    else if (tab !== named) control?.onChange(tab);
+    const state = stateRef.current;
+    if (state.panelTabs !== undefined && !state.panelTabs.includes(tab)) return;
+    if (control?.named === undefined) keep(tab);
+    else if (tab !== shownPanelTabOf(state)) control.onChange(tab);
   };
   return {
     choosePanelTab: choose,
@@ -92,9 +96,14 @@ export function panelTabActions(
     setPanelTab(tab: PanelStripTab) {
       if (control?.named === undefined) keep(tab);
     },
-    showPanelTab(tab: PanelStripTab | undefined) {
+    showPanelTab(
+      tab: PanelStripTab | undefined,
+      tabs?: readonly PanelStripTab[] | undefined,
+    ) {
       setState((current) =>
-        current.panelShown === tab ? current : { ...current, panelShown: tab },
+        current.panelShown === tab && sameTabs(current.panelTabs, tabs)
+          ? current
+          : { ...current, panelShown: tab, panelTabs: tabs },
       );
     },
   };
@@ -106,4 +115,13 @@ export function panelTabActions(
  */
 export function shownPanelTabOf(state: ShellState): PanelStripTab {
   return state.panelShown ?? state.panelTab;
+}
+
+/** Whether two reports name the same tabs in the same order. */
+function sameTabs(
+  a: readonly PanelStripTab[] | undefined,
+  b: readonly PanelStripTab[] | undefined,
+): boolean {
+  if (a === undefined || b === undefined) return a === b;
+  return a.length === b.length && a.every((tab, index) => tab === b[index]);
 }
