@@ -466,67 +466,6 @@ jobs:
         env:
           NATIVE_SHARD: ${{ matrix.shard }}
         run: cargo xtask check --suite native --shard "$NATIVE_SHARD"
-      # TEMPORARY Clippy A/B probe for the Windows I/O experiment. Remove before review.
-      - name: Probe Clippy source paths
-        if: runner.os == 'Windows' && startsWith(matrix.shard, '1/')
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $PSNativeCommandUseErrorActionPreference = $false
-          $direct = Join-Path $env:RUNNER_TEMP 'local-disk\cargo-home'
-          $system = 'C:\probe-cargo-home'
-          Get-Item -LiteralPath (Join-Path $env:USERPROFILE '.cargo') | Format-List FullName, LinkType, Target
-          function Invoke-Clippy([string]$label, [string]$cargoHome) {
-            if ($cargoHome) { $env:CARGO_HOME = $cargoHome } else { Remove-Item Env:CARGO_HOME -ErrorAction SilentlyContinue }
-            $log = Join-Path $env:RUNNER_TEMP "clippy-$label.log"
-            $watch = [Diagnostics.Stopwatch]::StartNew()
-            cargo clippy --locked -p "mokly-*" -p xtask --all-targets --target-dir "target/probe-$label" -- -D warnings *> $log
-            $code = $LASTEXITCODE
-            $seconds = $watch.Elapsed.TotalSeconds
-            $checks = @(Select-String -LiteralPath $log -Pattern '^\s*Checking ').Count
-            $updates = @(Select-String -LiteralPath $log -Pattern 'Updating|Downloading|Compiling').Count
-            Write-Output ("CLIPPY {0} seconds={1:N1} exit={2} checks={3} other={4}" -f $label, $seconds, $code, $checks, $updates)
-            Remove-Item Env:CARGO_HOME -ErrorAction SilentlyContinue
-          }
-          Invoke-Clippy 'junction' ''
-          Invoke-Clippy 'direct' $direct
-          $watch = [Diagnostics.Stopwatch]::StartNew()
-          robocopy.exe $direct $system /E /R:0 /W:0 /NFL /NDL /NJH /NJS /NP | Out-Null
-          Write-Output ("COPY seconds={0:N1} exit={1}" -f $watch.Elapsed.TotalSeconds, $LASTEXITCODE)
-          Invoke-Clippy 'system' $system
-          Invoke-Clippy 'junction2' ''
-          $bench = Join-Path $env:RUNNER_TEMP 'probe-open.cjs'
-          Set-Content -LiteralPath $bench -Encoding utf8 -Value @'
-          const fs = require("fs");
-          const path = require("path");
-          const roots = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
-          const base = roots.direct;
-          const files = [];
-          const walk = (dir) => {
-            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-              const full = path.join(dir, entry.name);
-              if (entry.isDirectory()) walk(full);
-              else files.push(path.relative(base, full));
-            }
-          };
-          walk(path.join(base, "registry", "src"));
-          const buffer = Buffer.alloc(4096);
-          for (const pass of [1, 2]) {
-            for (const [label, root] of Object.entries(roots)) {
-              const start = process.hrtime.bigint();
-              for (const file of files) {
-                const handle = fs.openSync(path.join(root, file), "r");
-                fs.readSync(handle, buffer, 0, buffer.length, 0);
-                fs.closeSync(handle);
-              }
-              const seconds = Number(process.hrtime.bigint() - start) / 1e9;
-              console.log(`OPEN ${label} pass=${pass} files=${files.length} seconds=${seconds.toFixed(2)}`);
-            }
-          }
-          '@
-          $rootsFile = Join-Path $env:RUNNER_TEMP 'probe-roots.json'
-          @{ junction = (Join-Path $env:USERPROFILE '.cargo'); direct = $direct; system = $system } | ConvertTo-Json -Compress | Set-Content -LiteralPath $rootsFile -Encoding utf8
-          node $bench $rootsFile
   static-delivery:
     name: Static delivery (Node ${{ matrix.node }}, ${{ matrix.mode }})
     needs: [profile]
