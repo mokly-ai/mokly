@@ -315,6 +315,11 @@
     stylesheet outside the kept text stops reaching `Session::resource`. F
     here covers kept stylesheets only. The test of that item reads bytes, so
     it works under both. Neither item waits for the other.
+  - `plans/follow-ups/capture-style-buffers-charge-length.md`: the same type.
+    Its option C changes `KeptStylesheet::encoded` and the charge in
+    `StylesheetTexts::keep`, beside the digest that B and G here change.
+    Whichever lands second adapts to the first. Neither item waits for the
+    other.
 - **Recommendation:** B. It gives Serve, build, and comparison one source of
   the bytes and the digest of each stylesheet version, and it keeps each tag
   across a rebuild, so each tag is computed once for each version. D is the

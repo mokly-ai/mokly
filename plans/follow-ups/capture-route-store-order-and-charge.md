@@ -39,5 +39,6 @@
   - `plans/follow-ups/capture-summary-charge-skips-block-rounding.md`: another hand-written charge of the same capture bound.
   - `plans/follow-ups/kept-view-charge-misses-new-fields.md`: a hand-written charge of kept values in Serve's reuse bound. Its derived-charge option would also need to know the container of this store.
   - `plans/follow-ups/mimalloc-v3-7-upgrade.md`: the 768-byte block and the rounding check of C use the size classes of mimalloc v3.3.2. Check them again after the upgrade.
+  - `plans/follow-ups/capture-style-buffers-charge-length.md`: another hand-written charge of the same capture bound, the charge of the kept stylesheets. Neither item waits for the other.
 - **Recommendation:** C with the admission check of B. It removes the sort and the trust in the handoff, and it keeps the slot charge next to the storage that it pays for.
 - **Action:** fix after merge, apply C with the admission check of B, because a runtime change on the branch that found it would have made the performance orchestrator run its official check again.

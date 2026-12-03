@@ -119,6 +119,9 @@
     and [capture-route-store-order-and-charge.md](./capture-route-store-order-and-charge.md)
     use the size classes of mimalloc v3.3.2 through `block_bytes`, and an
     upgrade changes them.
+  - [capture-style-buffers-charge-length.md](./capture-style-buffers-charge-length.md)
+    charges stylesheet buffers by their blocks through `block_bytes` in its
+    options A, B, and C, so an upgrade changes those charges too.
 - **Recommendation:** B. It removes both problems with upstream's own fixes and
   adds no source that Mokly must keep.
 - **Action:** fix after merge, apply B, because no crates.io release vendors

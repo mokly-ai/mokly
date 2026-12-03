@@ -141,6 +141,15 @@
     that drops the `kept_stylesheet` forward sends every stylesheet of the
     capture to the self-compressed path whose charge A here tests. Its option
     B makes that forward required. Neither item waits for the other.
+  - `plans/follow-ups/capture-style-buffers-charge-length.md`: the same
+    charge. Its options B and C charge each style buffer by its allocator
+    block, so the full charge that A here pins changes. Whichever lands
+    second updates the expected value. Neither item waits for the other.
+  - `plans/follow-ups/capture-summary-charge-skips-block-rounding.md`: the
+    same charge at `crates/mokly-compare/src/capture_styles.rs:156`. Its
+    option B charges the route and digest strings by their blocks, so the
+    full charge that A here pins changes. Whichever lands second updates the
+    expected value. Neither item waits for the other.
 - **Recommendation:** A. One small case in the existing test file checks the
   charge of the path that a catalogue past the 64 MiB bound uses.
 - **Action:** fix after merge, apply A, because the gap is the same on

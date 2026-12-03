@@ -211,6 +211,10 @@
     adds a stage on the render workers and changes their wrappers. A new
     scheduler call with a default body is the case that this item describes.
     Neither item waits for the other.
+  - `plans/follow-ups/capture-style-buffers-charge-length.md`: a weak link.
+    Its option C changes the type of `KeptStylesheet::encoded`, which the
+    `kept_stylesheet` forward of `FrozenResources` passes. Neither item waits
+    for the other.
 - **Recommendation:** B. A missing forward then cannot compile, so no wrapper
   can lose a parallel phase or the kept text of its capture in silence. D
   also fails the build on a dropped forward, but a new wrapper escapes it

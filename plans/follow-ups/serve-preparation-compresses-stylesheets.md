@@ -273,6 +273,11 @@
     Serve head stylesheet then reaches the bundler and the render cache
     insert that the test of that item checks. Neither item waits for the
     other.
+  - `plans/follow-ups/capture-style-buffers-charge-length.md`: the same kept
+    text. Its options B and C charge each kept buffer by its allocator block,
+    and its option C changes `KeptStylesheet::encoded` beside the digest that
+    B here changes. Under E here, the root jobs must make the same exact
+    buffers and charges. Neither item waits for the other.
 - **Recommendation:** D. No option is clearly best until a Serve measurement
   shows the cost, and D shows it with no product change. E best protects the
   codebase, because it keeps per-root work off the preparing thread.
