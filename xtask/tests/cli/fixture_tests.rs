@@ -192,22 +192,22 @@ fn exports_carry_the_frozen_client_and_only_a_complete_refresh_replaces_it() {
     let stylesheet = "/* frozen viewer client */\n";
     let frozen = sha256_hex(stylesheet.as_bytes());
     replace_frozen_stylesheet(fixture.as_ref(), stylesheet);
+    let archive = fixture.root().join(FIXTURES).join(VIEWER_ARCHIVE);
+    let committed = fs::read(&archive).unwrap();
     success(fixture.run("node", &[GENERATOR]));
+    assert!(
+        fs::read(&archive).unwrap() == committed,
+        "regeneration replaced the frozen client"
+    );
     assert!(
         declares(fixture.as_ref(), "inventory.json", &frozen),
         "the export does not carry the frozen stylesheet {frozen}"
     );
 
-    let archive = fixture.root().join(FIXTURES).join(VIEWER_ARCHIVE);
-    let committed = fs::read(&archive).unwrap();
     fixture.write(&format!("{FIXTURES}/extra.json"), "{}\n");
     failure(
         fixture.run("node", &[GENERATOR, "--refresh-viewer"]),
         "Unexpected fixtures",
-    );
-    assert!(
-        fs::read(&archive).unwrap() == committed,
-        "a failed refresh replaced the frozen client"
     );
     for inventory in ["inventory.json", "moves-inventory.json"] {
         assert!(
@@ -215,8 +215,20 @@ fn exports_carry_the_frozen_client_and_only_a_complete_refresh_replaces_it() {
             "a failed refresh changed {inventory}"
         );
     }
-
     fs::remove_file(fixture.root().join(FIXTURES).join("extra.json")).unwrap();
+    let last_output = fixture.root().join(FIXTURES).join("moves-checksums.json");
+    fs::remove_file(&last_output).unwrap();
+    fs::create_dir(&last_output).unwrap();
+    failure(
+        fixture.run("node", &[GENERATOR, "--refresh-viewer"]),
+        "EISDIR",
+    );
+    assert!(
+        fs::read(&archive).unwrap() == committed,
+        "a failed refresh replaced the frozen client"
+    );
+
+    fs::remove_dir(&last_output).unwrap();
     success(fixture.run("node", &[GENERATOR, "--refresh-viewer"]));
     let workspace = sha256_hex(&workspace_stylesheet());
     assert_eq!(frozen_stylesheet_digest(fixture.as_ref()), workspace);

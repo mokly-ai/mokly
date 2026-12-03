@@ -85,10 +85,11 @@ cargo xtask mokly-fixtures --check
 ```
 
 The refresh packs the current browser build as the golden archives are packed,
-then regenerates every fixture with it. It replaces the archive only when the
-regeneration succeeds, in the same final write as the fixtures. The client
-entries of `inventory.json` and `moves-inventory.json` show which client files
-changed.
+then regenerates every fixture with it. It writes the refreshed archive last,
+after every fixture file. A run that fails before that keeps the previous
+archive, and a plain regeneration then restores the fixtures that match it. The
+client entries of `inventory.json` and `moves-inventory.json` show which client
+files changed.
 
 ## Golden Files
 

@@ -168,7 +168,7 @@ try {
     "Built Mokly version differs from the workspace",
   );
   // A refresh packs a candidate client privately. The committed client then
-  // changes only in the final write, together with the fixtures it produced.
+  // changes only at the end of the final write, after the fixtures it produced.
   const archive = join(destination, viewerArchive);
   const client = refresh ? join(temporary, viewerArchive) : archive;
   if (refresh)
@@ -231,14 +231,14 @@ try {
       0,
       `Unexpected fixtures: ${extra.join(", ")}; remove them deliberately before regeneration.`,
     );
+    for (const [name, bytes] of files)
+      await writeFile(join(destination, name), bytes);
     if (refresh) {
       await copyFile(client, archive);
       console.log(
         "Refreshed the frozen viewer client from the workspace build.",
       );
     }
-    for (const [name, bytes] of files)
-      await writeFile(join(destination, name), bytes);
     console.log(`Regenerated Mokly fixtures (${files.size} files).`);
   }
 } finally {
