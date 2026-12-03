@@ -175,6 +175,26 @@
   border: 4.5px solid var(--cv-signal-deep);
 }
 
+/* The changed mark of a variant: the catalogue tree's 6px accent dot at the
+   row's trailing edge, and its wording, which only a screen reader reaches. */
+.mbk-inspect-variant-changed {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--mokly-accent, var(--_mokly-private-accent-default));
+}
+
+.mbk-inspect-variant-changed-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* A folded section: its head is the native disclosure's summary. */
 .mbk-inspect-fold > summary {
   list-style: none;

@@ -11,18 +11,20 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::capture_generation::CapturedGeneration;
 use crate::capture_restore::DocumentRestorerMock;
+use crate::captured_views::CapturedViews;
 use crate::comparison_capture::CapturedView;
 use crate::error::Error;
 
 use super::control::Control;
 use super::inputs::{artifact, closure, route};
+use super::policy_support::ordered;
 use super::support::{compare, source};
 use super::trace_tests::with_errors;
 
 fn failed(source: Arc<dyn RenderGeneration>, index: usize) -> Arc<dyn RenderGeneration> {
     Arc::new(CapturedGeneration {
         source,
-        views: BTreeMap::from([(
+        views: CapturedViews::from_iter([(
             route(index),
             CapturedView::encode(&artifact(index), closure(index)).unwrap(),
         )]),
@@ -30,13 +32,16 @@ fn failed(source: Arc<dyn RenderGeneration>, index: usize) -> Arc<dyn RenderGene
         styles: BTreeMap::new(),
         retained_bytes: 0,
         encoded_bytes: 0,
-        restorer: Box::new(Unimock::new(
+        restorer: Box::new(Unimock::new((
+            DocumentRestorerMock::closure
+                .some_call(matching!(_))
+                .answers(&|_, closure| closure.unpack()),
             DocumentRestorerMock::restore
                 .next_call(matching!(_))
                 .returns(Err(CodecError::Internal(CodecInternalError::Io {
                     source: io::Error::other("private restore payload"),
                 }))),
-        )),
+        ))),
     })
 }
 
@@ -76,7 +81,7 @@ fn an_unconsumed_failed_restore_neither_logs_nor_reads_its_source() {
         });
         let before = failed(source(1, if rolling { 6 } else { 2 }, control.clone()), 1);
         let after = source(2, if rolling { 6 } else { 2 }, control.clone());
-        let error = with_errors(control.clone(), || compare(before, after)).unwrap_err();
+        let error = with_errors(control.clone(), || ordered(before, after)).unwrap_err();
         assert!(
             matches!(error, Error::Graph { source: GraphError::InputsChanged { path } } if path.to_str() == Some("stage-0"))
         );

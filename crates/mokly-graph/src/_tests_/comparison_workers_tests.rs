@@ -1,6 +1,7 @@
 //! Comparison workers overlap independent inputs and return authored route order.
 
 use std::sync::{Arc, Barrier, Mutex};
+use std::thread;
 
 use unimock::{MockFn, Unimock, matching};
 
@@ -10,7 +11,8 @@ use crate::closure::Closure;
 use crate::error::{GraphError, Result, invalid};
 use crate::types::ComparisonDocument;
 use crate::workers::{
-    ComparisonTaskMock, ComparisonWorker, ComparisonWorkerMock, RenderWorkers, ThreadWorkers,
+    ComparisonTaskMock, ComparisonWorker, ComparisonWorkerMock, DocumentWorker, RenderWorkers,
+    RenderWorkersMock, ThreadWorkers, ValidatedView,
 };
 
 fn collect_inputs(
@@ -97,4 +99,67 @@ fn parallel_failures_keep_the_requested_route_order() {
         assert_eq!(route, expected);
     }
     assert_eq!(ThreadWorkers::new(0).unwrap().comparison_parallelism(), 1);
+}
+
+#[test]
+fn the_default_prefetch_runs_the_batch_on_the_selected_workers() {
+    let selected = ThreadWorkers::new(1).unwrap();
+    let thread_id = Arc::new(Mutex::new(None));
+    let observed = thread_id.clone();
+    let identify = Unimock::new(ComparisonTaskMock::run.some_call(matching!(0)).answers_arc(
+        Arc::new(move |_, _| {
+            *observed.lock().unwrap() = Some(thread::current().id());
+        }),
+    ));
+    selected.comparison_tasks(1, &identify);
+
+    let selected = Mutex::new(Some(selected));
+    let workers = SelectingWorkers(Unimock::new((
+        RenderWorkersMock::capture_parallelism
+            .some_call(matching!())
+            .returns(1_usize)
+            .once(),
+        RenderWorkersMock::early_render_workers
+            .each_call(matching!(1))
+            .answers_arc(Arc::new(move |_, _| selected.lock().unwrap().take()))
+            .at_least_times(0),
+    )));
+    let started = Arc::new(Mutex::new(Vec::new()));
+    let observed = started.clone();
+    let task = Unimock::new(
+        ComparisonTaskMock::run
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, index| {
+                observed
+                    .lock()
+                    .unwrap()
+                    .push((index, thread::current().id()));
+            })),
+    );
+
+    let workers: &dyn RenderWorkers = &workers;
+    workers.prefetch_tasks(3, &task);
+    let expected = thread_id.lock().unwrap().unwrap();
+    assert_eq!(
+        *started.lock().unwrap(),
+        [(0, expected), (1, expected), (2, expected)],
+        "the default scheduler must run every index on the selected pool"
+    );
+}
+
+/// Run the default scheduler with mock calls for its worker selection.
+struct SelectingWorkers(Unimock);
+
+impl RenderWorkers for SelectingWorkers {
+    fn capture_parallelism(&self) -> usize {
+        self.0.capture_parallelism()
+    }
+
+    fn early_render_workers(&self, limit: usize) -> Option<ThreadWorkers> {
+        self.0.early_render_workers(limit)
+    }
+
+    fn run(&self, routes: &[String], worker: &dyn DocumentWorker) -> Vec<Result<ValidatedView>> {
+        self.0.run(routes, worker)
+    }
 }

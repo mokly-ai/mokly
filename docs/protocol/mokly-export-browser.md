@@ -36,7 +36,7 @@ Removed-content requests are limited to the generation that the index's
 removed page or document, and the snapshot documents beneath that
 generation's permitted sides. There is no parallel vanilla Browse or preview runtime.
 
-The frame probe is `client/frame-probe.js`: React-free, at the 11,264-byte cap
+The frame probe is `client/frame-probe.js`: React-free, at the 13,312-byte cap
 of the [frame probe contract](./mokly-frame-probe.md), and built by the
 [frame package](./mokly-frame-package.md). It runs inside consumer documents
 under the [frame adapter](./mokly-frame-adapter.md) and shares nothing with the
@@ -52,7 +52,10 @@ canonical JSON for metadata. Hash each generation file with its exact bytes and
 sort the `[path, sha256]` pairs in UTF-16 order, then hash the canonical JSON
 array. The removed details already carry content ids that do not depend on the
 generation name. This gives one comparison the same bytes and the same name in
-every build. The separate `deploymentId` identifies every installed file
+every build. Decision: the name hashes only the files under the generation
+root, also when a pane reads a current document outside it. A name that also
+hashes the current documents was rejected, because it would no longer name the
+files under its root. The separate `deploymentId` identifies every installed file
 except the ownership marker, the deployment file, and the publication metadata
 that `publish` declares. Identity-participating files
 include the stubs, the index, the details, the rendered documents, public

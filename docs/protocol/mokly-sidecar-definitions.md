@@ -2,7 +2,8 @@
 
 The [render sidecar](./mokly-sidecar.md) evaluates the entry modules and
 stories of one bundle generation. Its `describe` result has `screens`,
-`pages`, `useCases`, `folders`, `components`, `stories`, and `diagnostics`.
+`pages`, `useCases`, `folders`, `components`, `stories`, `diagnostics`, and
+the optional [`storyRegistrations`](#story-registrations).
 Each definition has a `handle`: the repository-relative file path, `#`, and
 export name. Its optional `sourcePath` is the module that created the definition,
 which can differ from the exporting module in the handle. Installed packages have no attributed
@@ -63,8 +64,14 @@ take precedence over schema property order, then first-seen own and variant
 prop keys. The core omits uneditable properties from the detail's order.
 Definitions and variants also carry optional `excludedProps` lists of non-data
 inference keys. The core emits their `props-not-data` warnings after it
-derives each final entry path. Storybook excludes non-prop args before it
-collects these keys.
+derives each final entry path. For a stories file, these lists leave out the
+args that the [Storybook stories contract](./mokly-storybook.md#args-and-props)
+excludes without a warning.
+Definitions and variants of a stories file also carry optional
+`ignoredParameters` lists of `{ path, reason }` items, one for each malformed
+value of the story's `mokly` parameter. The core emits their
+`storybook-parameter-ignored` warnings after it derives each final entry path,
+under the [Storybook stories contract](./mokly-storybook-setup.md#globals-for-views).
 Saved React slot values remain inside the loaded generation and serialize
 as slot-name to opaque handle records. Functions and React elements never
 serialize as data props. The core builds the catalogue and component registry
@@ -72,12 +79,50 @@ from these definitions and the HTML definitions.
 
 The component metadata includes its `element`, authored schema, own props,
 slots, control overrides, and saved variants. Screen variants carry their
-metadata overrides in authored order. Story control hints affect derived
-controls and live validation bounds, without changing the prop schema, under the
-[Storybook rules](./mokly-sidecar.md#storybook).
-The component parent's `argTypes` carries the meta's hints. Each story carries
-its merged hints separately, so a story override does not replace the parent's
-own labels and choices.
+metadata overrides in authored order. The
+[Storybook stories contract](./mokly-storybook.md#controls) defines the story
+control hints. The component parent's `argTypes` carries the parent's hints,
+and each story carries its own hints separately.
 
 After registration the core installs the resolved
 [handle table](./mokly-sidecar-render-records.md#resolved-bindings) before rendering.
+
+## Story Registrations
+
+`storyRegistrations` holds one record for each stories entry whose meta names
+a [story component](./mokly-story-component-uses.md#story-components). The
+list is absent when no stories entry names one. Each record has these fields:
+
+- `handle`: the handle of the stories entry. The path and title of the entry
+  come from the resolved handle table.
+- `identity`: a digest that identifies the component across generations. It
+  comes from the module and the name of each binding that defines the
+  component or a component inside it through `memo` and `forwardRef`, with the
+  position of the value for a `let` or `var` binding. It also comes from the
+  export paths of these components outside stories files. A component
+  without either, such as one from an installed package, has the identity
+  `opaque`. The core then takes the identity from the handle and from the
+  closure of the stories file in the graph of that file: the stories file and
+  each module that it imports, directly or through other modules. The closure
+  counts with the module and resolution inputs of a
+  [render input key](./mokly-watch.md#invalidation-through-the-render-graph).
+- `contentSlots`: the
+  [`contentSlots`](./mokly-storybook-setup.md#globals-for-views) value of the
+  entry.
+- `modules`: for each module graph that can reach the component, the modules
+  of that graph that define or export it. A graph can map to no module. An
+  empty map means that no graph has a known module.
+
+The lookup of a [story component use](./mokly-story-component-uses.md) reads
+only these records and the resolved path of each handle. The core makes each
+record an input of the
+[render input keys](./mokly-watch.md#invalidation-through-the-render-graph).
+Decision: one record serves the lookup and the render keys, so each change
+that the lookup can see also moves the keys of the renders that can read it.
+A shared input of every key was rejected, because each registration edit then
+renders every entry again. Decision: the closure of the stories file gives an
+`opaque` identity, because a retarget of the meta's `component` changes that
+closure. The handle alone was rejected, because a retarget to another
+installed component would then keep the record. The generation was rejected,
+because each JavaScript edit would then move every render input key of the
+graph.

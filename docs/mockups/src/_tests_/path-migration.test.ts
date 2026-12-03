@@ -8,7 +8,7 @@ import mapping from "./fixtures/path-migration.json";
 
 test("every earlier entry has its exact file-derived path and variant slug", () => {
   const index = catalogueIndex();
-  assert.equal(index.schemaVersion, 9);
+  assert.equal(index.schemaVersion, 10);
   const entries = new Map(
     catalogueEntries(index).map((entry) => [entry.path, entry]),
   );

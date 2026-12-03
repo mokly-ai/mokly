@@ -131,6 +131,17 @@ tests. Every replica claims attempts at a two-second idle interval, runs them
 within its process limit and reconciles sandbox inventory every five minutes.
 Postgres claims, leases and outcome fences coordinate replicas. With the group
 absent, webhooks schedule no builds and no build worker runs.
+
+`SIGINT` or `SIGTERM` stops build claims and starts HTTP graceful shutdown.
+The API waits up to 15 seconds for builds to hand off. Publish preparation
+and launch can finish before detach. The worker releases the lease after
+detach settles the active log write.
+It requeues work dropped before takeover without delay or an attempt charge.
+A claim that returns after the stop handles its attempt in the blocking task.
+Another replica can resume publish in the same attempt. The API logs a warning
+if the hand-off reaches its time limit.
+See [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover).
+
 Signed default-branch pushes and eligible PR actions schedule in the same
 transaction as their stored observations. Webhook, request and setup triggers
 share a guarded head-recording step. They capture time before the provider read
@@ -141,7 +152,7 @@ cancels builds. Project creation schedules the repository's default
 branch after the project commits; provider failure leaves creation successful.
 Project responses expose build availability and request capabilities.
 Automatic builds updates preserve the stored value when the field is absent. Build-token uploads use the publication exchange.
-Build failure views expose the 0.18.0 runner causes. Unrecognized CLI codes
+Build failure views expose typed runner causes. Unrecognized CLI codes
 use `exit` and keep the publish exit code when available.
 
 Optional billing verifies both catalogue prices once at startup; when a price
@@ -156,7 +167,7 @@ catalogue access grants and the six viewer reads are implemented over
 `mkc-publications`: a failed attempt exposes its typed failure code, an
 expired exact read returns 404, a share URL carries a validated
 `catalogueScreen`, and an unsupported upload version returns HTTP 426 with the
-message `Update Mokly to 0.18.0 and publish again.` PR rows also carry required
+message `Update Mokly to 0.25.0 and publish again.` PR rows also carry required
 boolean `fork`, from the shared domain repository rule. Foreign or missing
 head/base IDs make it true. All authorized readers receive this fact,
 independently of role, plan and build availability. Build upload grants
@@ -394,10 +405,9 @@ setting or test detection that selects the fake runner. The
 - [project_input.rs](./src/project_input.rs) and [platform/project_creation.rs](./src/platform/project_creation.rs) — the closed creation alternatives, shared duplicate rule, and optional installed repository link.
 - [github/listing.rs](./src/github/listing.rs) and [github/listing_input.rs](./src/github/listing_input.rs) — member-scoped installation lists with suspended rows and the optional workspace filter.
 - [platform/slugs.rs](./src/platform/slugs.rs) — the available slug suggestions, derived without exposing the incumbent.
-- [publishing.rs](./src/publishing.rs) — `SystemPublishingFactory`, which composes the file store, the contract validator, the upload memory budget, the ingest and access services and the viewer from `PublicationSettings`.
+- [publishing.rs](./src/publishing.rs) — `SystemPublishingFactory`, which composes the file store, the one stored-index reader that completion, the viewer and check delivery share, the contract validator, the upload memory budget, the ingest and access services and the viewer from `PublicationSettings`.
 - [upload.rs](./src/upload.rs) with the [plan](./src/upload_plan.rs), [blob](./src/upload_blob.rs), [blob decoder](./src/upload_blob_decode.rs) and [completion](./src/upload_complete.rs) handlers — `UploadHandler` and `StreamingUpload`, the bearer-authenticated plan, raw or gzip Blob, and completion routes that verify bodies within the shared byte budget.
-- [viewer/service.rs](./src/viewer/service.rs) — `ViewerService`, which runs each of the six reads, pages the rows and, after a stored-index read, reauthorizes the project and rechecks that the publication is still ready.
-- [viewer/artifacts.rs](./src/viewer/artifacts.rs) — `StoredArtifacts`, which decodes the accepted catalogue index for the screen list.
+- [viewer/service.rs](./src/viewer/service.rs) — `ViewerService` runs the six viewer reads and pages their rows. It loads the accepted catalogue index through the shared `StoredIndexReader`, then rechecks access and publication retention.
 - [viewer/snapshot.rs](./src/viewer/snapshot.rs) — the one read transaction: project access first, so a denied read performs no viewer query, then the typed rows with one lookahead row past the limit.
 - [viewer/cursor.rs](./src/viewer/cursor.rs) — the opaque viewer cursor, versioned JSON encoded as lowercase hexadecimal, which binds the operation scope, project, publication and history filters to the last row's complete ordering key and is rejected on any mismatch.
 - [viewer/input.rs](./src/viewer/input.rs) — strict per-operation query parsing: single keys only, the 2048-byte `branch` filter, `limit`, `cursor` and the `catalogueScreen`, `viewport` and `scheme` share selection as an `EntryPath` and two enums.

@@ -1,0 +1,100 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+
+import {
+  configFile,
+  folder,
+  renderStory,
+  story,
+  storyMain,
+  storySidecar,
+  storySource,
+} from "./fixtures/storybook_vite.js";
+import { viteFixtureWorker } from "./fixtures/vite/support.js";
+
+const optional = `import { defineMoklyVite } from '@mokly/mokly/vite';
+  export default defineMoklyVite(({ storybook }) => storybook());`;
+const main = `import label from './label.mjs';
+  export default { framework: '@storybook/react-vite',
+    addons: [new URL('./preset.mjs', import.meta.url).pathname],
+    viteFinal(config) { return { ...config, define: { ...config.define, __LABEL__: JSON.stringify(label) } }; }
+  };`;
+const preset = `export const env = (values) => ({ ...values, STORYBOOK_INPUT: 'preset' });`;
+
+test("Storybook's main, its import, a preset, the optional file, and dotenv change the shared setup digest", async (context) => {
+  const fixture = await storySidecar(context, {
+    [configFile]: optional,
+    [`${folder}/main.ts`]: main,
+    [`${folder}/label.mjs`]: 'export default "main import";',
+    [`${folder}/preset.mjs`]: preset,
+    "packages/ui/.env.local": "STORYBOOK_LOCAL=dotenv\n",
+    [story]: storySource(
+      `__LABEL__ + '|' + import.meta.env.STORYBOOK_INPUT + '|' + import.meta.env.STORYBOOK_LOCAL`,
+    ),
+  });
+  const viteInputs = { rebuildFiles: [], config: configFile };
+  let result = await fixture.compile({ viteInputs });
+  assert.equal(
+    await renderStory(fixture.worker.sidecar, result),
+    "<output>main import|preset|dotenv</output>",
+  );
+  for (const [file, edited] of [
+    [`${folder}/main.ts`, main + "\n// main edit"],
+    [`${folder}/label.mjs`, 'export default "edited import";'],
+    [`${folder}/preset.mjs`, preset.replace("'preset'", "'edited preset'")],
+    [configFile, optional + "\n// optional edit"],
+    ["packages/ui/.env.local", "STORYBOOK_LOCAL=edited dotenv\n"],
+  ] as const) {
+    const before = result.compiled.vite?.setupDigest;
+    assert.ok(before);
+    await fixture.write(file, edited);
+    await assert.rejects(fixture.compile({ viteInputs }), {
+      code: "fresh-worker-required",
+    });
+    await fixture.worker.replaceWorker();
+    result = await fixture.compile({ viteInputs });
+    assert.notEqual(result.compiled.vite?.setupDigest, before, file);
+    const digest = createHash("sha256").update(edited).digest("hex");
+    const observed = result.compiled.vite?.envInputs?.find(
+      ({ name }) => name === file,
+    );
+    assert.equal(
+      observed?.digest ?? result.compiled.metadataInputs[file],
+      digest,
+      file,
+    );
+  }
+});
+
+test("a fresh sidecar replays the Storybook Vite recipe with the setup removed", async (context) => {
+  const fixture = await storySidecar(context);
+  const result = await fixture.compile();
+  await fixture.worker.sidecar.call("shutdown");
+  await fs.rm(path.join(fixture.root, folder), { recursive: true });
+  const replay = await viteFixtureWorker(context, fixture.root);
+  await replay.sidecar.call("restoreGeneration", {
+    ...result,
+    params: fixture.params,
+  });
+  assert.equal(
+    await renderStory(replay.sidecar, result),
+    "<output>merged:DEVELOPMENT</output>",
+  );
+  assert.deepEqual(replay.sidecar.operations, []);
+});
+
+test("an unused app config does not become a Storybook setup input", async (context) => {
+  const fixture = await storySidecar(context, {
+    [`${folder}/main.ts`]: storyMain("direct"),
+    "vite.config.mjs": "throw new Error('the root config must stay idle');",
+  });
+  const result = await fixture.compile();
+  assert.equal(
+    await renderStory(fixture.worker.sidecar, result),
+    "<output>direct:DEVELOPMENT</output>",
+  );
+  assert.equal(result.compiled.metadataInputs["vite.config.mjs"], undefined);
+});

@@ -71,7 +71,7 @@ window.loadPreviewPresentation = async (options = {}) => {
   let credentials: RequestCredentials | undefined;
   const loader = createSnapshotPresentationLoader(
     generation,
-    ["before"],
+    "removed-preview",
     { kind: "pinned", comparisonUrl: generation },
     {
       baseUrl: generation,

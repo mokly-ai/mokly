@@ -5,23 +5,37 @@ use mkc_build_interface::log::MAX_CHUNK_BYTES;
 
 use crate::buffer::{CliError, OutputBuffer};
 
+fn cut_bytes(buffer: &mut OutputBuffer, timer: bool, finished: bool) -> Vec<Vec<u8>> {
+    buffer
+        .cut(timer, finished)
+        .into_iter()
+        .map(|chunk| chunk.bytes)
+        .collect()
+}
+
 #[test]
 fn timer_emits_line_free_output_without_waiting_for_the_size_limit() {
     let mut buffer = OutputBuffer::new(["token-one", "token-two"]);
     buffer.push(b"line-free progress", true);
-    assert!(buffer.cut(false, false).is_empty());
-    assert_eq!(buffer.cut(true, false), [b"line-free progress".to_vec()]);
-    assert!(buffer.cut(false, true).is_empty());
+    assert!(cut_bytes(&mut buffer, false, false).is_empty());
+    assert_eq!(
+        cut_bytes(&mut buffer, true, false),
+        [b"line-free progress".to_vec()]
+    );
+    assert!(cut_bytes(&mut buffer, false, true).is_empty());
 }
 
 #[test]
 fn timer_cuts_complete_bytes_but_waits_for_an_incomplete_utf8_suffix() {
     let mut buffer = OutputBuffer::new(["token-one", "token-two"]);
     buffer.push(b"x\xc3", true);
-    assert_eq!(buffer.cut(true, false), [b"x".to_vec()]);
-    assert!(buffer.cut(true, false).is_empty());
+    assert_eq!(cut_bytes(&mut buffer, true, false), [b"x".to_vec()]);
+    assert!(cut_bytes(&mut buffer, true, false).is_empty());
     buffer.push(b"\xa9", true);
-    assert_eq!(buffer.cut(true, false), ["é".as_bytes().to_vec()]);
+    assert_eq!(
+        cut_bytes(&mut buffer, true, false),
+        ["é".as_bytes().to_vec()]
+    );
 }
 
 #[test]
@@ -30,16 +44,16 @@ fn invalid_utf8_run_preserves_the_diagnostic_and_drains_in_bounded_chunks() {
     bytes.extend_from_slice(b"\ndiagnostic after invalid bytes\n");
     let mut buffer = OutputBuffer::new(["token-one", "token-two"]);
     buffer.push(&bytes, true);
-    let mut chunks = buffer.cut(false, false);
+    let mut chunks = cut_bytes(&mut buffer, false, false);
     assert!(!chunks.is_empty());
-    chunks.extend(buffer.cut(false, true));
+    chunks.extend(cut_bytes(&mut buffer, false, true));
     assert!(
         chunks
             .iter()
             .all(|chunk| !chunk.is_empty() && chunk.len() <= MAX_CHUNK_BYTES)
     );
     assert_eq!(chunks.concat(), bytes);
-    assert!(buffer.cut(false, true).is_empty());
+    assert!(cut_bytes(&mut buffer, false, true).is_empty());
 }
 
 #[test]
@@ -48,7 +62,7 @@ fn finished_invalid_bytes_drain_completely() {
         let bytes = vec![byte; MAX_CHUNK_BYTES * 2 + 7];
         let mut buffer = OutputBuffer::new(["token-one", "token-two"]);
         buffer.push(&bytes, true);
-        let chunks = buffer.cut(false, true);
+        let chunks = cut_bytes(&mut buffer, false, true);
         assert_eq!(
             chunks.iter().map(Vec::len).collect::<Vec<_>>(),
             [MAX_CHUNK_BYTES, MAX_CHUNK_BYTES, 7]
@@ -64,9 +78,9 @@ fn a_four_byte_character_across_the_limit_stays_in_one_chunk() {
         bytes.extend_from_slice("🌍".as_bytes());
         let mut buffer = OutputBuffer::new(["token-one", "token-two"]);
         buffer.push(&bytes, true);
-        let mut chunks = buffer.cut(false, false);
+        let mut chunks = cut_bytes(&mut buffer, false, false);
         assert_eq!(chunks[0].len(), MAX_CHUNK_BYTES - prefix);
-        chunks.extend(buffer.cut(false, true));
+        chunks.extend(cut_bytes(&mut buffer, false, true));
         assert!(chunks.iter().all(|chunk| str::from_utf8(chunk).is_ok()));
         assert_eq!(chunks.concat(), bytes);
     }
@@ -76,9 +90,12 @@ fn a_four_byte_character_across_the_limit_stays_in_one_chunk() {
 fn timer_cuts_after_the_last_complete_line_and_end_flushes_the_rest() {
     let mut buffer = OutputBuffer::new(["token-one", "token-two"]);
     buffer.push(b"first\nsecond\nremaining", true);
-    assert!(buffer.cut(false, false).is_empty());
-    assert_eq!(buffer.cut(true, false), [b"first\nsecond\n".to_vec()]);
-    assert_eq!(buffer.cut(false, true), [b"remaining".to_vec()]);
+    assert!(cut_bytes(&mut buffer, false, false).is_empty());
+    assert_eq!(
+        cut_bytes(&mut buffer, true, false),
+        [b"first\nsecond\n".to_vec()]
+    );
+    assert_eq!(cut_bytes(&mut buffer, false, true), [b"remaining".to_vec()]);
 }
 
 #[test]
@@ -87,9 +104,24 @@ fn size_cuts_at_the_last_newline_within_64_kib() {
     let mut bytes = b"first\n".to_vec();
     bytes.extend(vec![b'x'; MAX_CHUNK_BYTES]);
     buffer.push(&bytes, true);
-    let chunks = buffer.cut(false, false);
+    let chunks = cut_bytes(&mut buffer, false, false);
     assert_eq!(chunks[0], b"first\n");
     assert_eq!(chunks[1].len(), MAX_CHUNK_BYTES);
+}
+
+#[test]
+fn a_chunk_limit_never_splits_a_replacement_or_its_raw_range() {
+    let prefix = vec![b'x'; 65_535];
+    let mut input = prefix.clone();
+    input.extend_from_slice(format!("mkb_{}!\n", "a".repeat(64)).as_bytes());
+    let mut buffer = OutputBuffer::new(["git-secret", "upload-secret"]);
+    buffer.push(&input, true);
+    let chunks: Vec<_> = buffer
+        .cut(false, true)
+        .into_iter()
+        .map(|chunk| (chunk.bytes, chunk.raw_bytes))
+        .collect();
+    assert_eq!(chunks, [(prefix, 65_535), (b"[redacted]!\n".to_vec(), 70)]);
 }
 
 #[test]
@@ -97,7 +129,7 @@ fn a_long_line_never_splits_a_utf8_character() {
     let mut buffer = OutputBuffer::new(["token-one", "token-two"]);
     let bytes = "é".repeat(MAX_CHUNK_BYTES).into_bytes();
     buffer.push(&bytes, true);
-    let chunks = buffer.cut(false, true);
+    let chunks = cut_bytes(&mut buffer, false, true);
     assert_eq!(chunks.len(), 2);
     for chunk in chunks {
         assert_eq!(chunk.len(), MAX_CHUNK_BYTES);
@@ -111,9 +143,15 @@ fn split_utf8_suffix_waits_for_the_next_event() {
     let mut bytes = vec![b'x'; MAX_CHUNK_BYTES - 1];
     bytes.push(0xc3);
     buffer.push(&bytes, true);
-    assert_eq!(buffer.cut(false, false)[0].len(), MAX_CHUNK_BYTES - 1);
+    assert_eq!(
+        cut_bytes(&mut buffer, false, false)[0].len(),
+        MAX_CHUNK_BYTES - 1
+    );
     buffer.push(&[0xa9], true);
-    assert_eq!(buffer.cut(false, true), ["é".as_bytes().to_vec()]);
+    assert_eq!(
+        cut_bytes(&mut buffer, false, true),
+        ["é".as_bytes().to_vec()]
+    );
 }
 
 #[test]
@@ -172,9 +210,9 @@ fn malformed_utf8_prefixes_cut_at_the_limit_without_waiting() {
         bytes.extend_from_slice(sequence);
         let mut buffer = OutputBuffer::new(["token-one", "token-two"]);
         buffer.push(&bytes, true);
-        let mut chunks = buffer.cut(false, false);
+        let mut chunks = cut_bytes(&mut buffer, false, false);
         assert_eq!(chunks[0].len(), MAX_CHUNK_BYTES);
-        chunks.extend(buffer.cut(false, true));
+        chunks.extend(cut_bytes(&mut buffer, false, true));
         assert_eq!(chunks.concat(), bytes);
     }
 }

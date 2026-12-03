@@ -30,11 +30,11 @@ use mokly_model::usage::CatalogueUsage;
 use crate::capture_fallback::RestoreFallback;
 use crate::capture_restore::DocumentRestorer;
 use crate::capture_styles::EncodedResource;
-use crate::comparison_capture::CapturedView;
+use crate::captured_views::CapturedViews;
 
 pub(crate) struct CapturedGeneration {
     pub(crate) source: Arc<dyn RenderGeneration>,
-    pub(crate) views: BTreeMap<String, CapturedView>,
+    pub(crate) views: CapturedViews,
     pub(crate) summary: RenderSummary,
     pub(crate) styles: BTreeMap<String, EncodedResource>,
     pub(crate) retained_bytes: usize,
@@ -80,7 +80,7 @@ impl RenderGeneration for CapturedGeneration {
         let view = self.views.get(route)?;
         Some(RetainedDocumentEvidence {
             identity: view.identity,
-            closure: view.closure.clone(),
+            closure: self.restorer.closure(&view.closure).ok()?,
         })
     }
 
@@ -107,7 +107,10 @@ impl RenderGeneration for CapturedGeneration {
     }
     fn comparison_usage(&self, route: &str) -> Result<Option<CatalogueUsage>> {
         if let Some(view) = self.views.get(route) {
-            return Ok(view.document.usage().cloned());
+            match self.restorer.usage(&view.document) {
+                Ok(usage) => return Ok(usage),
+                Err(_) => tracing::error!("comparison capture usage decode failed. Reading source"),
+            }
         }
         self.source.comparison_usage(route)
     }
@@ -136,14 +139,15 @@ impl RenderGeneration for CapturedGeneration {
     }
     fn retained_comparison_input(&self, route: &str) -> Option<RetainedComparisonInput> {
         let view = self.views.get(route)?;
+        let closure = self.restorer.closure(&view.closure).ok()?;
         Some(match self.restorer.restore(&view.document) {
             Ok(artifact) => RetainedComparisonInput::Ready(ComparisonDocument {
                 artifact: Arc::new(artifact),
-                closure: view.closure.clone(),
+                closure,
             }),
             Err(error) => RetainedComparisonInput::Deferred(Box::new(RestoreFallback {
                 source: self.source.clone(),
-                captured: view.closure.clone(),
+                captured: closure,
                 error,
             })),
         })
@@ -186,7 +190,12 @@ impl RenderGeneration for CapturedGeneration {
     }
     fn closure(&self, route: &str) -> Result<Closure> {
         if let Some(view) = self.views.get(route) {
-            return Ok(view.closure.clone());
+            match self.restorer.closure(&view.closure) {
+                Ok(closure) => return Ok(closure),
+                Err(_) => {
+                    tracing::error!("comparison capture closure decode failed. Reading source")
+                }
+            }
         }
         self.source.closure(route)
     }

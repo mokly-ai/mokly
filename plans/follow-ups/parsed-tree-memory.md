@@ -60,6 +60,10 @@
     2026-11-16, so a head document that the base render evicts restores
     instead of rendering again. Smaller tree charges still leave more room
     for full entries, which restore without a decode.
+  - `plans/follow-ups/compact-payload-doubled-blocks.md`: the same cause.
+    Under mimalloc, a shrink to the length keeps the old block when the
+    length is at least half of it, so a shrink of child lists may free less
+    than this item expects.
 - **Recommendation:** B. It is a contained change that roughly halves node
   memory. Measure the node size and the slots again before the change.
 - **Action:** fix after merge, apply B, because no open branch owns the

@@ -9,12 +9,7 @@ import {
 } from "react";
 import type { RefObject } from "react";
 
-import type {
-  FrameAdapter,
-  FrameErrorCode,
-  FrameEvent,
-  MountedFrame,
-} from "@mokly/frame";
+import type { FrameAdapter, FrameEvent, MountedFrame } from "@mokly/frame";
 import { FrameError, cancelFrameMount } from "@mokly/frame/internal";
 import type { CatalogueUsage } from "@mokly/model";
 
@@ -22,6 +17,7 @@ import { sameJsonValue } from "../catalogue/json_values.js";
 
 import { isCanvasInput, type CanvasInputListener } from "./canvas_input.js";
 import { runCleanup } from "./cleanup.js";
+import { isFrameFailure, rejectedVersion } from "./frame_failure.js";
 import type { FrameLayout } from "./frame_layout_context.js";
 import { mountedFrameReadiness } from "./frame_readiness.js";
 import {
@@ -53,6 +49,12 @@ interface MountedFrameInput {
    * focus state ends with its document: disposal itself sends nothing.
    */
   onCanvasInput?: CanvasInputListener | undefined;
+  /**
+   * With `onCanvasInput`, whether the frame's document forwards its plain
+   * wheel to the canvas in place of its own scroll, because the frame is
+   * not the canvas's active frame. A change reaches the mounted document.
+   */
+  forwardScroll?: boolean | undefined;
   onEvent?(event: FrameEvent): void;
   /**
    * Hears once for each document that the frame mounts, when the document's
@@ -87,6 +89,9 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   const active = useRef<ActiveSession | undefined>(undefined);
   const latestEvent = useRef(input.onEvent);
   const latestCanvas = useRef(input.onCanvasInput);
+  const forwardScroll = input.forwardScroll ?? false;
+  const latestScroll = useRef(forwardScroll);
+  latestScroll.current = forwardScroll;
   const latestReady = useRef(input.onReady);
   const latestLayout = useRef(input.layout);
   const latestSources = useRef(input.sources);
@@ -160,11 +165,15 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       registry.baseUrl ?? element.ownerDocument.baseURI,
     );
     let mountedUsageRevision = session.usageRevision;
+    let mountedScroll = latestScroll.current;
     void Promise.resolve()
       .then(() => {
         mountedUsageRevision = session.usageRevision;
+        mountedScroll = latestScroll.current;
         return (input.adapter ?? registry.adapter).mount(element, {
-          ...(canvasInput ? { canvasInput: true } : {}),
+          ...(canvasInput
+            ? { canvasInput: true, canvasScroll: mountedScroll }
+            : {}),
           onEvent: receive,
           signal: controller.signal,
           url,
@@ -180,6 +189,9 @@ export function useMountedShellFrame(input: MountedFrameInput): {
           return;
         }
         session.mounted = mounted;
+        // The frame became active, or stopped being active, while it mounted.
+        if (canvasInput && latestScroll.current !== mountedScroll)
+          void mounted.canvasScroll?.(latestScroll.current).catch(() => {});
         session.appliedUsageRevision = mountedUsageRevision;
         session.unsubscribe = mounted.subscribe(receive);
         registry.changed();
@@ -198,7 +210,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
         readiness.reject(error);
         if (!controller.signal.aborted && active.current === session) {
           session.status = "error";
-          setStatus("error");
+          setStatus(rejectedVersion(error) ? "outdated" : "error");
           registry.changed();
         }
       });
@@ -215,6 +227,12 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     registry,
     replacement,
   ]);
+
+  useEffect(() => {
+    const mounted = active.current?.mounted;
+    if (mounted && latestCanvas.current)
+      void mounted.canvasScroll?.(forwardScroll).catch(() => {});
+  }, [forwardScroll]);
 
   useEffect(() => {
     const session = active.current;
@@ -234,27 +252,6 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   }, [input.identity, input.layout, input.sources, input.usage, registry]);
 
   return { frameRef, retry: replace, status };
-}
-
-/**
- * Whether an error event means that the frame failed to load or mount. An
- * inspection error, such as `limit`, leaves the loaded preview usable, so the
- * frame keeps its status. Every error event still reaches the listeners.
- */
-function isFrameFailure(code: FrameErrorCode, loading: boolean): boolean {
-  switch (code) {
-    case "disposed":
-    case "origin":
-    case "timeout":
-      return true;
-    case "unavailable":
-      return loading;
-    case "invalid-boundary":
-    case "invalid-message":
-    case "limit":
-    case "missing-instance":
-      return false;
-  }
 }
 
 function sameFrameIdentity(

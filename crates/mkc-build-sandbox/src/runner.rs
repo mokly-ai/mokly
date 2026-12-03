@@ -1,51 +1,43 @@
-//! One-shot runner composition, credential delivery and cleanup on all paths.
+//! First-run and token-free resume entry points for sandbox execution.
 
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
-use std::time::Duration;
 
 use mkc_build_interface::error::{Error, Result};
 use mkc_build_interface::log::BuildLogSink;
-use mkc_build_interface::outcome::{BuildBudget, BuildOutcome, BuildStep};
-use mkc_build_interface::request::BuildRequest;
-use mkc_build_interface::runner::BuildRunner;
-use sandbox_interface::{
-    BackendCreateSandboxRequest, BackendSandbox, BackendWriteFileRequest, Error as SandboxError,
-    OperationId, ResourceOwner, SandboxConsumer, SandboxFiles, SandboxId, SandboxLifecycle,
-    SandboxLifetime, SandboxNetworkPolicy, SandboxProcesses,
-};
+use mkc_build_interface::request::{BuildRequest, BuildResumeRequest};
+use mkc_build_interface::runner::{BuildRunControl, BuildRunResult, BuildRunner, DetachableBuild};
+use sandbox_interface::{ProviderRef, SandboxFiles, SandboxLifecycle, SandboxProcesses};
 use tokio::runtime::Handle;
-use tokio::time::timeout;
+use uuid::Uuid;
 
-use crate::checkout::CheckoutRunner;
-use crate::cleanup::Cleanup;
+use crate::cleanup::destroy;
 use crate::clock::BuildClock;
 use crate::command::OUTPUT_LIMIT;
 use crate::failure::Failure;
-use crate::install::DependencyInstaller;
-use crate::process::{ProcessDriver, ProcessExecutor, remaining};
-use crate::publish::Publisher;
-use crate::session::{BuildSession, Session};
+use crate::publish_poll::PublishPoll;
+use crate::publish_run::{PublishDeadline, PublishRun};
+use crate::supervisor::Supervisor;
 
 /// The sandbox capabilities that a build attempt uses, usually one shared backend.
 #[derive(Clone)]
 pub struct BuildSandboxCapabilities {
     /// Create, ambiguous-create recovery and destruction.
     pub lifecycle: Arc<dyn SandboxLifecycle>,
-    /// Delivery of the checkout credential file.
+    /// Credential and supervisor writes and publish output reads.
     pub files: Arc<dyn SandboxFiles>,
-    /// Streaming build commands.
+    /// Streaming build commands and the short publish launcher.
     pub processes: Arc<dyn SandboxProcesses>,
 }
 
 /// Runs builds against the caller's preconfigured build profile and backend.
 pub struct SandboxBuildRunner {
-    sandbox: BuildSandboxCapabilities,
-    clock: Arc<dyn BuildClock>,
-    deployment_id: String,
+    pub(crate) sandbox: BuildSandboxCapabilities,
+    pub(crate) clock: Arc<dyn BuildClock>,
+    pub(crate) deployment_id: String,
     /// Byte cap of each process stream; `new` sets the 64 MiB cap of the spec.
-    output_limit: usize,
+    pub(crate) output_limit: usize,
 }
 
 impl SandboxBuildRunner {
@@ -72,123 +64,57 @@ impl SandboxBuildRunner {
 }
 
 impl BuildRunner for SandboxBuildRunner {
-    fn run(
+    fn run_detachable(
         &self,
         request: BuildRequest,
         sink: Arc<dyn BuildLogSink>,
-    ) -> Pin<Box<dyn Future<Output = BuildOutcome> + Send + '_>> {
+        control: Arc<dyn BuildRunControl>,
+    ) -> DetachableBuild<'_> {
+        Box::pin(async move { self.start(request, sink, control.as_ref()).await })
+    }
+
+    fn resume(
+        &self,
+        request: BuildResumeRequest,
+        sink: Arc<dyn BuildLogSink>,
+        control: Option<Arc<dyn BuildRunControl>>,
+    ) -> DetachableBuild<'_> {
         Box::pin(async move {
-            let Ok(runtime) = Handle::try_current() else {
-                return Failure::Runtime.outcome();
-            };
-            let budget = remaining(request.deadline_at, self.clock.now());
-            if budget.is_zero() {
-                return BuildOutcome::TimedOut {
-                    step: BuildStep::Checkout,
-                    budget: BuildBudget::Deadline,
-                };
+            if Handle::try_current().is_err() {
+                return BuildRunResult::Finished(Failure::Runtime.outcome());
             }
-            let seconds = budget.as_secs() + u64::from(budget.subsec_nanos() > 0);
-            let create = BackendCreateSandboxRequest {
-                sandbox_id: SandboxId::from_uuid(request.build_id),
-                operation_id: OperationId::from_uuid(request.attempt_operation_id),
-                owner: ResourceOwner::platform(request.project_id.0),
-                consumer: SandboxConsumer::Runtime,
-                lifetime: SandboxLifetime::OneShot {
-                    max_lifetime: Duration::from_secs((seconds + 120).min(3600)),
+            let provider = ProviderRef::new(request.sandbox_provider_ref);
+            PublishRun {
+                poll: PublishPoll {
+                    supervisor: Supervisor {
+                        operation: request.attempt_operation_id,
+                        provider: &provider,
+                        files: self.sandbox.files.as_ref(),
+                    },
+                    output_limit: self.output_limit,
                 },
-                deployment_id: self.deployment_id.clone(),
-                profile: "build".into(),
-                network: SandboxNetworkPolicy::Open,
-                snapshot_provider_ref: None,
-                size: None,
-            };
-            let mut cleanup = Cleanup::new(self.sandbox.lifecycle.clone(), runtime, create.clone());
-            let sandbox: BackendSandbox = match timeout(
-                budget,
-                self.sandbox.lifecycle.create_sandbox(create.clone()),
-            )
-            .await
-            {
-                Ok(Ok(sandbox)) => sandbox,
-                Ok(Err(SandboxError::BackendUnavailable { .. })) | Err(_) => {
-                    match timeout(
-                        remaining(request.deadline_at, self.clock.now()),
-                        self.sandbox.lifecycle.recover_sandbox_create(create),
-                    )
-                    .await
-                    {
-                        Ok(Ok(Some(sandbox))) => sandbox,
-                        _ => {
-                            cleanup.resolved();
-                            return Failure::Recovery.outcome();
-                        }
-                    }
-                }
-                Ok(Err(_)) => {
-                    cleanup.resolved();
-                    return Failure::Create.outcome();
-                }
-            };
-            cleanup.acquired(sandbox.provider_ref.clone());
-            let outcome = match timeout(
-                remaining(request.deadline_at, self.clock.now()),
-                self.sandbox.files.write_file(BackendWriteFileRequest {
-                    sandbox_provider_ref: sandbox.provider_ref.clone(),
-                    root: "/home/user".into(),
-                    path: ".mokly-git-credentials".into(),
-                    bytes: format!(
-                        "https://x-access-token:{}@github.com\n",
-                        request.installation_token.expose()
-                    )
-                    .into_bytes(),
-                }),
-            )
-            .await
-            {
-                Ok(Ok(())) => {
-                    let process: &dyn ProcessDriver = &ProcessExecutor {
-                        request: &request,
-                        processes: self.sandbox.processes.clone(),
-                        clock: self.clock.clone(),
-                        sink: sink.clone(),
-                        provider: sandbox.provider_ref,
-                        output_limit: self.output_limit,
-                    };
-                    let session: &dyn BuildSession = &Session {
-                        request: &request,
-                        sink,
-                        clock: self.clock.clone(),
-                        checkout: &CheckoutRunner {
-                            request: &request,
-                            process,
-                        },
-                        install: &DependencyInstaller {
-                            request: &request,
-                            process,
-                        },
-                        publish: &Publisher {
-                            request: &request,
-                            process,
-                        },
-                    };
-                    match session.execute().await {
-                        Ok(()) => BuildOutcome::Completed,
-                        Err(outcome) => outcome,
-                    }
-                }
-                _ => Failure::Write.outcome(),
-            };
-            if let Err(failure) = cleanup.finish().await {
-                tracing::warn!(
-                    build_id = %request.build_id,
-                    attempt_operation_id = %request.attempt_operation_id,
-                    failure = ?failure,
-                    "sandbox cleanup failed"
-                );
+                sink,
+                control: control.as_deref(),
+                deadline: PublishDeadline::new(request.deadline_at, self.clock.now()),
+                tokens: [""; 2],
             }
-            outcome
+            .run(None, [request.stdout_offset, request.stderr_offset])
+            .await
         })
+    }
+
+    fn destroy_retained_sandbox(
+        &self,
+        build_id: Uuid,
+        attempt_operation_id: Uuid,
+        provider_ref: String,
+    ) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
+        Box::pin(destroy(
+            self.sandbox.lifecycle.as_ref(),
+            ProviderRef::new(provider_ref),
+            build_id,
+            attempt_operation_id,
+        ))
     }
 }
 

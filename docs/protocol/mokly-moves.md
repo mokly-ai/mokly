@@ -78,8 +78,9 @@ and fragment retained. Relative spelling and directory depth are not material.
 During candidate matching, bundled stylesheets, assets and the document
 resources of the closure at different routes can use equal content digests; same-route resources keep
 route identity. CSS digests resolve their URL tokens recursively. Accepted entry
-moves map root-module stylesheet routes and assets under corresponding source
-directories. Document resources map by their source-relative reference.
+moves map the routes of root-module stylesheets and of assets whose source files
+lie under corresponding source directories. Document resources map by their
+source-relative reference.
 Compare the mapped bytes as well; CSS compares bytes after resolving its URLs
 through the same resource map. Equal moved resources suppress current
 rendered-resource evidence. A different image or stylesheet stays
@@ -179,8 +180,9 @@ parent needs no variant.
 Affected-consumer evidence keeps each side's context and chain paths. Its
 canonical consumer and changed-component identity use the accepted current path.
 
-The viewer labels a paired entry `Moved` in Changes rows and details and shows
-the previous path in details; the [variant navigation](./mokly-variant-navigation.md)
+The viewer labels a paired entry `Moved` in Changes rows, and a paired variant
+in Inspect's Variants list under Changes, and in details, and shows the
+previous path in details; the [variant navigation](./mokly-variant-navigation.md)
 and [catalogue changes](./mokly-catalogue-changes.md) contracts own the rows.
 Mokly Cloud may use `previousPath` to move comment anchors on publish; that is
 outside this repository.

@@ -1,5 +1,6 @@
 //! Deterministic observation of blob locks acquired by reference-deleting queries.
 
+use std::slice;
 use std::sync::Arc;
 use std::sync::mpsc;
 use std::thread;
@@ -94,8 +95,12 @@ fn organization_deletion_locks_by_project_before_hash() {
         .transaction(&mut Callback(&mut |queries| {
             queries.insert_project(&later_project)?;
             queries.insert_publication(&later_publication)?;
-            queries.insert_blob(&later_blob)?;
-            queries.insert_publication_file(&file(&later_publication, "later", &later_blob))
+            queries.reserve_blobs(slice::from_ref(&later_blob))?;
+            queries.insert_publication_files(slice::from_ref(&file(
+                &later_publication,
+                "later",
+                &later_blob,
+            )))
         }))
         .unwrap();
     let organization = fixture.project.organization_id;
@@ -239,10 +244,14 @@ fn fixture(db: &Database) -> Fixture {
             queries.insert_organization(&organization)?;
             queries.insert_project(&project)?;
             queries.insert_publication(&publication)?;
-            queries.insert_blob(&high)?;
-            queries.insert_blob(&low)?;
-            queries.insert_publication_file(&file(&publication, "a-high", &high))?;
-            queries.insert_publication_file(&file(&publication, "z-low", &low))
+            queries.reserve_blobs(slice::from_ref(&high))?;
+            queries.reserve_blobs(slice::from_ref(&low))?;
+            queries.insert_publication_files(slice::from_ref(&file(
+                &publication,
+                "a-high",
+                &high,
+            )))?;
+            queries.insert_publication_files(slice::from_ref(&file(&publication, "z-low", &low)))
         }))
         .unwrap();
     Fixture {

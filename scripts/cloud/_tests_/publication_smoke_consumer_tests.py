@@ -16,7 +16,7 @@ import publication_smoke_consumer as consumer
 
 
 class ConsumerInstallationTests(unittest.TestCase):
-    def install(self, workspace, mutate=lambda _package, _shim: None, now=None, lookup=None):
+    def install(self, workspace, mutate=lambda _package, _shim: None, now=None, lookup=None, floor=None):
         release = json.dumps({
             "version": "9.8.7",
             "time": {"9.8.6": "2026-01-01T00:00:00.000Z", "9.8.7": "2026-02-03T04:05:06.789Z"},
@@ -38,7 +38,7 @@ class ConsumerInstallationTests(unittest.TestCase):
 
         with patch("subprocess.run", side_effect=npm) as run:
             installed = consumer.install_published_cli(
-                workspace, now or datetime(2026, 2, 3, 4, 30, tzinfo=timezone.utc))
+                workspace, now or datetime(2026, 2, 3, 4, 30, tzinfo=timezone.utc), floor)
         return installed, run
 
     def test_latest_install_has_its_own_prefix_resolves_as_of_its_release_and_records_the_version(self):
@@ -106,6 +106,28 @@ class ConsumerInstallationTests(unittest.TestCase):
             with self.subTest(case=mutate.__name__), tempfile.TemporaryDirectory() as directory:
                 with self.assertRaisesRegex(AssertionError, "^Published CLI is linked or outside its isolated installation$"):
                     self.install(Path(directory), mutate)
+    def test_latest_below_the_floor_installs_nothing_and_at_the_floor_installs_it(self):
+        for floor, installs in [("9.9.0", False), ("9.8.7", True), ("9.8.6", True)]:
+            with self.subTest(floor=floor), tempfile.TemporaryDirectory() as directory:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    installed, run = self.install(Path(directory), floor=floor)
+                commands = [call.args[0][:2] for call in run.call_args_list]
+                if installs:
+                    self.assertEqual(installed.version, "9.8.7")
+                    self.assertEqual(commands, [["npm", "view"], ["npm", "install"]])
+                else:
+                    self.assertIsNone(installed)
+                    self.assertEqual(commands, [["npm", "view"]])
+
+    def test_the_floor_and_the_workspace_cli_come_from_the_repository(self):
+        root = Path(__file__).resolve().parents[3]
+        self.assertRegex(consumer.minimum_cli_version(root), r"^\d+\.\d+\.\d+$")
+        with contextlib.redirect_stdout(io.StringIO()):
+            cli = consumer.workspace_cli(root)
+        self.assertEqual(cli.installation, root)
+        self.assertTrue(cli.executable.is_file())
+        self.assertEqual(
+            cli.version, json.loads((root / "packages/mokly/package.json").read_bytes())["version"])
 
 
 if __name__ == "__main__":

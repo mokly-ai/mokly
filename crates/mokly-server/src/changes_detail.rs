@@ -140,6 +140,7 @@ fn same_source(record: &EntryDetailV4, source: &EntryDetailV4) -> bool {
                 state: _,
                 ignored_ids: _,
                 resource_evidence: _,
+                same_document: _,
             } = view;
             *viewport == source.viewport
                 && *color_scheme == source.color_scheme
@@ -177,6 +178,7 @@ fn rebuilt(
                 state: _,
                 ignored_ids: _,
                 resource_evidence: _,
+                same_document: _,
             } = view;
             DetailView {
                 viewport: *viewport,
@@ -185,6 +187,7 @@ fn rebuilt(
                 state: None,
                 ignored_ids: None,
                 resource_evidence: None,
+                same_document: None,
             }
         })
         .collect();

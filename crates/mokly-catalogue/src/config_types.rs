@@ -4,9 +4,14 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use mokly_model::axes::ColorScheme;
-use serde::de::value::MapAccessDeserializer;
-use serde::de::{self, MapAccess, Visitor};
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
+
+pub use crate::config_source_packages::{SourcePackage, SourcePackages};
+use crate::discovery::{SourceFile, SourceKind};
+use crate::storybook_roots::ResolvedStorybook;
+
+/// Storybook folder used by roots without an explicit setting.
+pub const DEFAULT_STORYBOOK_FOLDER: &str = ".storybook";
 
 /// Data-only JSON configuration, validated before resolution.
 #[derive(Clone, Debug, PartialEq, Default, Deserialize, Serialize)]
@@ -21,10 +26,16 @@ pub struct Config {
     pub repo_root: Option<String>,
     /// Light-first effective scheme set.
     pub color_schemes: Option<Vec<ColorScheme>>,
+    /// Ordered prop names that can name a story component use after its key.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub instance_name_props: Option<Vec<String>>,
     /// Optional consumer React provider module.
     pub renderer: Option<String>,
     /// Optional consumer PostCSS module.
     pub postcss: Option<String>,
+    /// Use the project's Vite setup for JavaScript compilation.
+    #[serde(skip_serializing_if = "vite_disabled")]
+    pub vite: Option<ViteConfig>,
     /// Consumer bundler resolution settings.
     pub module_resolution: Option<ModuleResolution>,
     /// Ordered route-to-stylesheet rules.
@@ -39,7 +50,8 @@ pub struct Config {
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RootConfig {
-    /// Config-relative existing directory.
+    /// Config-relative existing directory, empty when Storybook supplies it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub dir: String,
     /// Safe relative POSIX globs, or the default entry globs.
     pub files: Option<Vec<String>>,
@@ -47,6 +59,56 @@ pub struct RootConfig {
     pub path: Option<String>,
     /// Directory names omitted from derived paths.
     pub transparent: Option<Vec<String>>,
+    /// Config-relative existing Storybook folder, or the repository default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub storybook: Option<StorybookConfig>,
+}
+
+/// Authored forms of a Storybook folder.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum StorybookConfig {
+    /// Folder path relative to the configuration file.
+    Folder(String),
+    /// Object form of the folder setting.
+    Options {
+        /// Folder path relative to the configuration file.
+        config: String,
+        /// Published Storybook base URL.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        url: Option<String>,
+    },
+}
+
+impl StorybookConfig {
+    pub(crate) fn folder(&self) -> &str {
+        match self {
+            Self::Folder(folder) | Self::Options { config: folder, .. } => folder,
+        }
+    }
+}
+
+/// The opt-in Vite adapter switch or its options.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum ViteConfig {
+    /// Explicitly enable or disable the adapter.
+    Flag(bool),
+    /// Enable the adapter with an optional setup file.
+    Options(ViteOptions),
+}
+
+/// Options for the enabled Vite adapter.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ViteOptions {
+    /// Configuration-relative path to the optional Vite setup file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub config: Option<String>,
+}
+
+fn vite_disabled(value: &Option<ViteConfig>) -> bool {
+    matches!(value, None | Some(ViteConfig::Flag(false)))
 }
 
 /// Consumer module resolution options.
@@ -68,54 +130,6 @@ pub struct ModuleResolution {
     /// Workspace source overrides keyed by package name.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source_packages: Option<SourcePackages>,
-}
-
-/// Source overrides for the workspace packages of one configuration.
-pub type SourcePackages = BTreeMap<String, SourcePackage>;
-
-/// One package's replacement layout or an explicit end to layout lookup.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum SourcePackage {
-    /// Keep the original target at this point in the lookup order.
-    Disabled,
-    /// Map each build folder to its source folder relative to the package.
-    Folders(BTreeMap<String, String>),
-}
-
-impl Serialize for SourcePackage {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        match self {
-            Self::Disabled => serializer.serialize_bool(false),
-            Self::Folders(folders) => folders.serialize(serializer),
-        }
-    }
-}
-
-impl<'de> Deserialize<'de> for SourcePackage {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        struct Entry;
-
-        impl<'de> Visitor<'de> for Entry {
-            type Value = SourcePackage;
-
-            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                formatter.write_str("false or a build-to-source folder map")
-            }
-
-            fn visit_bool<E: de::Error>(self, value: bool) -> Result<Self::Value, E> {
-                if value {
-                    return Err(E::invalid_value(de::Unexpected::Bool(value), &self));
-                }
-                Ok(SourcePackage::Disabled)
-            }
-
-            fn visit_map<M: MapAccess<'de>>(self, map: M) -> Result<Self::Value, M::Error> {
-                BTreeMap::deserialize(MapAccessDeserializer::new(map)).map(SourcePackage::Folders)
-            }
-        }
-
-        deserializer.deserialize_any(Entry)
-    }
 }
 
 /// Supported sidecar loaders. CSS is owned by the core.
@@ -221,6 +235,25 @@ pub struct ResolvedConfig {
 }
 
 impl ResolvedConfig {
+    /// Whether this side compiles JavaScript through its project's Vite setup.
+    pub fn vite(&self) -> bool {
+        !vite_disabled(&self.input.vite)
+    }
+
+    /// Give each compiled stories file the Storybook folder of its discovered root.
+    pub fn storybook_folders(&self, files: &[SourceFile]) -> BTreeMap<String, String> {
+        files
+            .iter()
+            .filter(|file| file.kind == SourceKind::Stories)
+            .map(|file| {
+                (
+                    file.path.clone(),
+                    self.roots[file.root_index].storybook.as_str().to_owned(),
+                )
+            })
+            .collect()
+    }
+
     /// Normalized source overrides authored by this side.
     pub fn source_packages(&self) -> Option<&SourcePackages> {
         self.input
@@ -238,6 +271,9 @@ pub struct ResolvedModules {
     pub renderer: Option<String>,
     /// PostCSS module's repository-relative POSIX identity.
     pub postcss: Option<String>,
+    /// Optional Vite setup file's repository-relative POSIX identity.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vite_config: Option<String>,
     /// Working override map attached when the base configuration loads.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub working_source_packages: Option<SourcePackages>,
@@ -252,4 +288,10 @@ pub struct ResolvedRoot {
     pub directory: PathBuf,
     /// Canonical root identity.
     pub identity: PathBuf,
+    /// Storybook folder and the origin of roots selected by its main file.
+    pub storybook: ResolvedStorybook,
 }
+
+#[cfg(test)]
+#[path = "_tests_/config_vite_tests.rs"]
+mod config_vite_tests;

@@ -1,4 +1,4 @@
-//! Capture cleanup warnings without a global subscriber or provider text.
+//! Capture runner warnings without changing the global subscriber.
 
 use std::collections::BTreeMap;
 use std::fmt::Debug;

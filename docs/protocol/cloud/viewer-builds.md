@@ -6,9 +6,6 @@ publication, builds in history and the switcher, and the Automatic builds
 setting. The chrome, slots and overlays are the [Viewer](./viewer.md)'s; the
 reads are the [build API](./cloud-build-api.md)'s. Builds are shown only to
 readers with member access.
-The archived
-[cloud builds plan](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/cloud-builds.md)
-records the implementation.
 The [navigation contract](./viewer-build-navigation.md) owns the build route,
 requests, history, switcher, setting and mockup verification.
 
@@ -57,10 +54,10 @@ commands and exit codes stay in the output and the check:
 | `exit` at publish           | The catalogue couldn’t be built.                                      |
 | `upload-rejected`           | Mokly couldn’t accept this catalogue.                                 |
 | `unsupported-lockfile`      | Mokly installs with npm, pnpm or Yarn.                                |
-| `unsupported-mokly-version` | Update `@mokly/mokly` to 0.18.0 or later to publish.                  |
+| `unsupported-mokly-version` | Update `@mokly/mokly` to 0.25.0 or later to publish.                  |
 | `uncommitted-changes`       | The build left files that Git doesn’t ignore; add them to .gitignore. |
 | `output-limit`              | The build printed too much output; print less to publish.             |
-| `deadline`                  | The build stopped at its 15-minute limit.                             |
+| `deadline`                  | The build stopped at its 30-minute limit.                             |
 | `idle`                      | The build stopped after going quiet.                                  |
 | `infrastructure`            | Mokly couldn’t run this build.                                        |
 | `repository-unavailable`    | Mokly can’t reach this repository; check the GitHub installation.     |
@@ -146,26 +143,34 @@ The output, under its Output label, renders the log window's text in order:
 `system` lines as quiet command and result lines, each starting a line of its
 own; `stdout` and `stderr` alike, in ink; and an elision line,
 `<size> of output not kept`, where retained output was dropped, the size in KB
-or MB to one decimal place at 1,000 bytes to the KB. Long lines wrap. A build
-with no output yet draws no output. The output holds about twenty lines and
-opens on its newest line; it follows the newest line while the reader is at
-the end and stops following when they scroll up. The output box is a labelled
-region a keyboard reader can focus and scroll. Its keyboard outline follows
-the [shared focus rule](./design-tokens.md#radius-elevation-and-focus). While
-the build is `queued` or
-`running`, or the log is not yet `complete`, and the tab is visible, the card
-reads the build and the log after its last sequence every three seconds,
-reading further windows at once, up to eight, while a window comes back full;
-a hidden tab pauses, and a tab that becomes visible reads at once. A window is
-full when it holds 100 chunks or more than 192 KiB of text, the most a window
-holds before its next chunk might not fit. A poll of the build or the log that
-fails keeps the card and the output as they are and tries again at the next
-interval; the card changes only when a read succeeds. A first read that failed
-is not polled; only its Try again reads again. A chunk from a newer attempt
-replaces the output shown for the older one, and a late chunk of an older
-attempt is not shown. The reader keeps what Mokly keeps: once `elision` reports
-dropped output, it holds the head and at most 768 KiB of the newest output
-after it, dropping its own oldest output after the head first.
+or MB to one decimal place at 1,000 bytes to the KB. Each line holds the text
+of one stream, so text of another stream ends the open line. A lone carriage
+return makes the next text of the same stream, also in a later chunk, replace
+the open line. Until that text comes, the line keeps its text, so a stopped
+build shows its last count. A carriage return before a newline ends a line.
+
+Decision: a change of stream ends the open line. Rejected: one open line that
+both streams share, because a redraw then erases the other stream's text.
+
+Long lines wrap. A build with no output yet draws no output. The output holds
+about twenty lines and opens on its newest line; it follows the newest line
+while the reader is at the end and stops following when they scroll up. The
+output box is a labelled region a keyboard reader can focus and scroll. Its keyboard
+outline follows the [shared focus rule](./design-tokens.md#radius-elevation-and-focus).
+While the build is `queued` or `running`, or the log is not yet `complete`, and
+the tab is visible, the card reads the build and the log after its last sequence
+every three seconds, the redraw interval of [CLI progress](../mokly-terminal-progress.md#redraw-mode),
+reading further windows at once, up to eight, while a window
+comes back full; a hidden tab pauses, and a tab that becomes visible reads at
+once. A window is full when it holds 100 chunks or more than 192 KiB of text,
+the most a window holds before its next chunk might not fit. A poll of the build
+or the log that fails keeps the card and the output as they are and tries again
+at the next interval; the card changes only when a read succeeds. A first read
+that failed is not polled; only its Try again reads again. A chunk from a newer
+attempt replaces the output shown for the older one, and a late chunk of an
+older attempt is not shown. The reader keeps what Mokly keeps: once `elision`
+reports dropped output, it holds the head and at most 768 KiB of the newest
+output after it, dropping its own oldest output after the head first.
 
 The card applies a build read only if it started after the last write response
 the card applied: Cancel's answer or the build returned by a build request.

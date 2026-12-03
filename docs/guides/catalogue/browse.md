@@ -27,11 +27,12 @@ Every entry has the address `/view/<path>/`, so the tree is the directory
 tree of your specs. A folder row only expands or collapses; it never changes
 what you are looking at. An entry row opens the entry. When a folder has a
 page of its own, from a Markdown `README.md` or `index.md` or a module's index
-entry, that page is the folder's first row,
-labelled Overview when its title is the folder's title, and the folder's
-address `/view/<folder>/` opens it. A screen or component that is a folder's
-page takes the folder's place in the tree, with the folder's other members
-listed under it after its variants.
+entry, that page is the folder's first row, and the folder's address
+`/view/<folder>/` opens it. A page, document or flow is labelled Overview when
+its title is the folder's title. A screen or component keeps its own title.
+When a screen or component is its folder's own page and the folder's only
+member, its row takes the folder's place, unless a folder record names the
+folder.
 
 The head of the entry's section names it and carries its path as a chip you
 can copy, so the name to use in a link is always in front of you. In Inspect,
@@ -43,15 +44,15 @@ the tree.
 
 ## Variants
 
-A screen or registered component that declares variants shows a chevron on its
-row. Opening it lists each variant beneath the parent. A screen variant opens
-as its own page, and a component variant opens the component's variant set
-with that variant's Light frame selected.
+The tree shows one row for a screen or registered component, also when it
+declares variants. Open the entry, then choose a variant in Inspect's Variants
+list. The list names the entry first and then its saved variants, with a dot
+beside each one that changed. A screen variant opens as its own page, and a
+component variant opens the component's variant set at the variant's own
+address, with its Light frame selected.
+While a variant is open, its parent's row is the selected row.
 [Search](/docs/catalogue/search-and-filters/) can find a variant and keeps its
-parent in view. Inspect's Variants list names the entry first and then its
-saved variants, so you can move between them there too. Whether a list is open
-is remembered as you move between entries and reload, and Collapse all closes
-it with everything else.
+parent in view.
 
 ## Look at a screen
 
@@ -78,9 +79,13 @@ you move between screens, and a full page load shows every frame again.
 
 An entry opens fitted: the largest zoom, up to 100%, at which every shown
 frame fits. Drag the canvas around the frames, or scroll it with the wheel or
-two fingers, to pan; on a touch screen, one finger pans. Over a frame, the
-wheel scrolls that frame's document. Hold ⌘ or Ctrl while you scroll, or
-pinch, to zoom about the pointer.
+two fingers, to pan; on a touch screen, one finger pans. The wheel over a
+frame pans the canvas too, until you click in that frame or move into it with
+Tab. The click also reaches the page. The frame then scrolls its own document
+until you click the empty canvas, press Escape, or click in another frame. In
+Inspect, the frame that holds the selection scrolls its document. On a narrow
+screen, the one frame always scrolls its document. Hold ⌘ or Ctrl while you
+scroll, or pinch, to zoom about the pointer, over a frame too.
 
 The zoom pill at the bottom of the canvas holds Zoom out, the zoom, Zoom in
 and Fit. Outside a text field, `+` and `-` step the zoom, Shift+0 shows 100%

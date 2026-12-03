@@ -156,8 +156,12 @@ pub(super) fn bundle(root: &str, generation: &str) -> Call {
             entry_files: vec![generation.into()],
             renderer: None,
             stories_files: vec![],
+            instance_name_props: None,
+            storybook_folders: Default::default(),
             repository_roots: vec![],
             module_resolution: Default::default(),
+            vite: false,
+            vite_inputs: None,
             evaluation: None,
         },
         capture: None,
@@ -167,6 +171,8 @@ pub(super) fn bundle(root: &str, generation: &str) -> Call {
 pub(super) fn install(pool: &dyn SidecarPool, generation: &str) {
     pool.request(Call::CssModules(CssModules {
         generation: generation.into(),
+        named_exports: None,
+        folder_graphs: Default::default(),
         class_maps: Default::default(),
     }))
     .unwrap();

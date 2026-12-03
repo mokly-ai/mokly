@@ -18,6 +18,7 @@ import type { SnapshotPresentation } from "../previews/presentation.js";
 import type { PreviewContent } from "../previews/request.js";
 
 import { useCanvasFrameInput } from "./canvas_frame_input.js";
+import { READING_KEY } from "./canvas_reading.js";
 import { removedReadingView } from "./canvas_removed_frames.js";
 import { RemovedScreenSection } from "./canvas_removed_screen.js";
 import {
@@ -42,7 +43,7 @@ function HistoricalReadingFrame({
   scheme: "dark" | "light";
   title: string;
 }) {
-  const input = useCanvasFrameInput();
+  const input = useCanvasFrameInput(READING_KEY);
   return (
     <CanvasFrame
       focusVisible={input.focusVisible}
@@ -52,6 +53,7 @@ function HistoricalReadingFrame({
     >
       <SnapshotFrame
         canvasInput={input.listener}
+        forwardScroll={input.forwardScroll}
         presentation={presentation}
         title={title}
       />
@@ -83,7 +85,7 @@ function RemovedReadingSection({
       frames={[
         {
           column: 0,
-          key: "reading",
+          key: READING_KEY,
           node: (
             <HistoricalReadingFrame
               label={data.readingLabel ?? data.title}

@@ -4,8 +4,13 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 
-import type { CatalogueReadModel } from "../../packages/model/dist/index.js";
+import {
+  type CatalogueReadModel,
+  currentDocumentPath,
+  GENERATED_DIRECTORY,
+} from "../../packages/model/dist/index.js";
 import { readCatalogueIndex } from "../../packages/viewer/src/catalogue/index_reader.js";
+import { snapshotSidePath } from "../../packages/viewer/src/navigation/routes.js";
 
 import { command, publicationFixture } from "./static_publication.js";
 
@@ -19,6 +24,16 @@ export async function write(root: string, name: string, text: string) {
 }
 export const screen = (body: string, extra = "") =>
   `---\ntitle: Home\n${extra}---\n${body}`;
+export function staticComparisonRoots(comparisonUrl: string) {
+  return {
+    before: path.posix.join(
+      comparisonUrl,
+      snapshotSidePath("before"),
+      GENERATED_DIRECTORY,
+    ),
+    after: currentDocumentPath(""),
+  };
+}
 export async function fixture() {
   const root = await publicationFixture();
   await write(root, "mokly.config.json", '{"review":{"base":"fixture-base"}}');
@@ -68,13 +83,14 @@ export async function build(
   extra: string[] = [],
   mode = "rich",
   signal?: AbortSignal,
+  env: NodeJS.ProcessEnv = {},
 ) {
   const result = await command(
     root,
     "build",
     ["--out=.context/site", ...extra],
     mode,
-    {},
+    env,
     signal,
   ).result;
   assert.equal(result.code, 0, result.stderr);

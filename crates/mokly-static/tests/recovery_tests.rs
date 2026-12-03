@@ -5,13 +5,11 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use mokly_model::output::artifact::Artifact;
-use mokly_model::output::inventory::Inventory;
 use mokly_platform::rename::{Rename, SystemRename};
 use mokly_static::error::Error;
 use mokly_static::filesystem::SystemFiles;
 use mokly_static::location::Boundary;
-use mokly_static::transaction::{Cancellation, OutputTransactions, Transactions};
+use mokly_static::transaction::{Cancellation, OutputTransactions, Transaction, Transactions};
 use tempfile::TempDir;
 
 struct Cancel(AtomicUsize);
@@ -37,18 +35,16 @@ fn boundary(root: &Path) -> Boundary {
         inputs: vec![],
     }
 }
-fn artifact(output: &Path, text: &'static [u8]) -> Artifact {
-    let mut files = Inventory::default();
-    files.insert("index.html".into(), text.into()).unwrap();
-    Artifact::finalize(output.into(), files, None).unwrap()
+fn stage(transaction: &dyn Transaction, bytes: &[u8]) {
+    let mut stage = transaction.open_stage(Arc::new(never())).unwrap();
+    stage.write("index.html", bytes).unwrap();
+    stage.finish(None).unwrap();
 }
 fn previous(root: &Path) {
     let transaction = writer(Arc::new(SystemRename))
         .open(&root.join("site"), boundary(root))
         .unwrap();
-    transaction
-        .stage(&artifact(transaction.output(), b"old"), &never())
-        .unwrap();
+    stage(transaction.as_ref(), b"old");
     transaction.install(&never()).unwrap();
 }
 struct Race(&'static str);
@@ -78,9 +74,7 @@ fn successful_install_is_kept_when_backup_cleanup_fails() {
     let transaction = writer(Arc::new(Race("cleanup")))
         .open(&root.path().join("site"), boundary(root.path()))
         .unwrap();
-    transaction
-        .stage(&artifact(transaction.output(), b"new"), &never())
-        .unwrap();
+    stage(transaction.as_ref(), b"new");
     let error = transaction.install(&never()).unwrap_err();
     assert!(matches!(error, Error::Installed { .. }));
     assert!(error.to_string().contains("new site is installed"));
@@ -106,9 +100,7 @@ fn failed_cancellation_restore_is_a_recovery_error_with_both_causes() {
     let transaction = writer(Arc::new(Race("restore")))
         .open(&root.path().join("site"), boundary(root.path()))
         .unwrap();
-    transaction
-        .stage(&artifact(transaction.output(), b"new"), &never())
-        .unwrap();
+    stage(transaction.as_ref(), b"new");
     let Error::Recovery {
         primary,
         cleanup,
@@ -133,9 +125,7 @@ fn a_substitution_at_capture_is_restored_with_its_unowned_bytes() {
     let transaction = writer(Arc::new(Race("substitute")))
         .open(&root.path().join("site"), boundary(root.path()))
         .unwrap();
-    transaction
-        .stage(&artifact(transaction.output(), b"new"), &never())
-        .unwrap();
+    stage(transaction.as_ref(), b"new");
     assert!(transaction.install(&never()).is_err());
     assert_eq!(
         fs::read(root.path().join("site/unowned")).unwrap(),

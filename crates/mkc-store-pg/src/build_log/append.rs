@@ -1,27 +1,42 @@
-//! Atomic sequence allocation and byte-exact retained head with a rolling tail.
+//! Atomic sequence and offset updates with whole chunks in the retained log.
+
+use std::ops::Range;
 
 use diesel::prelude::*;
-use diesel::sql_types::{BigInt, Uuid as SqlUuid};
+use diesel::sql_types::{BigInt, Binary, Nullable, Text, Timestamptz, Uuid as SqlUuid};
 use mkc_db::schema::build::builds;
 use mkc_db::schema::build_output::build_log_chunks;
 use mkc_domain::ids::BuildId;
-use mkc_store_interface::build_log::NewBuildLogChunk;
+use mkc_store_interface::build_log::{BuildLogAppend, NewBuildLogChunk};
+use mkc_store_interface::build_state::{BuildStep, BuildStream};
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 
 use crate::build::row::Row;
 use crate::queries::PgQueries;
 
-use super::row::{ByteCount, Sequence};
+use super::row::ByteCount;
+
+const HEAD_BYTES: i64 = 262_144;
 
 #[derive(Debug, thiserror::Error)]
 #[error("[mkc-store-pg/build_log] log chunk must contain 1 through 65536 bytes")]
 struct InvalidChunk;
 
+#[derive(Debug, thiserror::Error)]
+#[error("[mkc-store-pg/build_log] publish file range must advance one output stream")]
+struct InvalidPublishRange;
+
 impl PgQueries<'_> {
-    pub(super) fn append_log(&mut self, id: BuildId, chunk: &NewBuildLogChunk) -> Result<bool> {
+    pub(super) fn append_log(
+        &mut self,
+        id: BuildId,
+        chunk: &NewBuildLogChunk,
+        file_offsets: Option<Range<u64>>,
+    ) -> Result<BuildLogAppend> {
         if chunk.bytes.is_empty() || chunk.bytes.len() > 65_536 {
             return Err(Error::internal(InvalidChunk));
         }
+        let (start, end) = encode_offsets(chunk, file_offsets)?;
         let row = builds::table
             .find(id.0)
             .filter(builds::attempt_operation_id.eq(chunk.attempt_operation_id))
@@ -31,52 +46,43 @@ impl PgQueries<'_> {
             .optional()
             .context("lock log append at its attempt operation")?;
         let Some(row) = row else {
-            return Ok(false);
+            return Ok(BuildLogAppend::AttemptMismatch);
         };
-        let head_bytes = diesel::sql_query(
-            "SELECT COALESCE(sum(octet_length(bytes)), 0)::bigint AS bytes
-            FROM build_log_chunks WHERE build_id = $1 AND sequence <= $2",
-        )
-        .bind::<SqlUuid, _>(id.0)
-        .bind::<BigInt, _>(row.log_head_sequence)
-        .get_result::<ByteCount>(self.connection)
-        .context("read retained log head size")?
-        .bytes;
         let size = i64::try_from(chunk.bytes.len()).context("encode log chunk size")?;
-        let split = usize::try_from((262_144 - head_bytes).clamp(0, size))
-            .context("encode retained head split")?;
-        let mut head_sequence = row.log_head_sequence;
-        for (bytes, is_head) in [
-            (&chunk.bytes[..split], true),
-            (&chunk.bytes[split..], false),
-        ] {
-            if bytes.is_empty() {
-                continue;
-            }
-            let sequence = diesel::sql_query(
-                "UPDATE builds SET log_sequence = log_sequence + 1
-                WHERE id = $1 RETURNING log_sequence",
-            )
+        let tail = build_log_chunks::table
+            .filter(build_log_chunks::build_id.eq(id.0))
+            .filter(build_log_chunks::sequence.gt(row.log_head_sequence));
+        // With no tail, all retained bytes belong to the head.
+        let is_head = row.log_bytes + size <= HEAD_BYTES
+            && !diesel::select(diesel::dsl::exists(tail))
+                .get_result::<bool>(self.connection)
+                .context("check for retained log tail chunks")?;
+        let appended = diesel::sql_query(include_str!("append.sql"))
             .bind::<SqlUuid, _>(id.0)
-            .get_result::<Sequence>(self.connection)
-            .context("allocate permanent log sequence")?
-            .log_sequence;
-            diesel::insert_into(build_log_chunks::table)
-                .values((
-                    build_log_chunks::build_id.eq(id.0),
-                    build_log_chunks::sequence.eq(sequence),
-                    build_log_chunks::attempt.eq(row.attempt),
-                    build_log_chunks::step.eq(chunk.step.map(|v| v.as_str())),
-                    build_log_chunks::stream.eq(chunk.stream.as_str()),
-                    build_log_chunks::bytes.eq(bytes),
-                    build_log_chunks::created_at.eq(chunk.created_at),
-                ))
-                .execute(self.connection)
-                .context("append redacted build log bytes")?;
-            if is_head {
-                head_sequence = sequence;
-            }
+            .bind::<SqlUuid, _>(chunk.attempt_operation_id)
+            .bind::<Nullable<Text>, _>(chunk.step.map(|step| step.as_str()))
+            .bind::<Text, _>(chunk.stream.as_str())
+            .bind::<Binary, _>(chunk.bytes.as_slice())
+            .bind::<Timestamptz, _>(chunk.created_at)
+            .bind::<Nullable<BigInt>, _>(start)
+            .bind::<Nullable<BigInt>, _>(end)
+            .execute(self.connection)
+            .context("append redacted bytes and advance the stream offset")?;
+        if appended == 0 {
+            let offset = match chunk.stream {
+                BuildStream::Stdout => row.publish_stdout_offset,
+                BuildStream::Stderr => row.publish_stderr_offset,
+                BuildStream::System => None,
+            };
+            let current_offset = u64::try_from(offset.unwrap_or_default())
+                .context("decode current publish offset")?;
+            return Ok(BuildLogAppend::OffsetMismatch { current_offset });
         }
+        let head_sequence = if is_head {
+            row.log_sequence + 1
+        } else {
+            row.log_head_sequence
+        };
         let elided = diesel::sql_query(include_str!("elide.sql"))
             .bind::<SqlUuid, _>(id.0)
             .bind::<BigInt, _>(head_sequence)
@@ -91,6 +97,24 @@ impl PgQueries<'_> {
             ))
             .execute(self.connection)
             .context("record bounded log counters")?;
-        Ok(true)
+        Ok(BuildLogAppend::Appended)
     }
+}
+
+fn encode_offsets(
+    chunk: &NewBuildLogChunk,
+    file_offsets: Option<Range<u64>>,
+) -> Result<(Option<i64>, Option<i64>)> {
+    let Some(offsets) = file_offsets else {
+        return Ok((None, None));
+    };
+    if offsets.is_empty()
+        || chunk.step != Some(BuildStep::Publish)
+        || chunk.stream == BuildStream::System
+    {
+        return Err(Error::internal(InvalidPublishRange));
+    }
+    let start = i64::try_from(offsets.start).context("encode publish range start")?;
+    let end = i64::try_from(offsets.end).context("encode publish range end")?;
+    Ok((Some(start), Some(end)))
 }

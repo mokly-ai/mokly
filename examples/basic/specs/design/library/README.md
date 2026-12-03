@@ -2,10 +2,10 @@
 
 ## Scope
 
-These twenty components render both Mokly's design artboards and the independent
-pages under **Components → Design → Shared components**. This is the consumer's
-mockup library. Nine render the `@mokly/ui` component that the shipped shell
-uses: each view imports its component, and each component sheet imports the
+These twenty-one components render both Mokly's design artboards and the
+independent pages under **Components → Design → Shared components**. This is the
+consumer's mockup library. Ten render the `@mokly/ui` component that the shipped
+shell uses: each view imports its component, and each component sheet imports the
 package stylesheets of the component and of each package component that it
 renders, each by its repository path under `packages/ui/src`, so each side of a
 comparison renders its own package files. The eleven parts of the Canvas viewer,
@@ -55,32 +55,26 @@ the reader to wait. Toggle **Changes only** to inspect All in any state, or use
 the **Changes availability** control in Props to move between them. The counter
 reserves its width in every state.
 
-Catalogue navigation also saves the two screen-variant states: **Screen
-variants** shows `Welcome` with its variant list disclosed and one variant
-selected, and **Changed variant** shows the Changes filter holding one changed
-variant under a parent whose own render is unmodified. A screen row that owns
-variants renders a `mbk-nav-leaf` container holding the unchanged row link plus
-a trailing chevron disclosure button; the row cannot be both a link and a
-disclosure summary. The All and drawer fixtures also disclose Action's Default,
-Disabled and Secondary rows and Toolbar's Default row in their real authored
-order. The Canvas artboards reuse those identities. Variant rows render one
-indent step deeper on a
-`mbk-nav-ico variant` wrapper. Screen variants use overlapping screen outlines;
-component variants use equivalent overlapping component outlines. Both stay
-muted. The changed mark is a trailing dot and never an edge or rail. The
+Catalogue navigation also saves the two screen-variant states: **Variant
+open** shows `Welcome` as the current row while one of its variants shows,
+and **Changed variant** shows the Changes filter holding `Welcome`, whose own
+render is unmodified, with the changed mark of its changed variant. The tree
+lists no variants. Inspect's Variants list opens them and marks each changed
+one. The fixtures keep each entry's variant rows in their authored order, so
+that the row of the entry can carry their changed mark and their current
+state, and the Canvas artboards reuse those identities. The changed mark is a
+trailing dot and never an edge or rail. The
 shipped `@mokly/ui` catalogue tree draws every row:
 `chrome/catalogue-navigation-sections.ts` maps the fixture rows to its
-section, folder and row records, and a closed list keeps its rows hidden, as
-the shell does. Selected rows use the same appearance-aware contrast token for
-their labels, variant disclosures and changed marks. The navigation splits one
+section, folder and row records. Selected rows use the same appearance-aware
+contrast token for their labels and changed marks. The navigation splits one
 tree into **Specs** and **Components** by kind, so a folder holding both
 appears in each. A folder row is a native disclosure that only browses; a
 folder's README is its first row, a `document` row with the document icon. A
 row without a destination is a picture of the row that opens nothing. A
 `moved` row appends `· Moved` to its label and, like a Removed row, takes no
 changed mark. Each entry row names its kind in `data-entry-kind`, as the
-product's row does: a flow row is `use-case`, a variant row takes its parent's
-kind, and a folder row has none.
+product's row does: a flow row is `use-case` and a folder row has no entry kind.
 
 The top bar and the catalogue navigation are the shipped `@mokly/ui` components.
 A static artboard runs no script, so their links open the artboards that show
@@ -124,6 +118,12 @@ states, the controls' form with its alerts, and the edit status over the
 preview. The panels' actions and the tree's instances link to the artboards that
 show the outcome. Their stylesheets follow the shell's breakpoint, and a mobile
 render draws the narrow field column and status pill at every width.
+
+The external link is the shipped `@mokly/ui` link that leaves the catalogue,
+such as the Storybook link of a stories entry's Details: its words, its
+external-link glyph, and its new-tab label. A design link opens a design entry,
+so the sample and the Storybook artboards draw the link without an address: a
+picture of itself that opens nothing and adds no keyboard stop.
 
 The empty state is the shipped `@mokly/ui` component too. Its action links to
 the artboard of its outcome. On a Canvas startup page, the empty state stands
@@ -292,8 +292,8 @@ can live inside native `details` panels. `../parts/nav_data.ts` is the canonical
 catalogue-navigation fixture for both the saved All example and the artboards,
 so those views stay aligned; the Canvas artboards retarget its rows to Canvas
 artboards in `../canvas/parts/nav_rows.ts`. `../parts/account_nav_data.ts` adds
-its Account area, the Profile folder's own screen with its `contents` list of
-variant and members, the moved Changes rows, and Profile's Changes rows, and
+its Account area, the Profile folder with its own screen as its first `index`
+row, the moved Changes rows, and Profile's Changes rows, and
 `../parts/variant_nav_data.ts` holds Welcome's Changes-filtered variant rows and
 the removed variant's rows. `../parts/entry_paths.ts` owns the depicted paths
 that path chips show. `../parts/component_nav_data.ts` owns component parent and

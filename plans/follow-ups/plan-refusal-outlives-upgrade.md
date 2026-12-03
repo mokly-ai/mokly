@@ -3,7 +3,7 @@
 - **Severity:** Medium (estimate). **Likelihood:** Rare. **Effort:** Medium (estimate). **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from open finding 3 of the Milestone 26 review TODO in the deleted `plans/cloud-builds.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `packages/app/src/viewer/reference-stage.ts:51-57`, `packages/app/src/viewer/build-action.ts:31-58`, `packages/app/src/viewer/build-copy.ts:98-114` and `docs/protocol/cloud/viewer-builds.md:70-98` and `:206-210`.
+- **Location:** `packages/app/src/viewer/reference-stage.ts:51-57`, `packages/app/src/viewer/build-action.ts:31-58`, `packages/app/src/viewer/build-copy.ts:98-114` and `docs/protocol/cloud/viewer-builds.md:72-86` and `:207-216`.
 - **Reason:** The recommended fix changes the plan guidance that the viewer contract requires, so it needs the user's approval.
 - **Checked:** 2026-10-31, at commit `f568853e`. The choice is still open. A code read confirms the stale guidance path. Nobody reproduced it with a real upgrade.
 - **Category:** Product bug.
@@ -14,7 +14,7 @@
   - Once publishing is allowed, `referenceStage` can still select a newer failed build for the reference.
   - For `plan-required`, `buildAction` offers Open billing to an owner before it reads `canRequestBuilds`.
   - The plan line in `build-copy.ts` uses the reader's role, not the current plan.
-  - `docs/protocol/cloud/viewer-builds.md:70-98` and `:206-210` require this cause-specific plan guidance and the choice of a newer failed build.
+  - `docs/protocol/cloud/viewer-builds.md:72-86` and `:207-216` require this cause-specific plan guidance and the choice of a newer failed build.
 - **Problem:** After an upgrade, the reference can keep offering the old plan guidance, such as Open billing, until a new push or a Re-run.
 - **Impact if no action:** A team that upgrades to Team can still see the plan refusal on its references and believe that the upgrade did not work.
 - **Root question:** What does a reference show after its plan refusal no longer applies?

@@ -1,0 +1,44 @@
+# Capture encode span omits the packing work
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, finding 8 of its second review round, and a problem that the finding check of that finding found in a test helper.
+- **Location:** `crates/mokly-compare/src/capture_collection.rs:99-113`, the compare `Encoder` and its span at `:102`. `crates/mokly-graph/src/collection_input.rs:16-25`, the `ComparisonEncoder` trait, and `:50-62`, `EncodedComparisonDocument::encode`. `crates/mokly-server/src/comparison_collector.rs:42-60`, Serve's `CheckedEncoder`. `crates/mokly-compare/src/comparison_capture.rs:59-73`, the test-only `CapturedView::encode`.
+- **Reason:** The performance orchestrator, the agent session that runs the official performance checks and merges for Cal, had already checked the runtime code of the branch that found the gap, and any other runtime change there would have made it run that check again.
+
+- **Source:** Review.
+- **Category:** Performance.
+- **Terms:**
+  - **Span:** one timed operation in the JSON records that `--debug-timings` writes on stderr, as `docs/protocol/mokly-timings.md` says. A span end carries `durationMs` and `status`, `ok` or `error`.
+  - **Capture:** the bounded in-memory store of one side's rendered views that `build`, `publish`, and Serve fill for Changes, as `docs/protocol/mokly-comparison-capture.md` says.
+  - **Packed view:** `PackedView` in `crates/mokly-graph/src/packed_view.rs`, the form in which the capture keeps each view since commit `f76884cf6`: an exact copy of the compressed payload and one compressed buffer of the document facts. `PackedClosure` in `crates/mokly-graph/src/packed_closure.rs` keeps the view's resource closure in one compressed buffer.
+- **Background:**
+  - A worker encodes each captured view when its render ends. `EncodedComparisonDocument::encode` calls the collector's `ComparisonEncoder`, which returns an `EncodedView` and its `ContentIdentity`. It then releases the decoded artifact, packs the view with `PackedView::pack`, and packs the closure with `PackedClosure::pack`.
+  - Its callers are `crates/mokly-graph/src/collection_jobs.rs:100`, `crates/mokly-compare/src/base_reader.rs:253`, and `crates/mokly-compare/src/capture_generation.rs:213`. `crates/mokly-graph/src/session_collection.rs:67` takes the encoder from the collector.
+  - The compare `Encoder` wraps `EncodedView::encode_identified` in the span `review.capture-encode`. It records `ok` when that call returns, so the span ends before both pack calls.
+  - Three types implement `ComparisonEncoder`: `DocumentEncoder` (`collection_input.rs:28-38`), the compare `Encoder`, and Serve's `CheckedEncoder`. `CheckedEncoder` first checks the frozen resources, with a SHA-256 digest of the document bytes and a digest of each closure resource, and then calls its inner encoder. The `ComparisonEncoderMock` tests are in `crates/mokly-graph/src/_tests_/collection_order_tests.rs` and `collection_slot_release_tests.rs`.
+  - The test-only `CapturedView::encode` repeats the encode-and-pack path with its own `review.capture-encode` span, which covers the packing. The tests that build views with it skip `EncodedComparisonDocument::encode`, and no test reads its span.
+  - `tests/static_capture_timing.test.ts:80-101` and `crates/mokly-cli/src/_tests_/cache_codec_trace_tests.rs:92-104` read the per-view capture stages. The stage names are diagnostic details, not a stable public API (`docs/protocol/mokly-timings.md:25-26`).
+- **Problem:** `review.capture-encode` ends and records `ok` before the packing of the same view. Its duration leaves out the packing, and a pack error would follow an `ok` record. The pack calls write postcard records and zlib output into vectors, so such an error does not happen in practice.
+- **Impact if no action:** A timing profile understates the encoding time of each captured view. The packing shows only in the parent span `review.capture-validate`.
+- **Root question:** How can the timing record of one capture input cover all of its encoding and packing, and no other work, with one status for that result?
+- **Options:**
+  - **A.** Move `review.capture-encode` to `EncodedComparisonDocument::encode`, and record `ok` after the packing. In Serve the span then also times the frozen checks of `CheckedEncoder`, and it takes in any check that a collector adds later. Effort: Small.
+  - **B.** Have the encoder return the packed input, and keep the checks outside the timed encoder call. The trait and its three implementations change. The trait takes `&ComparisonDocument` today, so B must take the input by value to keep the release of the decoded artifact before the packing allocates. B must also keep the `ContentIdentity` that `plans/follow-ups/unchanged-uncaptured-views-render-base.md` reuses. Effort: Medium.
+  - **C.** Make the collector's worker hook a check only. `EncodedComparisonDocument::encode` runs the check first. Then it opens `review.capture-encode`, encodes, releases the artifact, packs both parts, and records `ok` last. The compare `Encoder` goes away, Serve's `CheckedEncoder` becomes the check, and the test-only `CapturedView::encode` calls the shared function. The trait, its three implementations, the mock tests, the callers, and the encoder text in `crates/mokly-compare/README.md`, `crates/mokly-graph/README.md`, `crates/mokly-graph/code.md`, and `crates/mokly-server/code.md` change. Codec errors lose the compare error prefix. Effort: Medium.
+- **Left out:**
+  - A separate span for the packing: each input then has two records and no single status, so it fails the root question.
+  - Timing only the document payload, because it fails the goal.
+  - Spans in `PackedView::pack` and `PackedClosure::pack`: they give two records for each view, and a later cache use of those types would add review spans to cache work, which the module of `crates/mokly-cli/src/_tests_/cache_codec_trace_tests.rs` rules out. Its assertions count only `review.capture-encode` records, so they would not catch a span of another name.
+  - Spans at the three callers: they repeat the span of A three times.
+  - A total packing time in the counts of `review.capture-side`: it fails the per-input goal and needs a new field in `docs/protocol/mokly-review-timings.md`.
+- **Wider fix:** C. The function that completes the work owns its timing and status, and its type keeps every collector check out of the span.
+- **Previous examples:** `plans/follow-ups/docs-text-errors-2026-12-01.md`, where a sidecar span times more work than its page says.
+- **Related:**
+  - `plans/follow-ups/compact-tier-packed-facts.md`: its option A gives the capture its own encoding function and changes the same `ComparisonEncoder` trait, so do C here with that option or after it, not twice. Under its option B, which that item recommends, the `EncodedView` holds the packed facts, so `EncodedComparisonDocument::encode` packs only the closure. C here then still moves the span over that packing. A here covers the packing under every option of that item, but in Serve it also times the frozen checks.
+  - `plans/follow-ups/capture-route-store-order-and-charge.md`: the same files. C here removes the `Encoder` at `capture_collection.rs:99-113` and changes `comparison_capture.rs:59-73`. That item rewrites the collector at `capture_collection.rs:18-95`, the final pass at `comparison_capture.rs:128-139`, and may move `collection_input.rs:71-83`.
+  - `plans/follow-ups/unchanged-uncaptured-views-render-base.md`: its option B reuses the `ContentIdentity` that the encoder returns, which B here must keep.
+  - `plans/follow-ups/early-base-capture-evicted-results.md`: its option D hands off an `EncodedComparisonDocument` from an early job, the path that B and C here change.
+  - `plans/follow-ups/timings-table-omits-capture-stages.md`: the core span table has no row for `review.capture-encode`. Write or update that row with the meaning that this item sets.
+- **Recommendation:** C. It keeps the span, its status, and the packing in the one function that completes the work, and it keeps Serve's checks out of the span.
+- **Action:** fix after merge, apply C, because a runtime change on the branch that found the gap would have made the performance orchestrator run its official check again.

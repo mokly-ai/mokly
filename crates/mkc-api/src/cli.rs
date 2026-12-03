@@ -2,6 +2,7 @@
 
 use std::io::{self, Write};
 use std::sync::Arc;
+use std::time::Duration;
 
 use clap::{Parser, Subcommand};
 use mkc_api::application::{ApplicationFactory, SystemApplicationFactory};
@@ -134,7 +135,9 @@ impl CommandRunner for SystemCommandRunner {
                     .enable_all()
                     .build()
                     .context("create API runtime")?;
-                runtime.block_on(app.serve())
+                let served = runtime.block_on(app.serve());
+                runtime.shutdown_timeout(Duration::from_secs(5));
+                served
             }
             Command::RequeuePublicationCheck { event } => {
                 recovery.checks(CheckCommand::RequeuePublication(event))

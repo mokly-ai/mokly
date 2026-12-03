@@ -13,6 +13,7 @@ import {
 } from "@mokly/mokly";
 import type { MockLinkProps } from "@mokly/mokly";
 
+import { encodeProps } from "../packages/mokly/src/authoring/data.js";
 import { reviewMaterialKey as viewerMaterialKey } from "../packages/viewer/dist/data/material_key.js";
 
 test("MockLink keeps fragments separate from paths and rendered props", () => {
@@ -84,6 +85,21 @@ test("material keys match the viewer and retain negative zero and UTF-16 orderin
     nested: ["value", {}],
   };
   assert.equal(reviewMaterialKey(data), viewerMaterialKey(data));
+  const encoded = encodeProps(data);
+  assert.equal(encoded.key, reviewMaterialKey(data));
+  assert.deepEqual(encoded.props, {
+    "2": ["number", "1"],
+    "10": ["number", "-0"],
+    "\ue000": ["boolean", true],
+    "😀": ["null"],
+    nested: [
+      "array",
+      [
+        ["string", "value"],
+        ["object", []],
+      ],
+    ],
+  });
   assert.notEqual(
     reviewMaterialKey({ value: -0 }),
     reviewMaterialKey({ value: 0 }),

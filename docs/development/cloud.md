@@ -25,8 +25,10 @@ this leads (review, editing, native apps) is in
   on or off in the project pane. Stable deployments can enable builds through
   the chart after an operator verifies the
   [build template](../ops/build-template.md). The contract is
-  [Cloud builds](../protocol/cloud/cloud-builds.md). Builds require Mokly 0.18.0
-  or later, a `mokly.config.json` configuration and a clean checkout.
+  [Cloud builds](../protocol/cloud/cloud-builds.md). Builds require the Mokly
+  version that the
+  [runner's `MIN_MOKLY_VERSION`](../protocol/cloud/cloud-build-runner.md#steps)
+  names or later, a `mokly.config.json` configuration and a clean checkout.
 - **Changes check on the pull request.** A `Mokly` check reports how many
   entries changed, were added, or removed, with links straight into the
   hosted Changes view. Installation-linked projects receive the check from the
@@ -156,6 +158,20 @@ developer machine skips it with a printed reason. The
 [xtask guide](../../xtask/README.md) lists every suite and its prerequisites.
 
 ### Local Servers
+
+`npm run dev:cloud` starts the whole local stack with one command. It installs
+the npm dependencies when they are missing or out of date and always runs the
+incremental `npm run build`. It uses the Postgres server that answers on the
+`MKC_DATABASE_URL` host and port, and otherwise starts the Compose `postgres`
+service. It builds the API and the catalogue server, starts both, and starts
+the app on `:8081` once both answer their health checks. Each output line
+carries the `[api]`, `[catalogue]` or `[app]` prefix. Ctrl+C stops the API,
+the catalogue server and the app, and a second Ctrl+C forces them to stop and
+ends the command.
+When one of them exits, the command stops the others and fails. A Compose
+Postgres that the command started keeps running with its data, and
+`docker compose stop postgres` stops it. The command needs Bash, so it runs
+on Linux and macOS. The steps below start the same servers one at a time.
 
 `docker compose up -d` starts Postgres 16 with the `mkc_test` database and an
 optional Mailpit. With a native Postgres 16, use a cluster with the UTF8

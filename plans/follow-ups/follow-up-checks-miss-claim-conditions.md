@@ -1,0 +1,86 @@
+# Item checks miss the conditions of copied claims
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from round 1 of the review of `calummoore/perf-follow-ups-uoil`: the blocked wider fix of findings 2, 4, 8, 9, 11, 12, and 14.
+- **Location:** `skills/plans/references/follow-up-items.md` in the shared skills repository `Firna-AI/skills`, its section "Writing an item" and point 2 of the prompt in "Checking new items". Also `skills/plans/templates/follow-up.md` in the same repository.
+- **Reason:** The fix changes the shared `plans` skill in `Firna-AI/skills`, which every repository that uses the skills follows.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Follow-up item:** one Markdown file under `plans/follow-ups/` that records work for after a merge and holds every fact that the work needs.
+  - **Item check:** the fresh read-only check that "Checking new items" of the `plans` skill asks for before a commit that adds or rewrites items.
+  - **Related line:** the slot of an item that names each linked item, the kind of link, and what the link means.
+  - **Build template:** the E2B sandbox image in which a Mokly Cloud build runs, such as `mokly-build-v10`.
+- **Background:**
+  - "Checking new items" in `skills/plans/references/follow-up-items.md` tells the writer to start one item check of all new or rewritten items before the commit.
+  - The writer then fixes each problem that the check reports and commits. The rule asks for no second check.
+  - Point 2 of the check prompt reports "Each fact that the code at the branch head contradicts". It lists "a path, a line, a count, a name, or a command".
+  - "Writing an item" says "Copy a failure text, a count, or a command." It does not say what a copied measurement or a dated state must carry.
+  - This item calls seven kinds of fact the conditions of a claim:
+    - the unit and the operation of a count
+    - the commits, the fixture, and the scope of a measurement
+    - the source event of a dated state, such as a release
+    - what a **Related** line says that the other item does
+    - the defaults of each command of a measurement procedure, and the operations that each of its timers covers
+    - each reader of a read that an option removes or replaces, at the branch head
+    - the call paths or the requests that a claim about a check or a read path covers, and those that it leaves out, such as a capture hit or a render cache hit
+  - The first five kinds come from the reviews of 2026-12-01 below. The last two come from the review of 2026-12-02 below, and the review of 2026-12-03 widened the seventh to read paths.
+  - On 2026-12-01 the branch above refreshed perf items after merges on `main`. Its commit `aaccbd8a9` changed 85 items and deleted 1.
+  - Before that commit, two parallel item checks read the 38 items whose facts the branch corrected.
+  - No check read the 52 back-links of the commit. No check read the single fact fixes in the 47 items outside both checks.
+  - Round 1 of the review of that commit found seven problems with these conditions:
+    - Four **Related** lines said that two timing tasks measure work that #461 added on 2026-11-21, or can share rounds with a task that does. The lines were in `native-html-head-usage-overhead.md`, `eager-base-competes-with-head-usage.md`, `eager-base-warm-readiness-cost.md`, and `serve-ready-delta-after-snapshot-reads.md`. Both tasks measure pairs of commits from before #461: `cb233fb50` and its parent, and `85af99d75` and its parent.
+    - A **Related** line of `shard-spread-budget-values.md` said that a fix removes the logic-test time from the first App CI shard. The recommended fix of `app-shard-one-logic-tests-unweighted.md` keeps the logic tests on that shard. It counts their time in the shard placement.
+    - `build-worker-shares-api-process.md` and `conductive-cloud-build-time-check.md` said that production still used the build template `mokly-build-v10`. Deploy run 46678585928 had released production with `mokly-build-v11` at 15:55:00Z, before the commit at 16:47:58Z. The same items dated the main-preview switch to v11 by its configuration change at 23:46Z on 2026-11-30, not by its release.
+    - `marked-scope-read-reuse.md` said that a scope read parses each `tsconfig.json` and `jsconfig.json` candidate. `ConfigInputs` parses only the first file that exists, with its relative `extends` bases.
+    - `import-target-realpath-callbacks.md` said that classification calls `ModulePaths.resolve` once for each distinct native target. For a bare import, the memo key also holds the import name.
+    - `probe-nested-range-candidate-search.md` called 129,280,000 `Set.add` calls set inserts. Each set gets only 100 distinct indices.
+    - `rebuild-rehashes-unchanged-resources.md` used a 132 KB measurement of kept stylesheet copies as the bound for the stylesheets and the authored files that `mokly serve` hashes.
+  - The scope read, the resolve count, the `Set.add` estimate, and the 132 KB bound were on `main` before the branch. The checks read them. They reported no unit, operation, or scope error in any of them. For the 132 KB figure, the check reported only that the figure predates #488.
+  - No check read the text of the other three problems. That text came from fixes of reported problems, from back-links, and from a fact fix in an unchecked item.
+  - The check of `build-worker-shares-api-process.md` reported that main-preview moved to v11 at 23:46Z. It also reported that production stays on v10. The fix of that item copied both claims.
+  - Round 2 of the review read commit `0dff604aa`, which held the fixes of round 1. It found five more problems of this class:
+    - `eager-base-competes-with-head-usage.md` gave `npm run benchmark:large` as the tool of its measurement. That harness starts Serve with 2 sidecars by default, at `scripts/large/options.ts:22`. `EagerAttempts::configure` in `crates/mokly-cli/src/serve_eager.rs` turns on eager base preparation only at 3 or more. So the command never runs the policy that the task measures.
+    - `marked-scope-read-reuse.md` timed its scope reads with timers around `mapped.accept` and `mapped.finish`. Those calls also select candidate paths, stage lookups, and check staged files.
+    - `probe-nested-range-candidate-search.md` pointed to the section "Wire Protocol v3" for its `hello` and `list` messages. The probes of both measured commits accept only the version 4 envelope.
+    - `default-sidecar-count.md` said that a limit of one sidecar for each physical core halves the default limit on a host with 2 threads per core. On Linux, `sysinfo` counts the cores of the whole host. `available_parallelism()` also applies the affinity mask and the CPU quota of the process. So such a limit can also raise the default limit.
+    - `default-sidecar-count.md` and `head-capture-overflow-renders-twice.md` said that the default pool size sets the wall time of the second renders of assembly. The render cache, the sidecar capacity, and memory admission also bound those renders.
+  - Commit `aaccbd8a9` wrote the first three of these problems. Round 1 did not report them. The fix of a pointer that the item check asked for wrote the third. The fixes of round 1 wrote the last two. The fresh check of the **Related** lines, which the fix of round 1 ran, wrote the claim of the last problem.
+  - The fix of round 2 then ran one item check with the five conditions in its prompt, as option B asks. That check read the new text before the commit. It reported six facts of the new text that the code or a source contradicts. One was a count of `sidecar.spawn` records, which counts each span twice, because each span writes a `start` and an `end` record.
+  - On 2026-12-02 round 2 of the review of the branch `calummoore/comparison-copies-by-reference-nvrk` found four more claims of this class, in items that the branch wrote or rewrote. Item checks of that branch had read each of these items, or its changed lines:
+    - `static-pane-deployment-mix.md`: option D said that a deployment check after the pane frames load covers the stylesheets, images, fonts, and nested frames of the pane. It named only lazy images as not covered. A request that starts after the check, such as a lazy frame, or an image or a font that a hover or focus rule starts, is not covered either.
+    - `viewer-credential-rule.md`: the item added the user decision of 2026-11-12, which keeps same-origin credentials for the standalone shell. Its Recommendation still said that omitting every credential costs nothing in behaviour. [item-fields-after-added-facts.md](./item-fields-after-added-facts.md) records the same case.
+    - `asset-copies-retain-payloads.md`: option A replaced the whole read of each base public file with a streaming write, and the item said that one streaming path bounds every copy, "whatever its source". The embed scan of the static build reads the same bytes, and the item did not name it. A fresh item check read the rewritten item after the scan existed, and an item check of the review fixes passed a new **Related** line of the item.
+    - The former item on the marker's head read said that the read reached `Session::render` and its cancellation check. A view that the head capture did not hold read `Session::comparison_document`, which checked no cancellation. The sentence came from a finding check that compared the methods of two generations. The item presented it as the check of that capture miss. Two item checks of the review fixes passed it. The first one listed `crates/mokly-cli/src/cancelled_work.rs:186-189` as correct.
+  - The asset copy claim lacks the sixth kind of condition, the readers of the read that the option replaces. The deployment check and the head read claims lack the seventh, the requests or the call paths that a check covers.
+- **Problem:** Point 2 of the item check does not test the conditions of a copied claim. On 2026-12-01 the checks missed the wrong unit, operation, or scope of four claims that they read, and the two review rounds of the same branch found twelve such problems. On 2026-12-02 another review found four more in items that item checks had read.
+- **Impact if no action:** Items keep passing the check with claims that the code, the Git history, or the linked item contradicts. A later branch that trusts such a claim measures the wrong commits or counts the wrong operation.
+- **Root question:** How do follow-up items keep each copied claim within the conditions of its source?
+- **Options:**
+  - **A.** Change nothing. Each review finds these claims when it reads an item. Cost: a wrong claim stays in its item until a review reads it. Effort: Small.
+  - **B.** Extend point 2 of the item check to the seven kinds of condition, the seventh for checks and read paths. The check then compares each count with the code by its unit and its operation. It compares each measurement with its commits, its fixture, and its scope. It compares each dated state with its source event. It compares each **Related** claim with the other item. It compares each measurement procedure with the code that it runs: the defaults of each command, and the operations that each timer covers. It compares each option that removes or replaces a read with every reader of that read at the branch head. It compares each claim about what a check covers with the call paths and the requests of the code. Cost: each item check takes longer. Effort: Small.
+  - **C.** Do B. Also add a rule to "Writing an item". The rule says that a copied measurement names what it covered, its source run or commit, its date, and its conditions. It says that a dated state names its source event. It says that a **Related** line says what the other item changes. It says that a measurement procedure names the defaults that it relies on and the operations that each timer covers. It says that an option that removes or replaces a read names each reader of that read. It says that a claim about a check names the call paths or the requests that it covers, and those that it leaves out. Add the same fields to the placeholders of `skills/plans/templates/follow-up.md`. Cost: each item with a copied measurement gets longer. Effort: Medium.
+  - **D.** Add a script to the `plans` skill that lists the items whose **Location** names a file that a change edits. The writer of the change then reads each listed item again. Cost: the list is noisy for busy files. It also finds only the claims that a later change made wrong. Effort: Medium.
+- **Left out:**
+  - A test or a lint over item text. It breaks a rule that stays, because the `testing` skill gives plans no test apart from the link check.
+  - A second item check over the text that the fixes of the first check add. Alone it fails the goal, because the first check missed four of these errors in text that it read.
+  - Links to the source in place of copied claims. It breaks the rule that an item stands alone.
+- **Wider fix:** C. Each copied claim then carries its conditions. The check then compares them with the source, whoever writes the item.
+- **Previous examples:**
+  - On 2026-12-03 round 2 of the review of the branch `calummoore/conductive-projection-skips-proven-base-am13` found two more. The fixes of an item check had written the first, and the second was in a new item of the same commit. `input-changes-from-view-comparison.md` said that both base reads of a changed view go through the render cache, and that removing one moves its composition to the writer. A view that the base capture keeps answers with captured usage and a restore, and a view past a cap keeps its read: the seventh kind. `measurement-workload-proof-count.md` said that the published details give the count of a changed path. A fallback path that publishes the same rows gives the same count: the first kind.
+  - The twelve problems of 2026-12-01 and the four problems of 2026-12-02 that **Background** lists.
+  - On 2026-12-02 the review of pull request #669 found four more in new items whose fresh item checks had passed: a count with the wrong unit (export candidates called modules read), a measurement asked for in a mode that does not print it, memory bars without the runs they compare, and an "only" claim that missed a second way to select the Node executable. They are findings 15, 16, 18, and 20 of round 4 of the branch `calummoore/conductive-captures-at-full-cpu-75ve`.
+  - On 2026-11-22, [item-fields-after-added-facts.md](./item-fields-after-added-facts.md) recorded that `plans/follow-ups/core-rss-retained-free-pages.md` gave a cause whose probe ran before the event that the cause names.
+- **Related:**
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same page. Its option B also changes the follow-up template and the prompt of the item check.
+  - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md): the same page. Its option B also edits placeholders of `skills/plans/templates/follow-up.md`, which option C here changes.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the same page. Its option B adds a rule to "Keeping an item current" for a change that adds facts to an item.
+  - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): the same page. Its option B adds a rule for copied lists of code places to `skills/plans/references/follow-up-items.md`.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same class. Its option B lists the items that cite a changed protocol section, as option D here does for any changed file.
+  - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): the same class, item claims that their source does not back. There, two items asked the user about the probe cap before anyone counted the bytes of their fixes.
+  - [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): the same cause. The runbook gives no main-preview release time for `mokly-build-v11`, which its option A adds.
+  - [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md): the same cause. The fresh item checks of one pull request missed a **Done when** slot and a back link that their prompt asks for.
+- **Recommendation:** C. The new writing rule gives the extended check the conditions that it compares with each source.
+- **Action:** ask the user, because C changes the shared skills of every repository that uses them.

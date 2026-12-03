@@ -1,0 +1,43 @@
+# Changed pairs decode the base closure twice
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, finding 2 of review round 1.
+- **Location:** `crates/mokly-compare/src/comparison_preparation.rs:126-136`, where a paired view reads `retained_document_evidence` and, when the identities differ, `retained_comparison_input`. `crates/mokly-compare/src/capture_generation.rs:76-85` and `:140-154`, the two reads of a kept view, which each decode its packed closure at `:83` and `:142`. `crates/mokly-graph/src/comparison_input.rs:65-70`, `RetainedDocumentEvidence`. `crates/mokly-graph/src/types.rs:150-151`, the doc comment of `RenderGeneration::retained_document_evidence`, and the section "Captures and retained inputs" of `crates/mokly-graph/cache.md`, which describe this read. The forwarding readers `crates/mokly-compare/src/base_reader.rs:124` and `crates/mokly-compare/src/reuse_generation.rs:50-57`.
+- **Reason:** The fix changes `comparison_preparation.rs`, which the open branch `calummoore/conductive-serial-work-in-base-prepare-m8mn` owned on 2026-12-03, so the work waits until that branch merges.
+
+- **Source:** Review.
+- **Category:** Performance.
+- **Terms:**
+  - **Kept view:** a view that a comparison capture keeps within its 256 MiB bound. Since commit `f76884cf6` it holds its closure as `PackedClosure`, one zlib buffer of postcard records in `crates/mokly-graph/src/packed_closure.rs`.
+  - **Closure:** the authored files, reference edges, evidence, and references of one view, `Closure` in `crates/mokly-graph/src/closure.rs`.
+  - **Codec identity:** the 32-byte hash of a document's bytes, annotated tree, and retained metadata. The capture computes it for each kept base view with `EncodedView::encode_identified`. Comparison preparation computes it for the head document with `EncodedView::comparison_identity`.
+  - **Retained evidence:** `RetainedDocumentEvidence`, the codec identity and the closure of one kept view, which a generation gives without a source read.
+- **Background:**
+  - For a paired view whose route did not move, comparison preparation first asks the base for its retained evidence. It reads the head document and compares the two codec identities.
+  - Equal identities take the equal-document path, which uses the closure of the evidence.
+  - Different identities drop that evidence and ask `retained_comparison_input`, which restores the base document and decodes the same closure again.
+  - Commit `9fb9ad1f9` (#355) put the closure in the evidence when the capture kept a plain closure, so the second read was a clone. Since `f76884cf6` each read inflates and parses the packed closure.
+  - `RecordingGeneration::retained_document_evidence` in `reuse_generation.rs:50-57` records a `Document` read and a `Closure` read for each evidence.
+  - On Conductive pull request #709 no view changed, so this path never ran there. A packed closure of a Conductive view is about 0.5 KB compressed.
+- **Problem:** A changed pair decodes its base closure at `capture_generation.rs:83` for the evidence, drops it, and decodes it again at `:142` for the retained input.
+- **Impact if no action:** Each changed view of a pull request build pays one extra closure decode, a small CPU cost that grows with the number of changed views.
+- **Root question:** How can a changed pair use one base closure decode while keeping its checks and its error order?
+- **Options:**
+  - **A.** Pass the decoded closure of the evidence into a new retained document read. The caller must keep the closure paired with its route and generation. Effort: Medium.
+  - **B.** Return an evidence value that carries its decoded closure and can restore the same view. Each checking wrapper must wrap that restore, or it loses its checks. Effort: Medium.
+  - **C.** Make `retained_document_evidence` return only the codec identity, with no decode. Add a retained closure read to `RenderGeneration` in `types.rs`, with a `None` default, that reads no source, logs nothing, and returns `None` when the decode fails. The equal branch reads the base closure through it after an equal identity. A changed pair keeps `retained_comparison_input` and decodes once. The base reader forwards the new read with its cancellation check. `RecordingGeneration` records the `Closure` read in the new read instead of in the evidence. A wrapper that keeps the default loses the fast path without an error. A failed closure decode then declines after the head read, and that rare fallback reads the head document again. The tests `a_failed_closure_decode_declines_retained_evidence_and_input` in `crates/mokly-compare/src/_tests_/capture_decode_failure_tests.rs:70` and those under `crates/mokly-compare/src/_tests_/equal_preparation/` change with it. Update the doc comment and the cache guide of **Location**. Effort: Medium.
+- **Left out:**
+  - Change nothing: it fails the goal, though the cost is small.
+  - Keep a decoded copy of each evidence closure in the capture for the next read: every equal pair, the common case, would then pay a clone to save one decode on a changed pair.
+  - Keep the closure plain: it gives up the packed closure, which lets each side of #709 keep 6,617 views instead of 5,336 in a simulation with honest charges.
+- **Wider fix:** C. A proof that holds only the identity cannot carry a decoded part that one branch drops, whatever part a later change adds. B must know that detail.
+- **Previous examples:** `plans/follow-ups/duplicate-head-closure-walk.md` records two closure walks for one head read.
+- **Related:**
+  - `plans/follow-ups/comparison-identity-copies-metadata.md`: the same code at `comparison_preparation.rs:129`, and the same wait for the same branch. Do both in one change.
+  - `plans/follow-ups/unchanged-uncaptured-views-render-base.md`: its option B also reads a base closure through a new `RenderGeneration` method. The two new reads can be one method, or they conflict.
+  - `plans/follow-ups/capture-restores-skip-cancel-check.md`: its option D adds a cancellation check to each read of `BaseReader`. The new read of C needs that check too.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: the same class, a trait default that hides a missing forward in `RecordingGeneration`.
+  - `plans/follow-ups/equal-key-base-views-render.md` and `plans/follow-ups/head-capture-overflow-renders-twice.md`: they change other lines of `comparison_preparation.rs:122-160`.
+- **Recommendation:** C. It removes the second decode with one pure read and keeps the reads and checks of the changed branch.
+- **Action:** fix after merge, apply C, because the fix changes `comparison_preparation.rs`, which another open branch owned when the problem was found.

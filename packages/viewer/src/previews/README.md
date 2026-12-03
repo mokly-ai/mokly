@@ -35,15 +35,10 @@ renew.
 
 ## Presentation
 
-A loader takes one immutable generation URL and a typed, non-empty side set.
-Removed previews configure only `before`, and comparisons configure `before`
-and `after`. The side set also selects the stable unavailable copy, so callers
-do not classify errors by message. A loader caches each accepted address,
-shares in-flight work that was not aborted, and removes failures for Retry.
-[`../shell/use_comparison_documents.ts`](../shell/use_comparison_documents.ts)
-creates the `before` and `after` loaders of a comparison's generation. The
-guard scrolls a same-document anchor into view by default. Comparison panes
-pass a `reveal` hook instead, which moves their shared viewport.
+A loader caches each accepted presentation by pane address and shares
+in-flight reads by source address. It removes failures for Retry. The guard
+scrolls a same-document anchor into view by default. Comparison panes pass a
+`reveal` hook, which moves their shared viewport.
 
 The Frames And Lifecycle section of the
 [removed previews contract](../../../../docs/protocol/mokly-removed-previews.md)
@@ -67,7 +62,12 @@ cargo xtask check --suite viewer
   derive the historical document addresses inside the accepted generation.
 - [`presentation.ts`](./presentation.ts) holds
   `createSnapshotPresentationLoader`, the shared loader that fetches and
-  prepares snapshot documents for previews and comparison panes.
+  prepares documents for previews and comparison panes. The loader's purpose
+  selects its unavailable copy. Removed previews read the generation's
+  `before` side. Live comparisons read both snapshot sides. Pinned
+  comparisons read the `before` side and current generated documents at the
+  source origin root. A marked before pane uses the current document as its
+  source and its before snapshot address as the base for relative resources.
 - [`presentation_document.ts`](./presentation_document.ts) holds
   `presentSnapshotDocument`, which finds the effective base, removes the
   `base` and refresh elements, resolves the document's addresses, and
@@ -83,7 +83,7 @@ cargo xtask check --suite viewer
   rule for which addresses change, and `rewriteSrcset`, which resolves the
   URLs of a `srcset` value.
 - [`snapshot_address.ts`](./snapshot_address.ts) checks a loader's generation
-  and confines each address to the configured snapshot sides.
+  and confines each address to the configured document subtrees.
 - [`read_only.ts`](./read_only.ts) holds `enforcePreviewReadOnly`, the guard
   that keeps a presented document readable but inert.
 - [`presented_document.ts`](./presented_document.ts) holds
@@ -91,7 +91,8 @@ cargo xtask check --suite viewer
   document as soon as it commits.
 - [`canvas_input.ts`](./canvas_input.ts) holds `forwardCanvasInput`, which
   forwards the canvas input of each document that a frame without an adapter
-  presents, until the frame replaces it.
+  presents, until the frame replaces it. Its `scroll` choice makes each
+  document forward its plain wheel too, a replacement included.
 - [`descriptor.ts`](./descriptor.ts) holds `previewKey`, the identity of one
   route-owned preview request. The shell passes preview data through props.
 - [`copy.ts`](./copy.ts) holds `PREVIOUS_VERSION`, the loading copy and the

@@ -107,8 +107,8 @@ async fn comparison_uses_the_full_fetch_ladder_only_when_needed() {
                 }
             }
         }
+        calls.push(checkout_end());
         calls.extend([
-            checkout_end(),
             locks(),
             local_test(REPO),
             fallback_for(request.config_path.as_str(), Some("origin/main")),

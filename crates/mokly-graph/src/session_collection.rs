@@ -10,9 +10,9 @@ use crate::types::{ComparisonDocument, RenderGeneration, RenderSummary};
 use crate::validation_summary::Summary;
 use crate::workers::ValidatedView;
 
-/// Waiting outputs use remaining capture bytes. An ordered commit can use those
-/// bytes first, while its occupied worker slot carries the resulting overage.
-/// Admission resumes only after the queued charge fits beside retained views.
+/// Waiting outputs that can still fit use remaining capture bytes. An ordered
+/// commit can use those bytes first, leaving any overage in occupied slots.
+/// A dropped input frees its own slot. Other slots wait for the queued charge to fit.
 struct Consumer<'a> {
     jobs: &'a Jobs<'a>,
     collector: &'a mut dyn ComparisonCollector,
@@ -26,25 +26,31 @@ impl CaptureConsumer for Consumer<'_> {
         index < self.jobs.routes.len()
     }
 
-    fn complete(&mut self, _index: usize) -> bool {
+    fn complete(&mut self, index: usize) -> bool {
+        self.jobs.report(index, self.collector);
         while let Some(completed) = self.jobs.take(self.next) {
             let route = &self.jobs.routes[self.next];
+            let charge = completed.charge();
+            let validated = completed.view.is_ok();
             self.summary.record(completed.view);
             self.collector.summary(&self.summary.value);
-            if self.failure.is_none()
-                && let Some(encoded) = completed.encoded
-            {
+            if charge != 0 && !self.collector.may_keep(charge) {
+                self.jobs.mark_dropped(self.next);
+            }
+            if self.failure.is_none() && validated {
                 self.failure = self
                     .jobs
                     .session
                     .check_cancelled()
-                    .and(encoded)
-                    .and_then(|input| self.collector.collect(route, input))
+                    .and_then(|()| match completed.encoded {
+                        Some((_, encoded)) => self.collector.collect(route, encoded?),
+                        None => Ok(()),
+                    })
                     .err();
             }
             self.next += 1;
         }
-        self.jobs.queued_bytes() <= self.collector.remaining()
+        self.jobs.release(index, self.collector)
     }
 }
 
@@ -59,6 +65,7 @@ impl Session {
             session: self,
             routes: self.state.plans.keys().cloned().collect(),
             encoder: collector.encoder(),
+            observer: self.state.workers.capture_observer(),
             outputs: Default::default(),
         };
         let mut consumer = Consumer {

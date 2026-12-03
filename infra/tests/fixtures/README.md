@@ -75,7 +75,7 @@ It sets `origin/main` to the first revision. Every publish uses `--strict`,
 The temporary root owns CLI build and cache directories. It removes kept failed
 builds with the rest of the isolated checkout.
 
-The real receiver accepts envelope 3, marker 3 and index 9. Success completes
+The real receiver accepts envelope 3, marker 3 and index 10. Success completes
 Plan, Blob and Complete and reports 18 uploaded files. The `invalid-bundle`
 and `too-large` cases send one authenticated Plan to receivers that return
 400 and 413. `--unknown-option` produces `failure`. An untracked `untracked.txt`
@@ -85,10 +85,12 @@ No stale-output case exists in the released CLI.
 All recordings keep their exact stdout, stderr and exit status. No diagnostic
 is normalized or invented. Empty streams remain empty files. The raw stdout
 includes the private build path and cache address. The timing sample keeps the
-real session, process ID and elapsed value. Check mode reads the two private paths and the timing session, process ID and
-elapsed value separately. It checks their shape and compares every other byte
-exactly. It never rewrites the recorded streams. Refusal streams and exit files
-always compare byte for byte.
+real session, process ID and elapsed value. Check mode finds the private build
+and cache paths by their prefixes. It reads the timing session, process ID and
+elapsed value separately. It checks their shapes and skips recognized publish
+progress lines, including phase, step, count and Changes lines. It compares
+every other byte exactly. It keeps the recorded streams as captured. Refusal
+streams and exit files always compare byte for byte.
 
 `mokly-double.py` validates the strict publish arguments and replays the five
 recorded outcomes exactly. Success sends the synthetic export through the real

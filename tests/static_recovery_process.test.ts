@@ -115,7 +115,7 @@ for (const verb of ["build", "publish"] as const) {
                 path.join(
                   recovery,
                   fault.startsWith("stage")
-                    ? "stage/404.html"
+                    ? "stage/index.html"
                     : ".mokly-export-transaction",
                 ),
               ),

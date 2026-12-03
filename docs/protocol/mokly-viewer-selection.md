@@ -62,10 +62,10 @@ The viewer rebuilds `variantOf` for current and removed entries of both kinds
 from the index, so its hierarchy, breadcrumbs, details rows, aggregate mark,
 and removed-variant adoption match Serve; removed variants attach only to a
 current non-variant parent, otherwise each stays one flat fallback row, and
-every removed entry appears exactly once. A shell-link activation while `view`
-is `changes` proposes one atomic selection: an aggregate-only parent proposes
-its first visible changed variant, and a changed destination opened from an
-entry that is not itself changed also proposes its first changed view's axes
+every removed entry appears exactly once. A catalogue row opens its own
+entry under Changes, including a parent whose variants changed. With Changes
+active, a link from outside a changed entry to a changed destination proposes
+the destination and its first changed view's axes together
 under the [Changes screen controls](./mokly-changes-controls.md#screen-controls),
 unless the link carries a valid explicit axis under the shell destination
 contract. Sticky axes otherwise survive shell links, imperative `select`
@@ -90,7 +90,8 @@ accepted frame links and Back/Forward; it is observational, not a second
 router. Unknown frame-link behaviour for standalone, uncontrolled, and
 controlled hosts is owned by the
 [navigation contract](./mokly-navigation.md#enhanced-navigation-and-safe-degradation).
-Instance hover and click report scoped keys and current frame-relative boxes;
+Instance hover and click report scoped keys and frame-relative boxes of the
+latest measurement, as the [wire protocol](./mokly-frame-probe-wire.md) says;
 hover exit uses null and empty boxes, clicks always have an instance. Flow
 events identify the owning use case and step without changing the screen's
 key. Titles and props come from the index and the detail, never from
@@ -212,12 +213,12 @@ To establish the invariant, Browse must:
 
 1. remove `aria-current` from every other row;
 2. open each ancestor disclosure of the active row, including its Specs or
-   Components section and, for an entry with variants or one of its variants,
-   the parent row's variant list defined by the
-   [variant contract](./mokly-variants.md);
+   Components section. The active row of a variant is its parent's row, as
+   the [variant navigation contract](./mokly-variant-navigation.md) defines;
 3. preserve unrelated folder disclosures;
 4. clear a search query only when it would hide the destination;
-5. switch Changes to All only when the destination is not changed;
+5. switch Changes to All only when the destination is not changed and its
+   row, a variant's parent's row, is not in Changes;
 6. reapply navigation visibility after those adjustments; and
 7. scroll the active row into the nearest visible part of the catalogue pane.
 
