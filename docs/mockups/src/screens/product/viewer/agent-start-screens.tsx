@@ -150,7 +150,8 @@ export function AgentCreditsOverageScreen({
 /**
  * A Team workspace spent its Mokly credits and reached its overage limit:
  * with no login of the member's own or of the workspace's, the next turn has
- * nothing to run on, so the notice offers Connect Claude.
+ * nothing to run on, so the notice offers Connect Claude, and Cal, an
+ * owner, also Open billing.
  */
 export function AgentCreditsLimitScreen({ viewport }: { viewport: Viewport }) {
   return (
@@ -159,6 +160,26 @@ export function AgentCreditsLimitScreen({ viewport }: { viewport: Viewport }) {
       screen={agentPath + "/credits/limit"}
       stage={edited}
       panel={<LimitPanel viewport={viewport} />}
+    />
+  );
+}
+
+/**
+ * The same notice for Alex, an admin who started the session and is not an
+ * owner: Connect Claude alone.
+ */
+export function AgentCreditsLimitReaderScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={agentPath + "/credits/limit/reader"}
+      account={namedReader(members[1])}
+      stage={edited}
+      panel={<LimitPanel viewport={viewport} owner={false} />}
     />
   );
 }

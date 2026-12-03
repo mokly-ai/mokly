@@ -101,6 +101,42 @@ export const changedFiles: readonly ChangedFile[] = [
   },
 ];
 
+/**
+ * The new commits that moved the session's branch, and the turn of Update
+ * session that moves the change onto them: the new commit renamed the hero
+ * beside the change's button, so the agent resolves that overlap.
+ */
+export const update = {
+  head: "9c41d2e",
+  steps: [
+    { verb: "Moved the change onto", target: "9c41d2e" },
+    { verb: "Resolved an overlap in", target: changedFiles[0].path },
+  ],
+  /** The step that runs while the reply streams. */
+  running: { verb: "Resolving an overlap in", target: changedFiles[0].path },
+  /** The file after the update: the new title, and the change's button. */
+  file: {
+    path: changedFiles[0].path,
+    lines: [
+      ["same", '  <Hero title="Welcome back">'],
+      ["del", '-   <Button tone="secondary">Get started</Button>'],
+      ["add", '+   <Button tone="primary">Get started</Button>'],
+      ["same", "  </Hero>"],
+    ],
+  },
+  reply:
+    "Done. The new commit renamed the hero, and I kept its title with your primary button.",
+  streamed:
+    "The new commit renamed the hero. I’ll keep its title with your primary button",
+} as const satisfies {
+  head: string;
+  steps: readonly AgentStep[];
+  running: AgentStep;
+  file: ChangedFile;
+  reply: string;
+  streamed: string;
+};
+
 /** The turn that the drawings show, finished, running or cut short. */
 export const turn = {
   prompt: "Make the hero’s Get started button primary, and a little wider",
@@ -138,6 +174,7 @@ export const agentCopy = {
     ready: "Ready",
     working: "Working",
     stopped: "Stopped",
+    ended: "Ended",
   },
   progress: {
     start: "Start the session",
@@ -153,6 +190,18 @@ export const agentCopy = {
   },
   started: "Started at",
   stopped: "You stopped this turn.",
+  /** The note of a turn that Mokly stopped at the longest time a turn runs. */
+  capped: "This turn stopped at the 2-hour limit.",
+  /**
+   * End session, and the notice in the composer's place once the session
+   * ended: by its starter, by an owner, or after it went unused.
+   */
+  end: {
+    action: "End session",
+    byYou: "You ended this session",
+    byOwner: members[0].name + " ended this session",
+    idle: "This session ended after 30 minutes with no activity",
+  },
   reader: otherSession.starter + " runs this session.",
   /** A reviewer's panel, which follows sessions and starts none. */
   reviewer: "Follow a session on this branch",
@@ -207,4 +256,31 @@ export const refusalCopy = {
     detail: "Sessions run on branches of " + sample.repository + ".",
     action: "Choose another branch",
   },
+  /** A start while the workspace runs the most sessions that it can. */
+  running: {
+    title: "Two sessions are running in this workspace",
+    detail: "End one to start a new session.",
+    sessions: "Running sessions",
+  },
 } as const;
+
+/**
+ * The two sessions that run in the workspace when it refuses a third start:
+ * Alex's session on the branch that Cal reads, and Cal's own on another.
+ */
+export const runningSessions = [
+  {
+    id: "alex",
+    starter: members[1].name,
+    agent: agentNames[0],
+    branch: publication.branch,
+    state: "working",
+  },
+  {
+    id: "cal",
+    starter: members[0].name,
+    agent: agentNames[1],
+    branch: "calummoore/firna-controls",
+    state: "ready",
+  },
+] as const;

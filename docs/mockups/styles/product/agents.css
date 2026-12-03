@@ -19,10 +19,15 @@
   min-height: 0;
   color: var(--mk-color-text);
 }
+/* End session stands at the head's end, and moves under the name when the
+   head is too narrow for both. */
 [data-color-scheme] .fo-agent-head {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-1) var(--mk-space-2);
   min-height: 44px;
   padding: var(--mk-space-2) var(--mk-space-4);
   border-bottom: 1px solid var(--mk-color-border);

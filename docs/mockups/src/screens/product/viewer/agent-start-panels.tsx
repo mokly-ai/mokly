@@ -9,6 +9,7 @@ import {
   agentNames,
   otherSession,
   refusalCopy,
+  runningSessions,
 } from "../../../fixtures/agent-session";
 import { billing } from "../../../fixtures/product-states";
 import { AgentGlyph } from "../agent-icons";
@@ -158,6 +159,50 @@ export function PlanPanel({
               }
             : { detail: billing.copy.askOwner })}
         />
+      </AgentStateBody>
+    </AgentPanel>
+  );
+}
+
+/**
+ * The drawings that open each running session: Alex's session as Cal, an
+ * owner, follows it, and Cal's own.
+ */
+const runningPaths = {
+  alex: readerPath,
+  cal: "product/viewer/standalone/agent/ready",
+} as const satisfies Record<(typeof runningSessions)[number]["id"], string>;
+
+/**
+ * A start while the workspace runs its two sessions: the fact, the way on,
+ * and the running sessions, each a row with its branch that opens it, where
+ * its starter, an owner or an admin can end it.
+ */
+export function RunningLimitPanel({ viewport }: { viewport: Viewport }) {
+  const copy = refusalCopy.running;
+  return (
+    <AgentPanel viewport={viewport}>
+      <AgentStateBody>
+        <PanelState
+          glyph={<AgentGlyph name="agent" size={iconSize.state} />}
+          title={copy.title}
+          detail={copy.detail}
+        />
+        <section className="fo-agent-sessions">
+          <h3 className="fo-group-label">{copy.sessions}</h3>
+          <ContentList
+            moklyInstance="agent-running-sessions"
+            label={copy.sessions}
+            rows={runningSessions.map((running) => ({
+              id: running.id,
+              title: running.starter + " · " + running.agent,
+              detail: running.branch,
+              meta: statuses[running.state].label,
+              status: statuses[running.state].tone,
+              to: runningPaths[running.id],
+            }))}
+          />
+        </section>
       </AgentStateBody>
     </AgentPanel>
   );

@@ -166,7 +166,7 @@ export function AgentNoLoginScreen({ viewport }: { viewport: Viewport }) {
   );
 }
 
-/** Cal follows Alex's session, which only Alex can steer. */
+/** Cal follows Alex's session, which only Alex can steer and Cal, an owner, can end. */
 export function AgentReaderScreen({ viewport }: { viewport: Viewport }) {
   return (
     <AgentPage

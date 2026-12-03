@@ -2,23 +2,27 @@ import { billing, editorsInUse, money } from "./product-states";
 
 /**
  * The amounts of the agent pools: what each plan includes each month and
- * what a Team overage minute costs. Every amount here is a placeholder until
- * the pools have their real amounts. The Billing pane, the panel's credit
- * notices and the pricing page read them from this one object, so the real
- * numbers change this object alone.
+ * what a Team overage minute costs. The Billing pane, the panel's credit
+ * notices and the pricing page read them from this one object, so a change
+ * of an amount changes this object alone.
  */
 export const poolAmounts = {
-  /** The session minutes that a Free workspace gets each month. */
+  /** The session minutes that a Free workspace gets each calendar month. */
   freeMinutes: 300,
   /** The one trial credit of each new account, in USD cents. */
   trialCreditCents: 500,
   /** The session minutes that each Team Editor seat adds each month. */
-  teamMinutesPerEditor: 600,
+  teamMinutesPerEditor: 1200,
   /** The Mokly credits that each Team Editor seat adds each month, in USD cents. */
-  teamCreditsPerEditorCents: 1000,
+  teamCreditsPerEditorCents: 800,
   /** The price of a Team session minute past the pool, in USD cents. */
-  overageMinuteCents: 1,
+  overageMinuteCents: 0.3,
 } as const;
+
+/** A price below a cent as the screens show it, such as `$0.003`. */
+function subCent(cents: number): string {
+  return "$" + (cents / 100).toFixed(3);
+}
 
 /** A count of minutes as the screens show it, such as `1,800`. */
 const minutes = new Intl.NumberFormat("en-US");
@@ -41,16 +45,26 @@ export const poolFacts = {
     minutes.format(poolAmounts.teamMinutesPerEditor) + " a month per Editor",
   teamCredits:
     money(poolAmounts.teamCreditsPerEditorCents) + " a month per Editor",
-  overageMinute: money(poolAmounts.overageMinuteCents) + " a minute",
+  overageMinute: subCent(poolAmounts.overageMinuteCents) + " a minute",
 } as const;
 
-/** The month that the drawings show, and the day its pools reset. */
-const month = { name: "September", resets: "1 Oct" } as const;
+/**
+ * The calendar month that the drawings show, and the day that each pool
+ * resets: a Free pool on the first of the next calendar month, and a Team
+ * pool when its billing period renews.
+ */
+const month = { name: "September", freeResets: "1 Oct" } as const;
+
+/** The Team credits that the drawings show as used, in USD cents. */
+const teamCreditsUsedCents = 1460;
+
+/** The credits left when the line turns low: a tenth of the month's credits. */
+const lowCreditsCents = Math.round(teamPool.creditsCents / 10);
 
 /** The overage limit that the drawn Team owner set, in USD cents. */
 const overageLimitCents = 5000;
 
-/** One pool's use as a Billing fact reads it: `1,140 of 1,800 used`. */
+/** One pool's use as a Billing fact reads it: `1,140 of 3,600 used`. */
 function used(part: string, whole: string): string {
   return part + " of " + whole + " used";
 }
@@ -62,13 +76,14 @@ function used(part: string, whole: string): string {
  */
 export const usage = {
   month: month.name,
-  resets: month.resets,
   team: {
+    resets: billing.renews,
     minutes: used(minutes.format(1140), minutes.format(teamPool.minutes)),
-    credits: used(money(2140), money(teamPool.creditsCents)),
+    credits: used(money(teamCreditsUsedCents), money(teamPool.creditsCents)),
     /** The credits left while a turn runs on them, and when they run low. */
-    left: money(860) + " left this month",
-    low: money(180) + " left this month",
+    left:
+      money(teamPool.creditsCents - teamCreditsUsedCents) + " left this month",
+    low: money(lowCreditsCents) + " left this month",
     limit: money(overageLimitCents),
     /** The limit as its field holds it, in whole US dollars. */
     limitField: String(overageLimitCents / 100),
@@ -88,6 +103,7 @@ export const usage = {
       " limit",
   },
   free: {
+    resets: month.freeResets,
     /** What is left of Cal's own trial credit. */
     trialLeft: money(320) + " left",
     minutes: used(minutes.format(180), minutes.format(poolAmounts.freeMinutes)),
@@ -115,7 +131,7 @@ export const creditCopy = {
    */
   limit: "This workspace reached its overage limit for " + usage.month + ".",
   spent: {
-    title: "Sessions resume on " + usage.resets,
+    title: "Sessions resume on " + usage.free.resets,
     detail:
       "This workspace used its " +
       minutes.format(poolAmounts.freeMinutes) +

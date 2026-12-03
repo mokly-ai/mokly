@@ -1042,6 +1042,42 @@ My calls of 2026-12-03, from Milestone 25:
   Inspect, the pill shows while an instance is selected, and the host tab
   stays current (decision 70 B).
 
+My calls of 2026-12-03, from the mockups of Milestone 28:
+
+- End session is a quiet control at the end of the Agent tab's head. It
+  shows on every live session, also while it starts, to its starter and to
+  an owner or admin, and on no ended or lost session. It acts at once, with
+  no confirmation. Reason: the session keeps its change, so an end loses no
+  work (decision 31 C).
+- An ended session's stage shows the publication again, and the pill the
+  publication's state. Reason: the session's screens went with its sandbox.
+  The log keeps the change, and Publish still commits it (decision 33 A).
+- In the composer's place, an ended session's notice says who ended it, "You
+  ended this session" or "{owner} ended this session", or "This session
+  ended after 30 minutes with no activity". It offers Start a new session in
+  the secondary tone. Reason: Publish stays the panel's one filled action.
+- The start that the limit of two running sessions refuses reads "Two
+  sessions are running in this workspace" and "End one to start a new
+  session.", and lists the running sessions with their branches. Each row
+  opens its session, where its starter, an owner or an admin can end it.
+- Update session's turn starts in the log with the member's request "Update
+  session to {commit}". The agent's steps read "Moved the change onto
+  {commit}" and "Resolved an overlap in {file}", with the diff of that file.
+  While the turn runs, Stop takes Send's place and Publish waits.
+- A turn that reached the 2-hour limit ends with the note "This turn stopped
+  at the 2-hour limit.", in place of "You stopped this turn.", and the
+  composer is ready again.
+- An owner's Open billing stands beside Connect Claude in the secondary tone,
+  and opens Billing at the pool, at its limit (decision 61 B).
+- The drawn low line shows at exactly a tenth of the month's credits: $2.40
+  of the drawn Team pool of $24 (decision 44 A).
+- The overage minute shows as "$0.003 a minute".
+- Billing's Resets fact reads the day the billing period renews on Team, and
+  the first of the next calendar month on Free.
+- The refused starts and the credit notices moved to
+  `docs/mockups/src/_tests_/situations/agent-limits.ts`, because the agents
+  panel's situations passed 300 lines.
+
 ## Milestone 1: Mockups
 
 Tags: mockup
@@ -1545,19 +1581,22 @@ Tags: mockup
 
 Depends on: 26
 
-- [ ] Draw End session for the starter, and for an owner or admin, and the
+- [x] Draw End session for the starter, and for an owner or admin, and the
       ended session with its change still ready to publish (decision 31 C).
-- [ ] Draw the refused start at the limit of two running sessions.
-- [ ] Draw Update session as a turn, and its overlap resolved by the agent
+- [x] Draw the refused start at the limit of two running sessions.
+- [x] Draw Update session as a turn, and its overlap resolved by the agent
       (decision 32 A).
-- [ ] Draw the turn that stopped at the 2-hour cap (decision 42 B).
-- [ ] Draw Open billing for owners at a spent limit (decision 61 B).
-- [ ] Set `poolAmounts` to the amounts of decision 17 A, and draw the
+- [x] Draw the turn that stopped at the 2-hour cap (decision 42 B).
+- [x] Draw Open billing for owners at a spent limit (decision 61 B).
+- [x] Set `poolAmounts` to the amounts of decision 17 A, and draw the
       low-credit line at a tenth of the credits (decision 44 A).
-- [ ] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test
+- [x] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test
       the changed pages.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockups show.
+
+The check logs and the smoke-test screenshots are in
+`.context/agents-panel/mockups/m28/`.
 
 ## Milestone 29: Docs of the answers of 2026-12-03
 

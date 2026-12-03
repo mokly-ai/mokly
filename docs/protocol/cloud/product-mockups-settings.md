@@ -150,9 +150,11 @@ The two Agents panes, `product/settings/agents` in You and
 section as a group named by the section, so the two Agents links keep their
 section in their names. Every Billing drawing that shows a plan draws the
 agent pool under it. On Team the pool shows the session minutes, the Mokly
-credits, the overage, the reset day and the overage limit, which an owner sets
-with Save limit and every other reader reads as a fact. On Free it shows the
-session minutes and the reset day. The pane's waits draw the pool as bars.
+credits, the overage, the reset day, which is the day the billing period
+renews, and the overage limit, which an owner sets with Save limit and every
+other reader reads as a fact. On Free it shows the session minutes and the
+reset day, the first of the next calendar month. The pane's waits draw the
+pool as bars.
 
 `product/account/choose-repository` requires a project slug suggested from the
 repository and config path and previews the resulting address. It says that a

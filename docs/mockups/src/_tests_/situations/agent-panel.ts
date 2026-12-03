@@ -1,18 +1,19 @@
 import { productStates } from "../product-families";
 import type { ProductSituation } from "../product-situation";
 
+import { agentLimitSituations } from "./agent-limits";
+
 /**
  * The agents panel, open on the Agent tab of the right panel of a ready
  * publication. The panel after a turn is the folder's canonical drawing,
  * with no session, the start and a failed turn as its states and a running
  * turn as its fourth variant. Every other situation of a session is a
- * screen beside it: the install, a ready session, a stopped turn, a lost
- * session, no login, another member's session, a reviewer's panel, Publish
- * with its results and its write, the refused starts, and the credit
- * notices. The spent Free minutes are a screen of the credits folder, with
- * the notice of a member who is not an owner as their variant.
+ * screen beside it: the install, a ready session, a stopped turn, an ended
+ * session, an update onto a moved branch, a lost session, no login, another
+ * member's session, a reviewer's panel, and Publish with its results and its
+ * write. `agent-limits.ts` holds the refused starts and the credit notices.
  */
-export const agentPanelSituations = [
+const agentSessionSituations = [
   {
     path: "product/viewer/standalone/agent",
     family: "viewer",
@@ -66,6 +67,60 @@ export const agentPanelSituations = [
     name: "stopped",
     parent: "product/viewer/standalone/agent",
     sibling: true,
+    states: ["default"],
+  },
+  // Mokly stops a turn at the 2-hour limit, and the log says so.
+  {
+    path: "product/viewer/standalone/agent/stopped/time-limit",
+    family: "viewer",
+    screen: "standalone",
+    name: "time-limit",
+    parent: "product/viewer/standalone/agent/stopped",
+    states: ["default"],
+  },
+  // A session ends by its starter, by an owner, or unused, and keeps its
+  // change for Publish.
+  {
+    path: "product/viewer/standalone/agent/ended",
+    family: "viewer",
+    screen: "standalone",
+    name: "ended",
+    parent: "product/viewer/standalone/agent",
+    sibling: true,
+    states: ["default"],
+  },
+  {
+    path: "product/viewer/standalone/agent/ended/idle",
+    family: "viewer",
+    screen: "standalone",
+    name: "idle",
+    parent: "product/viewer/standalone/agent/ended",
+    states: ["default"],
+  },
+  {
+    path: "product/viewer/standalone/agent/ended/owner",
+    family: "viewer",
+    screen: "standalone",
+    name: "owner",
+    parent: "product/viewer/standalone/agent/ended",
+    states: ["default"],
+  },
+  // Update session runs as a turn that resolves the overlap.
+  {
+    path: "product/viewer/standalone/agent/update",
+    family: "viewer",
+    screen: "standalone",
+    name: "update",
+    parent: "product/viewer/standalone/agent",
+    sibling: true,
+    states: ["default"],
+  },
+  {
+    path: "product/viewer/standalone/agent/update/running",
+    family: "viewer",
+    screen: "standalone",
+    name: "running",
+    parent: "product/viewer/standalone/agent/update",
     states: ["default"],
   },
   {
@@ -156,89 +211,10 @@ export const agentPanelSituations = [
     states: ["default"],
     pending: true,
   },
-  {
-    path: "product/viewer/standalone/agent/plan",
-    family: "viewer",
-    screen: "standalone",
-    name: "plan",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/plan/reader",
-    family: "viewer",
-    screen: "standalone",
-    name: "reader",
-    parent: "product/viewer/standalone/agent/plan",
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/fork",
-    family: "viewer",
-    screen: "standalone",
-    name: "fork",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/credits",
-    family: "viewer",
-    screen: "standalone",
-    name: "credits",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/credits/low",
-    family: "viewer",
-    screen: "standalone",
-    name: "low",
-    parent: "product/viewer/standalone/agent/credits",
-    states: ["default"],
-  },
-  // The Free notice is the owner's, and the member who is not an owner reads
-  // it beside: a screen in the credits folder with its reader variant.
-  {
-    path: "product/viewer/standalone/agent/credits/spent",
-    family: "viewer",
-    screen: "standalone",
-    name: "spent",
-    parent: "product/viewer/standalone/agent/credits",
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/credits/spent/reader",
-    family: "viewer",
-    screen: "standalone",
-    name: "reader",
-    parent: "product/viewer/standalone/agent/credits/spent",
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/credits/overage",
-    family: "viewer",
-    screen: "standalone",
-    name: "overage",
-    parent: "product/viewer/standalone/agent/credits",
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/credits/limit",
-    family: "viewer",
-    screen: "standalone",
-    name: "limit",
-    parent: "product/viewer/standalone/agent/credits",
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/credits/trial",
-    family: "viewer",
-    screen: "standalone",
-    name: "trial",
-    parent: "product/viewer/standalone/agent/credits",
-    states: ["default"],
-  },
 ] as const satisfies readonly ProductSituation[];
+
+/** Every situation of the agents panel: a session's life, then its limits. */
+export const agentPanelSituations = [
+  ...agentSessionSituations,
+  ...agentLimitSituations,
+] as const;

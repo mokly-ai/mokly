@@ -1,6 +1,10 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { agentCopy, session } from "../../../fixtures/agent-session";
+import {
+  agentCopy,
+  refusalCopy,
+  session,
+} from "../../../fixtures/agent-session";
 import { creditCopy } from "../../../fixtures/agent-usage";
 import { billing, failureReference } from "../../../fixtures/product-states";
 import { AgentGlyph } from "../agent-icons";
@@ -47,8 +51,8 @@ function StartProgress({ step }: { step: StartStep }) {
 
 /**
  * A session that starts: the steps of its start, with the composer waiting
- * until the session can take a message. The stage keeps the publication
- * until the session's screens open.
+ * until the session can take a message, and End session, which stops the
+ * start. The stage keeps the publication until the session's screens open.
  */
 export function StartingPanel({
   viewport,
@@ -63,6 +67,7 @@ export function StartingPanel({
       title={session.agent}
       status={statuses.starting}
       footer={<AgentComposer waiting />}
+      end
     >
       <AgentStateBody>
         <StartProgress step={step} />
@@ -74,13 +79,14 @@ export function StartingPanel({
 /**
  * A session whose sandbox was lost: its log stays, and in the composer's
  * place the notice says that its unpublished changes went with it, with the
- * way to start again.
+ * way to start again. The session already stopped, so it offers no End.
  */
 export function LostPanel({ viewport }: { viewport: Viewport }) {
   return (
     <SessionPanel
       viewport={viewport}
       status={statuses.stopped}
+      end={false}
       log={
         <>
           <StartedNote />
@@ -109,21 +115,39 @@ export function LostPanel({ viewport }: { viewport: Viewport }) {
 /**
  * The notice that takes the composer's place when no login can run the next
  * turn, with the way to connect one: its line says which Mokly credits are
- * spent.
+ * spent. `billing` adds an owner's way to Billing at the pool, where the
+ * owner raises the overage limit.
  */
-function NoLoginBlock({ detail }: { detail: string }) {
+function NoLoginBlock({
+  detail,
+  billing = false,
+}: {
+  detail: string;
+  billing?: boolean;
+}) {
   return (
     <AgentBlock
       title={agentCopy.noLogin.title}
       detail={detail}
       action={
-        <Action
-          instance="agent-connect"
-          label={agentCopy.noLogin.action}
-          to="product/settings/agents"
-          tone="primary"
-          size="sm"
-        />
+        <>
+          <Action
+            instance="agent-connect"
+            label={agentCopy.noLogin.action}
+            to="product/settings/agents"
+            tone="primary"
+            size="sm"
+          />
+          {billing && (
+            <Action
+              instance="agent-open-billing"
+              label={refusalCopy.plan.action}
+              to="product/settings/billing/overage/limit"
+              tone="secondary"
+              size="sm"
+            />
+          )}
+        </>
       }
     />
   );
@@ -148,13 +172,21 @@ export function NoLoginPanel({ viewport }: { viewport: Viewport }) {
  * A Team workspace whose Mokly credits and overage limit are both spent,
  * after a turn: the next turn has no login to run on, so the same notice
  * takes the composer's place, and its line says that the limit is reached.
+ * An owner also gets Open billing, and everyone else Connect Claude alone.
  * Its change stays, so Publish stays.
  */
-export function LimitPanel({ viewport }: { viewport: Viewport }) {
+export function LimitPanel({
+  viewport,
+  owner = true,
+}: {
+  viewport: Viewport;
+  /** Whether the starter is an owner, who sets the overage limit. */
+  owner?: boolean;
+}) {
   return (
     <FinishedPanel
       viewport={viewport}
-      footer={<NoLoginBlock detail={creditCopy.limit} />}
+      footer={<NoLoginBlock detail={creditCopy.limit} billing={owner} />}
     />
   );
 }

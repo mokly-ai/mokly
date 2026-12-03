@@ -125,6 +125,9 @@
   line-height: var(--mk-type-ui-small-line);
 }
 [data-color-scheme] .fo-agent-block-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mk-space-2);
   margin-top: var(--mk-space-2);
 }
 

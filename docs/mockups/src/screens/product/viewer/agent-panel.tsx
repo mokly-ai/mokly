@@ -8,6 +8,7 @@ import { StatusDot } from "../../../entries/design/status-dot.mockup";
 import { agentCopy } from "../../../fixtures/agent-session";
 import { currentScreen } from "../../../fixtures/viewer-catalogue";
 import { AgentGlyph } from "../agent-icons";
+import { Action } from "../page-parts";
 
 import { closedSheet, RightPanel } from "./published-panel";
 
@@ -78,7 +79,9 @@ export function AgentStateBody({ children }: { children: ReactNode }) {
  * after Inspect and Changes: over the canvas's right edge on desktop, as
  * Inspect is, and in the panel's bottom sheet on a phone, whose grabber and
  * close control the package draws. The tab's head names the session's
- * agent, or Agent with no session, and the session's state. Its body
+ * agent, or Agent with no session, and the session's state, with End
+ * session where the reader can end it: the starter, or an owner or admin.
+ * End session acts at once, because the session keeps its change. Its body
  * scrolls between that head and what stays under it: the notices, the
  * composer and Publish. `sheet` closes the phone's sheet, where the dock
  * then names the Agent tab.
@@ -91,6 +94,7 @@ export function AgentPanel({
   footer,
   expanded = false,
   sheet = "open",
+  end = false,
 }: {
   viewport: Viewport;
   /** The agent's name in a session, or the panel's name without one. */
@@ -102,6 +106,8 @@ export function AgentPanel({
   expanded?: boolean;
   /** Whether a phone's sheet is open on the tab or closed. */
   sheet?: "open" | "closed";
+  /** Whether the reader can end the session, which draws End session. */
+  end?: boolean;
 }) {
   return (
     <RightPanel
@@ -116,6 +122,14 @@ export function AgentPanel({
       <div className="fo-agent-tab">
         <div className="fo-agent-head">
           <AgentHead title={title} status={status} />
+          {end && (
+            <Action
+              instance="agent-end"
+              label={agentCopy.end.action}
+              tone="quiet"
+              size="sm"
+            />
+          )}
         </div>
         <div className="fo-agent-body">{children}</div>
         {footer}

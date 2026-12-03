@@ -22,6 +22,7 @@ import {
   RunningTurn,
   StartedNote,
 } from "./agent-turns";
+import type { TurnStop } from "./agent-turns";
 
 /** The session's states, as the head names them beside the agent. */
 export const statuses = {
@@ -29,11 +30,14 @@ export const statuses = {
   working: { label: agentCopy.states.working, tone: "warning" },
   starting: { label: agentCopy.states.starting, tone: "neutral" },
   stopped: { label: agentCopy.states.stopped, tone: "neutral" },
+  ended: { label: agentCopy.states.ended, tone: "neutral" },
 } as const satisfies Record<string, AgentStatus>;
 
 /**
  * A session's panel: its log, then what stays under it: a credit line, the
- * composer, and Publish while the session holds unpublished changes.
+ * composer, and Publish while the session holds unpublished changes. Its
+ * head offers End session, because every reader of a drawn session is its
+ * starter or an owner, until `end` says that the session cannot end.
  */
 export function SessionPanel({
   viewport,
@@ -44,6 +48,7 @@ export function SessionPanel({
   publish,
   footer,
   sheet,
+  end = true,
 }: {
   viewport: Viewport;
   status?: AgentStatus;
@@ -55,6 +60,8 @@ export function SessionPanel({
   footer?: ReactNode;
   /** Whether a phone's sheet is open on the tab, as by default, or closed. */
   sheet?: "open" | "closed";
+  /** Whether the session can end, which draws End session in the head. */
+  end?: boolean;
 }) {
   // A notice or a refusal under the log needs the expanded sheet's room.
   const tall =
@@ -68,6 +75,7 @@ export function SessionPanel({
       title={session.agent}
       status={status}
       expanded={tall}
+      end={end}
       {...(sheet === undefined ? {} : { sheet })}
       footer={
         <>
@@ -157,15 +165,24 @@ export function FailedPanel({ viewport }: { viewport: Viewport }) {
   );
 }
 
-/** A turn that the member stopped: the reply as far as it went. */
-export function StoppedPanel({ viewport }: { viewport: Viewport }) {
+/**
+ * A turn that stopped, with the reply as far as it went: its member stopped
+ * it, or Mokly did at the 2-hour limit of a turn.
+ */
+export function StoppedPanel({
+  viewport,
+  by = "member",
+}: {
+  viewport: Viewport;
+  by?: TurnStop;
+}) {
   return (
     <SessionPanel
       viewport={viewport}
       log={
         <>
           <StartedNote />
-          <RunningTurn stopped />
+          <RunningTurn stopped={by} />
         </>
       }
     />
