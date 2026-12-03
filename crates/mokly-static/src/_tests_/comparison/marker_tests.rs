@@ -18,13 +18,12 @@ use crate::stage_support::{Writes, active, writer};
 use crate::stage_writer::StageWriter;
 use crate::{assembly_views, comparison_output, identity};
 
-use super::marker_support::{LIGHT, PUBLIC_HTML, generation, visual};
+use super::marker_support::{
+    LIGHT, PICTURE_PJP, PUBLIC_HTML, classified, generation, rendered_bytes, route, visual,
+};
+use super::marker_views;
 use super::support::comparison;
 
-const DESKTOP: Viewport = Viewport::Desktop;
-const MOBILE: Viewport = Viewport::Mobile;
-const SAME: &str = "<p>Same</p>";
-const STYLED: &str = "<link rel=\"stylesheet\" href=\"../theme.css\"><p>Same</p>";
 const BASE_STYLE: &[u8] = b"p { color: blue; }";
 const HEAD_STYLE: &[u8] = b"p { color: red; }";
 
@@ -34,76 +33,18 @@ fn static_generation_keeps_only_different_or_required_before_documents() {
     assert_marker_and_retention(&mut stage, &writes);
 }
 
+/// Check the before reads, the markers, and the retained files of the marker fixture.
 pub(super) fn assert_marker_and_retention(stage: &mut StageWriter, writes: &Mutex<Writes>) {
-    let shared = [
-        ("equal", Some(DESKTOP), SAME),
-        ("style", Some(DESKTOP), STYLED),
-        ("embedded", Some(DESKTOP), "<p>Embedded</p>"),
-        (
-            "embedding",
-            Some(DESKTOP),
-            concat!(
-                "<iframe src='../embedded/index.desktop.html?historical#target'></iframe>",
-                "<object data='../object-target/index.html'></object>",
-                r#"<iframe srcdoc="<embed src='../srcdoc-target/index.html'>"></iframe>"#,
-                "<iframe src='../../wrapper.htm'></iframe>",
-                "<iframe src='../../bridge.HTML'></iframe>",
-                "<iframe src='../../bridge.shtml'></iframe>",
-                "<iframe src='../../frameset.htm'></iframe>",
-                "<link rel='stylesheet' href='../../quoted.css'>",
-                "<img src='../../picture.pjp'>",
-                "<a href='../page/index.html'>Page</a>",
-            ),
-        ),
-        ("object-target", None, SAME),
-        ("srcdoc-target", None, SAME),
-        ("public-target", None, "<p>Public</p>"),
-        ("uppercase-target", None, "<p>Bridge</p>"),
-        ("shtml-target", None, "<p>SHTML</p>"),
-        ("frame-target", None, "<p>Frame</p>"),
-        ("css-target", None, SAME),
-        ("page", None, SAME),
-        ("note", None, SAME),
-        ("different-kind", None, SAME),
-    ];
-    let before_views = [
-        shared.as_slice(),
-        &[
-            ("different", Some(DESKTOP), "<p>Before</p>"),
-            (
-                "screen",
-                Some(DESKTOP),
-                "<strong>Old component markup</strong>",
-            ),
-            ("earlier", Some(DESKTOP), SAME),
-            ("Case", Some(DESKTOP), SAME),
-            ("axes", Some(MOBILE), SAME),
-            ("old", Some(DESKTOP), SAME),
-        ],
-    ]
-    .concat();
-    let head_views = [
-        shared.as_slice(),
-        &[
-            ("different", Some(DESKTOP), "<p>After</p>"),
-            (
-                "screen",
-                Some(DESKTOP),
-                "<strong>New component markup</strong>",
-            ),
-            ("moved", Some(DESKTOP), SAME),
-            ("case", Some(DESKTOP), SAME),
-            ("axes", Some(DESKTOP), SAME),
-        ],
-    ]
-    .concat();
+    let before_views = marker_views::before();
+    let head_views = marker_views::head();
+    let before_reads = Arc::new(Mutex::new(Vec::new()));
     let head_reads = Arc::new(Mutex::new(Vec::new()));
     let mut comparison = comparison(
         Arc::new(generation(
             &before_views,
             ReviewSide::Before,
             BASE_STYLE,
-            Default::default(),
+            before_reads.clone(),
         )),
         Arc::new(generation(
             &head_views,
@@ -125,6 +66,12 @@ pub(super) fn assert_marker_and_retention(stage: &mut StageWriter, writes: &Mute
         address: None,
         use_case_paths: vec![],
     };
+    comparison.entries.extend(classified(
+        &before_views,
+        &head_views,
+        &["embedding", "framing-page"],
+        &["old", "unrecorded"],
+    ));
     let publication = projection_index::publication("mokly.config.json".into(), "base");
     let model = &comparison.after.catalogue().model;
     let keys = projection_index::keys(comparison.after.as_ref());
@@ -180,7 +127,7 @@ pub(super) fn assert_marker_and_retention(stage: &mut StageWriter, writes: &Mute
     identity::finalize(&mut index, &mut details, stage).unwrap();
     let writes = writes.lock().unwrap();
     let files = writes.sorted();
-    let current = namespace::generated(&routes::view("equal", DESKTOP, LIGHT));
+    let current = namespace::generated(&routes::view("equal", Viewport::Desktop, LIGHT));
     assert!(
         std::str::from_utf8(files[current.as_str()])
             .unwrap()
@@ -197,6 +144,7 @@ pub(super) fn assert_marker_and_retention(stage: &mut StageWriter, writes: &Mute
         ("axes", None),
         ("embedded", Some(True)),
         ("embedding", Some(True)),
+        ("unrecorded", None),
     ] {
         let detail = read(&namespace::viewer(&format!("entries/{path}.json")));
         assert_eq!(detail.views[0].same_document, expected, "{path}");
@@ -228,7 +176,9 @@ pub(super) fn assert_marker_and_retention(stage: &mut StageWriter, writes: &Mute
             "snapshots/before/mokly-generated/different/index.desktop.html",
             "snapshots/before/mokly-generated/earlier/index.desktop.html",
             "snapshots/before/mokly-generated/embedded/index.desktop.html",
+            "snapshots/before/mokly-generated/embedding/index.desktop.html",
             "snapshots/before/mokly-generated/frame-target/index.html",
+            "snapshots/before/mokly-generated/framed-page/index.html",
             "snapshots/before/mokly-generated/object-target/index.html",
             "snapshots/before/mokly-generated/old/index.desktop.html",
             "snapshots/before/mokly-generated/public-target/index.html",
@@ -236,49 +186,68 @@ pub(super) fn assert_marker_and_retention(stage: &mut StageWriter, writes: &Mute
             "snapshots/before/mokly-generated/shtml-target/index.html",
             "snapshots/before/mokly-generated/srcdoc-target/index.html",
             "snapshots/before/mokly-generated/theme.css",
+            "snapshots/before/mokly-generated/unrecorded/index.desktop.html",
             "snapshots/before/mokly-generated/uppercase-target/index.html",
             "snapshots/before/picture.pjp",
             "snapshots/before/quoted.css",
             "snapshots/before/wrapper.htm",
         ]
     );
+    let documents: BTreeMap<_, _> = before_views
+        .iter()
+        .map(|&(path, viewport, html)| {
+            let path = generated_snapshot_path(&route(path, viewport));
+            (path, rendered_bytes(html))
+        })
+        .collect();
+    for path in generation_files
+        .iter()
+        .filter(|path| documents.contains_key(**path))
+    {
+        assert_eq!(
+            String::from_utf8_lossy(files[format!("{root}{path}").as_str()]),
+            String::from_utf8_lossy(&documents[*path]),
+            "{path}"
+        );
+    }
     assert_eq!(
         files[format!("{root}snapshots/before/wrapper.htm").as_str()],
         PUBLIC_HTML
     );
     assert_eq!(
+        files[format!("{root}snapshots/before/picture.pjp").as_str()],
+        PICTURE_PJP
+    );
+    assert_eq!(
         files[format!("{root}snapshots/before/mokly-generated/theme.css").as_str()],
         BASE_STYLE
     );
-    for (route, label) in [
-        ("embedded/index.desktop.html", "Embedded"),
-        ("frame-target/index.html", "Frame"),
-        ("public-target/index.html", "Public"),
-        ("shtml-target/index.html", "SHTML"),
-        ("uppercase-target/index.html", "Bridge"),
-    ] {
-        let path = format!("{root}{}", generated_snapshot_path(route));
-        let html = format!("<html><head></head><body><p>{label}</p></body></html>");
-        assert_eq!(files[path.as_str()], html.as_bytes(), "{route}");
-    }
+    assert_eq!(*head_reads.lock().unwrap(), Vec::<String>::new());
+    let mut before_reads = std::mem::take(&mut *before_reads.lock().unwrap());
+    before_reads.sort();
     assert_eq!(
-        *head_reads.lock().unwrap(),
+        before_reads,
         [
-            "css-target/index.html",
+            "Case/index.desktop.html",
+            "axes/index.mobile.html",
+            "different-kind/index.html",
             "different/index.desktop.html",
+            "earlier/index.desktop.html",
             "embedded/index.desktop.html",
             "embedding/index.desktop.html",
-            "equal/index.desktop.html",
             "frame-target/index.html",
-            "note/index.html",
+            "framed-page/index.html",
+            "framing-page/index.html",
             "object-target/index.html",
-            "page/index.html",
+            "old/index.desktop.html",
+            "old/index.desktop.html",
             "public-target/index.html",
             "screen/index.desktop.html",
             "shtml-target/index.html",
             "srcdoc-target/index.html",
-            "style/index.desktop.html",
+            "unrecorded/index.desktop.html",
             "uppercase-target/index.html",
-        ]
+        ],
+        "the removed detail reads `old` for its usage, and the writer reads it for its snapshot"
     );
 }

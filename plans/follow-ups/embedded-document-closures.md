@@ -14,7 +14,7 @@
   before snapshot for a local address that the scan cannot resolve.
 - **Location:** `crates/mokly-graph/src/closure_walk.rs:75-79`,
   `crates/mokly-server/src/comparison_capture.rs:182`,
-  `crates/mokly-server/src/comparison_files.rs:84-92`,
+  `crates/mokly-server/src/comparison_files.rs:84-100`,
   `crates/mokly-static/src/comparison_embeds.rs:14`, and
   `docs/protocol/mokly-public-closure.md:59-62`.
 - **Reason:** The review found the problem in code that the branch did not
@@ -47,9 +47,14 @@
     So it never stores an embedded catalogue document.
   - A request for a missing snapshot file renders it on demand only for
     the before side of a removed entry, at
-    `crates/mokly-server/src/comparison_files.rs:84-92`.
-  - A static build writes no after snapshot. It skips a before snapshot
-    whose bytes equal its current page. It keeps each document that a before
+    `crates/mokly-server/src/comparison_files.rs:84-100`.
+  - A static build writes no after snapshot. It skips the before snapshot of
+    a view, page, or Markdown document whose entry has the same path and kind
+    on both sides and whose before bytes equal its current page, under
+    `same_document` at `crates/mokly-static/src/comparison_files.rs:110-146`.
+    A view that it skips gets the marker `sameDocument: true`. Moved,
+    case-renamed, and removed entries keep every before snapshot. It keeps
+    each document that a before
     document or a copied public file loads in a nested frame at any depth, as
     a browser reads that file: the `srcdoc` document, or else the `src`, of
     an HTML `iframe`, the `src` of a `frame` or an `embed`, or the `data` of
@@ -61,16 +66,25 @@
     this.
   - The static build finds these documents with its own scan,
     `EmbeddedDocuments` in `crates/mokly-static/src/comparison_embeds.rs`,
-    not with the closure. The scan reads every before document. It reads
-    each copied public file through `mokly_html::delivered_document::read`,
-    in `crates/mokly-html/src/delivered_document.rs`, which checks the generated
-    asset table first, then the `mime_guess` type of the path. HTML types and files of unknown type get
-    the HTML parse. XML types, `text/xml`, `application/xml`, and every
-    `+xml` type, get the HTML parse and also an XML parse. Every other known
+    separate from the closure. The writer takes byte equality from the
+    comparison facts and reads no head document. At
+    `crates/mokly-static/src/comparison_files.rs:48-73`, it renders and scans
+    different before documents and equal ones with an element that can load
+    another document or a `base` element. It defers other equal documents by
+    route. The late
+    write renders each unread route that the scan retains at
+    `crates/mokly-static/src/comparison_deferred.rs:87-90`.
+  - The scan reads each copied public file through
+    `mokly_html::delivered_document::read`,
+    in `crates/mokly-html/src/delivered_document.rs`. It checks the asset
+    types in `imported_content_type` at `crates/mokly-content-types/src/lib.rs:45-50`
+    first, then the `mime_guess` type of the path. HTML types and files of
+    unknown type get the HTML parse. XML types, `text/xml`, `application/xml`,
+    and every `+xml` type, get the HTML parse and also an XML parse. Every other known
     type is skipped, because no browser renders it as markup. The reader
     decodes a UTF-8 or UTF-16 byte-order mark.
   - `static_generation_keeps_only_different_or_required_before_documents`
-    in `crates/mokly-static/src/_tests_/comparison/marker_tests.rs:32` and
+    in `crates/mokly-static/src/_tests_/comparison/marker_tests.rs:31` and
     the tests of `crates/mokly-static/src/_tests_/comparison/embed_tests.rs`
     test the scan. So static comparisons still show embedded documents.
   - The skip also comes before the evidence record at
@@ -110,7 +124,11 @@
     missing page in the before pane. C needs the fix of
     [mixed-case-public-html.md](./mixed-case-public-html.md) first: its
     option E, or its option D or its option C with `.shtml` in its list. Its
-    option B leaves `.shtml` files unwalked. The closure also needs the
+    option C adds one case-insensitive test of the file kind, with its own
+    list of extensions, in a shared crate. Its option D adds a shared
+    file-kind lookup based on `delivered_content_type`, which checks the
+    shared media types before the `mime_guess` fallback. Its option B
+    leaves `.shtml` files unwalked. The closure also needs the
     address rules and the decoding of the static scan, which that option E
     gives: today the walk fails the build on a directory or padded address,
     and it reads public HTML as UTF-8. The writer keeps the fallback of the
@@ -120,7 +138,7 @@
     also reads the other XML types, such as `.xml`, `.svg`, and `.gml` files,
     and files of unknown type. So C must keep the static reader for the
     files that the walk does not read, or it drops the before snapshots that
-    `crates/mokly-static/src/_tests_/comparison/embed_tests.rs:71-89` keeps
+    `crates/mokly-static/src/_tests_/comparison/embed_tests.rs:71-92` keeps
     today, for `prefixed.xml`, `prefixed.gml`, `foreign-object.svg`,
     `html-fallback.xml`, and `wrapper.unknown-format`. Effort: Large
     (estimate).
@@ -137,10 +155,17 @@
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md):
     each of its options keeps the embedded documents, and its options B and
     C can use the list that option C here records.
+  - [base-only-fallback-copies.md](./base-only-fallback-copies.md): both
+    items change the scan fallback in
+    `crates/mokly-static/src/comparison_embeds.rs`. Its option B keeps every
+    before snapshot for an unresolvable `<base href>` only when an embed
+    address of the same document resolves against it. Option C here keeps
+    the fallback for an address that the closure cannot resolve. Neither
+    item waits for the other.
   - [duplicate-head-closure-walk.md](./duplicate-head-closure-walk.md): the
     closure read of Serve's selected capture at
     `crates/mokly-server/src/comparison_capture.rs:178`. Option B here
-    changes the loop at line 181 after that read, and option C changes the
+    changes the loop at line 182 after that read, and option C changes the
     closure walk. Neither item waits for the other.
   - [mixed-case-public-html.md](./mixed-case-public-html.md): the closure's
     lowercase HTML test at `crates/mokly-graph/src/resource_edges.rs:27` and
@@ -151,22 +176,22 @@
     of the static scan.
   - [background-base-render-pool.md](./background-base-render-pool.md): it
     names `capture_side` in `crates/mokly-server/src/comparison_capture.rs`,
-    the function whose loop at line 181 option B here changes. Neither item
+    the function whose loop at line 182 option B here changes. Neither item
     waits for the other.
-  - [marker-reads-head-twice.md](./marker-reads-head-twice.md): its options C
-    and E change the document loop of `write_before`, whose embed scan at
-    `crates/mokly-static/src/comparison_files.rs:44` option C here replaces.
-    They also change the `head_reads` assertion of the helper
-    `assert_marker_and_retention`, which
-    `static_generation_keeps_only_different_or_required_before_documents`,
-    named here, calls. Neither item waits for the other.
+  - [parallel-snapshot-renders.md](./parallel-snapshot-renders.md): its
+    option B moves the embed scan of the document loop of `write_before`, at
+    `crates/mokly-static/src/comparison_files.rs:66`, into the consumer of the
+    ordered stream. Option C here replaces that scan. Neither item waits for
+    the other.
   - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):
     the CSS evidence reads embedded documents with its own element rule, at
     `crates/mokly-compare/src/css_documents.rs:51-67`, which leaves out
-    `frame` and reads `srcdoc` on `object` and `embed`. Its option C adds
-    one shared function that gives the document that a browser loads for
-    each element, which option C here can use for its edges "by element
-    kind". Neither item waits for the other.
+    `frame` and reads `srcdoc` on `object` and `embed`. The static writer
+    and comparison facts share `source_attribute` in
+    `crates/mokly-html/src/embeds.rs`. Its option C extends that rule to
+    give the document that a browser loads for each element. Option C here
+    can use it for its edges "by element kind". Neither item waits for the
+    other.
   - [asset-copies-retain-payloads.md](./asset-copies-retain-payloads.md): its
     option C uses the embedding edges of option C here, so that the writer
     copies base public files with no scan of its own. That option waits for

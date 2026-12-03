@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.25.1](https://github.com/mokly-ai/mokly/compare/v0.25.0...v0.25.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** accept two new tar advisories until 2027-01-02 ([#673](https://github.com/mokly-ai/mokly/issues/673)) ([da5f1e6](https://github.com/mokly-ai/mokly/commit/da5f1e6710f257549455f47893449d4a1989be4a))
+
+
+### Performance Improvements
+
+* **static:** skip snapshot renders that the comparison already proved ([#671](https://github.com/mokly-ai/mokly/issues/671)) ([90509ea](https://github.com/mokly-ai/mokly/commit/90509eac93d9d857a4079f44803de8762aa53ff0))
+
 ## [0.25.0](https://github.com/mokly-ai/mokly/compare/v0.24.0...v0.25.0) (2026-12-02)
 
 

@@ -93,6 +93,10 @@
   `52b4c1461` of 2026-11-25 moved both to the shared table, but not the
   stylesheet reader.
 - **Related:**
+  - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):
+    its options B and C also fix the `srcdoc` case. That item covers
+    `frame[src]` and proposes one active-source rule for Changes and the
+    static embed scan.
   - [srcdoc-material-urls-respelled.md](./srcdoc-material-urls-respelled.md):
     the same wider fix. Its option C builds the canonical form of Changes on
     the walk of option C here.

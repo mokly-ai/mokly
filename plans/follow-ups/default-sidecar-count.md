@@ -73,7 +73,7 @@
     `crates/mokly-cli/src/render_runtime.rs:134-137` (`Services::with_profile`).
   - Since #639 merged on 2026-12-01, assembly reads its views through a window
     of twice the worker count, under
-    `docs/protocol/mokly-comparison-capture.md:72-78`. That
+    `docs/protocol/mokly-comparison-capture.md:71-77`. That
     worker count is the number of logical CPUs that the process can use, at
     `crates/mokly-cli/src/render_runtime.rs:138-140` (`Services::with_profile`). A
     lower default limit does not change it. A view that neither the head
@@ -97,7 +97,7 @@
     - Build `examples/basic` and the large React fixture.
     - Also build one catalogue whose head capture drops views. At its default
       size, the large fixture keeps every view in its head capture, under
-      `docs/protocol/mokly-comparison-capture.md:68-70`. So
+      `docs/protocol/mokly-comparison-capture.md:67-69`. So
       it runs no second render. An example is Conductive at `3371d05f2` with
       `@mokly/mokly` 0.24.0 or later. Release 0.24.0 is the first release that
       contains #639, commit `d2155653a`.

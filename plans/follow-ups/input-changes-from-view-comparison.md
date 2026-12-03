@@ -6,8 +6,8 @@
   `calummoore/conductive-page-writes-at-full-cpu-998a`, option E of its first
   design call.
 - **Location:** `crates/mokly-compare/src/projection_inputs.rs:39`,
-  `crates/mokly-compare/src/comparison_consumer.rs:216`,
-  `crates/mokly-compare/src/comparison_types.rs:77`, and
+  `crates/mokly-compare/src/comparison_consumer.rs:224-240`,
+  `crates/mokly-compare/src/comparison_types.rs:82`, and
   `crates/mokly-static/src/comparison_details.rs:25`.
 - **Reason:** The fix keeps derived props in the comparison result, which a
   recorded call of 2026-11-16 rejected for a usage copy because of memory, so
@@ -42,7 +42,7 @@
   `crates/mokly-server/src/changes_detail.rs:82` and
   `crates/mokly-server/src/comparison_metadata.rs:55`. The view comparison
   reads the usages of both sides in
-  `crates/mokly-compare/src/comparison_consumer.rs:216-232`. It keeps
+  `crates/mokly-compare/src/comparison_consumer.rs:224-240`. It keeps
   their instance links for `affected::collect` at
   `crates/mokly-compare/src/comparison.rs:215`.
 - **Problem:** Conductive pull request #709 at `fa86dd8b1` with the base
@@ -66,7 +66,11 @@
     them too. The carried props stay in the result until the end of
     `output.stage`, and in Serve for each kept classification. Measure their
     size on Conductive first. Add a test that compares the carried changes
-    with the read-based result. Effort: Large.
+    with the read-based result. B extends `Consumer::consume` in
+    `crates/mokly-compare/src/comparison_consumer.rs`. Commit `916e7997d`
+    added two facts of each document there in the same way. Lines 185-189
+    set `same_document` and `before_embed_markup`. The second fact was first
+    named `before_frames`. Effort: Large.
   - **C.** Skip the base read when no entry-owned instance of the head view
     has a counterpart component, because the projection then lists no change.
     On Conductive, 1,238 of 6,868 head views have no entry-owned instance of
@@ -105,6 +109,11 @@
     stylesheet scheduler as its main caller.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its option C
     adapts the same projection code in `comparison_details.rs`.
+  - `plans/follow-ups/capture-restores-skip-cancel-check.md`: its option A
+    adds a cancellation check before the base usage read at
+    `projection_inputs.rs:39`, which B removes and C skips for some views.
+    Its recommended option D checks that read through a checking reader of
+    the base. Neither item waits for the other.
 - **Recommendation:** B. It removes the 5,882 base documents of the
   measurement, and the comparison already holds both usages, so only the
   changed props stay longer.

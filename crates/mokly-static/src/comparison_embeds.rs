@@ -8,7 +8,7 @@ use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_graph::types::DocumentPlan;
 use mokly_graph::urls::decode_path;
 use mokly_html::tree::{Element, Node};
-use mokly_html::{delivered_document, parse};
+use mokly_html::{delivered_document, embeds, parse};
 use mokly_model::{namespace, routes};
 
 pub(crate) struct EmbeddedDocuments<'a> {
@@ -71,21 +71,18 @@ impl<'a> EmbeddedDocuments<'a> {
         let effective_base = inherited_base.and_then(|base| self.effective_base(base, nodes));
         let alternate = effective_base.as_deref().filter(|base| *base != source);
         for element in html_elements(nodes) {
-            let attribute = match element.name.as_str() {
-                "iframe" => {
-                    if let Some(srcdoc) = element.get("srcdoc") {
-                        srcdocs.push((
-                            srcdoc.to_owned(),
-                            effective_base.as_deref().map(str::to_owned),
-                        ));
-                        continue;
-                    }
-                    "src"
-                }
-                "frame" | "embed" => "src",
-                "object" => "data",
-                _ => continue,
+            let Some(attribute) = embeds::source_attribute(&element.name) else {
+                continue;
             };
+            if element.name == "iframe"
+                && let Some(srcdoc) = element.get("srcdoc")
+            {
+                srcdocs.push((
+                    srcdoc.to_owned(),
+                    effective_base.as_deref().map(str::to_owned),
+                ));
+                continue;
+            }
             if let Some(reference) = element.get(attribute) {
                 for base in iter::once(source).chain(alternate) {
                     self.retain_target(source, base, reference);

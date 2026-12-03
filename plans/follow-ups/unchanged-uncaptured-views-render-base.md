@@ -22,6 +22,8 @@
 - **Left out:** An equal document key as the proof, because on Conductive #709 the slow views have different document keys on the two sides although their output is equal. A disk store for the views that a capture drops, because `plans/follow-ups/head-capture-overflow-renders-twice.md` holds that choice.
 - **Wider fix:** The disk-backed capture of `plans/follow-ups/head-capture-overflow-renders-twice.md` removes every second render, also this one.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/head-capture-overflow-renders-twice.md`: its disk-backed capture would make this item unnecessary.
+- **Related:**
+  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its disk-backed capture would make this item unnecessary.
+  - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same `crates/mokly-compare/src/capture_generation.rs`. Its options B and D add a cancellation check to the read methods of the capture, beside the retained fact that option B here adds. Neither item waits for the other.
 - **Recommendation:** B. It removes half of the sidecar renders of the phase for unchanged views at a cost of 32 bytes for each dropped view.
 - **Action:** fix after merge, apply B, because it needs a `mokly-graph` method and a new retained fact in the base capture, which need their own review.

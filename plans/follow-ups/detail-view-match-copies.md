@@ -42,10 +42,11 @@
     `crates/mokly-server/src/render_request.rs:123`.
   - `same_document`, in `crates/mokly-static/src/comparison_files.rs`, sets
     the `sameDocument` marker on a view and lets the writer skip the before
-    snapshot of that view. Commit `a8126228f` gave it a seventh copy of the
-    axis match on 2026-12-02. A later fix of the same day replaced that copy:
-    `same_document` now finds the view whose route equals the route of the
-    render plan, `routes::view(&entry.metadata.path, view.viewport, view.color_scheme) == plan.route`.
+    snapshot of that view. It uses byte equality from the comparison facts
+    without reading the head document. Commit `a8126228f` gave it a seventh
+    copy of the axis match on 2026-12-02. A fix later that day replaced it.
+    At `crates/mokly-static/src/comparison_files.rs:137-143`, `same_document`
+    finds the view whose `routes::view` address equals the planned route.
   - That route names the before file that the writer skips, and the viewer
     derives the same address for the view. So the marker and the skipped
     file name one view by construction. A new axis that changes
@@ -88,10 +89,10 @@
   the evidence.
 - **Related:**
   - `plans/follow-ups/removed-detail-usage-restore.md`: it changes
-    `projection_removed::details`, which holds the match at line 97.
+    `projection_removed::details`, which holds the match at lines 99-101.
   - `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: option C adds a view-axes type in `mokly-model` beside the contract types that item replaces.
   - `plans/follow-ups/contract-view-pairs-type.md`: it builds on the contract `ViewAxes` type, beside the type of option C.
-  - `plans/follow-ups/marker-reads-head-twice.md`: its options C and E change `same_document`, which held the seventh copy until 2026-12-02 and now matches the marked view by its route. A change there keeps that route match. Neither item waits for the other.
+  - `plans/follow-ups/capture-restores-skip-cancel-check.md`: its option A adds a cancellation check before the reads of `projection_removed::details` and `projection_inputs::append`, beside the matches of those loops. Neither item waits for the other.
   - `plans/follow-ups/unread-comparison-snapshots.md`: its options B and D change `same_document`, and its option B keys its snapshot rule to the `sameDocument` marker that `same_document` sets by the route match. A change there keeps that match. Neither item waits for the other.
   - `plans/follow-ups/input-changes-from-view-comparison.md`: its options B and C change the loop of `projection_inputs.rs` that holds the match at lines 28-32, which B and C here move. Neither item waits for the other.
 - **Recommendation:** C. It is the structural fix and is not blocked, and it
