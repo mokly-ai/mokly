@@ -111,6 +111,33 @@ Contract owners:
   - `plans/follow-ups/unchanged-uncaptured-views-render-base.md` and `plans/follow-ups/equal-key-base-views-render.md`: their gains count the 5,882 views that each capture drops today. F leaves about 250, so their gains shrink. Neither waits for this decision.
 - **Recommendation:** F. It avoids 10,644 of the 11,365 renders that keeping every view would avoid, and it still meets the 3% goal if the time estimate is wrong by half. H, I, and K each add at most 721 renders for Large effort. J protects the codebase best, and a follow-up item records it.
 - **Action:** ask the user, because the task message asks for the split and the planned change before product code.
+- **Decision:** F, by the performance orchestrator, for Cal, on 2026-12-03. Reason: F removes most of the avoidable renders, keeps each capture at 256 MiB of real heap, and changes no protocol requirement. The design calls below stand. Option J, the packed form for the render cache's compact tier, becomes a follow-up item.
+
+## Coordination
+
+The performance orchestrator set these rules on 2026-12-03:
+
+- Workspace 504, branch `calummoore/conductive-stylesheet-compilations-once-3nk2`,
+  owns `crates/mokly-compare/src/capture_styles.rs`, its new
+  `RenderGeneration` method, and `Session::resource`. This change does not
+  touch them. The style charge stays as it is. A fix of the style charge
+  becomes a follow-up item.
+- Workspace 499 owns `crates/mokly-render/src/stylesheet_class_maps.rs`,
+  `crates/mokly-render/src/bundle.rs`, `crates/mokly-graph/src/workers.rs`,
+  `crates/mokly-sidecar/src/pool_exchange.rs`, and
+  `crates/mokly-compare/src/comparison_read_limit.rs`,
+  `comparison_preparation.rs`, and `base_classification.rs`, and
+  `crates/mokly-cli/src/changes_base.rs`. Workspace 504 also owns the
+  stylesheet stores in `crates/mokly-render` and
+  `crates/mokly-graph/src/reference_index.rs`. Workspace 501 owns
+  `crates/mokly-compare/src/projection_inputs.rs`. This change does not touch
+  them.
+- Edits in shared capture wrappers, such as `capture_generation.rs`, stay
+  small. The pull request names every file that another open branch also
+  changes.
+- `main` takes workspace 501 first, then workspace 499, then this branch and
+  workspace 504 when each is ready. This branch merges `main` after each of
+  them lands, and the branch that merges second resolves the conflicts.
 
 ## Design
 
@@ -204,7 +231,8 @@ charge becomes honest.
       them the usage read that now decodes, and the entry points in
       `crates/mokly-graph/code.md`.
 - [ ] Record option J, the packed form for the compact tier of the render
-      cache, as a follow-up item, with a fresh check of the item.
+      cache, and the style charge, whose compressed buffers also keep
+      doubled blocks, as follow-up items, with a fresh check of the items.
 - [ ] Run the targeted tests of `mokly-graph`, `mokly-compare`,
       `mokly-server`, and `mokly-cli`.
 
