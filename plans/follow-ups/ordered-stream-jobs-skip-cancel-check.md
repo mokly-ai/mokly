@@ -1,15 +1,17 @@
-# Queued worker jobs skip unusable work only per task
+# Queued jobs skip unusable work only per task
 
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from branch `calummoore/cpu-performance-issue-59gf`,
   the wider fixes that its review split off finding 1 (a cancel check) and
   finding 7 (a stop after a failed write).
-- **Location:** `crates/mokly-cli/src/cancelled_work.rs:156-183`,
+- **Location:** `crates/mokly-cli/src/cancelled_work.rs:155-179`,
   `crates/mokly-graph/src/workers.rs:26-28`,
-  `crates/mokly-graph/src/workers.rs:141-152`,
+  `crates/mokly-graph/src/workers.rs:133-144`,
+  `crates/mokly-graph/src/types.rs:200-201`,
   `crates/mokly-graph/src/comparison_stream.rs:38`,
-  `crates/mokly-graph/workers.md:26-27`.
+  `crates/mokly-graph/workers.md:26-27`, and the view pass task at
+  `crates/mokly-compare/src/build_comparison.rs:89-104`.
 - **Reason:** The fix changes shared schedulers in `mokly-graph` and
   `mokly-cli` and their contract, outside the files of the branch that found
   it, and that branch already fixed its own reads.
@@ -27,33 +29,52 @@
     `crates/mokly-cli/src/cancelled_work.rs`. It checks the command signal
     before a background, closure, document, stylesheet, or validation job.
     Its `capture_window`, `prefetch_tasks`, `comparison_tasks`, and
-    `comparison_stream` methods pass the task on with no check (lines 156 to
-    183). The same wrapper runs in Serve
+    `comparison_stream` methods pass the task on with no check (lines 155 to
+    179). The same wrapper runs in Serve
     (`crates/mokly-cli/src/serve_eager_native.rs:166`,
     `crates/mokly-cli/src/serve_changes_native.rs:159`), where the signal is
     a base lifetime, not Ctrl+C.
-- **Background:** The contract of the task schedulers leaves the checks to
-  each task: `crates/mokly-graph/src/workers.rs:141-142` and
-  `crates/mokly-graph/workers.md:26-27` say that the caller keeps "the
-  cancellation checks". The tasks today: the comparison slots check
-  generation cancellation before a restore
-  (`crates/mokly-compare/src/comparison_slots.rs:102-103`); static assembly
-  reads in `crates/mokly-static/src/assembly_views.rs` skip when the command
-  signal is set or an earlier write failed (`Reads::run`, since commit
-  `d2155653a`, #639); static workspace projections in
-  `crates/mokly-static/src/comparison_details.rs` skip when the command
-  signal is set or an earlier path failed (`Projections::run`); collection
-  jobs check through `Session::input`
-  (`crates/mokly-graph/src/collection_jobs.rs:92`); prefetch jobs check at
-  `crates/mokly-graph/src/session_prefetch.rs:26-29`. Render-key jobs,
-  `ExporterKeys::run` at `crates/mokly-graph/src/render_exporters.rs:49-63`,
-  run through `comparison_tasks` with no check.
+  - View pass: the per-view pass of `mokly build` and `mokly publish` with
+    Changes. Each slot of its ordered stream reads the base and the head of
+    one view, and the consumer compares and writes that view.
+  - Head-only build: a build with `--no-changes`, a build without a base, or
+    a build whose Changes became unavailable before the view pass.
+- **Background:**
+  - The contract of the task schedulers leaves the checks to each task:
+    `crates/mokly-graph/src/workers.rs:133-134`,
+    `crates/mokly-graph/src/types.rs:200-201`, and
+    `crates/mokly-graph/workers.md:26-27` say that the task or its caller
+    keeps the cancellation checks.
+  - The comparison slots check generation cancellation before they prepare a
+    view (`crates/mokly-compare/src/comparison_slots.rs:102-103`). Only in
+    Serve does that preparation restore a view from a capture.
+  - The view pass task, `SlotReads::run` at
+    `crates/mokly-compare/src/build_comparison.rs:89-104`, reads the head and
+    then the base of each slot, and then runs the comparison slots. Each read
+    checks cancellation (`crates/mokly-graph/src/view_validation.rs:173-176`).
+    A failed read on either side stops the later reads, at line 83.
+  - A failed stage write of the view pass makes `consume` return `false`
+    (`crates/mokly-compare/src/comparison_pipeline.rs:127-131` and
+    `:158-161`). The reads of the slots that the stream already admitted have
+    no skip for it.
+  - Static assembly reads in `crates/mokly-static/src/assembly_views.rs` skip
+    when the command signal is set or an earlier write failed (`Reads::run`,
+    since commit `d2155653a`, #639). Since 2026-12-03, only a head-only build
+    runs them.
+  - Static workspace projections in
+    `crates/mokly-static/src/comparison_details.rs` skip when the command
+    signal is set or an earlier path failed (`Projections::run`).
+  - Collection jobs check through `Session::input`
+    (`crates/mokly-graph/src/collection_jobs.rs:91`).
+  - Prefetch jobs check at `crates/mokly-graph/src/session_prefetch.rs:26-29`.
+    Since 2026-12-03, only Serve starts them.
+  - Render-key jobs, `ExporterKeys::run` at
+    `crates/mokly-graph/src/render_exporters.rs:49-63`, run through
+    `comparison_tasks` with no check.
 - **Problem:** Each task must remember two skips: one for a cancelled
-  command, and one for a consumer that stopped. Static assembly reads had the
-  stop skip from their first commit on the branch
-  `calummoore/cpu-performance-issue-59gf`, but no cancel skip until review
-  finding 1 of 2026-12-01. Commit `d2155653a` (#639) squashed both onto
-  `main`. Render-key jobs still have no cancel check.
+  command, and one for a consumer that stopped. Render-key jobs still have no
+  cancel check. The view pass task has no stop skip after a failed stage
+  write.
 - **Impact if no action:** A new task can do queued work after Ctrl+C or after
   its consumer failed, up to twice the worker count of jobs on the stream. The
   build still ends with the right error, but spends CPU and memory first.
@@ -61,7 +82,8 @@
   whose result can no longer be used, without each task repeating the check?
 - **Options:**
   - **A.** Keep a check in each task. Add the missing cancel check to
-    `ExporterKeys::run`. Cost: every new task can still forget it. Effort:
+    `ExporterKeys::run`, and a stop skip after a failed stage write to the
+    view pass task. Cost: every new task can still forget them. Effort:
     Small.
   - **B.** In `CancellableWorkers::comparison_stream`, wrap the task so that
     each job checks the command signal before it starts. A skipped job stores
@@ -71,10 +93,11 @@
   - **C.** Do B for `comparison_stream`, `comparison_tasks`,
     `capture_window`, and `prefetch_tasks`, and let
     `comparison_stream::parallel` skip admitted jobs once `consume` returned
-    `false`. Change the rule at `crates/mokly-graph/src/workers.rs:27` to
+    `false`. The view pass task then also skips after a failed stage write.
+    Change the rule at `crates/mokly-graph/src/workers.rs:27` to
     "at most once, and a skipped index leaves no result". Change the same rule
-    at `workers.rs:141-142`, `workers.md:11-12`, `workers.md:26-27`, and
-    `crates/mokly-graph/src/types.rs:206-207`. Remove the task checks that
+    at `workers.rs:133-134`, `workers.md:11-12`, `workers.md:26-27`, and
+    `crates/mokly-graph/src/types.rs:200-201`. Remove the task checks that
     this makes redundant: the
     stop flag and cancel check in `Reads::run` of `assembly_views.rs`, and the
     checks at `comparison_slots.rs:102-103`. Rewrite the stop tests in
@@ -82,14 +105,15 @@
     `Reads` through mock schedules, as scheduler tests, because they fail once
     `Reads::run` loses its checks. In the static workspace projection
     (`crates/mokly-static/src/comparison_details.rs`), the result loop of
-    `current` then finds a skipped index still waiting (its `Waiting` arm) and
-    reports `InternalError::IncompleteProjections`. Make that loop report
+    `project`, at lines 42-48, then finds a skipped index still waiting, in
+    the `Waiting` arm at line 46, and reports
+    `InternalError::IncompleteProjections`. Make that loop report
     `Error::Cancelled` for a waiting index when the command is cancelled, as
     the page-write stream does through its writer checkpoint
-    (`checkpoint` at `crates/mokly-static/src/stage_writer.rs:137`, called at
-    `crates/mokly-static/src/assembly_views.rs:119`), and remove the
-    projection's own cancel check in `Projections::run`, which the scheduler
-    check makes redundant. Rewrite the projection test
+    (`checkpoint` at `crates/mokly-static/src/stage_writer.rs:167-169`, called
+    at `crates/mokly-static/src/assembly_views.rs:120`), and remove the
+    projection's own cancel check in `Projections::run`, at lines 70-73,
+    which the scheduler check makes redundant. Rewrite the projection test
     `a_cancellation_stops_every_projection_that_has_not_started` in
     `crates/mokly-static/src/_tests_/comparison_details_tests.rs` as a
     scheduler test, because it drives `Projections::run` through a mock
@@ -108,6 +132,9 @@
   both skips.
 - **Previous examples:** Review finding 1 of 2026-12-01 on branch
   `calummoore/cpu-performance-issue-59gf`, fixed for static assembly only.
+  Static assembly reads had the stop skip from their first commit on the
+  branch `calummoore/cpu-performance-issue-59gf`, but no cancel skip until
+  review finding 1 of 2026-12-01.
   Review finding 7 found no test of the stop skip, and that branch added
   `a_failed_write_stops_reads_that_have_not_started`. Commit `d2155653a`
   (#639) squashed both fixes onto `main`. On 2026-12-02 a review of branch
@@ -117,8 +144,9 @@
   - `plans/follow-ups/cancelled-capture-advances-render-count.md`: the same class, capture work that goes on after an interrupt, in the same file, `cancelled_work.rs`.
   - `plans/follow-ups/terminal-interrupt-names-no-restores.md`: its broad
     wording becomes true only after C.
-  - `plans/follow-ups/build-sigterm-exit-delay.md`: the same cause, build work
-    that continues after a stop signal.
+  - `plans/follow-ups/build-sigterm-exit-delay.md`: the same class, build work
+    that continues after a stop signal. Its cause is not known, and the
+    queued jobs here are one possible cause.
   - `plans/follow-ups/projection-hint-forwarding-untested.md`: the same file,
     `cancelled_work.rs`, and the same class, a wrapper duty that fails with no
     sign.
@@ -126,16 +154,6 @@
     `prefetch_tasks`, which C wraps.
   - `plans/follow-ups/ordered-results-helper.md`: its helper owns the stream
     results, so it can host the stop skip of C.
-  - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same class
-    of cause, work that starts after a stop signal. Its reads run in a loop
-    on the calling thread. C here covers scheduler jobs. Its option B names
-    the check at `comparison_slots.rs:102-103`, which C here moves into the
-    scheduler. Neither item waits for the other.
-  - `plans/follow-ups/parallel-snapshot-renders.md`: its option B reads the
-    before documents of the comparison writer through the ordered stream,
-    with the cancel skip and the stop skip in its own task. C here moves
-    those skips into the scheduler, and removes them from that task too.
-    Neither item waits for the other.
   - `plans/follow-ups/stream-forwarders-untested.md`: both change
     `RenderWorkers::comparison_stream` and `comparison_tasks` and their
     wrapper forwards.

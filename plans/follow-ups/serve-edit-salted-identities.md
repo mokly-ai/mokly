@@ -72,7 +72,7 @@
       `crates/mokly-server/src/changes.rs:187` puts it in `comparisonUrl`.
     - A static build names its generation from its files, in
       `PendingComparison::finish` at
-      `crates/mokly-static/src/stage_writer.rs:187`, where #629 moved that
+      `crates/mokly-static/src/stage_writer.rs:250-273`, where #629 moved that
       naming on 2026-11-30. Serve captures snapshots on demand, so it hashes
       the classification inputs instead.
   - The purpose of the salt:

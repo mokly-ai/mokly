@@ -13,7 +13,7 @@
   behind that choice: a hand-off needs a memory design first, and the capture
   compilations, which the stylesheet-compilations branch removed, were three
   quarters of the repeated work.
-- **Location:** `crates/mokly-graph/src/graph.rs:127` and
+- **Location:** `crates/mokly-graph/src/graph.rs:121` and
   `crates/mokly-graph/src/stylesheet_jobs.rs:15-23` (graph preparation and its
   root jobs), `crates/mokly-render/src/graph.rs:82`, `:93`, `:132-144`,
   `:150-152`, and `:283` (the attempt of graph preparation),
@@ -21,7 +21,8 @@
   `crates/mokly-render/src/bundle_styles.rs:116-232` (`local_input_digest`,
   `prepare`, and `fill_uncovered`),
   `crates/mokly-render/src/stylesheet_class_maps.rs:23-52` and `:96`,
-  `crates/mokly-render/src/stylesheet_cache.rs:88-91`, `:173`, and `:218-234`,
+  `crates/mokly-render/src/stylesheet_cache.rs:77`, `:88-91`, `:173`, and
+  `:218-234`, `crates/mokly-render/src/runtime.rs:232`,
   `crates/mokly-render/src/stylesheet_commit.rs:15-39`,
   `crates/mokly-render/src/stylesheet_store.rs:31-34`, `:52-53`, `:125-150`,
   and `:191-200`, `crates/mokly-render/src/stylesheet_record.rs:34`,
@@ -62,13 +63,14 @@
     `stylesheet_class_maps.rs:31-34`.
   - Graph preparation takes the same attempt for that CSS context, at
     `crates/mokly-render/src/graph.rs:132-144`, and bundles through it, at
-    `:283`, from the root jobs of `crates/mokly-graph/src/graph.rs:127`. It ends
+    `:283`, from the root jobs of `crates/mokly-graph/src/graph.rs:121`. It ends
     when `graph.prepare` returns, at `crates/mokly-render/src/graph.rs:82`.
     Under the Vite adapter, `local_input_digest` first bundles each local root
     on the same attempt, at `:150-152`.
-  - `CachedStylesheets::bundle` looks up the local store, then the shared store
-    and the head store, at `stylesheet_cache.rs:88-91`. A record serves only
-    when its stamp matches the tree of the attempt.
+  - `CachedStylesheets::bundle` looks up the local store at
+    `stylesheet_cache.rs:77`, then the shared store and the head store at
+    `:88-91`. A record serves only when its stamp matches the tree of the
+    attempt.
   - When a new record does not fit the 64 MiB of a store, `insert` calls
     `evict`, which removes every record and context entry and remembers each
     key as `evicted`. The record charge doubles the counted bundle bytes, at
@@ -117,12 +119,26 @@
   - Memory bars of the performance work of 2026-12-03, on paired runs against
     `main`: at most 2% more peak memory on the mean of the pairs, and at most
     200 MiB less lowest `MemAvailable` in any pair. No pair measured any option
-    of this item.
-  - The phases of a build run in this order: head class-map pass and graph
-    preparation, head capture, base preparation, base capture, compare views,
-    page writes. The comparison result keeps both generations and both captures
-    until the page writes end, where the lowest `MemAvailable` of a build
-    occurs. Nobody recorded when the peak occurs.
+    of this item. `MemAvailable` is the Linux estimate, in `/proc/meminfo`, of
+    the memory that new work can use without swap. The lowest `MemAvailable`
+    is its lowest value during a run.
+  - Since 2026-12-03, a build with Changes runs in this order: the head
+    class-map pass and graph preparation, the same two steps for the base,
+    move pairing, the view pass, and the closing work
+    (`docs/protocol/mokly-build-pass.md`). Move pairing joins a removed entry
+    and an added entry of the same kind. The view pass reads, compares, and
+    writes each view. The closing work writes the files that need every view.
+    The comparison result keeps both generations until the closing writes end.
+  - Before that date, the build captured each side after its preparation, and
+    the lowest `MemAvailable` of a build occurred during the page writes.
+    Nobody recorded when the peak or the lowest `MemAvailable` occurs in the
+    new order.
+  - Serve takes the same path. Its startup head preparation and each base
+    preparation of its Changes run the class-map pass and then graph
+    preparation on the same attempt (`crates/mokly-render/src/graph.rs:82-94`).
+    Each runtime starts its own 64 MiB store
+    (`crates/mokly-render/src/runtime.rs:232`). Nobody measured these
+    compilations in Serve.
   - A new memory owner needs a bound: `docs/protocol/mokly-imported-styles-assets.md:191-192`
     rejected one without a bound, because every other memory owner of a build
     has one. `docs/protocol/mokly-sidecar-postcss.md:155-156` lets the graph
@@ -137,7 +153,8 @@
   that is 1,261 compilations and 18.7 s summed per build, all `evicted`.
 - **Impact if no action:** Each build of a large catalogue keeps these
   compilations, about 4.7 s of wall time on four busy render workers on that
-  catalogue.
+  catalogue. A Serve start of such a catalogue keeps them too, but nobody
+  measured them there.
 - **Root question:** How does graph preparation reuse the class-map
   compilation of each root, with no more memory than `main`?
 - **Options:**
@@ -183,9 +200,10 @@
       hand-off lives inside one attempt.
     - Memory: about 137.6 MB per side or more, 632 × (80,955 + 101,472 +
       35,311) bytes of output CSS, input sources, and core evidence of a mean
-      record. It lasts from the class-map pass to the end of graph preparation,
-      before the captures and the page writes. The base window falls while the
-      head generation and its capture stay alive.
+      record. It lasts from the class-map pass to the end of graph preparation.
+      That is before the view pass, or in a build without Changes before the
+      head capture, the in-memory store of its rendered head views. The base
+      window falls while the head generation stays alive.
     - Protocol: a hand-off is a new memory owner beyond the 64 MiB bound, so D
       needs a new bound in the protocol docs, which the user decides.
     - It changes `stylesheet_commit.rs` and `stylesheet_cache.rs`, where the
@@ -291,6 +309,21 @@
     same root jobs. Each root job checks cancellation before its `bundle` call,
     which C, D, and E here serve from a hand-off. Neither item waits for the
     other.
+  - `plans/follow-ups/cold-stylesheet-batch-after-prerequisites.md`: the same
+    code, the class-map pass and its batch check at
+    `crates/mokly-render/src/stylesheet_class_maps.rs:31-34`. That item lets
+    the parallel batch run after the renderer and the previews compile, and
+    this item removes the second compilation of each root. Neither item waits
+    for the other.
+  - `plans/follow-ups/coalesce-document-composition.md`: the same code,
+    `CachedStylesheets::bundle` in `crates/mokly-render/src/stylesheet_cache.rs`.
+    Its options C and D make concurrent misses of one root wait for one
+    compile, and A and F here change which records that lookup finds. Neither
+    item waits for the other.
+  - `plans/follow-ups/heap-growth-gains-missed-template.md`: the same
+    measurement rule. That item applies Cal's memory bars of 2026-12-03 to
+    the heap growth factor of the sidecars, and the factor 1.75 fails both
+    bars. Neither item waits for the other.
 - **Recommendation:** F. It removes the most compilations, the second
   compilation of every root and the base compilations of unchanged roots,
   inside the existing store bounds and with no new memory owner.

@@ -54,9 +54,6 @@
 - **Related:**
   - `plans/follow-ups/input-changes-from-view-comparison.md`: its option B
     removes the skip and this comment. Neither item waits for the other.
-  - `plans/follow-ups/frame-fact-defaults-to-skip.md`: its option C replaces
-    `same_document`, so that option also changes this comment. Its
-    recommended option B does not. Neither item waits for the other.
 - **Recommendation:** A. The field holds the full condition, and its name is
   what a search finds when the field changes.
 - **Action:** fix after merge, apply A, because the performance orchestrator

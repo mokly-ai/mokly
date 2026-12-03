@@ -21,7 +21,7 @@
     (`docs/protocol/mokly-timings.md:20-22`).
   - **Render cache:** the one in-memory cache of composed documents of a
     command, which both sides and the timing layer share
-    (`crates/mokly-cli/src/render_runtime.rs:46`).
+    (`crates/mokly-cli/src/render_runtime.rs:44-50`).
 - **Background:**
   - `docs/protocol/mokly-timings.md:48` says that a `render.document` span
     measures "one composed document".
@@ -38,9 +38,11 @@
     adds the hits up as `cacheHits` in the `counts` record of
     `serve.background` (`serve_trace.rs:183-189`,
     `docs/protocol/mokly-timings.md:57` and `:131-133`).
-  - `plans/follow-ups/parallel-snapshot-renders.md:43-45` said that a read of
-    a base view that the capture does not keep renders it again, until this
-    branch added the render cache condition there.
+  - The former item on parallel before snapshot renders, deleted on
+    2026-12-03, said that a read of a base view that the capture does not keep
+    renders it again, until the branch
+    `calummoore/conductive-projection-skips-proven-base-am13` added the render
+    cache condition there.
 - **Problem:** A count of `render.document` spans in a build's timing records
   counts render cache hits, and in Serve render store hits, as composed
   documents, and the protocol row says otherwise. On 2026-12-03 the follow-up
@@ -75,15 +77,20 @@
   - `plans/follow-ups/input-changes-from-view-comparison.md`: its measurement
     counts `render.fragment` spans and `render.cache` hits for this reason.
     Neither item waits for the other.
-  - `plans/follow-ups/parallel-snapshot-renders.md`: its Terms held the
-    sentence about the reads of a view that the capture does not keep.
-    Neither item waits for the other.
   - `plans/follow-ups/core-document-composition-cost.md`: its per-document
     cost divides by a span count that includes hits. Neither item waits for
     the other.
   - `plans/follow-ups/kept-head-view-trace-count.md`: the same class, records
     that cannot tell a kept view from a fetched one, and its fix maps a field
     in `serve_trace_fields.rs`, as B does. Neither item waits for the other.
+  - `plans/follow-ups/timings-table-omits-capture-stages.md`: the same core
+    span table of `docs/protocol/mokly-timings.md`. Its option A adds a row,
+    which moves the lines `:131-133` and `:134-136` that this item cites.
+    Update them in the same change. Neither item waits for the other.
+  - `plans/follow-ups/equal-key-reads-miss-render-cache.md`: its option A
+    counts renders to find a miss of the second read of a slot. B here would
+    print `cache_hit`, which shows each such miss. Neither item waits for the
+    other.
 - **Recommendation:** B. A field that already exists then reaches every
   record, and the protocol row states it.
 - **Action:** ask the user, because B and A change a protocol row of the

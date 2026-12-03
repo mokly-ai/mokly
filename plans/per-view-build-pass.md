@@ -232,11 +232,11 @@ Open branches of the performance orchestrator change the same code.
 - **Category:** Performance.
 - **Location:** `crates/mokly-cli/src/build_prepare.rs:57-76`, `crates/mokly-static/src/assembly_views.rs:44-146`, `docs/protocol/mokly-comparison-capture.md:12-18`, `docs/protocol/mokly-export.md:130-135`, and `plans/follow-ups/head-capture-overflow-renders-twice.md`.
 - **Terms:**
-  - **Head-only build:** a `build` or `publish` without a comparison: `--no-changes`, a configuration with Changes off, or a default-branch build of Mokly Cloud.
+  - **Head-only build:** a `build` or `publish` without a comparison: `--no-changes`, or a default-branch build of Mokly Cloud. No configuration setting turns Changes off.
 - **Background:**
   - A head-only build also renders every view into the head capture before it writes. A view that does not fit renders again when the page writes read it. On #709 that is 217 views.
   - Decision 1 names the pass for pull request builds. Its text does not name head-only builds.
-  - The open user item `plans/follow-ups/head-capture-overflow-renders-twice.md` asks how `build` and `publish` render each head view once. Its option C writes each head view during the capture. Its recommendation is B, a private disk store.
+  - The open user item `plans/follow-ups/head-capture-overflow-renders-twice.md` asks how head-only builds render each head view once. Its option C lets head-only builds use the view pass. Since 2026-12-03 it recommends C, as this decision recommends B. Before, it recommended a private disk store.
   - Mokly Cloud builds a project's default branch without Changes.
   - The protocol pages of Milestone 2 keep today's rules for head-only builds until this answer: the head capture, and a strict check before any write.
 - **Problem:** After Decision 1, Changes builds and head-only builds run two flows, unless head-only builds join the pass.
@@ -249,9 +249,9 @@ Open branches of the performance orchestrator change the same code.
 - **Left out:** A larger head capture: memory would grow with the catalogue.
 - **Wider fix:** B. One flow serves every build, and no view of any build renders twice.
 - **Previous examples:** option C of `plans/follow-ups/head-capture-overflow-renders-twice.md`, and Decision 1 of this plan.
-- **Related:** Milestone 5 and the last TODO of Milestone 2 wait for this answer, and Milestone 6 keeps the head capture for head-only builds until then. B settles `plans/follow-ups/head-capture-overflow-renders-twice.md` against that item's recommendation.
+- **Related:** Milestone 5 and the last TODO of Milestone 2 wait for this answer, and Milestone 6 keeps the head capture for head-only builds until then. B settles `plans/follow-ups/head-capture-overflow-renders-twice.md` with that item's option C, which the item recommends.
 - **Recommendation:** B. It reuses the pass of Decision 1, deletes the head capture, and gives the default-branch builds of Mokly Cloud the same gain.
-- **Action:** ask the user, because B applies Decision 1 to builds that its text does not name, and it settles an open user item against that item's recommendation.
+- **Action:** ask the user, because B applies Decision 1 to builds that its text does not name, and it settles an open user item.
 
 ### 5. Sidecars of each root during the pass
 
@@ -486,23 +486,25 @@ These are my calls, made on 2026-12-03 under Decision 1:
 
 ### Follow-up items that the pass changes
 
-The pass fixes or changes these open items. Milestone 6 checks each one again
-and updates or deletes it, as the `plans` skill says.
+The pass fixes or changes these open items. Milestone 6 checked each one again
+on 2026-12-03 and updated or deleted it, as the `plans` skill says.
 
-- `plans/follow-ups/equal-key-base-views-render.md`, which waits for Cal as
-  the orchestrator's item 25. The hand-off removes its base renders in `build`
-  and `publish`.
-- `plans/follow-ups/head-capture-overflow-renders-twice.md`, which waits for
-  Cal. The pass removes the head capture, as Decision 4 settles for head-only
-  builds.
-- `plans/follow-ups/input-changes-from-view-comparison.md`, because the pass
-  reads the base usage at each view's turn.
-- `plans/follow-ups/unchanged-uncaptured-views-render-base.md`, because the
-  pass has no uncaptured views.
-- `plans/follow-ups/early-base-capture-evicted-results.md`, because `build`
-  and `publish` start no early base renders.
-- `plans/follow-ups/parallel-snapshot-renders.md`, because the pass writes
+- `plans/follow-ups/equal-key-base-views-render.md`: deleted. The pass
+  renders each equal-key view once. Its two remaining risks moved: a render
+  cache eviction inside a slot goes to the new item
+  `plans/follow-ups/equal-key-reads-miss-render-cache.md`, and the head read
+  now comes first, so a key gap cannot reach a published head page.
+- `plans/follow-ups/parallel-snapshot-renders.md`: deleted. The pass writes
   each before document at its view's turn.
+- `plans/follow-ups/head-capture-overflow-renders-twice.md`: now covers
+  head-only builds only, and recommends its option C, the pass of Decision 4.
+  It waits for Cal.
+- `plans/follow-ups/input-changes-from-view-comparison.md`: updated for the
+  bounded store of base usage.
+- `plans/follow-ups/unchanged-uncaptured-views-render-base.md` and
+  `plans/follow-ups/early-base-capture-evicted-results.md`: now cover Serve
+  only, because `build` and `publish` have no uncaptured views and start no
+  early base renders.
 
 ## Milestone 1: Mockups
 
@@ -713,9 +715,13 @@ the work still exists, and the capture spans leave Changes builds.
       when each slot reads the base first.
 - [x] Update the READMEs whose entry points change.
 - [x] Remove or narrow the status lines that link this milestone.
-- [ ] Check each item under "Follow-up items that the pass changes" again,
+- [x] Check each item under "Follow-up items that the pass changes" again,
       with the fresh item check of the `plans` skill. Delete each item that
       the pass fixes, and update the others.
+  - Done on 2026-12-03. A fresh check found stale facts in the 53 changed
+    items, and a docs agent fixed them at `6b6dfa06d`. The reports are in
+    `.context/per-view-build-pass/reports/followups-fresh-check.md` and
+    `followups-fix-report.md`.
 - [x] Prove the output of `examples/basic` with `--strict` and of Conductive
       #709 byte-identical to `main`, and count the renders of #709.
   - `examples/basic` matched the `main` baseline in all 1,358 files on
@@ -747,13 +753,15 @@ the work still exists, and the capture spans leave Changes builds.
     the moved tests in
     `.context/per-view-build-pass/milestone-6/dead-writer-and-usage/test-ports.md`.
     No test was deleted. No cloud crate uses `mokly-static`.
-- [ ] Update the follow-up items that describe the deleted writer, among them `unread-comparison-snapshots.md`,
+- [x] Update the follow-up items that describe the deleted writer, among them `unread-comparison-snapshots.md`,
       `frame-fact-defaults-to-skip.md`, `base-only-fallback-copies.md`,
       `embedded-document-closures.md`, `stage-entries-before-install.md`,
       `asset-copies-retain-payloads.md`, `snapshot-resource-copies.md`,
       `ordered-results-helper.md`, `ordered-stream-jobs-skip-cancel-check.md`,
       `detail-view-match-copies.md`, `generation-layout-requirement.md`, and
       `serve-edit-salted-identities.md`.
+  - Done on 2026-12-03. `frame-fact-defaults-to-skip.md` is deleted, because
+    no fact decides the embed scan any more. The others are updated.
 - [x] Keep the base usage of the changed views of the pass in a bounded
       store, as the deferred before documents do: up to a fixed amount in
       memory, and the rest in the private stage until the closing work.

@@ -13,10 +13,9 @@
 - **Source:** Review.
 - **Category:** Performance.
 - **Terms:**
-  - **Sidecar:** the Node process under `packages/mokly/src/sidecar` that
-    bundles, evaluates, and renders the JavaScript entries.
-  - **Sidecar pool:** the set of sidecars of one command. Each sidecar
-    loads the whole bundle: React, the renderer, and every entry module.
+  - **Sidecar:** one Node process of the sidecar pool of a command, under
+    `packages/mokly/src/sidecar`, which bundles, evaluates, and renders the
+    JavaScript entries.
   - **Logical CPU:** a hardware thread that the process can use, so a core
     with 2 threads gives 2 logical CPUs.
   - **Default limit:** the most sidecars that a pool can start without
@@ -28,13 +27,6 @@
     `docs/protocol/mokly-sidecar-memory.md#default-admission`.
   - **Sidecar capacity:** the number of sidecars that a pool can run now, as
     `docs/protocol/mokly-sidecar-memory.md#capacity` defines it.
-  - **Head capture:** the in-memory store of rendered views, at most 256 MiB,
-    that `mokly build` and `mokly publish` fill once before they write output.
-  - **Render cache:** the separate in-memory cache of rendered documents, at
-    most 256 MiB, at `crates/mokly-cli/src/render_runtime.rs:41`
-    (`RENDER_CACHE_BYTES`).
-  - **Assembly:** the step of `mokly build` and `mokly publish` that writes
-    every output file, in `crates/mokly-static/src/assembly.rs`.
 - **Background:**
   - `docs/protocol/mokly-sidecar.md:17` makes the machine's core count the
     default pool size. That count is the default limit, in logical CPUs.
@@ -43,8 +35,9 @@
     first only under memory admission.
   - A pool adds a sidecar only when a request finds no idle sidecar of its
     source root, as `crates/mokly-sidecar/README.md:101-102` says.
-  - Each sidecar holds its own copy of the bundle, about 220 MiB when idle
-    on 2026-10-27.
+  - Each sidecar loads the whole bundle: React, the renderer, and every entry
+    module. Each sidecar holds its own copy of the bundle, about 220 MiB when
+    idle on 2026-10-27.
   - On 2026-10-27, a development build of `examples/basic` on 8 CPUs gave
     these runs:
     - Build without Changes: 1 sidecar 61 s and 1.8 GiB, 2 sidecars 56 s
@@ -70,17 +63,41 @@
     admission. The first render pass then ended at 214 and 216 s. With
     `MOKLY_SIDECARS=4`, it ended at 180 and 200 s. An explicit count also
     turns off memory admission, at
-    `crates/mokly-cli/src/render_runtime.rs:134-137` (`Services::with_profile`).
-  - Since #639 merged on 2026-12-01, assembly reads its views through a window
-    of twice the worker count, under
-    `docs/protocol/mokly-comparison-capture.md:71-77`. That
+    `crates/mokly-cli/src/render_runtime.rs:132-135` (`Services::with_profile`).
+  - A build without Changes first renders its head views into the head
+    capture, an in-memory store of at most 256 MiB. Its assembly, in
+    `crates/mokly-static/src/assembly.rs`, then writes the output files to
+    the private stage.
+  - Since #639 merged on 2026-12-01, that assembly reads its views through a
+    window of twice the worker count, under
+    `docs/protocol/mokly-comparison-capture.md:70-78`. That
     worker count is the number of logical CPUs that the process can use, at
-    `crates/mokly-cli/src/render_runtime.rs:138-140` (`Services::with_profile`). A
-    lower default limit does not change it. A view that neither the head
-    capture nor the render cache holds renders again. The sidecar capacity
-    limits how many JavaScript views render at once. Memory admission can hold
-    that capacity below the default limit. So a lower default limit can slow
-    the assembly of a large catalogue whose head capture drops views.
+    `crates/mokly-cli/src/render_runtime.rs:136-138` (`Services::with_profile`). A
+    lower default limit does not change it.
+  - In that assembly, a view that neither the head capture nor the render
+    cache holds renders again. The render cache is the separate in-memory
+    cache of rendered documents, at most 256 MiB, at
+    `crates/mokly-cli/src/render_runtime.rs:39` (`RENDER_CACHE_BYTES`). The
+    sidecar capacity limits how many JavaScript views render at once. Memory
+    admission can hold that capacity below the default limit. So a lower
+    default limit can slow the assembly of a large catalogue whose head
+    capture drops views.
+  - Since 2026-12-03, a build with Changes fills no head capture. It runs the
+    view pass of `docs/protocol/mokly-build-pass.md`, which reads, compares,
+    and writes each view in a window of the same size. Each slot reads the
+    head view, then the base view, since commit `6b6dfa06d`. A view whose
+    document key, the hash of its render inputs, is equal on both sides
+    renders once, for the head. Every
+    other read of a JavaScript view renders on a sidecar.
+  - On Conductive pull request #709, an E2B build with Mokly at commit
+    `3dea0cd2c` counted 9,596 sidecar renders: 6,868 base views and 2,728
+    head views whose keys moved. That build read the base first.
+  - The view pass limits the reads that run at once on each side. The limit
+    is half of the smaller of the worker count and the sidecar capacity, and
+    at least one (`crates/mokly-compare/src/build_comparison.rs:168`,
+    `crates/mokly-compare/src/comparison_read_limit.rs:23-28`). With four
+    sidecars, that is two reads on each side. So a lower default limit can
+    slow every build with Changes of a large JavaScript catalogue.
 - **Problem:** Machines with many logical CPUs and enough free memory still
   start one sidecar per logical CPU under load. Memory admission stops growth
   only when the memory estimate runs short. On the example catalogue of
@@ -90,14 +107,17 @@
 - **Root question:** How many sidecars should a command start by default, so
   that renders stay fast and memory stays low?
 - **Options:**
-  - **A.** Change nothing, and document `--sidecars` in the guides. Effort:
-    Small.
+  - **A.** Change nothing, and document `--sidecars` in the guides. The guides
+    already list the flag, for example at `docs/guides/cli/build.md:27`, but
+    they do not say when a lower count saves memory. Cost: a default pool
+    still starts one sidecar per logical CPU under load, until a user sets
+    the flag. Effort: Small.
   - **B.** Cap the default, for example at 4. Users can still raise it with
     `--sidecars`. Choose the cap from a new benchmark at several counts:
     - Build `examples/basic` and the large React fixture.
     - Also build one catalogue whose head capture drops views. At its default
       size, the large fixture keeps every view in its head capture, under
-      `docs/protocol/mokly-comparison-capture.md:67-69`. So
+      `docs/protocol/mokly-comparison-capture.md:66-68`. So
       it runs no second render. An example is Conductive at `3371d05f2` with
       `@mokly/mokly` 0.24.0 or later. Release 0.24.0 is the first release that
       contains #639, commit `d2155653a`.
@@ -108,6 +128,12 @@
       the number because an explicit count
       turns off memory admission. A run at a count can then start more
       sidecars than a capped default pool would.
+    - Also run a build with Changes at the default limit and at each count,
+      with a `@mokly/mokly` release that contains the view pass. An example
+      is Conductive pull request #709 at `fa86dd8b1` with
+      `mokly build --base 9d94cdcc --debug-timings`. Record the
+      `review.compare-views` span, which holds the view pass, and the same
+      count of `sidecar.spawn` spans.
     - Cost: that catalogue needs access to `Firna-AI/conductive`. Each of its
       runs takes several minutes.
     - Effort: Medium (estimate).
@@ -115,7 +141,12 @@
     the default limit. Stop idle sidecars. The on-demand start and the memory
     admission of the Background already give the first part. Only the stop
     of idle sidecars is new. This changes the pool and needs new tests.
-    Effort: Large (estimate).
+    C changes or meets two rules of `docs/protocol/mokly-sidecar-memory.md`:
+    - Lines 100-104 end a reservation only when its slot goes out of use for
+      the life of the pool, or when the pool stops.
+    - Lines 112-113 rejected a pool that ends idle sidecars while memory is
+      low, because the pool would lose warm bundles and compile them again.
+    - Effort: Large (estimate).
   - **D.** Make the default limit the smaller of two counts, and keep memory
     admission:
     - The physical cores of the host, from `System::physical_core_count()` of
@@ -141,6 +172,15 @@
       records. If those 4 vCPU are 2 cores with 2 threads each, D halves the
       limit there from 4 to 2. Before you choose D, record the topology with
       `lscpu` in a sandbox of each template.
+    - A lower limit also lowers the planned root limits of the view pass,
+      under `docs/protocol/mokly-build-pass.md:77-88`. They split N, the
+      sidecar capacity when the view pass starts, between the head and the
+      base, and each limit is at least one. On Conductive pull request #709,
+      an N of 4 gives the head 3 sidecars and the base 1. An N of 2 gives each
+      side 1 sidecar.
+    - Under D, a host with 2 logical CPUs on 1 core gets a capacity of one.
+      The status line of `docs/protocol/mokly-build-pass.md` says that the
+      root limits at a capacity of one are not decided yet.
     - A capped count below 3 turns off eager base preparation in Serve, under
       `docs/protocol/mokly-eager-base-preparation.md#start`, at
       `crates/mokly-cli/src/serve_eager.rs:79` (`EagerAttempts::configure`).
@@ -180,13 +220,17 @@
     `mokly-build-v10`, at the default limit.
   - [sidecar-limit-named-core-count.md](./sidecar-limit-named-core-count.md): the same code, the default limit at `crates/mokly-cli/src/entry.rs:77`, which that item names in logical CPUs. The review of 2026-12-01 split that item off this item as a wider fix.
   - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
-    the same code. Its task measures eager base preparation in a default
-    pool, whose size is the default limit. Option D here can set that limit
+    the same code. Its calm rounds measure eager base preparation in a
+    default pool, whose size is the default limit. Option D here can set that limit
     below 3, and Serve then starts no eager base preparation.
   - [heap-growth-gains-missed-template.md](./heap-growth-gains-missed-template.md):
     the same cause. Its heap growth factor sets how large each sidecar heap
     grows, and a larger factor lowered the lowest MemAvailable of a build on
     the template.
+  - [page-write-window-head-of-line.md](./page-write-window-head-of-line.md):
+    a shared cost, the renders in the ordered window of twice the worker
+    count. One slow view there stops new renders, and the sidecar capacity
+    bounds how many render at once.
 - **Recommendation:** B. It removes most of the idle memory with a small
   change, and C can follow when large catalogues need it.
 - **Action:** ask the user, because option B changes the default pool size

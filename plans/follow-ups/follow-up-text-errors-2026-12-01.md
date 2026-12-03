@@ -1,12 +1,10 @@
-# Ten items and two docs need text fixes
+# Eight items and two docs need text fixes
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from rounds 1 and 2 of the review of `calummoore/perf-follow-ups-uoil`, their finding checks, and their fixes: problems outside the scope.
 - **Location:**
   - `plans/follow-ups/marked-scope-read-reuse.md:29` to line 31, line 94, and line 114
-  - `plans/follow-ups/head-capture-overflow-renders-twice.md:37` to line 38, and line 42 to line 44
-  - `plans/follow-ups/conductive-cloud-build-time-check.md:22` to line 23, and line 100 to line 102
   - `plans/follow-ups/package-tsconfig-extends-reuse.md:37` to line 38, line 57 to line 59, and line 72 to line 74
   - `plans/follow-ups/in-process-resolution-coherence.md:63` to line 64
   - `plans/follow-ups/jsconfig-resolution-input.md:85`
@@ -26,7 +24,6 @@
   - **Private lookup files:** the files that the reuse evidence of a marked compilation records, so that a later reuse can check them again.
   - **Build template:** the E2B sandbox image in which a Mokly Cloud build runs, such as `mokly-build-v11`.
   - **Main-preview:** the Mokly Cloud environment beside production, which a Deploy run releases before production.
-  - **Second render:** a render in the assembly of `mokly build` or `mokly publish` of a view that neither the head capture nor the render cache holds.
 - **Background:**
   - The free probe bytes:
     - `docs/protocol/mokly-frame-probe.md` capped the frame probe at 12,288 bytes when this problem was found.
@@ -79,20 +76,16 @@
     - The runbook dates other releases by the end of the workloads job. Line 672 gives 15:15:24Z for Deploy run 46443872111. Line 700 gives 15:55:00Z for Deploy run 46678585928.
     - `gh run view 46539590924` shows that its job "Deploy main-preview workloads" ended at 00:05:54Z on 2026-12-01.
   - The parallel second renders:
-    - `head-capture-overflow-renders-twice.md:42` to line 44 says "Since 2026-11-30 these second renders run in parallel on every sidecar, through a window of twice the worker count".
     - The user chose the parallel second render on 2026-11-30. #639, commit `d2155653a`, merged it at 13:49:40Z on 2026-12-01.
-    - The section "Base And Head Capture" of `docs/protocol/mokly-comparison-serving.md` covers these renders at line 207 to line 209. It says that the sidecar capacity limits how many of them render at once.
-    - Memory admission can hold the sidecar capacity of a default pool below its default limit. So the second renders do not always run on every sidecar.
-    - `head-capture-overflow-renders-twice.md:37` to line 38 says that the head capture renders every view "in a sliding window over all sidecars". The same section says that the smaller of the worker count and the sidecar capacity limits that window, at line 178 to line 180.
-    - `conductive-cloud-build-time-check.md:22` to line 23 says that the views that do not fit the head capture "render again when assembly writes them". A view that the render cache holds does not render again.
-    - Its **Related** entry at line 100 to line 102 says that the `output.stage` span "gives the cloud cost of the second renders". That span also holds the file writes and the restore of the kept views. So it bounds that cost, and it does not measure it alone.
+    - This item recorded four sentences about these renders, in `head-capture-overflow-renders-twice.md` and `conductive-cloud-build-time-check.md`. On 2026-12-03, the branch `calummoore/screen-capture-optimization-dtjg` corrected all four, so this item no longer lists them.
   - The profile of the configuration reads:
     - Step 1 of the **Task** of `marked-scope-read-reuse.md` asks for the time of the configuration reads of each Serve edit. Its evidence, at line 94, gives only the deltas of `catalogue.bundle`.
     - `marked-request-walk-allocation.md:151` and line 152 record an owner profile of 2026-11-20 of one marked edit. In a profiled mapped span of 65.24 ms, "the `paths` recorder" had 3 samples and 0.47 ms. "configuration" had 2 samples and 0.32 ms.
     - Those figures are exclusive owner weights of the arm of the branch of #413. That profile ran on a local `mokly-ai/mokly-cloud` checkout at `55972c860`.
     - The profile ran before the final allocation round of that branch. So the owner shares after that round are unknown. The profile also predates #501 of 2026-11-24 and #596.
+    - #596, commit `c345aa04a` of 2026-11-27, added the `moduleResolution.sourcePackages` override and the `ignored-module` warning.
     - Its sample weights estimate time. The sampling also perturbs the durations.
-- **Problem:** Eight items keep fourteen sentences that the code, later merges, or experiment D made false. A budget page, a script comment, and two items say "pass" for a value above a limit. The runbook gives no time for the main-preview release of `mokly-build-v11`, and one item leaves out a profile that another item records.
+- **Problem:** Six items keep ten sentences that the code, later merges, or experiment D made false. A budget page, a script comment, and two items say "pass" for a value above a limit. The runbook gives no time for the main-preview release of `mokly-build-v11`, and one item leaves out a profile that another item records.
 - **Impact if no action:** A reader of the items plans with facts that the code or the preload record no longer holds. A reader of the docs can misread a budget result or the date of the v11 switch of main-preview.
 - **Root question:** How do these items and docs give the facts that the code and the runs hold today?
 - **Options:**
@@ -108,8 +101,6 @@
     - At `ci-duration-budgets.md:129`, write "The total can then go above the budget and the 10 GB limit before the report reads the list, and GitHub can evict entries before the warning shows."
     - At `ci-timing-shards.mjs:74`, write "One warning for each group whose spread is above its budget."
     - In `build-template.md`, after the sentence that ends at line 680, add "It released main-preview at 00:05:54Z on 2026-12-01."
-    - In `head-capture-overflow-renders-twice.md`, date the parallel second renders by #639 on 2026-12-01. Say that the sidecar capacity limits how many of them render at once. Say that the smaller of the worker count and the sidecar capacity limits the window of the head capture.
-    - In `conductive-cloud-build-time-check.md`, add the render cache to the **Terms** entry "Head capture". Say that the `output.stage` span bounds the cost of the second renders.
     - In the evidence of `marked-scope-read-reuse.md`, add the owner profile of 2026-11-20, with its date, its limits, and the item that records it.
   - **B.** Do A. Also apply option B of [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md) in the same branch. Cost: B waits for the user's answer to that item, because that option changes the shared skills. Effort: Medium.
 - **Left out:** Change nothing. It fails the goal, because the false facts stay. Fewer than three approaches are real, because each line is right or wrong.

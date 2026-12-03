@@ -13,8 +13,8 @@
 - **Location:** `crates/mokly-compare/src/css_documents.rs:51` and `:54-67`,
   `crates/mokly-compare/src/comparison_resources.rs:186-211`,
   `crates/mokly-html/src/embeds.rs:9-15` (`source_attribute`),
-  `crates/mokly-static/src/comparison_embeds.rs:64-92` (`collect_tree` of
-  `EmbeddedDocuments`) and `:137-153` (`html_elements`),
+  `crates/mokly-static/src/comparison_embeds.rs:77-106` (`collect_tree` of
+  `EmbeddedDocuments`) and `:156-172` (`html_elements`),
   `crates/mokly-css/src/match_tree.rs:27`,
   `crates/mokly-compare/tests/resource_engine_tests.rs:88`, and
   `docs/protocol/mokly-css-attribution.md:5-10` and `:34-37`.
@@ -60,18 +60,20 @@
     stylesheet of that page is a changed resource of the view.
   - Since the review fixes of 2026-12-02, the static embed scan follows the
     load rule of a browser, in `collect_tree` of `EmbeddedDocuments`, at
-    `crates/mokly-static/src/comparison_embeds.rs:64-92`:
+    `crates/mokly-static/src/comparison_embeds.rs:77-106`:
     - An HTML `iframe` loads its `srcdoc` document, or else its `src`.
     - A `frame` or an `embed` loads its `src`, and an `object` loads its
-      `data`. The comparison's fact `before_embed_markup` counts the
-      `iframe`, `frame`, `embed`, and `object` elements and the `base`
-      element. The fact and the scan share the `source_attribute` list in
-      `crates/mokly-html/src/embeds.rs`. The scan calls it at
-      `comparison_embeds.rs:74`.
+      `data`. `holds_embed_markup`, in `crates/mokly-html/src/embeds.rs`,
+      counts the `iframe`, `frame`, `embed`, and `object` elements and the
+      `base` element. The build scans a before document that repeats its
+      current page only when that function finds one of them, at
+      `crates/mokly-static/src/comparison_pass_files.rs:54`. That function
+      and the scan share the `source_attribute` list of that file. The scan
+      calls `source_attribute` at `comparison_embeds.rs:88`.
     - Only an HTML `iframe` reads `srcdoc`.
     - The scan visits only elements in the HTML namespace, and it skips the
       contents of `template` elements, through `html_elements` in the same
-      file, at `:137-153`.
+      file, at `:156-172`.
     - For an XML file, `mokly_html::delivered_document::read` gives each
       element its namespace and its local name, so `<h:iframe>` in the
       XHTML namespace counts as an HTML `iframe`.
@@ -198,9 +200,9 @@
     `mokly-html`. Neither item waits for the other.
   - [base-only-fallback-copies.md](./base-only-fallback-copies.md): both
     items change `collect_tree` of `EmbeddedDocuments`, at
-    `crates/mokly-static/src/comparison_embeds.rs:64-92`, and build on the
+    `crates/mokly-static/src/comparison_embeds.rs:77-106`, and build on the
     element list in `crates/mokly-html/src/embeds.rs`. Its option B resolves
-    the base at the first embed element, and `before_embed_markup` then
+    the base at the first embed element, and `holds_embed_markup` then
     counts the elements of that list only. Neither item waits for the other.
 - **Recommendation:** C. It leaves one rule for both readers, so the CSS
   evidence and the static embed scan cannot disagree on an element again. B

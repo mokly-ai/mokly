@@ -8,9 +8,9 @@
 - **Location:** `crates/mokly-graph/src/render_preparation.rs:153-167`,
   `crates/mokly-render/src/graph.rs:182-198`,
   `packages/mokly/src/sidecar/bundle-recipe.ts:187-202`,
-  `crates/mokly-graph/src/graph.rs:265-268`,
+  `crates/mokly-graph/src/graph.rs:263-265`,
   `crates/mokly-render/src/side.rs:124-136`, `docs/protocol/mokly-sidecar.md:101-103`,
-  and `docs/protocol/mokly-shell-delivery.md:70-72`.
+  and `docs/protocol/mokly-shell-delivery.md:3` and `:70-72`.
 - **Reason:** A linked preview is a rare setup, and option A changes graph
   identity code outside the diff of the branch that found it.
 
@@ -36,7 +36,7 @@
     identity. The root `package.json` stays an input, under decision 3 B of
     PR #227 of 2026-10-27: each key holds the resolution files on the
     directory chains of its closure modules.
-  - Commit `337a645c` applied that choice in
+  - Commit `3378cb3ba` applied that choice in
     `crates/mokly-render/src/render_environment.rs`. It changed only the
     bundle environment, at `render_environment.rs:146`. The fallback key
     still uses physical paths.
@@ -75,6 +75,8 @@
     modules to the fallback key.
   - `crates/mokly-render/src/graph.rs:182-194` builds the fallback
     key from `generation.id`, the class maps digest, and the binding table.
+    Under the Vite adapter, lines 190-193 also add `generation.environment`,
+    the bundle environment digest.
     Lines 194-198 pass its fingerprint to the render-key builder.
   - `generationId`, at `packages/mokly/src/sidecar/compiled.ts:38-46`, hashes
     the compilation identity and the evaluation digest. The compilation
@@ -82,7 +84,7 @@
     `params.sourceRoot`, the dependency roots, and the
     repository roots. These are physical paths.
   - The live generation key also hashes `RenderKeys::fallback` at
-    `crates/mokly-graph/src/graph.rs:265-268`. Decision 5 A of PR #227,
+    `crates/mokly-graph/src/graph.rs:263-265`. Decision 5 A of PR #227,
     2026-10-27, keeps the bundle fingerprint in the live generation, so that
     the shell and the Changes identity keep their behaviour. Only Serve has
     a live generation. A static build has no `live` field.
@@ -113,7 +115,7 @@
 - **Impact if no action:** Equivalent checkouts with a linked preview keep
   different document keys and `deploymentId` values. The folder rule of
   `docs/protocol/mokly-shell-delivery.md` stays unimplemented for them, and
-  the page keeps its status line.
+  the status line of that page keeps its link to this item.
 - **Root question:** How does every published document key, and so the
   `deploymentId`, leave out the checkout folder, also when the module graph
   does not name the renderer or the preview, while each key still moves with
@@ -121,19 +123,32 @@
 - **Options:**
   - **A.** Give every fallback consumer one folder-independent content key
     in Rust. Keep all module and manifest inputs, the normalized
-    installation identities, the class maps, and the bindings. Keep the
+    installation identities, the class maps, and the bindings. Under the Vite
+    adapter, also keep the bundle environment digest. Keep the
     generation ids for worker isolation. Extend the checkout-equality test
     with the linked-preview setup of `key_fallback_tests.rs:58`. Align the
     fallback sentence of `crates/mokly-render/README.md:87-89`.
-    Remove the status line of `docs/protocol/mokly-shell-delivery.md`.
+    Narrow the status line of `docs/protocol/mokly-shell-delivery.md:3`.
+    Remove its link to this item, and keep its clause about
+    `plans/follow-ups/receiver-read-model-validation.md`.
     Effort: Medium. Keep the link-only read rule and the three conditions
     from the finding check:
     - Leave out the loaded `stories` entries of a link-only read of
       `main.*`, so that adding `url` to a root moves no key. Since
       2026-11-30 those entries travel with `describe` and stay out of
       the bundle request.
+      - `main.*` is the main configuration file of a Storybook folder.
+      - `url` is the root setting that gives the address of the project's
+        Storybook.
+      - A link-only read loads `main.*` for a root that sets its directory
+        with `dir`, only because the root gives `url`. The read gives the
+        titles of the Storybook ids, under
+        `docs/protocol/mokly-storybook-main.md:33-37`.
+      - `describe` is the sidecar request that lists the definitions of a
+        generation. Only its parameters carry the entries, as
+        `storybookEntries`.
     - Change only the whole-bundle key that document and fragment keys use.
-      The live generation at `crates/mokly-graph/src/graph.rs:265-268` keeps the
+      The live generation at `crates/mokly-graph/src/graph.rs:263-265` keeps the
       bundle fingerprint, under decision 5 A of PR #227.
     - Keep a folder-independent side identity in the new key: `head`, or the
       base commit, from `crates/mokly-render/src/side.rs:124-136`. Without it,
@@ -180,7 +195,7 @@
 - **Previous examples:** Commit `9ce75853`, PR #227, separated ordinary
   document keys from the bundle identity. Commit `c92c1a7f`, PR #235, kept
   the whole-bundle fallback for linked previews and added the real-sidecar
-  test above. Commit `337a645c` made the bundle environment
+  test above. Commit `3378cb3ba` made the bundle environment
   folder-independent. No later commit removes the folder from the fallback
   key.
 - **Related:**
@@ -199,11 +214,28 @@
     an identity that holds physical paths, in the same compilation identity
     code of `packages/mokly/src/sidecar/bundle-recipe.ts`. Neither item waits
     for the other.
-  - `plans/follow-ups/equal-key-base-views-render.md`: a view on the fallback
-    key never matches across sides, so its key options never substitute such a
-    view. Its option E does not use keys.
+  - `plans/follow-ups/serve-edit-salted-identities.md`: the same code, the
+    bundle identity of the sidecar. That item covers the runtime key of a
+    Serve edit compile, and this item removes the checkout folder from
+    document keys. Each item can merge alone.
+  - `plans/follow-ups/mockup-determinism-rebuilds-in-same-checkout.md`: work
+    that depends on this item. Its option D needs document keys that do not
+    depend on the checkout folder. The fallback key of this item is the case
+    that remains for D.
+  - `plans/follow-ups/entry-changes-move-every-javascript-key.md`: the same
+    class, a document key that differs between the sides although the output
+    is equal. A view on the fallback key holds the generation id of its side,
+    so a build with Changes renders it on both sides. Option A here keeps a
+    side identity in the new key, so that stays true. Neither item waits for
+    the other.
 - **Recommendation:** A, with the three conditions. It is the only Medium
   option that removes the folder from the fallback key for every trigger. B
   is wider but Large, and C leaves any later unnamed case folder-dependent.
 - **Action:** fix after merge, apply A, because the linked setup is rare
   and A changes graph identity code outside the diff of item 133.
+- **Done when:** Two checkouts of one commit with a linked Storybook preview
+  give equal document keys and an equal `deploymentId`. The branch that fixes
+  this item also narrows the status line of
+  `docs/protocol/mokly-shell-delivery.md`. It removes the link to this item
+  and keeps the clause about
+  `plans/follow-ups/receiver-read-model-validation.md`.
