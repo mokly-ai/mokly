@@ -1,11 +1,9 @@
 //! Caller input changes skip the base usage read of a view whose sides have one document.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use mokly_catalogue::preparation::PreparedCatalogue;
-use mokly_graph::error::GraphError;
 use mokly_graph::types::{RenderGeneration, RenderGenerationMock};
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
 use mokly_model::public_detail::{DetailView, InputChange};
@@ -70,7 +68,8 @@ fn view(viewport: Viewport, label: &str) -> DetailView {
     }
 }
 
-/// `home` passes one caller input to `button` in each of `documents`.
+/// `home` passes one caller input to `button` in each of `documents`. The base side
+/// mocks no usage read, so a base usage read fails the test.
 fn comparison(documents: Vec<DocumentComparison>) -> ComparisonResult {
     let mut button = entry("button", EntryKind::Component, None);
     button.metadata.title = "Button".into();
@@ -80,42 +79,23 @@ fn comparison(documents: Vec<DocumentComparison>) -> ComparisonResult {
     result(entries.clone(), entries, vec![home])
 }
 
-/// A base side that allows no usage read: the mock fails the test on each read.
-fn unread(catalogue: PreparedCatalogue) -> Arc<dyn RenderGeneration> {
-    Arc::new(Unimock::new(
-        RenderGenerationMock::catalogue
-            .each_call(matching!())
-            .returns(catalogue),
-    ))
-}
-
-/// A base side that answers the usage read of a route of `labels` with the usage of
-/// its label, and fails the read of every other route.
-fn reading(
-    catalogue: PreparedCatalogue,
-    labels: &'static [(&'static str, &'static str)],
-) -> Arc<dyn RenderGeneration> {
+/// A base side that answers one usage read of the desktop route with the usage of
+/// `label`, and allows no other usage read.
+fn reading_desktop(catalogue: PreparedCatalogue, label: &str) -> Arc<dyn RenderGeneration> {
     Arc::new(Unimock::new((
         RenderGenerationMock::catalogue
             .each_call(matching!())
             .returns(catalogue),
         RenderGenerationMock::comparison_usage
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, route: &str| {
-                match labels.iter().find(|(known, _)| *known == route) {
-                    Some((_, label)) => Ok(Some(usage(label))),
-                    None => Err(GraphError::InputsChanged {
-                        path: PathBuf::from(route),
-                    }),
-                }
-            })),
+            .some_call(matching!((route) if *route == DESKTOP))
+            .returns(Ok(Some(usage(label))))
+            .once(),
     )))
 }
 
 #[test]
 fn a_same_document_view_reads_no_base_usage_and_gives_no_input_change() {
-    let mut result = comparison(vec![document(Viewport::Desktop, DESKTOP, true)]);
-    result.before = unread(result.before.catalogue().clone());
+    let result = comparison(vec![document(Viewport::Desktop, DESKTOP, true)]);
     let mut current = details(&result.after.catalogue().model);
     current.get_mut("home").unwrap().views = vec![view(Viewport::Desktop, "same")];
 
@@ -128,17 +108,15 @@ fn a_same_document_view_reads_no_base_usage_and_gives_no_input_change() {
 }
 
 /// The desktop view is materially unchanged, but its documents differ: its caller
-/// passes a new `label`. The mobile view before it has the same document.
+/// passes a new `label`. The mobile view before it has the same document, and the
+/// base side allows no read of it.
 #[test]
 fn a_changed_caller_prop_keeps_its_input_change_beside_a_same_document_view() {
     let mut result = comparison(vec![
         document(Viewport::Mobile, MOBILE, true),
         document(Viewport::Desktop, DESKTOP, false),
     ]);
-    result.before = reading(
-        result.before.catalogue().clone(),
-        &[(MOBILE, "same"), (DESKTOP, "before")],
-    );
+    result.before = reading_desktop(result.before.catalogue().clone(), "before");
     let mut current = details(&result.after.catalogue().model);
     current.get_mut("home").unwrap().views = vec![
         view(Viewport::Mobile, "same"),
