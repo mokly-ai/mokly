@@ -20,6 +20,7 @@
 - **Left out:** A destroy on every merge of `main`. It would remove previews that reviewers still use.
 - **Wider fix:** None found.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/preview-pull-request-target-startup-failure.md`: the same code. Since 2026-12-02 23:45 UTC, every `pull_request_target` run of the preview workflow fails at startup. So unlabel or close destroys nothing until that item is fixed, and B here would remove previews without that event.
 - **Recommendation:** B. An expiry rule removes the cost without manual work. The user has chosen neither the rule nor its age, and A stays valid under the current lifecycle.
 - **Action:** ask the user, because condition 2 holds: B adds behaviour that no requirement covers.
 

@@ -29,6 +29,7 @@
 - **Impact if no action:** The six records exist only on the branch of a closed pull request, which can go away. If their problems still exist, nobody tracks them: analytics on preview pages against the privacy policy, a preview seed that slows down and later fails as the catalogue grows, a seed token that a stopped Job keeps, and site previews that closed pull requests never lose.
 - **Needs:** The user's answer for each record, and read access to `main`, the preview hosts and the site previews. Only a fix of the Cloudflare record needs the Cloudflare account.
 - **Done when:** Each record is its own item with a fresh check, part of an existing item, or dropped with a reason that the user accepted. This item is then deleted.
+- **Related:** `plans/follow-ups/preview-pull-request-target-startup-failure.md`: the same cause. Option E of the record `site-cleanup-page-size-refused.md` below moves the close job of `.github/workflows/site.yml` to `pull_request_target`. Every run of that event fails at startup since 2026-12-02 23:45 UTC, likely because of a new GitHub default, so E would fail the same way.
 
 ## Captured records
 

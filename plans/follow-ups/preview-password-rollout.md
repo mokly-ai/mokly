@@ -23,3 +23,4 @@
 - **Impact if no action:** Every preview deploy warns that the store has no verifier, and previews accept no password, so reviewers still need `kubectl` log access to sign in.
 - **Needs:** The merged change, operator access to Secret Manager in `mokly-508518`, and a labelled PR.
 - **Done when:** A labelled PR signs in with the stored password, refuses a wrong one, and accepts only the new password after one rotation.
+- **Related:** `plans/follow-ups/preview-pull-request-target-startup-failure.md`: work that waits. The release job deploys a labelled PR only on `pull_request_target`, and every run of that event fails at startup since 2026-12-02 23:45 UTC. So the label, sign-in, and rotation checks of the task wait for its fix.
