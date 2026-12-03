@@ -178,8 +178,9 @@
     `docs/protocol/mokly-eager-base-preparation.md:94-96`: Serve waits for
     the work of a cancelled preparation before it releases its sources and
     leases.
-  - Compression at the first read of each stylesheet. It breaks the Bundling
-    rule of `docs/protocol/mokly-imported-styles.md`: after the render cache
+  - Compression at the first read of each stylesheet. It breaks the rule of
+    the section "Kept Stylesheet Text" of
+    `docs/protocol/mokly-imported-styles-assets.md`: after the render cache
     drops the bytes of a kept stylesheet, a read takes them from the kept
     text and does not build the stylesheet again.
 - **Wider fix:** F. It is blocked, because a test for the class needs the

@@ -94,8 +94,8 @@
     compressed text. `StylesheetTexts` in
     `crates/mokly-graph/src/stylesheet_text.rs` holds this kept text, and
     graph preparation fills it at `crates/mokly-graph/src/graph.rs:144`. A
-    text past the bound stays out. The Bundling section of
-    `docs/protocol/mokly-imported-styles.md` states these rules.
+    text past the bound stays out. The section "Kept Stylesheet Text" of
+    `docs/protocol/mokly-imported-styles-assets.md` states these rules.
   - The kept digest comes from `mokly_model::material::digest`, the same
     SHA-256 function that `digest_resource` applies to the bytes. So the kept
     digest answers a digest read of a kept stylesheet whenever the read

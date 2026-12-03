@@ -41,7 +41,7 @@ comparison, and static output can use to render documents and read resources.
 
 Preparation also keeps the compressed text and the digest of each bundle in
 its generation, in root order, within the bound of the
-[kept stylesheet text rules](../../docs/protocol/mokly-imported-styles.md#bundling).
+[kept stylesheet text rules](../../docs/protocol/mokly-imported-styles-assets.md#kept-stylesheet-text).
 `Session::resource` reads a generated stylesheet from the render cache, then
 from that kept text, and only then calls the stylesheet bundler. A read of the
 kept text puts the bytes into the render cache, as a bundle does.

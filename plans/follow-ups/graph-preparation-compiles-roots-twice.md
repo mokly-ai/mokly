@@ -113,7 +113,7 @@
     two comparison captures of the same build with the kept stylesheet text:
     `StylesheetTexts` and `KeptStylesheet` in
     `crates/mokly-graph/src/stylesheet_text.rs`, under the rule of
-    `docs/protocol/mokly-imported-styles.md:233-249`.
+    `docs/protocol/mokly-imported-styles-assets.md:174-192`.
   - Memory bars of the performance work of 2026-12-03, on paired runs against
     `main`: at most 2% more peak memory on the mean of the pairs, and at most
     200 MiB less lowest `MemAvailable` in any pair. No pair measured any option
@@ -123,7 +123,7 @@
     page writes. The comparison result keeps both generations and both captures
     until the page writes end, where the lowest `MemAvailable` of a build
     occurs. Nobody recorded when the peak occurs.
-  - A new memory owner needs a bound: `docs/protocol/mokly-imported-styles.md:248-249`
+  - A new memory owner needs a bound: `docs/protocol/mokly-imported-styles-assets.md:191-192`
     rejected one without a bound, because every other memory owner of a build
     has one. `docs/protocol/mokly-sidecar-postcss.md:155-156` lets the graph
     keep no stylesheet bundle beyond the 64 MiB stylesheet cache bound.

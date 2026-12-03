@@ -155,7 +155,7 @@ context ends when its graph preparation succeeds, if the graph kept every
 stylesheet bundle that it compiled or reused. The graph keeps these bundles
 under the existing 64 MiB stylesheet cache bound and keeps no bundle beyond it.
 A later request of the graph receives its unchanged
-[kept text](./mokly-imported-styles.md#bundling) or kept bundle before any compile,
+[kept text](./mokly-imported-styles-assets.md#kept-stylesheet-text) or kept bundle before any compile,
 also after the [render cache](./mokly-runtime.md#render-graph-and-cache) drops its bytes. So
 the end changes no published byte, dependency, read evidence, or failure. It
 changes only when the child process ends.

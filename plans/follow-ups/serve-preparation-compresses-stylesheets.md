@@ -19,7 +19,7 @@
   `crates/mokly-cli/src/build_prepare.rs:57` (the only caller of
   `capture_head`), `crates/mokly-cli/src/serial_stylesheets.rs`,
   `crates/mokly-compare/src/capture_styles.rs:98` (the reader of the kept
-  digest) and its tests, and `docs/protocol/mokly-imported-styles.md:233-249`
+  digest) and its tests, and `docs/protocol/mokly-imported-styles-assets.md:174-192`
   (the rules of the kept text).
 - **Reason:** The cost is an estimate that nobody measured in Serve, and the
   branch that found it measured only `build`, whose captures skip the same
@@ -95,8 +95,8 @@
     root. Nobody measured how that time splits between the compression and
     the hash. Nobody measured Serve. The kept text of #709 holds about 12 MB
     per generation.
-  - Requirements that stay, from the Bundling section of
-    `docs/protocol/mokly-imported-styles.md:233-249`:
+  - Requirements that stay, from the section "Kept Stylesheet Text" of
+    `docs/protocol/mokly-imported-styles-assets.md:174-192`:
     - Each generation keeps the text of its stylesheets "compressed and with
       their digests" until it ends, up to 64 MiB of compressed text.
     - In root order, a text that does not fit the rest of the bound stays
@@ -130,13 +130,13 @@
     `crates/mokly-compare/src/_tests_/capture_styles_tests.rs`, and the graph
     tests at `crates/mokly-graph/tests/stylesheet_text_tests.rs:113` and
     `crates/mokly-graph/src/_tests_/stylesheet_text_tests.rs:36`. The
-    Bundling sentence "compressed and with their digests" may then need to
+    sentence "compressed and with their digests" of that section may then need to
     say when the digest exists. Effort: Small.
   - **C.** Keep no stylesheet text in the Serve head. Graph preparation takes
     a setting, and only the Serve head preparation turns the kept text off.
     `build`, `publish`, and the Serve base keep it. A render cache miss of a
     Serve head stylesheet then compiles again, as before 2026-12-03. C
-    changes the Bundling requirement that each render generation keeps its
+    changes the requirement of that section that each render generation keeps its
     stylesheet text, so the user decides. Effort: Medium.
   - **D.** Measure first, then act:
     - Get the catalogue. Clone `https://github.com/Firna-AI/conductive.git`
@@ -218,8 +218,8 @@
     it with digests from other paths, which compute SHA-256 with
     `mokly_model::material::digest`. A different hash would not match them.
   - Compression after Serve publishes. In that gap, a read of a stylesheet
-    whose bytes the render cache dropped compiles again. The Bundling
-    section allows that only for a text past the bound.
+    whose bytes the render cache dropped compiles again. The section "Kept
+    Stylesheet Text" allows that only for a text past the bound.
 - **Wider fix:** E. Each per-root step then runs in the root jobs, so a later
   per-root step does not make the serial loop longer either.
 - **Previous examples:** `plans/follow-ups/head-graph-preparation-cost.md`

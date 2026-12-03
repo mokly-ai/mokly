@@ -229,7 +229,7 @@ The `css.bundle` span of the next bundle for that key records the reason.
 Each graph factory captures source and dependency reads in a fresh snapshot.
 When the render cache has evicted stylesheet text, `mokly-graph` serves it
 from the
-[kept stylesheet text](../../docs/protocol/mokly-imported-styles.md#bundling)
+[kept stylesheet text](../../docs/protocol/mokly-imported-styles-assets.md#kept-stylesheet-text)
 of its generation. Only a stylesheet outside that kept text rebuilds from that
 generation's captured parsed inputs.
 Opaque asset records contain metadata only. Delivery verifies a source stream

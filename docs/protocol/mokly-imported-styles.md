@@ -230,24 +230,6 @@ functions, and value functions. A deeper stylesheet can exceed the CSS
 parser's recursion limit and stop the process. Decision: Mokly accepts this
 parser limit. A nesting bound was rejected because real stylesheets nest far less deeply.
 
-Each render generation keeps the text of the stylesheets that it delivers,
-compressed and with their digests, until the generation ends. It keeps at most
-64 MiB of compressed text. In the order of the delivery roots, a text that does
-not fit the rest of that bound stays out, and a later text that fits stays in.
-When the [render cache](./mokly-runtime.md#render-graph-and-cache) drops the
-bytes of a kept stylesheet, a later read takes them from the kept text and does
-not build the stylesheet again. A read of a stylesheet whose text stays out can
-build that stylesheet again after the render cache drops its bytes. A
-[comparison capture](./mokly-comparison-capture.md) uses the kept text of its
-generation as its own copy of each kept stylesheet. So the generation and its
-capture share one copy, and the capture charges that copy to its bound in
-full. The kept text changes no output byte, warning, or failure.
-Decision: each generation keeps its stylesheet text within its own 64 MiB
-bound. A larger stylesheet cache bound was rejected, because at 1 GiB it took
-about 290 MB more memory, left room for fewer sidecars, and slowed the
-comparison. Kept text without a bound was rejected, because every other memory
-owner of a build has a bound.
-
 Changes analyses the delivered stylesheets, not the sources, under
 [CSS change attribution](./mokly-css-attribution.md); equal normalized
 before and after rule tuples join copies across roots under the
