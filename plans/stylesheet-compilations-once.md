@@ -104,11 +104,24 @@ duplicates as hits, so real misses are higher: 3,205 of 3,241 head requests.
   plan adds no disk tier and does not change the render cache. The capture
   style step no longer reads the stylesheets through the render cache, so
   the cache receives about 628 fewer CSS inserts per side.
+- The capture's packed views belong to the capture work of
+  `calummoore/conductive-captures-keep-more-views-in-fojz`. It changes
+  `crates/mokly-compare/src/comparison_capture.rs`,
+  `crates/mokly-graph/src/collection_input.rs`,
+  `crates/mokly-graph/src/document_codec.rs`, and the capture wrappers that
+  read the usage of kept views. This plan owns
+  `crates/mokly-compare/src/capture_styles.rs` and the new `RenderGeneration`
+  method, keeps its edits in shared capture wrappers such as
+  `capture_generation.rs` small, and names every shared file in its pull
+  request. The branch that merges second merges `main` and resolves.
 - A larger stylesheet store bound was measured and rejected: 1 GiB removed
   90% of the compilations, but the core used about 290 MB more, the sidecar
   pool admitted fewer sidecars, and compare views became slower.
 
 ## Decisions
+
+On 2026-12-03 the performance orchestrator, for Cal, decided all three items:
+H, B, and A.
 
 The options check of 2026-12-03, a fresh read-only Claude Opus agent at the
 `max` effort, ran over these items before the E2B pair. It added options H,
@@ -154,6 +167,7 @@ questions of items 1 and 3. Its report is in
 - **Related:** Item 2 waits for this answer: its bound applies to F, H, and J. Item 3, option B is option G of this item.
 - **Recommendation:** H, in place of F, which the first draft recommended. It removes the same 3,868 compilations as the measured prototype of F, and its one shared copy keeps the low point at the memory of `main`, where F adds about 25 MB. D could follow as a small addition, about 2 s.
 - **Action:** ask the user, because the orchestrator asked to approve the planned change before product code.
+- **Decision:** H, on 2026-12-03, by the performance orchestrator, for Cal. Reason given: it has the measured gain of F, and its one shared copy keeps the low point at the memory of `main`.
 
 ### 2. The kept stylesheet text needs a memory rule
 
@@ -176,6 +190,7 @@ questions of items 1 and 3. Its report is in
 - **Related:** Waits for item 1: the bound applies only to F, H, and J.
 - **Recommendation:** B. With H it costs nothing at the low point on #709, and it still bounds the Serve head and very large catalogues.
 - **Action:** ask the user, because the bound is a new requirement at the memory boundary.
+- **Decision:** B, on 2026-12-03, by the performance orchestrator, for Cal: 64 MiB of compressed text per generation, and a text past the bound compiles again as on `main`. Reason given: the protocol docs bound every memory owner of a build, so the new owner gets a bound in the same form as the store's, and it changes no output.
 
 ### 3. Graph preparation compiles each root a second time
 
@@ -199,10 +214,11 @@ questions of items 1 and 3. Its report is in
 - **Related:** Option B is option G of item 1.
 - **Recommendation:** A. A hand-off needs a memory design first, because full bundles hold about 140 MB or more per side, and the capture compilations of item 1 are three quarters of the repeated work.
 - **Action:** ask the user, because the brief sets the goal of one compilation per side, and this plan reaches two.
+- **Decision:** A, on 2026-12-03, by the performance orchestrator, for Cal: record the second compilation in `plans/follow-ups/stylesheet-cache-thrash.md` after the serial-work branch merges.
 
 ## Design calls
 
-These calls assume the recommended options: H of item 1 and B of item 2.
+These calls apply the decided options: H of item 1 and B of item 2.
 
 - 2026-12-03, my call: the kept text uses `Compression::fast()`, the level
   of the document codec and of the capture style step, and its digest is the
@@ -262,6 +278,10 @@ Depends on: 2
 ## Milestone 4: Verification, commit, review, and pull request
 
 Depends on: every other milestone
+
+- [ ] After the serial-work branch merges, merge `main` and record decision
+      3 in `plans/follow-ups/stylesheet-cache-thrash.md`: the second
+      compilation, its measurements, and options B, D, and E of item 3.
 
 - [ ] Run the targeted tests, `cargo xtask check --suite repository`, and
       `cargo xtask check`.
