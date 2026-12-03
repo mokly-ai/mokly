@@ -1,6 +1,7 @@
 import { parse } from "@babel/parser";
 
 export type ExportParserMode = "typescript" | "tsx";
+export type ExportProgram = ReturnType<typeof parse>["program"];
 
 interface Entry {
   readonly source: string;
@@ -15,6 +16,7 @@ export class ExportNameCache {
   constructor(
     readonly capacity = 1024 * 1024,
     private readonly parseSource: typeof parse = parse,
+    private readonly readNames = orderedNames,
   ) {}
 
   /** Retained data charge, not measured V8 heap use. */
@@ -66,27 +68,31 @@ export class ExportNameCache {
       sourceType: "unambiguous",
       plugins: mode === "typescript" ? ["typescript"] : ["typescript", "jsx"],
     });
-    const names: string[] = [];
-    for (const node of ast.program.body) {
-      if (node.type === "ExportDefaultDeclaration") names.push("default");
-      if (node.type !== "ExportNamedDeclaration") continue;
-      for (const item of node.specifiers)
-        names.push(
-          item.exported.type === "Identifier"
-            ? item.exported.name
-            : item.exported.value,
-        );
-      const declaration = node.declaration;
-      if (declaration?.type === "VariableDeclaration") {
-        for (const item of declaration.declarations)
-          if (item.id.type === "Identifier") names.push(item.id.name);
-      } else if (
-        declaration &&
-        "id" in declaration &&
-        declaration.id?.type === "Identifier"
-      )
-        names.push(declaration.id.name);
-    }
-    return names;
+    return this.readNames(ast.program);
   }
+}
+
+function orderedNames(program: ExportProgram): string[] {
+  const names: string[] = [];
+  for (const node of program.body) {
+    if (node.type === "ExportDefaultDeclaration") names.push("default");
+    if (node.type !== "ExportNamedDeclaration") continue;
+    for (const item of node.specifiers)
+      names.push(
+        item.exported.type === "Identifier"
+          ? item.exported.name
+          : item.exported.value,
+      );
+    const declaration = node.declaration;
+    if (declaration?.type === "VariableDeclaration") {
+      for (const item of declaration.declarations)
+        if (item.id.type === "Identifier") names.push(item.id.name);
+    } else if (
+      declaration &&
+      "id" in declaration &&
+      declaration.id?.type === "Identifier"
+    )
+      names.push(declaration.id.name);
+  }
+  return names;
 }

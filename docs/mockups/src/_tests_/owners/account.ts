@@ -168,6 +168,10 @@ export const accountOwners = {
     region: "panelled",
     files: ["screens/account/create-workspace-screen.tsx"],
   },
+  "product/account/create-workspace/returning": {
+    region: "panelled",
+    files: ["screens/account/create-workspace-screen.tsx"],
+  },
   "product/account/install-app": {
     region: "panelled",
     files: ["screens/account/install-screen.tsx"],

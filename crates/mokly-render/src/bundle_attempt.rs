@@ -13,7 +13,7 @@ use mokly_sidecar::results;
 use crate::bundle::BundleState;
 use crate::error::{RenderError, Result};
 use crate::input_stamp::InputStamp;
-use crate::leases::BundleLease;
+use crate::leases::BundleEpoch;
 use crate::plan_inputs;
 use crate::runtime::Runtime;
 
@@ -22,7 +22,7 @@ pub(crate) fn request(
     runtime: &Runtime,
     params: &Bundle,
     preparation: Option<PostcssPreparation>,
-) -> Result<(results::Bundle, Arc<BundleLease>)> {
+) -> Result<(results::Bundle, BundleEpoch)> {
     let span = tracing::info_span!(
         "catalogue.bundle",
         status = "error",
@@ -53,12 +53,12 @@ pub(crate) fn request(
             .unwrap_or_else(|error| error.into_inner())
             .insert(params, plan.clone(), result.compiled.reuse_evidence.clone());
     }
-    let lease = Arc::new(BundleLease {
-        epoch: result.epoch,
+    let epoch = BundleEpoch {
+        number: result.epoch,
         id: result.generation.clone(),
         pool: runtime.pool.clone(),
-    });
-    Ok((result, lease))
+    };
+    Ok((result, epoch))
 }
 
 fn edit_plan(runtime: &Runtime, params: &Bundle) -> Option<Arc<ResolutionPlan>> {
@@ -79,9 +79,9 @@ fn edit_plan(runtime: &Runtime, params: &Bundle) -> Option<Arc<ResolutionPlan>> 
 }
 
 /// Apply disk publication when the core serves a retained state directly.
-pub(crate) fn served(runtime: &Runtime, lease: &BundleLease) {
+pub(crate) fn served(runtime: &Runtime, epoch: &BundleEpoch) {
     if runtime.bundle_capture == BundleCapture::Full {
-        runtime.pool.served_generation(&lease.id, lease.epoch);
+        runtime.pool.served_generation(&epoch.id, epoch.number);
     }
 }
 /// Find a retained evaluated state without extending the registry lifetime.
@@ -99,7 +99,7 @@ pub(crate) fn remember(runtime: &Runtime, bundle: &Arc<BundleState>) {
     bundles.retain(|_, value| value.strong_count() > 0);
     bundles.insert(bundle.settings.clone(), Arc::downgrade(bundle));
     bundles.insert(
-        format!("generation:{}", bundle.lease.id),
+        format!("generation:{}", bundle.lease.id()),
         Arc::downgrade(bundle),
     );
 }
@@ -111,10 +111,63 @@ pub(crate) fn modules(result: &results::Bundle) -> BTreeMap<String, Vec<String>>
         .map(|module| (module.path.clone(), module.imports.clone()))
         .collect()
 }
+
+pub(crate) fn selected_previews(result: &results::Bundle) -> BTreeMap<String, Option<String>> {
+    result
+        .compiled
+        .storybook_previews
+        .iter()
+        .filter_map(|(folder, preview)| {
+            let selected = preview.selected.as_ref()?;
+            Some((folder.clone(), selected.module.clone()))
+        })
+        .collect()
+}
+
+pub(crate) fn story_previews(
+    selected: &BTreeMap<String, Option<String>>,
+    modules: &BTreeMap<String, Vec<String>>,
+    folders: &BTreeMap<String, String>,
+) -> BTreeMap<String, String> {
+    folders
+        .iter()
+        .filter_map(|(story, folder)| {
+            let module = selected.get(folder)?.as_ref()?;
+            modules
+                .contains_key(module)
+                .then(|| (story.clone(), module.clone()))
+        })
+        .collect()
+}
+
 /// Capture every compiler digest and direct directory membership.
 pub(crate) fn stamp(result: &results::Bundle, repository: &Path) -> InputStamp {
     let mut stamp = InputStamp::default();
     let compiled = &result.compiled;
+    for preview in compiled.storybook_previews.values() {
+        for path in &preview.absent {
+            stamp.previews.insert(repository.join(path), None);
+        }
+        if let Some(selected) = &preview.selected {
+            stamp.previews.insert(
+                repository.join(&selected.path),
+                Some(repository.join(&selected.file)),
+            );
+        }
+    }
+    if let Some(vite) = &compiled.vite {
+        if let Some(env) = &vite.env_inputs {
+            stamp.vite_env.extend(env.iter().cloned());
+        }
+        stamp
+            .storybook_setups
+            .extend(vite.storybook_setups.iter().map(|(path, folder)| {
+                (
+                    repository.join(path),
+                    folder.as_ref().map(|folder| repository.join(folder)),
+                )
+            }));
+    }
     stamp
         .memberships
         .extend(compiled.metadata_directories.iter().map(|(path, names)| {

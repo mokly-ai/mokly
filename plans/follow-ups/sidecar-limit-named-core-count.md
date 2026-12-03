@@ -4,10 +4,10 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from round 1 of the review of the branch `calummoore/perf-follow-ups-uoil`: the blocked wider fix of its finding 6.
 - **Location:**
-  - The protocol: `docs/protocol/mokly-sidecar.md:17`, `docs/protocol/mokly-sidecar-memory.md:71`, `:121`, and `:166`, `docs/protocol/mokly-on-demand-background.md:14`, and `docs/protocol/mokly-eager-base-preparation.md:27`.
+  - The protocol: `docs/protocol/mokly-sidecar.md:17`, `docs/protocol/mokly-sidecar-memory.md:71`, `:121`, and `:166`, `docs/protocol/mokly-on-demand-background.md:14`, and `docs/protocol/mokly-eager-base-preparation.md:31`.
   - The help: the `--sidecars` help at `crates/mokly-cli/src/grammar.rs:50`, its snapshot at `crates/mokly-cli/src/_tests_/snapshots/mokly_cli__grammar__grammar_tests__clap_grammar_is_consistent_and_help_is_plain.snap:32`, and its copies at `docs/protocol/mokly-terminal-help.md:35`, `:59`, `:81`, and `:108`.
   - The code: the doc comment of `SidecarSource::Default` at `crates/mokly-cli/src/grammar.rs:70`, and the field `Environment.cores` at `crates/mokly-cli/src/options.rs:22` and line 23.
-  - The READMEs: `crates/mokly-cli/README.md:52` and `crates/mokly-sidecar/README.md:32`.
+  - The READMEs: `crates/mokly-cli/README.md:65` and `crates/mokly-sidecar/README.md:32`.
   - The value: `crates/mokly-cli/src/entry.rs:77`.
 - **Reason:** Options B and C change `--help` blocks that `docs/protocol/mokly-terminal-help.md:11` fixes word for word.
 

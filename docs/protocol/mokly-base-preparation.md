@@ -13,11 +13,12 @@ empty root list reads nothing. An explicit whole-tree root lists all regular
 files. Root ownership, globs, and source diagnostics follow the catalogue
 rules. Every base read returns checkout-converted bytes.
 
-HTML, Markdown, YAML and CSS need no extraction. A base that needs
-JavaScript, a renderer module, or consumer PostCSS extracts its sources. A
-source archive copies checkout-converted regular files
-with the pinned commit's attributes, including line endings, smudge filters,
-and Git LFS downloads. Network access is allowed within the preparation
+HTML, Markdown, YAML and CSS need no extraction. A base that needs JavaScript,
+a renderer, consumer PostCSS, or the [Vite adapter](./mokly-vite-adapter-styles.md#catalogues-without-javascript)
+extracts its sources. A base that [reads `main.*` before discovery](./mokly-storybook-main.md#reads-before-discovery)
+needs that extraction before discovery. The archive copies regular
+files with the pinned commit's checkout conversion, including line endings, smudge
+filters, and Git LFS downloads. Network access is allowed within the preparation
 limits. The disk use of an extraction stays within the source cache capacity.
 Memory use stays bounded independently of repository size. The comparison of
 an opaque public resource also uses bounded memory, whatever the size of the
@@ -38,12 +39,13 @@ content manifest in the cache entry, because it changes the cache format. A
 complete cache entry is trusted when the process first leases it, as the
 sidecar trusts it. Before it loads the base
 configuration, a preparation leases an existing complete extraction when the
-working configuration names a renderer or a PostCSS module. That lookup never
-builds an extraction. Decision: lease only an existing extraction before the
-configuration loads. Rejected: a build at that point, because a base that
-needs no sidecar would then get an extraction. Rejected: a switch only after
-the dependency step, because configuration and discovery would keep their Git
-reads.
+working configuration names a renderer, or a PostCSS module on the default
+compiler. Under the Vite adapter, a local stylesheet that the working configuration names also selects
+that lease. That lookup never builds an extraction. Decision: lease only an
+existing extraction before the configuration loads. Rejected: a build at that
+point, because a base that needs no sidecar would then get an extraction.
+Rejected: a switch only after the dependency step, because configuration and
+discovery would keep their Git reads.
 
 If a remaining tree, file, or command budget prevents comparison, Changes is
 unavailable. The diagnostic names the requested path or root and the limit.
@@ -62,8 +64,8 @@ The head and the base render with the current Mokly version. One cancellation
 stops both sides of a classification, including Git reads, extraction,
 installation, early renders, comparison, and public resource planning. A base
 that Serve keeps follows the [kept base cancellation rule](#cancellation)
-instead. HTML without a renderer or PostCSS follows the
-[HTML dependency policy](./mokly-comparison.md#html-package-styles).
+instead. A base that needs no extraction under the [source rules](#sources)
+follows the [HTML dependency policy](./mokly-comparison.md#html-package-styles).
 
 Static commands verify their source evidence before early renders start.
 As soon as the fresh base preparation of a classification knows its document keys, it lists each
@@ -115,8 +117,9 @@ leases, and its sidecar bundle. Serve keeps at most one base. `build` and
 `publish` keep no base.
 
 A classification reuses the kept base while its key and its
-[freshness checks](#freshness-checks) hold. The key is the merge-base commit,
-the adopted working configuration, and the effective install-scripts setting.
+[freshness checks](#freshness-checks) hold. The key uses the merge-base
+commit, the effective install-scripts setting, and the adopted configuration.
+It uses each root's effective Storybook folder and omits [`storybook.url`](./mokly-storybook-links.md#the-storybook-url).
 A reuse loads no base configuration, discovers and validates no base sources,
 and prepares no base graph. It captures no base view again, and it publishes
 no `preparing` status. A view that the kept capture does not hold renders
@@ -152,6 +155,10 @@ base:
   A tier-2 base reads its own install.
 - For such a base, each installed module that the base bundle and the head
   bundle both read has the same digest on both sides.
+- Under the Vite adapter, each
+  [working-tree env file](./mokly-vite-adapter-inputs.md#the-base-side) that
+  the base setup reads is unchanged, present or absent. The working index
+  lists the same env candidates and possible link targets.
 - The effective checkout settings of the base commit are unchanged: the Git
   configuration and the attributes of each file. A preparation samples them
   before its first base read.
@@ -159,8 +166,8 @@ base:
 A failed check releases the kept base, and the classification prepares a new
 base. The checks do not see these changes:
 
-- A change to a package stylesheet, an asset, or a file that only the base
-  reads, while the install record and the entry list stay equal.
+- A change to a package stylesheet, an asset, or another installed file that
+  only the base reads, while the install record and the entry list stay equal.
 - A Bun install, or a hand edit inside `node_modules`, while the entry lists
   stay equal and the current head bundle shows no change in a module that
   both bundles read.
@@ -240,9 +247,4 @@ defines clean identities, supported managers, and installation cache keys.
 
 ## Installation And Bundle Settings
 
-The [dependency contract](./mokly-base-dependencies.md#installation-and-bundle-settings)
-defines npm, pnpm, and Yarn installs, their registry access, configuration,
-and lifecycle scripts, version discovery, manager fallback reasons, and
-sidecar directory mappings. The
-[install process contract](./mokly-base-install-processes.md) defines the
-environment, the executables, the bounds, and the stops of each manager.
+See [Base Installation And Bundle Settings](./mokly-base-installation-and-bundle-settings.md).

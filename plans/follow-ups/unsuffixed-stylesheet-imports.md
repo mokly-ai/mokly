@@ -21,6 +21,7 @@
 - **Left out:** Requiring every export key to end in `.css` would restrict an installed package's published API.
 - **Wider fix:** B. The same loader serves every route to a stylesheet.
 - **Previous examples:** A suffixed alias to the same file already uses the stylesheet loader on `origin/main`.
+- **Related:** [css-exception-resolved-file.md](css-exception-resolved-file.md) has the same failure, "Bundled source bytes were not recorded", and the same fix: dispatch by the resolved file in the load hook. The two items can merge.
 - **Recommendation:** B. It covers both callback and native resolution paths.
 - **Action:** fix after merge, apply B. The dispatch gap predates workspace source selection.
 - **Done when:** Unsuffixed package and alias imports deliver stylesheet bytes. An extensionless native import and CSS Module exports use the same handling. Authored imports of reserved runtime paths still fail.

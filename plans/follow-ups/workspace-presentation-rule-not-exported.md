@@ -22,6 +22,13 @@
 - **Left out:** Draw the live shell inside the mockups. A static mockup has no live viewer.
 - **Wider fix:** B. The shell and every drawing then share one rule.
 - **Previous examples:** `plans/follow-ups/viewer-data-hides-detail-paths.md` records the same class for the detail path rules.
-- **Related:** `plans/follow-ups/viewer-data-hides-detail-paths.md` has the same class of problem, and the same kind of export answers both.
+- **Related:**
+  - `plans/follow-ups/viewer-data-hides-detail-paths.md` has the same class of problem, and the same kind of export answers both.
+  - [story-mockup-details-rows.md](./story-mockup-details-rows.md): the same
+    class: the story artboards copy the viewer's Details rows, and they draw
+    them wrong.
+  - [canvas-component-heads-details-rows.md](./canvas-component-heads-details-rows.md):
+    the same class: the Canvas component heads copy the viewer's Details rows,
+    and they draw them wrong.
 - **Recommendation:** B. One rule then drives the shell and its drawings.
 - **Action:** ask the user, because B adds a public export to a Mokly package, which no requirement covers.

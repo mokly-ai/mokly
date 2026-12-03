@@ -11,7 +11,7 @@
 - **Terms:**
   - **Span:** one timed operation in the JSON records that `--debug-timings` writes on stderr, as `docs/protocol/mokly-timings.md` says. A span end carries `durationMs` and `status`, `ok` or `error`.
   - **Capture:** the bounded in-memory store of one side's rendered views that `build`, `publish`, and Serve fill for Changes, as `docs/protocol/mokly-comparison-capture.md` says.
-  - **Packed view:** `PackedView` in `crates/mokly-graph/src/packed_view.rs`, the form in which the capture keeps each view since commit `f76884cf6`: an exact copy of the compressed payload and one compressed buffer of the document facts. `PackedClosure` in `crates/mokly-graph/src/packed_closure.rs` keeps the view's resource closure in one compressed buffer.
+  - **Packed view:** `PackedView` in `crates/mokly-graph/src/packed_view.rs`, the form in which the capture keeps each view since commit `406de1f5f`: an exact copy of the compressed payload and one compressed buffer of the document facts. `PackedClosure` in `crates/mokly-graph/src/packed_closure.rs` keeps the view's resource closure in one compressed buffer.
 - **Background:**
   - A worker encodes each captured view when its render ends. `EncodedComparisonDocument::encode` calls the collector's `ComparisonEncoder`, which returns an `EncodedView` and its `ContentIdentity`. It then releases the decoded artifact, packs the view with `PackedView::pack`, and packs the closure with `PackedClosure::pack`.
   - Its callers are `crates/mokly-graph/src/collection_jobs.rs:100`, `crates/mokly-compare/src/base_reader.rs:253`, and `crates/mokly-compare/src/capture_generation.rs:213`. `crates/mokly-graph/src/session_collection.rs:67` takes the encoder from the collector.

@@ -42,7 +42,7 @@
     marks each view that the change reaches.
     `tests/static_changes_same_document.test.ts:72-81` shows this. A
     stylesheet address names the repository path of the stylesheet, not its
-    bytes, under `docs/protocol/mokly-imported-styles.md:24-29`. So the setup
+    bytes, under `docs/protocol/mokly-imported-styles.md:32-40`. So the setup
     below also changes the markup of one screen.
   - A stylesheet change counts only on the views whose elements the changed
     rule matches, under `docs/guides/catalogue/changes.md:25-33`.
@@ -70,7 +70,7 @@
     origin.
   - The embedded viewer sends its comparison and removed-preview reads
     without credentials. So a private catalogue answers them with 401, under
-    `docs/protocol/cloud/catalogue-hosting.md:179-182`.
+    `docs/protocol/cloud/catalogue-hosting.md:201-204`.
     [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md)
     records that gap. So the check needs a public project.
   - On the free plan, a new project is public. On the Team plan, a new

@@ -41,6 +41,7 @@ test(`desktop: a repeated handoff never reloads the landing or interrupts its ex
   let focused = 0;
   const handoff = createHandoff({
     window: () => ({
+      clearHistory: () => {},
       load: async (url) => {
         loaded.push(url);
         handoff.navigated(url);
@@ -74,6 +75,7 @@ test(`desktop: a failed handoff warns without logging its one-use credential`, a
   const warnings: string[] = [];
   const handoff = createHandoff({
     window: () => ({
+      clearHistory: () => {},
       focus: () => {},
       load: async (url) => {
         if (url === "about:blank") return;
@@ -100,6 +102,7 @@ test(`desktop: a failed landing accepts a fresh document for the next credential
   let requestId = 0;
   const handoff = createHandoff({
     window: () => ({
+      clearHistory: () => {},
       focus: () => {},
       load: async (url) => {
         const previous = new URL(current);
@@ -159,6 +162,7 @@ test(`desktop: a late load failure cannot release a newer handoff's guard`, asyn
   const warnings: unknown[] = [];
   const handoff = createHandoff({
     window: () => ({
+      clearHistory: () => {},
       focus: () => {},
       load: (url) => {
         handoff.navigated(url);
@@ -184,6 +188,7 @@ test(`desktop: a failed document reset releases the guard without retrying a rec
   let resets = 0;
   const handoff = createHandoff({
     window: () => ({
+      clearHistory: () => {},
       focus: () => {},
       load: async (url) => {
         if (url === "about:blank" && resets++ === 0) throw navigationError(url);
@@ -213,4 +218,23 @@ test("a preflight completion does not release an active landing exchange", () =>
   observe({ method: "POST", id: 2 });
   assert.equal(settlements, 1);
   assert.deepEqual(requestIds, [2]);
+});
+
+test(`desktop: a handoff clears the window history only after its landing loads`, async () => {
+  const events: string[] = [];
+  const handoff = createHandoff({
+    window: () => ({
+      clearHistory: () => {
+        events.push("clear");
+      },
+      focus: () => {},
+      load: async (url) => {
+        events.push(url.split("#")[0]);
+      },
+    }),
+    warn: assert.fail,
+  });
+  assert.equal(handoff.receive(address), true);
+  await settled();
+  assert.deepEqual(events, ["about:blank", landing, "clear"]);
 });

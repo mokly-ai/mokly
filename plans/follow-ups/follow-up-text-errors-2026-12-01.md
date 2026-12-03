@@ -6,16 +6,16 @@
 - **Location:**
   - `plans/follow-ups/marked-scope-read-reuse.md:29` to line 31, line 94, and line 114
   - `plans/follow-ups/head-capture-overflow-renders-twice.md:37` to line 38, and line 42 to line 44
-  - `plans/follow-ups/conductive-cloud-build-time-check.md:22` to line 23, and line 96 to line 98
+  - `plans/follow-ups/conductive-cloud-build-time-check.md:22` to line 23, and line 100 to line 102
   - `plans/follow-ups/package-tsconfig-extends-reuse.md:37` to line 38, line 57 to line 59, and line 72 to line 74
   - `plans/follow-ups/in-process-resolution-coherence.md:63` to line 64
   - `plans/follow-ups/jsconfig-resolution-input.md:85`
-  - `plans/follow-ups/sidecar-loaded-state-selection.md:140` to line 144
+  - `plans/follow-ups/sidecar-loaded-state-selection.md:142` to line 146
   - `plans/follow-ups/ci-timing-optional-field-parsers.md:11`
   - `plans/follow-ups/actions-cache-budget-failing-mode.md:12`
   - `plans/follow-ups/actions-cache-replaced-entry-cleanup.md:12`, line 14, and line 20
   - `docs/protocol/ci-duration-budgets.md:129` to line 131, and the comment at `scripts/verification/ci-timing-shards.mjs:74`
-  - `docs/ops/build-template.md:662` to line 676
+  - `docs/ops/build-template.md:674-688`
 - **Reason:** Each line to fix is an unchanged line of the branch that found it.
 
 - **Source:** Review.
@@ -49,7 +49,7 @@
   - The reads of a chain with a package `extends`:
     - `ConfigChain.inherited`, at `packages/mokly/src/sidecar/config-inputs.ts:195`, throws "unsupported configuration extends" for an `extends` value that does not start with `.`.
     - `ConfigInputs` gives `ConfigChain` no fallback. The error then ends its read of the chain.
-    - Since #501 on 2026-11-24, `WorkspaceSources.configuredLayout`, at `packages/mokly/src/sidecar/workspace-sources.ts:188`, gives `ConfigChain` unreadable options as the fallback. The local `rootDir` and `outDir` of the chain then still apply.
+    - Since #501 on 2026-11-24, `WorkspaceSources.configuredLayout`, at `packages/mokly/src/sidecar/workspace-sources.ts:191`, gives `ConfigChain` unreadable options as the fallback. The local `rootDir` and `outDir` of the chain then still apply.
     - [package-tsconfig-layout-extends.md](./package-tsconfig-layout-extends.md) records this fallback of the layout reader.
     - `package-tsconfig-extends-reuse.md:57` to line 59 says "It throws before it reads the local `compilerOptions`, so the sidecar reads no setting of such a chain, local or inherited." That sentence holds only for `ConfigInputs`.
   - The `extends` bases in the live inputs:
@@ -60,7 +60,7 @@
     - `ci-timing-optional-field-parsers.md:11` says "`ci-timing.mjs` parses each one in its own function."
     - `parseCacheBudget` is at `scripts/verification/ci-timing-cache.mjs:14`. `parseShardGroups` is at `scripts/verification/ci-timing-shards.mjs:12`.
   - The preload attempts:
-    - `sidecar-loaded-state-selection.md:140` to line 144 holds a **Related** entry that #345 wrote on 2026-11-19.
+    - `sidecar-loaded-state-selection.md:142` to line 146 holds a **Related** entry that #345 wrote on 2026-11-19.
     - Its first sentence says that `serve-head-generation-preload.md` "records two measured attempts to prepare a new head generation on idle head processes before its renders".
     - Its second sentence says "Its recommended next attempt disposes the old generation on those processes first, which changes the loaded state that this item ranks."
     - On 2026-11-21, experiment D became the third measured attempt of that record. D disposed the older head generations of a process first.
@@ -73,10 +73,10 @@
     - Two items use "passes" in the same way. `actions-cache-budget-failing-mode.md:12` says "when the cache total passes the cache budget".
     - `actions-cache-replaced-entry-cleanup.md:12` says "when the cache total passes it". Its line 14 says "The total then passes 10 GB", and its line 20 says "when that projection passes 10 GB".
   - The rollout record:
-    - `docs/ops/build-template.md:662` to line 676 records the main-preview rollout to the build template `mokly-build-v11`.
+    - `docs/ops/build-template.md:674-688` records the main-preview rollout to the build template `mokly-build-v11`.
     - It gives the configuration change at 23:46Z on 2026-11-30. It gives a v11 build check from 00:10:56Z to 00:11:07Z on 2026-12-01.
     - It names Deploy run 46539590924. It gives no time for the main-preview release of that run.
-    - The runbook dates other releases by the end of the workloads job. Line 660 gives 15:15:24Z for Deploy run 46443872111. Line 688 gives 15:55:00Z for Deploy run 46678585928.
+    - The runbook dates other releases by the end of the workloads job. Line 672 gives 15:15:24Z for Deploy run 46443872111. Line 700 gives 15:55:00Z for Deploy run 46678585928.
     - `gh run view 46539590924` shows that its job "Deploy main-preview workloads" ended at 00:05:54Z on 2026-12-01.
   - The parallel second renders:
     - `head-capture-overflow-renders-twice.md:42` to line 44 says "Since 2026-11-30 these second renders run in parallel on every sidecar, through a window of twice the worker count".
@@ -85,7 +85,7 @@
     - Memory admission can hold the sidecar capacity of a default pool below its default limit. So the second renders do not always run on every sidecar.
     - `head-capture-overflow-renders-twice.md:37` to line 38 says that the head capture renders every view "in a sliding window over all sidecars". The same section says that the smaller of the worker count and the sidecar capacity limits that window, at line 178 to line 180.
     - `conductive-cloud-build-time-check.md:22` to line 23 says that the views that do not fit the head capture "render again when assembly writes them". A view that the render cache holds does not render again.
-    - Its **Related** entry at line 96 to line 98 says that the `output.stage` span "gives the cloud cost of the second renders". That span also holds the file writes and the restore of the kept views. So it bounds that cost, and it does not measure it alone.
+    - Its **Related** entry at line 100 to line 102 says that the `output.stage` span "gives the cloud cost of the second renders". That span also holds the file writes and the restore of the kept views. So it bounds that cost, and it does not measure it alone.
   - The profile of the configuration reads:
     - Step 1 of the **Task** of `marked-scope-read-reuse.md` asks for the time of the configuration reads of each Serve edit. Its evidence, at line 94, gives only the deltas of `catalogue.bundle`.
     - `marked-request-walk-allocation.md:151` and line 152 record an owner profile of 2026-11-20 of one marked edit. In a profiled mapped span of 65.24 ms, "the `paths` recorder" had 3 samples and 0.47 ms. "configuration" had 2 samples and 0.32 ms.
@@ -107,7 +107,7 @@
     - Write "goes above" for "passes" in the two actions-cache items.
     - At `ci-duration-budgets.md:129`, write "The total can then go above the budget and the 10 GB limit before the report reads the list, and GitHub can evict entries before the warning shows."
     - At `ci-timing-shards.mjs:74`, write "One warning for each group whose spread is above its budget."
-    - In `build-template.md`, after the sentence that ends at line 668, add "It released main-preview at 00:05:54Z on 2026-12-01."
+    - In `build-template.md`, after the sentence that ends at line 680, add "It released main-preview at 00:05:54Z on 2026-12-01."
     - In `head-capture-overflow-renders-twice.md`, date the parallel second renders by #639 on 2026-12-01. Say that the sidecar capacity limits how many of them render at once. Say that the smaller of the worker count and the sidecar capacity limits the window of the head capture.
     - In `conductive-cloud-build-time-check.md`, add the render cache to the **Terms** entry "Head capture". Say that the `output.stage` span bounds the cost of the second renders.
     - In the evidence of `marked-scope-read-reuse.md`, add the owner profile of 2026-11-20, with its date, its limits, and the item that records it.

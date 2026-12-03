@@ -2,6 +2,7 @@
 
 import type { ColorScheme } from "./ColorScheme.js";
 import type { EntryReference } from "./EntryReference.js";
+import type { IgnoredParameter } from "./IgnoredParameter.js";
 import type { JsonValue } from "./JsonValue.js";
 
 // prettier-ignore
@@ -11,6 +12,10 @@ export type Variant = {
  */
 excludedProps?: Array<string>,
 /**
+ * Invalid Storybook parameter values, before catalogue path derivation.
+ */
+ignoredParameters?: Array<IgnoredParameter>,
+/**
  * Authored final path segment.
  */
 slug: string,
@@ -19,7 +24,7 @@ slug: string,
  */
 title: string,
 /**
- * Top-level data prop replacements.
+ * Data prop replacements, or the story variant's complete data args.
  */
 props: { [key in string]: JsonValue },
 /**

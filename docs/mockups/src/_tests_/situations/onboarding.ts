@@ -41,6 +41,16 @@ export const onboardingSituations = [
     states: ["default"],
     pending: true,
   },
+  // A reader whose device remembers a project, such as one who came from the
+  // viewer, has Back to it. The page already draws five, so it is a sibling.
+  {
+    path: "product/account/create-workspace/returning",
+    family: "account",
+    screen: "create-workspace",
+    name: "returning",
+    sibling: true,
+    states: ["default"],
+  },
   {
     path: "product/account/choose-repository/slug-taken",
     family: "account",

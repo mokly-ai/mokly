@@ -178,7 +178,8 @@ function WaitingWorkspace() {
 /**
  * The workspaces the reader can reach and the projects inside each one. The
  * product has no workspace page, so this panel is where a workspace is
- * administered from and where the next project is created.
+ * administered from and where the next project and the next workspace are
+ * created.
  */
 export function ProjectsPanel({
   workspaceId,
@@ -186,14 +187,40 @@ export function ProjectsPanel({
   onOpenProject,
   onWorkspaceSettings,
   onCreateProject,
+  onCreateWorkspace,
 }: {
   workspaceId: string;
   currentProjectId: string;
   onOpenProject: (project: Project) => void;
   onWorkspaceSettings: (workspace: Workspace) => void;
   onCreateProject: (workspaceId: string) => void;
+  onCreateWorkspace: () => void;
 }) {
   const groups = useResource(readWorkspaceProjects, "viewer-projects");
+  // A failed read removes the footer, so the footer is in the read's region:
+  // the wait draws it with both actions disabled, and the loaded panel draws
+  // it live.
+  const foot = (waiting: boolean) => (
+    <div className="fo-panel-foot">
+      <Action
+        label="Create project"
+        tone="primary"
+        size="md"
+        icon="start"
+        disabled={waiting}
+        onPress={() => onCreateProject(workspaceId)}
+        testID="projects-create"
+      />
+      <Action
+        label="Create workspace"
+        size="md"
+        icon="start"
+        disabled={waiting}
+        onPress={onCreateWorkspace}
+        testID="projects-create-workspace"
+      />
+    </div>
+  );
   return (
     <div className="fo-panel-stack">
       <PaneResource
@@ -203,37 +230,28 @@ export function ProjectsPanel({
           // text place here is the read's, so it is named for screen readers.
           <Pending label="Loading projects" labelMode="screen-reader-only">
             <WaitingWorkspace />
+            {foot(true)}
           </Pending>
         }
         failure="Projects couldn’t load"
         onRetry={groups.reload}
       >
-        {(items) =>
-          items.length === 0 ? (
-            <StateMessage title="No workspaces yet" icon="workspace" />
-          ) : (
-            <Workspaces
-              groups={items}
-              currentProjectId={currentProjectId}
-              onOpenProject={onOpenProject}
-              onWorkspaceSettings={onWorkspaceSettings}
-            />
-          )
-        }
+        {(items) => (
+          <>
+            {items.length === 0 ? (
+              <StateMessage title="No workspaces yet" icon="workspace" />
+            ) : (
+              <Workspaces
+                groups={items}
+                currentProjectId={currentProjectId}
+                onOpenProject={onOpenProject}
+                onWorkspaceSettings={onWorkspaceSettings}
+              />
+            )}
+            {foot(false)}
+          </>
+        )}
       </PaneResource>
-      {groups.state.status !== "error" && (
-        <div className="fo-panel-foot">
-          <Action
-            label="Create project"
-            tone="primary"
-            size="md"
-            icon="start"
-            disabled={groups.state.status === "loading"}
-            onPress={() => onCreateProject(workspaceId)}
-            testID="projects-create"
-          />
-        </div>
-      )}
     </div>
   );
 }

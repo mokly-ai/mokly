@@ -138,10 +138,10 @@ helper need not match a root.
 The configured [roots](./mokly-paths.md#roots) define which files Mokly
 reads. A matched `.md` file is a document; a matched `.screen.html`,
 `.component.html`, `.page.html`, or `.use-case.yaml` file is an HTML or YAML
-kind; a matched stories file is a component entry under the
-[sidecar contract](./mokly-sidecar.md#storybook); every other matched file is
-an entry module whose exports are collected under the
-[entry module contract](./mokly-entry-modules.md). `.mockup.ts` and
+kind; a matched stories file gives its entry under the
+[Storybook stories contract](./mokly-storybook.md#the-entry-and-its-variants);
+every other matched file is an entry module whose exports are collected under
+the [entry module contract](./mokly-entry-modules.md). `.mockup.ts` and
 `.mockup.tsx` are the recommended module names because the default root
 pattern selects them; a root may select another shape.
 
@@ -207,8 +207,9 @@ the core rejects that combination during final validation and accepts
 [catalogue navigation contract](./mokly-navigation.md). `MockLink asChild`
 explicitly adapts one consumer-styled control into that native-link contract
 under [Styled catalogue link controls](./mokly-link-controls.md). Local
-resource URLs in HTML source attributes, `srcset`, inline/style-block CSS,
-and transitively referenced HTML/CSS must likewise resolve to regular,
+resource URLs at the reference positions of the
+[comparison resource rule](./mokly-comparison.md#resources), also in
+transitively referenced HTML and CSS, must likewise resolve to regular,
 unprotected files in the referenced closure of the
 [public closure policy](./mokly-public-closure.md). Rewritten
 links target the served or built documents under the

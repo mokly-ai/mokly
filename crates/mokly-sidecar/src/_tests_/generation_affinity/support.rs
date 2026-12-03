@@ -7,7 +7,7 @@ use unimock::Unimock;
 
 use crate::bindings::Bindings;
 use crate::compiled_fixture::compiled;
-use crate::methods::{Bundle, Call, CssModules, Generation, RenderPage};
+use crate::methods::{Bundle, Call, CssModules, Describe, RenderPage};
 use crate::pool::Pool;
 use crate::pool_options::{Launch, PoolOptions};
 use crate::pool_state::{Slot, State};
@@ -25,10 +25,14 @@ pub(super) enum Loaded {
 
 pub(super) fn bundle(root: &str) -> Bundle {
     Bundle {
+        vite: false,
+        vite_inputs: None,
         evaluation: None,
         entry_files: vec!["page.ts".into()],
         renderer: None,
         stories_files: vec![],
+        instance_name_props: None,
+        storybook_folders: Default::default(),
         module_resolution: Default::default(),
         source_root: root.into(),
         configuration_directory: ".".into(),
@@ -39,6 +43,8 @@ pub(super) fn bundle(root: &str) -> Bundle {
 pub(super) fn maps() -> CssModules {
     CssModules {
         generation: "g".into(),
+        named_exports: None,
+        folder_graphs: Default::default(),
         class_maps: BTreeMap::new(),
     }
 }
@@ -51,8 +57,9 @@ pub(super) fn bindings() -> Bindings {
 }
 
 pub(super) fn describe() -> Call {
-    Call::Describe(Generation {
+    Call::Describe(Describe {
         generation: "g".into(),
+        storybook_entries: Default::default(),
     })
 }
 

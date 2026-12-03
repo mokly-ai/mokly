@@ -121,7 +121,7 @@
   - [import-target-realpath-callbacks.md](./import-target-realpath-callbacks.md):
     the same code, the `classifyNativeTarget` checks, whose callback cost that
     item measures in the head bundle at start. This proof runs them only after
-    a planned Serve edit compile, at `packages/mokly/src/sidecar/bundle.ts:263`.
+    a planned Serve edit compile, at `packages/mokly/src/sidecar/bundle.ts:253`.
 - **Recommendation:** A. The stop found no safe cut of 30 ms or more, and the
   three known cuts give only 5 to 12 ms together.
 - **Action:** No action. The stop of 2026-11-21 is settled, and no current

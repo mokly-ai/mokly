@@ -27,10 +27,15 @@ npx mokly ...                  @mokly/mokly shim: Node version gate, binary look
   directory and the `.mokly-export-reservations/` directory beside it. The
   binary starts sidecars only when a catalogue needs JavaScript: a
   `.mockup.tsx` entry, a registered JavaScript component, a Storybook story, a
-  configured renderer, or a consumer PostCSS module.
+  configured renderer, a consumer PostCSS module, or a local stylesheet under the
+  [Vite adapter](../protocol/mokly-vite-adapter-styles.md#catalogues-without-javascript).
 - A sidecar renders what it is asked to render and returns text. It keeps no
   catalogue state beyond the loaded bundle generation. The
   [sidecar contract](../protocol/mokly-sidecar.md) owns the protocol.
+- A sidecar compiles with esbuild by default. When the configuration turns on
+  the [Vite adapter](../protocol/mokly-vite-adapter.md), it compiles with the
+  project's Vite setup. That setup also transforms the stylesheets in place
+  of consumer PostCSS.
 - The Browse shell renders only in the browser, from the data that Serve or
   `build` delivers.
 
@@ -57,13 +62,20 @@ npx mokly ...                  @mokly/mokly shim: Node version gate, binary look
 
 `mokly-static` and `mokly-publish` share output shapes through `mokly-model`
 and never depend on each other. The CLI composes the crates for each command
-and turns a finished static output into one upload. To decrease allocator CPU
-cost and peak memory, the CLI selects mimalloc as the global allocator for the
-binary's Rust allocations. On every platform, the CLI shortens mimalloc's purge
-delay after Serve's first ready Changes, to decrease the binary's resident
-memory. The purge delay is the time after which a freed memory range becomes
-due for its return to the operating system. Each crate's README names its entry
-points.
+and turns a finished static output into one upload. Each crate's README names
+its entry points.
+
+To decrease allocator CPU cost and peak memory, the CLI selects mimalloc as the
+global allocator for the binary's Rust allocations. On every platform, the CLI
+shortens mimalloc's purge delay after Serve's first ready Changes, to decrease
+the binary's resident memory. The purge delay is the time after which a freed
+memory range becomes due for its return to the operating system. On Linux, the
+CLI turns off transparent huge pages for the binary's process when it starts,
+for every command, so that the memory that mimalloc returns does not stay
+allocated in partly freed 2 MiB pages. When the CLI itself turned them off, the
+sidecars, the package managers, full-tree Git, and a browser that Serve opens
+start with the host setting. In every other case, a child keeps the binary's
+setting.
 
 ## npm Packages
 
@@ -188,8 +200,8 @@ per entry. Serve adds the live descriptor and the update event stream. The
 shell renders itself from the index and the route's details. A current
 component variant also reads its parent's detail. The shell fetches those
 details on navigation and reloads only the frames whose document key changed.
-No process renders shell HTML, so a catalogue without JavaScript starts no
-sidecar. The
+No process renders shell HTML, so a catalogue that needs no JavaScript starts
+no sidecar. The
 [shell delivery contract](../protocol/mokly-shell-delivery.md) owns the
 routes, the shapes, and the fences.
 
@@ -213,25 +225,8 @@ Comparison works on trees, never on text offsets. The
 
 ## Memory Bounds
 
-- Comparison data lives in the core, outside the sidecar's JavaScript heap. A
-  view's trees are discarded when its comparison ends. Each result holds at
-  most one base capture, with its own byte budget, separate from the render
-  cache. Serve keeps at most one base capture between classifications. A
-  build result also holds one head capture with its own 256 MiB bound.
-  Inputs above a side's budget read that side's sources: the pinned base
-  sources for the base, and the head sources for the head.
-- Parsed CSS, the render cache, the base-side extraction cache, the
-  dependency cache, the bundle cache, and the render store are bounded by
-  bytes. The render cache keeps the documents that its full tier evicts in a
-  compact tier inside the same bound, and render store writes stay inside it
-  too. A dependency install has a time limit.
-- Sidecars are recycled when their resident size passes a fixed cap, and in
-  Serve also after a fixed number of renders. The fragment cache makes a
-  recycle cheap.
-  The [sidecar memory contract](../protocol/mokly-sidecar-memory.md) owns
-  the limits.
-- The [diagnostics contract](../protocol/mokly-timings.md) records the time
-  and memory budgets for the large fixture.
+The [memory bounds](./memory-bounds.md) page describes the bounds on the
+comparison data, the caches, and the sidecars.
 
 ## Formats
 
@@ -245,6 +240,7 @@ format.
 ## Related Docs
 
 - [Package and consumer boundary](./package-boundary.md)
+- [Rust core memory bounds](./memory-bounds.md)
 - [Sidecar contract](../protocol/mokly-sidecar.md)
 - [HTML screens](../protocol/mokly-html-screens.md) and
   [HTML components](../protocol/mokly-html-components.md)
