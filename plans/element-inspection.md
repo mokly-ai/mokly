@@ -2390,8 +2390,10 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
       `docs/protocol/mokly-component-explorer.md`, section "Components In
       The Screen Inspector", and keep the rules of that section that still
       hold, such as what Selection shows, the labels, and the Used by route.
-      Remove the Components section from Inspect's sections in the
-      inspector design. The list's count line and its waiting and
+      The Nested components rule of a composed component's page goes too:
+      the explorer's section "Catalogue And Component Pages", lines 84-86 at
+      commit `55cc59b57`. Remove the Components section from Inspect's
+      sections in the inspector design. The list's count line and its waiting and
       unavailable states move to the Layers page. Replace the keyboard path
       of the element selection page with the Layers tree. Say there that the
       Selection section shows no path and no children (design call of
