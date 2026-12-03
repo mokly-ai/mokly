@@ -1,8 +1,12 @@
 # Rendering And Document Assembly
 
+Status: Mokly does not accept `parts` yet, so the `renderer` and `postcss` paths resolve from the configuration directory. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) resolves them from the base folder of each part. One renderer still wraps the renders of every part. [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path) and [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) wrap each render with the renderer of its part.
+
 This contract defines how the Rust core turns one view of an entry into a
-document: the boundary between the core and the sidecar, the renderer module,
-the stylesheet list of a document and its order, and document assembly. The
+document: the boundary between the core and the sidecar, the renderer modules,
+and document assembly. The
+[renderer stylesheet contract](./mokly-renderer-stylesheets.md) owns the
+stylesheet list of a document and its order, the
 [HTML screens contract](./mokly-html-screens.md) owns the template language,
 the [sidecar contract](./mokly-sidecar.md) owns the JavaScript renders, the
 [comparison contract](./mokly-comparison.md) owns ownership and ignore
@@ -50,21 +54,36 @@ tokens, or app components. `@mokly/mokly` declares `react` and `react-dom`
 `>=19.0.0` as peer dependencies and ships no private runtime. The sidecar
 resolves both from the side's configuration directory through that side's
 module resolution settings and bundles every entry module, stories file,
-and the renderer module into one graph with one React instance, under the
-[bundling rules](./mokly-sidecar.md#bundling). The same holds when Mokly is
-installed locally and when npx fetches it into its cache; the `renderer` and `postcss` modules resolve from the configuration
-directory, never from the temporary directory or the npx cache.
+and the renderer module of each part into one graph with one React instance,
+under the [bundling rules](./mokly-sidecar.md#bundling). The same holds when
+Mokly is installed locally and when npx fetches it into its cache; the
+`renderer` and `postcss` modules of each part resolve from the
+[base folder](./mokly-configuration-parts.md#paths) of their part, never from
+the temporary directory or the npx cache.
 
 ## Renderer Module
 
-The optional `renderer` configuration names one consumer module. The sidecar
-bundles it with the entry modules and calls its default export around every
-React screen render and every React component render, including a component
-that an HTML screen uses. A story renders through Storybook's own decorators,
-and a page keeps its own document, so neither is wrapped. The module is
-consumer code: it installs a theme provider, collects React Native Web
-styles, injects product fonts, or establishes other render context. It has
-one synchronous default export with this contract:
+The optional `renderer` field of a
+[part](./mokly-configuration-parts.md#part-fields) names one consumer module,
+the renderer of the part. The sidecar bundles it with the entry modules. It
+calls its default export around every React screen render and every React
+component render of the part, including a component that an HTML screen uses.
+A render belongs to the part of the module that exports its screen or
+component. So a component that an HTML screen of another part uses renders
+with the renderer of its own part. A component that a React screen renders
+through its `Component` member renders inside the render of that screen. A
+story renders through Storybook's own decorators, and a page keeps its own
+document, so neither is wrapped.
+
+Decision: each screen or component render uses the renderer of its own part,
+also when a document of another part embeds the component. In the same way, a
+component of another Vite graph renders with the renderer of its own graph.
+The renderer of the document's part was rejected, because the embedded
+component then renders without the providers of its own product.
+
+The module is consumer code: it installs a theme provider, collects React
+Native Web styles, injects product fonts, or establishes other render context.
+It has one synchronous default export with this contract:
 
 ```ts
 import type { ReactNode } from "react";
@@ -112,64 +131,6 @@ stylesheets instead.` A stylesheet reaches the CSS evidence only through an
   A renderer that throws or returns a value that is not a React node fails
   the render with `render-failed` under the sidecar contract.
 
-## Renderer Stylesheets
-
-This section owns the complete stylesheet list of a screen or component
-document and its order. The core writes the list into the document head after
-the collected style elements; the renderer and the sidecar add no links.
-Stylesheet rules are the ordered, declarative
-[configuration](./mokly-configuration.md) of the consumer. Their globs match
-the entry route `<path>/index.html` before views are derived, so one exact
-rule applies to both viewports and every enabled scheme. The head links these
-hrefs, in this order:
-
-1. The shared list of the first matching rule: each local path as its bundled
-   route and each HTTP(S) URL unchanged, with the entry's declared component
-   stylesheets at the `$componentStylesheets` marker of that list, or after
-   the shared entries when the list has no marker, under the
-   [component stylesheet contract](./mokly-component-stylesheets.md).
-2. That rule's scheme-specific list for the view's colour scheme, in the
-   same form.
-3. The renderer module's bundled stylesheet, when the renderer imports CSS.
-   Under [folder graphs](./mokly-vite-adapter-folder-graphs.md#folder-graphs),
-   a screen or component document links instead the
-   [bundled renderer stylesheet of each graph of its React content](./mokly-vite-adapter-styles.md#folder-graphs),
-   and a story document links none.
-4. In a story document only, the bundled stylesheet of the story's
-   [preview file](./mokly-storybook.md#storybook-folders), when that preview
-   file imports CSS. Screens, other components, and pages link no preview
-   stylesheet.
-5. The entry's bundled stylesheet, when the entry module or stories file
-   imports CSS.
-
-Decision: a story document links its preview file's bundled stylesheet,
-because the preview file is the stories' version of the renderer.
-Documentation alone was rejected, and so was `preview-head.html` in addition
-to the preview CSS. Outside folder graphs, a story document still links the
-renderer's stylesheet, because its removal would change existing catalogues.
-
-Decision: under folder graphs, a story document links no renderer stylesheet,
-as in its own Storybook, because the graphs can bundle the renderer's CSS
-differently. Rejected: the renderer stylesheet of the first graph or of one
-setup in every document, and a renderer stylesheet that the graph of the story
-bundles only for its CSS, whose compile can fail.
-
-A configured local stylesheet is bundled like an imported one, and bundled
-stylesheets exist without a configured rule. The
-[imported stylesheet contract](./mokly-imported-styles.md) defines the
-delivery roots and the routes. A local href resolves relative to the view's
-route, with each segment URL-encoded: from `home/index.mobile.html` to
-`styles/src/home.mockup.tsx.css` the href is
-`../styles/src/home.mockup.tsx.css`. The same order applies to dark views,
-component parents, variants, and stories. A `definePage` page, a `.page.html`
-page, and a Markdown document receive no configured link and no bundled link;
-a `definePage` module that imports CSS still has a bundled stylesheet route,
-which the page's author may link with a relative URL. A configured file that a declaration also
-names is linked once, at the configured position. A pending bundled route is
-a valid link and resource target during validation, before anything is
-written. Shell and canvas-frame CSS is package-owned and self-contained;
-product CSS is never copied into the npm package.
-
 ## Document Assembly
 
 The core assembles one document per view from the composed tree; nothing is
@@ -180,7 +141,8 @@ written into the repository:
   viewport meta, the entry title, the collected style elements as
   `<style data-mokly-owners>` elements under
   [style ownership](./mokly-comparison.md#style-ownership), and the stylesheet
-  links above. The body holds the composed fragment. A consumer sets a root
+  links of the [renderer stylesheet contract](./mokly-renderer-stylesheets.md).
+  The body holds the composed fragment. A consumer sets a root
   class, a theme attribute, or a `lang` through the renderer's wrapper
   element or the screen body.
 - Component instances, slots, and ignore regions are node annotations of the
@@ -222,6 +184,7 @@ document bytes.
 - [Render sidecar](./mokly-sidecar.md)
 - [HTML screens, pages, and use cases](./mokly-html-screens.md)
 - [HTML components](./mokly-html-components.md)
+- [Renderer stylesheets](./mokly-renderer-stylesheets.md)
 - [Imported stylesheet delivery](./mokly-imported-styles.md)
 - [Rust core architecture](../architecture/rust-core.md)
 - [Data flow](../architecture/rust-core.md#data-flow)

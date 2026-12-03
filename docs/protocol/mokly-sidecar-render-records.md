@@ -8,8 +8,9 @@ exact wire shapes.
 ## Results
 
 A fragment result is `{ html, styles, markers, resources, instances, slots }`.
-Styles keep first-appearance order. Resources are the non-CSS public seeds the
-consumer renderer declares. Instance and slot drafts describe actual usage.
+Styles keep first-appearance order. Resources are the non-CSS public seeds
+that the wrapping renderer declares. Instance and slot drafts describe actual
+usage.
 
 A collected style keeps its original `css` bytes and delivery owner grouping.
 Its optional `attribution` list holds rendered CSS with registered component
@@ -86,8 +87,8 @@ class maps and `describe`, before a render on a replacement process.
 
 `renderScreen` and `renderComponent` also carry `entry: { path, title }`.
 These are the effective path and title of the rendered entry, including a
-variant. The consumer renderer receives this entry, rather than the parent's
-metadata.
+variant. The renderer that wraps the render receives this entry, rather than
+the parent's metadata.
 
 ## Instance Drafts
 

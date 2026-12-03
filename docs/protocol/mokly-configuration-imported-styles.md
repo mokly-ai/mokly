@@ -34,7 +34,7 @@ root. Under the
 project's Vite setup transforms each local stylesheet in place of a PostCSS
 module. Serve answers the bundle from memory, and `build` writes it into `--out`.
 Nothing is written into the repository. The
-[renderer stylesheet contract](./mokly-rendering.md#renderer-stylesheets)
+[renderer stylesheet contract](./mokly-renderer-stylesheets.md)
 owns the complete stylesheet list of a document and its order, including
 delivery without a configured rule and how pages link CSS. The styles a
 sidecar render produces are not stylesheet inputs; they enter the document

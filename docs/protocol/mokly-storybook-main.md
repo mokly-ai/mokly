@@ -1,6 +1,6 @@
 # Storybook Main Files
 
-Status: Mokly does not read a `stories` function in `main.*` or the `stories` entries that Storybook presets add yet. The [Storybook stories function item](../../plans/follow-ups/storybook-stories-function-not-read.md) adds both. Mokly's tests cover only Storybook 10.6.2, the floor of the Storybook range that a failure message names, and no newer Storybook 10 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
+Status: `storybook` and its `url` are still root fields, so a root without `dir` reads the `main.*` of its own folder, and a root with `url` reads `main.*` for the titles of its own files. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves these reads to the part. Mokly does not read a `stories` function in `main.*` or the `stories` entries that Storybook presets add yet. The [Storybook stories function item](../../plans/follow-ups/storybook-stories-function-not-read.md) adds both. Mokly's tests cover only Storybook 10.6.2, the floor of the Storybook range that a failure message names, and no newer Storybook 10 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
 
 This page continues the [Storybook stories contract](./mokly-storybook.md). It
 defines each read of the `main.*` file of a
@@ -26,20 +26,21 @@ the folder. That setup compiles JavaScript and transforms stylesheets.
 
 ## Reads Before Discovery
 
-A root that names a Storybook folder and has no `dir` reads `main.*` before
+A root without `dir` reads the `main.*` of its part's Storybook folder before
 discovery. The root takes its directories from `stories`, under the
 [roots from `main.*` rules](./mokly-root-discovery.md#roots-from-main).
 
-For a root with [`url`](./mokly-storybook-links.md#the-storybook-url), the
+For a part with [`url`](./mokly-storybook-links.md#the-storybook-url), the
 `stories` entries of `main.*` give the titles of the
-[Storybook ids](./mokly-storybook-links.md#storybook-ids). A root with `dir`
-that gives `url` also reads `main.*` before discovery, for these titles. This
-read is a link-only read. Other roots read no `main.*` before discovery.
-Decision: Mokly reads `main.*` for Storybook ids only for a root with `url`,
-because a root without `url` needs no Storybook id.
+[Storybook ids](./mokly-storybook-links.md#storybook-ids) of its stories. A
+part with `url` whose roots all have `dir` also reads `main.*` before
+discovery, for these titles. This read is a link-only read. Other parts read
+no `main.*` before discovery. Decision: Mokly reads `main.*` for Storybook ids
+only for a part with `url`, because a part without `url` needs no Storybook
+id.
 
 Mokly reads each Storybook folder at most once before discovery, also when
-several roots name it.
+several parts name it.
 
 On the base side, a read before discovery runs the base commit's own `main.*`
 from the [extracted base sources](./mokly-base-preparation.md#sources). It
@@ -50,13 +51,14 @@ base discovery. The
 [dependency usage rules](./mokly-base-dependencies.md#installation-and-bundle-settings)
 say which reads of `main.*` on the head side take part in that selection.
 
-Decision: Mokly runs `main.*` in Node before discovery only for a root that
-opts in, by naming a Storybook folder without `dir` or by giving `url`. Mokly
-then reads every form of `stories`. Only the projects that ask for `main.*`
-pay for Node and an early base install. Keeping `dir` required, parsing
-`main.*` without running it, and `mokly init --storybook` were rejected.
-Reading the titles after discovery, so that a root with `dir` stays free of
-Node, was rejected, because it needs a new preparation stage.
+Decision: Mokly runs `main.*` in Node before discovery only for a
+configuration that opts in, with a root without `dir` or a part with `url`.
+Mokly then reads every form of `stories`. Only the projects that ask for
+`main.*` pay for Node and an early base install. Keeping `dir` required,
+parsing `main.*` without running it, and `mokly init --storybook` were
+rejected. Reading the titles after discovery, so that a part whose roots have
+`dir` stays free of Node, was rejected, because it needs a new preparation
+stage.
 
 ## The Framework Lookup
 
@@ -84,7 +86,7 @@ do not read it for this lookup.
 When the read of a root without `dir` finds no `main.*`, fails to load it, or
 gets no `stories` list, the configuration fails with `config-invalid`. The
 message names the `main.*` file, repository-relative, and the reason. This
-rule applies also when a root with `url` reads the same folder.
+rule applies also when a part with `url` reads the same folder.
 
 A link-only read falls back when one of these failures occurs:
 
@@ -93,8 +95,9 @@ A link-only read falls back when one of these failures occurs:
   `storybook` package.
 - `main.*` gives invalid `stories`.
 
-The fallback supplies no matching `stories` entry. The ids of the root's files
-then follow the [Storybook id rules](./mokly-storybook-links.md#storybook-ids).
+The fallback supplies no matching `stories` entry. The ids of the stories
+files of the part then follow the
+[Storybook id rules](./mokly-storybook-links.md#storybook-ids).
 Mokly gives no error and no warning for a fallback. Each other failure of a
 link-only read, such as a timeout or a crash of the sidecar, fails under the
 [fail-closed rules](./mokly-sidecar.md#fail-closed-rules) of the sidecar.

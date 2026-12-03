@@ -1,5 +1,7 @@
 # Entry Modules
 
+Status: A split is still always between the graphs of two Storybook folders, so the split clause always names Storybook folders. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives a part without a Storybook folder the setup of its base folder, and names that graph in the clause.
+
 ## Export Collection
 
 An entry module is a JavaScript or TypeScript file that a root matches and
@@ -183,7 +185,8 @@ definitions name the title and the defining module. Under the Vite adapter, a
 [split between folder graphs](./mokly-vite-adapter-graph-splits.md#splits-between-graphs)
 adds the clause
 `; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}`
-to the end of the `unknown-link-definition` text.
+to the end of the `unknown-link-definition` text. The split rules name the
+graph of a part without a Storybook folder by the base folder of that part.
 
 `invalid-definition` is reported only for an export whose value carries a
 Mokly brand but fails validation; unbranded exports are ignored silently. Slug

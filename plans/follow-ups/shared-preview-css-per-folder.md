@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 203, with the two new problems of its check.
-- **Location:** `crates/mokly-render/src/bundle_style_roots.rs:141-145`, where each preview root gets its folder. `crates/mokly-css/src/types.rs:16-17`, the `vite_folder` field of a stylesheet root, `:44-49`, the `route_prefix` method, and `:92`, the `Bundle` type. `crates/mokly-graph/src/styles.rs:86-93`, in the `roots` function, which keeps the first root of each key. `crates/mokly-graph/src/stylesheet_routes.rs:61-80`, the `module_links` method. `crates/mokly-render/src/stylesheets.rs:145-168`, in the `scan_roots` function. `crates/mokly-graph/src/graph.rs:158-194`, where the stylesheet bundles give the watch inputs and the protected sources. `docs/protocol/mokly-vite-adapter-folder-graphs.md:48` and `:60-68`, section "The Graph Of Each File". `docs/protocol/mokly-imported-styles.md:86-113`. `tests/storybook_folder_graph_renderer_links.test.ts`.
+- **Location:** `crates/mokly-render/src/bundle_style_roots.rs:141-145`, where each preview root gets its folder. `crates/mokly-css/src/types.rs:16-17`, the `vite_folder` field of a stylesheet root, `:44-49`, the `route_prefix` method, and `:92`, the `Bundle` type. `crates/mokly-graph/src/styles.rs:86-93`, in the `roots` function, which keeps the first root of each key. `crates/mokly-graph/src/stylesheet_routes.rs:61-80`, the `module_links` method. `crates/mokly-render/src/stylesheets.rs:145-168`, in the `scan_roots` function. `crates/mokly-graph/src/graph.rs:158-194`, where the stylesheet bundles give the watch inputs and the protected sources. `docs/protocol/mokly-vite-adapter-folder-graphs.md:46` and `:59-67`, section "The Graph Of Each File". `docs/protocol/mokly-imported-styles-graph-routes.md:12-60`. `tests/storybook_folder_graph_renderer_links.test.ts`.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The protocol requires each folder graph to transform the CSS of its own preview, but it gives no delivery route for two sheets from one preview file, so each option adds a requirement.
 
 - **Source:** Review.
@@ -25,9 +25,9 @@
     `docs/protocol/mokly-source-protection.md`.
 - **Background:**
   - The selected preview file of a folder runs in the graph of that folder,
-    under `docs/protocol/mokly-vite-adapter-folder-graphs.md:48`. Each graph
+    under `docs/protocol/mokly-vite-adapter-folder-graphs.md:46`. Each graph
     transforms the stylesheets that its modules import with its own setup,
-    at lines 64-66.
+    at lines 63-65.
   - Two Storybook folders can select the same real preview file. An example
     is a `packages/ui/.storybook/preview.tsx` that is a symbolic link to
     `.storybook/preview.tsx`. An in-memory probe of 2026-12-01 confirmed that
@@ -38,7 +38,8 @@
   - The renderer already has a rule for one module that two graphs compile.
     The first graph delivers its CSS at the route of the renderer module.
     Each later graph delivers it at a route that starts with `styles/` and
-    the folder path, under `docs/protocol/mokly-imported-styles.md:86-113`.
+    the folder path, under
+    `docs/protocol/mokly-imported-styles-graph-routes.md:12-60`.
   - Each stylesheet root holds its folder in its `vite_folder` field, at
     `types.rs:16-17`. `bundle_style_roots.rs:141-145` gives each preview root
     the folder form `Standard`, which has no route prefix, at
@@ -109,7 +110,7 @@
   delivery, and links for every module stylesheet that varies by folder.
 - **Previous examples:** The renderer CSS already takes a folder-prefixed
   route when the same renderer compiles in several graphs, under
-  `docs/protocol/mokly-imported-styles.md:86-113`. This item is the same
+  `docs/protocol/mokly-imported-styles-graph-routes.md:12-60`. This item is the same
   class for preview files and other modules.
 - **Related:**
   - [vite-standalone-stylesheet-evidence-by-setup.md](./vite-standalone-stylesheet-evidence-by-setup.md):

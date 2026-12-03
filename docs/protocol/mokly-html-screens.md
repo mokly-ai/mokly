@@ -78,7 +78,7 @@ the `element` of an HTML component or JavaScript component; the sidecar
 `describe` call reports JavaScript names. An unknown hyphenated name fails with
 `html-element` because plain rendering would lose the component. Every `mokly-`
 name is reserved: `mokly-ignore` and `mokly-ignore-scope` are defined below,
-`mokly-slot` belongs to the [render sidecar](./mokly-sidecar.md), and any other `mokly-` name fails with `html-element`.
+`mokly-slot` belongs to the [render sidecar](./mokly-sidecar-fragment-markers.md#slots-for-javascript-components), and any other `mokly-` name fails with `html-element`.
 
 ## Component Elements
 

@@ -1,5 +1,7 @@
 # Mokly Public Authoring Contract
 
+Status: One renderer module still wraps the React screens of every part. [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path) wraps each screen with the renderer of its own part on the esbuild path, and [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) does so in the Vite graphs.
+
 ## Public Authoring API
 
 Mokly has two authoring forms. HTML screens, HTML components, HTML pages, and
@@ -65,9 +67,10 @@ returns the React node of one view, an optional `propSchema` under the
 [prop schema profile](./mokly-entry-props.md#prop-schema-profile), the
 screen's own `props`, optional `variants`, and optional `controls`. The
 [sidecar](./mokly-sidecar.md) renders the node once per viewport and colour
-scheme inside the configured renderer module, which receives both axes; a
-screen has no `mobile` or `desktop` node, and a state such as empty or
-loading is a conditional on its props. A screen may also provide an
+scheme inside the renderer module of the screen's
+[part](./mokly-configuration-parts.md#membership-and-order), which receives
+both axes; a screen has no `mobile` or `desktop` node, and a state such as
+empty or loading is a conditional on its props. A screen may also provide an
 address-bar label and flow membership. A use case owns ordered references to
 existing screens and never defines a screen inline. A page owns one complete
 HTML document from a synchronous render callback, with no device or colour

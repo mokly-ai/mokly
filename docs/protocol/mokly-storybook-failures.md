@@ -160,9 +160,9 @@ The error document follows the
 document, with these differences:
 
 - Its head links no stylesheet. So it has no entry of the
-  [stylesheet list](./mokly-rendering.md#renderer-stylesheets): no configured
+  [stylesheet list](./mokly-renderer-stylesheets.md#stylesheet-list): no configured
   stylesheet, no stylesheet of the view's colour scheme, no component
-  stylesheet, and no CSS of the renderer module or of the stories file. It
+  stylesheet, and no CSS of any renderer module or of the stories file. It
   also has no CSS of the preview file.
 - Its head holds no collected style element.
 - Its head holds one style element of its own. This element uses only the

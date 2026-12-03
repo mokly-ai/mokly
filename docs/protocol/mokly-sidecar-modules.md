@@ -1,5 +1,7 @@
 # Sidecar Module Sources
 
+Status: A virtual entry still imports one renderer for every part. [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path) imports the renderer of each part on the esbuild path, and [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) defers the renderer of each part in the Vite graphs. A context still prepares one PostCSS module. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) prepares the module of each part.
+
 This page expands the [sidecar bundling contract](./mokly-sidecar.md#bundling).
 The source root and dependency roots identify one comparison side. All roots
 are resolved to real filesystem paths before identity and confinement checks.
@@ -28,15 +30,16 @@ process before replay, and a debug event records the slot and both roots. All
 roots share the configured pool bound, so a one-worker pool replaces its
 process when the source root changes. All requests of one live PostCSS context
 reach the same process. A
-[prepared context](./mokly-sidecar-postcss.md#prepared-contexts) lives in the
+[prepared context](./mokly-sidecar-postcss-preparation.md#prepared-contexts) lives in the
 process that runs its `bundle` request, so its later requests and its release
 reach that process. The
 [source root scheduling rules](./mokly-sidecar-root-scheduling.md) choose the
 process that changes root.
 
-Decision: the process of the `bundle` request keeps the prepared child.
-Placement at the first `processCss` request was rejected, because that request
-usually reaches another idle process, which has no prepared child.
+Decision: the process of the `bundle` request keeps each prepared child of
+its context, one for each PostCSS module. Placement at the first `processCss`
+request was rejected, because that request usually reaches another idle
+process, which has no prepared child.
 
 ## Source And Dependency Files
 
@@ -129,13 +132,15 @@ loads for the Vite config.
 
 Each bundle starts from a virtual entry, or from one virtual entry for each
 [folder graph](./mokly-vite-adapter-folder-graphs.md) of the Vite adapter. A
-virtual entry imports each configured entry module, stories file, and
-renderer of its graph, and the selected preview file of each
-[Storybook folder](./mokly-storybook.md#storybook-folders) of those stories
-files, and each import loads that file. In each folder graph with a renderer,
-the virtual entry defers the renderer import. The compiled recipe of a graph
+virtual entry imports each configured entry module and stories file of its
+graph, each renderer that runs in its graph, and the selected preview file of
+each [Storybook folder](./mokly-storybook.md#storybook-folders) of those
+stories files, and each import loads that file. On the esbuild path, the
+renderers of all [parts](./mokly-configuration-parts.md) run in the one graph,
+and the virtual entry imports each renderer module once. In each folder graph,
+the virtual entry defers each renderer import. The compiled recipe of a graph
 records the answer of Vite to each import once, by the URL of the import and
-its importer. It keeps the answers below the renderer import only when the
+its importer. It keeps the answers below a renderer import only when that
 renderer compiles. TypeScript `paths` never apply to these imports, in any
 attempt of a compile.
 Decision: the imports of the virtual entry never follow `paths`, also when a

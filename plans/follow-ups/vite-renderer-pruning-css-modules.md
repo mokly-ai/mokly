@@ -51,10 +51,11 @@
     class names match the delivered CSS.
   - These rules stay:
     - The renderer and each entry keep separate bundles, and the renderer's
-      bundle comes first. See `docs/protocol/mokly-rendering.md:135` and
-      `docs/protocol/mokly-imported-styles.md:72`.
+      bundle comes first. See
+      `docs/protocol/mokly-renderer-stylesheets.md:26-40` and
+      `docs/protocol/mokly-imported-styles.md:107-121`.
     - Mokly removes whole files from an entry, never single rules. See
-      `docs/protocol/mokly-imported-styles.md:94`: nothing is pruned by
+      `docs/protocol/mokly-imported-styles.md:150`: nothing is pruned by
       selector or by emitted text.
     - Mokly keeps the rules of Vite's inline output and changes only its
       asset URLs. The user's decision of 2026-11-06 chose the Vite adapter
@@ -103,7 +104,7 @@
       `@import`, as in the project's own Vite build.
     - B reverses the assertion at `tests/vite_stylesheets.test.ts:87`.
     - B changes the design call on the renderer's closure,
-      `docs/protocol/mokly-vite-adapter-styles.md:64` to line 72,
+      `docs/protocol/mokly-vite-adapter-styles.md:66` to line 77,
       `docs/guides/authoring/styles.md:28` to line 33, and
       `docs/guides/authoring/vite.md:102` to line 105.
     - B deletes the extra renderer compile at

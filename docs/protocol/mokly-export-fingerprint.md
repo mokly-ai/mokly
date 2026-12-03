@@ -3,11 +3,12 @@
 Continuation of [Static Build](./mokly-export.md).
 
 `build` fingerprints every inventoried source, the configuration, the renderer
-module, the configured stylesheets, the authored closure, Storybook discovery
-inputs, and each root's membership. It captures root membership at the start
-of the build, before catalogue preparation. An edit to a fingerprinted input
-during the build stops it with `export-invalid` and the instruction to build
-again. The earlier output stays in place.
+module and the configured stylesheets of each
+[part](./mokly-configuration-parts.md), the authored closure, Storybook
+discovery inputs, and each root's membership. It captures root membership at
+the start of the build, before catalogue preparation. An edit to a
+fingerprinted input during the build stops it with `export-invalid` and the
+instruction to build again. The earlier output stays in place.
 
 Root membership includes matching regular files and folder records under the
 discovery rules. Each root uses its own file patterns and resolved directory

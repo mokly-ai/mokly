@@ -125,7 +125,7 @@
     occurs. Nobody recorded when the peak occurs.
   - A new memory owner needs a bound: `docs/protocol/mokly-imported-styles-assets.md:191-192`
     rejected one without a bound, because every other memory owner of a build
-    has one. `docs/protocol/mokly-sidecar-postcss.md:155-156` lets the graph
+    has one. `docs/protocol/mokly-sidecar-postcss.md:46-47` lets the graph
     keep no stylesheet bundle beyond the 64 MiB stylesheet cache bound.
   - The serial-work branch is not on `main` yet. At its commit `4f920ae60` it
     moves the class maps into a new `crates/mokly-render/src/bundle_class_maps.rs`,
@@ -227,7 +227,8 @@
     validation makes and when a broken stylesheet fails.
   - A disk tier for evicted records. A tier for a later process breaks the
     decision in force that stylesheet processing results stay inside their
-    process, at `docs/protocol/mokly-sidecar-postcss.md:126-133`. A tier inside
+    process, at `docs/protocol/mokly-sidecar-postcss-preparation.md:108-115`.
+    A tier inside
     one process writes and reads every evicted record of about 762 KB and needs
     its own byte bound and cleanup, for the reuse that F gives in memory.
 - **Wider fix:** F. Compact records let every reader of a store find its
@@ -239,7 +240,7 @@
     wipe. The kept stylesheet text removed them.
   - Commit `ee7d8ea73` (#242) shared the PostCSS context evidence after copies
     in each record filled the same store, as
-    `docs/protocol/mokly-imported-styles-postcss.md:141-145` records.
+    `docs/protocol/mokly-imported-styles-postcss.md:151-155` records.
   - The compact tier of evicted documents in the render cache,
     `docs/protocol/mokly-runtime.md:52-61`.
 - **Related:**

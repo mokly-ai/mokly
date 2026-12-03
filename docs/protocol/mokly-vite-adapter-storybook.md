@@ -1,17 +1,17 @@
 # Vite Adapter Storybook Setup
 
-Status: Under `@storybook/nextjs-vite`, a folder whose parent is not the source root does not get the Next.js dotenv values of its parent yet. When its `main.*` gives no `nextConfigPath`, Next.js loads the config and the dotenv files of the source root. A relative `nextConfigPath` also resolves from the source root. The [Next.js plugin directory item](../../plans/follow-ups/nextjs-vite-config-root.md) fixes both cases. CI tests only Storybook 10.6.2, the floor of the tested Storybook range `^10.6.2`, and no newer Storybook 10 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
+Status: Mokly does not accept `parts` yet, and `storybook` is still a root field. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts, and [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the field to the part. Mokly does not call the optional file for the app setup of each part yet, and `app()` still loads the Vite config of the configuration directory without a folder. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) calls the optional file once for each setup of the parts. Under `@storybook/nextjs-vite`, a folder whose parent is not the source root does not get the Next.js dotenv values of its parent yet. When its `main.*` gives no `nextConfigPath`, Next.js loads the config and the dotenv files of the source root. A relative `nextConfigPath` also resolves from the source root. The [Next.js plugin directory item](../../plans/follow-ups/nextjs-vite-config-root.md) fixes both cases. CI tests only Storybook 10.6.2, the floor of the tested Storybook range `^10.6.2`, and no newer Storybook 10 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines Storybook's setup under the adapter, the fonts of `next/font`, the
 optional file, and the file writes and the telemetry of Storybook in the
 sidecar. The [folder graph rules](./mokly-vite-adapter-folder-graphs.md)
-define a catalogue whose roots name several
+define a catalogue whose parts have several setups, such as several
 [Storybook folders](./mokly-storybook.md#storybook-folders).
 
 ## Storybook's Merged Setup
 
-Under the adapter, each Storybook folder of the roots has Storybook's merged
+Under the adapter, each Storybook folder of the parts has Storybook's merged
 Vite setup. Mokly loads it with Storybook's own preset loader, from the
 presets that the folder's `main.*` gives: its framework, its addons, and its
 own presets. As in Storybook's Vite builder, the setup starts from the Vite
@@ -22,7 +22,8 @@ Storybook's order. The Vite root of the setup is the parent of the folder, as
 in the folder's own Storybook. A relative `viteConfigPath` also resolves from
 that parent, where the folder's own Storybook starts by default. The presets
 get the configuration type `DEVELOPMENT`, which matches the command and the
-mode of the [setup rules](./mokly-vite-adapter.md#the-setup). The
+mode of the
+[setup rules](./mokly-vite-adapter-setups.md#command-mode-and-root). The
 [input rules](./mokly-vite-adapter-inputs.md#inputs-and-serve) name the
 inputs of this setup.
 
@@ -134,23 +135,24 @@ release.
 
 `vite.config` names the optional file. Its default export comes from
 `defineMoklyVite` of `@mokly/mokly/vite`. Mokly calls the default export once
-for each setup: once for a catalogue with one Storybook folder or none, and
-once for each Storybook folder when the roots name several. Each call gets one
-object with these fields:
+for each setup of the parts, under the
+[setup rules](./mokly-vite-adapter-setups.md#the-setup-of-each-part): once for
+each Storybook folder of the parts, and once for each app setup. Each call
+gets one object with these fields:
 
 - `storybookFolder` is the absolute path of the setup's Storybook folder in the
   source root of the side, or `undefined` without a folder.
 - `app()` loads the app setup: the Vite config of the folder's parent, or of
-  the configuration directory without a folder.
+  the base folder of the part for an app setup.
 - `storybook()` loads the merged Storybook setup of the folder. Without a
   folder, it fails, and `bundle` fails with `bundle-failed`.
 
 Each loader loads its setup only when the default export calls it. Each call
 returns one setup. That setup compiles every module that its entries import,
-also a module that the entries of another folder import too.
+also a module that the entries of another setup import too.
 
 Decision: the optional file lets a project avoid a broken Storybook release
-in each folder, and a catalogue with one folder keeps one call. Storybook's
+in each folder, and a catalogue with one setup keeps one call. Storybook's
 merged setup without the optional file was rejected.
 
 ## Mocks
@@ -184,6 +186,7 @@ process got, such as `STORYBOOK_DISABLE_TELEMETRY`.
 ## Related Docs
 
 - [Vite adapter](./mokly-vite-adapter.md),
+  [Vite adapter setups](./mokly-vite-adapter-setups.md),
   [Vite adapter inputs](./mokly-vite-adapter-inputs.md), and
   [Vite adapter folder graphs](./mokly-vite-adapter-folder-graphs.md)
 - [Storybook stories](./mokly-storybook.md) and

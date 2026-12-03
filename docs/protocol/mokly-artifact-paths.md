@@ -1,5 +1,7 @@
 # Path-Derived Artifact Paths
 
+Status: Mokly does not compile the app setup of a part yet, so no route names the base folder of an app setup. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) builds the app setup of each part, and [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives its later graphs their route.
+
 ## Layout
 
 Every entry owns one directory named by its path under the
@@ -24,15 +26,16 @@ views like a variant. The logical entry route of every kind is
 identifier and not a document.
 
 Resources share the namespace: a root's bundled stylesheet at
-`styles/<module path>.css`, or at `styles/<folder path>/<module path>.css`
-for the renderer stylesheet of a later Vite folder graph, and a stylesheet or
+`styles/<module path>.css`, or at the
+[route of its setup](./mokly-imported-styles-graph-routes.md#routes-of-later-graphs)
+for the renderer stylesheet of a later Vite graph, and a stylesheet or
 JavaScript asset at `assets/<asset path>` under the
 [imported stylesheet contract](./mokly-imported-styles.md) and the
 [JavaScript asset contract](./mokly-imported-assets.md). Each such path is a
 repository-relative or logical path in the
 [route form](./mokly-imported-styles.md#routes-and-ownership) of the imported
-stylesheet contract. The `<folder path>` of a later folder graph follows the
-folder route rule of that contract, which escapes each folder segment that
+stylesheet contract. The route of a later graph names its Storybook folder, or
+the base folder of its app setup, and it escapes each folder segment that
 cannot form a route. A Markdown
 document's resource is a closure file at `static/<repository-relative path>`
 under the [documents contract](./mokly-documents.md); no copy is made under

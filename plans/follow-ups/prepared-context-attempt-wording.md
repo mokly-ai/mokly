@@ -5,8 +5,8 @@
 - **Added:** 2026-11-22, from round 5 of the review of the branch
   `calummoore/mokly-earlier-postcss-start-bdhv`, whose finding check listed
   it outside the scope.
-- **Location:** `docs/protocol/mokly-sidecar-postcss.md:114`, the first
-  sentence of the paragraph about fresh module contexts in "Prepared
+- **Location:** `docs/protocol/mokly-sidecar-postcss-preparation.md:96`, the
+  first sentence of the paragraph about fresh module contexts in "Prepared
   Contexts".
 - **Reason:** The sentence is unchanged since #459 (commit `793d0c77d`), so it
   is outside the diff that found it, although that diff widened "attempt" to
@@ -21,8 +21,8 @@
     PostCSS child of its context through a `prepareContext` request before
     the first stylesheet.
 - **Background:**
-  - "Prepared Contexts" in `docs/protocol/mokly-sidecar-postcss.md` gives the
-    rule: the core adds a preparation only for the context of an attempt
+  - "Prepared Contexts" in
+    `docs/protocol/mokly-sidecar-postcss-preparation.md` gives the rule: the core adds a preparation only for the context of an attempt
     whose configuration names a PostCSS module. A later head attempt must
     also keep a stale PostCSS stylesheet bundle, and only one `bundle`
     request of the attempt carries the preparation.
@@ -54,9 +54,9 @@
   attempt, but only a `bundle` request carries the preparation.
 - **Related:**
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
-    the same page, `docs/protocol/mokly-sidecar-postcss.md`, cited by line.
-    The section links of option B there would also keep the **Location** of
-    this item correct.
+    it cites lines of `docs/protocol/mokly-sidecar-postcss.md`, the page from
+    which the section of this item moved. The section links of option B there
+    would also keep the **Location** of this item correct.
 - **Recommendation:** A. It keeps the meaning and removes the conflict.
 - **Action:** fix after merge, apply A, because the sentence is outside the
   diff that found it.

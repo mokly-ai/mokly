@@ -1,5 +1,7 @@
 # Serve Edit Plans
 
+Status: The `bundle` request does not list the parts yet. Its resolution settings leave out its one renderer and the Storybook folder of each stories file. [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path) adds the parts and the part of each file, and [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) adds the Storybook folder and the base folder of each part.
+
 These rules extend the [compiled recipe rules](./mokly-sidecar-recipes.md) of
 the `bundle` request. They let a Serve edit compile skip resolution work that
 an earlier compile in the `full` mode did, with an equal result.
@@ -80,8 +82,9 @@ restoration. Plan copies installed in workers were rejected, because they add
 installed-state bookkeeping.
 
 The resolution settings of a request are its bundle settings without the
-entry files, the stories files and their Storybook folders, the renderer, and
-the evaluation digest. The core keeps the last record of each set of
+entry files, the stories files, the [parts](./mokly-sidecar.md#methods) with
+their renderers, Storybook folders, and base folders, the part of each file,
+and the evaluation digest. The core keeps the last record of each set of
 resolution settings. Compiled reuse and the bundle cache keep their own
 comparison of bundle settings.
 Decision: the core keeps a record by its resolution settings, because the

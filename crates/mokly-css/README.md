@@ -196,7 +196,7 @@ also fails when that exception no longer differs.
   A `PrefixedRenderer` root carries its source Storybook folder. Its route
   writes that folder before its module path under the folder route rule of
   the
-  [imported styles contract](../../docs/protocol/mokly-imported-styles.md#routes-and-ownership).
+  [imported styles contract](../../docs/protocol/mokly-imported-styles-graph-routes.md#routes-of-later-graphs).
 - The stylesheet asset types and the unsupported-extension list come from
   [`mokly-content-types`](../mokly-content-types/src/lib.rs).
 - [`src/paths.rs`](./src/paths.rs) supplies the shared portable path rule

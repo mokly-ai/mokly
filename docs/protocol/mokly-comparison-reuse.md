@@ -1,5 +1,7 @@
 # View Comparison Reuse
 
+Status: A root still names its own Storybook folder, so the configuration check uses the effective folder of each root. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the folder to the part.
+
 Continuation of [Comparison Generation And Serving](./mokly-comparison-serving.md).
 
 Serve keeps the view comparisons of one classification, its last accepted
@@ -32,8 +34,8 @@ cache lease alive. Serve compares every view in full when it keeps no
 comparison. It also compares every view in full when the base commit, the
 selected base reference, the adopted configuration, or an effective comparison
 setting differs from that of the kept comparisons.
-The configuration check uses each root's effective Storybook folder and omits
-[`storybook.url`](./mokly-storybook-links.md#the-storybook-url).
+The configuration check uses every part, each with its effective Storybook
+folder, and omits [`storybook.url`](./mokly-storybook-links.md#the-storybook-url).
 
 The kept comparisons and the comparisons that each running classification
 collects share one fixed byte bound of at most 32 MiB. A cancelled

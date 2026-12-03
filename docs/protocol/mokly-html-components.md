@@ -1,5 +1,7 @@
 # HTML Components
 
+Status: One renderer still wraps the components of every part. [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path) and [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) render each JavaScript component with the renderer of its own part.
+
 ## Purpose And Boundary
 
 An HTML component is one `.component.html` file: front matter that declares
@@ -105,8 +107,10 @@ from recorded offsets. Slot content keeps
 its supplier as owner and keeps the supplier's relative-link base. Relative
 links in the component body use the component entry's base, including when
 another entry renders it. A JavaScript component used from an HTML screen renders
-through the [sidecar](./mokly-sidecar.md); the binary reads the fragment's
-markers into the same regions.
+through the [sidecar](./mokly-sidecar.md), with the
+[renderer](./mokly-rendering.md#renderer-module) of its own part, also when
+the screen belongs to another part. The binary reads the fragment's markers
+into the same regions.
 
 A component's own page renders the component's own props and then each
 variant, each with the component as the root instance, at every viewport and

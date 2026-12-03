@@ -1,6 +1,6 @@
 # Vite Adapter Storybook Mocks
 
-Status: With the adapter off, Mokly does not find an `sb.mock()` call yet when a TypeScript wrapper such as `as` surrounds its argument, `sb`, or `sb.mock`, or when `+` joins its module name. The [mock scan item](../../plans/follow-ups/storybook-mock-scan-type-assertions.md) finds the wrapped calls.
+Status: The entries without a Storybook folder still run in the graph of the first Storybook folder, so the mocks of its preview reach them. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives each part without a folder the app setup of its base folder. With the adapter off, Mokly does not find an `sb.mock()` call yet when a TypeScript wrapper such as `as` surrounds its argument, `sb`, or `sb.mock`, or when `+` joins its module name. The [mock scan item](../../plans/follow-ups/storybook-mock-scan-type-assertions.md) finds the wrapped calls.
 
 This page continues the
 [Vite adapter Storybook setup](./mokly-vite-adapter-storybook.md). It defines
@@ -11,13 +11,15 @@ when the adapter is off.
 
 Under Storybook's setup, the `sb.mock()` calls of a folder's preview file
 apply as in the folder's own Storybook. A mock reaches every module that Vite
-compiles for the stories of the folder, also a shared file and an installed
-package that Vite compiles. With one Storybook folder, one
-[setup](./mokly-vite-adapter.md#the-setup) compiles every JavaScript entry. So
-a mock also reaches every module that Vite compiles for a screen or another
-JavaScript entry. A mock reaches no stories of another folder, under the
-[folder graph rules](./mokly-vite-adapter-folder-graphs.md). Storybook's own
-rules find the calls and give the mock of each module:
+compiles in the graph of the folder, also a shared file and an installed
+package that Vite compiles. That graph compiles the stories and the other
+JavaScript entries of each part with that folder, under the
+[setup rules](./mokly-vite-adapter-setups.md#the-setup-of-each-part). So a
+mock also reaches every module that Vite compiles for a screen or another
+JavaScript entry of such a part. A mock reaches no module of another graph,
+such as the stories of another folder or the entries of a part with an app
+setup, under the [folder graph rules](./mokly-vite-adapter-folder-graphs.md).
+Storybook's own rules find the calls and give the mock of each module:
 
 - A `__mocks__` file that Storybook's rules find for the mocked module
   replaces that module. As in Storybook, the real path of the resolved file

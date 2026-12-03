@@ -51,7 +51,7 @@ renderer. Each PostCSS context uses an owned child process in that side's
 source root. Runtime allocates context ids from one process-wide sequence.
 A Serve head, at startup or after an edit, and a Serve base graph preparation
 can start that child during their `bundle` request, under the
-[prepared context rules](../../docs/protocol/mokly-sidecar-postcss.md#prepared-contexts).
+[prepared context rules](../../docs/protocol/mokly-sidecar-postcss-preparation.md#prepared-contexts).
 A successful Serve head graph preparation ends its used context when its
 attempt-local stylesheet store kept every record, under the
 [used context rules](../../docs/protocol/mokly-sidecar-postcss.md#used-contexts).

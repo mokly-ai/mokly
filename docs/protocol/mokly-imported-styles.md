@@ -1,9 +1,11 @@
 # Imported Stylesheet Delivery
 
+Status: Only one renderer is a delivery root yet, and each entry root drops its closure. [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) makes the renderer of each part a delivery root, and an entry module root then drops only the closure of the renderer of its own part. One PostCSS module still transforms every root. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) transforms each root with the PostCSS module of its owner part.
+
 ## Delivery
 
 A configured or component-declared local stylesheet, and CSS that an entry module, a stories file,
-or the renderer module imports with `import "./theme.css"` or
+or the renderer of a part imports with `import "./theme.css"` or
 `import styles from "./card.module.css"`, reach documents one way. Under the
 [Vite adapter](./mokly-vite-adapter-styles.md#stylesheet-transforms), the
 rules of this page for `.css` and `.module.css` imports cover each of Vite's
@@ -18,8 +20,9 @@ extends [imported CSS configuration](./mokly-configuration-imported-styles.md),
 [source protection](./mokly-source-protection.md).
 [Exact diagnostics](./mokly-imported-styles-errors.md) are normative. The
 [CSS Modules](./mokly-imported-styles-modules.md),
-[PostCSS](./mokly-imported-styles-postcss.md), and
-[assets](./mokly-imported-styles-assets.md) pages continue it.
+[PostCSS](./mokly-imported-styles-postcss.md),
+[assets](./mokly-imported-styles-assets.md), and
+[later graph route](./mokly-imported-styles-graph-routes.md) pages continue it.
 
 An import of a plain `.css` file with the import attribute `{ type: "css" }`,
 a CSS module script, is a stylesheet import like the same import without the
@@ -65,7 +68,9 @@ comparison bundles the base commit's sources the same way under the
 
 In the route form, each path segment that starts with a dot is written as
 `dot-` and the rest of the segment. In this base form, every other segment
-stays the same; a later renderer route, below, also escapes its folder. So
+stays the same; the route of a
+[later graph](./mokly-imported-styles-graph-routes.md#routes-of-later-graphs)
+also escapes its folder. So
 `.storybook/preview.tsx` delivers `styles/dot-storybook/preview.tsx.css`, and
 the file with Mokly's logical name `node_modules/.mokly-roots/1/pkg/icon.svg`
 delivers `assets/node_modules/dot-mokly-roots/1/pkg/icon.svg`. A source path, a
@@ -83,34 +88,11 @@ Mokly Cloud refuse them. A leading `_` was rejected, because static hosts such
 as Jekyll also skip it. The accepted cost is that such a route does not copy
 its exact source path.
 
-Under [folder graphs](./mokly-vite-adapter-folder-graphs.md#folder-graphs),
-each graph that renders a screen or a component has its own
-[bundled renderer stylesheet](./mokly-vite-adapter-styles.md#folder-graphs).
-The first such graph delivers it at the route of the renderer module. Each
-later one delivers it at `styles/<folder path>/<renderer module path>.css`.
-`<folder path>` is the repository-relative path of the Storybook folder of the
-graph. The renderer module path takes the base form. Each folder segment
-takes the base form when that form satisfies the segment rule below, with the
-[npm scope segment rule](./mokly-imported-styles-assets.md#assets-links-and-delivery),
-at its position. Otherwise it is written as `x~` and the lowercase hexadecimal
-of the UTF-8 bytes of the source segment, which decodes back to that segment.
-So with the renderer `src/renderer.tsx`, the folders `packages/ui/.storybook`
-and `packages/@acme/ui/.storybook` deliver
-`styles/packages/ui/dot-storybook/src/renderer.tsx.css` and
-`styles/packages/x~4061636d65/ui/dot-storybook/src/renderer.tsx.css`. A real
-directory whose name equals an escaped form keeps its name. A route of a later
-graph can thus equal another route, and such a pair fails with the
-[route collision diagnostic](./mokly-imported-styles-errors.md#build-build-invalid).
-Decision: the route of a later graph names its Storybook folder, and such a
-route appears only when two graphs render screens or components. Decision: a
-folder segment that cannot form a route takes the escape, so every folder path
-satisfies the segment rule and no route that formed without it changes. The
-escape starts with a letter and holds only letters, digits, and `~`, so it
-also satisfies the asset segment rule. Rejected: a build failure, because a
-valid folder path then stops the build. Rejected: a route that numbers the
-later graphs, because a new or removed Storybook root then moves routes.
-Rejected: one route for all graphs whose bundles are equal, which makes a
-route depend on the CSS.
+Under the Vite adapter, a renderer module can deliver one
+[bundled renderer stylesheet](./mokly-vite-adapter-styles.md#folder-graphs)
+for each graph that runs it. The first such graph delivers it at the route of
+the renderer module, and each later one at a
+[route that names its setup](./mokly-imported-styles-graph-routes.md#routes-of-later-graphs).
 
 Each route segment in the route form starts with a letter, digit, underscore,
 or hyphen; later characters may also be a dot or a tilde. Windows device-name
@@ -123,17 +105,27 @@ identical routes on every platform.
 ## Roots, Collection And Deduplication
 
 The delivery roots are each configured or component-declared local stylesheet,
-the configured renderer module, under folder graphs once for each graph that
-renders a screen or a component, each
+the renderer module of each part, each
 [preview file](./mokly-storybook.md#storybook-folders) that reaches CSS, and
 every entry module and stories file that reaches CSS,
-sorted by repository-relative POSIX path within each kind. There are no
+sorted by repository-relative POSIX path within each kind. A renderer module
+is one root, also when several parts name it. Under
+[folder graphs](./mokly-vite-adapter-folder-graphs.md#folder-graphs), it is
+one root for each graph that renders a screen or a component of a part that
+names it. There are no
 other delivery roots. A local stylesheet root has that file as its only
 direct stylesheet; nothing is pruned from it or by it. A module that exports
 only a
 folder record is still a root. Two entries that share a stylesheet each
 deliver it in their own bundle. When no root reaches CSS, the catalogue has no
 stylesheet node.
+
+Each delivery root has one owner part, under the
+[owner part rule](./mokly-configuration-imported-styles.md#stylesheet-inputs).
+The PostCSS module of the owner part transforms the root under the
+[bundling rules](#bundling). Under the Vite adapter, the
+[adapter's stylesheet rules](./mokly-vite-adapter-styles.md#stylesheet-transforms)
+give the setup of each root.
 
 The sidecar's [`bundle` call](./mokly-sidecar.md#bundling) reports the module
 graph. A preview root uses the logical graph name from its
@@ -151,16 +143,17 @@ allowed roots fails at the authored importer. A diagnostic names the logical
 module and never shows a virtual module or an absolute path.
 
 The core then resolves nested local `@import`s, quoted and `url()` forms, to
-form each root's complete stylesheet closure. The closure of the renderer or
+form each root's complete stylesheet closure. The closure of a renderer or
 of a preview file includes its top-level stylesheets. Before a preview root or
 an entry root is bundled, every file of the renderer's closure is removed from
 the root's direct list and from every depth of its `@import` tree, and an
 excluded nested `@import` is removed before PostCSS runs; nothing is pruned by
-selector or by emitted text. A stories file root also drops every file of its
+selector or by emitted text. An entry module root removes only the closure of
+the renderer of its own part. A stories file root also drops every file of its
 preview's closure in the same way. Thus a renderer that imports `tokens.css`
-and `dark-theme.css` never sees `tokens.css` reappear through an entry's
-component CSS. The first linked root wins across the renderer, the preview,
-and the entry; within one root, JavaScript first reachability wins, and a
+and `dark-theme.css` never sees `tokens.css` reappear through the component
+CSS of an entry of its part. The first linked root wins across the renderer,
+the preview, and the entry; within one root, JavaScript first reachability wins, and a
 repeated CSS `@import` keeps CSS's last-position rule. A file shared by two
 entry roots is not suppressed. Both removals drop a CSS Module only when the
 bundle of the renderer or of the preview has a class map for the same path.
@@ -203,12 +196,13 @@ package lookup from that directory.
 ## Bundling
 
 A root's stylesheet is built again when its stylesheet sources, its assets,
-the PostCSS module, or the resolution settings change. Under the Vite adapter,
-the [inputs of a Vite compile](./mokly-vite-adapter-inputs.md#inputs-and-serve)
+the PostCSS module of its owner part, or the resolution settings change. Under
+the Vite adapter, the
+[inputs of a Vite compile](./mokly-vite-adapter-inputs.md#inputs-and-serve)
 take the place of the PostCSS module in this rule. For each stylesheet of the closure the core reads the text from the working tree,
 or from a Git blob on the base side, with package inputs read from the
-selected dependency root; runs the consumer's PostCSS plugins
-through the sidecar's `processCss` when the configuration names a `postcss`
+selected dependency root; runs the PostCSS plugins of the root's owner part
+through the sidecar's `processCss` when that part names a `postcss`
 module; scopes a `*.module.css` file under the
 [CSS Modules contract](./mokly-imported-styles-modules.md); and then bundles
 the root on `lightningcss`: `@import`s inlined in prelude order, `url()`
