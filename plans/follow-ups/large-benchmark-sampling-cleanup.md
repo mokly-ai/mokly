@@ -33,7 +33,7 @@
   - The core starts each sidecar in a new session. `NodeFactory` calls
     `ProcessGroups::configure` at
     `crates/mokly-sidecar/src/process_factory.rs:107`. That call runs `setsid`
-    at `crates/mokly-platform/src/unix.rs:63-64`. Other helpers that the core
+    at `crates/mokly-platform/src/unix.rs:70`. Other helpers that the core
     starts through `ProcessGroups` also get their own groups. So a signal to
     the group of the shim does not reach them.
   - The sampler, `monitor` in `scripts/large/memory.ts`, reads

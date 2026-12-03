@@ -1,4 +1,4 @@
-//! Debug probe for the effective mimalloc purge delay.
+//! Debug probes for the effective mimalloc purge delay and the process THP flag.
 
 use std::process::ExitCode;
 
@@ -17,6 +17,19 @@ pub(crate) fn purge_delay() -> Option<ExitCode> {
     print_purge_delay("allocator-purge-delay");
     MimallocPurgeDelay.return_freed_memory_sooner();
     print_purge_delay("allocator-purge-delay-after-changes");
+    Some(ExitCode::SUCCESS)
+}
+
+/// Print the process THP flag when requested.
+#[cfg(target_os = "linux")]
+pub(crate) fn transparent_huge_pages() -> Option<ExitCode> {
+    if !Faults::environment().has("allocator-huge-pages") {
+        return None;
+    }
+
+    // SAFETY: The Linux `PR_GET_THP_DISABLE` operation reads process-local state.
+    let disabled = unsafe { libc::prctl(libc::PR_GET_THP_DISABLE, 0, 0, 0, 0) };
+    println!("allocator-huge-pages-disabled {disabled}");
     Some(ExitCode::SUCCESS)
 }
 
