@@ -176,11 +176,11 @@ Open branches of the performance orchestrator change the same code.
   - Head-only builds keep `Rendering catalogue` with a count, and `Writing static output`.
   - Serve shares the comparison steps and keeps its flow. So a new or moved step applies only to `build` and `publish`.
   - Every option follows three rules:
-    - The count totals the head and base documents of the pass. A base document that takes the head render counts when its base read ends.
+    - The count totals the head and base documents of the pass. A document that takes the render of the other side counts when its read ends.
     - In a Changes build, the cache line waits until the head preparation ends. A cache that opens later writes the line at once. This replaces the rule that the line waits while the head renders, because the base caches now open before the head renders.
     - After a base failure, the line `Changes unavailable · reason (time)` replaces the Changes line, and the head-only pass follows.
 - **Problem:** The old phases no longer match the work. `Rendering catalogue` would end only after the base work, and a base count has no pass of its own.
-- **Impact if no action:** Users see phases in an order that does not match what runs, and durations that measure the wrong work.
+- **Impact if no action:** The interim lines of Milestone 6 stay. `Rendering catalogue` then ends after the head preparation, and the step `rendering base catalogue` covers the renders of both sides. So the phases and their times name the wrong work.
 - **Root question:** Which phases, steps, counts, and end lines does a Changes build print, so that users see what runs, how far it is, and where the time went?
 - **Options:**
   - **A.** Keep the phase labels and the end lines. `Rendering catalogue` covers the head preparation, the base preparation, and the pass. Its lines show the base steps and one count of the documents of both sides. `Comparing with origin/main` covers only `finding changes` and ends with the Changes line. After a base failure, `Changes unavailable` follows `Rendering catalogue (…)`. Cost: the base steps appear under `Rendering catalogue`, and the Changes line's time measures only the last seconds. Effort: Medium.
@@ -192,6 +192,7 @@ Open branches of the performance orchestrator change the same code.
   - Today's labels and step words, with the head preparation under `Rendering catalogue` and the pass under `rendering base catalogue`: the words would name the wrong work.
 - **Wider fix:** None. The choice is about the words of one output, and no class of problem repeats.
 - **Previous examples:** the comparison steps of `docs/protocol/mokly-terminal-steps.md`, which added the step words.
+- **Related:** Decision 3: option C here and option D there time the same work, the pass. Milestones 1 and 6c wait for this answer.
 - **Recommendation:** C. Each end line of C measures the work that it names, and Changes builds keep the `Rendering catalogue` line of head-only builds. The first draft recommended B. The options check found that B times the whole pass under `Comparing with origin/main`, shows head preparation failures under that phase, and needs a second phase after a base failure.
 - **Action:** ask the user, because each option changes the progress lines that users see, and no requirement covers lines for the pass.
 
@@ -210,16 +211,17 @@ Open branches of the performance orchestrator change the same code.
   - `admittedViews` of `review.compare-views` counts views that capture evidence proved equal. The pass has no capture, so the chosen option gives it a new meaning.
   - Every option also states the records of a base failure, the span that holds the closing writes, and the `render.cache` counts record of the pass span.
 - **Problem:** The capture spans and the stage split describe work that the pass no longer does.
-- **Impact if no action:** The timing records keep spans that describe no work, and the performance checks lose their stage split.
+- **Impact if no action:** The interim records of Milestone 6 stay: no capture spans, and `changes.classify` and `review.compare-views` cover the whole pass. So the performance checks cannot split the pass into its parts.
 - **Root question:** How do the timing records of `build` and `publish` split a build's time into its parts, idle time included, when head work, base work, comparisons, and writes overlap?
 - **Options:**
-  - **A.** One pass span, `output.views`, directly under `output.write`, in every build. It carries the counts of views, of head and base documents, of shared base documents, and of rendered documents for each side, and the summed milliseconds of head reads, base reads, comparisons, and writes. `review.base-tree` covers the base preparation and moves under `output.write`. `changes.classify` covers the work after the pass and keeps the `review.compare-views` counts record. `review.capture-side` leaves `build` and `publish`. Effort: Medium.
+  - **A.** One pass span, `output.views`, directly under `output.write`, in every build. It carries the counts of views, of head and base documents, of documents that took the render of the other side, and of rendered documents for each side, and the summed milliseconds of head reads, base reads, comparisons, and writes. `review.base-tree` covers the base preparation and moves under `output.write`. `changes.classify` covers the work after the pass and keeps the `review.compare-views` counts record. `review.capture-side` leaves `build` and `publish`. Effort: Medium.
   - **B.** `changes.classify` stays the parent of all Changes work: `review.base-tree`, a pass span `review.view-pass`, and `review.compare-views`. Head-only builds emit `output.views` for their pass. Cost: two names for one pass. Effort: Medium.
   - **C.** A span for each kind of work of each view inside the pass. Cost: about 55,000 more records on #709, a start and an end for each span. Effort: Medium.
   - **D.** Added by the options check. A, plus fields on `output.views`: the root limits H and B at the start of the pass, each root change, the summed sidecar time of each root, and the time that the window stayed full. Milestone 7 can then see whether one root's sidecars sat idle. Cost: four fields, their rule in `docs/protocol/mokly-review-timings.md`, and one test. Effort: Medium.
 - **Left out:** No pass span: the records would then not show the largest part of a build.
 - **Wider fix:** None. No class of problem repeats.
 - **Previous examples:** the summed milliseconds of Serve's `review.compare-views` record in `docs/protocol/mokly-review-timings.md:49-63`.
+- **Related:** Decision 2: option D here and option C there time the same work. Decision 5: option D here records each root change of its options F and G. Milestone 6c waits for this answer.
 - **Recommendation:** D. One span name holds the pass of every build, its sums give the stage split that the performance checks use, and its root fields give the evidence that the fixed root split of the design waits for. The first draft recommended A, which has no record of idle sidecars.
 - **Action:** ask the user, because each option adds timing records that no requirement covers.
 
@@ -228,7 +230,7 @@ Open branches of the performance orchestrator change the same code.
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Design. The options check of 2026-12-03 found that a design call of the first draft went beyond Decision 1.
 - **Category:** Performance.
-- **Location:** `crates/mokly-cli/src/build_prepare.rs:57-76`, `crates/mokly-static/src/assembly_views.rs:31-146`, `docs/protocol/mokly-comparison-capture.md:5-18`, `docs/protocol/mokly-export.md:128-129`, and `plans/follow-ups/head-capture-overflow-renders-twice.md`.
+- **Location:** `crates/mokly-cli/src/build_prepare.rs:57-76`, `crates/mokly-static/src/assembly_views.rs:44-146`, `docs/protocol/mokly-comparison-capture.md:12-18`, `docs/protocol/mokly-export.md:130-135`, and `plans/follow-ups/head-capture-overflow-renders-twice.md`.
 - **Terms:**
   - **Head-only build:** a `build` or `publish` without a comparison: `--no-changes`, a configuration with Changes off, or a default-branch build of Mokly Cloud.
 - **Background:**
@@ -236,6 +238,7 @@ Open branches of the performance orchestrator change the same code.
   - Decision 1 names the pass for pull request builds. Its text does not name head-only builds.
   - The open user item `plans/follow-ups/head-capture-overflow-renders-twice.md` asks how `build` and `publish` render each head view once. Its option C writes each head view during the capture. Its recommendation is B, a private disk store.
   - Mokly Cloud builds a project's default branch without Changes.
+  - The protocol pages of Milestone 2 keep today's rules for head-only builds until this answer: the head capture, and a strict check before any write.
 - **Problem:** After Decision 1, Changes builds and head-only builds run two flows, unless head-only builds join the pass.
 - **Impact if no action:** Head-only builds keep the head capture, its code, and the second renders of the views that it drops. The build code keeps two flows.
 - **Root question:** How do head-only builds render and write each view once, with memory that does not grow with the catalogue?
@@ -246,6 +249,7 @@ Open branches of the performance orchestrator change the same code.
 - **Left out:** A larger head capture: memory would grow with the catalogue.
 - **Wider fix:** B. One flow serves every build, and no view of any build renders twice.
 - **Previous examples:** option C of `plans/follow-ups/head-capture-overflow-renders-twice.md`, and Decision 1 of this plan.
+- **Related:** Milestone 5 and the last TODO of Milestone 2 wait for this answer, and Milestone 6 keeps the head capture for head-only builds until then. B settles `plans/follow-ups/head-capture-overflow-renders-twice.md` against that item's recommendation.
 - **Recommendation:** B. It reuses the pass of Decision 1, deletes the head capture, and gives the default-branch builds of Mokly Cloud the same gain.
 - **Action:** ask the user, because B applies Decision 1 to builds that its text does not name, and it settles an open user item against that item's recommendation.
 
@@ -267,9 +271,8 @@ Open branches of the performance orchestrator change the same code.
     - The first render of the new process: median 451 ms, against about 11 ms for later renders.
     - No bundle compile: the core restores the compiled bundle.
   - With `--sidecars 2`, today's build took 449.2 s, timed, with 4 root changes. With `--sidecars 1`, it took 983.6 s, with 90 root changes. 75 of the 89 changed processes rendered one view before the next change, and the comparison stage took 297.5 s instead of 45.8 s. So today's comparison already changes roots for single views at a capacity of one, and those changes cost about 4 minutes.
-  - Today a one-process build renders the whole head, changes roots once, and renders the whole base.
   - A capacity of one comes from `--sidecars 1`, `MOKLY_SIDECARS=1`, a one-core host, a container with a quota of one CPU, or low free memory. The E2B template runs four.
-  - At higher capacities the fixed split has the same kind of gap: a run of moved-key views, a split rounded to whole processes, or a capacity that grows during the pass leaves the processes of one root waiting.
+  - At higher capacities the fixed split has the same kind of gap: a run of moved-key views, a split rounded to whole processes, or a capacity that grows during the pass leaves the processes of one root waiting. With the base read first, a run of equal-key views, which only the base renders, leaves the head root idle.
   - The design call of a fixed split rejected a moving split because it needs a time-based hysteresis. A buffer's fill level gives a hysteresis without a timer, and a one-way move at the end of a side needs none.
 - **Problem:** At a live capacity of one, the pass has no process for one of its two roots. At higher capacities, a fixed split can leave the processes of one root idle.
 - **Impact if no action:** A one-process build cannot run the pass, or it changes roots for most views and takes several times longer than today. A larger build can lose part of the gain of the pass to idle processes.
@@ -277,7 +280,7 @@ Open branches of the performance orchestrator change the same code.
 - **Options:**
   - **A.** Give each root one process, so the pass runs one process above the live capacity. Cost: on a host that admits one process for memory, the second process can exhaust memory, and it breaks the exact size of `--sidecars 1` and `MOKLY_SIDECARS=1`. Effort: Small.
   - **B.** Keep one process. It changes roots when the window holds a read of the other root that waits and nothing of its own root can start. Cost: a root change of about 2.6 s for most views of #709, thousands of changes, because today's comparison already makes 90 changes for single views. Effort: Small.
-  - **C.** Let held compositions of the side that reads first spill into a buffer of packed compositions of at most 256 MiB, the bound of today's head capture, when the other side falls behind. At a capacity of one, the one process changes roots when the buffer is full or the first side ends. Equal-key views of the second side take their composition from the buffer. Cost: a bounded buffer and its code. At every capacity the buffer can hold up to 256 MiB beyond the window while the base side falls behind, which takes back part of the memory gain. It does not help a run of equal-key views. Effort: Medium.
+  - **C.** Let held compositions of the side that reads first spill into a buffer of packed compositions of at most 256 MiB, the bound of today's head capture, when the other side falls behind. At a capacity of one, the one process changes roots when the buffer is full or the first side ends. Equal-key views of the second side take their composition from the buffer. Cost: a bounded buffer and its code. At every capacity the buffer can hold up to 256 MiB beyond the window while the other side falls behind, which takes back part of the memory gain. It does not help a run of equal-key views. Effort: Medium.
   - **D.** Added by the options check. At a capacity of one, keep today's stage order. Cost: two flows for Changes builds, each with its own progress lines and timing records, and the captures keep a consumer. Effort: Small.
   - **E.** Added by the options check. At a capacity of one only, render the base views that need a base render first, on the base root, into a packed buffer with C's bound. Then change roots and run the pass on the head root. Cost: a second order and a buffer that only a one-process build runs, and nothing for runs at a higher capacity. Effort: Medium.
   - **F.** Added by the options check. C, plus one rule at every capacity: the side that has no reads left to start gives its idle processes to the other root. The move goes one way only, so it needs no hysteresis. Cost: up to N − 1 root changes near the end of the pass, and a lower limit so that a move pays off. It does not help a run in the middle of the pass. Effort: Medium.
@@ -287,7 +290,8 @@ Open branches of the performance orchestrator change the same code.
   - One process for both roots: each process keeps one working directory for its whole life, under "Source Root Workers" in `docs/protocol/mokly-sidecar-modules.md`.
   - A refusal, or a head-only build, at a capacity of one: it fails the goal.
 - **Wider fix:** G. It moves processes to the work in every shape of the gap, and at a capacity of one it is C's rule.
-- **Previous examples:** Serve starts no eager base preparation at a configured pool size below three, in `docs/protocol/mokly-eager-base-preparation.md:37-41`.
+- **Previous examples:** Serve starts no eager base preparation at a configured pool size below three, in `docs/protocol/mokly-eager-base-preparation.md:45-49`.
+- **Related:** Decision 3: its option D records each root change. Milestone 4 measures how the views that only one side renders spread over a build, which shows whether G pays off. Milestone 6b waits for this answer.
 - **Recommendation:** F. It keeps all of C and gives the idle processes of the side that ends first to the other root, with no timer. On the E2B template it makes at most three root changes, about 8 s of sidecar time. G moves a process only when a run of one side's work outlasts a root change, about 220 renders for each moved process, and the spread measurement of Milestone 4 shows whether #709 has such runs. The first draft recommended C. G best protects the codebase.
 - **Action:** ask the user, because the options trade memory risk, speed, and code size, and no option is clearly best.
 
