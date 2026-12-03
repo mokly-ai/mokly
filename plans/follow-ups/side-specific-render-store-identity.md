@@ -1,0 +1,147 @@
+# Base views never reuse stored head documents
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from branch
+  `calummoore/conductive-skip-base-renders-research-u6oz`, item 4 of its
+  research report. On 2026-12-03 the performance orchestrator, for Cal,
+  chose fix after merge with option A, in the render store area.
+- **Location:** `crates/mokly-graph/src/session_persistence.rs:22-48`,
+  `crates/mokly-render/src/persistent_identity.rs:6-25`,
+  `crates/mokly-render/src/graph.rs:200-212`,
+  `packages/mokly/src/sidecar/bundle-recipe.ts:231-247`,
+  `packages/mokly/src/sidecar/config-inputs.ts:118-133`,
+  `packages/mokly/src/sidecar/physical-inputs.ts:87-95`,
+  `docs/protocol/mokly-sidecar-recipes.md:12-17`, and
+  `docs/protocol/mokly-render-store.md:56-57`.
+- **Reason:** The open branch `calummoore/remote-cache-feature-jkjb` changes
+  the render store code now, so the fix lands best with or after that branch.
+
+- **Terms:**
+  - **Render store:** the disk store of complete rendered documents in the
+    Mokly cache (`docs/protocol/mokly-render-store.md`). On `main` only Serve
+    reads and writes it (`:15-17`).
+  - **Store key:** the key of one stored document: its document key and the
+    build identity of the Mokly build that rendered it.
+  - **Native build identity:** the identity of one build of the native core,
+    so that two builds at one Mokly version never share a document.
+  - **Toolchain identity:** the sidecar's identity of its installed program:
+    the real path and version of the Mokly package, the esbuild version, the
+    Node version, and the digests of the package's `dist` files
+    (`packages/mokly/src/sidecar/toolchain.ts:39-79`).
+  - **Persistence identity:** the sidecar part of the build identity of a
+    JavaScript document. It hashes the toolchain identity and the metadata
+    identity of one compilation
+    (`crates/mokly-render/src/persistent_identity.rs:6-25`).
+  - **Metadata identity:** the hash of the physical identity inputs of a
+    compilation, each named by its path relative to the side's source root,
+    with its digest or its absence
+    (`packages/mokly/src/sidecar/bundle-recipe.ts:231-247`).
+  - **Cache namespace:** the folder of the Mokly cache that holds one
+    repository's base extractions and installs.
+- **Background:**
+  - `Session::stored_key` builds the store key of a JavaScript document from
+    its document key, the native build identity, and the generation's
+    persistence identity (`crates/mokly-graph/src/session_persistence.rs:22-48`).
+    `crates/mokly-render/src/graph.rs:200-212` passes that identity in.
+  - The contract says: "The head side and the base side share a stored
+    document when both keys are equal"
+    (`docs/protocol/mokly-render-store.md:56-57`). The code meets the reading
+    "when both store keys are equal", but the sides never get equal store
+    keys, so this item treats the gap as lost reuse, not as wrong output.
+    The decision at `docs/protocol/mokly-render-store.md:58-63` keeps the
+    sidecar part in the identity, because a short list of inputs could serve
+    an older document.
+  - `docs/protocol/mokly-sidecar-recipes.md:12-17` lists the identity files:
+    every `jsconfig.json` candidate, `extends` targets, workspace layout
+    inputs, resolved peer manifests, and `tsconfig.json` and `package.json`
+    candidates above the source root. "Each file counts by its path relative
+    to the source root and by its content or its absence."
+  - The candidate walk records `tsconfig.json` and `jsconfig.json` in every
+    parent folder up to the file system root, also when they are absent, and
+    stops only at a present candidate outside the source root
+    (`packages/mokly/src/sidecar/config-inputs.ts:118-133`,
+    `packages/mokly/src/sidecar/physical-inputs.ts:87-95`).
+  - The base side compiles from its extraction in the cache namespace, which
+    lies deeper in the file system than the checkout. In dependency tier 1 it
+    resolves packages from the working `node_modules`.
+  - The render input keys solved the same problem with a path mapper: a path
+    under the working root becomes relative, and a path under the cache
+    namespace gets the `cache:` prefix
+    (`crates/mokly-render/src/render_environment.rs:42-92`). The persistence
+    identity has no such mapping.
+  - On 2026-12-01 Cal chose a remote render cache in stages, which the open
+    branch builds. Its stage 1 lets `build` and `publish` read and write the
+    render store. Its stage 2 lets a pull request's base side fetch the
+    documents that a default-branch build rendered, through a cache exchange
+    with a receiver such as Mokly Cloud.
+- **Problem:** The persistence identity differs between the sides, also for
+  identical sources, so no JavaScript document is shared across sides. Measured
+  on 2026-12-03 with a research patch that dumps the identity:
+  - Conductive pull request #709 (head `fa86dd8b1`, base `9d94cdcc`), two
+    cold builds: head
+    `c97aab098bc7960f496f3aab24a4d092852b7991139ad9fcf485290179c3a2d5`, base
+    `d4ba96f9ed93a8a4a4bea07544dd0451a10962f9a8e78e3ad671da21262095e8`. Each
+    side gave the same value in both builds.
+  - `examples/basic` with `--base HEAD`, so with identical sources: head
+    `84eeaed707ce0b89557a76f6f1e5be7b4d0b6b12d32285114e0797c4ec141d70`, base
+    `165f2bd6b99093a2d37c16fb1e97bb37ef542646c4167c7ad2a857b054cfd064`.
+  - Guess, from a read of the code, for the two causes: files outside the
+    extraction, such as the working `node_modules`, get paths relative to the
+    extraction, and the deeper extraction records more absent candidates
+    above its source root.
+- **Impact if no action:** A base view never gets a store hit from a head
+  render, in Serve today, and in `build` and `publish` with stage 1. With
+  stage 2, a pull request's base side never gets the documents that the
+  default-branch build rendered for its base commit as its head. Guess: that
+  is the largest base gain that the store can give.
+- **Root question:** How should a base view reuse a stored document that a
+  head render with equal inputs wrote?
+- **Options:**
+  - **A.** Name each identity input independently of the side. A file inside
+    the source root keeps its relative path. A file under the working root,
+    such as the tier 1 `node_modules`, is named relative to the working root,
+    and a file in the cache namespace gets the `cache:` prefix, as the render
+    environment names its paths. Absent candidates above the source root
+    leave the identity, so the depth of the folder does not count, while a
+    present candidate still counts by its content. Add a test that builds
+    identical sources on both sides and expects one persistence identity. It
+    changes the rule of `docs/protocol/mokly-sidecar-recipes.md:16-17` that
+    each file counts by its path relative to the source root and by its
+    absence. Effort: Medium.
+- **Left out:**
+  - Change nothing: it fails the goal.
+  - Drop the sidecar part of the store key: it fails the goal, because a
+    stored document could then come from other compilation inputs, as the
+    decision at `docs/protocol/mokly-render-store.md:58-63` says.
+  - Stop the candidate walk at the repository root on both sides: it hides
+    a present `tsconfig.json` above the checkout, which the identity covers
+    on purpose.
+  - Keep the identities per side and add a lookup alias between equal
+    identity inputs: A is better on every point, with one naming rule instead
+    of a second lookup.
+- **Wider fix:** A. One naming rule then serves both the render input keys and
+  the store identity.
+- **Previous examples:** The render environment path mapper
+  (`crates/mokly-render/src/render_environment.rs:42-92`) made the render
+  input keys side-independent. `plans/follow-ups/fallback-keys-checkout-folder.md`
+  records the same class for the whole-bundle fallback key.
+- **Related:**
+  - `plans/follow-ups/equal-key-base-views-render.md`: its option A needs
+    this fix.
+  - `plans/follow-ups/fallback-keys-checkout-folder.md`: the same class, a
+    key that holds physical paths, and the same compilation identity code in
+    `packages/mokly/src/sidecar/bundle-recipe.ts`. Neither item waits for
+    the other.
+  - `plans/follow-ups/serve-edit-salted-identities.md`: the same identity code
+    in `packages/mokly/src/sidecar/bundle-recipe.ts` and
+    `crates/mokly-render/src/persistent_identity.rs`. Neither item waits for
+    the other.
+  - `plans/follow-ups/jsconfig-resolution-input.md`: its options change the
+    set of identity inputs that option A names. Neither item waits for the
+    other.
+- **Recommendation:** A. Only it lets a stored head document serve an equal
+  base view.
+- **Action:** fix after merge, apply A, because the render store code changes
+  on the open branch `calummoore/remote-cache-feature-jkjb`. The fix updates
+  `docs/protocol/mokly-sidecar-recipes.md:12-17` in the same change.

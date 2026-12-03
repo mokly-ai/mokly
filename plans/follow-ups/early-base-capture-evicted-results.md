@@ -288,6 +288,7 @@
     memory rule for early base work at cold start. Option B adds a bound of the
     same kind, so choose the two rules together.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its option C wraps `prefetch_tasks`, which this item changes.
+  - `plans/follow-ups/equal-key-base-views-render.md`: its option B starts no early render for a view whose base key equals its head key, so fewer early results can leave the cache. Neither item waits for the other.
 - **Recommendation:** A. It bounds the lead with no memory outside the cache
   charge, keeps every protocol rule, and keeps the compact restore as its
   fallback. D best protects the codebase, at a Large cost and with a new bound.
