@@ -1,6 +1,6 @@
 # Build And Publish Send Each View Through All Stages In One Pass
 
-Status: Active. On branch `calummoore/screen-capture-optimization-dtjg`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says.
+Status: Active. On branch `calummoore/screen-capture-optimization-dtjg`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The performance orchestrator of workspace 4 manages the work since 2026-12-03. Decisions 2, 3, and 4 wait for Cal.
 
 `mokly build` and `mokly publish` run stage by stage. With Changes, the build
 renders every head view into a head capture. Then it prepares the base,
@@ -365,15 +365,20 @@ These are my calls, made on 2026-12-03 under Decision 1:
   Milestone 7 counts these renders.
 - The rules of the pass go on a new protocol page, because the runtime, root
   scheduling, timings, and base preparation pages are at or near 250 lines.
-- Proposed bars for Milestone 7, fixed before any data:
-  - The static output of #709 and of `examples/basic` is byte-identical to
-    `main`. Normalized stdout is identical except for the lines that
-    Decision 2 changes.
-  - The mean wall time of three untimed E2B pairs is at least 10% shorter, and
-    every pair is shorter.
-  - The mean peak use is not higher, and the lowest free memory of each pair
-    is not more than 200 MiB lower.
-  - A `--debug-timings` build of #709 renders at most 10,500 times.
+- I proposed bars for the proof. The orchestrator adopted them on
+  2026-12-03, before any data, with two clarifications. Its official check
+  uses these bars:
+  - Three interleaved untimed pairs on E2B `mokly-build-v11`, with
+    Conductive at `fa86dd8b1` and `--base 9d94cdcc`, the branch's commit
+    against the `main` of that moment.
+  - Byte-identical output.
+  - A mean at least 10% shorter, with every pair shorter.
+  - Peak use not higher on the mean of the pairs.
+  - Lowest MemAvailable at most 200 MiB lower in each pair.
+  - At most 10,500 sidecar renders, counted as `render.fragment` records, in
+    one timed #709 build.
+- The proof also compares `examples/basic` with `--strict`, and normalized
+  stdout, which may differ only in the lines that Decision 2 changes.
 
 ### Follow-up items that the pass changes
 
@@ -417,22 +422,26 @@ after Cal answers Decision 2.
 
 ## Milestone 2: Documentation and protocol
 
-Depends on: 1
+Depends on: none
 
 The protocol states the requirements of the pass and the decisions in force
 before the code changes. Each changed page gets a status line that links the
-milestone that builds its behaviour.
+milestone that builds its behaviour. The orchestrator started this milestone
+before Milestone 1 on 2026-12-03, because Milestone 1 waits for Decision 2.
+The TODOs for the progress pages, the timing pages, and the rules of
+head-only builds wait for Decisions 2, 3, and 4.
 
 - [ ] Read the `documentation` skill.
 - [ ] Add `docs/protocol/mokly-build-pass.md`, and add it to the protocol
-      index. It states the order of the pass, one render for each view and
-      side, the sharing of equal-key views, the window and its memory bound,
-      the root limits, the per-view writes to the private stage, the strict
-      check before installation, the failure outcomes, and head-only builds.
+      index. It states, for Changes builds, the order of the pass, one render
+      for each view and side, the sharing of equal-key views, the window and
+      its memory bound, the root limits, the per-view writes to the private
+      stage, the strict check before installation, and the failure outcomes.
       It records Decision 1 in force, with the rejected stage order.
-- [ ] Update the capture contract: captures are Serve's base capture, the head
-      capture and the output window go, and the stage-order decision gives way
-      to the pass.
+- [ ] Update the capture contract: Changes builds of `build` and `publish`
+      capture no side and run the pass, Serve keeps its base capture, and the
+      stage-order decision gives way to the pass. The head capture of
+      head-only builds keeps its text until Decision 4.
 - [ ] Update the strict rule and the write rules: `mokly-export.md`,
       `mokly-terminal-output.md`, `mokly-runtime.md`, `mokly-on-demand.md`,
       `mokly-catalogue-changes.md`, `mokly-publication.md`,
@@ -443,12 +452,15 @@ milestone that builds its behaviour.
       early base renders.
 - [ ] Update `mokly-sidecar-root-scheduling.md`: the root limits of the pass
       override the warm head rule while the pass runs.
-- [ ] Update the progress pages with the lines of Decision 2, and the timing
-      pages with the records of Decision 3.
 - [ ] Update `docs/architecture/rust-core.md`, and split it, because it passes
       250 lines.
 - [ ] Keep each protocol page within 250 lines. Run
-      `npm test -- tests/markdown_links.test.ts` and `npm run format:check`.
+      `node --import tsx --test tests/markdown_links.test.ts`, which needs no
+      build, and `npm run format:check`.
+- [ ] After Decision 2: update the progress pages with its lines.
+- [ ] After Decision 3: update the timing pages with its records.
+- [ ] After Decision 4: state the rules of head-only builds on the new page,
+      in the capture contract, and in the strict rule.
 
 ## Milestone 3: Engine, graph, and stage seams
 
@@ -570,12 +582,13 @@ the change against the bars of the design before the branch goes on.
       stderr. Do the same for `examples/basic` with `--strict`.
 - [ ] Count the renders of each side, the shared base documents, and the
       candidate renders again, from a `--debug-timings` build.
-- [ ] Get the E2B check kit of the orchestrator, or write one with its method
-      under `.context/per-view-build-pass/e2b/`.
-- [ ] Run three interleaved untimed pairs of `main` and the branch in
-      `mokly-build-v11` sandboxes on Conductive #709. Record wall time, peak
-      use, lowest free memory, and the output manifests.
-- [ ] Run one timed build of the branch for the stage split.
+- [ ] For own iteration, run at most one E2B sandbox at a time through
+      `run_with_secrets` with the secret `e2b_key`. Read the key only from the
+      environment, never print it, and stop the sandbox after use. Build each
+      core in its own worktree and target folder, and use the npm package
+      version that equals the core's `--version`.
+- [ ] Send the commit to the orchestrator. It runs the three official pairs
+      and the timed build with its harness, against the bars of the design.
 - [ ] When a bar fails, stop, and report to Cal and the orchestrator. The
       next milestone waits for their answer.
 
@@ -586,7 +599,11 @@ Depends on: 1, 2, 3, 4, 5, 6, 7
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Ask the orchestrator for its official E2B check of the final commit on
-      Conductive #709, with the bars that it fixes before the data.
+      Conductive #709, with the bars of the design.
+- [ ] Keep the merge rules of the orchestrator: the pull request contains the
+      `main` of that moment, it adds no active plan when it merges, and its
+      runtime code equals the commit that the orchestrator checked. Tell the
+      orchestrator before any later runtime change.
 - [ ] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
