@@ -187,7 +187,7 @@ Change a doc only when a requirement or a decision changes.
   account rows,
   [check slot](./viewer-chrome-check.md) owns the check in the Changes tab, and
   [agents panel](./viewer-chrome-agent.md) owns the Agent control and the
-  panel beside the stage.
+  Agent tab of the right panel.
 - [Viewer address state](./viewer-address-state.md) — controlled selection,
   query grammar, alias round trips, panels and browser history.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,

@@ -13,7 +13,7 @@ link, the notices, the routes and Publish in the panel.
 request, [Agent usage](./agent-usage.md) the pools and the meter, and
 [GitHub App requests](./github-app-requests.md#commits-and-pull-requests) the
 commits and pull requests of Publish. [Viewer chrome: agents panel](./viewer-chrome-agent.md)
-owns the Agent control and the panel's place beside the stage.
+owns the Agent control and the panel's Agent tab in the right panel.
 
 ## The Runner
 
@@ -103,8 +103,9 @@ of any role. Public visibility alone never grants it.
 A turn is one message of the starter and the agent's work on it.
 
 - A message can reference elements that the starter picked on the stage. A
-  pick ends as a selection: the frame and Inspect select the element, and the
-  composer holds its chip until the message is sent. The message carries each
+  pick keeps the Agent tab current: while it runs, the composer reads "Pick
+  an element on a frame" with Cancel, and the composer then holds the
+  element's chip until the message is sent. The message carries each
   picked element as its component instance and its source location, and the
   sent message keeps the chip.
 - A message during a turn steers the running turn. **Stop** takes the place of

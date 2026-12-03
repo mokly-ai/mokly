@@ -174,7 +174,7 @@ A mounted viewer keeps this shell state:
   the compact frame picker, replaces the query of the current history entry.
   Decision: the address names the viewport, not the shell's memory alone, so
   a copied address opens the shown viewport.
-- **Panel** is the right panel's selected tab, Inspect or Changes. It survives
+- **Panel** is the right panel's selected tab, Inspect, Changes or the host tab. It survives
   in-shell navigation when the destination has that tab; otherwise, and on a
   full page load, Inspect is selected.
 - **Disclosure** covers navigation groups, navigation split width and the

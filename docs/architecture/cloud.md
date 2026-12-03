@@ -107,7 +107,7 @@ runner of the session. The API serves the model gateway, the
 the sandbox holds only a turn token, and the gateway adds the stored login to
 each model request and meters the answers on Mokly credits. Publish commits to
 the branch through the GitHub API from the API, never from the sandbox. The
-app shows the session in the viewer's `sidePanel` slot, and a session host on
+app shows the session in the Agent tab of the viewer's right panel, and a session host on
 the catalogue domain serves the session's screens through the link. A
 reconciler destroys each orphaned session sandbox. The
 [agent sessions contract](../protocol/cloud/agent-sessions.md) holds the
