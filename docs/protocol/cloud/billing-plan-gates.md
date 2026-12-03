@@ -1,7 +1,5 @@
 # Billing Plan Gates
 
-Status: No agent session starts yet, so no start checks the plan. The [session records milestone](../../../plans/agents-panel.md#milestone-4-session-records-and-rest-api) adds the check.
-
 This document owns the writes that a workspace's plan gates and what
 happens when a Team workspace returns to `free`. The plan catalogue, seat
 counting, roles, and copy are in [Billing](./billing.md); the subscription

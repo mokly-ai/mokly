@@ -24,47 +24,52 @@ name no user reads.
 
 ## Table Ownership
 
-| Table                       | Query owner  | Behavior owner                                 |
-| --------------------------- | ------------ | ---------------------------------------------- |
-| users                       | mkc-store-pg | mkc-auth, account service in mkc-api           |
-| organizations               | mkc-store-pg | platform service in mkc-api                    |
-| organization_slugs          | mkc-store-pg | platform service in mkc-api                    |
-| memberships                 | mkc-store-pg | platform service in mkc-api                    |
-| projects                    | mkc-store-pg | platform service in mkc-api                    |
-| project_slugs               | mkc-store-pg | platform service in mkc-api                    |
-| project_grants              | mkc-store-pg | platform service in mkc-api                    |
-| project_tokens              | mkc-store-pg | platform service in mkc-api                    |
-| magic_links                 | mkc-store-pg | mkc-auth                                       |
-| desktop_grants              | mkc-store-pg | mkc-auth                                       |
-| sessions                    | mkc-store-pg | mkc-auth                                       |
-| integrations                | mkc-store-pg | GitHub integration service in mkc-api          |
-| auth_rate_limits            | mkc-store-pg | mkc-auth                                       |
-| github_installations        | mkc-store-pg | GitHub integration service in mkc-api          |
-| github_repositories         | mkc-store-pg | GitHub integration service in mkc-api          |
-| github_project_repositories | mkc-store-pg | GitHub integration service in mkc-api          |
-| github_user_identities      | mkc-store-pg | GitHub integration service in mkc-api          |
-| github_oauth_flows          | mkc-store-pg | GitHub integration service in mkc-api          |
-| github_webhook_deliveries   | mkc-store-pg | GitHub delivery worker in mkc-api              |
-| github_pull_requests        | mkc-store-pg | GitHub delivery worker in mkc-api              |
-| github_branches             | mkc-store-pg | GitHub delivery worker in mkc-api              |
-| github_check_runs           | mkc-store-pg | shared, see below                              |
-| billing_customers           | mkc-store-pg | billing service in mkc-billing                 |
-| billing_checkout_sessions   | mkc-store-pg | billing service in mkc-api                     |
-| billing_subscriptions       | mkc-store-pg | billing service in mkc-billing                 |
-| billing_subscription_items  | mkc-store-pg | billing service in mkc-billing                 |
-| billing_seat_commands       | mkc-store-pg | seat worker in mkc-billing                     |
-| billing_deliveries          | mkc-store-pg | billing worker in mkc-billing                  |
-| publications                | mkc-store-pg | mkc-publications                               |
-| publication_files           | mkc-store-pg | mkc-publications                               |
-| blobs                       | mkc-store-pg | mkc-publications                               |
-| publication_events          | mkc-store-pg | mkc-publications                               |
-| publication_branch_aliases  | mkc-store-pg | mkc-publications                               |
-| catalogue_grants            | mkc-store-pg | mkc-publications                               |
-| publication_screen_views    | mkc-store-pg | mkc-publications                               |
-| builds                      | mkc-store-pg | build scheduler and worker in mkc-publications |
-| build_upload_grants         | mkc-store-pg | build worker and ingest in mkc-publications    |
-| build_log_chunks            | mkc-store-pg | build scheduler and worker in mkc-publications |
-| build_checks                | mkc-store-pg | build scheduler and worker in mkc-publications |
+| Table                       | Query owner  | Behavior owner                                             |
+| --------------------------- | ------------ | ---------------------------------------------------------- |
+| users                       | mkc-store-pg | mkc-auth, account service in mkc-api                       |
+| organizations               | mkc-store-pg | platform service in mkc-api                                |
+| organization_slugs          | mkc-store-pg | platform service in mkc-api                                |
+| memberships                 | mkc-store-pg | platform service in mkc-api                                |
+| projects                    | mkc-store-pg | platform service in mkc-api                                |
+| project_slugs               | mkc-store-pg | platform service in mkc-api                                |
+| project_grants              | mkc-store-pg | platform service in mkc-api                                |
+| project_tokens              | mkc-store-pg | platform service in mkc-api                                |
+| magic_links                 | mkc-store-pg | mkc-auth                                                   |
+| desktop_grants              | mkc-store-pg | mkc-auth                                                   |
+| sessions                    | mkc-store-pg | mkc-auth                                                   |
+| integrations                | mkc-store-pg | GitHub integration service in mkc-api                      |
+| auth_rate_limits            | mkc-store-pg | mkc-auth                                                   |
+| github_installations        | mkc-store-pg | GitHub integration service in mkc-api                      |
+| github_repositories         | mkc-store-pg | GitHub integration service in mkc-api                      |
+| github_project_repositories | mkc-store-pg | GitHub integration service in mkc-api                      |
+| github_user_identities      | mkc-store-pg | GitHub integration service in mkc-api                      |
+| github_oauth_flows          | mkc-store-pg | GitHub integration service in mkc-api                      |
+| github_webhook_deliveries   | mkc-store-pg | GitHub delivery worker in mkc-api                          |
+| github_pull_requests        | mkc-store-pg | GitHub delivery worker in mkc-api                          |
+| github_branches             | mkc-store-pg | GitHub delivery worker in mkc-api                          |
+| github_check_runs           | mkc-store-pg | shared, see below                                          |
+| billing_customers           | mkc-store-pg | billing service in mkc-billing                             |
+| billing_checkout_sessions   | mkc-store-pg | billing service in mkc-api                                 |
+| billing_subscriptions       | mkc-store-pg | billing service in mkc-billing                             |
+| billing_subscription_items  | mkc-store-pg | billing service in mkc-billing                             |
+| billing_seat_commands       | mkc-store-pg | seat worker in mkc-billing                                 |
+| billing_deliveries          | mkc-store-pg | billing worker in mkc-billing                              |
+| publications                | mkc-store-pg | mkc-publications                                           |
+| publication_files           | mkc-store-pg | mkc-publications                                           |
+| blobs                       | mkc-store-pg | mkc-publications                                           |
+| publication_events          | mkc-store-pg | mkc-publications                                           |
+| publication_branch_aliases  | mkc-store-pg | mkc-publications                                           |
+| catalogue_grants            | mkc-store-pg | mkc-publications                                           |
+| publication_screen_views    | mkc-store-pg | mkc-publications                                           |
+| builds                      | mkc-store-pg | build scheduler and worker in mkc-publications             |
+| build_upload_grants         | mkc-store-pg | build worker and ingest in mkc-publications                |
+| build_log_chunks            | mkc-store-pg | build scheduler and worker in mkc-publications             |
+| build_checks                | mkc-store-pg | build scheduler and worker in mkc-publications             |
+| agent_sessions              | mkc-store-pg | agent session service in mkc-api                           |
+| agent_session_messages      | mkc-store-pg | agent session service in mkc-api                           |
+| agent_session_events        | mkc-store-pg | agent session service in mkc-api                           |
+| agent_runner_states         | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
+| agent_runner_receipts       | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
 
 The generated Diesel schema in `mkc-db` is the column reference for every
 table; its [README](../../../crates/mkc-db/README.md) names it.
