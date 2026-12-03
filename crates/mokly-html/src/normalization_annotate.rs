@@ -94,7 +94,7 @@ pub(crate) fn annotate_with_plaintext(
                         element.set(ATTRIBUTE, &id);
                         id
                     };
-                    let token = mode.enter(element);
+                    let token = mode.enter(element, &element.name);
                     let nested = Frame {
                         parent: id,
                         parent_name: element.name.clone(),

@@ -62,9 +62,15 @@
 - **Previous examples:** The export-name cache of `describe` in
   `packages/mokly/src/sidecar/export-name-cache.ts` is a bounded memo of one
   sidecar process.
-- **Related:** `plans/follow-ups/sidecar-render-later-gains.md` holds the
-  style `Scope` element, the other later gain of the same plan that waits for
-  a decision.
+- **Related:**
+  - `plans/follow-ups/sidecar-render-later-gains.md` holds the style `Scope`
+    element, the other later gain of the same plan that waits for a decision.
+  - `plans/follow-ups/builds-write-source-paths-readers-reject.md` also covers
+    `invocationSource`, which applies the sidecar's copy of the source path
+    rule. Its option C would allow a colon within a path segment. The memo
+    from A already stores path results within each render. B would store
+    them across renders. Both would use the new path rule. The two items
+    can proceed independently.
 - **Recommendation:** B, when the user confirms that a memo of a check is
   not a cache of render results. Otherwise C, because A is already in place.
 - **Action:** ask the user, because the task excluded caches across views,

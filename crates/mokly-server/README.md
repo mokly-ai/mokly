@@ -102,7 +102,7 @@ The [HTTP delivery](./delivery.md) page holds the guidance for the routes, the
 generated and authored assets, the cache headers, JSON compression, the
 comparison generations, and the temporary previews.
 
-An [element map](../../docs/protocol/mokly-element-map.md#routes) request uses
+An [element map](../../docs/protocol/mokly-element-map-routes.md) request uses
 the current view's document key. The document and map share foreground render
 admission and usage completion. A successful control render carries the map
 of its temporary document with the usage.

@@ -83,11 +83,11 @@ works region by region:
    It then reserves available pairs with a unique text identity, followed by
    available pairs under the rule for rows without own text. It accepts one
    changed row between two anchors when neither row has a reservation that
-   points elsewhere. Both rows need a known tag and the same known namespace.
-   If the tags differ, the pair needs a unique `id` reservation, the same
-   non-empty own text digest, or a common anchored child. To count, that child
-   must be the anchor immediately after the pair on both sides. Class gives
-   no evidence of continuity across a tag change.
+   points elsewhere. Both rows need the same namespace. If the tags differ,
+   the pair needs a unique `id` reservation, the same non-empty own text
+   digest, or a common anchored child. To count, that child must be the anchor
+   immediately after the pair on both sides. Class gives no evidence of
+   continuity across a tag change.
 4. It uses the reservations for the remaining rows. A text identity requires
    the same tag, namespace, and digest of non-empty own text. Two rows without
    own text can pair when their `id` and class agree and their tag and namespace
@@ -105,9 +105,28 @@ minimum, and the lead are integers, so every platform gives the same answer.
 They come from a test corpus of map pairs, and they start from the thresholds
 of [region pairing](./mokly-comparison-region-pairing.md#counterpart-algorithm).
 
+### Work Budget
+
+One alignment call has a budget of 536,870,912 work units. Every step of the
+alignment, such as a visit of a row, a comparison of two rows, or a score,
+charges units to the budget. Each byte of `strings` and of the region keys of
+each map costs one unit. The bytes of a string count once for each map,
+however many rows use the string. The count depends only on the two maps, so
+every platform counts the same. When the work of a call would pass the budget,
+the alignment stops, and no element gets a result.
+
+Decision: a work budget that every stage charges, so that one bound covers the
+work of every stage. A time limit was rejected, because it gives different
+answers on hosts of different speed. A lower map limit was rejected, because
+element selection needs the maps of large views. A row limit for the alignment
+alone was rejected, because it refuses references in large screens. The budget
+sits far above the work of the largest pair of the example catalogue, and above
+the work of each measured pair of two maps of 1,000,000 rows with one edit.
+
 ## Results
 
-Each element of the earlier map gets exactly one result:
+A call within its [work budget](#work-budget) gives each element of the
+earlier map exactly one result:
 
 - `present`: a row of an anchored run. The result names the later element.
 - `present-changed`: a single changed row between anchors with the required
@@ -119,14 +138,27 @@ Each element of the earlier map gets exactly one result:
 - `changed`: no later element, while the owner region has a pair.
 - `missing`: no later element, because the owner region has no pair.
 
+A call past its work budget gives one result for the whole call, `too-large`.
+The host then shows that it cannot follow the reference, as for a pair with a
+map that breaks a rule.
+
 ## Implementation
 
 The crate `mokly-element-match` is the one implementation of the alignment.
-It depends only on `mokly-model`, so a host links it without the render core,
-and no Mokly command runs it. A host runs it where it can read both maps, such
-as Mokly Cloud's server. Serve and the static build show no host markers, so
-they need no alignment. Decision: one implementation in a crate of its own,
-so that every host gives the same answer and a server can check a reference.
+Of the Mokly crates, it depends only on `mokly-model`, so a host links it
+without the render core, and no Mokly command runs it. A host runs it where it
+can read both maps, such as Mokly Cloud's server. Serve and the static build
+show no host markers, so they need no alignment. Decision: one implementation
+in a crate of its own, so that every host gives the same answer and a server
+can check a reference.
+
+A host reads both maps with the map reader that the alignment crate gives.
+The alignment reads only maps that this reader checked. The reader checks
+every [rule of a valid map](./mokly-element-map.md#valid-maps) except the
+comparison of the region table with the view's
+[usage records](./mokly-component-usage-records.md). Only the viewer can make
+that comparison. When the reader rejects a map of the pair, the host follows
+no reference across that pair. It shows that it cannot follow the reference.
 
 ## Related Docs
 

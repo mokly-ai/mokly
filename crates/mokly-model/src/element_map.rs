@@ -1,16 +1,16 @@
-//! Element map records and the hashes shared by map producers and readers.
+//! Element map records, hashes, and validation.
 
-use std::io::{self, Write};
-use std::iter;
-use std::sync::Arc;
-
-use serde::ser::SerializeStruct;
-use serde::{Deserialize, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use ts_rs::TS;
 
+use crate::element_map_validation::{deserialize_region_kind, validate};
+use crate::output::validation::FILE_LIMIT;
+use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
 use crate::versions::ELEMENT_MAP;
+
+const BOUNDARY: &str = "element map";
 
 /// Maximum number of elements in a complete element map.
 pub const MAX_ELEMENTS: usize = 1_000_000;
@@ -32,67 +32,6 @@ pub struct ElementMapV1 {
     pub regions: Vec<ElementRegion>,
     /// Elements in tree order.
     pub rows: Vec<ElementRow>,
-}
-
-impl ElementMapV1 {
-    /// Encode a map as canonical JSON, including its final newline, within the byte limit.
-    pub fn encode_canonical(&self, byte_limit: usize) -> Option<Arc<[u8]>> {
-        let map = CanonicalMap(self);
-        let mut counter = ByteCounter {
-            len: 0,
-            limit: byte_limit,
-        };
-        write_map(&map, &mut counter)?;
-
-        let mut bytes: Arc<[u8]> = iter::repeat_n(0, counter.len).collect();
-        let mut remaining = Arc::get_mut(&mut bytes)?;
-        write_map(&map, &mut remaining)?;
-        remaining.is_empty().then_some(bytes)
-    }
-}
-
-/// Serialize the typed map in canonical key order.
-struct CanonicalMap<'a>(&'a ElementMapV1);
-
-impl Serialize for CanonicalMap<'_> {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut map = serializer.serialize_struct("ElementMapV1", 6)?;
-        map.serialize_field("count", &self.0.count)?;
-        map.serialize_field("regions", &self.0.regions)?;
-        map.serialize_field("rows", &self.0.rows)?;
-        map.serialize_field("schemaVersion", &self.0.schema_version)?;
-        map.serialize_field("strings", &self.0.strings)?;
-        map.serialize_field("tagChecksum", &self.0.tag_checksum)?;
-        map.end()
-    }
-}
-
-fn write_map(map: &CanonicalMap<'_>, mut writer: impl Write) -> Option<()> {
-    serde_json::to_writer(&mut writer, map).ok()?;
-    writer.write_all(b"\n").ok()
-}
-
-struct ByteCounter {
-    len: usize,
-    limit: usize,
-}
-
-impl Write for ByteCounter {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        let Some(len) = self
-            .len
-            .checked_add(bytes.len())
-            .filter(|&len| len <= self.limit)
-        else {
-            return Err(io::ErrorKind::FileTooLarge.into());
-        };
-        self.len = len;
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
 }
 
 /// An element in body tree order.
@@ -132,6 +71,7 @@ pub struct ElementSource(
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize, TS)]
 pub struct ElementRegion(
     /// Kind of ownership region.
+    #[serde(deserialize_with = "deserialize_region_kind")]
     pub ElementRegionKind,
     /// Instance or slot key, absent for the root.
     pub Option<String>,
@@ -151,20 +91,51 @@ pub enum ElementRegionKind {
     Slot,
 }
 
-/// Read the map version before decoding the element map records.
-pub fn read(bytes: &[u8]) -> Result<ElementMapV1, ReadError> {
-    let version: Version<'_> = decode(bytes)?;
+/// An element map validated by [`read`].
+#[derive(Debug)]
+pub struct CheckedElementMap {
+    map: ElementMapV1,
+}
+
+impl CheckedElementMap {
+    /// Borrow the validated element map records.
+    pub fn as_map(&self) -> &ElementMapV1 {
+        &self.map
+    }
+}
+
+/// Validate element map bytes and return the checked records.
+///
+/// Check the byte limit before parsing JSON. Check the version before decoding records.
+pub fn read(bytes: &[u8]) -> Result<CheckedElementMap, ReadError> {
+    if bytes.len() > FILE_LIMIT {
+        return Err(contract(ContractViolation::ElementMapSize));
+    }
+    let Ok(text) = str::from_utf8(bytes) else {
+        return Err(contract(ContractViolation::ElementShape));
+    };
+    if !text
+        .trim_start_matches([' ', '\t', '\n', '\r'])
+        .starts_with('{')
+    {
+        return Err(contract(ContractViolation::ElementShape));
+    }
+    let version: Version<'_> = decode(text)?;
     let received = version
         .schema_version
         .and_then(|raw| serde_json::from_str(raw.get()).ok());
     if received != Some(u64::from(ELEMENT_MAP)) {
         return Err(ReadError::Version {
-            boundary: "element map",
+            boundary: BOUNDARY,
             expected: ELEMENT_MAP,
             received,
         });
     }
-    decode(bytes)
+    let map = decode(text)?;
+    if let Err(message) = validate(&map) {
+        return Err(contract(message));
+    }
+    Ok(CheckedElementMap { map })
 }
 
 #[derive(Deserialize)]
@@ -174,13 +145,20 @@ struct Version<'a> {
     schema_version: Option<&'a RawValue>,
 }
 
-fn decode<'a, T: Deserialize<'a>>(bytes: &'a [u8]) -> Result<T, ReadError> {
-    match serde_json::from_slice(bytes) {
+fn decode<'a, T: Deserialize<'a>>(text: &'a str) -> Result<T, ReadError> {
+    match serde_json::from_str(text) {
         Ok(decoded) => Ok(decoded),
         Err(source) => Err(ReadError::Invalid {
-            boundary: "element map",
+            boundary: BOUNDARY,
             source,
         }),
+    }
+}
+
+fn contract(message: ContractViolation) -> ReadError {
+    ReadError::Contract {
+        boundary: BOUNDARY,
+        message,
     }
 }
 

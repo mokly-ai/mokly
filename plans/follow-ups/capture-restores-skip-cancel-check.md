@@ -286,6 +286,12 @@
     D here, its stream goes through the forward of `BaseReader`, at
     `crates/mokly-compare/src/base_reader.rs:220-230`. Neither item waits for
     the other.
+  - [base-captures-keep-unused-element-maps.md](./base-captures-keep-unused-element-maps.md):
+    the same function. B and C here add a cancellation check at the start of
+    `CapturedGeneration::comparison_document`, at
+    `capture_generation.rs:176`. Its option B adds an attached element map
+    back when that function restores a head view. Neither item waits for the
+    other.
 - **Recommendation:** D. It stops both live loops on every base with the check
   that Serve already uses, and each new reader of the base gets the check
   too.

@@ -1,12 +1,13 @@
 //! Deterministic document bytes and frame probe markers with an explicit traversal stack.
 
 use crate::normalization::ATTRIBUTE;
+use crate::noscript_tags::{Closers, End, Tag, writes_bytes};
 use crate::text_mode::{TextMode, Token};
 use crate::tree::{Element, Node, Region, RegionKind};
 
 enum Step<'a> {
     Node(&'a Node, bool),
-    ElementEnd(&'a str, bool, Token),
+    ElementEnd(Tag<'a>, bool, Token, Closers),
     RegionEnd(&'a Region, Option<&'static str>, bool),
 }
 
@@ -69,9 +70,10 @@ pub(crate) fn document_with_options(
     while let Some(step) = pending.pop() {
         let (node, raw) = match step {
             Step::Node(node, raw) => (node, raw),
-            Step::ElementEnd(name, entered_plaintext, token) => {
+            Step::ElementEnd(tag, entered_plaintext, token, _) => {
+                let name = tag.name;
                 mode.leave(token, name);
-                if mode.plaintext() == entered_plaintext {
+                if tag.end == End::Written && mode.plaintext() == entered_plaintext {
                     if entered_plaintext {
                         mode.write_raw(&format!("</{name}>"), &mut output);
                     } else {
@@ -105,18 +107,34 @@ pub(crate) fn document_with_options(
             Node::Doctype(name) => output.push_str(&format!("<!doctype {name}>")),
             Node::Element(element) => {
                 let plaintext = mode.plaintext();
-                start(element, &mut output, plaintext);
-                let token = mode.enter(element);
+                let inside_noscript = mode.inside_noscript() && !plaintext;
+                let following = if inside_noscript {
+                    following_closers(&pending)
+                } else {
+                    Closers::default()
+                };
+                let tag = if inside_noscript && element.name.eq_ignore_ascii_case("noscript") {
+                    Tag::nested(element, mode.namespace_for("noscript"), following)
+                } else {
+                    Tag::paired(&element.name)
+                };
+                start(element, &tag, &mut output, plaintext);
+                let token = mode.enter(element, tag.name);
                 if !plaintext && mode.plaintext() {
                     plaintext_start = Some(PlaintextStart {
                         id: element.get(ATTRIBUTE).unwrap_or_default().into(),
                         prefix_end: output.len(),
                     });
                 }
-                if !(element.is_html() && void(&element.name)) {
-                    pending.push(Step::ElementEnd(&element.name, plaintext, token));
+                if tag.end == End::SelfClosing || (element.is_html() && void(&element.name)) {
+                    mode.leave(token, tag.name);
                 } else {
-                    mode.leave(token, &element.name);
+                    let closes = if inside_noscript {
+                        following.before(&tag, token.namespace, mode.in_html_template())
+                    } else {
+                        Closers::default()
+                    };
+                    pending.push(Step::ElementEnd(tag, plaintext, token, closes));
                 }
                 let raw = token.is_html()
                     && raw_text(&element.name)
@@ -169,6 +187,19 @@ pub(crate) fn document_with_options(
     }
 }
 
+/// Enclosing ends can close a child only before any later content is written.
+fn following_closers(pending: &[Step<'_>]) -> Closers {
+    for step in pending.iter().rev() {
+        match step {
+            Step::ElementEnd(_, _, _, closes) => return *closes,
+            Step::Node(node, _) if !writes_bytes(node) => continue,
+            Step::RegionEnd(_, None, _) => continue,
+            _ => break,
+        }
+    }
+    Closers::default()
+}
+
 /// Escape text or an attribute value exactly once.
 pub fn escape(value: &str) -> String {
     value
@@ -178,9 +209,9 @@ pub fn escape(value: &str) -> String {
         .replace('"', "&quot;")
 }
 
-fn start(element: &Element, output: &mut String, plaintext: bool) {
+fn start(element: &Element, tag: &Tag<'_>, output: &mut String, plaintext: bool) {
     output.push('<');
-    output.push_str(&element.name);
+    output.push_str(tag.name);
     for attribute in &element.attributes {
         if plaintext && attribute.name == ATTRIBUTE {
             continue;
@@ -191,7 +222,11 @@ fn start(element: &Element, output: &mut String, plaintext: bool) {
             escape(&attribute.value)
         ));
     }
-    output.push('>');
+    output.push_str(if tag.end == End::SelfClosing {
+        "/>"
+    } else {
+        ">"
+    });
     if element.is_html()
         && matches!(element.name.as_str(), "pre" | "textarea" | "listing")
         && matches!(element.children.first(), Some(Node::Text(text)) if text.starts_with('\n'))

@@ -3,9 +3,25 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-29, from PR #223 and its completed plan, the wider fix
-  that its first implementation review split off finding 11.
-- **Location:** `crates/mokly-model/src/read_contract.rs:7` and
-  `crates/mokly-model/src/_tests_/public_contract_tests.rs:1`.
+  that its first implementation review split off finding 11. Updated on
+  2026-12-02 with the variants of the element map reader, a new count of
+  the variants that the tests name, and the rules that PR #223 changed.
+  Updated on 2026-12-03 with the variant `ElementRegion`.
+- **Location:** `crates/mokly-model/src/read_contract.rs:7`,
+  `crates/mokly-model/src/public_validation.rs:181-192`,
+  `crates/mokly-model/src/detail_context.rs:74-88`,
+  `crates/mokly-model/src/detail_validation.rs:55-61`,
+  `crates/mokly-model/src/versions.rs:8`,
+  `crates/mokly-model/src/_tests_/public_contract_tests.rs:1`,
+  `crates/mokly-model/src/_tests_/public_reader_tests.rs:105-107` and lines
+  115-139, `crates/mokly-model/src/_tests_/usage_context_tests.rs:140-145`,
+  `crates/mokly-model/src/_tests_/detail_context_tests.rs:108-141`,
+  `crates/mokly-model/src/_tests_/reader_tests.rs:8`,
+  `crates/mokly-model/src/_tests_/comparison_eligibility_tests.rs:42-48`,
+  line 60, and line 77,
+  `crates/mokly-model/src/_tests_/element_map_reader_tests.rs`
+  (`shared_corpus_enforces_each_element_map_rule` and `result_rule`), and
+  `packages/viewer/tests/fixtures/element-maps/cases.json`.
 - **Reason:** PR #223 fixed the finding itself, and no dated user choice
   approves this proposed test of the whole class.
 
@@ -14,8 +30,8 @@
 - **Terms:**
   - **`ContractViolation`:** the enum in
     `crates/mokly-model/src/read_contract.rs:7`. Each variant names one
-    semantic rule that a decoded index, entry detail, or live descriptor
-    can break.
+    rule that a public payload can break: an index, an entry detail, a
+    live descriptor, or an element map.
   - **Rejected document:** a payload that breaks exactly one rule, so that
     the reader must return that one violation.
 - **Background:**
@@ -24,6 +40,46 @@
     `ContractViolation`.
   - On 2026-10-30 the enum had 59 variants. The tests under
     `crates/mokly-model/src/_tests_/` named 18 of them directly.
+  - On 2026-12-02 and 2026-12-03 the element map reader `element_map::read`
+    added ten variants, so the enum has 69: `ElementMapSize`, `ElementShape`,
+    `ElementRows`, `ElementCount`, `ElementChecksum`, `ElementReference`,
+    `ElementParent`, `ElementRegion`, `ElementPlacement`, and
+    `ElementSourcePath`. The test `shared_corpus_enforces_each_element_map_rule`
+    in `crates/mokly-model/src/_tests_/element_map_reader_tests.rs` reads at
+    least one rejected map for each of these rules from
+    `packages/viewer/tests/fixtures/element-maps/cases.json`. Its `shape`
+    rule accepts `ReadError::Invalid` as well as `ElementShape`.
+  - On 2026-12-03 the tests under `crates/mokly-model/src/_tests_/` name 35
+    of the 69 variants directly, as `ContractViolation::` paths. The helper
+    `reject` of `comparison_eligibility_tests.rs:42-48` checks two more by
+    their error text: `ComponentComparisonEligibility` at line 60 and
+    `ComparisonEligibility` at line 77. So 32 variants have no test that
+    names them, `Tags` among them. To count again, run
+    `grep -cE '^    [A-Z][A-Za-z]*,$' crates/mokly-model/src/read_contract.rs`
+    for the variants, and
+    `grep -rhoE 'ContractViolation::[A-Z][A-Za-z]+' crates/mokly-model/src/_tests_ | sort -u | wc -l`
+    for the variants that the tests name.
+  - Commit `0a1d351df` of PR #223, on 2026-10-28, changed these rules of the
+    Rust readers:
+    - It added the variant `Workspace` with three rules. The workspace of a
+      current component variant has no `usedBy` and no `affected`, and the
+      workspace of each other current screen or component has both
+      (`crates/mokly-model/src/detail_context.rs:74-88`). The workspace of a
+      removed screen or component has both
+      (`crates/mokly-model/src/detail_validation.rs:55-61`).
+    - It raised the entry detail version from 2 to 3. That gate rejects with
+      `ReadError::Version`, not with a `ContractViolation`
+      (`crates/mokly-model/src/versions.rs:8`, version 4 today).
+    - The same commit added a rejected document for each of these rules.
+      Today `workspace_lists_stay_on_parents_and_are_rejected_on_variants`
+      (`detail_context_tests.rs:108-141`) and the removed details of
+      `current_and_removed_detail_fences_are_exclusive`
+      (`public_reader_tests.rs:137-161`) assert `Workspace`, and
+      `all_versioned_boundaries_reject_versions_before_payloads`
+      (`reader_tests.rs:8`) rejects each version below and above the current
+      one. No test isolates a current screen or component parent that lacks
+      only `affected`, or a current component variant with only one of the
+      two lists.
   - A finding of the first implementation review of PR #223, on
     2026-10-27, was fixed in that pull request. Its text was not kept in
     the repository. The review then recorded this test for its class.
@@ -32,28 +88,81 @@
   one. No test feeds a reader a duplicate or invalid tag. So deleting the
   duplicate check at line 183 passes every test. Many mutation tables also
   assert only `is_err()`, for example
-  `crates/mokly-model/src/_tests_/public_reader_tests.rs:83` and
-  `crates/mokly-model/src/_tests_/usage_context_tests.rs:76-81`. A reader
-  that returns the wrong violation then still passes.
+  `crates/mokly-model/src/_tests_/public_reader_tests.rs:105-107` and
+  `crates/mokly-model/src/_tests_/usage_context_tests.rs:140-143`. Line 145
+  of the same file also asserts only `is_err()`. A reader that returns the
+  wrong violation then still passes.
 - **Impact if no action:** A host or a receiver can accept a payload that
   the contract rejects, and the error appears only later in a consumer.
 - **Root question:** How does the test suite show that each contract rule
   rejects the documents that break it?
 - **Options:**
   - **A.** Add one table test with one rejected document for each
-    `ContractViolation`. Effort: Medium.
-  - **B.** Change nothing, and add tests only when a rule changes. Effort:
-    Small.
-  - **C.** Add rejected documents only for the rules that PR #223 changed.
-    Effort: Small.
+    `ContractViolation`. Its cost: a new rejected document for each of the
+    32 variants that no test names, across the readers of the index, the
+    entry detail, and the live descriptor. Its risk: a later variant can
+    still come without a row, because nothing checks that the table is
+    complete. Effort: Medium.
+  - **B.** Change nothing, and add tests only when a rule changes. Its risk:
+    the 32 variants that no test names keep no rejected document, so a
+    deleted check, such as the duplicate check of the tag rule, still
+    passes every test. Effort: Small.
+  - **C.** Add rejected documents only for the rules that PR #223 changed:
+    the three `Workspace` rules and the entry detail version gate of the
+    Background. Its cost is low. PR #223 already added a rejected document
+    for each of these rules, so C adds only the two cases that no test
+    isolates: a current screen or component parent that lacks only
+    `affected`, and a current component variant with only one of the two
+    lists. Its risk: the other 32 variants without a test, `Tags` among
+    them, keep no rejected document. Effort: Small.
   - **D.** Apply A, and build the table through an exhaustive `match` over
     `ContractViolation`. A new variant without a row then fails to compile.
-    This adds a compile-time rejection. Effort: Medium.
+    This adds a compile-time rejection. Its cost: the cost of A, and each
+    later variant needs its row before the tests of `mokly-model` compile.
+    Effort: Medium.
 - **Left out:** A lint that counts the test rows. D gives the same guard
   through the compiler, and each of them adds a new rejection.
 - **Wider fix:** D. Each later variant then needs its own
   rejected document.
 - **Previous examples:** None found, as the review of PR #223 recorded.
+- **Related:** `plans/follow-ups/readers-keep-separate-version-gates.md`:
+  the same tests. Its option A can move the shared corpus case
+  `root-array` from `shape` to `version`, so the rejected document of
+  `ElementShape` in that case can change.
+  `plans/follow-ups/repository-path-rule-copies-differ.md`: the same file.
+  Its option B makes the `sourcePath` check of
+  `crates/mokly-model/src/public_validation.rs` reject a NUL, which gives
+  `SourcePath`, a variant that no test names, a new rejected document.
+  `plans/follow-ups/index-source-path-accepts-nul.md`: the same variant. It
+  holds the choice of that option B, and its own option B gives `SourcePath`
+  the same new rejected document.
+  `plans/follow-ups/region-placement-repeats-region-order.md`: the same
+  variant. Its option D removes `ElementPlacement` and its rejected maps in
+  `cases.json`, so the enum then has 68 variants, and the tests name 34 of
+  them.
+  `plans/follow-ups/tag-checksum-work-bypasses-budget.md`: the same enum.
+  Its options A and D give the element map reader `element_map::read` a
+  typed limit error. When that error is a new `ContractViolation` variant,
+  the enum has 70 variants, and the counts of this item change.
+  `plans/follow-ups/region-key-form-and-owner-order-unchecked.md`: the same
+  variants. Its option D reports the region key form and the root position
+  with `ElementRegion`, and the owner order with a new variant, so the enum
+  then has 70 variants. Its option F removes `ElementRegion` and
+  `ElementPlacement` with the region table. Either option changes the
+  counts of this item.
+  `plans/follow-ups/map-reader-skips-numbering-exclusions.md`: the same
+  enum. Its option A can add a variant for the two numbering rules, so the
+  counts of this item change with it.
+  `plans/follow-ups/map-decoding-can-exhaust-host-memory.md`: the same
+  enum. Its options A and E give the element map reader a typed limit
+  result. When that result is a new `ContractViolation` variant, the enum
+  has 70 variants, and the counts of this item change.
+  `plans/follow-ups/colon-source-paths-break-the-index.md`: the same file
+  and the same variant. Its option B changes the `sourcePath` check at
+  lines 170-180 of `crates/mokly-model/src/public_validation.rs`, so the
+  citations of the tag rule at lines 181-192 and line 183 here move.
+  `SourcePath`, the result of that check, is one of the 32 variants that no
+  test names.
 - **Recommendation:** A. It is the test that the review proposed,
   and it gives every rule a rejected document without a new rejection. D
   best protects the codebase, but its exhaustive `match` adds a compile-time

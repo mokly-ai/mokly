@@ -4,13 +4,21 @@
 
 mod alignment;
 mod anchor_chain;
+mod anchor_runs;
 mod anchors;
+mod candidate_index;
 mod identities;
 mod regions;
 mod rows;
 mod scoring;
+mod strings;
+mod work;
+
+pub use mokly_model::element_map::{CheckedElementMap, read};
+pub use mokly_model::readers::ReadError;
 
 pub use alignment::{ElementMatch, align};
+pub use work::AlignError;
 
 #[cfg(test)]
 #[path = "_tests_/anchor_tests.rs"]
@@ -30,3 +38,6 @@ mod region_tests;
 #[cfg(test)]
 #[path = "_tests_/scoring_tests.rs"]
 mod scoring_tests;
+#[cfg(test)]
+#[path = "_tests_/work_tests.rs"]
+mod work_tests;

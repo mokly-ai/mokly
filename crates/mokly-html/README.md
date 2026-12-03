@@ -96,8 +96,17 @@ It writes all text raw, including text inside formatting clones and later
 nodes, so authored ampersands, markup, and entity spellings stay literal.
 Inside HTML `noscript`, raw text instead writes `</noscript` as `&lt;/noscript`,
 with case preserved, so scripting-enabled browsers cannot expose its payload.
-The shared writer checks adjacent text writes and keeps foreign `noscript`
-elements under their ordinary escaping rules.
+The guard spans adjacent raw-text writes. The serializer omits the end tag of
+a nested element named `noscript` when an enclosing end tag closes it before
+the next node or marker. An empty foreign `noscript` can close in its start tag.
+Otherwise the serializer keeps the attributes and children in an HTML `applet`,
+an SVG `mokly-noscript`, or a MathML `mrow`. The HTML replacement preserves the
+parents of list items with scripting off. `mokly-noscript` is an unknown SVG
+element. It draws and styles its children as the authored SVG `noscript` does
+and makes the same resource requests. Only selectors and scripts that name
+`noscript` miss the replacement. The outer HTML `noscript` then ends at the
+same point in both scripting modes for
+[element numbering](../../docs/protocol/mokly-element-map.md#element-numbers).
 Serialization and metadata repair share the parser-context state. Foreign
 `plaintext` elements keep escaped text unless an HTML integration point or
 foreign-content repair puts the element in HTML parsing mode.
@@ -287,6 +296,8 @@ aligned byte must equal its source byte or be an LF from a CR.
   `TreeSink` and the `DriverSink` hooks for the tree arena.
 - [`src/serialize.rs`](./src/serialize.rs) provides `html`, which writes
   deterministic document bytes with the instance and slot markers.
+- [`src/noscript_tags.rs`](./src/noscript_tags.rs) chooses how to write
+  nested `noscript` tags in HTML, SVG, and MathML.
 - [`src/props.rs`](./src/props.rs) provides `coerce`, `substitute`, and
   `validate`, the shared attribute coercion and template substitution.
 - [`src/links.rs`](./src/links.rs) provides `rewrite` and `references`, which

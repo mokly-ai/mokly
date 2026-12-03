@@ -3208,6 +3208,7 @@ name = "mokly-element-match"
 version = "0.14.0"
 dependencies = [
  "mokly-model",
+ "thiserror",
 ]
 
 [[package]]

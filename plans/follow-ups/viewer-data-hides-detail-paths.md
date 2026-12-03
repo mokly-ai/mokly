@@ -19,7 +19,7 @@
 - **Options:**
   - **A.** Keep the restated rules in each host. Effort: Small.
   - **B.** Export `entryDetailPath` and `removedEntryDetailPath` from `@mokly/viewer/data`, document them, and move the cloud app to them. Effort: Small.
-- **Left out:** Return a URL from the `detail` source and let the viewer fetch it. The viewer fetches a URL with `credentials: "omit"`, as `docs/protocol/mokly-viewer.md:66-69` states, so a private catalogue cannot send its cookie.
+- **Left out:** Return a URL from the `detail` source and let the viewer fetch it. The viewer fetches a URL with `credentials: "omit"`, as `docs/protocol/mokly-viewer.md:67-70` states, so a private catalogue cannot send its cookie.
 - **Wider fix:** B. One module then owns each path rule.
 - **Previous examples:** `@mokly/viewer/data` already exports the document, snapshot and view path functions.
 - **Related:** `plans/follow-ups/workspace-presentation-rule-not-exported.md` has the same class of problem: a consumer restates a rule of the viewer, and the same kind of export answers it.

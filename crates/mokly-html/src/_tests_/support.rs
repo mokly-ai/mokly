@@ -171,6 +171,14 @@ pub(super) fn prepared(body: &str) -> PreparedCatalogue {
 }
 
 pub(super) fn prepared_html(body: &str, component: &str) -> PreparedCatalogue {
+    prepared_html_with_front_matter(body, component, "")
+}
+
+pub(super) fn prepared_html_with_front_matter(
+    body: &str,
+    component: &str,
+    front_matter: &str,
+) -> PreparedCatalogue {
     prepare(
         BTreeMap::from([
             (
@@ -180,7 +188,7 @@ pub(super) fn prepared_html(body: &str, component: &str) -> PreparedCatalogue {
             (
                 PathBuf::from("/repo/specs/note.component.html"),
                 format!(
-                    "---\ntitle: Note\nelement: ui-note\npropSchema: {{type: object, additionalProperties: false, properties: {{}}}}\n---\n{component}"
+                    "---\ntitle: Note\nelement: ui-note\npropSchema: {{type: object, additionalProperties: false, properties: {{}}}}\n{front_matter}---\n{component}"
                 ),
             ),
         ]),

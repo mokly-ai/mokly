@@ -1,17 +1,10 @@
-//! Shared plaintext activation in the foreign-content contexts of serialized tags.
+//! Shared parser context for the plaintext and noscript serialization rules.
 
 use std::collections::BTreeMap;
 
+use crate::foreign_content::{Namespace, breakout};
 use crate::noscript_text;
 use crate::tree::Element;
-
-#[derive(Clone, Copy, Default, Eq, PartialEq)]
-enum Namespace {
-    #[default]
-    Html,
-    Svg,
-    Math,
-}
 
 #[derive(Clone, Copy)]
 enum Integration {
@@ -50,7 +43,8 @@ impl Frame {
 pub(crate) struct Token {
     id: usize,
     index: usize,
-    namespace: Namespace,
+    /// Namespace of the serialized start tag.
+    pub(crate) namespace: Namespace,
 }
 
 impl Token {
@@ -66,6 +60,7 @@ pub(crate) struct TextMode {
     names: BTreeMap<String, Vec<usize>>,
     html: Vec<usize>,
     noscript: usize,
+    templates: usize,
     next: usize,
     plaintext: bool,
     allow_plaintext: bool,
@@ -78,6 +73,7 @@ impl Default for TextMode {
             names: BTreeMap::new(),
             html: Vec::new(),
             noscript: 0,
+            templates: 0,
             next: 0,
             plaintext: false,
             allow_plaintext: true,
@@ -98,13 +94,35 @@ impl TextMode {
         self.plaintext
     }
 
-    /// Write raw text, guarding the closing text of an open HTML noscript.
-    pub(crate) fn write_raw(&self, value: &str, output: &mut String) {
-        noscript_text::write_raw(self.noscript > 0, value, output);
+    /// Whether a serialized HTML noscript is open.
+    pub(crate) fn inside_noscript(&self) -> bool {
+        self.noscript > 0
     }
 
-    /// Advance the effective parser context for a serialized start tag.
-    pub(crate) fn enter(&mut self, element: &Element) -> Token {
+    /// Whether the parser is in the contents of an HTML template.
+    pub(crate) fn in_html_template(&self) -> bool {
+        self.templates > 0
+    }
+
+    /// Write raw text, guarding the closing text of an open HTML noscript.
+    pub(crate) fn write_raw(&self, value: &str, output: &mut String) {
+        noscript_text::write_raw(self.inside_noscript(), value, output);
+    }
+
+    /// Namespace of a lowercase start tag after any foreign breakout.
+    pub(crate) fn namespace_for(&self, name: &str) -> Namespace {
+        match self.open.last() {
+            Some(parent) if !parent.html_child(name) => parent.namespace,
+            _ => match name {
+                "svg" => Namespace::Svg,
+                "math" => Namespace::Math,
+                _ => Namespace::Html,
+            },
+        }
+    }
+
+    /// Advance the effective parser context using the name that the serializer writes.
+    pub(crate) fn enter(&mut self, element: &Element, name: &str) -> Token {
         let id = self.next;
         self.next += 1;
         if self.plaintext {
@@ -114,7 +132,7 @@ impl TextMode {
                 namespace: Namespace::Html,
             };
         }
-        let name = element.name.to_ascii_lowercase();
+        let name = name.to_ascii_lowercase();
         if self
             .open
             .last()
@@ -129,14 +147,7 @@ impl TextMode {
                 self.pop();
             }
         }
-        let namespace = match self.open.last() {
-            Some(parent) if !parent.html_child(&name) => parent.namespace,
-            _ => match name.as_str() {
-                "svg" => Namespace::Svg,
-                "math" => Namespace::Math,
-                _ => Namespace::Html,
-            },
-        };
+        let namespace = self.namespace_for(&name);
         self.plaintext =
             self.allow_plaintext && namespace == Namespace::Html && name == "plaintext";
         let integration = match (namespace, name.as_str()) {
@@ -161,8 +172,10 @@ impl TextMode {
             .push(token.index);
         if namespace == Namespace::Html {
             self.html.push(token.index);
-            if name == "noscript" {
-                self.noscript += 1;
+            match name.as_str() {
+                "noscript" => self.noscript += 1,
+                "template" => self.templates += 1,
+                _ => {}
             }
         }
         self.open.push(Frame {
@@ -221,62 +234,12 @@ impl TextMode {
             }
             if frame.namespace == Namespace::Html {
                 self.html.pop();
-                if frame.name == "noscript" {
-                    self.noscript -= 1;
+                match frame.name.as_str() {
+                    "noscript" => self.noscript -= 1,
+                    "template" => self.templates -= 1,
+                    _ => {}
                 }
             }
         }
     }
-}
-
-fn breakout(name: &str, element: &Element) -> bool {
-    matches!(
-        name,
-        "b" | "big"
-            | "blockquote"
-            | "body"
-            | "br"
-            | "center"
-            | "code"
-            | "dd"
-            | "div"
-            | "dl"
-            | "dt"
-            | "em"
-            | "embed"
-            | "h1"
-            | "h2"
-            | "h3"
-            | "h4"
-            | "h5"
-            | "h6"
-            | "head"
-            | "hr"
-            | "i"
-            | "img"
-            | "li"
-            | "listing"
-            | "menu"
-            | "meta"
-            | "nobr"
-            | "ol"
-            | "p"
-            | "pre"
-            | "ruby"
-            | "s"
-            | "small"
-            | "span"
-            | "strong"
-            | "strike"
-            | "sub"
-            | "sup"
-            | "table"
-            | "tt"
-            | "u"
-            | "ul"
-            | "var"
-    ) || (name == "font"
-        && ["color", "face", "size"]
-            .iter()
-            .any(|name| element.get(name).is_some()))
 }

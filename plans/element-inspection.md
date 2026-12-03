@@ -409,7 +409,7 @@ core's real output runs against both readers.
   in the runtime checksum, was not chosen.
 - Review item 44 of the core maps branch follows this answer: `align` gets
   a map that the Rust reader checked
-  (`plans/follow-ups/alignment-invalid-owner-gives-certain-match.md`).
+  ([its follow-up item at commit `96906d35b`](https://github.com/mokly-ai/mokly/blob/96906d35be6e3f3d2c3fa23d9bda55b711b26635/plans/follow-ups/alignment-invalid-owner-gives-certain-match.md)).
 - The record of the question follows.
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium.
@@ -1838,11 +1838,12 @@ that links the milestone that builds it.
       `docs/architecture/rust-core.md` with the maps and the
       `mokly-element-match` crate, and split it if it passes 250 lines.
 - [x] Add the new pages to `docs/protocol/README.md`.
-- [ ] Write the map content rules that decision 9 settles in
+- [x] Write the map content rules that decision 9 settles in
       `docs/protocol/mokly-element-map.md`, section "Reads", and in
       `docs/protocol/mokly-viewer.md` and
       `docs/protocol/mokly-element-references.md` when its option needs
       them.
+      Branch: `calummoore/element-inspection-core-answers-m13-3bea`.
 
 Evidence: `.context/element-inspection/milestone-2/`, with the design calls
 of the docs in `design-calls.md` and the follow-up item checks.
@@ -2073,7 +2074,7 @@ uses: the element events, the list delivery, and the settle rules.
 - [ ] Keep a control render's element map as a file of its preview bundle in
       Serve, remove `elements` from the control render response, and read the
       map from the bundle under the load rule above. Update the controls
-      contract and the map contract.
+      contract and the routes page `docs/protocol/mokly-element-map-routes.md`.
 - [ ] Add viewer tests for the loader, the reducer, and the host features.
 
 ## Milestone 8: Element selection UI
@@ -2185,24 +2186,29 @@ Depends on: 3, 9
 Apply Cal's answers of 2026-12-02 to the open review items of the core maps
 branch, and the Rust side of decision 9.
 
-- [ ] Review item 46, option E: one alignment call gets a work budget that
+- [x] Review item 46, option E: one alignment call gets a work budget that
       every stage charges, with the strings of both maps first mapped to
       shared integer ids and their bytes charged. Past the budget, `align`
       returns a typed "too large" result. Document both in
       `docs/protocol/mokly-element-references.md`. Delete
       `plans/follow-ups/alignment-call-has-no-work-bound.md`.
-- [ ] Decision 9, option E: list the rules of a valid map once in
+      Branch: `calummoore/element-inspection-core-answers-m13-3bea`.
+- [x] Decision 9, option E: list the rules of a valid map once in
       `docs/protocol/mokly-element-map.md`, check them in a Rust reader in
       `mokly-model`, and test the reader with one corpus of broken maps and
       of the core's real output, which the viewer's reader of Milestone 7
       also runs.
-- [ ] Review item 44: `align` takes a map that the Rust reader checked.
+      Branch: `calummoore/element-inspection-core-answers-m13-3bea`.
+- [x] Review item 44: `align` takes a map that the Rust reader checked.
       Delete `plans/follow-ups/alignment-invalid-owner-gives-certain-match.md`.
-- [ ] Review item 3, option B: give the serializer one rule for nested
+      Branch: `calummoore/element-inspection-core-answers-m13-3bea`.
+- [x] Review item 3, option B: give the serializer one rule for nested
       `noscript` end tags, and test both scripting modes. Delete
       `plans/follow-ups/nested-noscript-changes-element-numbers.md`.
-- [ ] Update the related follow-up items that these answers change, and
+      Branch: `calummoore/element-inspection-core-answers-m13-3bea`.
+- [x] Update the related follow-up items that these answers change, and
       regenerate the cloud contract fixtures if their bytes change.
+      Branch: `calummoore/element-inspection-core-answers-m13-3bea`.
 
 ## Milestone 14: The element pick under a box limit
 
@@ -2509,7 +2515,7 @@ answer A to finding 102 sets that rule in
       Milestone 14 requires. Change the rule "Element Under The Pointer" of
       `docs/protocol/mokly-frame-elements.md`. Correct the claims that a
       runtime check covers a consumer script that changes the page: at
-      `docs/protocol/mokly-element-map.md:47`, in the section "Runtime Check"
+      `docs/protocol/mokly-element-map.md:48-53`, in the section "Runtime Check"
       of the frame elements page, and in the design sections "The parse
       check" and "Frames" of this plan. Add the regression test of the banner case: a button's
       click handler removes a banner that stood before the button, so the
