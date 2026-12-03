@@ -178,6 +178,14 @@ The [crate README](./README.md) describes the public entry points and usage.
   content proofs of comparison reads.
   [`src/session_proof.rs`](./src/session_proof.rs) answers them for a
   prepared generation.
+- [`src/stylesheet_text.rs`](./src/stylesheet_text.rs) defines
+  `StylesheetTexts`, the kept stylesheet text of one generation. It keeps the
+  zlib-compressed CSS and the SHA-256 digest of each generated stylesheet that
+  fits the rest of its 64 MiB bound. It compresses at `Compression::fast()`,
+  the level of the document codec and of the comparison capture.
+  `KeptStylesheet` holds the digest and the shared compressed buffer of one
+  stylesheet. `Session::resource` of [`src/evaluation.rs`](./src/evaluation.rs)
+  reads this text after a render cache miss and before the stylesheet bundler.
 - [`src/source_snapshot.rs`](./src/source_snapshot.rs) defines
   `SourceSnapshot`, the generation-scoped source reader.
 - [`src/asset_delivery.rs`](./src/asset_delivery.rs) defines `AssetRead`, the
