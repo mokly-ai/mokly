@@ -19,7 +19,7 @@
   `crates/mokly-cli/src/build_prepare.rs:57` (the only caller of
   `capture_head`), `crates/mokly-cli/src/serial_stylesheets.rs`,
   `crates/mokly-compare/src/capture_styles.rs:98` (the reader of the kept
-  digest) and its tests, and `docs/protocol/mokly-imported-styles.md:122-138`
+  digest) and its tests, and `docs/protocol/mokly-imported-styles.md:233-249`
   (the rules of the kept text).
 - **Reason:** The cost is an estimate that nobody measured in Serve, and the
   branch that found it measured only `build`, whose captures skip the same
@@ -96,7 +96,7 @@
     the hash. Nobody measured Serve. The kept text of #709 holds about 12 MB
     per generation.
   - Requirements that stay, from the Bundling section of
-    `docs/protocol/mokly-imported-styles.md:122-138`:
+    `docs/protocol/mokly-imported-styles.md:233-249`:
     - Each generation keeps the text of its stylesheets "compressed and with
       their digests" until it ends, up to 64 MiB of compressed text.
     - In root order, a text that does not fit the rest of the bound stays
@@ -278,6 +278,11 @@
     and its option C changes `KeptStylesheet::encoded` beside the digest that
     B here changes. Under E here, the root jobs must make the same exact
     buffers and charges. Neither item waits for the other.
+  - `plans/follow-ups/graph-preparation-compiles-roots-twice.md`: the same
+    root jobs of graph preparation. Its options C, D, and E serve the bundle
+    call of each root job from a hand-off of the class-map bundle, and E here
+    compresses each stylesheet after that call. Neither item waits for the
+    other.
 - **Recommendation:** D. No option is clearly best until a Serve measurement
   shows the cost, and D shows it with no product change. E best protects the
   codebase, because it keeps per-root work off the preparing thread.

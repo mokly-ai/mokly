@@ -198,3 +198,9 @@
     call, the compile of `Session::resource` at
     `crates/mokly-graph/src/evaluation.rs:36`. That item tests the render
     cache insert after it. Neither item waits for the other.
+  - `plans/follow-ups/graph-preparation-compiles-roots-twice.md`: the same
+    compilations. Step 5 here finds which threads run the bundles of
+    `class_maps` and of stylesheet resource evaluation. Its options A to F
+    each remove some compilations of graph preparation, and its A and F also
+    some base compilations of the class-map pass. Neither item waits for the
+    other.

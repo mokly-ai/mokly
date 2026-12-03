@@ -240,6 +240,10 @@
     here adds a stage on the render workers and changes their wrappers. A new
     scheduler call with a default body is the case that item describes, and
     its option B removes such defaults. Neither item waits for the other.
+  - `plans/follow-ups/graph-preparation-compiles-roots-twice.md`: a weak link,
+    the same root jobs of graph preparation. Its options C, D, and E serve the
+    `bundle` call of each root job from a hand-off, after the cancellation
+    check of the job. Neither item waits for the other.
 - **Recommendation:** A. One check at the top of each pass, and one before
   each read of the walk, stop all per-root and per-file work that has not
   started, with a Small change and two regression tests. F best protects the

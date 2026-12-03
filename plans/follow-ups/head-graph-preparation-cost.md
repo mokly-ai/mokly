@@ -209,6 +209,13 @@
     the same span, `graph.prepare`, in Serve edits. Since 2026-12-03 each head
     preparation also compresses and hashes its stylesheets, so one
     measurement setup can serve both items. Neither item waits for the other.
+  - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md):
+    the same span, `graph.prepare`, in builds, whose stylesheet stores start
+    empty. There, graph preparation
+    compiles each stylesheet root a second time after the class maps, 18.7 s
+    summed on the Conductive pull request #709 catalogue. The measured edits
+    here bundled no stylesheet.
+    Neither item waits for the other.
 - **Recommendation:** B. No option is clearly best until a split names the
   work inside `graph.prepare.documents`, and B names it without a product
   change. D best protects the codebase, at Large effort.
