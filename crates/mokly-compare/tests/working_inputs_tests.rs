@@ -1,15 +1,17 @@
 //! Git dependency candidates exclude ignored trees and use clean object identities.
 
 use std::fs;
+use std::path::Path;
 use std::sync::Arc;
 
+use mokly_compare::base_vite_env::setup_sources;
 use mokly_compare::inputs::{InputReader, SourceInputs};
-use mokly_compare::sources::GitSources;
+use mokly_compare::sources::{GitSources, Sources};
 use mokly_compare::working_inputs::{SystemWorkingInputs, WorkingInputs};
 use mokly_git::control::{SystemClock, Token};
 use mokly_git::disk::SystemDisk;
 use mokly_git::identity::ObjectId;
-use mokly_git::repository::{GitRepositories, Repositories};
+use mokly_git::repository::{GitRepositories, Repositories, Repository};
 use mokly_git::system::SystemRunner;
 use mokly_git::tree::Limits;
 use mokly_platform::processes::SystemProcessGroups;
@@ -21,6 +23,18 @@ use support::git;
     reason = "The shared host fixtures also support cache and install tests."
 )]
 mod support;
+
+fn open_repository(root: &Path) -> Arc<dyn Repository> {
+    let factory: &dyn Repositories = &GitRepositories {
+        runner: Arc::new(SystemRunner {
+            groups: Arc::new(SystemProcessGroups),
+            clock: Arc::new(SystemClock::default()),
+            cancellation: Arc::new(Token::default()),
+        }),
+        disk: Arc::new(SystemDisk),
+    };
+    factory.open(root).unwrap()
+}
 
 #[test]
 fn ignored_packages_nested_clones_and_clean_crlf_do_not_change_dependency_identity() {
@@ -53,15 +67,7 @@ fn ignored_packages_nested_clones_and_clean_crlf_do_not_change_dependency_identi
     {
         std::os::unix::fs::symlink("missing", root.join(".next/link")).unwrap();
     }
-    let factory: &dyn Repositories = &GitRepositories {
-        runner: Arc::new(SystemRunner {
-            groups: Arc::new(SystemProcessGroups),
-            clock: Arc::new(SystemClock::default()),
-            cancellation: Arc::new(Token::default()),
-        }),
-        disk: Arc::new(SystemDisk),
-    };
-    let repository = factory.open(&root).unwrap();
+    let repository = open_repository(&root);
     let base = SourceInputs
         .read(
             &GitSources::new(repository.clone(), commit, Limits::default()),
@@ -85,4 +91,36 @@ fn ignored_packages_nested_clones_and_clean_crlf_do_not_change_dependency_identi
         .unwrap();
     assert_ne!(changed, base);
     assert_eq!(changed.files.len(), 3);
+}
+
+#[test]
+fn base_setup_inventories_pinned_production_and_staged_test_dotenv() {
+    let temporary = tempfile::tempdir().unwrap();
+    let root = temporary.path().canonicalize().unwrap();
+    git(&root, &["init", "-b", "main"]);
+    git(&root, &["config", "user.name", "Mokly Tests"]);
+    git(&root, &["config", "user.email", "tests@mokly.invalid"]);
+    fs::write(root.join(".env.production"), b"MODE=base\n").unwrap();
+    git(&root, &["add", ".env.production"]);
+    git(&root, &["commit", "-m", "base"]);
+    let commit =
+        ObjectId::parse(String::from_utf8_lossy(&git(&root, &["rev-parse", "HEAD"])).trim())
+            .unwrap();
+    fs::create_dir(root.join("app")).unwrap();
+    fs::write(root.join("app/.env.test"), b"MODE=staged\n").unwrap();
+    git(&root, &["add", "app/.env.test"]);
+    let repository = open_repository(&root);
+    let sources = GitSources::new(repository.clone(), commit, Limits::default());
+    sources.expand(None).unwrap();
+    let tree = sources.index().unwrap();
+
+    let setup = setup_sources(&root, repository.as_ref(), &tree).unwrap();
+
+    assert_eq!(
+        (setup.pinned, setup.indexed),
+        (
+            vec![".env.production".to_owned()],
+            vec![".env.production".to_owned(), "app/.env.test".to_owned()],
+        ),
+    );
 }

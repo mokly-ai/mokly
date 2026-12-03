@@ -1,5 +1,6 @@
 //! Typed result payloads and diagnostic records.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
@@ -11,6 +12,7 @@ use crate::postcss_evidence::Evidence;
 use crate::render_records::{CollectedStyle, MarkerDraft};
 use crate::resolution_plan::ResolutionPlan;
 use crate::usage::{InstanceDraft, SlotDraft};
+use crate::vite_env::ViteEnvInput;
 
 /// Package version reported during hello.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
@@ -21,15 +23,25 @@ pub struct Hello {
 }
 
 /// A module's ordered import edges.
-#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
 pub struct Module {
     /// Digest of the bytes that the bundler actually consumed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub digest: Option<String>,
+    /// This module used the asset-default loader.
+    #[serde(
+        default,
+        rename = "importedAsset",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[ts(optional)]
+    pub imported_asset: Option<bool>,
     /// Repository-relative source path.
     pub path: String,
-    /// Resolved logical paths in source order.
+    /// Resolved logical paths in metafile record order on the esbuild path.
+    /// Vite lists static imports and re-exports first, then dynamic imports.
+    /// Vite keeps source order within each group.
     pub imports: Vec<String>,
     /// A bundled import reached this module by package name.
     #[serde(
@@ -61,11 +73,15 @@ pub struct Bundle {
     #[serde(skip)]
     #[ts(skip)]
     pub epoch: u64,
+    /// The replying worker had already described this generation before the new epoch.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub already_described: bool,
     /// Pool-owned cache classification; never crosses the wire.
     #[serde(skip)]
     #[ts(skip)]
     pub cache: Option<CacheOutcome>,
-    /// Worker-observed esbuild operations for this request; never crosses the wire.
+    /// Compile events observed by the worker for this request. This count stays off the wire.
     #[serde(skip)]
     #[ts(skip)]
     pub compile_count: u64,
@@ -95,6 +111,25 @@ pub struct Render {
     pub slots: Vec<SlotDraft>,
 }
 
+/// A story fragment or a failure in the story's own work.
+#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[serde(untagged)]
+#[ts(rename = "RenderStoryResult")]
+pub enum StoryRender {
+    /// Successful markup and render evidence.
+    Rendered(Render),
+    /// A story failure that leaves the sidecar generation usable.
+    Failed {
+        /// Stories file and named export, including for a parent view.
+        #[serde(rename = "storyId")]
+        story_id: String,
+        /// The Storybook display name.
+        name: String,
+        /// The message with filesystem paths in logical source space.
+        reason: String,
+    },
+}
+
 /// Complete page document; the core applies the document safety rules.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[ts(rename = "PageResult")]
@@ -103,6 +138,35 @@ pub struct Page {
     pub html: String,
     /// Declared public resource seeds.
     pub resources: Vec<String>,
+}
+
+/// Inline stylesheet and file evidence from one Vite transform.
+#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename = "ViteCssResult")]
+pub struct ViteCss {
+    /// Transformed CSS, before Mokly's asset rewriting and delivery.
+    pub text: String,
+    /// Vite's default map from local class names to scoped names.
+    pub class_map: BTreeMap<String, String>,
+    /// Named bindings in Vite's stylesheet module.
+    pub named_exports: BTreeMap<String, String>,
+    /// Digest of the selected stylesheet bytes.
+    pub source_digest: String,
+    /// Files reached by this transform, including files read by `composes`.
+    pub dependencies: BTreeMap<String, Option<String>>,
+    /// Logical importers of dependencies that the resolver read without a report.
+    pub imported_by: BTreeMap<String, String>,
+    /// Setup and resolution inputs, including missing watch candidates.
+    pub metadata_inputs: BTreeMap<String, Option<String>>,
+    /// Storybook setup candidates and the directories they selected for standalone CSS.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
+    pub storybook_setups: BTreeMap<String, Option<String>>,
+    /// Dotenv paths used for reuse validation, with their logical identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub env_inputs: Option<Vec<ViteEnvInput>>,
 }
 
 /// PostCSS dependency kind used by the watcher.

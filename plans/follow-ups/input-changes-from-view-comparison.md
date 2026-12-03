@@ -8,7 +8,7 @@
   `calummoore/conductive-projection-skips-proven-base-am13`, which skips the
   base usage read of a same-document view.
 - **Location:** `crates/mokly-compare/src/projection_inputs.rs:47`,
-  `crates/mokly-compare/src/comparison_consumer.rs:221-237`,
+  `crates/mokly-compare/src/comparison_consumer.rs:224-240`,
   `crates/mokly-compare/src/reuse_usage.rs:28-48`,
   `crates/mokly-compare/src/comparison_types.rs:82-103`,
   `crates/mokly-compare/src/reuse_weight.rs:16-71`, and
@@ -34,12 +34,12 @@
   - **Same-document view:** a paired view whose two sides have one route and
     documents with equal bytes. `Consumer::consume` records it as
     `DocumentComparison.same_document`, at
-    `crates/mokly-compare/src/comparison_consumer.rs:182-184`.
+    `crates/mokly-compare/src/comparison_consumer.rs:185-187`.
   - **Counterpart component:** a current component entry that the comparison
     paired with a base component entry
     (`crates/mokly-compare/src/projection_context.rs:34-38`).
   - **View comparison:** the `review.compare-views` step, declared at
-    `crates/mokly-compare/src/comparison.rs:40` and
+    `crates/mokly-compare/src/comparison.rs:39-40` and
     `crates/mokly-compare/src/comparison_reuse.rs:121`. It reads both sides of
     every paired view.
 - **Background:**
@@ -58,7 +58,7 @@
     change.
   - A removed view has no head route, so it never takes the skip. Its detail
     usage is a copy of the same base usage
-    (`crates/mokly-compare/src/projection_removed.rs:90-100`), so its read
+    (`crates/mokly-compare/src/projection_removed.rs:93-103`), so its read
     cannot list an input change either.
   - In `build` and `publish`, after the projection, the comparison writer
     renders the base document of each changed view, one at a time
@@ -86,14 +86,15 @@
     (`crates/mokly-server/src/changes.rs:146-155`,
     `crates/mokly-server/src/snapshot.rs:34`), and no bound charges it.
   - The view comparison holds both usages of each paired view in
-    `Consumer::consume` (`comparison_consumer.rs:221-237`). For a view that
+    `Consumer::consume` (`comparison_consumer.rs:224-240`). For a view that
     Serve reuses, `reuse_usage::collect` reads them (`reuse_usage.rs:28-48`).
     Both keep only the instance key, the component path, and the owner of
     each instance (`InstanceLink::of`,
-    `crates/mokly-compare/src/comparison_views.rs:55-76`), not the props. The
+    `crates/mokly-compare/src/comparison_views.rs:57-78`), not the props. The
     results of `Consumer::consume` reach `ComparisonResult` through
-    `PairViews` (`comparison_views.rs:107-112`) and
-    `crates/mokly-compare/src/comparison.rs`.
+    `PairViews` (`comparison_views.rs:109-114`) and
+    `crates/mokly-compare/src/comparison.rs`. The instance links also reach
+    `affected::collect` at `comparison.rs:215`.
   - Conductive pull request #709 (`Firna-AI/conductive` at `fa86dd8b1`,
     base `9d94cdcc`) has 6,868 views on each side, and each capture keeps
     986 of them. Every view is a same-document view. In a timed
@@ -105,7 +106,10 @@
     opens for a render cache hit
     (`crates/mokly-graph/src/session_render.rs:46-57`). A timed build of the same `main` on
     the E2B template counted 5,882 base compositions and 4,096 sidecar
-    renders for these reads. The counts differ between hosts and runs.
+    renders for these reads. An earlier timed run of #709 before the skip
+    used 4 vCPU, 7.9 GB and four sidecars. It spent 96.2 s on these reads,
+    with 5,882 base documents and 4,687 sidecar calls. The counts differ
+    between hosts and runs.
 - **Problem:** A paired view whose documents differ still reads its base
   usage at `crates/mokly-compare/src/projection_inputs.rs:47`. When the base
   capture did not keep that base view and the render cache does not hold it,
@@ -139,8 +143,8 @@
       pass that bound. For a view that Serve reuses, compute the changes from
       the usage reads of `reuse_usage::collect`.
     - The counterpart map can come from the pairing, which exists before the
-      views compare (`crates/mokly-compare/src/comparison.rs:119-129`, before
-      lines 134-142). `Context::new` builds the map from the pairing and the
+      views compare (`crates/mokly-compare/src/comparison.rs:118-128`, before
+      lines 130-138). `Context::new` builds the map from the pairing and the
       two catalogue models (`projection_context.rs:26-39`).
     - The projection copies the carried changes, adds the titles, the current
       props, and the variant path, and reads no base usage. The same-document
@@ -192,14 +196,16 @@
       props with a fixed byte bound, so that a view past the bound keeps its
       base usage read, or keep A, C, or D, and ask the user.
     - Add a test that compares the carried changes with the read-based
-      result. Commit `90509eac9` added two facts of each document to
-      `Consumer::consume` in the same way, `same_document` and
-      `before_embed_markup`, at lines 182-186.
+      result. Commit `90509eac9` (#671) added two facts of each document to
+      `Consumer::consume` in the same way. They are `same_document` and
+      `before_embed_markup` at `comparison_consumer.rs:185-189`. The second
+      fact was first named `before_frames`.
     - Effort: Large.
   - **C.** Skip the base read when no instance of the head view whose props
     the entry supplies has a counterpart component, because the projection
     then lists no change. On Conductive, 1,238 of 6,868 head views have no
-    such instance, so C skips their reads when they change. Effort: Small.
+    instance whose props the entry supplies. C skips their reads when they
+    change. Effort: Small.
   - **D.** Skip the base read of a view with no head route too, because the
     usage of a removed detail is a copy of the same base usage. It removes
     the reads of removed screens and components only. Effort: Small.

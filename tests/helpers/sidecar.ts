@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import path from "node:path";
-import { createInterface } from "node:readline";
 import type { TestContext } from "node:test";
 
 import type { BundleParams } from "../../packages/mokly/src/generated/sidecar/BundleParams.js";
@@ -38,18 +37,23 @@ export function startSidecar(
     stderr += String(chunk);
   });
   const operations: Array<{ operation: Operation; pid: number }> = [];
+  const diagnostics: string[] = [];
   let next = 0;
   const pending = new Map<
     number,
     { resolve(value: unknown): void; reject(error: Error): void }
   >();
-  createInterface({ input: child.stdout }).on("line", (line) => {
+  function receive(line: string) {
     const value = JSON.parse(line);
     if (value.event === "operation") {
       operations.push(value.params);
       return;
     }
-    if (value.event === "diagnostic") return;
+    if (value.event === "diagnostic") {
+      if (typeof value.params?.message === "string")
+        diagnostics.push(value.params.message);
+      return;
+    }
     const waiter = pending.get(value.id);
     assert.ok(waiter, `unexpected frame ${line}`);
     pending.delete(value.id);
@@ -60,6 +64,12 @@ export function startSidecar(
         }),
       );
     else waiter.resolve(value.result);
+  }
+  let trailing = "";
+  child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
+    const lines = (trailing + chunk).split("\n");
+    trailing = lines.pop() ?? "";
+    for (const line of lines) receive(line);
   });
   child.on("exit", () => {
     for (const waiter of pending.values())
@@ -79,7 +89,7 @@ export function startSidecar(
       );
     });
   };
-  return { call, child, operations, stderr: () => stderr };
+  return { call, child, diagnostics, operations, stderr: () => stderr };
 }
 
 export function bundleParams(

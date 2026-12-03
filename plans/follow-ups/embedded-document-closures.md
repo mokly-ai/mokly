@@ -13,10 +13,10 @@
   reads each file and address as a browser does, and the build keeps every
   before snapshot for a local address that the scan cannot resolve.
 - **Location:** `crates/mokly-graph/src/closure_walk.rs:75-79`,
-  `crates/mokly-server/src/comparison_capture.rs:181`,
+  `crates/mokly-server/src/comparison_capture.rs:182`,
   `crates/mokly-server/src/comparison_files.rs:84-100`,
   `crates/mokly-static/src/comparison_embeds.rs:14`, and
-  `docs/protocol/mokly-public-closure.md:61`.
+  `docs/protocol/mokly-public-closure.md:59-62`.
 - **Reason:** The review found the problem in code that the branch did not
   change, and nobody reproduced it.
 
@@ -39,11 +39,11 @@
     all three elements as embedding.
   - The closure walk skips a target that is a catalogue document, at
     `crates/mokly-graph/src/closure_walk.rs:75-79`. The rule "The walk stops
-    at a catalogue page link" in `docs/protocol/mokly-public-closure.md:61`
+    at a catalogue page link" in `docs/protocol/mokly-public-closure.md:59-62`
     keeps one closure from rendering the whole catalogue. That reason holds
     for navigation links, but a pane loads an embedded document.
   - Serve's selected capture copies each requested document and the edges
-    of its closure, at `crates/mokly-server/src/comparison_capture.rs:181`.
+    of its closure, at `crates/mokly-server/src/comparison_capture.rs:182`.
     So it never stores an embedded catalogue document.
   - A request for a missing snapshot file renders it on demand only for
     the before side of a removed entry, at
@@ -76,10 +76,11 @@
     `crates/mokly-static/src/comparison_deferred.rs:87-90`.
   - The scan reads each copied public file through
     `mokly_html::delivered_document::read`,
-    in `crates/mokly-html/src/delivered_document.rs`, which chooses by the
-    `mime_guess` type of the path. HTML types and files of unknown type get
-    the HTML parse. XML types, `text/xml`, `application/xml`, and every
-    `+xml` type, get the HTML parse and also an XML parse. Every other known
+    in `crates/mokly-html/src/delivered_document.rs`. It checks the asset
+    types in `imported_content_type` at `crates/mokly-content-types/src/lib.rs:45-50`
+    first, then the `mime_guess` type of the path. HTML types and files of
+    unknown type get the HTML parse. XML types, `text/xml`, `application/xml`,
+    and every `+xml` type, get the HTML parse and also an XML parse. Every other known
     type is skipped, because no browser renders it as markup. The reader
     decodes a UTF-8 or UTF-16 byte-order mark.
   - `static_generation_keeps_only_different_or_required_before_documents`
@@ -124,10 +125,10 @@
     [mixed-case-public-html.md](./mixed-case-public-html.md) first: its
     option E, or its option D or its option C with `.shtml` in its list. Its
     option C adds one case-insensitive test of the file kind, with its own
-    list of extensions, in a shared crate. Its option D adds one function on
-    the `mime_guess` table, by which the servers deliver each file, that
-    names the kind of a public file. Its option B leaves `.shtml` files
-    unwalked. The closure also needs the
+    list of extensions, in a shared crate. Its option D adds a shared
+    file-kind lookup based on `delivered_content_type`, which checks the
+    shared media types before the `mime_guess` fallback. Its option B
+    leaves `.shtml` files unwalked. The closure also needs the
     address rules and the decoding of the static scan, which that option E
     gives: today the walk fails the build on a directory or padded address,
     and it reads public HTML as UTF-8. The writer keeps the fallback of the
@@ -163,8 +164,8 @@
     item waits for the other.
   - [duplicate-head-closure-walk.md](./duplicate-head-closure-walk.md): the
     closure read of Serve's selected capture at
-    `crates/mokly-server/src/comparison_capture.rs:177`. Option B here
-    changes the loop at line 181 after that read, and option C changes the
+    `crates/mokly-server/src/comparison_capture.rs:178`. Option B here
+    changes the loop at line 182 after that read, and option C changes the
     closure walk. Neither item waits for the other.
   - [mixed-case-public-html.md](./mixed-case-public-html.md): the closure's
     lowercase HTML test at `crates/mokly-graph/src/resource_edges.rs:27` and
@@ -175,7 +176,7 @@
     of the static scan.
   - [background-base-render-pool.md](./background-base-render-pool.md): it
     names `capture_side` in `crates/mokly-server/src/comparison_capture.rs`,
-    the function whose loop at line 181 option B here changes. Neither item
+    the function whose loop at line 182 option B here changes. Neither item
     waits for the other.
   - [parallel-snapshot-renders.md](./parallel-snapshot-renders.md): its
     option B moves the embed scan of the document loop of `write_before`, at

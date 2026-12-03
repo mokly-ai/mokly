@@ -27,6 +27,7 @@ pub(super) fn derive(
         params,
         result,
         maps,
+        &ClassMaps::new(),
         Path::new(&physical("/work/repo")),
         None,
     )
@@ -45,6 +46,7 @@ pub(super) fn derive_at(
         params,
         result,
         maps,
+        &ClassMaps::new(),
         Path::new(&working_root),
         cache_namespace.as_deref().map(Path::new),
     )
@@ -52,10 +54,14 @@ pub(super) fn derive_at(
 
 pub(super) fn params(source_root: &str) -> Bundle {
     Bundle {
+        vite: false,
+        vite_inputs: None,
         evaluation: Some(format!("evaluation of {source_root}")),
         entry_files: vec![format!("{source_root}-entries")],
         renderer: Some("renderer.tsx".into()),
         stories_files: Vec::new(),
+        instance_name_props: None,
+        storybook_folders: Default::default(),
         module_resolution: ModuleResolution {
             dependency_root: Some(physical("/work/repo")),
             package_roots: vec![physical("/work/repo")],
@@ -70,10 +76,14 @@ pub(super) fn params(source_root: &str) -> Bundle {
 pub(super) fn params_at(root: &str) -> Bundle {
     let root = physical(root);
     Bundle {
+        vite: false,
+        vite_inputs: None,
         evaluation: Some(format!("evaluation of {root}")),
         entry_files: vec![format!("{root}/specs/entries")],
         renderer: Some("renderer.tsx".into()),
         stories_files: Vec::new(),
+        instance_name_props: None,
+        storybook_folders: Default::default(),
         module_resolution: ModuleResolution {
             dependency_root: Some(root.clone()),
             package_roots: vec![format!("{root}/examples/basic"), root.clone()],
@@ -90,6 +100,7 @@ pub(super) fn result(dependency_root: &str, react: &str) -> results::Bundle {
         plan: None,
         unmapped_dependency_directories: None,
         epoch: 0,
+        already_described: false,
         cache: None,
         compile_count: 1,
         compiled: Arc::new(CompiledGeneration {
@@ -104,11 +115,14 @@ pub(super) fn result(dependency_root: &str, react: &str) -> results::Bundle {
             unmapped_dependency_directories: None,
             identity: "identity".into(),
             code: String::new(),
+            vite: None,
             runtime_key: String::new(),
             dependency_roots: vec![physical(dependency_root)],
             css_modules: Vec::new(),
             sources: BTreeMap::new(),
             peers: BTreeMap::from([("react".to_owned(), Some(physical(react)))]),
+            storybook_react: Default::default(),
+            storybook_previews: Default::default(),
             inputs: BTreeMap::new(),
             metadata_inputs: BTreeMap::from([("package.json".to_owned(), Some("root".to_owned()))]),
             input_directories: BTreeMap::new(),
@@ -125,10 +139,14 @@ pub(super) fn cache_params(root: &str, namespace: &str) -> Bundle {
     let source_root = format!("{namespace}/sources/entries/base/data");
     let dependency_root = format!("{namespace}/dependencies/entries/install/data");
     Bundle {
+        vite: false,
+        vite_inputs: None,
         evaluation: Some("evaluation".into()),
         entry_files: vec!["specs/entries".into()],
         renderer: Some("renderer.tsx".into()),
         stories_files: Vec::new(),
+        instance_name_props: None,
+        storybook_folders: Default::default(),
         module_resolution: ModuleResolution {
             dependency_root: Some(dependency_root.clone()),
             package_roots: vec![format!("{dependency_root}/node_modules")],

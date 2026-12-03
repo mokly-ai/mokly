@@ -67,6 +67,39 @@ fn a_captured_symlink_is_retained_and_never_restored_as_a_directory() {
     assert_eq!(fs::read(root.join("original/index.html")).unwrap(), b"old");
 }
 #[test]
+fn a_retargeted_discovery_root_blocks_installation_after_staging() {
+    let temporary = TempDir::new().unwrap();
+    let root = dunce::canonicalize(temporary.path()).unwrap();
+    let output = root.join("site");
+    let stories = root.join("stories");
+    let library = root.join("library");
+    fs::create_dir(&library).unwrap();
+    std::os::unix::fs::symlink(&library, &stories).unwrap();
+
+    let mut transaction = OutputTransactions {
+        files: Arc::new(SystemFiles),
+        rename: Arc::new(SystemRename),
+    }
+    .open(&output, boundary(&root))
+    .unwrap();
+    transaction
+        .protect_roots(vec![stories.clone(), library], vec![])
+        .unwrap();
+    let mut stage = transaction.open_stage(Arc::new(Active)).unwrap();
+    stage.write("index.html", b"head").unwrap();
+    stage.finish(None).unwrap();
+
+    fs::remove_file(&stories).unwrap();
+    std::os::unix::fs::symlink(&root, &stories).unwrap();
+    assert!(matches!(
+        transaction.install(&Active),
+        Err(Error::Destination { path }) if path == output
+    ));
+    assert!(!output.exists());
+    assert!(!transaction.recovery_path().exists());
+}
+
+#[test]
 fn symlinked_namespace_owner_and_output_do_not_authorize_a_reservation() {
     for kind in ["namespace", "owner", "output"] {
         let temporary = TempDir::new().unwrap();

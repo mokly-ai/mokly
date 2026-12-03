@@ -1,12 +1,11 @@
-//! Stylesheet roots follow ordered module edges and renderer exclusion.
+//! Stylesheet services and ordered discovery of stylesheet imports.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 
 use mokly_catalogue::config_types::ResolvedConfig;
-use mokly_css::resolution::Resolution;
 use mokly_css::types::StylesheetRoot;
-use mokly_sidecar::methods::source_packages::SourcePackage;
+use mokly_css::vite;
 
 use crate::leases::ContextLease;
 use crate::postcss::PostCss;
@@ -15,7 +14,11 @@ use crate::runtime::Runtime;
 use crate::side::{SideInputs, dependency_roots};
 use crate::sources;
 use crate::stylesheet_cache::CachedStylesheets;
-use crate::stylesheet_compiler::{CapturingCompiler, StylesheetPreparation};
+use crate::stylesheet_compiler::{
+    CapturingCompiler, RootCompiler, StylesheetPreparation, ViteRootCompiler,
+};
+use crate::stylesheet_resolution::resolution;
+use crate::vite_stylesheets::ViteStylesheets;
 
 /// Stylesheet services and context ownership for one attempt.
 pub(crate) struct StylesheetAttempt {
@@ -37,37 +40,6 @@ impl StylesheetAttempt {
     }
 }
 
-fn resolution(side: &SideInputs) -> Resolution {
-    let module_resolution = &side.module_resolution;
-    Resolution {
-        config_directory: side.configuration_directory.clone(),
-        dependency_aliases: side.dependency_aliases.clone(),
-        aliases: module_resolution.aliases.clone(),
-        conditions: module_resolution.conditions.clone(),
-        main_fields: module_resolution.main_fields.clone(),
-        dependency_roots: (0..dependency_roots(side).len())
-            .map(mokly_compare::ancestor_roots::logical)
-            .collect(),
-        extensions: module_resolution.resolve_extensions.clone(),
-        source_packages: module_resolution
-            .source_packages
-            .iter()
-            .map(|packages| {
-                packages
-                    .iter()
-                    .map(|(name, entry)| {
-                        let folders = match entry {
-                            SourcePackage::Disabled => None,
-                            SourcePackage::Folders(folders) => Some(folders.clone()),
-                        };
-                        (name.clone(), folders)
-                    })
-                    .collect()
-            })
-            .collect(),
-    }
-}
-
 pub(crate) fn attempt(
     runtime: &Runtime,
     config: &ResolvedConfig,
@@ -75,16 +47,21 @@ pub(crate) fn attempt(
 ) -> StylesheetAttempt {
     let tree = sources::reader(runtime, config, side);
     let resolution = resolution(side);
-    let settings = format!(
+    let mut settings = format!(
         "{:?}:{:?}:{:?}:{:?}:{resolution:?}:{:?}:{:?}",
-        config.input,
+        config.render_key_settings(),
         (&config.modules.renderer, &config.modules.postcss),
         config.postcss().map(|_| &side.source_root),
         side.module_resolution,
         dependency_roots(side),
         side.repository_roots
     );
-    let postcss = config.postcss().map(|module| {
+    if config.vite() {
+        settings.push_str(":vite:");
+        settings.push_str(&side.source_root.to_string_lossy());
+        settings.push_str(&format!(":{:?}", side.vite_inputs));
+    }
+    let postcss = config.postcss().filter(|_| !config.vite()).map(|module| {
         let released = {
             let mut cache = runtime
                 .css
@@ -115,90 +92,100 @@ pub(crate) fn attempt(
         })
     });
     let context = postcss.as_ref().map(|postcss| postcss.lease.clone());
-    let compiler = Arc::new(
-        CachedStylesheets::new(
-            Arc::new(CapturingCompiler {
-                tree: tree.clone(),
-                root: config.repo_root.clone(),
-                resolution,
-                postcss,
-                watch_sources: runtime
-                    .watch_stylesheets
-                    .then(|| runtime.inventory_tree.clone()),
-                side: side.clone(),
-                deferred_sources: Some(tree.clone()),
-            }),
-            tree,
-            config.repo_root.clone(),
-            settings,
-            runtime.styles.clone(),
-        )
-        .with_head(runtime.head_styles.clone().unwrap_or_default()),
-    );
+    let base = CapturingCompiler {
+        tree: tree.clone(),
+        root: config.repo_root.clone(),
+        resolution,
+        postcss,
+        watch_sources: runtime
+            .watch_stylesheets
+            .then(|| runtime.inventory_tree.clone()),
+        side: side.clone(),
+        deferred_sources: Some(tree.clone()),
+    };
+    let compiler: Arc<dyn RootCompiler> = if config.vite() {
+        let transform = ViteStylesheets::new(runtime, config, side);
+        settings.push_str(&format!(":{:?}", transform.standalone_roots()));
+        Arc::new(ViteRootCompiler {
+            base,
+            transform: Arc::new(transform),
+        })
+    } else {
+        Arc::new(base)
+    };
+    let compiler = CachedStylesheets::new(
+        compiler,
+        tree,
+        config.repo_root.clone(),
+        settings,
+        runtime.styles.clone(),
+    )
+    .with_head(runtime.head_styles.clone().unwrap_or_default());
+    let compiler = Arc::new(if config.vite() {
+        compiler.with_vite_env(runtime)
+    } else {
+        compiler
+    });
     StylesheetAttempt { compiler, context }
 }
 
 #[tracing::instrument(name = "graph.prepare.stylesheet-roots", skip_all)]
-pub(crate) fn roots(
+pub(crate) fn scan_roots<'a>(
     modules: &BTreeMap<String, Vec<String>>,
-    renderer: Option<&str>,
-    entries: &[String],
+    roots: impl IntoIterator<Item = &'a str>,
     loaders: &BTreeMap<String, String>,
+    adapter: bool,
 ) -> Vec<StylesheetRoot> {
-    let ancestors = stylesheet_ancestors(modules);
-    let mut renderer_files = Vec::new();
-    if let Some(renderer) = renderer {
-        visit(
-            renderer,
-            modules,
-            &ancestors,
-            &mut BTreeSet::new(),
-            &mut renderer_files,
-        );
-    }
-    let excluded: BTreeSet<_> = renderer_files.iter().cloned().collect();
-    renderer_files.retain(|path| !ignored(path, loaders));
-    let mut roots = Vec::new();
-    if let Some(renderer) = renderer
-        && !renderer_files.is_empty()
-    {
-        roots.push(StylesheetRoot {
-            path: renderer.into(),
-            stylesheets: renderer_files,
-            excluded: BTreeSet::new(),
-            local_css: false,
-        });
-    }
+    let stylesheet: fn(&str) -> bool = if adapter {
+        vite::stylesheet
+    } else {
+        |path| path.ends_with(".css")
+    };
+    let ancestors = stylesheet_ancestors_for(modules, stylesheet);
     let mut seen_roots = BTreeSet::new();
-    for entry in entries {
-        if !seen_roots.insert(entry) {
-            continue;
-        }
-        let mut files = Vec::new();
-        visit(entry, modules, &ancestors, &mut BTreeSet::new(), &mut files);
-        files.retain(|file| !excluded.contains(file) && !ignored(file, loaders));
-        if !files.is_empty() {
-            roots.push(StylesheetRoot {
-                path: entry.clone(),
-                stylesheets: files,
-                excluded: excluded.clone(),
-                local_css: false,
-            });
-        }
-    }
     roots
+        .into_iter()
+        .filter(|path| seen_roots.insert(*path))
+        .filter_map(|path| {
+            let mut files = Vec::new();
+            visit_for(
+                path,
+                modules,
+                &ancestors,
+                &mut BTreeSet::new(),
+                &mut files,
+                stylesheet,
+            );
+            files.retain(|file| !ignored_for(file, loaders, adapter));
+            (!files.is_empty()).then(|| StylesheetRoot {
+                path: path.into(),
+                stylesheets: files,
+                excluded: BTreeSet::new(),
+                vite_folder: None,
+                local_css: false,
+            })
+        })
+        .collect()
 }
 
+#[cfg(test)]
 fn stylesheet_ancestors(modules: &BTreeMap<String, Vec<String>>) -> BTreeSet<&str> {
+    stylesheet_ancestors_for(modules, |path| path.ends_with(".css"))
+}
+
+fn stylesheet_ancestors_for(
+    modules: &BTreeMap<String, Vec<String>>,
+    is_stylesheet: fn(&str) -> bool,
+) -> BTreeSet<&str> {
     let mut parents: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     let mut pending = VecDeque::new();
     for (path, imports) in modules {
-        if path.ends_with(".css") {
+        if is_stylesheet(path) {
             pending.push_back(path.as_str());
         }
         for imported in imports {
             parents.entry(imported).or_default().push(path);
-            if imported.ends_with(".css") {
+            if is_stylesheet(imported) {
                 pending.push_back(imported.as_str());
             }
         }
@@ -212,6 +199,7 @@ fn stylesheet_ancestors(modules: &BTreeMap<String, Vec<String>>) -> BTreeSet<&st
     ancestors
 }
 
+#[cfg(test)]
 fn visit(
     path: &str,
     modules: &BTreeMap<String, Vec<String>>,
@@ -219,15 +207,28 @@ fn visit(
     seen: &mut BTreeSet<String>,
     files: &mut Vec<String>,
 ) {
+    visit_for(path, modules, ancestors, seen, files, |path| {
+        path.ends_with(".css")
+    });
+}
+
+fn visit_for(
+    path: &str,
+    modules: &BTreeMap<String, Vec<String>>,
+    ancestors: &BTreeSet<&str>,
+    seen: &mut BTreeSet<String>,
+    files: &mut Vec<String>,
+    is_stylesheet: fn(&str) -> bool,
+) {
     let mut pending = vec![path];
     while let Some(path) = pending.pop() {
-        if !path.ends_with(".css") && !ancestors.contains(path) {
+        if !is_stylesheet(path) && !ancestors.contains(path) {
             continue;
         }
         if !seen.insert(path.into()) {
             continue;
         }
-        if path.ends_with(".css") {
+        if is_stylesheet(path) {
             files.push(path.into());
         } else {
             pending.extend(
@@ -242,9 +243,17 @@ fn visit(
     }
 }
 
-pub(crate) fn ignored(path: &str, loaders: &BTreeMap<String, String>) -> bool {
+pub(crate) fn css_module(path: &str, adapter: bool) -> bool {
+    if adapter {
+        vite::css_module(path)
+    } else {
+        path.ends_with(".module.css")
+    }
+}
+
+pub(crate) fn ignored_for(path: &str, loaders: &BTreeMap<String, String>, adapter: bool) -> bool {
     loaders.get(".css").is_some_and(|loader| loader == "empty")
-        || path.ends_with(".module.css")
+        || css_module(path, adapter)
             && loaders
                 .get(".module.css")
                 .is_some_and(|loader| loader == "empty")
@@ -253,7 +262,3 @@ pub(crate) fn ignored(path: &str, loaders: &BTreeMap<String, String>) -> bool {
 #[cfg(test)]
 #[path = "_tests_/stylesheet_walk_tests.rs"]
 mod stylesheet_walk_tests;
-
-#[cfg(test)]
-#[path = "_tests_/stylesheet_resolution_tests.rs"]
-mod stylesheet_resolution_tests;

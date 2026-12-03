@@ -40,6 +40,7 @@
   - `plans/follow-ups/mockup-determinism-builds-share-time-zone.md`, same code. Both determinism builds keep the caller's environment except `GIT_*` variables, so they share the time zone and the locale. Its option A sets another time zone and locale for a second build, which fits every option here.
   - `docs/protocol/cloud/mockup-source-policy.md` states the source policy that option A relies on.
   - `plans/follow-ups/pr-39-doc-fixes-still-apply.md` marks its edit of `docs/protocol/cloud/mockup-verification.md` as done.
+  - `plans/follow-ups/vite-output-two-checkouts.md`, the same class for Mokly's own tests. Its option D builds a Vite Storybook fixture in two folders and compares every generated file, and its option E does the same for `examples/basic`. C here is the same kind of check for the cloud mockup catalogue, so one helper that builds in two folders and compares every file can serve both.
 - **Recommendation:** C. It is the only option that applies the 2026-10-12 decision and keeps the rule that the check normalizes nothing, for one more build per test run. D best protects the codebase.
 - **Action:** ask the user, because the options trade test time and a protocol rule against the coverage that the 2026-10-12 decision asked for, and A and B change a decision or a requirement in force.
 

@@ -1,6 +1,6 @@
 //! The whole current stamp of a tree, the reference that the stamp tests compare with.
 
-use mokly_source_interface::tree::SourceTree;
+use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::input_stamp::InputStamp;
 use crate::postcss_scan::Scan;
@@ -19,15 +19,47 @@ impl InputStamp {
             assets,
             identities,
             directories,
+            vite_env,
+            previews,
+            storybook_setups,
         } = self;
-        let mut result = Self::default();
+        let mut result = Self {
+            vite_env: vite_env.clone(),
+            ..Self::default()
+        };
+        for path in previews.keys() {
+            result.previews.insert(
+                path.clone(),
+                tree.project(path)
+                    .ok()
+                    .flatten()
+                    .filter(|node| node.kind == FileKind::File)
+                    .map(|node| node.identity),
+            );
+        }
+        for path in storybook_setups.keys() {
+            result.storybook_setups.insert(
+                path.clone(),
+                tree.project(path)
+                    .ok()
+                    .flatten()
+                    .filter(|node| node.kind == FileKind::Directory)
+                    .map(|node| node.identity),
+            );
+        }
         for path in memberships.keys() {
             result
                 .memberships
                 .insert(path.clone(), membership(tree, path));
         }
         for path in files.keys() {
-            result.file(tree, path.clone());
+            if let Some(Some(selected)) = previews.get(path) {
+                result
+                    .files
+                    .insert(path.clone(), tree.digest(selected).ok());
+            } else {
+                result.file(tree, path.clone());
+            }
         }
         for path in unretained.keys() {
             result

@@ -18,7 +18,7 @@
   `crates/mokly-static/src/comparison_deferred.rs:22-98`
   (`DeferredDocuments`), `docs/protocol/mokly-comparison-serving.md:62-92`
   (Before Side Of A Build), `docs/protocol/mokly-changes-serving.md:50-53`,
-  and `docs/protocol/mokly-export.md:134-137`.
+  and `docs/protocol/mokly-export.md:136-139`.
 - **Reason:** Each fix changes the before side rule of a protocol page, and
   the user has not chosen an option.
 
@@ -103,7 +103,7 @@
     `<mokly-ignore>` regions, under
     `docs/protocol/mokly-changes-serving.md:142-145`. The comparison material
     also ignores attribute order and collapses whitespace, in
-    `crates/mokly-compare/src/material.rs:139` and `:144`. In a compared row,
+    `crates/mokly-compare/src/material.rs:153` and `:158-169`. In a compared row,
     such a view needs its before snapshot. Outside a compared row, no reader
     opens it.
   - Each entry detail publishes a row flag. `workspace.comparisonEligible` is
@@ -138,13 +138,22 @@
       snapshots of 2 current Markdown documents that no before document
       embeds. No reader opens them. The whole output was 2,160 files and
       103,292,200 bytes.
+  - On 2026-10-27, 19 of 32 entries in the browser comparison fixture were
+    comparable. Writing only comparable entries saved 30,464 bytes in that
+    run. `tests/helpers/comparison_catalogue.ts` writes the fixture.
   - Serve captures only the entry that a reviewer selects, so Serve has no
     such waste. Its selected generations already miss embedded documents,
     as [embedded-document-closures.md](./embedded-document-closures.md) says.
   - The cloud receiver accepts a generation without a before snapshot for
     each view. It checks only that comparison files sit under the generation
     root, in `crates/mkc-mokly-contract/src/bundle_validation.rs:104-141`.
-    That check also passes when no file sits under the root.
+    That check also passes when no file sits under the root. On 2026-10-27,
+    Mokly Cloud rejected uploads with missing compared documents. On
+    2026-11-03, commit `908484d2` of `mokly-ai/mokly-cloud` removed the
+    receiver's `review.json` reader. The receiver reads Changes from the
+    index. The
+    [earlier cloud item](https://github.com/mokly-ai/mokly/blob/be242a628db21c24212b105c5a1f7277de2e8a29/plans/follow-ups/cloud-without-review-json.md?plain=1)
+    tracked that work.
 - **Problem:** A build with Changes still writes before files that no reader
   opens:
   - When no row compares and no entry is removed, it writes every before
@@ -195,7 +204,7 @@
       a `base` element must be read for the scan.
     - So B changes the same rules as D: the before side rule of
       `docs/protocol/mokly-comparison-serving.md`, and the memory rule of
-      `docs/protocol/mokly-export.md:134-137` when it holds the bytes of a
+      `docs/protocol/mokly-export.md:136-139` when it holds the bytes of a
       skipped document that differs from its current page.
     - Test it with a screen whose mobile view is Changed by a mobile-only
       style rule and whose desktop view is `ignored-only`. In Overlay with
@@ -230,7 +239,7 @@
       element or a `base` element for the scan. D then holds its bytes, up to 16 MiB in memory
       and the rest in the private stage. Or D drops the bytes and renders the
       document again at the end when a reader embeds it.
-    - `docs/protocol/mokly-export.md:134-137` allows a hold of bytes only for
+    - `docs/protocol/mokly-export.md:136-139` allows a hold of bytes only for
       before documents that repeat a current document. A hold by route keeps
       no bytes. So D changes that memory rule only when it holds the bytes of
       a document that differs from its current page. The second render keeps
@@ -259,8 +268,14 @@
   - The branch `calummoore/comparison-copies-by-reference-nvrk` stopped
     writing the after snapshots and the before snapshots that repeat a
     current page. Before it, on 2026-11-01, the same example with the base
-    equal to `HEAD` wrote 1,262 snapshot files that no reader opened: 44% of
-    the output bytes and 53% of its files.
+    equal to `HEAD` at `c553bd6f` had 580 views, with none comparable.
+    It wrote 1,262 unread snapshots: 1,180 documents of 24,621,400 bytes
+    and 82 resources. The output held 2,383 files and 56,728,211 bytes.
+    The unread files counted for 44% of the output bytes and 53% of its files.
+    The after documents had no frame probe parts, so their bytes differed
+    from current documents and Mokly Cloud stored both. PR #629 of
+    2026-11-30 made the build write each output file to its private stage
+    as it makes it.
 - **Related:**
   - [snapshot-resource-copies.md](./snapshot-resource-copies.md): the same
     before resources, which mostly equal their current files. One

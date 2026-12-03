@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`: the wider fix of finding 57 of review round 2, split off from its direct fix.
-- **Location:** `crates/mokly-cli/src/one_shot/progress.rs:31` (the progress timer on the real clock), `crates/mokly-cli/src/test_faults/mod.rs:1` (the debug-only fault seam to model the new seam on), `tests/helpers/one_shot_stdout.ts:4` and `crates/mokly-cli/tests/process_support/progress.rs:6` (the duration normalisers of the exact stdout assertions), and `tests/helpers/static_publication.ts:141` (`command`, the Node command helper).
+- **Location:** `crates/mokly-cli/src/one_shot/progress.rs:31` (the progress timer on the real clock), `crates/mokly-cli/src/test_faults/mod.rs:1` (the debug-only fault seam to model the new seam on), `tests/helpers/one_shot_stdout.ts:4` and `crates/mokly-cli/tests/process_support/progress.rs:6` (the duration normalisers of the exact stdout assertions), and `tests/helpers/static_publication.ts:166` (`command`, the Node command helper).
 - **Reason:** The seam reaches the native CLI, the Node helpers, and the Rust process tests outside the branch that found the class.
 - **Category:** Test.
 
