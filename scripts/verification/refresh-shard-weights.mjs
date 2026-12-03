@@ -125,19 +125,35 @@ function hasCompleteShardGroup(shards) {
   return indices.size === total;
 }
 
-async function refreshReportWeights(repository, runIds) {
-  const reports = path.join(SCRATCH, "reports");
-  const used = await downloadReports(runIds, reports, (runId, directory) => {
-    const download = spawnSync(
-      "gh",
-      [
-        ...["run", "download", runId, "--repo", repository],
-        ...["--pattern", "verification-*", "--dir", directory],
-      ],
-      { stdio: "inherit" },
-    );
-    return download.status === 0;
-  });
+function downloadRunReports(repository, runId, directory) {
+  const download = spawnSync(
+    "gh",
+    [
+      ...["run", "download", runId, "--repo", repository],
+      ...["--pattern", "verification-*", "--dir", directory],
+    ],
+    { stdio: "inherit" },
+  );
+  return download.status === 0;
+}
+
+/**
+ * Refresh the browser and viewer weight files from the runs whose report
+ * sets are complete, and resolve to one summary line. When no run is left,
+ * keep the weight files, so that the Rust and app refreshes still run.
+ */
+export async function refreshReportWeights(
+  repository,
+  runIds,
+  {
+    reports = path.join(SCRATCH, "reports"),
+    download = (runId, directory) =>
+      downloadRunReports(repository, runId, directory),
+  } = {},
+) {
+  const used = await downloadReports(runIds, reports, download);
+  if (used.length === 0)
+    return "Browser and viewer: no run gave a complete report set; kept the weights.";
   const counts = await writeShardWeights(reports);
   return `Browser and viewer: ${counts.browser} specs and ${counts.viewer} files from ${used.length} runs.`;
 }

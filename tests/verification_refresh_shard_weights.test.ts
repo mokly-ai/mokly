@@ -9,6 +9,7 @@ import {
   completeAppRun,
   downloadReports,
   greenMainRuns,
+  refreshReportWeights,
 } from "../scripts/verification/refresh-shard-weights.mjs";
 
 import {
@@ -90,7 +91,7 @@ async function writeReportSet(
   );
 }
 
-test("the refresh removes partial reports from a failed download", async (context) => {
+test("the refresh excludes a failed download with complete reports", async (context) => {
   const reports = await fs.mkdtemp(
     path.join(os.tmpdir(), "mokly-shard-reports-"),
   );
@@ -101,9 +102,8 @@ test("the refresh removes partial reports from a failed download", async (contex
     ["30", "20", "10"],
     reports,
     async (runId, directory) => {
-      const passed = runId !== "20";
-      await writeReportSet(directory, passed ? complete : complete.slice(0, 1));
-      return passed;
+      await writeReportSet(directory, complete);
+      return runId !== "20";
     },
   );
 
@@ -137,4 +137,22 @@ test("the refresh removes incomplete reports from a successful download", async 
 
   assert.deepEqual(used, ["20"]);
   assert.deepEqual(await fs.readdir(reports), ["20"]);
+});
+
+test("the refresh keeps the browser and viewer weights when every download fails", async (context) => {
+  const reports = await fs.mkdtemp(
+    path.join(os.tmpdir(), "mokly-shard-reports-"),
+  );
+  context.after(() => fs.rm(reports, { recursive: true, force: true }));
+
+  const summary = refreshReportWeights("owner/repository", ["30", "20"], {
+    reports,
+    download: () => false,
+  });
+
+  await assert.doesNotReject(summary);
+  assert.equal(
+    await summary,
+    "Browser and viewer: no run gave a complete report set; kept the weights.",
+  );
 });

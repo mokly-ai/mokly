@@ -39,6 +39,8 @@ diff and commit the files.
   removes that directory first.
 - The refresh prints a message and excludes a run from the browser and viewer
   weights if its download fails or its report set is incomplete.
+  If no run qualifies, the refresh keeps the browser and viewer weights and
+  continues with the Rust and app weights.
 - The app weight script reads one complete run, so the app weights come from
   one run only.
 - It does not refresh `compileSeconds` of the Rust weights, because that part
