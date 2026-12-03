@@ -160,7 +160,7 @@ of a path with no entry opens the missing view.
 
 ## Element Map Paths
 
-The [element map](./mokly-element-map.md#routes) of a screen or component
+The [element map](./mokly-element-map-routes.md) of a screen or component
 view is `mokly-viewer/elements/<document key>.json`, relative to the artifact
 origin root. Its name comes from the view's `documentKey` in the catalogue
 index, not from the entry's path, and every reader derives it from that key.

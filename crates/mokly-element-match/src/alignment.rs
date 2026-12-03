@@ -1,14 +1,13 @@
 //! Apply each matching step in order and record one result per earlier row.
 
-use std::cell::OnceCell;
-
-use mokly_model::element_map::ElementMapV1;
+use mokly_model::element_map::CheckedElementMap;
 
 use crate::anchors;
 use crate::identities::{IdentityPairs, Reservations};
 use crate::regions::{self, RegionPair};
 use crate::rows::Row;
 use crate::scoring;
+use crate::work::{AlignError, Work};
 
 /// The result for one earlier element.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -41,29 +40,38 @@ pub enum ElementMatch {
     Missing,
 }
 
-/// Align two maps of one view, with results in earlier element-number order.
-pub fn align(earlier: &ElementMapV1, later: &ElementMapV1) -> Vec<ElementMatch> {
-    align_with_score_count(earlier, later).0
+/// Align two checked maps of one view in earlier element-number order.
+///
+/// # Errors
+///
+/// Returns [`AlignError::TooLarge`] when the call needs more than the work budget.
+pub fn align(
+    earlier: &CheckedElementMap,
+    later: &CheckedElementMap,
+) -> Result<Vec<ElementMatch>, AlignError> {
+    align_with_budget(earlier, later, &mut Work::new())
 }
 
-/// Align and report how many candidate scores the final stage evaluates.
-pub(super) fn align_with_score_count(
-    earlier: &ElementMapV1,
-    later: &ElementMapV1,
-) -> (Vec<ElementMatch>, usize) {
-    let pairs = regions::pairs(earlier, later);
+pub(super) fn align_with_budget(
+    earlier: &CheckedElementMap,
+    later: &CheckedElementMap,
+    work: &mut Work,
+) -> Result<Vec<ElementMatch>, AlignError> {
+    let (earlier, later) = (earlier.as_map(), later.as_map());
+    let pairs = regions::pairs(earlier, later, work)?;
+    work.charge(earlier.rows.len() + later.rows.len())?;
     let mut alignment = Alignment {
         results: vec![ElementMatch::Missing; earlier.rows.len()],
         used: vec![false; later.rows.len()],
     };
     for pair in &pairs {
-        alignment.record_certain(pair);
+        work.charge(1)?;
+        alignment.record_certain(pair, work)?;
     }
-    let mut score_count = 0;
     for pair in &pairs {
-        let (guesses, evaluated) = scoring::guesses(pair, &alignment.results, &alignment.used);
-        score_count += evaluated;
-        for guess in guesses {
+        work.charge(1)?;
+        for guess in scoring::guesses(pair, &alignment.results, &alignment.used, work)? {
+            work.charge(1)?;
             alignment.record(
                 guess.earlier,
                 ElementMatch::Matched {
@@ -73,7 +81,7 @@ pub(super) fn align_with_score_count(
             );
         }
     }
-    (alignment.results, score_count)
+    Ok(alignment.results)
 }
 
 struct Alignment {
@@ -92,54 +100,58 @@ impl Alignment {
         }
     }
 
-    fn record_certain(&mut self, pair: &RegionPair<'_>) {
+    fn record_certain(&mut self, pair: &RegionPair, work: &mut Work) -> Result<(), AlignError> {
+        work.charge(pair.earlier.len())?;
         for row in &pair.earlier {
-            if let Some(result) = self.results.get_mut(row.number) {
-                *result = ElementMatch::Changed;
-            }
+            self.results[row.number] = ElementMatch::Changed;
         }
-        let evidence = OnceCell::new();
-        let identities = || evidence.get_or_init(|| IdentityPairs::new(pair));
-        let anchors = anchors::find(&pair.earlier, &pair.later, identities);
+        let mut identities = None;
+        let anchors = anchors::find(pair, &mut identities, work)?;
+        work.charge(anchors.len())?;
         for &(earlier, later) in &anchors {
-            if let Some((earlier, later)) = pair.earlier.get(earlier).zip(pair.later.get(later)) {
-                self.record(
-                    earlier.number,
-                    ElementMatch::Present {
-                        element: later.number,
-                    },
-                );
-            }
+            self.record(
+                pair.earlier[earlier].number,
+                ElementMatch::Present {
+                    element: pair.later[later].number,
+                },
+            );
         }
         if anchors.len() == pair.earlier.len() || anchors.len() == pair.later.len() {
-            return;
+            return Ok(());
         }
-        let reserved = Reservations::new(identities(), |earlier, later| {
-            self.results.get(earlier) == Some(&ElementMatch::Changed)
-                && self.used.get(later) == Some(&false)
-        });
-        self.record_changed_between_anchors(pair, &anchors, &reserved);
+        let identities = IdentityPairs::get_or_build(&mut identities, pair, work)?;
+        let available = |earlier: usize, later: usize| {
+            self.results[earlier] == ElementMatch::Changed && !self.used[later]
+        };
+        let reserved = Reservations::new(identities, available, work)?;
+        self.record_changed_between_anchors(pair, &anchors, &reserved, work)?;
         for (earlier, later) in reserved.pairs() {
+            work.charge(1)?;
             self.record(earlier, ElementMatch::Moved { element: later });
         }
+        Ok(())
     }
 
     fn record_changed_between_anchors(
         &mut self,
-        pair: &RegionPair<'_>,
+        pair: &RegionPair,
         anchors: &[(usize, usize)],
         reserved: &Reservations,
-    ) {
-        for bounds in anchors.windows(2) {
-            if let &[(old_before, new_before), (old_after, new_after)] = bounds
-                && old_after.checked_sub(old_before) == Some(2)
-                && new_after.checked_sub(new_before) == Some(2)
-                && let Some(earlier) = pair.earlier.get(old_before + 1)
-                && let Some(later) = pair.later.get(new_before + 1)
-                && earlier.signature != later.signature
-                && !reserved.conflicts(earlier.number, later.number)
-                && let Some(next) = pair.earlier.get(old_after).zip(pair.later.get(new_after))
-                && has_positional_evidence(earlier, later, next, reserved)
+        work: &mut Work,
+    ) -> Result<(), AlignError> {
+        work.charge(anchors.len().saturating_sub(1))?;
+        for &[(old_before, new_before), (old_after, new_after)] in anchors.array_windows() {
+            if old_after.checked_sub(old_before) != Some(2)
+                || new_after.checked_sub(new_before) != Some(2)
+            {
+                continue;
+            }
+            let earlier = &pair.earlier[old_before + 1];
+            let later = &pair.later[new_before + 1];
+            let next = (&pair.earlier[old_after], &pair.later[new_after]);
+            if earlier.signature != later.signature
+                && !reserved.conflicts(earlier.number, later.number, work)?
+                && has_positional_evidence(earlier, later, next, reserved, work)?
             {
                 self.record(
                     earlier.number,
@@ -149,32 +161,29 @@ impl Alignment {
                 );
             }
         }
+        Ok(())
     }
 }
 
+/// A reservation across different tags can only come from a unique ID.
 fn has_positional_evidence(
-    earlier: &Row<'_>,
-    later: &Row<'_>,
-    (earlier_next, later_next): (&Row<'_>, &Row<'_>),
+    earlier: &Row,
+    later: &Row,
+    (earlier_next, later_next): (&Row, &Row),
     reserved: &Reservations,
-) -> bool {
-    let Some(((earlier_tag, earlier_namespace), (later_tag, later_namespace))) = earlier
-        .signature
-        .tag_and_namespace()
-        .zip(later.signature.tag_and_namespace())
-    else {
-        return false;
-    };
-    // A reservation across different tags can only come from a unique ID.
-    earlier_namespace == later_namespace
+    work: &mut Work,
+) -> Result<bool, AlignError> {
+    let (earlier_tag, earlier_namespace) = earlier.signature.tag_and_namespace();
+    let (later_tag, later_namespace) = later.signature.tag_and_namespace();
+    Ok(earlier_namespace == later_namespace
         && (earlier_tag == later_tag
-            || reserved.contains(earlier.number, later.number)
+            || reserved.contains(earlier.number, later.number, work)?
             || earlier
                 .signature
                 .text()
                 .is_some_and(|digest| later.signature.text() == Some(digest))
             || (earlier_next.parent == Some(earlier.number)
-                && later_next.parent == Some(later.number)))
+                && later_next.parent == Some(later.number))))
 }
 
 impl ElementMatch {

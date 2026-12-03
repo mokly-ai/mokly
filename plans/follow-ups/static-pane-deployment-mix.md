@@ -66,7 +66,7 @@
   - A static catalogue runs the check before it opens a comparison, under
     `docs/protocol/mokly-shell-fences.md:14-19`. An embedded viewer runs it
     only when it fetched the index from a URL. An object index runs no check,
-    under `docs/protocol/mokly-viewer.md:69-73`.
+    under `docs/protocol/mokly-viewer.md:70-74`.
   - After the viewer accepts a document, the pane frame loads the document's
     resources. In the Current pane they resolve to the replaceable files
     under `static/`, under `docs/protocol/mokly-comparison-panes.md:52-55`.

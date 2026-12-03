@@ -1,0 +1,38 @@
+# Loading plan names a deleted follow-up item
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review finding 55: the second case that its check found, outside the plan of that branch.
+- **Location:** `plans/loading-states-match-content.md:76-78` (decision 2, "How a form shows that its write is running").
+- **Reason:** The reference is in the plan of other work, a file outside the diff of the branch that found it.
+
+- **Source:** Review.
+- **Category:** Repository rule.
+- **Terms:**
+  - **Live text:** in an active plan, every part except completed milestones and checked TODOs, which are history (the `git-commit` skill, section "Live and history").
+  - **Permalink:** a GitHub link to a file at a fixed commit, which still opens after a later commit deletes the file.
+- **Background:**
+  - `plans/loading-states-match-content.md` is an active plan: its status paragraph starts with `Status: Active`. PR #131 of the old repository `mokly-ai/mokly-cloud` merged its completed milestones on 2026-11-06. This repository took the plan with the cloud code in commit `5cba4dc4b`.
+  - The plan stays only until its decisions 4 and 5 are answered and applied (its status paragraph, lines 3-8). The pull request that completes the plan deletes it. When that pull request merges first, the stale sentence goes with the plan, and this item closes with no edit.
+  - Decision 2 of that plan, "How a form shows that its write is running", is live text. Cal chose its option A on 2026-11-04, the date of every decision of the plan (line 34): the control that was pressed carries the wait, the form inserts nothing, and the install step keeps Install on GitHub, which reads "Installing…" (lines 61-65). The decision ends with: "This answers the open follow-up `plans/follow-ups/install-step-hides-control-while-working.md`. Its option B with no pending line above the control is the chosen design." (lines 76-78).
+  - No such file exists. A checked TODO of "Milestone 4: Account writes in the app" of the same plan deleted it: "Keep the install step's control mounted while it installs, busy with "Installing…", with Back and the CLI line. Delete `plans/follow-ups/install-step-hides-control-while-working.md` in the same commit." (lines 526-529). A checked TODO is history, so its words stay.
+  - The file never existed in this repository. In `mokly-ai/mokly-cloud`, commit `fd260b1aa` of PR #131 removed it, and commit `967ab6c84ae9cf1e6dbfed94909ceb53e185064e`, the parent of that commit, is the last commit that holds it.
+  - The deleted item was "Install step hides its control while working". It asked what the install step shows while its write leaves for GitHub. Its option B was to mount the control with its working word and the pending line above it, in the mockup first and then in the app.
+  - The `git-commit` skill, section "Removals and renames", asks a change that removes a file to update each stale reference in live content. The change that deleted the item did not update this sentence.
+  - `plans/follow-ups/active-plans-name-deleted-items.md` gives lines 76-78 as an open case in its **Location** and its **Background**. Its option A and its **Related** line name this item. After the fix, those places name a fixed case and a deleted item, so the fix updates them in the same commit.
+- **Problem:** A live sentence of an active plan names a follow-up item that does not exist, so a reader cannot open the problem and the options that decision 2 answered.
+- **Impact if no action:** A reader of decision 2 cannot check what the chosen design answered, and an agent that edits the plan can copy the dead path.
+- **Root question:** How does decision 2 of the loading states plan point to the follow-up item that it answered?
+- **Options:** Each option also updates the four places of `plans/follow-ups/active-plans-name-deleted-items.md` that the background names.
+  - **A.** Replace the path with a permalink to the item at commit `967ab6c84ae9cf1e6dbfed94909ceb53e185064e` of `mokly-ai/mokly-cloud`: `https://github.com/mokly-ai/mokly-cloud/blob/967ab6c84ae9cf1e6dbfed94909ceb53e185064e/plans/follow-ups/install-step-hides-control-while-working.md`. The reader can then open its facts and its options with read access to that repository. Effort: Small.
+  - **B.** Replace the path with words that say what the item asked: what the install step shows while its write leaves for GitHub. Keep the sentence that its option B is the chosen design. The reader loses the facts and the options of the item. Effort: Small.
+  - **C.** Delete the sentence. The decision keeps its choice and its reason, but it loses the problem that it answered. Effort: Small.
+- **Left out:**
+  - Change nothing, because the reader then cannot open the item.
+  - Restore the item, because the plan deleted it when its work was done, and a restored item would be open with no work left.
+- **Wider fix:** None here. `plans/follow-ups/active-plans-name-deleted-items.md` holds the check for this class, and that check waits for the user.
+- **Previous examples:** Decision 9 of `plans/element-inspection.md`, "How a broken element map is kept from showing wrong details", which Cal answered with option E on 2026-12-02 (lines 395-397), named a deleted item. Commit `41f3c9535` replaced the path with a permalink to the item at commit `96906d35b` (lines 407-409).
+- **Related:**
+  - `plans/follow-ups/active-plans-name-deleted-items.md`: a shared wider fix. Its option B adds the check for this class, and this fix does not wait for its answer. The fix here updates that item, as the background says.
+- **Recommendation:** A. It keeps the evidence that decision 2 answered, as the fix of decision 9 did.
+- **Action:** fix after merge, apply A, because the reference is in the plan of other work, a file outside the diff of the branch that found it.

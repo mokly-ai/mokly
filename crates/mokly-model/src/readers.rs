@@ -38,7 +38,7 @@ pub enum ReadError {
         /// Original decoder error.
         source: serde_json::Error,
     },
-    /// A decoded current-version shape violates a relationship contract.
+    /// A payload violates a boundary contract.
     #[error("[mokly-model/read] invalid {boundary}: {message}")]
     Contract {
         /// Versioned boundary name.

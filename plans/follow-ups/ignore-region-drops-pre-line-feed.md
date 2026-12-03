@@ -1,0 +1,35 @@
+# Ignore regions drop a leading pre line feed
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, found by the check of review finding 53.
+- **Location:** `crates/mokly-html/src/serialize.rs:230-235` (the leading line feed in `start`), lines 156-180 (the region arm of `document_with_options`), and lines 238-267 (`marker`), `docs/protocol/mokly-comparison-tree.md` (the last paragraph, on the leading line feed).
+- **Reason:** The leading line feed rule came with the Rust core in commit `d935e6a66` of 2026-10-25, and the branch that found the problem did not change it.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Review-ignore region:** content that comparison ignores. An author marks it with a `mokly-ignore` element (`docs/protocol/mokly-html-screens.md`) or with the `ReviewIgnore` component. In the tree of the core it is a region node, and the published bytes hold no marker for it.
+  - **Repair comments:** the private comments `<!--mokly-normalize:{id}:start-->` and `<!--mokly-normalize:{id}:end-->` that the core writes for each region before it parses the composed document again. The published bytes omit them.
+- **Background:**
+  - The HTML parser drops a line feed that directly follows a `pre`, `listing`, or `textarea` start tag. So `start` in `serialize.rs` writes one more line feed after such a start tag when the first child of the element is text that starts with a line feed (lines 230-235).
+  - `docs/protocol/mokly-comparison-tree.md` requires it: "`pre`, `textarea`, and `listing` preserve the leading line feed that the HTML parser would otherwise remove."
+  - In the published bytes, an instance or slot region writes a marker comment, and an ignore region writes nothing (`marker`, lines 238-267). In the private serialization, every region writes two repair comments.
+  - A `textarea` holds text only, so no region can start its content.
+- **Problem:** When a Review-ignore region holds the first content of a `pre` or `listing`, and that content starts with a line feed, the first child of the element is the region, not text. So `start` writes no extra line feed, and the published bytes put the line feed directly after the start tag, where the browser drops it. In the private parse a repair comment comes first, so the tree of the core keeps the line feed. This was traced in the code and in the parsing rules, not run.
+- **Impact if no action:** The published `pre` or `listing` loses its first line feed, so the page shows one blank line less than the author wrote. The tree of the browser then differs from the tree that comparison reads.
+- **Root question:** How does a published `pre` or `listing` keep its leading line feed when a region that writes no marker holds its first text?
+- **Options:**
+  - **A.** In `start`, look through the regions that write no marker in the current pass for the first written node, and write the extra line feed when that node is text that starts with a line feed. Add a regression test with a Review-ignore region at the start of a `pre`. Effort: Small.
+  - **B.** Give the serializer one view of what a pass writes next, through the regions that write nothing in that pass, and use it in `start` and in the nested `noscript` rule. It shares the typed regions of option D of `plans/follow-ups/private-comments-force-noscript-replacement.md`. Effort: Medium.
+- **Left out:**
+  - A published marker for each ignore region, because it adds bytes to each page with an ignore region to fix a rare case, and A fixes it with no new bytes.
+  - A leading line feed that the serializer writes as a character reference, because the parser drops it too. The html5lib case at `crates/mokly-html/tests/fixtures/html5lib/tree-construction/tests3.dat:148` parses `<pre>&#x0a;&#x0a;A</pre>` to one line feed and `A`.
+- **Wider fix:** B. Every serializer rule that depends on the next written bytes then reads one view of them, so a region cannot hide content from one rule and not from another.
+- **Previous examples:** `plans/follow-ups/private-comments-force-noscript-replacement.md` records the reverse case: the nested `noscript` rule reads a private repair comment as content.
+- **Related:**
+  - `plans/follow-ups/private-comments-force-noscript-replacement.md`: the same file and a shared fix. B here uses the view of what a pass writes that option D of that item gives.
+  - `plans/follow-ups/plaintext-parser-point.md`: the same file. Its option B changes the serialization passes in `serialize.rs`, and A or B here changes `start`. No option of either item depends on the other.
+  - `plans/follow-ups/nested-noscript-replacement-drops-tag-name.md`: the same rule. B here gives the nested `noscript` rule one view of what a pass writes next, and option B of that item changes what that rule writes. No option of either item depends on the other.
+- **Recommendation:** B. It gives the leading line feed and the nested `noscript` rule one view of the written bytes, in the same branch as the fix of the private comments. A is enough for this case alone.
+- **Action:** fix after merge, apply B, because the likelihood is Rare and the severity Medium, and B fits the branch that fixes the private comments.

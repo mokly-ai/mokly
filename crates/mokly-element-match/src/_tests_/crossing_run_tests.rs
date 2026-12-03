@@ -18,7 +18,7 @@ fn a_moved_image_leaves_an_unchanged_list_present() {
         row("img"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Moved { element: 3 },
             ElementMatch::Present { element: 0 },
@@ -47,7 +47,7 @@ fn an_ordered_chain_of_headings_anchors_the_repeated_cards_between_them() {
         row("img").class("hero"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Present { element: 0 },
             ElementMatch::Moved { element: 5 },
@@ -76,7 +76,7 @@ fn a_mover_without_its_own_identity_leaves_the_longer_unidentified_run_present()
         row("div").class("y"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Matched {
                 element: 3,
@@ -107,7 +107,7 @@ fn repeated_rows_anchor_ahead_of_a_longer_chain_with_its_own_identities() {
         row("p").text("Z"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Moved { element: 2 },
             ElementMatch::Moved { element: 3 },
@@ -136,7 +136,7 @@ fn a_bracket_leaves_its_later_row_available_for_a_unique_textless_move() {
         row("footer"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Moved { element: 3 },
             ElementMatch::Present { element: 0 },
@@ -162,7 +162,7 @@ fn equally_weighted_crossing_runs_leave_both_repeated_groups_changed() {
         row("li").text("B"),
         row("li").text("B"),
     ]);
-    assert_eq!(align(&earlier, &later), [ElementMatch::Changed; 4]);
+    assert_eq!(align(&earlier, &later).unwrap(), [ElementMatch::Changed; 4]);
 }
 
 #[test]
@@ -170,7 +170,7 @@ fn an_anchored_textless_duplicate_prevents_a_certain_move() {
     let earlier = map(&[row("img"), row("header"), row("img"), row("footer")]);
     let later = map(&[row("img"), row("header"), row("footer"), row("img")]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Present { element: 0 },
             ElementMatch::Present { element: 1 },

@@ -2,8 +2,9 @@
 
 use mokly_model::element_map::{ElementRegion, ElementRegionKind};
 
-use crate::alignment::align_with_score_count;
+use crate::alignment::align_with_budget;
 use crate::fixtures::{map, map_with_regions, row};
+use crate::work::Work;
 use crate::{ElementMatch, align};
 
 #[test]
@@ -14,7 +15,7 @@ fn a_score_of_45_with_a_lead_of_15_qualifies() {
         row("button").class("primary").text("After"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [ElementMatch::Matched {
             element: 1,
             score: 45
@@ -27,7 +28,7 @@ fn a_tag_and_parent_below_the_minimum_leave_the_row_changed() {
     let earlier = map(&[row("main"), row("a").parent(0).text("Before")]);
     let later = map(&[row("main"), row("a").parent(0).text("After")]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [ElementMatch::Present { element: 0 }, ElementMatch::Changed]
     );
 }
@@ -46,7 +47,7 @@ fn a_parent_breaks_a_tie_by_less_than_the_required_lead() {
         row("button").parent(2).class("action").text("New"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Present { element: 0 },
             ElementMatch::Present { element: 2 },
@@ -75,7 +76,7 @@ fn duplicate_ids_support_a_guess_with_a_certain_parent_in_another_owner() {
         ],
     );
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Present { element: 1 },
             ElementMatch::Matched {
@@ -100,7 +101,7 @@ fn ids_on_anchored_rows_still_make_duplicate_ids_ambiguous() {
         row("button").id("action").text("New"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Present { element: 0 },
             ElementMatch::Present { element: 1 },
@@ -120,7 +121,7 @@ fn digests_on_anchored_rows_still_make_duplicate_text_a_guess() {
         row("li").class("new").text("Same"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Present { element: 0 },
             ElementMatch::Matched {
@@ -142,7 +143,7 @@ fn a_later_row_claimed_by_two_guesses_leaves_both_changed() {
         row("button").class("other").text("Fourth"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [ElementMatch::Changed, ElementMatch::Changed]
     );
 }
@@ -160,7 +161,7 @@ fn a_claim_that_leads_all_other_qualifying_claims_gets_the_guess() {
     ]);
     // The three claims score 50, 65, and 45 for row 0. Each scores 30 for row 1.
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Changed,
             ElementMatch::Matched {
@@ -186,7 +187,7 @@ fn a_short_lead_between_qualifying_claims_leaves_both_changed() {
     ]);
     // The claims score 50 and 45 for row 1. Each scores 30 for row 2.
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Present { element: 0 },
             ElementMatch::Changed,
@@ -199,25 +200,31 @@ fn a_short_lead_between_qualifying_claims_leaves_both_changed() {
 fn equal_local_names_in_different_namespaces_do_not_score() {
     let earlier = map(&[row("a").namespace(1).class("link").text("Before")]);
     let later = map(&[row("a").class("link").text("After")]);
-    assert_eq!(align(&earlier, &later), [ElementMatch::Changed]);
+    assert_eq!(align(&earlier, &later).unwrap(), [ElementMatch::Changed]);
 }
 
 #[test]
 fn quadrupling_tied_candidates_keeps_score_evaluations_near_linear() {
-    let [small, large] = [32, 128].map(|size| {
+    let [(small, small_scores), (large, large_scores)] = [32, 128].map(|size| {
         let earlier = map(&(0..size)
             .map(|_| row("li").class("item").text("Pending"))
             .collect::<Vec<_>>());
         let later = map(&(0..size)
             .map(|_| row("li").class("item").text("Complete"))
             .collect::<Vec<_>>());
-        let (matches, count) = align_with_score_count(&earlier, &later);
+        let mut work = Work::with_limit(u64::MAX);
+        let matches = align_with_budget(&earlier, &later, &mut work).unwrap();
         assert_eq!(matches, vec![ElementMatch::Changed; size]);
-        count
+        (work.spent(), work.scores)
     });
+    assert!(small_scores > 0);
+    assert!(
+        large_scores * 2 <= small_scores * 9,
+        "score counts grew from {small_scores} to {large_scores}"
+    );
     assert!(small > 0);
     assert!(
         large * 2 <= small * 9,
-        "score counts grew from {small} to {large}"
+        "work units grew from {small} to {large}"
     );
 }

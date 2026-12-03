@@ -24,6 +24,7 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its disk-backed capture would make this item unnecessary.
+  - `plans/follow-ups/base-captures-keep-unused-element-maps.md`: the same code. Its options B, D, and E take the element map out of the codec identity and out of the base capture, which frees room in the same 256 MiB bound. Options B and C here keep that identity for each dropped view and compare it with the identity of the head document, so both items must keep `EncodedView::encode_identified` and `EncodedView::comparison_identity` equal for equal documents. Either item can come first.
   - `plans/follow-ups/equal-key-base-views-render.md`: a key proof for the same base renders. Its key options also remove the first base render of each equal-key view, but they cover no moved-key view. Neither item waits for the other.
   - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same `crates/mokly-compare/src/capture_generation.rs`. Its options B and D add a cancellation check to the read methods of the capture, beside the retained fact that option B here adds. Neither item waits for the other.
 - **Recommendation:** B. It removes half of the sidecar renders of the phase for unchanged views at a cost of 32 bytes for each dropped view.

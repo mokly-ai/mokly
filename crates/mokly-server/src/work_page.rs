@@ -4,10 +4,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
+use mokly_model::data::Props;
 use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore};
 
-use crate::error::{InternalError, ServerError};
-use crate::preview::PreparedPreview;
+use crate::backend::Documents;
+use crate::error::{InternalError, Result, ServerError};
+use crate::preview::{PreparedPreview, PreviewStore};
 use crate::render_request::Rejection;
 use crate::work::{PreviewJob, Workers};
 
@@ -31,6 +33,22 @@ impl Default for Page {
             changed: Notify::new(),
             queued: Mutex::new(Weak::new()),
         }
+    }
+}
+
+struct PreviewRender {
+    documents: Arc<dyn Documents>,
+    route: String,
+    props: Props,
+    revision: u64,
+    previews: Arc<dyn PreviewStore>,
+}
+
+impl PreviewRender {
+    /// Consume the render inputs while the blocking thread holds its reservations.
+    fn run(self) -> Result<PreparedPreview> {
+        let preview = self.documents.preview(&self.route, &self.props)?;
+        self.previews.prepare(preview, &self.props, self.revision)
     }
 }
 
@@ -107,6 +125,13 @@ impl Workers {
             {
                 return Err(Rejection::StaleRevision);
             }
+            let render = PreviewRender {
+                documents,
+                route,
+                props,
+                revision,
+                previews,
+            };
             let page_guard = page.clone();
             let parent = tracing::Span::current();
             let output = tokio::task::spawn_blocking(move || {
@@ -116,8 +141,7 @@ impl Workers {
                     let _page = page_guard;
                     let _permit = permit;
                     let _page_permit = page_permit;
-                    let preview = documents.preview(&route, &props)?;
-                    previews.prepare(preview, &props, revision)
+                    render.run()
                 })
             })
             .await;

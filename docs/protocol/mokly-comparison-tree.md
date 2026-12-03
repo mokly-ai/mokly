@@ -50,7 +50,31 @@ through repair, even though plaintext consumes the trailing root boundary.
 The parsed element must confirm the predicted HTML plaintext start. If it
 does not, composition escapes all text so authored text stays inert. That
 output keeps its end tags and region markers.
+
 Inside HTML `noscript`, raw text escapes every case-insensitive `</noscript` to `&lt;/noscript`, preserving case but changing authored characters to prevent browser markup activation.
+The served bytes inside an HTML `noscript` also hold no end tag of an inner
+element named `noscript`, in the HTML, SVG, or MathML namespace. A browser
+that runs scripts ends the outer element at the first `</noscript` end tag,
+and a browser without scripts parses the content as elements. Serialization
+omits the inner end tag when an end tag of an enclosing element closes the
+inner element, with no other node or marker between them, so the parse keeps
+the authored tree. Otherwise an empty SVG or MathML element named `noscript`
+closes in its start tag. Any other inner element becomes an element of the
+same namespace, with the same attributes and children: an HTML `applet`, the
+unknown SVG element `mokly-noscript`, or a MathML `mrow`. The parser stops a
+new list item at `applet` as at `noscript`, and the `applet` start tag closes
+no open element. The SVG replacement `mokly-noscript` is an unknown SVG
+element, so it draws, requests, and styles its children as the authored SVG
+`noscript` does. Only selectors and scripts that name `noscript` miss it. A
+MathML `mrow` lays out its children as a row, as the authored unknown element
+does. Browsers with and without scripts then end the outer `noscript` at the
+same point, and parse the same elements outside it. Decision: one
+serialization rule, not a flattened tree, which changes the selectors that
+match the `noscript` content and does not cover SVG and MathML elements, and
+not a build warning, because a new warning fails `build --strict`. Decision:
+`mokly-noscript`, not an SVG `defs`, because under `defs` Chromium activates
+clip paths, masks, and gradients that the authored element keeps inactive.
+
 Serialization omits private markers and attributes inside plaintext mode. Other
 HTML text modes follow the parser-context namespace, including component grafts
 inside SVG and MathML. Foreign raw-text tag names keep text escaped.
