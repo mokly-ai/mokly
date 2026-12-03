@@ -41,6 +41,8 @@
 - **Related:**
   - [stylesheet-cache-across-restarts.md](./stylesheet-cache-across-restarts.md): same data. A stored record format would copy these inputs too.
   - [basic-stylesheet-chain.md](./basic-stylesheet-chain.md): the same configuration inputs in each reply. Its option B sends them once for each context, like option C here.
+  - [stylesheet-cache-thrash.md](./stylesheet-cache-thrash.md): the same cause. Copies in each record fill the 64 MiB bound, and the store then removes every record. Its option B shares the input sources and stamps of a module file, as E here shares the configuration inputs.
+  - [postcss-request-order-varies.md](./postcss-request-order-varies.md): the same evidence. The cumulative evidence of a context depends on the request order. Its option C gives each result of a context the evidence of the whole context, and E here moves the configuration inputs of a context into the shared context entry. Both change how context evidence attaches to records.
 - **Recommendation:** E. It keeps one copy of each configuration input for each context, as the decision of 2026-10-27 does for the module evidence.
 - **Action:** fix after merge, apply E, because the change reaches the worker evidence and the record format, and the problem predates the review branch of 2026-11-26.
 - **Done when:**

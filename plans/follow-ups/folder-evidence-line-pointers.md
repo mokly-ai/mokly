@@ -15,16 +15,10 @@
   which recorded 13 more stale pointers in 7 items from its fresh checks and
   its review. Widened on 2026-12-02 by the heap growth follow-up of #662 on
   branch `calummoore/sidecar-heap-growth-follow-up-577u`, whose review and
-  records listed 6 more stale pointers in 4 items. Widened on 2026-12-03 by
-  the serial-work change on branch
-  `calummoore/conductive-serial-work-in-base-prepare-m8mn`, whose review and
-  finding checks listed 6 pointers that the change moved in 3 items and 8
-  pointers in 2 items that were already wrong.
+  records listed 6 more stale pointers in 4 items.
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
-  `plans/follow-ups/fallback-keys-checkout-folder.md:10`, line 72, and line
-  74,
   `plans/follow-ups/jsconfig-resolution-input.md:13`, lines 53, 59, and 70,
   `plans/follow-ups/marked-package-entry-targets.md:10`, lines 11, 78, 79,
   99, and 102,
@@ -41,13 +35,7 @@
   `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and
   70, `plans/follow-ups/esbuild-memory-after-bundle.md:11` and line 35,
   `plans/follow-ups/large-benchmark-sampling-cleanup.md:35` and line 36,
-  `plans/follow-ups/capture-totals-use-extra-handoff.md:6`,
-  `plans/follow-ups/serve-sidecar-prestart.md:9` and line 41,
-  `plans/follow-ups/root-switch-reap-wait.md:10` and line 45,
-  `plans/follow-ups/serve-pause-warm-head.md:11` and line 75,
-  `plans/follow-ups/in-process-resolution-coherence.md:13` and line 53,
-  `plans/follow-ups/installed-module-watch-paths.md:16`, lines 64, 159, and
-  161, and
+  `plans/follow-ups/capture-totals-use-extra-handoff.md:6`, and
   `plans/follow-ups/package-report-parent-watchdog.md:6`.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
@@ -104,13 +92,20 @@
     - #408 changed two other lines of `css-bundling-global-pool.md` in place.
     - #448 replaced line 54 of `ancestor-churn-disables-durable-capture.md`
       with three lines. So its pointers at the recorded item lines 68, 70,
-      72, and 74 moved to lines 70, 72, 74, and 76. The **Location** gives
-      the new lines.
+      72, and 74 moved to lines 70, 72, 74, and 76. The refresh of 2026-12-01
+      below re-anchored them, so the **Location** no longer lists that item.
     - The plan reuse change edited `ancestor-churn-disables-durable-capture.md`
       and `marked-package-entry-targets.md`, and it moved no cited line. It
       changed the text at the cited lines 10, 11, and 99 of
       `marked-package-entry-targets.md`, and no cited line of the other item.
     - Nobody checked the cited source lines after these edits.
+  - Resolved on 2026-12-02: #667, commit `deb0bcc13`, re-anchored the three
+    recorded pointers of `fallback-keys-checkout-folder.md`. At `7701d9834`
+    its line 10 cites `packages/mokly/src/sidecar/bundle-recipe.ts:217`, its
+    line 73 cites `generationId` at `packages/mokly/src/sidecar/compiled.ts:33`,
+    and its line 75 cites lines 217 to 229 of `bundle-recipe.ts`, the
+    compilation identity. Each holds its target, so the **Location** no
+    longer lists them.
   - The record started in `plans/follow-ups/follow-up-line-pointer-drift.md`.
     Main deleted that item in #410 on 2026-11-20, after it re-anchored the
     two pointers that the item itself named, with a symbol beside each. The
@@ -121,22 +116,23 @@
     install methods to `crates/mokly-sidecar/src/pool_bundle_cache.rs`. Its
     review of 2026-11-21 found 7 pointers into that file, in 3 items, that
     were already wrong on `main` before the change and moved further with
-    it. Their targets at the head of that change, `05c7fe4d6`:
+    it. Their targets at the head of #465:
     - `flaky-warm-bundle-cache-no-record.md:13` cites lines 41 to 150 for
-      the bundle cache code of the pool. That code is now at lines 17 to 187,
+      the bundle cache code of the pool. That code was at lines 17 to 187,
       from `BundleAttempt` to the end of `complete_bundle`.
     - `flaky-warm-bundle-cache-no-record.md:70` cites lines 131 to 143 for
-      the save of `complete_bundle`. It is now at lines 173 to 185.
+      the save of `complete_bundle`. It was at lines 173 to 185.
     - `flaky-warm-bundle-cache-no-record.md:72` cites line 62 for the load
       in `seed_bundle`, and its next sentence cites line 63 for the cause.
-      They are now at lines 107 and 108.
+      They were at lines 107 and 108.
     - Resolved on 2026-11-25: the flaky-test branch deleted
       `flaky-warm-bundle-cache-no-record.md`, because it fixed that flake.
       Its three pointers above need no fix.
     - `serve-pause-warm-head.md:10` and line 45 cite line 62 for the load in
-      `seed_bundle`. It is now at line 107.
+      `seed_bundle`. It was at line 107, and it is there at `7701d9834` too.
     - `sequential-evidence-capture-cost.md:14` and line 87 cite lines 111 to
-      123 for the save of `complete_bundle`. It is now at lines 173 to 185.
+      123 for the save of `complete_bundle`. It was at lines 173 to 185. At
+      `7701d9834` it is at lines 168 to 180.
   - The warm edit bundle change of 2026-11-22 added the source digest
     boundary to `crates/mokly-sidecar/src/pool.rs`. Its review found 4
     pointers into that file, in 2 items, that were already wrong at its merge
@@ -146,9 +142,11 @@
       `acquire` and `spawn`. `Pool::acquire` is now at
       `crates/mokly-sidecar/src/pool_leases.rs:16`, and `Pool::spawn` at
       `crates/mokly-sidecar/src/pool.rs:122`.
-    - `sidecar-loaded-state-selection.md:10` and line 41 cite line 171 for
+    - `sidecar-loaded-state-selection.md:10` and line 41 cited line 171 for
       the slot that goes back to the idle queue when its request ends. That
-      push is now in `Pool::release`, at line 215.
+      push was then in `Pool::release`, at line 215. Since #662 on
+      2026-12-02, both lines cite `pool.rs:173`. At `7701d9834` the push
+      `state.available.push_back(index)` is at line 228 of `Pool::release`.
   - On 2026-12-01, the perf follow-up refresh on branch
     `calummoore/perf-follow-ups-uoil` re-anchored 11 recorded pointers, with
     a symbol beside each. They were the 7 pointers of
@@ -217,48 +215,28 @@
     - `package-report-parent-watchdog.md:6` cites
       `scripts/release/package_reports.mjs:34` for `validateCliReport`. The
       function now starts at line 61.
-  - Pointers that the serial-work change of 2026-12-03 moved. Before that
-    change they were true.
-    - `serve-sidecar-prestart.md:9` and line 41 cite
-      `crates/mokly-sidecar/src/pool_exchange.rs:60` for
-      `Pool::request_call`. The function now starts at line 63.
-    - `root-switch-reap-wait.md:10` and line 45 cite `pool_exchange.rs:82`
-      for the `self.spawn` call of `Pool::request_call`. It is now at line 87.
-    - `serve-pause-warm-head.md:11` and line 75 cite `pool_exchange.rs:39`
-      for `cancel_requests`. It now starts at line 42.
-    - `capture-totals-use-extra-handoff.md:6`, already recorded above, cites
-      `crates/mokly-cli/src/render_counts.rs:13` to line 52 for
-      `CaptureCounts`. The change added one import line, so `CaptureCounts`
-      starts at line 14.
-  - Pointers into `crates/mokly-render/src/bundle.rs` that were already wrong
-    on `main` before the serial-work change, which moved them further. The
-    review of that change found them.
-    - `in-process-resolution-coherence.md:13` and line 53 cite
-      `bundle.rs:66` for the evidence check in `describe`.
-    - `installed-module-watch-paths.md:16` cites `bundle.rs:199` and line 209. Its line 64 cites `bundle.rs:173` for `finish`, which lives in
-      `crates/mokly-render/src/bundle_finish.rs`. Its line 159 cites
-      `bundle.rs:257` and line 272, and its line 161 cites line 262.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
     so that one later change updates the line references together. A fix in
     the folder evidence branch was rejected, because it adds a scope round
     of about thirty minutes before the final gate. The behaviour prose stays
     correct, and the cited source files resolve.
-  - The shared `documentation` skill already holds the wider rule for this
-    class: a doc that contradicts the changed code gets fixed, and a change
-    that removes or renames a name searches `docs/`, `plans/`, and every
-    `README.md` for it.
-- **Problem:** 71 line pointers in 24 follow-up items cite wrong source lines,
-  mostly because the code moved. 38 of them remain of the 52 pointers that
-  this item first recorded, as the Background says. The perf follow-up
-  refresh of 2026-12-01 found 13 more, the heap growth follow-up of #662
-  found 6, and the serial-work review of 2026-12-03 found the other 14.
+  - The shared `documentation` skill fixes a doc that contradicts the
+    changed code, and a change that removes or renames a name searches
+    `docs/`, `plans/`, and every `README.md` for it. No rule covers a cited
+    line that only moved, as `follow-up-pointers-anchor-on-symbols.md`
+    records.
+- **Problem:** 54 line pointers in 19 follow-up items cite wrong source lines,
+  mostly because the code moved. 35 of them remain of the 52 pointers that
+  this item recorded by 2026-11-22: 41 at its start, 7 from #465, and 4 from
+  the warm edit change. The perf follow-up refresh of 2026-12-01 found 13
+  more, and the heap growth follow-up of #662 found the other 6.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 24 items get true source pointers again
+- **Root question:** How do these 19 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 71 pointers at that branch's
+  - **A.** In a later branch, re-anchor the 54 pointers at that branch's
     commit. Cost: the next move can break them again. Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
     reader then finds a moved target by its name, and a search for the name
@@ -267,13 +245,15 @@
     resolve, but a reader opens the wrong lines. Effort: Small.
 - **Left out:**
   - A proposal to the shared skills repository, such as anchors on a file
-    and a symbol: the `documentation` skill already holds the wider rule for
-    docs drift, so this item proposes no other wider fix.
+    and a symbol: `follow-up-pointers-anchor-on-symbols.md` holds that
+    decision for the whole class.
   - A repository check that resolves each line pointer under `plans/`: it is
     a new gate, so it needs the user. It also cannot tell a moved target from
     a line that still exists.
-- **Wider fix:** None. The shared `documentation` skill is the wider rule in
-  force for this class.
+- **Wider fix:** None in this item.
+  `plans/follow-ups/follow-up-pointers-anchor-on-symbols.md` holds the wider
+  fix of this class, symbol anchors in the shared `plans` skill, and it
+  waits for the user.
 - **Previous examples:**
   - Commit `6e02b32dd` of 2026-11-01 re-anchored line pointers in
     `plans/follow-ups/nested-own-preview-matches.md` after code moved.
@@ -288,7 +268,28 @@
   - [follow-up-pointers-anchor-on-symbols.md](./follow-up-pointers-anchor-on-symbols.md):
     the same class. It proposes symbol anchors in the shared `plans` skill,
     so that new items stop adding hand-written lines.
-- **Recommendation:** B. It fixes the 71 recorded pointers and keeps them
+  - [serial-work-moved-pointers.md](./serial-work-moved-pointers.md): the
+    same class and the same fix. It records the pointers that the
+    serial-work change of 2026-12-03 moved. That record started in this item
+    and moved out, because this item would have passed 300 lines. One branch
+    can fix both items.
+  - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
+    the same class and the same fix, an item that cites lines that a later
+    change moved. Its option B replaces line ranges with section links.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    the same class of stale item text. Its option D lists the items whose
+    **Location** names a file that a change edits, so it finds such moves
+    when the moving change runs it.
+  - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md):
+    the same class. It records one more stale pointer:
+    `serve-watch-candidate-plan-cost.md:23` cites
+    `crates/mokly-cli/src/serve_rebuild_action.rs:75`, and the call is at
+    line 78. One branch can fix that pointer with the pointers here.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+    the same class for protocol pages. Its option B lists the items that cite
+    a changed line range of a protocol page, such as the pointers of
+    `esbuild-memory-after-bundle.md` into `docs/protocol/mokly-sidecar-memory.md`.
+- **Recommendation:** B. It fixes the 54 recorded pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the

@@ -33,5 +33,6 @@
 - **Related:**
   - `plans/follow-ups/cancelled-capture-advances-render-count.md`: the same code, when a job calls the observer. Do both in one branch, so that the observer interface changes once.
   - `plans/follow-ups/stream-forwarders-untested.md`: the same class as the Impact here, a trait default that hides a dropped forward.
+  - `plans/follow-ups/one-shot-root-bound-depends-on-wiring.md`: the same code, `crates/mokly-cli/src/render_counts.rs`. `render_counts::comparison` wraps its `RootBoundComparison` in `CountedComparison`, which A and D here remove. Its option C tests that composition, and its option D also changes `Engine`, where D here adds a progress sink.
 - **Recommendation:** A. One parameter of an existing graph method removes the second total, the slot, and its guard, and the output of `build` and `publish` stays the same.
 - **Action:** fix after merge, apply A, because the change reaches both the graph and the composition of the CLI, and the current output is right.

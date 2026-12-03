@@ -139,6 +139,12 @@
 - **Previous examples:** Before 2026-10-28, the install environment guessed
   the mode from the install arguments. The user's decision of that day to
   store the mode on `Command` removed that copy.
+- **Related:**
+  [one-shot-root-bound-depends-on-wiring.md](./one-shot-root-bound-depends-on-wiring.md):
+  the same function, `changes_runtime::service`. Its option C adds a test
+  that runs a build through `service`, and option A here removes the
+  `install_scripts` parameter of `service`. The branch that merges second
+  updates the call of `service` in that test.
 - **Recommendation:** A. It is the smallest option that stops a one-run flag
   from changing head document keys.
 - **Action:** ask the user, because A deletes a live configuration write on

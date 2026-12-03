@@ -46,5 +46,6 @@
 - **Related:**
   - [source-layout-rust-types.md](./source-layout-rust-types.md): same code. It gives the layouts one Rust type and one ordered list for each side. The typed key derives its layout identity from that list, so do that item first, or do both together.
   - [stylesheet-cache-across-restarts.md](./stylesheet-cache-across-restarts.md): the same settings key. A stored stylesheet record would also miss when an unread field changes.
+  - [class-map-path-chosen-by-caller.md](./class-map-path-chosen-by-caller.md): the same code. Its option C changes `attempt` and the head store of `CachedStylesheets` that `CachedStylesheets::lookup` reads. B here rebuilds the key in `attempt`, and C here changes how a base root reuses a head record, so the two fixes edit the same functions.
 - **Recommendation:** B. It keeps unread settings out of the key, so a configuration change that the compiler ignores keeps head reuse.
 - **Action:** fix after merge, apply B, because the typed key needs a review of every setting that the compiler reads, beyond this branch.

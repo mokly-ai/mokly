@@ -112,6 +112,10 @@
     source of the stylesheet bytes and digest for Serve, build, and comparison
     reads, and it can reach `crates/mokly-render/src/stylesheet_store.rs`,
     which this item also changes. Design the two changes together.
+  - [stylesheet-cache-thrash.md](./stylesheet-cache-thrash.md): the same
+    files. Its options change the record charge and the eviction in
+    `crates/mokly-render/src/stylesheet_store.rs`, and a certificate here
+    adds to the charge of each core-only record.
 - **Recommendation:** B, when the user wants the restart gain of catalogues
   without PostCSS. It is the only option that admits a record on proof, and
   its gain is bounded by the measured CSS union.

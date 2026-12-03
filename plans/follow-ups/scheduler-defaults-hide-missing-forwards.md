@@ -121,6 +121,11 @@
     `CaptureWorkers`, whose early renders in Serve reach the capture pool
     through the `prefetch_tasks` default. B gives `CaptureWorkers` an explicit
     `prefetch_tasks` body.
+  - `plans/follow-ups/one-shot-root-bound-depends-on-wiring.md`: the same
+    class and the same traits. Its option D adds a required root-bound method
+    with no default body to `RenderGeneration` and `RenderWorkers`, the same
+    kind of fix as B here. Both change every implementation of the two
+    traits.
 - **Recommendation:** B. A missing forward then cannot compile, so no wrapper
   can lose a parallel phase in silence.
 - **Action:** ask the user, because B adds a build error, which only the user

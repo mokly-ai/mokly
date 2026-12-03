@@ -60,6 +60,11 @@
 - **Wider fix:** None. The rule that an item stands alone and stays current is
   in force.
 - **Previous examples:** None found.
+- **Related:**
+  [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
+  the same class as the stale line of `serve-watch-candidate-plan-cost.md`.
+  That item records line pointers that later code changes moved, and its fix
+  re-anchors them, so one branch can also fix that line.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because the texts lie outside the
   diff of the branch that found them.

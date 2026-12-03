@@ -109,9 +109,13 @@
   - The shared template, `templates/follow-up.md:4` at commit `53aad7c`, sets
     the mixed field for every repository.
 - **Related:**
-  [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
-  the same code. Its option B adds a report mode to the listing helper, whose
-  list option B here changes.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+    the same code. Its option B adds a report mode to the listing helper,
+    whose list option B here changes.
+  - [follow-up-pointers-anchor-on-symbols.md](./follow-up-pointers-anchor-on-symbols.md):
+    the same template. Its option C changes the **Location** field of
+    `skills/plans/templates/follow-up.md`, and option D here replaces the
+    **Kind** field of the same file.
 - **Recommendation:** B. It shows every pending choice at once,
   reads the field that is already the authority, and needs no migration.
   D best separates origin and approval state as data, but it is Large, and

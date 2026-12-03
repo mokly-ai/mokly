@@ -288,6 +288,8 @@
     head bundle's. So they rely on the head watcher seeing install changes.
   - [jsconfig-resolution-input.md](./jsconfig-resolution-input.md): another
     gap in the watched resolution inputs.
+  - [class-map-path-chosen-by-caller.md](./class-map-path-chosen-by-caller.md):
+    its options C, D, and E restructure the class-map pass of **Background**.
 - **Recommendation:** E. It gives JavaScript inputs the alias-aware mapping,
   the advisory rule, the Serve-only rule, and the per-path admitting
   directory of stylesheet inputs. So one rule covers both kinds. It replaces

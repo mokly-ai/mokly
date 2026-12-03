@@ -33,42 +33,22 @@ Contract owners:
 
 ## Measured split
 
-Evidence: `.context/serial-work/split.md`.
+Evidence: `.context/serial-work/split.md` and `.context/serial-work/e2b-batch-one.md`.
 
-The orchestrator measured `main` at `76ded24d7` on E2B `mokly-build-v11`, on
-a slow host, with `--debug-timings`: head check 20.6 s at 64% CPU, head
-capture 105.1 s at 93%, base prepare 36.7 s at 40%, base capture 107.5 s at
-99%, compare views 148.9 s at 72%, page writes 127.5 s at 86%, 547 s in
-total. On 2026-12-03, an E2B sandbox of the same template, on a faster host,
-measured `main` at `56c586ed0` with the same split shape: head check 14.4 s,
-head capture 70.6 s, base prepare 25.7 s at 41%, base capture 68.1 s,
-compare views 93.8 s at 71.5%, page writes 79.2 s, 352.0 s in total.
-
+- On E2B `mokly-build-v11`, `main` spent 25.7 to 36.7 s in the base prepare
+  at about 40% CPU, and 93.8 to 148.9 s in compare views at about 72% CPU,
+  of 352 to 547 s in total.
 - Base prepare: the base `catalogue.validate` compiles its stylesheet roots
-  on one thread. On the faster E2B host, 412 roots took 11.6 s summed and
-  11.6 s of wall time. The head compiles its 632 roots on four threads, 17.2 s
-  summed in 4.9 s. The number of base compilations is 402 to 630 in each run,
-  because the head store keeps a different part of the records after its
-  last eviction.
+  on one thread, 412 roots in 11.6 s of wall time on the faster host. The
+  head compiles its 632 roots on four threads in 4.9 s.
 - Compare views: the render workers wait 42% of their time for sidecar
   answers and 29% for side permits. The sidecars render 1.55 views at once
-  on average, of a capacity of four. The closure walks use 5% of the worker
-  CPU, but they wait behind the document reads of their side, so the
-  resource-graph spans overlap only 1.28 times.
-
-The prototype pairs on that host, `main` first in each pair, with the
-evidence in `.context/serial-work/e2b-batch-one.md`:
-
-| Pair                         | `main`  | Change  | Compare views | Base prepare  |
-| ---------------------------- | ------- | ------- | ------------- | ------------- |
-| Gate only                    | 352.0 s | 343.3 s | 93.8 → 73.7 s | 25.7 → 25.7 s |
-| Gate only                    | 373.2 s | 335.1 s | 94.8 → 69.7 s | 26.6 → 26.1 s |
-| Gate and parallel base roots | 355.5 s | 325.3 s | 90.5 → 70.1 s | 25.3 → 19.0 s |
-
-The lowest `MemAvailable` of every run came at the end of the page writes,
-after the comparison. It was 1,204 to 1,504 MiB in the `main` runs and 1,177
-to 1,355 MiB in the prototype runs. The peak use was 6,452 to 6,752 MiB and
-6,600 to 6,779 MiB.
+  on average, of a capacity of four.
+- Prototype pairs on the faster host: the side-permit change alone made the
+  build 8.7 and 38.1 s shorter. With parallel base roots too, it was 30.2 s
+  shorter, and the base prepare went from 25.3 to 19.0 s.
+- The lowest `MemAvailable` of every run came at the end of the page writes,
+  after the comparison.
 
 ## Causes
 
@@ -142,6 +122,7 @@ check. Each item holds one root question.
 - **Recommendation:** H, in place of A, which the first draft recommended as part of a combined option. H reuses a tested parallel path, keeps Serve unchanged, keeps the head-record reuse and the miss reasons, and needs none of the guard and key work of A. The options check also recommended H.
 - **Action:** ask the user, because the orchestrator asked to approve the planned change before product code.
 - **Decision:** H, on 2026-12-03, by the performance orchestrator, for Cal. Reason given: H reuses the tested ordered parallel pass, keeps Serve serial, and keeps the head-record reuse and the miss reasons.
+- **Decision changed:** on 2026-12-03, by the performance orchestrator, for Cal, after finding 5 of review round 2: a base attempt with a PostCSS context keeps serial class-map preparation in root order, and plain CSS keeps the ordered parallel pass. Reason given: it restores the order of `main` where an order-dependent plugin can change the results, and the Conductive path does not change. The rest of H stays. Milestone 6 implements the change.
 
 ### 2. Side permits leave the comparison's sidecars idle
 
@@ -271,7 +252,7 @@ limit.
 
 ## Milestone 4: Proof
 
-Depends on: 2, 3
+Depends on: 2, 3, 6
 
 - [ ] Byte comparison against `main` of the full Conductive #709 output, its
       stdout, and its warnings. Save the result under `.context/serial-work/`.
@@ -279,6 +260,25 @@ Depends on: 2, 3
 - [ ] Untimed interleaved E2B pairs against `main`: the whole build, the
       peak memory use, and the lowest `MemAvailable`. One timed pair gives
       the phase split. Save them under `.context/serial-work/`.
+
+## Milestone 6: PostCSS base class maps keep root order
+
+Depends on: 2
+
+This milestone implements the change of decision 1 of 2026-12-03.
+
+- [x] Write the red test first: a base attempt with a PostCSS context
+      compiles its class-map roots in root order on the caller, so that an
+      order-dependent plugin double gives the maps of root order, also when
+      the render workers would finish in another order.
+- [x] Keep base class-map preparation serial in root order when the attempt
+      has a PostCSS context, and keep the ordered parallel pass for plain
+      CSS. No base compiler reaches `ClassMapCompiler::class_maps`.
+- [x] Update the class-map paragraph of `crates/mokly-render/README.md`.
+- [x] Update the follow-up items that cite the base class-map pass, and
+      delete `plans/follow-ups/base-class-maps-postcss-order.md`, whose
+      finding this milestone fixes.
+- [x] Run `cargo nextest run -p mokly-render`.
 
 ## Milestone 5: Verification, commit, review, and pull request
 

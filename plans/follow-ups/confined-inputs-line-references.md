@@ -56,6 +56,16 @@
     a shared wider fix. Its option B lists the items that cite a changed
     line range of a protocol page, such as the moved lines of
     `confined-postcss-inputs.md`. It names this item as a previous example.
+  - [follow-up-pointers-anchor-on-symbols.md](./follow-up-pointers-anchor-on-symbols.md):
+    the same class, an item that cites lines that a later change moved. Its
+    option C anchors code places on symbols, the same kind of anchor as the
+    section links of option B here.
+  - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
+    the same class and the same fix, for line pointers into source files
+    that later changes moved.
+  - [serial-work-moved-pointers.md](./serial-work-moved-pointers.md): the
+    same class and the same fix, for the line pointers into source files
+    that the serial-work change of 2026-12-03 moved.
 - **Recommendation:** B. The item then follows the page by construction.
 - **Action:** fix after merge, apply B, because the text is in another
   follow-up item, outside the diff that found it.
