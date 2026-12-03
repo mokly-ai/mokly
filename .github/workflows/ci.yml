@@ -406,6 +406,156 @@ jobs:
           - runner: windows-2025
             shard: 8/8
     steps:
+      # TEMPORARY probe for the Windows I/O experiment. Remove before review.
+      - name: Probe Windows disks and Defender
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $ProgressPreference = 'SilentlyContinue'
+          $total = [Diagnostics.Stopwatch]::StartNew()
+          function Mark([string]$name) { Write-Output ("PROBE {0} {1:N1}" -f $name, $total.Elapsed.TotalSeconds) }
+          Write-Output '== Computer'
+          Get-CimInstance Win32_ComputerSystem | Format-List Model, NumberOfLogicalProcessors, TotalPhysicalMemory
+          Get-CimInstance Win32_Processor | Format-List Name, NumberOfCores
+          Write-Output '== Defender'
+          Get-MpComputerStatus | Format-List AMRunningMode, AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, OnAccessProtectionEnabled, IoavProtectionEnabled, BehaviorMonitorEnabled, IsTamperProtected
+          Get-MpPreference | Format-List DisableRealtimeMonitoring, ExclusionPath, ExclusionProcess, ExclusionExtension, EnableControlledFolderAccess
+          Get-Service WinDefend, Sense -ErrorAction SilentlyContinue | Format-Table Name, Status, StartType -AutoSize
+          Write-Output '== Disks'
+          Get-Volume | Sort-Object DriveLetter | Format-Table DriveLetter, FileSystemLabel, FileSystem, DriveType, SizeRemaining, Size -AutoSize
+          Get-PhysicalDisk | Format-Table DeviceId, FriendlyName, MediaType, BusType, Size -AutoSize
+          Get-Partition | Format-Table DiskNumber, PartitionNumber, DriveLetter, Size, Type -AutoSize
+          foreach ($drive in 'C:', 'D:') { fsutil 8dot3name query $drive }
+          fsutil behavior query disablelastaccess
+          Write-Output '== Filters'
+          fltmc filters
+          fltmc instances
+          Write-Output '== Dev Drive support'
+          fsutil devdrv query
+          Get-Command New-VHD, Mount-VHD -ErrorAction SilentlyContinue | Format-Table Name, Source -AutoSize
+          Write-Output '== Paths'
+          Write-Output "CARGO_HOME=$env:CARGO_HOME RUSTUP_HOME=$env:RUSTUP_HOME TEMP=$env:TEMP RUNNER_TEMP=$env:RUNNER_TEMP RUNNER_TOOL_CACHE=$env:RUNNER_TOOL_CACHE USERPROFILE=$env:USERPROFILE"
+          Write-Output "npm cache=$(npm config get cache) prefix=$(npm config get prefix) node=$(node --version)"
+          foreach ($path in 'C:\npm', 'C:\npm\cache', "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup", 'D:\a', 'D:\a\mokly') {
+            Write-Output "-- $path"
+            Get-ChildItem -Force $path -ErrorAction SilentlyContinue | Format-Table Name, Mode, Length -AutoSize
+          }
+          Mark 'facts'
+          Write-Output '== Dev Drive'
+          $vhd = 'D:\probe-devdrive.vhdx'
+          $letter = $null
+          $partition = $null
+          try {
+            $disk = New-VHD -Path $vhd -SizeBytes 60GB -Dynamic -ErrorAction Stop | Mount-VHD -Passthru -ErrorAction Stop | Initialize-Disk -PartitionStyle GPT -Passthru -ErrorAction Stop
+            Mark 'vhd_mounted'
+            $partition = New-Partition -DiskNumber $disk.Number -UseMaximumSize -AssignDriveLetter -ErrorAction Stop
+            try {
+              $volume = Format-Volume -Partition $partition -DevDrive -Confirm:$false -Force -ErrorAction Stop
+              Write-Output 'Formatted as a Dev Drive'
+            } catch {
+              Write-Output "Dev Drive format failed: $_"
+              $volume = Format-Volume -Partition $partition -FileSystem ReFS -Confirm:$false -Force -ErrorAction Stop
+              Write-Output 'Formatted as plain ReFS'
+            }
+            Mark 'volume_formatted'
+            $letter = "$($volume.DriveLetter):"
+            $partition = Get-Partition -DriveLetter $volume.DriveLetter
+            fsutil devdrv trust $letter
+            fsutil devdrv query $letter
+            fltmc instances -v $letter
+            Write-Output "-- root of $letter"
+            Get-ChildItem -Force "$letter\" | Format-Table Name, Mode -AutoSize
+            Mark 'devdrive_ready'
+          } catch {
+            Write-Output "VHD setup failed: $_"
+          }
+          $bench = Join-Path $env:RUNNER_TEMP 'probe-bench.cjs'
+          Set-Content -Path $bench -Encoding utf8 -Value @'
+          const fs = require("fs");
+          const path = require("path");
+          const [root, label, keep] = process.argv.slice(2);
+          const files = 20000;
+          const now = () => Number(process.hrtime.bigint()) / 1e6;
+          const body = (i) => `// file ${i}\nmodule.exports = function f${i}(a, b) {\n  return a + b + ${i};\n};\n`.repeat(1 + (i % 40));
+          const dirOf = (i) => path.join(root, `pkg${i % 1000}`, `lib${i % 7}`);
+          fs.rmSync(root, { recursive: true, force: true });
+          let start = now();
+          for (let i = 0; i < files; i++) {
+            if (i < 7000) fs.mkdirSync(dirOf(i), { recursive: true });
+            fs.writeFileSync(path.join(dirOf(i), `f${i}.js`), body(i));
+          }
+          const write = now() - start;
+          start = now();
+          let bytes = 0;
+          for (let i = 0; i < files; i++) bytes += fs.readFileSync(path.join(dirOf(i), `f${i}.js`)).length;
+          const read = now() - start;
+          start = now();
+          for (let i = 0; i < files; i++) fs.statSync(path.join(dirOf(i), `f${i}.js`));
+          const stat = now() - start;
+          start = now();
+          if (keep !== "keep") fs.rmSync(root, { recursive: true, force: true });
+          const remove = now() - start;
+          const s = (ms) => (ms / 1000).toFixed(2);
+          console.log(`BENCH ${label} write=${s(write)} read=${s(read)} stat=${s(stat)} remove=${s(remove)} files=${files} mb=${(bytes / 1e6).toFixed(1)}`);
+          '@
+          $tar = 'C:\Program Files\Git\usr\bin\tar.exe'
+          node $bench 'D:\probe-src' 'source' keep
+          & $tar -cf D:/probe-src.tar --force-local -C D:/probe-src .
+          Remove-Item -Recurse -Force D:\probe-src
+          $targets = [ordered]@{ 'C-temp' = "$env:TEMP\probe-bench"; 'C-root' = 'C:\probe-bench'; 'D-root' = 'D:\probe-bench' }
+          if ($letter) { $targets['DevDrive'] = "$letter\probe-bench" }
+          foreach ($label in $targets.Keys) {
+            $dir = $targets[$label]
+            node $bench $dir $label
+            New-Item -ItemType Directory -Force $dir | Out-Null
+            $untar = Measure-Command { & $tar -xf D:/probe-src.tar --force-local -C ($dir -replace '\\', '/') }
+            $remove = Measure-Command { Remove-Item -Recurse -Force $dir }
+            Write-Output ("TAR {0} extract={1:N2} remove={2:N2}" -f $label, $untar.TotalSeconds, $remove.TotalSeconds)
+          }
+          Mark 'bench_done'
+          if ($partition) {
+            Write-Output '== Folder mount'
+            New-Item -ItemType Directory -Force D:\probe-mount | Out-Null
+            try {
+              Add-PartitionAccessPath -InputObject $partition -AccessPath 'D:\probe-mount' -ErrorAction Stop
+              Get-ChildItem -Force D:\probe-mount | Format-Table Name, Mode -AutoSize
+              New-Item -ItemType Directory D:\probe-mount\sub | Out-Null
+              Set-Content D:\probe-mount\sub\a.txt 'x'
+              & 'C:\Program Files\Git\bin\bash.exe' -c 'ls -la /d/probe-mount; stat -c "%n %F" /d/probe-mount /d/probe-mount/sub'
+              & $tar -cf D:/probe-mount.tar --force-local -C D:/ probe-mount
+              Write-Output "tar of the mount root exit=$LASTEXITCODE"
+              & $tar -tf D:/probe-mount.tar --force-local
+              Remove-PartitionAccessPath -InputObject $partition -AccessPath 'D:\probe-mount' -ErrorAction Stop
+            } catch {
+              Write-Output "Folder mount test failed: $_"
+            }
+            Write-Output '== Workspace parent mount'
+            $workspace = $env:GITHUB_WORKSPACE
+            $parent = Split-Path $workspace
+            Get-ChildItem -Force $parent | Format-Table Name, Mode -AutoSize
+            try {
+              Remove-Item $workspace -ErrorAction Stop
+              Add-PartitionAccessPath -InputObject $partition -AccessPath "$parent\" -ErrorAction Stop
+              New-Item -ItemType Directory $workspace | Out-Null
+              (Get-Partition -DriveLetter $letter.TrimEnd(':')).AccessPaths
+              Get-ChildItem -Force $parent | Format-Table Name, Mode -AutoSize
+              & 'C:\Program Files\Git\bin\bash.exe' -c 'stat -c "%n %F" /d/a/mokly /d/a/mokly/mokly; df -h /d/a/mokly/mokly'
+              Remove-Item $workspace -ErrorAction Stop
+              Remove-PartitionAccessPath -InputObject $partition -AccessPath "$parent\" -ErrorAction Stop
+              Write-Output 'Workspace parent mount works'
+            } catch {
+              Write-Output "Workspace parent mount failed: $_"
+              Remove-PartitionAccessPath -InputObject $partition -AccessPath "$parent\" -ErrorAction SilentlyContinue
+            }
+            if (-not (Test-Path $workspace)) { New-Item -ItemType Directory $workspace | Out-Null }
+            Get-ChildItem -Force $parent | Format-Table Name, Mode -AutoSize
+            Dismount-VHD -Path $vhd
+          }
+          Remove-Item -Force $vhd, D:\probe-src.tar, D:\probe-mount.tar -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force D:\probe-mount -ErrorAction SilentlyContinue
+          Mark 'done'
       - name: Check out repository
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
