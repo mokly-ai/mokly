@@ -25,5 +25,6 @@
 - **Related:**
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its disk-backed capture would make this item unnecessary.
   - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same `crates/mokly-compare/src/capture_generation.rs`. Its options B and D add a cancellation check to the read methods of the capture, beside the retained fact that option B here adds. Neither item waits for the other.
+  - `plans/follow-ups/input-changes-from-view-comparison.md`: the same cause, a base capture that drops views, in the workspace projection after the page writes. Neither item waits for the other.
 - **Recommendation:** B. It removes half of the sidecar renders of the phase for unchanged views at a cost of 32 bytes for each dropped view.
 - **Action:** fix after merge, apply B, because it needs a `mokly-graph` method and a new retained fact in the base capture, which need their own review.

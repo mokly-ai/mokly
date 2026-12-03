@@ -88,7 +88,9 @@
     `BeforeDocument::Different`, `BeforeDocument::EqualWithEmbedMarkup`, and
     `BeforeDocument::EqualWithoutEmbedMarkup`, so that each producer names
     one case. This also removes the pair "not equal, with embed markup" that
-    the writer never reads. Change the same files as B. Effort: Small.
+    the writer never reads. Change the same files as B, and the
+    same-document skip at `crates/mokly-compare/src/projection_inputs.rs:27-29`,
+    which reads `same_document`. Effort: Small.
 - **Left out:**
   - A debug check in the writer that renders a Skip route to look for embed
     markup. It reads each equal document again, which the change removed.
@@ -112,6 +114,11 @@
     `before_embed_markup` is false, at the same Skip decision. B here
     replaces that fact, so those options then read the proof. Neither item
     waits for the other.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    its option B extends `Consumer::consume` and `DocumentComparison` beside
+    these facts. Option C here replaces `same_document`, which the
+    same-document skip of the workspace projection reads. Neither item waits
+    for the other.
 - **Recommendation:** B. It is the smallest change that makes a missing
   proof read the document.
 - **Action:** fix after merge, apply B, because it changes

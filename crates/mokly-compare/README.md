@@ -444,9 +444,9 @@ read fails or returns no usage, the reader falls back to its own checked
 `comparison_document`, with its failure checks and its release of an owned
 failure. An absent workspace stays absent. An absent list stays absent until
 the caller proves usage.
-A view whose two sides have the same document bytes skips the base usage read.
-Its instance markers carry each instance key and props key, so the view has no
-input change, and the read could compose an uncaptured base document again.
+A view whose two sides have the same document bytes skips the base usage read,
+which could compose an uncaptured base document again. Its instance markers
+carry each instance key and props key, so the view has no input change.
 `projection_removed` assembles historical records, details with base usage,
 and typed preview metadata. Its `workspaces` initializer prepares removed
 visual details after the caller proves base usage. The static caller owns file
