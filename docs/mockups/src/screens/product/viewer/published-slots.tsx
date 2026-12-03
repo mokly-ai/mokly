@@ -18,6 +18,8 @@ export interface PublishedSubject {
   label: string;
   detail: string;
   sha?: string;
+  /** A pull request's author, who leads the state's phrase. */
+  author?: string;
   /** The kind of reference the label names, which the pill's glyph shows. */
   kind: ReferenceKind;
   changes?: boolean;
@@ -112,7 +114,12 @@ export function PublishedSlotCenter({
           bar={bar}
           kind={subject.kind}
           reference={subject.label}
-          meta={{ state: "ready", detail: subject.detail, sha: subject.sha }}
+          meta={{
+            state: "ready",
+            detail: subject.detail,
+            sha: subject.sha,
+            author: subject.author,
+          }}
         />
         {!bar.compact && subject.changes && (
           <span className="fo-top-badge">

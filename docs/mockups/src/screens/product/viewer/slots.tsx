@@ -1,21 +1,16 @@
 import type { Viewport } from "@mokly/mokly";
 
-import type { PublicationState } from "../../../fixtures/publications";
 import { SiteLink } from "../page-parts";
 import { WaitingDot } from "../placeholder-rows";
 import { ControlPlaceholder, TextBar } from "../placeholders";
 
-import { Pill, PillChevron, PillDot, PillState } from "./pill";
-import type { ReferenceKind } from "./pill";
+import { Pill, PillChevron, PillDot, PillState, shownPhrase } from "./pill";
+import type { PillMeta, ReferenceKind } from "./pill";
 import { slotBars } from "./published-bar";
 import { ReferenceTrigger, switcherPath } from "./reference-trigger";
 
 /** What the middle slot says about the publication or build the stage shows. */
-export interface SlotMeta {
-  state: PublicationState;
-  detail: string;
-  sha?: string;
-}
+export type SlotMeta = Omit<PillMeta, "author">;
 
 /** A pull request as the publication slot names it. */
 export interface SlotPullRequest {
@@ -68,7 +63,7 @@ function SlotPill({
   viewport: Viewport;
   kind?: ReferenceKind;
   reference: string;
-  meta: SlotMeta;
+  meta: PillMeta;
 }) {
   return slotBars(viewport).map((bar) => (
     <ReferenceTrigger
@@ -107,7 +102,11 @@ export function BranchSlot({
       <Pill waiting>
         <PillDot state={meta.state} part={compactPart(viewport)} />
         <ReferencePlaceholder />
-        <PillState state={meta.state} detail={meta.detail} sha={meta.sha} />
+        <PillState
+          state={meta.state}
+          phrase={shownPhrase(meta)}
+          sha={meta.sha}
+        />
       </Pill>
     );
   return (
@@ -164,7 +163,7 @@ export function PullRequestSlot({
         viewport={viewport}
         kind="pullRequest"
         reference={pull.number + " " + pull.title}
-        meta={{ ...meta, detail: pull.author + " · " + meta.detail }}
+        meta={{ ...meta, author: pull.author }}
       />
       {viewport === "desktop" && (
         <span className="fo-canvas-pill-extra fo-full-bar-only">

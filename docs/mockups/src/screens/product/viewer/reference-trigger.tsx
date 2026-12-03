@@ -1,7 +1,7 @@
-import type { PublicationState } from "../../../fixtures/publications";
 import { Action } from "../page-parts";
 
 import {
+  attributedDetail,
   Pill,
   PillChevron,
   PillDot,
@@ -9,8 +9,9 @@ import {
   pillName,
   PillReference,
   PillState,
+  shownPhrase,
 } from "./pill";
-import type { ReferenceKind } from "./pill";
+import type { PillMeta, ReferenceKind } from "./pill";
 import { compactLabel } from "./published-bar";
 import type { SlotBar } from "./published-bar";
 
@@ -24,8 +25,10 @@ export const switcherPath = "product/viewer/switcher";
  * anywhere on the pill opens the switcher. The full pill draws the
  * reference's glyph, the whole reference and the publication's state with its
  * short SHA and the chevron; the compact pill draws the status dot, the
- * glyph, the reference's compact name and the chevron. In both, the Button is
- * named by the whole reference, the state's phrase and the short SHA, and the
+ * glyph, the reference's compact name and the chevron. A ready pill shows no
+ * state phrase, only a pull request's author, because its dot says Ready. In
+ * both, the Button is named by the whole reference, the state's phrase and
+ * the short SHA, and the
  * pill's frame gives the same words as its tooltip. A glyph is drawn only once
  * a branch or pull request names the reference. A desktop drawing draws one
  * pill for each composition, so each keeps its own instance key.
@@ -42,11 +45,14 @@ export function ReferenceTrigger({
   /** The branch, or the pull request's number and title. */
   reference: string;
   /** What the pill says about the publication or build the stage shows. */
-  meta: { state: PublicationState; detail: string; sha?: string };
+  meta: PillMeta;
   /** The catalogue entry the pill opens. A published slot opens none. */
   to?: string;
 }) {
-  const name = pillName(reference, meta);
+  const name = pillName(reference, {
+    detail: attributedDetail(meta),
+    sha: meta.sha,
+  });
   return (
     <Pill part={bar.part} title={name}>
       <Action
@@ -71,7 +77,7 @@ export function ReferenceTrigger({
             ) : (
               <PillState
                 state={meta.state}
-                detail={meta.detail}
+                phrase={shownPhrase(meta)}
                 sha={meta.sha}
               />
             )}

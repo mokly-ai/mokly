@@ -36,7 +36,10 @@ test("standalone entry opens a ready publication and names its branch", async ({
   await open(page, await projectPathFor(page, projectId));
   await expect(page).toHaveURL(new RegExp(`publications/${main.id}$`));
   await expect(publicationReference(page)).toHaveText("main");
-  await expect(page.locator(".fo-top-state")).toContainText("Ready · ");
+  await expect(page.locator(".fo-top-state")).toHaveAttribute(
+    "data-mkc-publication-state",
+    "ready",
+  );
   const viewer = page.locator("[data-mokly-shell]");
   await expect(viewer).toBeVisible();
   await expect(

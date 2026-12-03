@@ -97,14 +97,14 @@ test("the pill darkens under a hovering pointer, draws its branch in mono, and a
     await expect(branch).toHaveText("main");
     await expect(branch).toHaveCSS("font-family", /^"Geist Mono"/);
     await expect(branch).toHaveCSS("font-weight", "400");
-    // The full pill at this width draws every part, its short SHA too.
+    // The full pill at this width draws every part, its short SHA too. A
+    // ready publication's dot stands for its state, so it draws no phrase.
     await expect(pill.locator(".mono-value")).toBeVisible();
     for (const [part, selector] of [
       ["glyph", ".fo-canvas-pill-glyph"],
       ["branch", ".fo-canvas-pill-branch"],
       ["divider", ".fo-canvas-pill-rule"],
       ["state's dot", '.fo-top-state > [aria-hidden="true"]'],
-      ["state's phrase", ".fo-top-state-detail"],
       ["short SHA", ".mono-value"],
       ["chevron", ".fo-canvas-pill-chevron"],
     ] as const)

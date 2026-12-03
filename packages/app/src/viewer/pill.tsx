@@ -163,13 +163,15 @@ function compactName(label: string): string {
  * chevron. The compact pill draws the status dot, the glyph, the reference's
  * compact name and the chevron, and the bar hides the state. In both, the
  * whole reference, the state's phrase and the short SHA are the Button's name
- * and the pill's tooltip, so a part that the bar drops stays in the name.
+ * and the pill's tooltip, so a part that the bar drops stays in the name,
+ * and so does the word for a state that only the dot shows.
  */
 export function PublicationTrigger({
   label,
   kind,
   state,
   detail,
+  phrase,
   sha,
   open,
   onOpen,
@@ -177,7 +179,10 @@ export function PublicationTrigger({
   label: string;
   kind?: ReferenceKind;
   state: PublicationState;
+  /** The state's phrase in the Button's name and the pill's tooltip. */
   detail: string;
+  /** The words the full pill shows after the dot; none when it is absent. */
+  phrase?: string;
   sha?: string;
   open: boolean;
   onOpen: () => void;
@@ -203,7 +208,7 @@ export function PublicationTrigger({
               reference={compact ? compactName(label) : label}
               kind={kind}
             />
-            <PublicationMeta state={state} detail={detail} sha={sha} />
+            <PublicationMeta state={state} phrase={phrase} sha={sha} />
             {compact && <PillChevron />}
           </span>
         }
@@ -214,26 +219,26 @@ export function PublicationTrigger({
 
 /**
  * What the full pill says about the publication the stage is showing, after
- * its reference: a hairline, the decorative status dot, the state's phrase,
- * the short SHA in mono and the chevron at the pill's end. The reference
- * leads, so the pill names what the reader recognizes and the publication's
- * own identity stays secondary. The compact bar hides it. While nothing names
- * the reference, it stands beside the reference's placeholder.
+ * its reference: a hairline, the decorative status dot, the state's phrase
+ * when it has one, the short SHA in mono and the chevron at the pill's end.
+ * The reference leads, so the pill names what the reader recognizes and the
+ * publication's own identity stays secondary. The compact bar hides it. While
+ * nothing names the reference, it stands beside the reference's placeholder.
  */
 export function PublicationMeta({
   state,
-  detail,
+  phrase,
   sha,
 }: {
   state: PublicationState;
-  detail: string;
+  phrase?: string;
   sha?: string;
 }) {
   return (
     <span className="fo-top-state" data-mkc-publication-state={state}>
       <span className="fo-canvas-pill-rule" />
       <StateDot tone={publicationTones[state]} />
-      <span className="fo-top-state-detail">{detail}</span>
+      {phrase && <span className="fo-top-state-detail">{phrase}</span>}
       {sha && <code className="mono-value">{sha}</code>}
       <PillChevron />
     </span>

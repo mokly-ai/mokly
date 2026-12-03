@@ -29,14 +29,10 @@ import {
  * the short SHA, which both compositions keep.
  */
 const pullReference = pullRequest.number + " " + pullRequest.title;
-const readyBranch = [
-  publication.branch,
-  "Ready · " + publication.time.split(",")[0],
-  publication.sha,
-].join(", ");
+const readyBranch = [publication.branch, "Ready", publication.sha].join(", ");
 const readyPullRequest = [
   pullReference,
-  pullRequest.author + " · Ready · 15 Sep",
+  pullRequest.author + " · Ready",
   pullRequest.sha,
 ].join(", ");
 const unpublishedPullRequest = [
@@ -196,7 +192,7 @@ for (const viewport of ["desktop", "mobile"] as const)
 
     if (viewport === "desktop")
       test(
-        "the full bar keeps History's label and the SHA at 1180px, then drops them and the phrase: " +
+        "the full bar keeps History's label and the SHA at 1180px, then drops them and the divider: " +
           label,
         async ({ page }) => {
           await page.goto(url("standalone"));
@@ -213,10 +209,10 @@ for (const viewport of ["desktop", "mobile"] as const)
           });
           // Each width sits between two of the bar's rules, widest first.
           for (const [width, shown] of [
-            [1180, { label: "History", sha: true, phrase: true }],
-            [1174, { label: "History", sha: false, phrase: true }],
-            [1100, { label: "", sha: false, phrase: true }],
-            [1040, { label: "", sha: false, phrase: false }],
+            [1180, { label: "History", sha: true, rule: true }],
+            [1174, { label: "History", sha: false, rule: true }],
+            [1100, { label: "", sha: false, rule: true }],
+            [1040, { label: "", sha: false, rule: false }],
           ] as const) {
             await page.setViewportSize({ width, height: size.height });
             const at = ` at ${width}px`;
@@ -224,10 +220,12 @@ for (const viewport of ["desktop", "mobile"] as const)
             await expect(pill.locator(".mono-value"), "SHA" + at).toBeVisible({
               visible: shown.sha,
             });
+            // A ready branch's pill shows no phrase, so its divider, which
+            // gives way at the same width, stands for it.
             await expect(
-              pill.locator(".fo-top-state-detail"),
-              "phrase" + at,
-            ).toBeVisible({ visible: shown.phrase });
+              pill.locator(".fo-canvas-pill-rule"),
+              "divider" + at,
+            ).toBeVisible({ visible: shown.rule });
             await expect(
               pill.locator('.fo-top-state > [aria-hidden="true"]'),
               "dot" + at,

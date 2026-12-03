@@ -10,7 +10,7 @@ import type { PublicationRef } from "../data/publications";
 import type { stepWords } from "./build-copy";
 import { buildSteps } from "./build-copy";
 import type { PublicationState } from "./resolution";
-import { publicationState, publishedDay } from "./resolution";
+import { publicationState } from "./resolution";
 
 /** Whether a build is still waiting or running: what the card polls for. */
 export function buildActive(state: BuildState): boolean {
@@ -128,8 +128,8 @@ export function referenceRowState(
 
 /**
  * What the publication slot says beside a build's reference: the state that
- * the pill says of a publication, `Ready · {day}` once the build has
- * published, with no SHA, because a build is not a publication.
+ * the pill says of a publication, Ready once the build has published, with
+ * no SHA, because a build is not a publication.
  */
 export function buildSlot(build: Build): {
   state: PublicationState;
@@ -139,10 +139,7 @@ export function buildSlot(build: Build): {
     return { state: "publishing", detail: "Publishing now" };
   }
   if (build.state === "published") {
-    return {
-      state: "ready",
-      detail: "Ready · " + publishedDay(build.finishedAt ?? build.createdAt),
-    };
+    return { state: "ready", detail: "Ready" };
   }
   if (buildFailed(build.state)) {
     return { state: "failed", detail: "Unable to publish" };

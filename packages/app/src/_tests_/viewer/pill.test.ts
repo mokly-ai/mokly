@@ -84,15 +84,16 @@ function textOf(markup: string, className: string): string {
 const branch: Pill = {
   label: "calummoore/sydney-v1",
   kind: "branch",
-  state: "ready",
-  detail: "Ready · 15 Sep",
+  state: "publishing",
+  detail: "Publishing now",
+  phrase: "Publishing now",
   sha: "72d6047",
 };
 
 test("the full pill is one Button, named and titled by every word it shows", async () => {
   const html = await drawn(branch, false);
   const { name, inside } = control(html);
-  assert.equal(name, "calummoore/sydney-v1, Ready · 15 Sep, 72d6047");
+  assert.equal(name, "calummoore/sydney-v1, Publishing now, 72d6047");
   // The frame holds the Button inside the boxless boundary of its scoped
   // theme, so the Button fills the frame.
   assert.match(
@@ -109,7 +110,7 @@ test("the full pill is one Button, named and titled by every word it shows", asy
   ];
   assert.deepEqual(shown, [
     "calummoore/sydney-v1",
-    "Ready · 15 Sep",
+    "Publishing now",
     "72d6047",
   ]);
   for (const words of shown) assert.ok(name.includes(words), words);
@@ -117,9 +118,19 @@ test("the full pill is one Button, named and titled by every word it shows", asy
   assert.ok(inside.includes('class="fo-canvas-pill-chevron"'));
 });
 
+test("a ready pill without a phrase shows its dot and SHA, and its name says Ready", async () => {
+  const ready: Pill = { ...branch, state: "ready", detail: "Ready" };
+  delete ready.phrase;
+  const { name, inside } = control(await drawn(ready, false));
+  assert.equal(name, "calummoore/sydney-v1, Ready, 72d6047");
+  assert.doesNotMatch(inside, /fo-top-state-detail/);
+  assert.match(inside, /data-mkc-publication-state="ready"/);
+  assert.equal(textOf(inside, "mono-value"), "72d6047");
+});
+
 test("the compact pill shows the branch's last segment and keeps the whole name", async () => {
   const { name, inside } = control(await drawn(branch, true));
-  assert.equal(name, "calummoore/sydney-v1, Ready · 15 Sep, 72d6047");
+  assert.equal(name, "calummoore/sydney-v1, Publishing now, 72d6047");
   const shown = textOf(inside, "fo-canvas-pill-name fo-canvas-pill-branch");
   assert.equal(shown, "sydney-v1");
   assert.ok(name.includes(shown));
@@ -135,7 +146,8 @@ test("a pull request keeps its number in semibold before its title in sans", asy
     label: "#42 Name the pull request",
     kind: "pullRequest",
     state: "ready",
-    detail: "Alex · Ready · 15 Sep",
+    detail: "Alex · Ready",
+    phrase: "Alex",
     sha: "9c2f5ae",
   };
   for (const [compact, shown] of [
@@ -143,10 +155,7 @@ test("a pull request keeps its number in semibold before its title in sans", asy
     [true, "#42"],
   ] as const) {
     const { name, inside } = control(await drawn(pull, compact));
-    assert.equal(
-      name,
-      "#42 Name the pull request, Alex · Ready · 15 Sep, 9c2f5ae",
-    );
+    assert.equal(name, "#42 Name the pull request, Alex · Ready, 9c2f5ae");
     assert.equal(textOf(inside, "fo-canvas-pill-name"), shown);
     assert.equal(textOf(inside, "fo-canvas-pill-number"), "#42");
     assert.doesNotMatch(inside, /fo-canvas-pill-branch/);
@@ -156,7 +165,12 @@ test("a pull request keeps its number in semibold before its title in sans", asy
 test("a name that stands in for a reference draws no glyph and reads in sans", async () => {
   const { name, inside } = control(
     await drawn(
-      { label: "This build", state: "none", detail: "Loading" },
+      {
+        label: "This build",
+        state: "none",
+        detail: "Loading",
+        phrase: "Loading",
+      },
       false,
     ),
   );

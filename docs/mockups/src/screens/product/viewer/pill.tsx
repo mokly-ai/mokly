@@ -16,20 +16,27 @@ export type ReferenceKind = "branch" | "pullRequest";
 /** The size of the pill's glyphs, in px: its leading glyph and chevron. */
 const glyphSize = 14;
 
-/** How a fixture's published line opens; the pill's state word replaces it. */
-const publishedPrefix = "Published ";
+/** What the pill says of a publication, with a pull request's author. */
+export interface PillMeta {
+  state: PublicationState;
+  detail: string;
+  sha?: string;
+  /** The pull request's author, who leads the state's phrase. */
+  author?: string;
+}
+
+/** The state's phrase in the pill's name, led by a pull request's author. */
+export function attributedDetail(meta: PillMeta): string {
+  return meta.author ? meta.author + " · " + meta.detail : meta.detail;
+}
 
 /**
- * What the pill says of a ready publication: the state word, then the day
- * that the fixture's published line names, such as `Ready · 15 Sep`. The
- * pill names the day only, as the application does, so a line that also
- * names the time of day keeps its day.
+ * The words the full pill shows after the state's dot. A ready publication's
+ * dot says Ready, so the pill shows only a pull request's author, as the
+ * application does. Every other state shows its phrase.
  */
-export function readyDetail(published: string): string {
-  const when = published.startsWith(publishedPrefix)
-    ? published.slice(publishedPrefix.length)
-    : published;
-  return "Ready · " + (when.split(",")[0] ?? when);
+export function shownPhrase(meta: PillMeta): string | undefined {
+  return meta.state === "ready" ? meta.author : attributedDetail(meta);
 }
 
 /**
@@ -168,17 +175,17 @@ export function PillDot({
 
 /**
  * What the full pill says after its reference: a hairline, the decorative
- * status dot, the state's phrase, the short SHA in mono and the chevron at
- * the pill's end. The compact pill leaves it out and draws its chevron after
- * the reference.
+ * status dot, the state's phrase when it has one, the short SHA in mono and
+ * the chevron at the pill's end. The compact pill leaves it out and draws its
+ * chevron after the reference.
  */
 export function PillState({
   state,
-  detail,
+  phrase,
   sha,
 }: {
   state: PublicationState;
-  detail: string;
+  phrase?: string;
   sha?: string;
 }) {
   return (
@@ -188,7 +195,7 @@ export function PillState({
         moklyInstance={"viewer-state-" + state}
         tone={publicationTones[state]}
       />
-      <span className="fo-top-state-detail">{detail}</span>
+      {phrase && <span className="fo-top-state-detail">{phrase}</span>}
       {sha && <code className="mono-value">{sha}</code>}
       <PillChevron />
     </span>

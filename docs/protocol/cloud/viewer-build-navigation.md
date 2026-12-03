@@ -14,9 +14,9 @@ status is `unpublished` and the build card is the `stageMessage`. The
 publication slot names the build's reference — its branch, or its pull request
 with number, title and author — without a publication SHA, beside the state that
 the pill says of a publication: Publishing now while it is queued or running,
-`Ready · {day}` once it is published, Unable to publish once it failed or timed
-out, and Not published once it was superseded or cancelled. The published day is
-the day the build finished. History and the switcher open on that reference.
+Ready once it is published, which the pill shows as its dot alone, Unable to
+publish once it failed or timed out, and Not published once it was superseded
+or cancelled. History and the switcher open on that reference.
 Share offers the build's publication once it is published; before that the Share
 trigger is disabled and `panel=share` is corrected away, as for any address with
 nothing published. `panel` and `settings` behave as on every viewer route;
