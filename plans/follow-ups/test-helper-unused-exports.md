@@ -41,9 +41,12 @@
   unused viewer lookup operations. The review also found the
   `branchPointPaths` re-export above.
 - **Related:**
-  [mokly-package-internal-export-audit.md](./mokly-package-internal-export-audit.md)
-  extends the same ratchet to the Mokly package sources. Both items change
-  the roots of one check.
+  - [mokly-package-internal-export-audit.md](./mokly-package-internal-export-audit.md)
+    extends the same ratchet to the Mokly package sources. Both items change
+    the roots of one check.
+  - [rust-unused-public-items-check.md](./rust-unused-public-items-check.md):
+    its option B models a Rust check on `internal-exports.mjs`. Neither item
+    waits for the other.
 - **Recommendation:** B. The helper trees started with no baseline entries
   after the cleanup, so the check can start clean.
 - **Action:** ask the user, because B extends the internal-export ratchet to the

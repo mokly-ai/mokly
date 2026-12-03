@@ -1,6 +1,7 @@
 //! Content-addressed catalogue rendering and bounded process caches.
 #![warn(unreachable_pub)]
 
+pub mod allocation;
 pub mod background;
 pub mod cache;
 pub mod cache_export;
@@ -13,7 +14,6 @@ mod cache_transit;
 pub mod capture_window;
 pub mod closure;
 pub mod collection;
-pub mod collection_charge;
 pub mod collection_input;
 pub mod comparison_input;
 pub mod comparison_proof;
@@ -42,6 +42,12 @@ pub mod head_walks;
 pub mod key;
 mod link_index;
 mod link_results;
+pub mod packed_closure;
+mod packed_instance;
+mod packed_records;
+mod packed_usage;
+pub mod packed_view;
+mod packed_wire_props;
 pub mod policy;
 pub mod prefetch;
 pub mod public_denial;

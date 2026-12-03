@@ -12,6 +12,7 @@ use mokly_graph::types::{RenderGeneration, RenderGenerationMock, RenderSummary};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::capture_restore::DocumentRestorerMock;
+use crate::captured_views::CapturedViews;
 
 use super::{CapturedGeneration, CapturedView};
 
@@ -30,7 +31,7 @@ fn a_failed_capture_restore_reads_its_side_source_instead_of_returning_an_error(
                 .some_call(matching!("base/index.html"))
                 .returns(Ok(source.clone())),
         )),
-        views: BTreeMap::from([(
+        views: CapturedViews::from_iter([(
             "base/index.html".into(),
             CapturedView::encode(&source, Closure::default()).unwrap(),
         )]),
@@ -71,7 +72,7 @@ fn retained_restore_failure_defers_one_source_document_and_keeps_the_captured_cl
                 .next_call(matching!("base/index.html"))
                 .returns(Ok(source.clone())),
         )),
-        views: BTreeMap::from([(
+        views: CapturedViews::from_iter([(
             "base/index.html".into(),
             CapturedView::encode(
                 &source,
@@ -86,13 +87,16 @@ fn retained_restore_failure_defers_one_source_document_and_keeps_the_captured_cl
         styles: BTreeMap::new(),
         retained_bytes: 0,
         encoded_bytes: 0,
-        restorer: Box::new(Unimock::new(
+        restorer: Box::new(Unimock::new((
+            DocumentRestorerMock::closure
+                .some_call(matching!(_))
+                .answers(&|_, closure| closure.unpack()),
             DocumentRestorerMock::restore
                 .next_call(matching!(_))
                 .returns(Err(CodecError::Internal(CodecInternalError::Io {
                     source: io::Error::other("private restore error"),
                 }))),
-        )),
+        ))),
     };
     let retained = generation.retained_comparison_input("base/index.html");
     assert!(

@@ -1,0 +1,43 @@
+# Kept capture views lack one route store
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`: finding 9 of its second review round, the wider fix of finding 6 of that round, and a problem that the check of finding 6 found.
+- **Location:** `crates/mokly-compare/src/capture_collection.rs:18-52`, the collector's `views` vector and `trim`, and `:73-95`, `collect`. `crates/mokly-compare/src/comparison_capture.rs:128-139`, the final pass that builds the finished views. `crates/mokly-compare/src/captured_views.rs:12-54`, `CapturedViews`, with its compile-time size check at `:17-24` and its sort at `:47-54`. `crates/mokly-graph/src/collection_input.rs:71-83`, `VIEW_SLOT_BYTES` and `charge`.
+- **Reason:** The performance orchestrator, the agent session that runs the official performance checks and merges for Cal, had already checked the runtime code of the branch that found it, and any other runtime change there would have made it run that check again for a sort of about 11 µs.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Capture:** the bounded in-memory store of one side's rendered views that `build`, `publish`, and Serve fill for Changes, 256 MiB for each side, as `docs/protocol/mokly-comparison-capture.md` says.
+  - **Route order:** the byte order of the view routes. A capture takes each view at its turn in route order, and when it needs room it drops its last kept views first (`docs/protocol/mokly-comparison-capture.md:19-31`).
+  - **Charge:** the bytes that a kept view counts against the bound. `collection_input::charge` counts each view's allocator blocks, its inline sizes, and `VIEW_SLOT_BYTES` (256) for its slot in the storage of kept views.
+- **Background:**
+  - The graph hands each view to the collector at its turn, in route order, from the `plans` map (`crates/mokly-graph/src/session_collection.rs:31-66`, `crates/mokly-graph/src/collection.rs:36`, `crates/mokly-compare/src/base_reader.rs:249`). `crates/mokly-graph/src/_tests_/collection_order_tests.rs` and `crates/mokly-compare/src/_tests_/capture_window_retention_tests.rs` assert that order.
+  - The collector pushes each kept view on a `Vec` and pops the last views when a summary or a stylesheet needs room. The final pass in `comparison_capture.rs` filters that vector through the final budget and collects it into `CapturedViews`, one boxed slice that lookups binary-search by route.
+  - On 2026-12-03 the branch that packed the captures chose that slice for the finished views, because a `BTreeMap` of few views holds a whole node of about 2 KiB, more than the slot charge. `crates/mokly-cli/tests/packed_capture_heap_tests.rs` measures under mimalloc that a finished one-view capture frees no more heap than its charge.
+  - `CapturedViews::from_iter` sorts the views by route although they arrive sorted. A scratch Rust program on 2026-12-03 sorted 6,617 sorted entries of 176 bytes, the size of `(String, CapturedView)`, with the standard stable sort: 6,616 comparisons, one scratch allocation of 1,164,592 bytes, and about 11 µs on a 4-vCPU cloud computer. Each side of Conductive pull request #709 keeps 6,651 views. The capture bound does not count that scratch allocation.
+  - The slot charge has three holders: the worker queue, which charges a view before its slot exists, the collector's vector, and the finished slice. The compile-time check at `captured_views.rs:17-24` asserts that two slots of 176 bytes fit in `VIEW_SLOT_BYTES` plus the inline sizes of a view, 408 bytes. It does not count allocator rounding. The collector holds two views in four slots, 704 bytes in a 768-byte block of mimalloc v3.3.2, so a 200-byte slot would pass the check and still go above the allowance.
+- **Problem:** No single type owns the route order and the slot charge of kept views. The finished capture sorts again an order that the trim already used, which hides the order rule from the code that builds it. The size check of the slot does not cover the collector's vector with its block rounding.
+- **Impact if no action:** Each capture repeats one route comparison for each view and allocates one uncharged scratch buffer of about 1 MiB on a large catalogue. A later change of the slot type or the container can put the storage above its charge with no compile error, and only a heap test can catch it.
+- **Root question:** How does the capture keep its views in route order, within their slot charge, from the collector to the last lookup, without sorting them again?
+- **Options:**
+  - **A.** Build the finished slice with a constructor that takes entries in route order and boxes them without a sort. Pass ordered fixtures through the same constructor. Effort: Small.
+  - **B.** The collector keeps a new view only when its route sorts after the last kept route, and the finished slice needs no sort, as in A. If the handoff order ever breaks, that view reads from its source like any view that the capture does not keep, so the trim and the lookups stay correct. Add one collector test for a route that arrives out of order. Do not use a panicking assertion instead, because that adds a new rejection. Effort: Small.
+  - **C.** Give the collector one private route store that keeps the order and the slot storage from admission through the finished lookup: push, trim from the end, the final filter, and the binary search. Move the compile-time size check into it, with the block rounding of the vector that it keeps. `block_bytes` (`crates/mokly-graph/src/allocation.rs:7`) is not a `const fn`, so make it one or keep a const copy of its rule for the check. Effort: Medium.
+- **Left out:**
+  - Keep the sort, stable or unstable: it restores the order after the trim has used it. An unstable sort removes the scratch buffer but keeps the comparisons, and it still hides an order fault.
+  - A `BTreeMap` in the collector whose sorted iteration builds the slice: its half-full nodes pass the slot allowance, so an honest charge would need a larger slot and each side would keep fewer views.
+  - A hash index for lookups: a small table holds several buckets for one view, more than the slot allows, and the trim still needs route order.
+  - A docs note: it removes neither the sort nor the trust in the handoff.
+- **Wider fix:** C with the admission check of B. One store owns the order and the charge of its own storage, and it cannot hold views out of order whatever shape the handoff takes.
+- **Previous examples:** The `BTreeMap` that held the finished views until commit `f76884cf6`. Commit `439c6bb99` removed repeated work from the plan-candidate collector of the sidecar.
+- **Related:**
+  - `plans/follow-ups/capture-encode-span-omits-packing.md`: the same files. Its option C removes the `Encoder` at `capture_collection.rs:99-113` and changes `comparison_capture.rs:59-73` and the trait in `collection_input.rs`.
+  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: it cites `capture_collection.rs:78-82`, which C rewrites, and its disk-store option changes where dropped views live.
+  - `plans/follow-ups/unchanged-uncaptured-views-render-base.md`: it cites `capture_collection.rs:71`, and its option B charges the identities of dropped views to the same bound.
+  - `plans/follow-ups/capture-summary-charge-skips-block-rounding.md`: another hand-written charge of the same capture bound.
+  - `plans/follow-ups/kept-view-charge-misses-new-fields.md`: a hand-written charge of kept values in Serve's reuse bound. Its derived-charge option would also need to know the container of this store.
+  - `plans/follow-ups/mimalloc-v3-7-upgrade.md`: the 768-byte block and the rounding check of C use the size classes of mimalloc v3.3.2. Check them again after the upgrade.
+- **Recommendation:** C with the admission check of B. It removes the sort and the trust in the handoff, and it keeps the slot charge next to the storage that it pays for.
+- **Action:** fix after merge, apply C with the admission check of B, because a runtime change on the branch that found it would have made the performance orchestrator run its official check again.

@@ -14,6 +14,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::capture_generation::CapturedGeneration;
 use crate::capture_restore::DocumentRestorerMock;
+use crate::captured_views::CapturedViews;
 use crate::comparison_capture::CapturedView;
 
 #[test]
@@ -42,7 +43,7 @@ fn untrusted_document_proof_preserves_restore_fallback_and_its_source_failure() 
     };
     let generation: &dyn RenderGeneration = &CapturedGeneration {
         source,
-        views: BTreeMap::from([(
+        views: CapturedViews::from_iter([(
             "base/index.html".into(),
             CapturedView::encode(&artifact, Closure::default()).unwrap(),
         )]),
