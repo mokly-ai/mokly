@@ -1,6 +1,6 @@
 # Mokly Build And Browse Runtime
 
-Status: Follow-up work remains in the [macOS mid-walk orphan item](../../plans/follow-ups/macos-stop-mid-walk-orphans.md).
+Status: Follow-up work remains in the [macOS mid-walk orphan item](../../plans/follow-ups/macos-stop-mid-walk-orphans.md). A build with Changes does not run the view pass yet. [Milestone 6 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-6-the-pass-for-changes-builds) builds it.
 
 This page is the runtime contract of `mokly serve` and `mokly build`: how a
 catalogue is discovered, rendered, cached, served, written, and shut down. The
@@ -93,17 +93,17 @@ Git only through the bounded comparison work of the
 ## Build
 
 `mokly build` runs discovery and validation, renders every view of every
-entry, captures the head during the build check for Changes and output, reports
-warnings, and writes the static site into the directory `--out` names,
-`mokly-static/` at the repository root by default, which Git must ignore. It
-writes the shell stub per route, the index, one detail per entry, every
-document, the comparison generation, the viewer bundle, styles, and fonts
-under the [static build contract](./mokly-export.md) and the
-[static delivery contract](./mokly-export-delivery.md). An error fails the
-command before any file is written. With `--strict`, a warning fails it too.
-The output transaction stages the whole site, replaces the output directory
-in one step, and rolls back on failure, so the last successful output stays
-in place. A validation-only run is a build to a temporary directory.
+entry, reports warnings, and writes the static site into the directory `--out`
+names, `mokly-static/` at the repository root by default, which Git must
+ignore. It writes the shell stub per route, the index, one detail per entry,
+every document, the comparison generation, the viewer bundle, styles, and
+fonts under the [static build contract](./mokly-export.md) and the
+[static delivery contract](./mokly-export-delivery.md). An error, or a warning
+with `--strict`, fails a build without Changes before any file is written. It
+fails a build with Changes before installation. A build with Changes renders,
+compares, and writes each view in the [view pass](./mokly-build-pass.md). The
+output transaction stages the whole site, replaces the output directory in one
+step, and rolls back on failure, so the last successful output stays in place.
 
 `mokly publish` builds into its own directory outside the repository and uploads
 the result through the [upload exchange](./mokly-upload-exchange.md). There is

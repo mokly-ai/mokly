@@ -1,18 +1,21 @@
 # Base And Head Capture
 
+Status: A build with Changes still captures both sides, and it does not run the view pass yet. [Milestone 6 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-6-the-pass-for-changes-builds) builds it.
+
 This page expands the [comparison serving contract](./mokly-comparison-serving.md).
 
 A capture holds one side's rendered views within its own 256 MiB bound beside
 the render cache. A later read of a kept view restores it without a render.
-Serve, `build`, and `publish` capture each base that they prepare. Serve can
-reuse a kept base without another capture. `build` and `publish` capture the
-head once during the build check. Changes and the output read the head capture.
-The comparison output reads only the base capture.
-Decision: the head has its own capture, so a later read restores each kept
-head view without a render. A larger render cache, bounded render batches, and
-a reordered build were rejected. A cache that the head exceeds still thrashes,
-batches still render each document several times, and a reorder changes the
-build's stage order.
+Serve captures each base that it prepares, and it can reuse a kept base
+without another capture. A build with Changes of `build` or `publish` captures
+no side. It reads, compares, and writes each view in the
+[view pass](./mokly-build-pass.md). A build without Changes captures the head
+once during the build check, and the output reads the head capture.
+Decision: in a build without Changes, the head has its own capture, so a later
+read restores each kept head view without a render. A larger render cache and
+bounded render batches were rejected. A cache that the head exceeds still
+thrashes, and batches still render each document several times. The
+[view pass decision](./mokly-build-pass.md#order) covers a build with Changes.
 Decision: each side has its own bound. A shared bound was rejected, because the
 head is captured first and could leave no room for the base.
 
@@ -68,7 +71,9 @@ is tight. The default [large fixture](./mokly-timings.md#scale-fixture) does not
 need that pass, because each side keeps every view within about a third of the
 bound.
 
-The output reads the head views through a window of twice the worker count. A
+In a build without Changes, the output reads the head views through a window
+of twice the worker count. A build with Changes uses the
+[window of the view pass](./mokly-build-pass.md#window) instead. A
 view that neither the capture nor the render cache holds renders on a worker,
 and the sidecar capacity limits how many render at once. The output writes the
 views in route order, so its bytes and its first error do not depend on the

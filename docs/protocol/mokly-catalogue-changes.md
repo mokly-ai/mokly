@@ -23,9 +23,10 @@ The snapshot, the review result, and the index of one generation share
 
 Serve computes the snapshot in the background after it listens and publishes
 it with the Changes status as one revision under the
-[shell delivery contract](./mokly-shell-delivery.md#updates-in-serve);
-`build` computes it before it writes. A failed calculation omits the entire
-Changes result, including removed entries, and the catalogue stays browsable.
+[shell delivery contract](./mokly-shell-delivery.md#updates-in-serve).
+`build` computes it before it writes the index and the entry details. A failed
+calculation omits the entire Changes result, including removed entries, and
+the catalogue stays browsable.
 On-demand comparisons use the accepted generation and its base commit.
 
 The entry types are the [entry records](./mokly-component-manifest.md) of the

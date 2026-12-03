@@ -1,5 +1,7 @@
 # Eager Base Preparation
 
+Status: `build` and `publish` do not prepare their base between the head preparation and the view pass yet. [Milestone 6 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-6-the-pass-for-changes-builds) builds it.
+
 This page defines the base preparation that Serve starts before the
 [background pass](./mokly-on-demand-background.md) of a head state ends, and
 how the Changes classification of that state adopts it. Eager preparation is
@@ -8,7 +10,9 @@ that work until the classification adopts it. The
 dependencies, and the kept base. The
 [on-demand contract](./mokly-on-demand.md#background-work-and-replacement)
 owns the order of the background pass and the base renders. `build` and
-`publish` prepare no base early.
+`publish` prepare no base early. They prepare it after the head preparation and
+before the [view pass](./mokly-build-pass.md#order). They start no early
+renders.
 
 ## Start
 

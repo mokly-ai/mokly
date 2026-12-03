@@ -1,5 +1,7 @@
 # Comparison Generation And Serving
 
+Status: A build with Changes does not run the view pass yet. [Milestone 6 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-6-the-pass-for-changes-builds) builds it.
+
 ## Generation And Serving
 
 A comparison generation is an immutable set of files under
@@ -147,7 +149,8 @@ Command shutdown cancels both current and base work, the kept base included.
 
 The [base and head capture contract](./mokly-comparison-capture.md) defines the
 bound, the kept views, the render window, and the later reads of each side's
-capture.
+capture. The [build view pass](./mokly-build-pass.md) defines how a build with
+Changes renders, compares, and writes each view.
 
 ## View Comparison Reuse
 
@@ -173,7 +176,7 @@ diagnostics in the terminal. A repository that cannot resolve the base ref or
 the merge base fails `build` and `publish` with `git-failed` under the
 [terminal errors contract](./mokly-terminal-errors.md). A comparison that
 fails for another reason fails
-the build before its output transaction writes, so the output directory is
+the build before installation, so the output directory is
 unchanged. A build with `--no-changes` writes no generation and no removed entry, and
 its `changesStatus` is `disabled`.
 

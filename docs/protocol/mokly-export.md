@@ -1,6 +1,6 @@
 # Static Build
 
-Status: A build checks the output against the roots from `main.*` only after it reserves the output and resolves Git. The [reservation order item](../../plans/follow-ups/output-reservation-before-storybook-roots.md) moves that check before both.
+Status: A build checks the output against the roots from `main.*` only after it reserves the output and resolves Git. The [reservation order item](../../plans/follow-ups/output-reservation-before-storybook-roots.md) moves that check before both. A build with Changes does not run the view pass yet, and its strict check still runs before any write. [Milestone 6 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-6-the-pass-for-changes-builds) builds the view pass and the later strict check.
 
 ## Scope
 
@@ -128,12 +128,18 @@ Changes; Serve's watcher ignores the same paths.
 reserves the resolved output against concurrent writers under the
 [safety contract](./mokly-export-safety.md), before it resolves Git or
 renders. It resolves the base commit without changing the checkout. With
-`--strict`, a warning fails the build before any write.
+`--strict`, a warning fails a build without Changes before any write. A build
+with Changes writes to its private stage during the
+[view pass](./mokly-build-pass.md). With `--strict`, a warning fails such a
+build after the view pass and before installation, so its output directory
+stays unchanged.
 
 `build` writes each output file to its private stage as soon as it makes the
 file. Output assembly holds the bytes of one resource or public file at a time,
-while it writes that file. It holds at most twice the worker count of rendered
-views, which wait for their turn in route order. The comparison output holds
+while it writes that file. In a build without Changes, it holds at most twice
+the worker count of rendered views, which wait for their turn in route order.
+A build with Changes holds its views in the
+[window of the view pass](./mokly-build-pass.md#window). The comparison output holds
 at most 16 MiB of before documents that repeat a current document, until it
 knows which ones the before side embeds. It keeps the rest in the
 private stage, and no such file enters the output. It keeps a record of each
@@ -193,7 +199,7 @@ C1 control, is written as lowercase `\uXXXX` before it reaches the terminal.
 private directory outside the repository. No option names that output. The
 `Mokly publish build` line of the [terminal errors contract](./mokly-terminal-errors.md) reports the output path. The command then
 uploads the result under the [upload contract](./mokly-upload.md). It needs a
-clean checkout, fails on warnings only with `--strict` before it writes or uploads, and
+clean checkout, fails on warnings only with `--strict` before installation and upload, and
 `publish --no-changes` builds current-only. Private-directory retention and
 cleanup follow the [upload cleanup rule](./mokly-upload.md#cli).
 

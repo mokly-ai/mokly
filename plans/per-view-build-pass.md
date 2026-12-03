@@ -1,6 +1,6 @@
 # Build And Publish Send Each View Through All Stages In One Pass
 
-Status: Active. On branch `calummoore/screen-capture-optimization-dtjg`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The performance orchestrator of workspace 4 manages the work since 2026-12-03. Decisions 2, 3, and 4 wait for Cal.
+Status: Active. On branch `calummoore/screen-capture-optimization-dtjg`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The performance orchestrator of workspace 4 manages the work since 2026-12-03. Decisions 2, 3, 4, and 5 wait for Cal.
 
 `mokly build` and `mokly publish` run stage by stage. With Changes, the build
 renders every head view into a head capture. Then it prepares the base,
@@ -75,19 +75,30 @@ Replaced ways:
 - The base capture and the early base renders of `build` and `publish` → the
   pass. The base capture code stays for Serve. Deleted from the build path in
   Milestone 6, with each build-only part that no consumer then uses, such as
-  the worker preparation of uncaptured views and its read limit.
+  the worker preparation of uncaptured views.
+- The root bound of workspace 499 around the comparison of `build` and
+  `publish` → the root limits of the pass. Consumers: `RootBoundComparison`,
+  `render_counts::comparison`, and their tests. Moved in Milestone 4, and
+  deleted in Milestone 6 when no consumer remains.
 
 ## Coordination
 
 Open branches of the performance orchestrator change the same code.
 
 - Workspace 504, `calummoore/conductive-stylesheet-compilations-once-3nk2`,
-  owns `crates/mokly-compare/src/capture_styles.rs`, the kept stylesheet text,
-  and `Session::resource`.
+  merges first. It adds the kept stylesheet text of each generation in
+  `mokly-graph` (`stylesheet_text.rs`, `RenderGeneration::kept_stylesheet`,
+  `Session::resource`) and changes `crates/mokly-compare/src/capture_styles.rs`.
 - Workspace 499, `calummoore/conductive-serial-work-in-base-prepare-m8mn`,
-  owns `comparison_read_limit.rs`, `comparison_preparation.rs`,
-  `base_classification.rs`, `crates/mokly-cli/src/changes_base.rs`, and the
-  root bound of the sidecar pool.
+  merges after 504 and workspace 506. It adds the root bound of the sidecar
+  pool (`pool_root_bound.rs`, `request_call`), `RootBoundComparison` and
+  `render_counts::comparison` in `mokly-cli`, and the base class maps on the
+  render workers. It deletes `comparison_read_limit.rs` and the read limit of
+  `comparison_preparation.rs`, `comparison_resources.rs`,
+  `comparison_views.rs`, and `rendered_moves.rs`. It changes neither
+  `base_classification.rs` nor `changes_base.rs`.
+- The notes in `.context/per-view-build-pass/research-5-branches-499-504.md`
+  say how the seams of Milestones 3 and 4 fit these branches.
 - Workspace 449, `calummoore/remote-cache-feature-jkjb`, adds the render
   store to `build` and `publish` in its stage 1. It reads the store after a
   render cache miss and offers each rendered document to the store writer,
@@ -205,7 +216,7 @@ Open branches of the performance orchestrator change the same code.
   - **A.** One pass span, `output.views`, directly under `output.write`, in every build. It carries the counts of views, of head and base documents, of shared base documents, and of rendered documents for each side, and the summed milliseconds of head reads, base reads, comparisons, and writes. `review.base-tree` covers the base preparation and moves under `output.write`. `changes.classify` covers the work after the pass and keeps the `review.compare-views` counts record. `review.capture-side` leaves `build` and `publish`. Effort: Medium.
   - **B.** `changes.classify` stays the parent of all Changes work: `review.base-tree`, a pass span `review.view-pass`, and `review.compare-views`. Head-only builds emit `output.views` for their pass. Cost: two names for one pass. Effort: Medium.
   - **C.** A span for each kind of work of each view inside the pass. Cost: about 55,000 more records on #709, a start and an end for each span. Effort: Medium.
-  - **D.** Added by the options check. A, plus three fields on `output.views`: the root limits H and B, the summed sidecar time of each root, and the time that the window stayed full. Milestone 7 can then see whether one root's sidecars sat idle. Cost: three fields, their rule in `docs/protocol/mokly-review-timings.md`, and one test. Effort: Medium.
+  - **D.** Added by the options check. A, plus fields on `output.views`: the root limits H and B at the start of the pass, each root change, the summed sidecar time of each root, and the time that the window stayed full. Milestone 7 can then see whether one root's sidecars sat idle. Cost: four fields, their rule in `docs/protocol/mokly-review-timings.md`, and one test. Effort: Medium.
 - **Left out:** No pass span: the records would then not show the largest part of a build.
 - **Wider fix:** None. No class of problem repeats.
 - **Previous examples:** the summed milliseconds of Serve's `review.compare-views` record in `docs/protocol/mokly-review-timings.md:49-63`.
@@ -237,6 +248,41 @@ Open branches of the performance orchestrator change the same code.
 - **Previous examples:** option C of `plans/follow-ups/head-capture-overflow-renders-twice.md`, and Decision 1 of this plan.
 - **Recommendation:** B. It reuses the pass of Decision 1, deletes the head capture, and gives the default-branch builds of Mokly Cloud the same gain.
 - **Action:** ask the user, because B applies Decision 1 to builds that its text does not name, and it settles an open user item against that item's recommendation.
+
+### 5. Sidecars of each root during the pass
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Implementation. The research of the branches of workspaces 499 and 504 found it on 2026-12-03. Its options check widened it from a capacity of one to every capacity.
+- **Category:** Performance.
+- **Location:** `crates/mokly-sidecar/src/pool_affinity.rs:91-126`, `crates/mokly-sidecar/src/pool_sources.rs:36-58`, `crates/mokly-sidecar/src/pool_root_bound.rs:38` on the branch of workspace 499, and "Sidecar roots" in the design of this plan.
+- **Terms:**
+  - **Live capacity:** the number of sidecar processes that the pool may run. `--sidecars`, `MOKLY_SIDECARS`, the core count, and free memory set it.
+- **Background:**
+  - The pass needs one process on each root. The split of the design gives the base at least one process and the head the rest, so at a live capacity of one the head gets none.
+  - A process changes its root only by a restart: the pool ends it, starts Node in the other root, and loads the bundle again. Nobody has measured that cost on Conductive.
+  - Today a one-process build renders the whole head, changes roots once, and renders the whole base.
+  - A capacity of one comes from `--sidecars 1`, `MOKLY_SIDECARS=1`, a one-core host, a container with a quota of one CPU, or low free memory. The E2B template runs four.
+  - At higher capacities the fixed split has the same kind of gap: a run of moved-key views, a split rounded to whole processes, or a capacity that grows during the pass leaves the processes of one root waiting.
+  - The design call of a fixed split rejected a moving split because it needs a time-based hysteresis. A buffer's fill level gives a hysteresis without a timer, and a one-way move at the end of a side needs none.
+- **Problem:** At a live capacity of one, the pass has no process for one of its two roots. At higher capacities, a fixed split can leave the processes of one root idle.
+- **Impact if no action:** A one-process build cannot run the pass, or it changes roots for most views and takes several times longer than today. A larger build can lose part of the gain of the pass to idle processes.
+- **Root question:** How does the pass keep each allowed sidecar busy with work of its own root, at any live capacity, when a root change restarts the process?
+- **Options:**
+  - **A.** Give each root one process, so the pass runs one process above the live capacity. Cost: on a host that admits one process for memory, the second process can exhaust memory, and it breaks the exact size of `--sidecars 1` and `MOKLY_SIDECARS=1`. Effort: Small.
+  - **B.** Keep one process. It changes roots when the window holds a base read that waits and no head read can start. Cost: a root change for most windows on #709, so the build can take several times longer than today. Effort: Small.
+  - **C.** Let held head compositions spill into a buffer of packed compositions of at most 256 MiB, the bound of today's head capture, when the base side falls behind. At a capacity of one, the one process changes roots when the buffer is full or the head side ends. Equal-key base views take their composition from the buffer. Cost: a bounded buffer and its code. At every capacity the buffer can hold up to 256 MiB beyond the window while the base side falls behind, which takes back part of the memory gain. It does not help a run of equal-key views. Effort: Medium.
+  - **D.** Added by the options check. At a capacity of one, keep today's stage order. Cost: two flows for Changes builds, each with its own progress lines and timing records, and the captures keep a consumer. Effort: Small.
+  - **E.** Added by the options check. At a capacity of one only, render the base views that need a base render first, on the base root, into a packed buffer with C's bound. Then change roots and run the pass on the head root. Cost: a second order and a buffer that only a one-process build runs, and nothing for runs at a higher capacity. Effort: Medium.
+  - **F.** Added by the options check. C, plus one rule at every capacity: the side that has no reads left to start gives its idle processes to the other root. The move goes one way only, so it needs no hysteresis. Cost: up to N − 1 root changes near the end of the pass, and a lower limit so that a move pays off. It does not help a run in the middle of the pass. Effort: Medium.
+  - **G.** Added by the options check. C, plus a split that follows demand during the pass. A process moves to the other root when the buffer passes a high or a low mark, or when its side has no reads left. The split also takes in each process that the pool admits during the pass. Cost: each move restarts a process, the marks need the measured cost of a root change, and the design call of a fixed split goes. Effort: Large.
+  - **H.** Added by the options check. The held compositions that the window cannot keep go to the private stage on disk. At a capacity of one, the process renders a whole side before it changes roots. Cost: a disk store with its own cleanup and failure rules, which saves only memory and a few root changes against C or E. Effort: Large.
+- **Left out:**
+  - One process for both roots: each process keeps one working directory for its whole life, under "Source Root Workers" in `docs/protocol/mokly-sidecar-modules.md`.
+  - A refusal, or a head-only build, at a capacity of one: it fails the goal.
+- **Wider fix:** G. It moves processes to the work in every shape of the gap, and at a capacity of one it is C's rule.
+- **Previous examples:** Serve starts no eager base preparation at a configured pool size below three, in `docs/protocol/mokly-eager-base-preparation.md:37-41`.
+- **Recommendation:** F. It keeps all of C and gives the idle processes of the side that ends first to the other root, with no timer. The first draft recommended C. G best protects the codebase, and the measurement of Milestone 4 should decide between F and G.
+- **Action:** ask the user, because the options trade memory risk, speed, and code size, and no option is clearly best.
 
 ## Design
 
@@ -302,13 +348,18 @@ with no base side.
   head views to render and m base views to render, B is N × m / (h + m),
   rounded, and at least one. H is N − B. On #709 with four sidecars this gives
   three for the head and one for the base.
-- A request waits for the limit of its own root. It does not take an idle
-  process of the other root while the pass runs.
+- A request waits for the limit of its own root. It replaces an idle process
+  of the other root only while that root holds more processes than its limit.
+  So the pass moves the processes that the base preparation left on the base
+  root, and no request waits for ever. The docs work found the deadlock of a
+  stricter rule on 2026-12-03.
 - Risk: the split comes from counts of the whole catalogue, and the window is
   small. A run of moved-key views, or of equal-key views, in walk order can
   leave one root idle. Nobody has measured how these views spread in walk
   order. Milestone 4 measures it, and the root fields of Decision 3's option D
-  show the idle time.
+  show the idle time. Decision 5 asks how the pass keeps the processes of
+  both roots busy, at a capacity of one and above.
+- At a live capacity of one, the answer of Decision 5 applies.
 
 ### Closing work
 
@@ -337,6 +388,9 @@ with no base side.
   Changes unavailable and a failed build from the full set of base failures.
   When Changes becomes unavailable, the head pages stay, and the output has no
   comparison generation.
+- When both sides fail, the build reports the head failures. My call of
+  2026-12-03: today the head fails before any base work starts, so a
+  catalogue with a failing head keeps its error output.
 - Cancellation, the input recheck, and a cleanup failure keep today's rules.
 
 ### Design calls
@@ -354,7 +408,8 @@ These are my calls, made on 2026-12-03 under Decision 1:
 - The split between the roots is fixed for the pass and comes from the key
   counts. Rejected: a split that follows demand while the pass runs, because it
   needs a time-based hysteresis. A follow-up item adds it if Milestone 7 shows
-  idle sidecars.
+  idle sidecars. Decision 5 can replace this call: its options F and G move
+  processes without a timer.
 - The base preparation starts after the head preparation, not beside it. The
   head check is 89% busy, so the overlap saves at most a few seconds, as
   workspace 499 found for a similar overlap.
@@ -362,7 +417,12 @@ These are my calls, made on 2026-12-03 under Decision 1:
   seconds, and a larger window holds a whole side again.
 - Move pairing reads its candidates through the render cache, as today. A
   candidate that left the cache before its turn in the pass renders again.
-  Milestone 7 counts these renders.
+  The stylesheet reads of the pass also enter the render cache and can push
+  candidates out. Milestone 7 counts these renders.
+- A new method of the `Comparison` or `RenderGeneration` trait for the pass
+  has no default body. Every decorator, such as `CountedComparison` and
+  `RootBoundComparison`, must then forward it, so that no decorator drops a
+  limit or a count without a compile error.
 - The rules of the pass go on a new protocol page, because the runtime, root
   scheduling, timings, and base preparation pages are at or near 250 lines.
 - I proposed bars for the proof. The orchestrator adopted them on
@@ -431,32 +491,34 @@ before Milestone 1 on 2026-12-03, because Milestone 1 waits for Decision 2.
 The TODOs for the progress pages, the timing pages, and the rules of
 head-only builds wait for Decisions 2, 3, and 4.
 
-- [ ] Read the `documentation` skill.
-- [ ] Add `docs/protocol/mokly-build-pass.md`, and add it to the protocol
+- [x] Read the `documentation` skill.
+- [x] Add `docs/protocol/mokly-build-pass.md`, and add it to the protocol
       index. It states, for Changes builds, the order of the pass, one render
       for each view and side, the sharing of equal-key views, the window and
       its memory bound, the root limits, the per-view writes to the private
       stage, the strict check before installation, and the failure outcomes.
       It records Decision 1 in force, with the rejected stage order.
-- [ ] Update the capture contract: Changes builds of `build` and `publish`
+- [x] Update the capture contract: Changes builds of `build` and `publish`
       capture no side and run the pass, Serve keeps its base capture, and the
       stage-order decision gives way to the pass. The head capture of
       head-only builds keeps its text until Decision 4.
-- [ ] Update the strict rule and the write rules: `mokly-export.md`,
+- [x] Update the strict rule and the write rules: `mokly-export.md`,
       `mokly-terminal-output.md`, `mokly-runtime.md`, `mokly-on-demand.md`,
       `mokly-catalogue-changes.md`, `mokly-publication.md`,
       `mokly-comparison-serving.md`, and `mokly-shell-delivery.md`. Check
       `docs/guides/authoring/links.md` and the help text of `--strict`.
-- [ ] Update `mokly-eager-base-preparation.md` and `mokly-base-preparation.md`:
+- [x] Update `mokly-eager-base-preparation.md` and `mokly-base-preparation.md`:
       `build` and `publish` prepare their base before the pass and start no
       early base renders.
-- [ ] Update `mokly-sidecar-root-scheduling.md`: the root limits of the pass
+- [x] Update `mokly-sidecar-root-scheduling.md`: the root limits of the pass
       override the warm head rule while the pass runs.
-- [ ] Update `docs/architecture/rust-core.md`, and split it, because it passes
+- [x] Update `docs/architecture/rust-core.md`, and split it, because it passes
       250 lines.
-- [ ] Keep each protocol page within 250 lines. Run
+- [x] Keep each protocol page within 250 lines. Run
       `node --import tsx --test tests/markdown_links.test.ts`, which needs no
       build, and `npm run format:check`.
+- The report of the docs work is in
+  `.context/per-view-build-pass/reports/m2-docs-agent.md`.
 - [ ] After Decision 2: update the progress pages with its lines.
 - [ ] After Decision 3: update the timing pages with its records.
 - [ ] After Decision 4: state the rules of head-only builds on the new page,
@@ -492,10 +554,22 @@ Depends on: 3
 
 The sidecar pool holds one limit for each source root while a pass runs.
 
-- [ ] Extend the root bound of the pool to one limit for each root, held for
-      the whole pass. Serve installs none.
+- [ ] Extend the root bound of workspace 499 to one limit for each root,
+      keyed by the source root, and held for the whole pass. Today one bound
+      applies to every root. Calls that name no root keep counting under the
+      launch repository. Serve installs none.
+- [ ] While the pass holds its limits, let `acquire` replace an idle process
+      of the other root only while that root holds more processes than its
+      limit. Today it takes any idle process except the warm head process.
+- [ ] Give each side its own render workers in the pass, so that a base read
+      that waits for its root limit holds no head slot.
 - [ ] Add the split of the design: B from the key counts, at least one, and H
-      from the rest of the live capacity.
+      from the rest of the live capacity. Apply the answer of Decision 5.
+- [ ] Measure the cost of a root change on Conductive, a process start and a
+      generation restore, before Decision 5 sets its limits. Save it under
+      `.context/per-view-build-pass/`.
+- [ ] Move the tests of `RootBoundComparison` and `render_counts::comparison`
+      to the root limits of the pass, with every assertion that still holds.
 - [ ] Measure how the moved-key views of #709 spread in walk order, from the
       key dump on workspace 497's research branch
       `calummoore/research-key-dump-u6oz`. Size the view bound of the window
@@ -503,8 +577,9 @@ The sidecar pool holds one limit for each source root while a pass runs.
       Save the result under `.context/per-view-build-pass/`. When a fixed
       split cannot keep both roots busy, raise a decision before Milestone 6.
 - [ ] Write pool tests with a probe pool: each root stays within its limit, a
-      request never takes a process of the other root, and a failed call
-      releases its limit.
+      request replaces a process of the other root only while that root holds
+      more processes than its limit, a request under its limit never waits for
+      ever, and a failed call releases its limit.
 - [ ] Run `cargo nextest run -p mokly-sidecar -p mokly-cli`.
 
 ## Milestone 5: The pass for head-only builds
@@ -555,11 +630,20 @@ capture, the base capture of the build path, and their build-only code go.
       `infra/scripts/catalogue_recording_streams.py` and its test.
 - [ ] Emit the timing records of Decision 3.
 - [ ] Delete the base capture of the build path, the early base renders of
-      the build, and each build-only part that no consumer then uses. When
-      Decision 4 chooses B, also delete the head capture and the capture
-      observers of `render_counts.rs`. Run the deletion audit of the
-      `git-commit` skill.
+      the build, and each build-only part that no consumer then uses, such as
+      `RootBoundComparison` and `render_counts::comparison`. When Decision 4
+      chooses B, also delete the head capture and the capture observers of
+      `render_counts.rs`. Update the follow-up item
+      `one-shot-root-bound-depends-on-wiring.md` of workspace 499, whose test
+      asserts the old order. Run the deletion audit of the `git-commit` skill.
 - [ ] Move the tests that assert the old order, with every assertion.
+- [ ] Change the `--strict` help text of `build` from "before writing output"
+      to "before installing output", in `crates/mokly-cli/src/grammar.rs` and
+      `docs/protocol/mokly-terminal-help.md`. Change "before output is
+      written" in `docs/guides/authoring/links.md` to "before the output is
+      installed".
+- [ ] Delete the capture decision that each side has its own bound because the
+      head is captured first, when no build captures two sides any more.
 - [ ] Update the READMEs whose entry points change.
 - [ ] Remove the status lines that link this milestone.
 - [ ] Check each item under "Follow-up items that the pass changes" again,

@@ -1,5 +1,7 @@
 # Sidecar Source Root Scheduling
 
+Status: The pool holds no root limits for the view pass yet. [Milestone 4 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-4-root-limits-for-the-pass) builds them.
+
 This page expands the
 [source root workers](./mokly-sidecar-modules.md#source-root-workers). A
 process serves one source root, and all roots share the configured pool
@@ -27,10 +29,18 @@ base request replaces its only process. An
 [eager base request](./mokly-eager-base-preparation.md#admission) is the
 exception: it takes no head process.
 
-Decision: the warm head process never makes a base request wait, except an
-eager request. Rejected: a wait for another process, because base work would
-then run on one process fewer. With two sidecars, the sidecar calls of base
-capture could take twice as long.
+Decision: outside the view pass, the warm head process never makes a base
+request wait, except an eager request. Rejected: a wait for another process,
+because base work would then run on one process fewer. With two sidecars, the
+sidecar calls of base capture could take twice as long.
+
+## View Pass Limits
+
+While the [view pass](./mokly-build-pass.md#root-limits) of `build` or
+`publish` runs, the pool holds its head limit and its base limit. A request
+waits until its root runs fewer requests than the limit of that root. It
+replaces an idle process of the other root only while that root holds more
+processes than its limit.
 
 ## Background Return
 
