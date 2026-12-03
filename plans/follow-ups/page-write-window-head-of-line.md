@@ -7,8 +7,8 @@
   design call.
 - **Location:** `crates/mokly-static/src/assembly_views.rs:44`,
   `crates/mokly-graph/src/comparison_stream.rs:48`,
-  `docs/protocol/mokly-export.md:133-134`, and
-  `docs/protocol/mokly-comparison-capture.md:72`.
+  `docs/protocol/mokly-export.md:135-136`, and
+  `docs/protocol/mokly-comparison-capture.md:71-77`.
 - **Reason:** Every option that removes the block changes the window rule of
   two protocol docs, and the measured gain is small.
 
@@ -34,9 +34,9 @@
     render ends, up to the smaller of the worker count and the sidecar
     capacity (`crates/mokly-cli/src/capture_workers.rs:64-69`), and its caller
     decides when a finished view leaves.
-- **Background:** `docs/protocol/mokly-export.md:133-134` holds at most twice the
+- **Background:** `docs/protocol/mokly-export.md:135-136` holds at most twice the
   worker count of rendered views in assembly.
-  `docs/protocol/mokly-comparison-capture.md:72-78` makes the output read
+  `docs/protocol/mokly-comparison-capture.md:71-77` makes the output read
   the head views through a window of twice the worker count and write them in
   route order, "so its bytes and its first error do not depend on the
   window". The view comparison uses the same ordered window.
@@ -64,13 +64,13 @@
     finished view waits, so assembly holds fewer views than today. Its window
     is the smaller of the worker count and the sidecar capacity, which the
     replay with no window limit does not model. B changes the window rules of
-    `docs/protocol/mokly-export.md:133-134` and
-    `docs/protocol/mokly-comparison-capture.md:72-76`. It also changes the
-    decision at lines 76-78 of the capture page. Effort: Medium.
+    `docs/protocol/mokly-export.md:135-136` and
+    `docs/protocol/mokly-comparison-capture.md:71-75`. It also changes the
+    decision at lines 75-77 of the capture page. Effort: Medium.
   - **C.** Keep route order in assembly, and let finished views wait for their
     turn within a fixed byte bound on waiting documents, as the head capture
     does. The option chooses the bound, and the protocol states it. It changes
-    the same two sentences. Effort: Medium.
+    the same window rules as B. Effort: Medium.
   - **D.** Do C inside the shared `comparison_stream::parallel`, so that the
     view comparison gains too. It changes the view comparison and its memory,
     which nobody measured. Effort: Large.
@@ -79,7 +79,7 @@
   Moving the frame probe and the digest to the workers, because the writer
   thread is idle.
 - **Wider fix:** D, because it removes the block for every ordered stream.
-- **Previous examples:** `docs/protocol/mokly-comparison-capture.md:44-47`
+- **Previous examples:** `docs/protocol/mokly-comparison-capture.md:43-48`
   rejected a bound of twice the window on started views for the capture,
   "because one slow view then stops new starts". Commit `77021d88c` (#452)
   added the sliding capture window for that reason.

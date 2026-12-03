@@ -3,15 +3,19 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use mokly_model::storybook::StorybookEntry;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
 use crate::bindings::{Bindings, DisposeContext, EntryBinding, SlotInput};
+pub use crate::bundle_params::Bundle;
 use crate::capture_hint::CaptureHint;
 use crate::compiled::RestoreGeneration;
 use crate::postcss_preparation::{PostcssPreparation, PrepareContext};
 use crate::resolution_plan::ResolutionPlan;
+use crate::storybook::ReadStorybookParams;
+use crate::vite_css::{TransformViteCss, ViteCssModuleMaps};
 
 pub mod source_packages;
 
@@ -28,6 +32,19 @@ pub struct Empty {}
 pub struct Generation {
     /// Content-addressed generation id.
     pub generation: String,
+}
+
+/// Evaluate and inventory definitions of a loaded bundle.
+#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename = "DescribeParams")]
+pub struct Describe {
+    /// Content-addressed generation id.
+    pub generation: String,
+    /// Normalized stories entries keyed by repository-relative Storybook folder.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<_>")]
+    pub storybook_entries: BTreeMap<String, Arc<Vec<StorybookEntry>>>,
 }
 
 /// Consumer module resolution settings; list order is meaningful.
@@ -60,31 +77,6 @@ pub struct ModuleResolution {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<_>")]
     pub source_packages: Vec<SourcePackages>,
-}
-
-/// Inputs compiled into one unevaluated bundle.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(rename = "BundleParams")]
-pub struct Bundle {
-    /// Core input digest that isolates resolved bindings and CSS Modules lifetimes.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub evaluation: Option<String>,
-    /// Entry module files.
-    pub entry_files: Vec<String>,
-    /// Optional consumer renderer module as a repository-relative path without `.` or `..` segments.
-    pub renderer: Option<String>,
-    /// Storybook files.
-    pub stories_files: Vec<String>,
-    /// Consumer resolution policy.
-    pub module_resolution: ModuleResolution,
-    /// Source checkout or extracted base root.
-    pub source_root: String,
-    /// Configuration directory relative to the side source root.
-    pub configuration_directory: String,
-    /// Physical repository roots whose local packages map into this side.
-    pub repository_roots: Vec<String>,
 }
 
 /// Request-local evidence capture policy, absent from persisted bundle settings.
@@ -171,7 +163,7 @@ pub struct RenderComponent {
     pub ignore_scope: IgnoreScope,
 }
 
-/// Render a composed Storybook story with data args overlaid.
+/// Render a composed Storybook story with exactly the requested data props.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "RenderStoryParams")]
@@ -180,7 +172,7 @@ pub struct RenderStory {
     pub generation: String,
     /// Repository-relative file and story export.
     pub story_id: String,
-    /// Validated merged data args.
+    /// Validated complete props of the story page.
     pub props: BTreeMap<String, Value>,
     /// Viewport identifier.
     pub viewport: String,
@@ -228,6 +220,14 @@ pub struct CssModules {
     pub generation: String,
     /// Logical stylesheet path to original-name/scoped-name map.
     pub class_maps: BTreeMap<String, BTreeMap<String, String>>,
+    /// Vite's named CSS Module bindings, grouped by logical stylesheet path.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub named_exports: Option<BTreeMap<String, BTreeMap<String, String>>>,
+    /// Per-folder maps for a Vite bundle with several graphs.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, ViteCssModuleMaps>>")]
+    pub folder_graphs: BTreeMap<String, ViteCssModuleMaps>,
 }
 
 /// Optional process diagnostics selected by the core during hello.
@@ -239,12 +239,12 @@ pub struct Hello {
     #[ts(optional)]
     pub capture: Option<CaptureHint>,
     /// Enable process-local timing records on standard error for this session.
-    #[serde(default, skip_serializing_if = "disabled")]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub timings: bool,
 }
 
-fn disabled(value: &bool) -> bool {
+pub(crate) fn disabled(value: &bool) -> bool {
     !value
 }
 
@@ -254,12 +254,14 @@ fn disabled(value: &bool) -> bool {
 pub enum Call {
     /// Exchange package versions.
     Hello(Hello),
-    /// Compile without evaluating consumer modules.
+    /// Read the stories configuration of one Storybook folder.
+    ReadStorybook(ReadStorybookParams),
+    /// Compile an unevaluated generation. The compile can load project configuration.
     Bundle(BundleRequest),
     /// Restore an immutable compiled generation in another worker.
     RestoreGeneration(Box<RestoreGeneration>),
     /// Evaluate and inventory definitions.
-    Describe(Generation),
+    Describe(Describe),
     /// Install the resolved handle table after describe.
     Bindings(Bindings),
     /// Render a React screen.
@@ -272,6 +274,8 @@ pub enum Call {
     RenderPage(RenderPage),
     /// Run consumer PostCSS.
     ProcessCss(ProcessCss),
+    /// Run the Vite setup on an inline stylesheet.
+    TransformViteCss(TransformViteCss),
     /// Install CSS Modules class maps.
     CssModules(CssModules),
     /// Release one bundle generation.
@@ -284,13 +288,6 @@ pub enum Call {
     Shutdown(Empty),
 }
 
-impl Call {
-    /// Protocol default deadline; the process pool applies environment overrides.
-    pub fn timeout_ms(&self) -> u64 {
-        match self {
-            Self::Bundle(_) | Self::Describe(_) => 120_000,
-            Self::ProcessCss(_) => 60_000,
-            _ => 30_000,
-        }
-    }
-}
+#[cfg(test)]
+#[path = "_tests_/vite_methods_tests.rs"]
+mod vite_methods_tests;

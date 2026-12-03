@@ -31,6 +31,7 @@ pub(super) fn bundle() -> Bundle {
         assets: BTreeMap::new(),
         resolution_files: Default::default(),
         resolution_roots: Default::default(),
+        css_module_named_exports: Default::default(),
         css_modules: BTreeMap::new(),
         inputs: BTreeMap::new(),
         imported_by: BTreeMap::new(),
@@ -57,6 +58,7 @@ fn root() -> StylesheetRoot {
         path: "main.css".into(),
         stylesheets: vec!["main.css".into()],
         excluded: BTreeSet::new(),
+        vite_folder: None,
         local_css: true,
     }
 }

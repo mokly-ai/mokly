@@ -1,58 +1,14 @@
 //! A JavaScript edit moves exactly the document keys whose render inputs changed.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
+use std::fs;
 
-use mokly_sidecar::methods::Call;
-
+pub(super) use self::fixture::{consumer, dependency, keys, moved, render_calls};
 use super::support::Consumer;
 
-/// The render keys fixture, with a dependency that only component C imports.
-///
-/// The test writes the root manifest, because a tracked package manifest would join
-/// the repository's dependency identity and give Changes a base installation.
-pub(super) fn consumer() -> Consumer {
-    let consumer = Consumer::fixture("render-keys");
-    consumer.write(
-        "package.json",
-        "{\n  \"name\": \"render-keys-fixture\",\n  \"private\": true\n}\n",
-    );
-    dependency(&consumer, "1.0.0", "dep-1");
-    consumer
-}
-
-pub(super) fn dependency(consumer: &Consumer, version: &str, value: &str) {
-    consumer.write(
-        "specs/node_modules/dep/package.json",
-        &format!(r#"{{ "name": "dep", "version": "{version}", "main": "index.js" }}"#),
-    );
-    consumer.write(
-        "specs/node_modules/dep/index.js",
-        &format!("exports.dep = \"{value}\";\n"),
-    );
-}
-
-/// Every document key of a fresh preparation, by entry path and view.
-pub(super) fn keys(consumer: &Consumer) -> BTreeMap<String, String> {
-    let generation = consumer.generation(consumer.prepare().unwrap());
-    generation
-        .plans()
-        .iter()
-        .map(|(route, plan)| (route.clone(), plan.key.0.clone()))
-        .collect()
-}
-
-/// The entries with a view whose key changed, appeared, or disappeared.
-pub(super) fn moved(
-    before: &BTreeMap<String, String>,
-    after: &BTreeMap<String, String>,
-) -> BTreeSet<String> {
-    let routes: BTreeSet<_> = before.keys().chain(after.keys()).collect();
-    routes
-        .into_iter()
-        .filter(|route| before.get(*route) != after.get(*route))
-        .map(|route| route.rsplit_once("/index.").unwrap().0.to_owned())
-        .collect()
-}
+mod fixture;
+mod opaque_registration;
+mod story_registration;
 
 #[test]
 fn equal_catalogues_in_two_checkout_folders_share_render_input_keys() {
@@ -73,28 +29,6 @@ fn append(consumer: &Consumer, path: &str, text: &str) {
     consumer.write(path, &format!("{original}{text}"));
 }
 
-pub(super) fn render_calls(consumer: &Consumer) -> Vec<(String, String)> {
-    consumer
-        .pool
-        .calls
-        .lock()
-        .unwrap()
-        .iter()
-        .filter_map(|call| match call {
-            Call::RenderScreen(render) => {
-                Some((render.entry.path.clone(), render.viewport.clone()))
-            }
-            Call::RenderComponent(render) => Some((
-                render.render.entry.path.clone(),
-                render.render.viewport.clone(),
-            )),
-            Call::RenderStory(render) => Some((render.story_id.clone(), render.viewport.clone())),
-            Call::RenderPage(render) => Some((render.handle.clone(), String::new())),
-            _ => None,
-        })
-        .collect()
-}
-
 #[test]
 fn each_edit_moves_exactly_the_documents_of_its_render_inputs() {
     let consumer = consumer();
@@ -103,13 +37,13 @@ fn each_edit_moves_exactly_the_documents_of_its_render_inputs() {
         "c/filled",
         "html",
         "label",
-        "label/Primary",
+        "label/Secondary",
         "p",
         "s/s",
         "t/t",
         "u/u",
     ];
-    let steps: [Step; 8] = [
+    let steps: [Step; 10] = [
         (
             "module edit",
             Box::new(|c| append(c, "specs/h.ts", "// edit\n")),
@@ -133,7 +67,7 @@ fn each_edit_moves_exactly_the_documents_of_its_render_inputs() {
         (
             "preview edit",
             Box::new(|c| c.replace(".storybook/preview.tsx", "\"one\"", "\"two\"")),
-            vec!["label", "label/Primary"],
+            vec!["label", "label/Secondary"],
         ),
         (
             "class map change",
@@ -150,6 +84,32 @@ fn each_edit_moves_exactly_the_documents_of_its_render_inputs() {
             Box::new(|c| c.replace("theme.ts", "\"plain\"", "\"dark\"")),
             vec!["c", "c/filled", "html", "p", "s/s", "t/t", "u/u"],
         ),
+        (
+            "add imported PNG",
+            Box::new(|consumer| {
+                fs::write(
+                    consumer.root().join("specs/image.png"),
+                    b"\x89PNG\r\n\x1a\n\x01",
+                )
+                .unwrap();
+                consumer.write(
+                    "specs/h.ts",
+                    "import image from \"./image.png\";\nexport const greeting = image;\n",
+                );
+            }),
+            vec!["s/s"],
+        ),
+        (
+            "edit imported PNG bytes",
+            Box::new(|consumer| {
+                fs::write(
+                    consumer.root().join("specs/image.png"),
+                    b"\x89PNG\r\n\x1a\n\x02",
+                )
+                .unwrap();
+            }),
+            vec!["s/s"],
+        ),
     ];
     let mut before = keys(&consumer);
     for (label, edit, expected) in steps {
@@ -158,6 +118,96 @@ fn each_edit_moves_exactly_the_documents_of_its_render_inputs() {
         assert_eq!(moved(&before, &after), entries(&expected), "{label}");
         before = after;
     }
+}
+
+#[test]
+fn a_vite_module_edit_moves_only_the_documents_that_import_it() {
+    let consumer = consumer();
+    consumer.replace(
+        "mokly.config.json",
+        "\"roots\":",
+        "\"vite\": true,\n  \"roots\":",
+    );
+    consumer.write(
+        "vite.config.ts",
+        "import react from '@vitejs/plugin-react'; export default { plugins: [react()] };\n",
+    );
+    let before = keys(&consumer);
+    append(&consumer, "specs/h.ts", "// edit\n");
+    assert_eq!(moved(&before, &keys(&consumer)), entries(&["s/s"]));
+}
+
+#[test]
+fn editing_a_repaired_next_postcss_config_moves_the_story_document_keys() {
+    let consumer = consumer();
+    consumer.replace(
+        "mokly.config.json",
+        "\"roots\":",
+        "\"vite\": true,\n  \"roots\":",
+    );
+    consumer.write(
+        ".storybook/main.mjs",
+        "export default { framework: '@storybook/nextjs-vite' };",
+    );
+    consumer.write(
+        ".storybook/preview.tsx",
+        "import './theme.css'; export default {};",
+    );
+    consumer.write(".storybook/theme.css", ".label { color: teal; }");
+    let config = "postcss.config.mjs";
+    consumer.write(
+        config,
+        "export default { plugins: [\"@tailwindcss/postcss\"] };\n",
+    );
+
+    let before = keys(&consumer);
+    append(&consumer, config, "// PostCSS setup edit\n");
+    let after = keys(&consumer);
+    for route in [
+        "label/index.mobile.html",
+        "label/Secondary/index.mobile.html",
+    ] {
+        assert_ne!(before[route], after[route], "{route}");
+    }
+}
+
+#[test]
+fn vite_sides_with_different_plugin_inputs_move_every_javascript_key() {
+    let head = consumer();
+    let base = consumer();
+    for side in [&head, &base] {
+        side.replace(
+            "mokly.config.json",
+            "\"roots\":",
+            "\"vite\": true,\n  \"roots\":",
+        );
+        side.replace(
+            "specs/t/t.mockup.tsx",
+            "<main>T</main>",
+            "<main>{\"__PLUGIN__\"}</main>",
+        );
+        side.write(
+            "vite.config.ts",
+            include_str!("../../../../tests/fixtures/vite_render_key_config.ts"),
+        );
+    }
+    let before = keys(&base);
+    assert_eq!(keys(&head), before);
+    head.replace("specs/h.ts", "Hello", "After");
+    assert_eq!(
+        moved(&before, &keys(&head)),
+        entries(&[
+            "c",
+            "c/filled",
+            "html",
+            "label",
+            "label/Secondary",
+            "p",
+            "s/s",
+            "t/t",
+            "u/u"
+        ])
+    );
 }
 
 #[test]

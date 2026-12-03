@@ -8,7 +8,7 @@
   2026-12-02.
 - **Location:** `crates/mokly-graph/src/types.rs:191-221`,
   `crates/mokly-graph/src/workers.rs:112-177`, and
-  `crates/mokly-graph/workers.md:34-59`.
+  `crates/mokly-graph/workers.md:34-63`.
 - **Reason:** The fix adds a build error, which needs the user's approval.
 
 - **Source:** Review.
@@ -34,7 +34,7 @@
   other methods instead: `prefetch_tasks` asks `early_render_workers` for the
   workers of the batch and calls their `capture_window`
   (`workers.rs:129-136`), and both `capture_parallelism` defaults return
-  `comparison_parallelism` (`types.rs:195-197`, `workers.rs:116-118`).
+  `comparison_parallelism` (`types.rs:195-197`, `workers.rs:121-123`).
   `ThreadWorkers` relies on both. `CaptureWorkers` relies on the
   `prefetch_tasks` default and writes its own `early_render_workers`, which
   keeps the early renders of Serve on its capture pool and gives those of
@@ -64,7 +64,7 @@
       take these bodies from the defaults today. Every implementation also
       writes `early_render_workers`. `CaptureWorkers` already writes its own
       `early_render_workers` and `capture_parallelism`
-      (`crates/mokly-cli/src/capture_workers.rs:64-69`).
+      (`crates/mokly-cli/src/capture_workers.rs:64-69` and `:79-84`).
     - Intentional serial implementations get explicit serial bodies: for
       example `RecordingGeneration` in
       `crates/mokly-compare/src/reuse_generation.rs` and `SerialStylesheets`

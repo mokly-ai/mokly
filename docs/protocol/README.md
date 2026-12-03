@@ -29,7 +29,7 @@ and change snapshot, and the rule for an unsupported version.
 
 How a catalogue is written: paths and roots, entry modules, HTML screens and components, props and variants, pages, documents, configuration, links, and the guides.
 
-- [Component Instance Identity](./mokly-instances.md)
+- [Component Instance Identity](./mokly-instances.md) and the [recorded props of story component uses](./mokly-story-component-recorded-props.md)
 - [Component Prop Schema](./mokly-component-props.md)
 - [Component Stylesheets](./mokly-component-stylesheets.md)
 - [Entry Modules](./mokly-entry-modules.md)
@@ -49,6 +49,7 @@ How a catalogue is written: paths and roots, entry modules, HTML screens and com
 - [Paths, Roots, And Identity](./mokly-paths.md)
 - [Registered Components](./mokly-components.md)
 - [Root Discovery And Source Membership](./mokly-root-discovery.md)
+- [Storybook Stories](./mokly-storybook.md)
 - [Styled Catalogue Link Controls](./mokly-link-controls.md)
 - [Variants](./mokly-variants.md)
 
@@ -69,8 +70,8 @@ How the Rust core and the sidecar turn sources into documents: the sidecar proto
 - [Render Sidecar](./mokly-sidecar.md)
 - [Sidecar Definition Transport](./mokly-sidecar-definitions.md)
 - [Sidecar Module Sources](./mokly-sidecar-modules.md)
-- [Sidecar Render Records](./mokly-sidecar-render-records.md)
 - [Rendering And Document Assembly](./mokly-rendering.md)
+- [Vite Adapter](./mokly-vite-adapter.md)
 
 ## Comparison And Changes
 
@@ -123,9 +124,8 @@ What the shell reads: the catalogue index and entry detail, their routes, identi
 The development server, on-demand rendering, the watcher, live controls, terminal output, and diagnostics.
 
 - [CLI Terminal Compatibility And Errors](./mokly-terminal-errors.md)
-- [CLI Terminal Output](./mokly-terminal-output.md)
+- [CLI Terminal Output](./mokly-terminal-output.md) and [CLI Progress](./mokly-terminal-progress.md)
 - [CLI Comparison Steps](./mokly-terminal-steps.md)
-- [CLI Progress](./mokly-terminal-progress.md)
 - [CLI Help And Version Bytes](./mokly-terminal-help.md)
 - [Component Controls](./mokly-component-controls.md)
 - [Mokly Build And Browse Runtime](./mokly-runtime.md)
@@ -133,7 +133,7 @@ The development server, on-demand rendering, the watcher, live controls, termina
 - [On-demand Serve Background Pass](./mokly-on-demand-background.md)
 - [Startup Diagnostics And Scale Fixtures](./mokly-timings.md)
 - [Watch Runtime And Recovery](./mokly-watch-runtime.md)
-- [Watched Catalogue Development](./mokly-watch.md)
+- [Watched Catalogue Development](./mokly-watch.md) and its [denial rules](./mokly-watch-denial.md)
 
 ## Static Build And Publish
 

@@ -15,8 +15,9 @@ mod native;
 mod scopes;
 mod shared;
 
-/// Copy the example sources, with the `@mokly/ui` sources that the design
-/// library imports by repository path, into a registered Git base.
+/// Copy the example sources, with the `@mokly/ui` and `@mokly/model` sources
+/// that the design mockups import by repository path, into a registered Git
+/// base.
 pub fn fixture() -> TempDir {
     let directory = TempDir::new().unwrap();
     let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -27,6 +28,7 @@ pub fn fixture() -> TempDir {
             "--",
             "examples",
             "packages/ui/src",
+            "packages/model/src",
             "docs/protocol",
             "plans/rust-rebuild.md",
         ])

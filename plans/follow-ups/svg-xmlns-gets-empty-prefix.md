@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Background:**
-  - The core parses each rendered fragment with the html5ever parser and keeps its own tree, as `docs/protocol/mokly-rendering.md:21-24` states.
+  - The core parses each rendered fragment with the html5ever parser and keeps its own tree, as `docs/protocol/mokly-rendering.md:23-26` states.
   - `attribute` in `crates/mokly-html/src/html_sink.rs:159-167` writes a prefixed attribute name as `{prefix}:{local}`.
   - In SVG content, html5ever 0.39.0 gives the `xmlns` attribute an empty prefix: `qualname!("" xmlns "xmlns")`, in its file `src/tree_builder/mod.rs:1839`. So `attribute` writes `:xmlns` in place of `xmlns`.
   - The Mokly 0.18.0 upgrade of the cloud found `:xmlns` on inline SVG elements of React documents. Browsers show no difference. Nobody reproduced it in a later build.

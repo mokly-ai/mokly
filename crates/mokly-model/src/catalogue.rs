@@ -9,6 +9,7 @@ use crate::axes::{ColorScheme, EntryKind};
 use crate::controls::ComponentControl;
 use crate::data::Props;
 use crate::prop_schema::PropSchema;
+use crate::public_records::CatalogueStory;
 
 /// Authored source location. Coordinates are one-based; zero means unavailable.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
@@ -72,7 +73,7 @@ pub struct VisualEntry {
     pub color_schemes: Vec<ColorScheme>,
     /// Validated declared or inferred schema.
     pub prop_schema: PropSchema,
-    /// Own props or merged variant props.
+    /// Complete props of this entry or variant.
     pub props: Props,
     /// Controls derived or declared for editing.
     pub controls: BTreeMap<String, ComponentControl>,
@@ -121,6 +122,18 @@ pub enum EntryContent {
         /// Supplied slot names on a variant, empty on a parent.
         #[serde(rename = "suppliedSlots")]
         supplied_slots: Vec<String>,
+        /// Whether this component entry comes from a stories file.
+        #[serde(
+            default,
+            rename = "fromStories",
+            skip_serializing_if = "std::ops::Not::not"
+        )]
+        #[ts(optional, as = "Option<bool>")]
+        from_stories: bool,
+        /// Story metadata for public projection, excluded from serialized render inputs.
+        #[serde(skip)]
+        #[ts(skip)]
+        story: Option<CatalogueStory>,
     },
     /// Authored complete page.
     Page,

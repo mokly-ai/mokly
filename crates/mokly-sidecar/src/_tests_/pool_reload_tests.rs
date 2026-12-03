@@ -10,7 +10,7 @@ use crate::compiled_fixture::compiled;
 use crate::definitions::Definitions;
 use crate::fixture_leases::FixtureLeases;
 use crate::methods::{
-    Bundle, BundleRequest, Call, CssModules, Generation, ModuleResolution, RenderPage,
+    Bundle, BundleRequest, Call, CssModules, Describe, ModuleResolution, RenderPage,
 };
 use crate::pool::{Pool, SidecarPool};
 use crate::pool_options::{Launch, PoolOptions};
@@ -53,6 +53,7 @@ fn worker(expected: &[&str], calls: usize) -> Unimock {
                         plan: None,
                         unmapped_dependency_directories: None,
                         epoch: 0,
+                        already_described: false,
                         cache: None,
                         compile_count: 1,
                         compiled: Arc::new(compiled("g")),
@@ -66,6 +67,7 @@ fn worker(expected: &[&str], calls: usize) -> Unimock {
                         folders: Vec::new(),
                         components: Vec::new(),
                         stories: Vec::new(),
+                        story_registrations: None,
                         diagnostics: Vec::new(),
                     }),
                     Call::RenderPage(_) => MethodResult::Page(results::Page {
@@ -85,10 +87,14 @@ fn worker(expected: &[&str], calls: usize) -> Unimock {
 
 fn bundle() -> Bundle {
     Bundle {
+        vite: false,
+        vite_inputs: None,
         evaluation: None,
         entry_files: vec!["entry".into()],
         renderer: None,
         stories_files: Vec::new(),
+        instance_name_props: None,
+        storybook_folders: Default::default(),
         module_resolution: ModuleResolution::default(),
         source_root: "/repo".into(),
         configuration_directory: ".".into(),
@@ -99,6 +105,8 @@ fn bundle() -> Bundle {
 fn maps(value: &str) -> CssModules {
     CssModules {
         generation: "g".into(),
+        named_exports: None,
+        folder_graphs: Default::default(),
         class_maps: BTreeMap::from([(
             "card.module.css".into(),
             BTreeMap::from([("card".into(), value.into())]),
@@ -214,8 +222,9 @@ fn a_busy_second_process_reloads_maps_after_release_and_rebundle() {
     }))
     .unwrap();
     pool.request(Call::CssModules(maps("new-control"))).unwrap();
-    pool.request(Call::Describe(Generation {
+    pool.request(Call::Describe(Describe {
         generation: "g".into(),
+        storybook_entries: Default::default(),
     }))
     .unwrap();
     pool.request(Call::Bindings(bindings("new/card"))).unwrap();

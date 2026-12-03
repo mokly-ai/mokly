@@ -12,12 +12,12 @@
   (`DeferredDocuments::save`) and `:67-97` (`write_embedded`),
   `crates/mokly-static/src/stage_writer.rs:179-185` (`deferred_documents`)
   and `:40-62` (`StageWriter::open`), `crates/mokly-static/src/transaction.rs:16`
-  (`BEFORE_DOCUMENT_MEMORY_LIMIT`) and `:183-215` (`install`),
+  (`BEFORE_DOCUMENT_MEMORY_LIMIT`) and `:189-221` (`install`),
   `crates/mokly-static/src/ownership.rs:21` (`ownership::validate`) and
-  `:85-90`, `crates/mokly-static/src/reservation.rs:88-102` (`cleanup`),
-  `docs/protocol/mokly-export.md:87-88` and `:134-137`,
+  `:87-92`, `crates/mokly-static/src/reservation.rs:88-102` (`cleanup`),
+  `docs/protocol/mokly-export.md:89-90` and `:136-139`,
   `docs/protocol/mokly-export-recovery.md:74-75`,
-  `docs/protocol/mokly-export-safety.md:61-62`, and
+  `docs/protocol/mokly-export-safety.md:65-66`, and
   `docs/protocol/mokly-component-review-validation.md:7-9`.
 - **Reason:** Fix C is Medium and reaches files that the branch does not
   change, the `Files` trait at `crates/mokly-static/src/filesystem.rs:35` and
@@ -49,16 +49,16 @@
     `static_generation_keeps_only_different_or_required_before_documents` and
     `restores_late_embed_targets_and_removes_the_scratch_directory` call it.
 - **Background:**
-  - `docs/protocol/mokly-export.md:87-88` says that the marker lists every
+  - `docs/protocol/mokly-export.md:89-90` says that the marker lists every
     file of the output. The build writes each file into the stage, and
-    `install`, at `crates/mokly-static/src/transaction.rs:183-215`, moves the
+    `install`, at `crates/mokly-static/src/transaction.rs:189-221`, moves the
     whole stage into place as the output.
   - `install` checks the earlier output, the backup, with
     `ownership::validate`, at `crates/mokly-static/src/ownership.rs:21`. It
     does not check the stage. The next build runs the same check on the
-    output, at `transaction.rs:84`, and rejects an entry that the marker
+    output, at `transaction.rs:86`, and rejects an entry that the marker
     does not list, at `ownership.rs:85-90`.
-  - `docs/protocol/mokly-export.md:134-137` states the hold. The comparison
+  - `docs/protocol/mokly-export.md:136-139` states the hold. The comparison
     output holds at most 16 MiB of before documents that repeat a current
     document, until it knows which ones the before side embeds. It keeps the
     rest in the private stage, "and no such file enters the output".
@@ -71,7 +71,7 @@
     a deferred unread route when the scan retains it. Each before document
     renders at most once in the writer.
   - So a missed removal would install the spill files as unlisted entries,
-    against the rule of `docs/protocol/mokly-export.md:134-137`. Before
+    against the rule of `docs/protocol/mokly-export.md:136-139`. Before
     2026-12-02 the writer tests used small documents, so removing the
     `remove_stage` call passed them. Only a one-time build that forced the
     spill had checked the cleanup.
@@ -94,13 +94,13 @@
     `--no-changes`, and the other static fixtures are small.
   - Only the stage is removed recursively, under
     `docs/protocol/mokly-export-recovery.md:74-75`. The reservation holds
-    `stage/` and `backup/`, under `docs/protocol/mokly-export-safety.md:61-62`.
+    `stage/` and `backup/`, under `docs/protocol/mokly-export-safety.md:65-66`.
     `reservation::cleanup`, at `crates/mokly-static/src/reservation.rs:88-102`,
     ends with a non-recursive `rmdir` of the reservation.
   - Commit `bfb41cfe8` (PR #629, 2026-11-30) added the streaming stage
     writer. Commit `2b3abade3` of the branch above added the hold, the
     spill, `crates/mokly-static/src/comparison_deferred.rs`, and the rule of
-    `docs/protocol/mokly-export.md:134-137`. The plan of that branch records
+    `docs/protocol/mokly-export.md:136-139`. The plan of that branch records
     the hold and the spill as an implementation call of 2026-12-02, not as a
     user decision.
   - On 2026-11-03 the user decided that Mokly checks data once, where it
@@ -113,7 +113,7 @@
   the files that the marker lists before the stage becomes the output, so a
   writer that leaves an unlisted entry, such as a missed spill removal,
   publishes it. A spill file in the output breaks the rule of
-  `docs/protocol/mokly-export.md:134-137` that no such file enters the
+  `docs/protocol/mokly-export.md:136-139` that no such file enters the
   output.
 - **Impact if no action:** A regression in any writer can ship stray files in
   the output. The next build into the same directory then fails its ownership
@@ -132,14 +132,14 @@
     check of output that Mokly built, so it reverses the user decision of
     2026-11-03, at `docs/protocol/mokly-component-review-validation.md:7-9`.
     So B needs the user. B keeps the rule of
-    `docs/protocol/mokly-export.md:134-137` and makes the build fail when a
+    `docs/protocol/mokly-export.md:136-139` and makes the build fail when a
     writer breaks it. Effort: Small.
   - **C.** Spill into one unnamed scratch file on the file system of the
     output, through a new `Files` method, for example `tempfile::tempfile_in`
     in the stage. The operating system deletes the file, and the file never
     has a name in the installed tree. No cleanup code exists to forget, and
     the rule for recursive removal does not change. The spill stays in the
-    private stage, so the rule of `docs/protocol/mokly-export.md:134-137`
+    private stage, so the rule of `docs/protocol/mokly-export.md:136-139`
     holds as written. Cost: behaviour for each platform, `O_TMPFILE` or
     unlink on Unix and delete-on-close on Windows, a new method of `Files` at
     `crates/mokly-static/src/filesystem.rs:35`, and a new runtime dependency
@@ -149,10 +149,10 @@
   - **D.** Put the spill files in a directory that the transaction owns,
     outside the tree that it installs, and keep the retention test. Cost: it
     changes three rules: the spill in the private stage, at
-    `docs/protocol/mokly-export.md:136-137`, the recursive removal of the
+    `docs/protocol/mokly-export.md:138-139`, the recursive removal of the
     stage alone, at `docs/protocol/mokly-export-recovery.md:74-75`, and the
     contents of the reservation, at
-    `docs/protocol/mokly-export-safety.md:61-62`. Without that change, a
+    `docs/protocol/mokly-export-safety.md:65-66`. Without that change, a
     missed removal leaves the reservation not empty, so `reservation::cleanup`
     fails at its `rmdir`, and the next build stops as reserved. Code must
     still remove the named files, and it guards only the spill. Effort:
@@ -168,7 +168,7 @@
     inspected document that it deferred. It replaces the byte hold and the
     spill, an implementation call of
     2026-12-02 in the plan of the branch above, and it removes the hold of
-    the rule of `docs/protocol/mokly-export.md:134-137`. That changes a
+    the rule of `docs/protocol/mokly-export.md:136-139`. That changes a
     requirement, so E needs the user and a one-time measurement. Effort:
     Medium.
 - **Left out:**
