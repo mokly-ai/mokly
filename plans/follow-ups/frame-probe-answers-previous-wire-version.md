@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from the branch `calummoore/mokly-desktop-preview-error-13rm`, plan item 1 "Desktop 0.4.1 cannot talk to the current probe".
-- **Location:** `packages/frame/src/probe/index.ts:40-41`, `packages/frame/src/probe/schema.ts:114-117`, the section "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
+- **Location:** `packages/frame/src/probe/index.ts:46-47`, `packages/frame/src/probe/schema.ts:116-119`, the section "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
 - **Reason:** On 2026-12-02 the user accepted the outage for now, because the product has no users and is not live, and chose this fix for later.
 
 - **Terms:**

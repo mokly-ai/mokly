@@ -45,10 +45,12 @@ elements count.
 The core numbers the tree that the HTML parser builds from the composed
 bytes, with scripting off, under the
 [comparison tree model](./mokly-comparison-tree.md). That tree is the parse of
-the served bytes, so the numbers are the parser's numbers. The
-[runtime check](./mokly-frame-elements.md#runtime-check) covers a browser
-that parses some bytes in another way, and a consumer script that changes the
-page.
+the served bytes, so the numbers are the parser's numbers. A frame's document
+can still differ from that tree. A browser can parse some bytes in another
+way, and a consumer script can change the page. The
+[runtime check](./mokly-frame-elements.md#runtime-check) finds a difference
+that changes the count or the tag checksum. A change that keeps both values is
+outside what the check can see.
 
 Decision: numbers from the body only, because the head holds no content that
 a reader selects, and the static build adds to the head. Decision: no second

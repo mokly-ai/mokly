@@ -151,7 +151,9 @@ under the [frame package contract](./mokly-frame-package.md#built-in-adapters).
 scroll containers; null output is a successful no-op, an absent key is an error.
 
 An adapter draws nothing in the host document or in the preview. Its
-`highlight` sets the keys and the mode of its pick listeners. The shell
+`highlight` sets the keys and the mode of its pick listeners. In
+`postMessageAdapter`, a `highlight` call settles under the rules of its
+[state channel](./mokly-frame-adapter-cross-origin.md#state-channel). The shell
 draws the mask and the labels of the
 [highlight visuals](./mokly-component-explorer.md#highlight-components) with
 components of the [shared UI package](./mokly-ui-package.md), from the boxes
@@ -185,8 +187,8 @@ the optional `updateUsage`, and how the viewer coordinates a usage change.
 ## Elements
 
 The optional element methods check, measure, scroll to, and pick the elements
-of the mount's document, and `hover` and `click` name the element under the
-pointer in `element`. The [frame elements contract](./mokly-frame-elements.md)
+of the mount's document, and `hover` and `click` can name the element under
+the pointer in `element`. The [frame elements contract](./mokly-frame-elements.md)
 defines them, and a click whose `key` is null.
 
 ## Box Model
@@ -218,11 +220,8 @@ documents bypass it.
 ## Cross-Origin Adapter
 
 `postMessageAdapter` mounts a frame on a separate origin. The
-[frame probe handshake and wire protocol](./mokly-frame-probe-wire.md) define
-its mount, its handshake with the frame probe, its wire protocol, and its
-[handling of earlier versions](./mokly-frame-probe-wire.md#earlier-probes). The
-[frame probe contract](./mokly-frame-probe.md) defines the frame probe script
-that the static build injects.
+[cross-origin frame adapter](./mokly-frame-adapter-cross-origin.md) contract
+defines its state channel and links the contracts of its mount and its wire.
 
 ## Related Docs
 
@@ -233,6 +232,7 @@ that the static build injects.
 - [Frame canvas input](./mokly-frame-canvas-input.md)
 - [Frame content box](./mokly-frame-content-box.md)
 - [Same-origin frame documents](./mokly-frame-adapter-same-origin.md)
+- [Cross-origin frame adapter](./mokly-frame-adapter-cross-origin.md)
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
 - [Frame probe](./mokly-frame-probe.md)
 - [Frame link navigation](./mokly-frame-link-navigation.md)

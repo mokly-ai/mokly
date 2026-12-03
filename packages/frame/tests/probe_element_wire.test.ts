@@ -118,6 +118,10 @@ test("the probe sends element hover and click and stops a picked link", (t) => {
     },
     { type: "ack", requestId: 1 },
   );
+  assertReply(
+    { type: "check-elements", requestId: 2, ...check },
+    { type: "ack", requestId: 2 },
+  );
   reports.length = 0;
   fixture.pointer("pointermove");
   fixture.flush();
@@ -125,10 +129,6 @@ test("the probe sends element hover and click and stops a picked link", (t) => {
     report({ type: "hover", key: null, boxes: [], element: 0 }),
   ]);
 
-  assertReply(
-    { type: "check-elements", requestId: 2, ...check },
-    { type: "ack", requestId: 2 },
-  );
   assertReply(
     { type: "pick-elements", requestId: 3, active: true },
     { type: "ack", requestId: 3 },

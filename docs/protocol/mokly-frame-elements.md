@@ -53,20 +53,25 @@ for its document, under the rules of the element map contract. It resolves
 when both match, and it rejects with `invalid-boundary` when either differs.
 The viewer calls it before the first other element request of a mount.
 
-Each later element request compares the values of the last check with the
-document as it is when the frame answers. A request rejects with
-`invalid-boundary` when no check passed on the mount, or when the document no
-longer matches those values. Component inspection goes on in both cases. A
-consumer script or a parser difference that changes the page therefore
-cannot point the viewer at the wrong element.
+Each later element request compares the count and the tag checksum of the
+last passed check with the document as it is when the frame answers. A failed
+check clears those values. A request rejects with `invalid-boundary` when the
+mount has no such values, or when the document no longer matches them.
+Component inspection goes on in both cases.
+
+Element events use the same values, under
+[the element under the pointer](#element-under-the-pointer). Element requests
+and element events therefore use a number only while the document has the
+count and the tag checksum of a passed check. A change of the page that keeps
+both values is outside what the check can see.
 
 Decision: a count and a checksum, not a check of each element, because they
-cost one message, and the checksum finds a moved element that keeps the
-count.
+cost one message, and the checksum finds a moved element that changes the
+order of the tag names.
 
 ## Element Under The Pointer
 
-Each `hover` and `click` event carries `element`: the number of the element
+A `hover` or `click` event can carry `element`: the number of the element
 under the pointer, in the document as it is at that event. It is the
 innermost numbered element that holds the event's target: the target of the
 browser's own hit test, or the activated element of a click without a pointer
@@ -74,6 +79,17 @@ position. An event has no `element` when the target is `body`, `html`, or no
 numbered element. `key` follows the hover rule of the adapter contract in
 every mode, and `element` names the element under the pointer whatever the
 mode.
+
+An event carries `element` only when the mount's last runtime check passed
+and the document at the event still has the count and the tag checksum of
+that check. These are the values that element requests compare. A mount with
+no passed check reports no `element`. When the document has those values
+again, its events carry `element` again.
+
+Decision: the frame withholds an element's number when the page no longer
+matches the check, because the number can name another element of the map. A
+number paired with the count and the checksum at the event was rejected,
+because each host would then have to compare them.
 
 In mode `off`, a click with no instance under the pointer carries
 `key: null` and empty `boxes`. In mode `highlight` or `pick`, hover and click
@@ -87,9 +103,9 @@ measurement under the [wire's reuse rule](./mokly-frame-probe-wire.md#wire-proto
 Decision: the browser's own hit test, because one measurement of a large page
 can take longer than a frame.
 
-The viewer uses an element number of an event only for a mount whose runtime
-check passed, and only through element requests, which the frame checks
-again.
+The viewer reads the details of an event's element from the map that it
+checked for the mount. Each element request for that number checks the
+document again when the frame answers.
 
 ## Measurement
 
@@ -115,15 +131,27 @@ count rejects with `missing-instance`, as an absent instance key does. The
 frame never cuts a list or a box short. The viewer measures again after a
 `geometry` event, as it lists instance boundaries again.
 
+Both adapters return every list within these bounds. A cross-origin reply that
+passes the message cap comes in parts, under the
+[list parts rules](./mokly-frame-probe-wire-v6.md#list-parts).
+
 ## Element Pick
 
 `pickElements(true)` starts an element pick in the frame, and
-`pickElements(false)` ends it without an event. While the pick is active, a
-click on a numbered element reports that element, and the frame stops the
-click's default action, so a link in the page does not navigate. Escape ends
-the pick with `pick-end`, as it ends an instance pick, and sends no `escape`
-canvas key.
-A usage update ends the element pick without an event.
+`pickElements(false)` ends it without an event. Escape ends the pick with
+`pick-end`, as it ends an instance pick, and sends no `escape` canvas key. A
+usage update ends the element pick without an event. In `postMessageAdapter`,
+a `pickElements` call settles under the rules of its
+[state channel](./mokly-frame-adapter-cross-origin.md#state-channel). A call
+that a newer `pickElements` call replaces before its request goes out resolves
+at once, with no request.
+
+While the pick is active, the frame stops the default action of each click on
+a numbered element, so a link in the page does not navigate. The stop needs
+no passed runtime check, so it also covers a click whose event reports no
+`element`. The click reports `element` under the rule of
+[the element under the pointer](#element-under-the-pointer). A stopped click
+with neither a key nor an element sends no event.
 
 An instance box limit leaves the element pick active. For this limit, the
 pick sends `hover` and `click` with `key: null` and `boxes: []`. The frame
@@ -136,20 +164,23 @@ pick.
 
 ## Wire Messages
 
-Version 6 of the [frame probe wire](./mokly-frame-probe-wire.md#wire-protocol-v6)
-adds these element messages.
+Version 6 of the [frame probe wire](./mokly-frame-probe-wire-v6.md) adds these
+element messages.
 
-| Type                 | Direction | Additional fields                                   |
-| -------------------- | --------- | --------------------------------------------------- |
-| `check-elements`     | H → F     | `requestId`, `count: number`, `tagChecksum: number` |
-| `list-elements`      | H → F     | `requestId`, `elements: number[]`                   |
-| `element-boundaries` | F → H     | `requestId`, `boundaries: ElementBoundary[]`        |
-| `measure-element`    | H → F     | `requestId`, `element: number`                      |
-| `scroll-to-element`  | H → F     | `requestId`, `element: number`                      |
-| `pick-elements`      | H → F     | `requestId`, `active: boolean`                      |
+| Type                 | Direction | Additional fields                                           |
+| -------------------- | --------- | ----------------------------------------------------------- |
+| `check-elements`     | H → F     | `requestId`, `count: number`, `tagChecksum: number`         |
+| `list-elements`      | H → F     | `requestId`, `elements: number[]`                           |
+| `element-boundaries` | F → H     | `requestId`, `boundaries: ElementBoundary[]`, `more?: true` |
+| `measure-element`    | H → F     | `requestId`, `element: number`                              |
+| `scroll-to-element`  | H → F     | `requestId`, `element: number`                              |
+| `pick-elements`      | H → F     | `requestId`, `active: boolean`                              |
 
 `check-elements`, `scroll-to-element` and `pick-elements` return `ack` or
-`error`. `list-elements` returns `element-boundaries` or `error`.
+`error`. `list-elements` returns `element-boundaries` or `error`. A list
+whose reply passes the message cap comes as several `element-boundaries`
+messages with `more`, under the
+[list parts rules](./mokly-frame-probe-wire-v6.md#list-parts).
 `measure-element` returns the version 4 `box-model` reply or `error`.
 `ElementBoundary` has exactly the fields `element` and `boxes`. The
 boundaries hold each requested number once, sorted by number, and their boxes
@@ -176,3 +207,4 @@ tag, text, attribute, or selector.
 - [Element selection](./mokly-viewer-element-selection.md)
 - [Frame box model](./mokly-frame-box-model.md)
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
+- [Frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md)

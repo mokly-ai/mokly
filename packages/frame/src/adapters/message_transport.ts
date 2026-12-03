@@ -16,6 +16,7 @@ import {
 } from "../probe/values.js";
 
 import { FrameError } from "./frame_error.js";
+import { listReplyParts } from "./list_reply_parts.js";
 
 interface Pending {
   requestType: Request["type"];
@@ -25,6 +26,8 @@ interface Pending {
   resolve(message: Message): void;
   reject(error: FrameError): void;
   timer: number;
+  parts?: ReturnType<typeof listReplyParts>;
+  settled?: () => void;
 }
 export type Request =
   | ElementRequest
@@ -42,6 +45,12 @@ export type Request =
 interface RequestObserver {
   sent(request: Request, requestId: number): void;
   replied(type: Request["type"], requestId: number, reply?: Message): void;
+  settled?(): void;
+  disposed?(code: FrameErrorCode): void;
+}
+interface RequestOptions {
+  acceptErrorReply?: boolean;
+  settled?: () => void;
 }
 const replies: Partial<Record<Request["type"], Pending["expected"]>> = {
   list: "boundaries",
@@ -77,10 +86,15 @@ export function messageTransport(
     if (!item) return;
     pending.delete(id);
     win.clearTimeout(item.timer);
+    item.settled?.();
     if (code) item.reject(new FrameError(code));
     else item.resolve(message!);
+    if (!disposed && code !== "timeout") observer.settled?.();
   };
   return {
+    get hasSlot() {
+      return !disposed && pending.size < 16;
+    },
     /** The wire version that the session speaks. */
     get version(): WireVersion {
       return version;
@@ -92,7 +106,7 @@ export function messageTransport(
     send,
     request(
       body: Request,
-      { acceptErrorReply = false } = {},
+      { acceptErrorReply = false, settled }: RequestOptions = {},
     ): Promise<Message> {
       if (disposed) return Promise.reject(new FrameError("disposed"));
       if (pending.size >= 16 || next === Number.MAX_SAFE_INTEGER)
@@ -105,6 +119,7 @@ export function messageTransport(
           requestType: body.type,
           expected: replies[body.type] ?? "ack",
           acceptErrorReply,
+          ...(settled ? { settled } : {}),
           timer: win.setTimeout(() => {
             settle(requestId, undefined, "timeout");
             timeout();
@@ -126,10 +141,23 @@ export function messageTransport(
       const raw = boundedJson(data);
       if (!envelope(raw, nonce, version)) return;
       const id = typeof raw.requestId === "number" ? raw.requestId : undefined;
-      const reply = validMessage(raw, nonce, version) ? raw : undefined;
+      let reply = validMessage(raw, nonce, version) ? raw : undefined;
       if (id === undefined) return reply;
       const item = pending.get(id);
       if (!item) return;
+      if (
+        reply?.type === item.expected &&
+        (reply.type === "boundaries" || reply.type === "element-boundaries") &&
+        (reply.more || item.parts)
+      ) {
+        try {
+          item.parts ??= listReplyParts(reply.type);
+          reply = item.parts(reply);
+          if (!reply) return;
+        } catch {
+          reply = undefined;
+        }
+      }
       observer.replied(item.requestType, id, reply);
       let code: FrameErrorCode | undefined;
       if (reply?.type === "error") {
@@ -140,6 +168,7 @@ export function messageTransport(
     dispose(code: FrameErrorCode = "disposed") {
       if (disposed) return;
       disposed = true;
+      observer.disposed?.(code);
       for (const id of pending.keys()) settle(id, undefined, code);
     },
   };

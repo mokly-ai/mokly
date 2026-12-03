@@ -216,9 +216,7 @@ test("element measurement and runtime check errors keep the element pick", (t) =
     (error) => error === "invalid-boundary",
   );
   assert.equal(fixture.point("click", 10, fixture.outside), true);
-  assert.deepEqual(fixture.events, [
-    { type: "click", key: null, boxes: [], element: 0 },
-  ]);
+  assert.deepEqual(fixture.events, []);
 });
 
 test("ending an element pick after a page change rejects and restores link navigation", (t) => {
