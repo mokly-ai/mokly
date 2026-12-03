@@ -1635,6 +1635,45 @@ decisions above already state.
   version of the design call in Milestone 6, and the earlier wire versions
   need a key on each click.
 
+### Design calls of Milestone 22
+
+The orchestrator of Milestone 22 made these calls on 2026-12-03. Each applies
+an answer of Cal of 2026-12-03 and adds no rule beyond that answer.
+
+- Finding 95, A: an event uses the values that element requests use. These
+  are the count and the tag checksum of the mount's last runtime check, when
+  that check passed. A failed check clears them. Reason: events and requests
+  then follow one rule, and a host never gets a number that a request
+  rejects.
+- Finding 100, C: in wire version 6, `boundaries` and `element-boundaries`
+  accept the field `more: true`. Each part is one message under the message
+  cap. The parts of one list share its `requestId`, and each part except the
+  last carries `more`. A list that fits one message keeps one reply without
+  `more`. An instance boundary can continue in the next part, which then
+  starts with the same key. An element boundary never splits, because its 64
+  boxes always fit one message. Each part holds at least one boundary. The
+  host joins the parts in order and applies every list rule to the joined
+  list. Reason: one optional field keeps the usual reply as it is and costs
+  the fewest probe bytes. Parts of one JSON text were rejected, because the
+  host would then parse JSON from inside a string.
+- Finding 100, C: the reply limit of five seconds runs from the request to
+  its last part. Reason: the probe sends every part at once, so the rule
+  needs no second timer.
+- Finding 99, G: a call that a newer call of the same kind replaces before
+  its request goes out resolves at once, with no request. Reason: the newer
+  call holds the newest state and gets its outcome, and a rejection would
+  report an error for a valid call.
+- Finding 99, G: when a reply comes, the channel sends the waiting state of
+  that kind, also when it equals the state of that reply. Reason: each call
+  that no newer call replaces then gets the probe's own answer, and a burst
+  still sends at most two requests of one kind.
+- Finding 99, G: states that wait for a slot go out in the order of their
+  calls. The subscription sends the newest listeners and event set when its
+  request goes out. A waiting call rejects with the code of the pending
+  requests when the mount is disposed or times out. Reason: a usage update
+  then reaches the probe in its own order, the stop, the highlight, and then
+  the subscription, and no call waits after its mount ends.
+
 ### Size and cost
 
 - The example catalogue has 710 screen and component views, with a median of
