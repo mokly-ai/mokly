@@ -107,9 +107,12 @@ inconsistent document after cache eviction before a capture can install a
 mixed generation. Its `comparison_capture` method returns `None`, so capture
 creation and smaller budgets cannot bypass these checks through the wrapped
 generation. It forwards `comparison_parallelism`, `capture_parallelism`,
-`schedule_capture_window`, `schedule_comparison_tasks`, and
-`schedule_comparison_stream` to the wrapped generation. Scheduled tasks still
-call its checked reads. Its capture collector wraps the
+`schedule_capture_window`, `schedule_comparison_tasks`,
+`schedule_comparison_stream`, and `kept_stylesheet` to the wrapped generation.
+Scheduled tasks still call its checked reads. The `kept_stylesheet` forward
+lets the base capture share the kept stylesheet text of its generation, so the
+capture does not compress and hash each stylesheet again. Its capture
+collector wraps the
 `ComparisonEncoder` of the inner collector. So each capture worker checks the
 original document bytes and the digests of the closure's resources before it
 encodes a view. The collector forwards `remaining` and `may_keep`, so the

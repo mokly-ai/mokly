@@ -31,7 +31,7 @@
   - A hash index for lookups: a small table holds several buckets for one view, more than the slot allows, and the trim still needs route order.
   - A docs note: it removes neither the sort nor the trust in the handoff.
 - **Wider fix:** C with the admission check of B. One store owns the order and the charge of its own storage, and it cannot hold views out of order whatever shape the handoff takes.
-- **Previous examples:** The `BTreeMap` that held the finished views until commit `f76884cf6`. Commit `439c6bb99` removed repeated work from the plan-candidate collector of the sidecar.
+- **Previous examples:** The `BTreeMap` that held the finished views until commit `406de1f5f`. Commit `439c6bb99` removed repeated work from the plan-candidate collector of the sidecar.
 - **Related:**
   - `plans/follow-ups/capture-encode-span-omits-packing.md`: the same files. Its option C removes the `Encoder` at `capture_collection.rs:99-113` and changes `comparison_capture.rs:59-73` and the trait in `collection_input.rs`.
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: it cites `capture_collection.rs:78-82`, which C rewrites, and its disk-store option changes where dropped views live.
@@ -39,5 +39,6 @@
   - `plans/follow-ups/capture-summary-charge-skips-block-rounding.md`: another hand-written charge of the same capture bound.
   - `plans/follow-ups/kept-view-charge-misses-new-fields.md`: a hand-written charge of kept values in Serve's reuse bound. Its derived-charge option would also need to know the container of this store.
   - `plans/follow-ups/mimalloc-v3-7-upgrade.md`: the 768-byte block and the rounding check of C use the size classes of mimalloc v3.3.2. Check them again after the upgrade.
+  - `plans/follow-ups/capture-style-buffers-charge-length.md`: another hand-written charge of the same capture bound, the charge of the kept stylesheets. Neither item waits for the other.
 - **Recommendation:** C with the admission check of B. It removes the sort and the trust in the handoff, and it keeps the slot charge next to the storage that it pays for.
 - **Action:** fix after merge, apply C with the admission check of B, because a runtime change on the branch that found it would have made the performance orchestrator run its official check again.

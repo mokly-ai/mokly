@@ -112,6 +112,10 @@
     source of the stylesheet bytes and digest for Serve, build, and comparison
     reads, and it can reach `crates/mokly-render/src/stylesheet_store.rs`,
     which this item also changes. Design the two changes together.
+  - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md):
+    the same record files. Its option F makes each record smaller, and the
+    certificate here adds proofs to each core-only record, so both change
+    the record charge. Neither item waits for the other.
 - **Recommendation:** B, when the user wants the restart gain of catalogues
   without PostCSS. It is the only option that admits a record on proof, and
   its gain is bounded by the measured CSS union.

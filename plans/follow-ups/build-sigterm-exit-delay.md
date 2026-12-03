@@ -58,6 +58,7 @@
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: the same cause, queued build work that continues after a stop signal.
   - `plans/follow-ups/terminal-interrupt-names-no-restores.md`: the same interrupt rule.
   - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same class of cause, build work that continues after a stop signal. There, the comparison output can start capture restores and base document reads after cancellation. Neither item waits for the other.
+  - `plans/follow-ups/preparation-passes-skip-cancel-check.md`: the same class of cause, build work that continues after a stop signal. There, two passes of graph preparation run on after the first interrupt. Neither item waits for the other.
 - **Recommendation:** A, then B when the release binary also exits late.
   The delay was seen only with the debug binary.
 - **Action:** fix after merge, apply A, because the delay has no release
