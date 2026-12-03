@@ -115,6 +115,7 @@ function OwnLabelWelcome({
           <span className="mbk-shot-link">Open the details screen</span>
         </div>
         <MiniToolbarCard
+          targets={{}}
           text="Explore the catalogue."
           title="Workspace actions"
         />

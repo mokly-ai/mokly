@@ -30,22 +30,25 @@ function WelcomeHeading({ revised }: { revised?: boolean | undefined }) {
 
 /**
  * A mini screen's sheet: the screen's surface, which a phone marks compact,
- * and the highlight of the depicted view over it.
+ * and the highlight of the depicted view over it, whose labels an inert
+ * screen draws as pictures.
  */
 function Shot({
   children,
   compact,
+  inert,
   restyled,
 }: {
   children: ReactNode;
   compact?: boolean | undefined;
+  inert?: boolean | undefined;
   restyled?: boolean | undefined;
 }) {
   const flags = `${compact ? " mbk-shot--compact" : ""}${restyled ? " mbk-shot--restyled" : ""}`;
   return (
     <div className={`mbk-shot${flags}`}>
       <div className="mbk-shot-pad">{children}</div>
-      <HighlightLayer viewport={compact ? "mobile" : "desktop"} />
+      <HighlightLayer inert={inert} viewport={compact ? "mobile" : "desktop"} />
     </div>
   );
 }
@@ -63,7 +66,7 @@ export function MiniWelcome({
   const form: MiniForm = revised ? "welcome-revised" : "welcome";
   const targets = useSketchTargets(inert);
   return (
-    <Shot compact={compact} restyled={restyled}>
+    <Shot compact={compact} inert={inert} restyled={restyled}>
       <div className="mbk-shot-nav">
         {compact ? "Menu" : "Example navigation"}
       </div>
@@ -88,7 +91,7 @@ export function MiniWelcome({
 export function MiniDetails({ compact, inert }: MiniScreenProps) {
   const targets = useSketchTargets(inert);
   return (
-    <Shot compact={compact}>
+    <Shot compact={compact} inert={inert}>
       <h2>{compact ? "Details" : "Example catalogue details"}</h2>
       <p className="mbk-shot-text">
         This screen is synthetic and belongs only to the package example.

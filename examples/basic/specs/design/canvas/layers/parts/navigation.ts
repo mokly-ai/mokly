@@ -1,5 +1,6 @@
 import type { NavigationState } from "../../../parts/navigation_states.js";
 import { CANVAS_PAGES as C } from "../../parts/destinations.js";
+import { HIGHLIGHT_PAIR, browseOf } from "../../parts/tab_pairs.js";
 
 import { LAYERS_PAGES as L, type LayersDestination } from "./destinations.js";
 
@@ -15,13 +16,34 @@ const tabs = { browseTab: C.overview, changesTab: C.changesCurrent } as const;
  * another zoom with it, so the zoom controls are pictures there. A phone's
  * pill above the dock opens the Inspect sheet of the selected element, and
  * that sheet closes onto it; the Inspect sheet of the selected secondary
- * Action closes onto that selection. No artboard shows the other sheets
- * closed, so their close controls are pictures.
+ * Action closes onto that selection. The sheet at the default depth closes
+ * onto the same Inspect with the sheet closed, whose dock opens it again. No
+ * artboard shows the other sheets closed, so their close controls are
+ * pictures. With Highlight components on, Inspect and the highlighted Browse
+ * open each other, and a nested Action's selection under the highlight
+ * returns to that Browse, which keeps the selection without drawing it. No
+ * artboard shows them at another zoom, so the zoom controls are pictures.
  */
 export const LAYERS_NAVIGATION_STATES = {
   [L.layersDefault]: {
     changes: C.catalogue,
-    canvas: { fit: L.layersDefault, ...tabs },
+    canvas: { fit: L.layersDefault, close: L.layersDefaultClosed, ...tabs },
+  },
+  [L.layersDefaultClosed]: {
+    changes: C.catalogue,
+    canvas: {
+      fit: L.layersDefaultClosed,
+      panelSheet: L.layersDefault,
+      ...tabs,
+    },
+  },
+  [L.layersHighlight]: {
+    changes: C.catalogue,
+    canvas: { ...browseOf(HIGHLIGHT_PAIR), changesTab: C.changesCurrent },
+  },
+  [L.layersNested]: {
+    changes: C.catalogue,
+    canvas: { ...browseOf(HIGHLIGHT_PAIR), changesTab: C.changesCurrent },
   },
   [L.layersElement]: {
     changes: C.catalogue,

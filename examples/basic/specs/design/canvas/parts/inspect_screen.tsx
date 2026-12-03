@@ -1,11 +1,18 @@
 import type { ReactNode } from "react";
 
+import { DesignInstances } from "../../library/composition.js";
+
 import type { CanvasDestination } from "./destinations.js";
 import type { CanvasElement } from "./elements.js";
 import { InspectFold, InspectSelection } from "./inspect.js";
 import { InspectElementSelected } from "./inspect_element.js";
 import { ScreenUsage } from "./inspect_folds.js";
-import { InspectBody, InspectLayers, layerAt } from "./inspect_layers.js";
+import {
+  InspectBody,
+  InspectLayers,
+  layerAt,
+  screenPickerFrames,
+} from "./inspect_layers.js";
 import { InspectSelected } from "./inspect_selection.js";
 import type { InstanceRecords, SelectionFrame } from "./instances.js";
 import type { LayerNode, LayersStatus } from "./layers.js";
@@ -36,6 +43,10 @@ export interface ScreenInspectState<Id extends string> {
   records?: Extract<LayersStatus, "unavailable" | "waiting"> | undefined;
   /** The row of the Layers tree under the pointer. */
   hover?: LayerNode | undefined;
+  /** The rows of the Layers tree that the reader opened. */
+  openRows?: readonly LayerNode[] | undefined;
+  /** The rows of the Layers tree that open another artboard than their own. */
+  rowLinks?: ReadonlyMap<LayerNode, CanvasDestination> | undefined;
   /** The share of Inspect's height where the reader dragged the separator. */
   share?: number | undefined;
   /** The folded sections that start unfolded. */
@@ -93,9 +104,47 @@ function SelectionSection<Id extends string>({
  * Inspect for a depicted screen: the Layers tree of the frame that holds the
  * selection, else of the shown frame, with the selection's path open; then
  * the Selection section with the selected instance or element, and the
- * folded sections that hold its props and its usage.
+ * folded sections that hold its props and its usage. With a selection, it
+ * also holds a copy of itself with the selection cleared, as the product
+ * clears it once the compact frame picker shows another frame: the Layers
+ * tree of the picked frame at its default depth, and the Selection hint.
+ * The compact form shows that copy while the picker shows another frame
+ * than the selection's, and the wide canvas never shows it.
  */
 export function ScreenInspect<Id extends string>(
+  state: ScreenInspectState<Id> & ScreenInspectSubject<Id>,
+) {
+  const instance =
+    state.selected === undefined ? undefined : state.instances[state.selected];
+  const selected = instance?.frame ?? state.element?.frame;
+  if (selected === undefined) return <ScreenInspectBody {...state} />;
+  return (
+    <>
+      <div
+        className="cv-ins-copy"
+        data-cv-copy="selection"
+        data-cv-selection-frame={selected.id}
+      >
+        <ScreenInspectBody {...state} />
+      </div>
+      <DesignInstances name="cleared">
+        <div className="cv-ins-copy" data-cv-copy="cleared">
+          <ScreenInspectBody
+            frames={screenPickerFrames()}
+            instances={state.instances}
+            layers={state.layers}
+            props={state.props}
+            records={state.records}
+            usage={state.usage}
+          />
+        </div>
+      </DesignInstances>
+    </>
+  );
+}
+
+/** One copy of a screen's Inspect, as the state that it depicts gives it. */
+function ScreenInspectBody<Id extends string>(
   state: ScreenInspectState<Id> & ScreenInspectSubject<Id>,
 ) {
   const { design, element, initial, instances, layers, open = [] } = state;
@@ -118,6 +167,8 @@ export function ScreenInspect<Id extends string>(
           view={{
             selected: layerAt(layers, instance?.page ?? element?.page),
             hover: state.hover,
+            open: state.openRows,
+            links: state.rowLinks,
             design,
           }}
         />

@@ -47,7 +47,9 @@ screen sketches and the component documents that a frame holds, and
 the stage. Then come
 `design-canvas-inspect.css`, the right panel's sections;
 `design-canvas-sections.css`, Inspect's split between the Layers tree and the
-details, and the sections that a selection and an unfolded section fill,
+details, the copy of a screen's Inspect with its selection cleared, which the
+compact form shows after a pick of another frame, and the sections that a
+selection and an unfolded section fill,
 which imports the package stylesheets of the supplied props, the usage list,
 and the props form, and then `design-canvas-elements.css`, a selected
 element's source line and the line that says a frame gives no element
@@ -62,7 +64,8 @@ their states draw only the selection, the pointer, and the panel's sections.
 `design-documents.css` sets the Markdown of a
 reading frame. After the `$componentStylesheets` marker,
 `design-canvas-shell.css` imports the shipped shell layout and holds the
-shell's layout and the package parts that it restyles, and
+shell's layout, the package parts that it restyles, and the highlight of a
+view that the shell highlights where no switch is drawn, and
 `design-canvas-compact.css` holds its compact form.
 
 The Canvas part sheets under `canvas/`, `panels/`, `inspector/frames-filter.css`,

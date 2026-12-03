@@ -5,9 +5,8 @@ import type { CatalogueView } from "../../parts/catalogue.js";
 import type { ComponentIdentity } from "../../parts/component_identity.js";
 import type { CanvasEntry } from "../../parts/entries.js";
 import { CANVAS_ALL_ROWS, retarget } from "../../parts/nav_rows.js";
-import type { PanelTab } from "../../parts/panel.js";
 
-import { STORY_PAGES as S } from "./destinations.js";
+import { STORY_PAGES as S, type StoryDestination } from "./destinations.js";
 
 /*
  * The Storybook stories branch, synthetic content of these artboards and
@@ -167,10 +166,11 @@ export const STORY_CHANGES = {
 } as const;
 
 /**
- * The Menu's row below the Components folder. The variant records supply
- * its changed mark and current state.
+ * The Menu's row below the Components folder, which opens the Menu's own
+ * page in the filter that shows the row. The variant records supply its
+ * changed mark and current state.
  */
-function menuRows(depth: number): NavNode[] {
+function menuRows(depth: number, page: StoryDestination): NavNode[] {
   const story = (shown: MenuStory): NavNode => ({
     key: shown.entry.path,
     changed: storyMarked(shown),
@@ -184,6 +184,7 @@ function menuRows(depth: number): NavNode[] {
       depth,
       kind: "component",
       label: MENU.title,
+      to: page,
     },
     story(MENU_STORIES.expanded),
     story(MENU_STORIES.disabled),
@@ -203,7 +204,7 @@ const CHANGES_ROWS: readonly NavNode[] = [
     label: "Components",
     open: true,
   },
-  ...menuRows(2),
+  ...menuRows(2, S.storybookLinkInChanges),
 ];
 
 /**
@@ -222,25 +223,21 @@ function allRows(): NavNode[] {
   const at = end === -1 ? rows.length : end;
   return [
     ...rows.slice(0, at),
-    ...menuRows(folder.depth + 1),
+    ...menuRows(folder.depth + 1, S.storybookLink),
     ...rows.slice(at),
   ];
 }
 
 /**
- * The branch's catalogue in the Changes filter. The Menu row keeps the right
- * panel's tab: on Browse it opens the Menu's own page, and on Inspect and on
- * the Changes tab, whose Menu artboards are absent, it is a picture.
+ * The branch's catalogue in the Changes filter. The Menu row opens the
+ * Menu's own page, which shows Browse alone among the Menu's artboards, so
+ * it opens that page from every tab, as the row rule of the catalogue says.
  */
-export function storyChanges(activeKey: string, tab: PanelTab): CatalogueView {
+export function storyChanges(activeKey: string): CatalogueView {
   return {
     filter: "changes",
     activeKey,
     rows: CHANGES_ROWS,
-    targets:
-      tab === "browse"
-        ? { [STORY_KEYS.menu]: S.storybookLinkInChanges }
-        : undefined,
     changedCount: STORY_CHANGES.total,
   };
 }

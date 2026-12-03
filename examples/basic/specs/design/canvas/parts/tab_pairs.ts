@@ -10,6 +10,15 @@ export interface TabPair {
   inspect: CanvasDestination;
 }
 
+/**
+ * Welcome at 100% with Highlight components on, nothing selected: the
+ * highlight stays on in either tab.
+ */
+export const HIGHLIGHT_PAIR = {
+  browse: C.browseHighlight,
+  inspect: C.layersHighlight,
+} as const satisfies TabPair;
+
 /** A saved variant of the Action that a reader chooses in Variants. */
 export type ChosenActionVariant = "default" | "disabled";
 

@@ -48,9 +48,9 @@ function ElementsUnavailable() {
  * The Selection section with an instance selected: its component and the
  * frame it was picked on, the props that the instance record holds, its
  * size, its box model, and its component's source file. The Layers tree
- * above the section shows where the instance sits and what it holds. On a
- * frame whose element details are not available, a line under the head
- * says so.
+ * above the section shows where the instance sits, and its row stands open
+ * on what it holds. On a frame whose element details are not available, a
+ * line under the head says so.
  */
 export function InspectSelected({
   initial,

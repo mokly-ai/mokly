@@ -74,7 +74,7 @@ function Element({
 export const layersElementScreen = defineScreen({
   ...layersMetadata,
   description:
-    "The View details Action's link selected on Mobile · Light, after a click inside that Action: the Layers tree opens the path from the page down through the Action's row and its wrapper to the link's row, which it marks, and keeps the rest at the default depth. On a phone, the pill above the dock names the link.",
+    "The View details Action's link selected on Mobile · Light, after a click inside that Action: the Layers tree opens the path from the page down through the Action's row and its wrapper to the link's row, which it marks and opens on the link's text element, and keeps the rest at the default depth. On a phone, the pill above the dock names the link.",
   ...artboardStates(
     {
       state: "element",
@@ -96,6 +96,6 @@ export const layersElementScreen = defineScreen({
   ),
   slug: "element",
   rationale:
-    "A selection made on the canvas opens its path in the tree, so a reader sees where the element sits, and a row under the pointer outlines its part of the page, so a reader finds a row's content before selecting it.",
+    "A selection made on the canvas opens its path and its own row in the tree, so a reader sees where the element sits and what it holds, and a row under the pointer outlines its part of the page, so a reader finds a row's content before selecting it.",
   title: "Element selected",
 });

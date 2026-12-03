@@ -37,9 +37,21 @@
   min-height: 0;
 }
 
-.cv-ins[data-cv-tab="inspect"] > .cv-layers {
+:is(.cv-ins[data-cv-tab="inspect"], .cv-ins-copy) > .cv-layers {
   flex: 0 1 auto;
   max-height: var(--cv-layers-share, 40%);
+}
+
+/* A screen's Inspect with a selection holds a copy of itself with the
+   selection cleared, which the compact form shows once the frame picker
+   shows another frame. The wide canvas lays out the selected copy as
+   Inspect's own parts and never shows the cleared one. */
+.cv-ins-copy {
+  display: contents;
+}
+
+.cv-ins-copy[data-cv-copy="cleared"] {
+  display: none;
 }
 
 .cv-ins-details {

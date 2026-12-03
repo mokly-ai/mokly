@@ -47,7 +47,7 @@ function Page({
     >
       <CanvasStage
         entry={entry}
-        frames={handbookFrames()}
+        frames={handbookFrames({ inert: true })}
         zoom={FITS.document}
       />
     </CanvasShell>

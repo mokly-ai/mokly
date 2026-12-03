@@ -36,7 +36,7 @@ function MenuPage({
   const story = MENU_STORIES.menu;
   return (
     <StoryArtboard
-      catalogue={changes ? storyChanges(STORY_KEYS.menu, "browse") : storyAll()}
+      catalogue={changes ? storyChanges(STORY_KEYS.menu) : storyAll()}
       design={changes ? S.storybookLinkInChanges : S.storybookLink}
       frames={menuSetFrames()}
       panel={<MenuBrowse story={story} />}
@@ -59,7 +59,7 @@ function AddedStory({ viewport }: { viewport: ArtboardViewport }) {
   const frame = useChosenFrame(frames, story.slug, viewport);
   return (
     <StoryArtboard
-      catalogue={storyChanges(STORY_KEYS.disabled, "browse")}
+      catalogue={storyChanges(STORY_KEYS.disabled)}
       design={S.storyAdded}
       frame={frame}
       frames={frames}

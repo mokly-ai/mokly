@@ -1,6 +1,9 @@
 import { defineScreen } from "@mokly/mokly";
 
-import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
+import {
+  artboardStates,
+  type ArtboardViewport,
+} from "../../parts/artboards.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
 import { shownFrames } from "../parts/inspect_layers.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
@@ -9,6 +12,7 @@ import { FITS, WELCOME_VIEW, welcomeFrames } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
 
 import { LAYERS_PAGES as L } from "./parts/destinations.js";
+import { HighlightInspect, NestedHighlight } from "./parts/highlight.js";
 import { layersMetadata } from "./parts/metadata.js";
 
 /**
@@ -16,25 +20,34 @@ import { layersMetadata } from "./parts/metadata.js";
  * the top lists the page of the first shown frame at its default depth, and
  * the details under it hold the Selection hint and the folded Props and
  * Usage. On a phone, the expanded Inspect sheet lists the page of the frame
- * that the compact form shows.
+ * that the compact form shows, or, once the reader closes the sheet, the
+ * dock names Inspect over the canvas.
  */
-function Default({ viewport }: { viewport: ArtboardViewport }) {
+function Default({
+  closed = false,
+  viewport,
+}: {
+  /** The phone's Inspect sheet is closed. */
+  closed?: boolean;
+  viewport: ArtboardViewport;
+}) {
   const entry = CANVAS_ENTRIES.welcome;
   const frames = welcomeFrames();
+  const design = closed ? L.layersDefaultClosed : L.layersDefault;
   return (
     <CanvasShell
       catalogue={{ filter: "all", activeKey: "welcome" }}
       compactZoom={FITS.phone}
-      design={L.layersDefault}
+      design={design}
       entry={entry}
-      expanded
+      expanded={!closed}
       panel={
         <WelcomeInspect
-          design={L.layersDefault}
+          design={design}
           frames={shownFrames(frames, viewport)}
         />
       }
-      sheet="panel"
+      sheet={closed ? undefined : "panel"}
       tab="inspect"
       viewport={viewport}
       zoom={FITS.welcome}
@@ -53,10 +66,43 @@ export const layersDefaultScreen = defineScreen({
   ...layersMetadata,
   description:
     "Inspect with nothing selected: the Layers tree at the top lists the page of Desktop · Light, the first shown frame, at its default depth. Only the rows that hold a component stand open, so the paths down to Welcome's outermost components show, the View details Action and the Toolbar, and each row opens its selection. The details below hold the Selection hint, Props, and Usage. On a phone, the expanded Inspect sheet lists the page of the shown frame.",
-  ...artboards({
-    desktop: <Default viewport="desktop" />,
-    mobile: <Default viewport="mobile" />,
-  }),
+  ...artboardStates(
+    {
+      state: "default",
+      title: "Default depth",
+      desktop: <Default viewport="desktop" />,
+      mobile: <Default viewport="mobile" />,
+    },
+    [
+      {
+        colorSchemes: layersMetadata.colorSchemes,
+        description:
+          "Inspect with nothing selected after the reader closes the Inspect sheet on a phone: the dock still names Inspect, so a tap on the page still selects, and the dock opens the sheet again. A desktop shows the same Inspect as the default depth.",
+        desktop: <Default closed viewport="desktop" />,
+        mobile: <Default closed viewport="mobile" />,
+        slug: "closed",
+        title: "Sheet closed",
+      },
+      {
+        colorSchemes: layersMetadata.colorSchemes,
+        description:
+          "Inspect at 100% after Browse turned Highlight components on: the masks and the labels stay on Welcome's outermost components, and each label selects its component. The reader opened the Toolbar's row in the Layers tree, which shows the Toolbar's two Actions and selects nothing, so the highlight keeps its depth. On a phone, the Inspect sheet holds the tree under the highlighted frame.",
+        desktop: <HighlightInspect viewport="desktop" />,
+        mobile: <HighlightInspect viewport="mobile" />,
+        slug: "highlight",
+        title: "Highlight on",
+      },
+      {
+        colorSchemes: layersMetadata.colorSchemes,
+        description:
+          "The Toolbar's first Action selected from its Layers row while Highlight components is on: the highlight moves to the Toolbar's two Actions with their labels, and the rest of the page dims. The tree opens the Action's path and its own row, and the details open at the Selection section. On a phone, the Inspect sheet holds the tree and the selection.",
+        desktop: <NestedHighlight viewport="desktop" />,
+        mobile: <NestedHighlight viewport="mobile" />,
+        slug: "highlight-nested",
+        title: "Nested Action under the highlight",
+      },
+    ],
+  ),
   slug: "default",
   rationale:
     "The default depth shows a page's outermost components, as the Components section showed its top instances, and keeps every other element one row away.",

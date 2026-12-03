@@ -347,6 +347,24 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/layers/default/closed",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/layers/default"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/layers/default/highlight",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/layers/default"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/layers/default/highlight-nested",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/layers/default"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/layers/element",
     "colorSchemes": ["light", "dark"]
   },
@@ -436,6 +454,12 @@
   {
     "kind": "screen",
     "path": "design/canvas/outcomes/added/changes",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/outcomes/added"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/outcomes/added/inspect",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/outcomes/added"
   },

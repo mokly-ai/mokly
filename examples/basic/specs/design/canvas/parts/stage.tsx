@@ -12,6 +12,7 @@ import {
 } from "../../parts/depicted_view.js";
 
 import type { CanvasEntry } from "./entries.js";
+import { FrameLabels } from "./frame_labels.js";
 import { stageTags, type CanvasFrameSpec } from "./frames.js";
 import { openingFrame, pickerFrames } from "./picked_frames.js";
 
@@ -191,6 +192,7 @@ export function CanvasStage({
           <StageFrame
             entry={entry}
             frame={frame}
+            frames={frames}
             key={frame.id}
             overlay={overlays[frame.id]}
             selected={frame.id === selected}
@@ -235,19 +237,23 @@ export function CanvasStage({
 
 /**
  * One frame of the stage, holding its sketch and what lies over it, in a
- * slot that draws no box of its own. The Frames filter hides the slot, so a
+ * slot that draws no box of its own. The sketch's highlight labels open the
+ * selections that the shown entry's records give in this frame's view. The Frames filter hides the slot, so a
  * frame that the filter turns off stays hidden whatever rule shows the
  * frame, such as the compact frame picker's.
  */
 function StageFrame({
   entry,
   frame,
+  frames,
   overlay,
   selected,
   zoom,
 }: {
   entry: CanvasEntry;
   frame: CanvasFrameSpec;
+  /** The stage's frames, which the highlight labels' targets read. */
+  frames: readonly CanvasFrameSpec[];
   overlay: ReactNode;
   selected: boolean;
   zoom: number;
@@ -279,7 +285,9 @@ function StageFrame({
         {...(selected ? { selected } : {})}
         {...optional("overlay", overlay ?? undefined)}
       >
-        {frame.content}
+        <FrameLabels entry={entry} frame={frame} frames={frames}>
+          {frame.content}
+        </FrameLabels>
       </canvasFrame.Component>
     </div>
   );

@@ -63,6 +63,9 @@
     "design/canvas/inspect/unchanged",
     "design/canvas/layers/components",
     "design/canvas/layers/default",
+    "design/canvas/layers/default/closed",
+    "design/canvas/layers/default/highlight",
+    "design/canvas/layers/default/highlight-nested",
     "design/canvas/layers/element",
     "design/canvas/layers/element/hover",
     "design/canvas/layers/sheet",
@@ -80,6 +83,7 @@
     "design/canvas/loading/missing",
     "design/canvas/outcomes/added",
     "design/canvas/outcomes/added/changes",
+    "design/canvas/outcomes/added/inspect",
     "design/canvas/outcomes/added/primary",
     "design/canvas/outcomes/added/secondary",
     "design/canvas/outcomes/added/toolbar",
@@ -167,10 +171,8 @@
     "design/canvas/props/states/invalid-together"
   ],
   "treeReached": [
-    "design/canvas/browse/highlight",
     "design/canvas/browse/link",
     "design/canvas/components/affected/direct",
-    "design/canvas/components/inspection/unavailable",
     "design/canvas/elements/hover",
     "design/canvas/elements/hover/nested",
     "design/canvas/elements/outside",

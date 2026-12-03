@@ -184,13 +184,14 @@ export function registerComponentDesignInspection() {
             page.getByRole("switch", { name: "Highlight components" }),
           ).toBeDisabled();
           // The example has no component without consumers, so Welcome's Usage
-          // shows the explicit empty list.
+          // shows the explicit empty list. Inspect with a selection also holds
+          // a copy with the selection cleared, which shows after a pick.
           await page.goto(
             designDocumentUrl("design/canvas/inspect/sections", "desktop"),
           );
           await expect(
             page
-              .locator('[data-cv-section="usage"]')
+              .locator('[data-cv-section="usage"]:visible')
               .getByText("No recorded consumers.", { exact: true }),
           ).toBeVisible();
           // A removed variant's frames hold the missing current version.

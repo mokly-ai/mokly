@@ -192,14 +192,17 @@ const TOOLBAR_ACTIONS = [
  */
 export function MiniToolbarCard({
   measured = false,
-  targets = {},
+  targets,
   text,
   title,
 }: {
   /** The card stands in its component document, at the measured layout. */
   measured?: boolean | undefined;
-  /** The artboards that the Actions open; none keeps them inert. */
-  targets?: SketchTargets | undefined;
+  /**
+   * The artboards that the Actions open, which every caller gives: an
+   * empty record keeps both Actions inert.
+   */
+  targets: SketchTargets;
   text?: string | undefined;
   title: string;
 }) {

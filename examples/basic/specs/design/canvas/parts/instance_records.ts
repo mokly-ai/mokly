@@ -70,20 +70,12 @@ export const WELCOME_INSTANCES: InstanceRecords<WelcomeInstanceId> = {
   primary: toolbarAction(
     "primary",
     { x: 33, y: 256.875 },
-    {
-      frame: MOBILE_LIGHT,
-      page: CANVAS_PAGES.selectionPrimary,
-      parent: "toolbar",
-    },
+    { frame: MOBILE_LIGHT, page: CANVAS_PAGES.selectionPrimary },
   ),
   secondary: toolbarAction(
     "secondary",
     { x: 33, y: 288.875 },
-    {
-      frame: MOBILE_LIGHT,
-      page: CANVAS_PAGES.selectionSecondary,
-      parent: "toolbar",
-    },
+    { frame: MOBILE_LIGHT, page: CANVAS_PAGES.selectionSecondary },
   ),
 };
 
@@ -122,16 +114,12 @@ export const DETAILS_INSTANCES: InstanceRecords<DetailsInstanceId> = {
   primary: toolbarAction(
     "primary",
     { x: 33, y: 234 },
-    { frame: MOBILE_LIGHT, page: CANVAS_PAGES.addedPrimary, parent: "toolbar" },
+    { frame: MOBILE_LIGHT, page: CANVAS_PAGES.addedPrimary },
   ),
   secondary: toolbarAction(
     "secondary",
     { x: 33, y: 266 },
-    {
-      frame: MOBILE_LIGHT,
-      page: CANVAS_PAGES.addedSecondary,
-      parent: "toolbar",
-    },
+    { frame: MOBILE_LIGHT, page: CANVAS_PAGES.addedSecondary },
   ),
 };
 

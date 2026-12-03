@@ -5,7 +5,7 @@ import { layersTree } from "../../library/inspector/layers-tree.js";
 import type { ArtboardViewport } from "../../parts/artboards.js";
 
 import type { CanvasDestination } from "./destinations.js";
-import type { CanvasFrameSpec } from "./frames.js";
+import { screenFrames, type CanvasFrameSpec } from "./frames.js";
 import type { SelectionFrame } from "./instances.js";
 import {
   frameLayers,
@@ -31,19 +31,35 @@ export function layerAt(
 }
 
 /**
- * The frames whose page Inspect lists while nothing is selected: the first
- * shown frame on the wide canvas, and on a phone each frame that the frame
- * picker offers, in the picker's order, of which the head names the picked
- * one. A screen's frames share one tree.
+ * The frames whose page Inspect lists while nothing is selected: each frame
+ * that the compact frame picker offers, of which the head names the picked
+ * one. A desktop render lists the first shown frame first, which the wide
+ * canvas names, because below the shell's breakpoint it turns compact too.
+ * A screen's frames share one tree.
  */
 export function shownFrames(
   frames: readonly CanvasFrameSpec[],
   viewport: ArtboardViewport,
 ): readonly SelectionFrame[] {
+  const [first] = frames;
+  if (first === undefined) throw new Error("A stage shows a frame.");
+  const listed = pickerFrames(frames);
   const shown =
-    viewport === "mobile" ? pickerFrames(frames) : frames.slice(0, 1);
-  if (shown.length === 0) throw new Error("A stage shows a frame.");
+    viewport === "mobile"
+      ? listed
+      : [first, ...listed.filter((frame) => frame !== first)];
   return shown.map(({ id, label }) => ({ id, label }));
+}
+
+/**
+ * The frames that a screen's compact frame picker offers, Mobile first, in
+ * both schemes, for a panel that lists the page of the picked frame.
+ */
+export function screenPickerFrames(): readonly SelectionFrame[] {
+  return shownFrames(
+    screenFrames(() => null),
+    "mobile",
+  );
 }
 
 /**

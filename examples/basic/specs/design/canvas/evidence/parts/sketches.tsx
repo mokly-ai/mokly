@@ -2,6 +2,7 @@ import { ExampleDocument } from "../../../../document.js";
 import type { ArtboardViewport } from "../../../parts/artboards.js";
 import { MiniWelcome } from "../../../parts/mini_screens.js";
 import { miniView } from "../../../parts/mini_views.js";
+import { useSketchTargets } from "../../../parts/sketch_links.js";
 import {
   readingFrame,
   screenFrames,
@@ -59,15 +60,32 @@ export function plainWelcomeFrames(): CanvasFrameSpec[] {
 export const PLAIN_WELCOME_VIEW = miniView("welcome");
 
 /**
- * The Getting started page as one reading frame: its own document, which
- * keeps its own light page in either appearance, so the frame is light. Its
- * link stays inert, because Canvas links stay inside the Canvas family.
+ * The Getting started page's own document. On a Browse artboard of the
+ * canonical branch, its Open Welcome link opens Welcome's artboard, as the
+ * page's real link opens Welcome. Elsewhere, and on a branch of its own,
+ * the link is a picture.
  */
-export function handbookFrames(): CanvasFrameSpec[] {
+function Handbook({ inert }: { inert: boolean }) {
+  const { welcome } = useSketchTargets(inert);
+  return welcome === undefined ? (
+    <ExampleDocument readOnly />
+  ) : (
+    <ExampleDocument welcomeId={welcome} />
+  );
+}
+
+/**
+ * The Getting started page as one reading frame: its own document, which
+ * keeps its own light page in either appearance, so the frame is light. A
+ * branch of its own draws the page inert.
+ */
+export function handbookFrames({
+  inert = false,
+}: { inert?: boolean } = {}): CanvasFrameSpec[] {
   return [
     readingFrame(
       "catalogue.tsx",
-      <ExampleDocument readOnly />,
+      <Handbook inert={inert} />,
       { width: 760, height: 420 },
       "light",
     ),

@@ -25,7 +25,7 @@ const { published, serve } = CHOSEN_PAIRS;
  * A static build's chosen variant opens the same variant of a static build
  * on its other tab, so its links never reach an editable form. Details, the
  * screen without props, opens its Browse and Changes tabs, and
- * its panel sheet closes onto Details with the sheet closed. While the
+ * its panel sheet closes onto Details' Inspect with the sheet closed. While the
  * route's details load or failed, the canvas holds no section, so it has no
  * Fit, and no artboard shows the set on Browse in that state, so its Browse
  * tab is a picture.
@@ -68,7 +68,7 @@ export const PROPS_NAVIGATION_STATES = {
       browseTab: C.added,
       changesTab: C.addedChanges,
       fit: P.propsNoProps,
-      close: C.added,
+      close: C.addedInspect,
     },
   },
   [P.propsLoading]: {},

@@ -126,7 +126,12 @@ const detailsSelection = {
  * variant set keeps its fitted zoom with a selection. No artboard shows a
  * variant set's selection with its sheet closed, so the open sheet's close
  * is a picture there. No artboard that a link may open shows Inspect of
- * Profile or of Details with nothing selected, so those tabs are pictures.
+ * Profile with nothing selected, so its tab is a picture. Inspect with
+ * nothing selected closes its phone sheet onto the same Inspect with the
+ * sheet closed, for Welcome and Details. Welcome's dock opens the sheet
+ * again; the one artboard of Details' sheet with nothing selected is a
+ * runtime-only Props state, which no link opens, so Details' dock is a
+ * picture.
  * The overview is Welcome's search with no query: its tag picker button
  * opens the picker, and its Tags row's chips open their filters.
  */
@@ -187,7 +192,7 @@ export const CANVAS_NAVIGATION_STATES = {
   },
   [C.props]: {
     changes: C.catalogue,
-    canvas: { ...welcome, fit: C.props, close: C.overview, ...tabs },
+    canvas: { ...welcome, fit: C.props, close: C.layersDefaultClosed, ...tabs },
   },
   [C.frames]: {
     changes: C.catalogue,
@@ -198,8 +203,27 @@ export const CANVAS_NAVIGATION_STATES = {
   [C.changesOverlay]: welcomeMode(C.changesOverlay),
   [C.changesDifference]: welcomeMode(C.changesDifference),
   [C.changesSwipe]: welcomeMode(C.changesSwipe),
-  [C.added]: { canvas: { changesTab: C.addedChanges, fit: C.added } },
-  [C.addedChanges]: { canvas: { browseTab: C.added, fit: C.addedChanges } },
+  [C.added]: {
+    canvas: {
+      inspectTab: C.addedInspect,
+      changesTab: C.addedChanges,
+      fit: C.added,
+    },
+  },
+  [C.addedChanges]: {
+    canvas: {
+      browseTab: C.added,
+      inspectTab: C.addedInspect,
+      fit: C.addedChanges,
+    },
+  },
+  [C.addedInspect]: {
+    canvas: {
+      browseTab: C.added,
+      changesTab: C.addedChanges,
+      fit: C.addedInspect,
+    },
+  },
   [C.addedWelcome]: detailsSelection,
   [C.addedToolbar]: detailsSelection,
   [C.addedPrimary]: detailsSelection,

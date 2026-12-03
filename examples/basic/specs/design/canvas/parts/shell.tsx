@@ -189,6 +189,7 @@ function CanvasWork(props: CanvasShellProps) {
       {!compact || sheet === "catalogue" ? (
         <CanvasCatalogue
           sheet={compact}
+          tab={props.tab}
           view={catalogue}
           close={transitions.close}
           design={design}

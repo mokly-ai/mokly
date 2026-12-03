@@ -7,9 +7,10 @@ import {
 } from "../../parts/artboards.js";
 import { DetailsChanges } from "../parts/changes.js";
 import { DETAILS_VIEW, detailsFrames } from "../parts/changes_sketches.js";
-import { CANVAS_PAGES } from "../parts/destinations.js";
+import { CANVAS_PAGES, type CanvasDestination } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
 import { DetailsBrowse, DetailsInspect } from "../parts/inspect_details.js";
+import { shownFrames } from "../parts/inspect_layers.js";
 import {
   DETAILS_INSTANCES,
   type DetailsInstanceId,
@@ -21,13 +22,22 @@ import { FITS } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
 
 /** The tab that a state of the added entry shows. */
-type AddedState = "browse" | "changes";
+type AddedState = "browse" | "changes" | "inspect";
+
+/** The artboard of each tab's state with nothing selected. */
+const ADDED_PAGES = {
+  browse: CANVAS_PAGES.added,
+  changes: CANVAS_PAGES.addedChanges,
+  inspect: CANVAS_PAGES.addedInspect,
+} as const satisfies Record<AddedState, CanvasDestination>;
 
 /**
- * Details, which the canonical branch added, as four frames: on Browse with
- * the catalogue in All, or on the Changes tab with the catalogue in the
- * Changes filter, whose rows keep the tab. On a phone, the compact layout,
- * with the Changes sheet open on the Changes tab.
+ * Details, which the canonical branch added, as four frames: on Browse or
+ * on Inspect with nothing selected and the catalogue in All, or on the
+ * Changes tab with the catalogue in the Changes filter, whose rows keep the
+ * tab. On a phone, the compact layout, with the Changes sheet open on the
+ * Changes tab; on Inspect, the sheet is closed, as after the reader closed
+ * it, and the dock names Inspect.
  */
 function Added({
   state,
@@ -38,7 +48,8 @@ function Added({
 }) {
   const entry = CANVAS_ENTRIES.details;
   const changes = state === "changes";
-  const design = changes ? CANVAS_PAGES.addedChanges : CANVAS_PAGES.added;
+  const design = ADDED_PAGES[state];
+  const frames = detailsFrames();
   return (
     <CanvasShell
       catalogue={
@@ -53,7 +64,18 @@ function Added({
       compactZoom={FITS.phone}
       design={design}
       entry={entry}
-      panel={changes ? <DetailsChanges /> : <DetailsBrowse />}
+      panel={
+        state === "changes" ? (
+          <DetailsChanges />
+        ) : state === "inspect" ? (
+          <DetailsInspect
+            design={design}
+            frames={shownFrames(frames, viewport)}
+          />
+        ) : (
+          <DetailsBrowse />
+        )
+      }
       sheet={changes ? "panel" : undefined}
       tab={state}
       viewport={viewport}
@@ -61,7 +83,7 @@ function Added({
     >
       <CanvasStage
         entry={entry}
-        frames={detailsFrames()}
+        frames={frames}
         view={DETAILS_VIEW}
         zoom={FITS.welcome}
       />
@@ -138,6 +160,15 @@ export const canvasAddedScreen = defineScreen({
         mobile: <Added state="changes" viewport="mobile" />,
         slug: "changes",
         title: "Changes",
+      },
+      {
+        colorSchemes: canvasChangesMetadata.colorSchemes,
+        description:
+          "Details on Inspect with nothing selected: the Layers tree lists the page of the first shown frame at its default depth, above the Selection hint and the folded Props and Usage. On a phone, the reader closed the Inspect sheet, and the dock still names Inspect, so a tap on the page still selects.",
+        desktop: <Added state="inspect" viewport="desktop" />,
+        mobile: <Added state="inspect" viewport="mobile" />,
+        slug: "inspect",
+        title: "Inspect",
       },
       selected(
         "welcome",

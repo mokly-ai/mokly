@@ -66,12 +66,20 @@ export function layerSlot(
 
 /** What the tree shows of a view's nodes, as the reader left it. */
 export interface LayersView {
-  /** The selected node: each row on its path opens, and its row is marked. */
+  /**
+   * The selected node: its own row and each row on its path open, and its
+   * row is marked.
+   */
   selected?: LayerNode | undefined;
   /** The row under the pointer, whose canvas outline the stage draws. */
   hover?: LayerNode | undefined;
   /** Rows that the reader opened beyond the default depth. */
   open?: readonly LayerNode[] | undefined;
+  /**
+   * Rows that open another artboard than their node's own in this view,
+   * such as a row whose selection keeps the view's highlight.
+   */
+  links?: ReadonlyMap<LayerNode, CanvasDestination> | undefined;
   /** The artboard that renders the tree, which the selected row opens. */
   design?: CanvasDestination | undefined;
 }
@@ -89,15 +97,15 @@ function pathTo(
   return undefined;
 }
 
-/** The rows on the path to a node, without the node itself. */
-function ancestorsOf(
+/** The rows from a root down to a node, the node last; none for no node. */
+function pathOf(
   nodes: readonly LayerNode[],
   node: LayerNode | undefined,
 ): LayerNode[] {
   if (node === undefined) return [];
   const path = pathTo(nodes, node);
   if (path === undefined) throw new Error(`No layer ${node.name} in the tree`);
-  return path.slice(0, -1);
+  return path;
 }
 
 /** Every node of the tree, in page order. */
@@ -123,7 +131,8 @@ function rowState(node: LayerNode, view: LayersView) {
  * component stand open, so the paths down to the outermost components show.
  * Every other element row and every component row stands closed. Inside a
  * component that the reader opens, the rows follow the same rule. A
- * selection opens each row on its path, and a hovered row keeps its path
+ * selection opens each row on its path and its own row, whatever its kind,
+ * so the selected row shows what it holds, and a hovered row keeps its path
  * open. With component rows only, as a frame without element details lists
  * them, each component stands under the component that holds it on the
  * page, as the usage ranges nest.
@@ -134,8 +143,8 @@ function layerRows(
   componentsOnly: boolean,
 ): LayersTreeRow[] {
   const opened = new Set([
-    ...ancestorsOf(nodes, view.selected),
-    ...ancestorsOf(nodes, view.hover),
+    ...pathOf(nodes, view.selected),
+    ...pathOf(nodes, view.hover).slice(0, -1),
     ...(view.open ?? []),
   ]);
   const rows: LayersTreeRow[] = [];
@@ -149,7 +158,10 @@ function layerRows(
     const parent = componentsOnly
       ? holdsComponent(node)
       : node.children.length > 0;
-    const to = node === view.selected ? (view.design ?? node.to) : node.to;
+    const to =
+      node === view.selected
+        ? (view.design ?? node.to)
+        : (view.links?.get(node) ?? node.to);
     rows.push({
       kind: node.kind,
       depth,

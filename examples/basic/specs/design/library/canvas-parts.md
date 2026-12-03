@@ -64,9 +64,11 @@ picture of its grip, which a phone's panel sheet does not draw, and where the
 reader dragged it, the tree takes up to that share of the panel's height.
 One prop holds the tree's state, as the shipped instance tree's usage does:
 waiting or unavailable with nothing to count, or listed, with the rows and
-the counts of the same tree. On a phone with nothing selected, the head
-holds the label of each frame that the picker offers, and the frame's own
-picker rule shows the picked frame's label with the frame. The
+the counts of the same tree. With nothing selected, the head holds the
+label of each frame that the compact frame picker offers, also in a desktop
+render, which turns compact below the shell's breakpoint: the wide canvas
+names the first one, the first shown frame, and in the compact form the
+frame's own picker rule shows the picked frame's label with the frame. The
 `CANVAS_SAMPLES` set of `metadata.ts` names them, and `LibraryHost` gives
 their sample root the Canvas palette scope that a Canvas artboard's root
 carries. A static artboard runs no script, so each control links to the
@@ -106,12 +108,12 @@ views, which follow the element maps and the usage records of the example's
 static build. The failed story's tree, in
 `../canvas/stories/parts/inspect.tsx`, follows the error document that Mokly
 writes in place of a story that could not render. One builder of
-`../canvas/parts/layers.ts` turns a tree,
-its status, and the reader's state of it into the tree's prop, the rows with
-the counts of the same nodes: at the default depth only the element and slot
-rows that hold a component stand open, so the paths down to the outermost
-components show, every other row stands closed, and a selection opens each
-row on its path. A frame without element details lists its component rows
+`../canvas/parts/layers.ts` turns a tree, its status, and the reader's state
+of it into the tree's prop, the rows with the counts of the same nodes: at
+the default depth only the element and slot rows that hold a component stand
+open, so the paths down to the outermost components show, every other row
+stands closed, and a selection opens each row on its path and its own row,
+whatever its kind. A frame without element details lists its component rows
 alone. A static artboard opens the panel, or Inspect's details, scrolled to
 the section that its state is about, the selection or an unfolded section, and
 the tree's region scrolled to the selected row. The Canvas family shows each
@@ -155,7 +157,12 @@ canvas holds a section, and the dock, and turns compact below the shell's
 breakpoint and in every mobile
 render, where only the sheet that a state opens is drawn, at its expanded
 height where the state asks, and where the pill above the dock names a
-selection on Inspect; `CanvasStage` draws the selected entry's section with its frames,
+selection on Inspect. A screen's Inspect with a selection also holds a copy
+of itself with the selection cleared, and the pill names the selection's
+frame: once the compact frame picker shows another frame, the compact form
+shows that copy, with the tree of the picked frame at its default depth and
+the Selection hint, and hides the pill, as the product clears a selection
+whose frame the stage no longer shows; `CanvasStage` draws the selected entry's section with its frames,
 panned onto a frame where the state asks, with what lies over each frame,
 such as the selection, and the compact entry bar with the frame picker,
 which a variant set shows only once a selection picks a frame, and then that
@@ -179,19 +186,29 @@ frame's sketch by viewport and scheme, and the body of the selected tab.
 `VariantSetArtboard` for a variant set with or without a selection; Browse
 keeps an instance's selection without drawing it. The
 catalogue's selected row, which the shipped tree marks as the current page,
-opens the artboard that renders it. A depicted view that the shell
-highlights
-shows its highlight in the compact form also while the panel sheet, which
-holds the switch, is closed. Canvas links stay inside the Canvas family:
+opens the artboard that renders it. Every other row keeps the right panel's
+tab: unless the state names the row's artboard, it opens the link that the
+tab strip of its own destination draws for that tab, else that strip's
+Browse link, else the destination itself. A depicted view that the shell
+highlights shows its highlight also where no switch is drawn, as on Inspect
+and in the compact form while the panel sheet, which holds the switch, is
+closed. A highlight label opens the selection that the shown entry's
+instance records give in the label's view, in either state of the switch:
+every frame of a screen shows its one view, and each row of a variant set
+another example. A label of another row, of an entry without records, such
+as a use case, or of a sketch drawn inert is a picture. Canvas links stay inside the Canvas family:
 `../canvas/parts/destinations.ts` names its artboards, and the `canvas`
 transitions of each artboard's navigation state name the artboards that its
 tabs, zoom controls, Fit, dock, selection pill, and sheet close open. A state
-of a variant set that both tabs draw is one pair in
+that both tabs draw, such as a state of a variant set or Welcome with
+Highlight components on, is one pair in
 `../canvas/parts/tab_pairs.ts`, its artboard on Browse and on Inspect: each
 artboard's tab opens the other, and a Variants row opens the pair's Browse
 artboard, so a static build's states link only to states of a static build.
 `CanvasShell` gives its canvas the selected tab, and on Browse the page
 sketches of Welcome and Details follow their links: the text links, their
 own Actions, and the Toolbar's Actions open the artboards of the screens
-that they name, as the catalogue's rows do. On Inspect, on the Changes tab,
-in a library sample, and on a branch of its own, they stay inert.
+that they name, as the catalogue's rows do, and so do the Getting started
+page's link to Welcome and the Actions of the Toolbar's own examples. On
+Inspect, on the Changes tab, in a library sample, and on a branch of its
+own, they stay inert.

@@ -4,11 +4,12 @@ import type { ArtboardViewport } from "../../parts/artboards.js";
 import type { DepictedView } from "../../parts/depicted_view.js";
 
 import type { CatalogueView } from "./catalogue.js";
+import type { CanvasDestination } from "./destinations.js";
 import type { CanvasEntry } from "./entries.js";
 import type { CanvasFrameSpec } from "./frames.js";
 import type { CanvasInstance } from "./instances.js";
 import { SelectionPill, selectionOverlays } from "./selection.js";
-import { CanvasShell } from "./shell.js";
+import { CanvasShell, type CanvasSheet } from "./shell.js";
 import { FITS } from "./sketches.js";
 import { CanvasStage } from "./stage.js";
 
@@ -17,23 +18,30 @@ import { CanvasStage } from "./stage.js";
  * Inspect: the canvas, zoomed onto that frame, draws the selection and
  * lights the frame's label, and the Inspect that the caller gives opens its
  * details at the Selection section. On a phone, the one frame draws the
- * selection, and the pill above the dock names it.
+ * selection, and the pill above the dock names it, or the Inspect sheet
+ * that the caller opens holds the selection.
  */
 export function ScreenSelection({
   catalogue,
+  design,
   entry,
   frames,
   instance,
   panel,
+  sheet,
   view,
   viewport,
 }: {
   catalogue: CatalogueView;
+  /** The artboard; the instance's own selection by default. */
+  design?: CanvasDestination | undefined;
   entry: CanvasEntry;
   frames: readonly CanvasFrameSpec[];
   instance: CanvasInstance;
   /** Inspect with the instance selected. */
   panel: ReactNode;
+  /** The sheet that a phone shows open; none by default. */
+  sheet?: CanvasSheet | undefined;
   view: DepictedView;
   viewport: ArtboardViewport;
 }) {
@@ -41,10 +49,11 @@ export function ScreenSelection({
     <CanvasShell
       catalogue={catalogue}
       compactZoom={FITS.phone}
-      design={instance.page}
+      design={design ?? instance.page}
       entry={entry}
       panel={panel}
       pill={<SelectionPill instance={instance} />}
+      sheet={sheet}
       tab="inspect"
       viewport={viewport}
       zoom={100}

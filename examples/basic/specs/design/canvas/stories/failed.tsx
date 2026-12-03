@@ -47,7 +47,7 @@ function FailedStory({
   const frame = useChosenFrame(frames, EXPANDED.slug, viewport);
   return (
     <StoryArtboard
-      catalogue={storyChanges(STORY_KEYS.expanded, tab)}
+      catalogue={storyChanges(STORY_KEYS.expanded)}
       design={tab === "browse" ? S.storyFailed : S.storyFailedInspect}
       frame={frame}
       frames={frames}
@@ -79,7 +79,7 @@ function FailedComparison({ viewport }: { viewport: ArtboardViewport }) {
   );
   return (
     <CanvasShell
-      catalogue={storyChanges(STORY_KEYS.expanded, "changes")}
+      catalogue={storyChanges(STORY_KEYS.expanded)}
       compactZoom={MENU_FITS.pair.phone}
       design={S.storyFailedChanges}
       entry={EXPANDED.entry}

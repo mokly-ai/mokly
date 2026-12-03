@@ -34,6 +34,13 @@
   font: 400 11.5px/1 var(--cv-mono);
 }
 
+/* A head that holds a label for each frame of the compact picker names the
+   first one on the wide canvas, the first shown frame; the compact form
+   names the picked one instead. */
+.cv-layers-pick:not(:first-child) {
+  display: none;
+}
+
 .cv-layers-line {
   color: var(--cv-text-muted);
   font-size: 12px;
