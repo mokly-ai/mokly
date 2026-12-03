@@ -25,7 +25,8 @@ An external link is an unmarked `<a>` or `<area>` of the immediate frame
 document whose resolved `href` is an absolute `http` or `https` URL on another
 origin than that document. A primary, modified, or middle activation of an
 external link opens its URL in a new browser tab. The frame keeps its document.
-A download link and an Alt activation stay frame-owned.
+A download link, an Alt activation, and a click that page script dispatches
+stay frame-owned.
 
 - Host-owned parent code opens the tab with `noopener`. The frame never gains
   popup or top-navigation permission.
@@ -38,9 +39,20 @@ A download link and an Alt activation stay frame-owned.
   URL on the frame origin and reports `invalid-message`.
 - An external link stays frame-owned while the mount has no listener, and on
   a page whose probe speaks wire version 5 or 4.
+- The viewer opens the tab only while the reader's last action on the page is
+  within the browser's user activation window. A click inside a frame counts.
+  A browser that does not report user activation leaves the choice to its
+  popup blocker.
 
 Decision: the host opens external links in a new tab, not in the frame,
 because most sites refuse to load in a frame and the reader then sees a
 broken preview. Decision: the host opens the tab, not the frame with
-`allow-popups`, because that permission would let every consumer page open
-tabs.
+`allow-popups`, because the host checks each URL and always sets `noopener`.
+
+Decision: a page whose scripts run, as in Mokly Cloud, can open one tab per
+reader action to a URL that it chooses. Its scripts can read the session nonce
+and send an `external-link` message, and a page can draw a page-sized real
+link with the same effect. The viewer limits each tab to a recent reader
+action, not to a confirmed click on that link, because no code in the frame
+can prove which link the reader chose, and a confirmation step would add an
+action to every external link.

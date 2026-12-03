@@ -1,7 +1,8 @@
 /**
  * Root-scoped navigation for authenticated events from visible frame
  * sessions. A catalogue link routes in the shell, and an external link opens
- * in a new tab.
+ * in a new tab only after a recent reader action, because a script in a
+ * scripted frame can send the event without a click.
  */
 
 import { useEffect, useRef } from "react";
@@ -26,11 +27,22 @@ export function ShellFrameEventRouter() {
       if (!registry.inspection.visibleSessions().includes(session)) return;
       if (event.type === "navigation")
         routeNavigation(latest.current, event.navigation);
-      else if (event.type === "external-link")
+      else if (event.type === "external-link" && readerActivated())
         latest.current.openFrame(event.url, "_blank");
     });
   }, [registry]);
   return null;
+}
+
+/**
+ * Whether the reader acted on the page within the browser's activation
+ * window. A click inside a frame also activates the page. A browser without
+ * the activation API leaves the decision to its popup blocker.
+ */
+function readerActivated(): boolean {
+  const activation = (globalThis.navigator as Partial<Navigator> | undefined)
+    ?.userActivation;
+  return activation === undefined || activation.isActive;
 }
 
 function routeNavigation(

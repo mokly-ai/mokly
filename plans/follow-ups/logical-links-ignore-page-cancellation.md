@@ -19,6 +19,6 @@
 - **Left out:** An opt-out marker adds a second way to mark the same intent. Only two real choices exist: Mokly owns the activation or the page does.
 - **Wider fix:** B. It is the same fix as option C of `plans/follow-ups/canceled-external-link-clicks-open-tabs.md`: one late rule for every link action that the probe takes over.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/canceled-external-link-clicks-open-tabs.md`, the same cause for external links. `plans/follow-ups/scripted-frames-open-tabs-unchecked.md` changes the same `activate` function in its option D.
+- **Related:** `plans/follow-ups/canceled-external-link-clicks-open-tabs.md`, the same cause for external links.
 - **Recommendation:** A. The marker states that the author wants Mokly navigation.
 - **Action:** ask the user, because option B changes behaviour on `main` and option A adds a protocol rule.

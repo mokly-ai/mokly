@@ -18,16 +18,20 @@ function linksFixture(t: TestContext) {
 <a id="download" href="https://example.com/file.zip" download>File</a>
 <a id="mail" href="mailto:team@example.com">Mail</a>
 <a id="marked" href="../details/" data-mokly-link="details">Details</a>`;
+  // A reader's click, unless `trusted` is false, as for a click that page
+  // script dispatches.
   const activate = (
     id: string,
     init: MouseEventInit = {},
     type: "click" | "auxclick" = "click",
+    trusted = true,
   ) => {
     const event = new win.MouseEvent(type, {
       bubbles: true,
       cancelable: true,
       ...init,
     });
+    Object.defineProperty(event, "isTrusted", { value: trusted });
     doc.getElementById(id)!.dispatchEvent(event);
     return event.defaultPrevented;
   };
@@ -70,5 +74,12 @@ test("an external link stays native while the host does not subscribe to externa
   const { runtime, events, activate } = linksFixture(t);
   runtime.__subscribe(["navigation"]);
   assert.equal(activate("external"), false);
+  assert.deepEqual(events, []);
+});
+
+test("an external link click that page script dispatches stays native", (t) => {
+  const { runtime, events, activate } = linksFixture(t);
+  runtime.__subscribe(["navigation", "external-link"]);
+  assert.equal(activate("external", {}, "click", false), false);
   assert.deepEqual(events, []);
 });

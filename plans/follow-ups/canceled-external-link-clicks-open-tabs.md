@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from `calummoore/external-link-interaction-6rxr`, review finding 3.
 - **Location:** `packages/frame/src/probe/runtime.ts:166`, `packages/frame/src/probe/runtime.ts:221`, `packages/frame/src/adapters/same_origin_navigation.ts:71`, `docs/protocol/mokly-frame-link-navigation.md`
-- **Reason:** The fix depends on the open decision in `plans/follow-ups/scripted-frames-open-tabs-unchecked.md`, whose option A removes external-link reports from scripted frames.
+- **Reason:** Each fix adds a cancellation rule to the external link requirements, and the user reviews each new requirement.
 
 - **Terms:**
   - **Frame probe:** the Mokly script that runs inside each published page and reports link clicks to the viewer.
@@ -21,6 +21,6 @@
 - **Left out:** A cancellation check in the capture phase alone misses the link's own handler. An opt-out marker makes existing mockups change their markup.
 - **Wider fix:** C. One rule decides when Mokly takes over any link activation.
 - **Previous examples:** The probe already lets the page's own key handlers cancel a key before it forwards the key, in `packages/frame/src/probe/runtime.ts` and `docs/protocol/mokly-frame-canvas-input.md`. The shell's own link handler skips a default-prevented activation, as `tests/client_browse.test.ts` checks.
-- **Related:** `plans/follow-ups/scripted-frames-open-tabs-unchecked.md`, work that waits for the answer. `plans/follow-ups/logical-links-ignore-page-cancellation.md`, the same cause for logical links, which option C also fixes.
+- **Related:** `plans/follow-ups/logical-links-ignore-page-cancellation.md`, the same cause for logical links, which option C also fixes.
 - **Recommendation:** A. An author marks a logical link for Mokly navigation on purpose, so the capture rule fits it, but an external link belongs to the page.
-- **Action:** ask the user, because the fix depends on the open decision in `plans/follow-ups/scripted-frames-open-tabs-unchecked.md`.
+- **Action:** ask the user, because the fix adds a cancellation rule that the external link section of `docs/protocol/mokly-frame-link-navigation.md` does not hold.

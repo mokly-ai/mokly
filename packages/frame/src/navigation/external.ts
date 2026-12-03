@@ -30,12 +30,14 @@ export function externalUrl(
 
 /**
  * The address of an activated external link of `doc`, or `undefined` when the
- * activation is not one. A download or an Alt activation stays native.
+ * activation is not one. A download, an Alt activation, and a click that page
+ * script dispatches stay native.
  */
 export function externalLinkActivation(
   event: MouseEvent,
   doc: Document,
 ): string | undefined {
+  if (!event.isTrusted) return;
   const link = (event.target as Element | null)?.closest?.(
     "a[href], area[href]",
   );

@@ -23,6 +23,7 @@ import { createCatalogue } from "../src/shell/catalogue.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 import { routeFromUrl } from "../src/shell/routes.js";
 import { ShellStoreProvider } from "../src/shell/store.js";
+import type { EmbeddedShellEnvironment } from "../src/shell/store_host.js";
 
 import { indexFixture, shellModelFixture } from "./catalogue_v10_fixture.js";
 import { FakeDataSource } from "./data_fakes.js";
@@ -112,16 +113,21 @@ export function fakeAdapter(measure?: () => Promise<Box | null>) {
   return { adapter, calls, mounts, scrolls };
 }
 
-/** Render a node in a live shell on `path`, whose frames mount through `adapter`. */
+/**
+ * Render a node in a live shell on `path`, whose frames mount through
+ * `adapter`. An `embeddedHost` makes the shell the embedded viewer's.
+ */
 export function renderInShell(
   adapter: FrameAdapter,
   path: string,
   node: ReactNode,
+  embeddedHost?: EmbeddedShellEnvironment,
 ) {
   const url = `${ORIGIN}/view/${path}/`;
   const shell = (child: ReactNode) => (
     <ShellStoreProvider
       context={{ embedded: true }}
+      {...(embeddedHost ? { embeddedHost } : {})}
       frameAdapter={adapter}
       frameBaseUrl={ORIGIN}
       index={indexFixture()}
