@@ -4,11 +4,17 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
+import { writeReport } from "../scripts/verification/evidence.mjs";
 import {
   completeAppRun,
   downloadReports,
   greenMainRuns,
 } from "../scripts/verification/refresh-shard-weights.mjs";
+
+import {
+  ciReports,
+  type VerificationReportFixture,
+} from "./helpers/verification_evidence.js";
 
 /** A fake GitHub API that answers each path from a table and records it. */
 function api(responses: Record<string, unknown>) {
@@ -73,22 +79,62 @@ test("the app weights come from the newest run in which every App checks shard p
   assert.equal(await completeAppRun(request, ["30", "20"]), null);
 });
 
+async function writeReportSet(
+  directory: string,
+  reports: readonly VerificationReportFixture[],
+) {
+  await Promise.all(
+    reports.map((report, index) =>
+      writeReport(path.join(directory, `report-${index}.json`), report),
+    ),
+  );
+}
+
 test("the refresh removes partial reports from a failed download", async (context) => {
   const reports = await fs.mkdtemp(
     path.join(os.tmpdir(), "mokly-shard-reports-"),
   );
   context.after(() => fs.rm(reports, { recursive: true, force: true }));
+  const complete = ciReports(["node-22.15.0"], { viewer: 1, browser: 1 });
 
   const used = await downloadReports(
     ["30", "20", "10"],
     reports,
     async (runId, directory) => {
-      await fs.mkdir(directory);
-      await fs.writeFile(path.join(directory, "report.json"), "{}\n");
-      return runId !== "20";
+      const passed = runId !== "20";
+      await writeReportSet(directory, passed ? complete : complete.slice(0, 1));
+      return passed;
     },
   );
 
   assert.deepEqual(used, ["30", "10"]);
   assert.deepEqual((await fs.readdir(reports)).sort(), ["10", "30"]);
+});
+
+test("the refresh removes incomplete reports from a successful download", async (context) => {
+  const reports = await fs.mkdtemp(
+    path.join(os.tmpdir(), "mokly-shard-reports-"),
+  );
+  context.after(() => fs.rm(reports, { recursive: true, force: true }));
+
+  const complete = ciReports(["node-22.15.0", "node-24"], {
+    viewer: 1,
+    browser: 2,
+  }).map((report) =>
+    report.suite === "viewer" ? { ...report, shard: null } : report,
+  );
+  const incomplete = complete.filter(
+    (report) => report.suite !== "browser" || report.shard?.index !== 2,
+  );
+  const used = await downloadReports(
+    ["30", "20"],
+    reports,
+    async (runId, directory) => {
+      await writeReportSet(directory, runId === "30" ? incomplete : complete);
+      return true;
+    },
+  );
+
+  assert.deepEqual(used, ["20"]);
+  assert.deepEqual(await fs.readdir(reports), ["20"]);
 });
