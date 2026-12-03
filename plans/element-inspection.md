@@ -2554,9 +2554,10 @@ answer A to finding 102 sets that rule in
         would change the wire's limit, so each of those would need Cal's
         answer. Add a test with 16 waiting reads and a state change.
         Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
-- [ ] Raise the probe budget under decision 4, regenerate the cloud contract
+- [x] Raise the probe budget under decision 4, regenerate the cloud contract
       fixtures with `cargo xtask mokly-fixtures`, and add tests for each
       answer.
+      Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
 - [x] Keep each changed protocol page under the 250-line cap.
       `docs/protocol/mokly-frame-probe-wire.md` has 243 lines and
       `docs/protocol/mokly-frame-adapter.md` has 239, so split a page that
