@@ -34,6 +34,16 @@ can render its own documents without allowing cross-publication embedding. See
 [Catalogue hosting](../../docs/protocol/cloud/catalogue-hosting.md) for the framing
 contract.
 
+The frame probe path `mokly-viewer/client/frame-probe.js` is the one
+exception to exact bytes. When a publication indexes it, the server answers
+with the probe that `MKC_FRAME_PROBE_FILE` names, read once at startup, after
+the same authorization, cache and range rules. The ETag and length come from
+those bytes. The `__blobs/` URL of the path keeps the uploaded bytes. Without a
+readable, non-empty file the server stops at startup, except with
+`MKC_ENV=development`, where it logs one warning and serves the uploaded copies. See
+[Catalogue hosting](../../docs/protocol/cloud/catalogue-hosting.md#frame-probe).
+The image builds `@mokly/frame` and sets the setting.
+
 `MKC_DESKTOP_CLIENT=true` adds `mokly-app://desktop` to the same typed origin
 set used by the grant check, CORS and `frame-ancestors`. Both admitted origins
 receive an exact CORS echo with credentials. All others receive no CORS
@@ -52,12 +62,12 @@ Brotli, gzip or identity from RFC quality values and wildcards for the
 documented text and structured MIME types. Partial and `no-store` responses
 stay identity encoded. HEAD and 304 select the same representation as their
 corresponding GET: coded variants carry `Content-Encoding` without a length,
-identity HEAD carries the stored length, and 304 never carries a length. When a
+identity HEAD carries the served length, and 304 never carries a length. When a
 request refuses every supported coding, the origin falls back to identity so
 negotiation cannot replace the application status.
 
-GET bodies stream from the file store. A full read verifies length and
-SHA-256 as the bytes flow, and a storage, length or digest failure is logged
+GET bodies stream from the file store, the hot cache or the frame probe in
+memory. A full read verifies length and SHA-256 as the bytes flow, and a storage, length or digest failure is logged
 once and ends the body without replacing the response status. HEAD performs
 the same authorization, conditional and range selection, returns identical
 metadata and never opens an object body. Each process may keep a bounded
@@ -116,7 +126,10 @@ The launch scripts share `.context/catalogue-signing-key` across processes.
 No email provider settings are required by this server. Optional
 `MKC_DESKTOP_CLIENT` admits the desktop shell's origin, as above.
 `MKC_CATALOGUE_HOT_CACHE_BYTES` accepts a nonnegative integer byte capacity,
-defaults to `134217728`, and disables cache allocation at `0`.
+defaults to `134217728`, and disables cache allocation at `0`. Optional
+`MKC_FRAME_PROBE_FILE` names the frame probe to serve. `dev-catalogue.sh`
+defaults it to `packages/frame/dist/browser/frame-probe.js`, which
+`npm run build` writes.
 
 Against a local published catalogue, inspect negotiated and ranged delivery
 with its publication host:
@@ -174,7 +187,9 @@ a unique Postgres schema and a temporary local store.
 - [router.rs](./src/router.rs) — `RouterFactory`, which answers CORS preflight before host routing and sets the isolation headers on every response.
 - [routes.rs](./src/routes.rs) — host parsing into a publication or branch alias and single-decoding path validation, including the refused `__mokly` root.
 - [catalogue.rs](./src/catalogue.rs) — `Catalogue` and `PublishedCatalogue`, the authorized exact path resolution that selects the status, cache class, ETag, framing and body source.
-- [delivery.rs](./src/delivery.rs) — the body selection between the hot cache and a storage stream, including the single-flight fill.
+- [delivery.rs](./src/delivery.rs) — the body selection between the hot cache and a storage stream, including the single-flight fill, and the shared builder of in-memory bodies.
+- [lookup.rs](./src/lookup.rs) — `FileLookup`, the exact path lookup in the catalogue index.
+- [frame_probe.rs](./src/frame_probe.rs) — `FrameProbe`, the probe that `MKC_FRAME_PROBE_FILE` names, loaded once at startup and served in place of each uploaded probe.
 - [cache.rs](./src/cache.rs) and [cache_fill.rs](./src/cache_fill.rs) — `BlobCache` and `LruBlobCache`, the lifetime-accounted LRU keyed by `BlobKey`, with `ENTRY_OVERHEAD_BYTES`, `MAX_CACHED_BLOB_BYTES`, the fill reservations and the waiters.
 - [range.rs](./src/range.rs) — pure single-range selection against the indexed length.
 - [conditional.rs](./src/conditional.rs) — weak `If-None-Match` comparison.

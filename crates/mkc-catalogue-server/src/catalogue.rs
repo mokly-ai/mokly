@@ -3,20 +3,19 @@
 use std::sync::Arc;
 
 use mkc_domain::blob::{BlobHash, BlobKey};
-use mkc_domain::ids::PublicationId;
 use mkc_domain::values::Visibility;
 use mkc_file_store_interface::store::FileStore;
 use mkc_file_store_interface::stream::{BlobStream, ByteRange};
 use mkc_publications::access::CatalogueAccess;
-use mkc_publications::error;
 use mkc_publications::lifecycle::private_path;
 use mkc_publications::locations::Locations;
 use mkc_publications::transaction::Transactions;
-use mkc_store_interface::blob::PublicationFile;
 
 use crate::cache::BlobCache;
 use crate::conditional;
 use crate::error::{Error, ErrorResultExt, Result};
+use crate::frame_probe::{self, FrameProbe};
+use crate::lookup::FileLookup;
 use crate::range::{self, Selection};
 use crate::routes::{self, Host};
 
@@ -48,7 +47,7 @@ pub(crate) struct BodyRequest {
 
 pub(crate) enum FileBody {
     Storage(BodyRequest),
-    #[cfg(test)]
+    /// A body that the server already holds, such as the cloud frame probe.
     Ready(BlobStream),
 }
 
@@ -81,10 +80,7 @@ pub(crate) struct PublishedCatalogue {
     pub(crate) files: Arc<dyn FileStore>,
     pub(crate) cache: Option<Arc<dyn BlobCache>>,
     pub(crate) locations: Locations,
-}
-
-trait FileLookup {
-    fn lookup(&self, publication: PublicationId, path: &str) -> Result<Option<PublicationFile>>;
+    pub(crate) frame_probe: Option<FrameProbe>,
 }
 
 #[async_trait::async_trait]
@@ -161,7 +157,7 @@ impl Catalogue for PublishedCatalogue {
                 ),
             });
         }
-        let (file, status) = match file {
+        let (mut file, status) = match file {
             Some(file) => (file, 200),
             None => (
                 self.lookup(publication, "404.html")?
@@ -169,6 +165,14 @@ impl Catalogue for PublishedCatalogue {
                 404,
             ),
         };
+        let probe = self
+            .frame_probe
+            .as_ref()
+            .filter(|_| status == 200 && !blob_url && file.path == frame_probe::PATH);
+        if let Some(probe) = probe {
+            file.key = probe.key().clone();
+            file.size = probe.size();
+        }
         let cache = if context.project.visibility == Visibility::Private
             || status != 200
             || file
@@ -225,6 +229,8 @@ impl Catalogue for PublishedCatalogue {
         };
         let body = if request.head {
             None
+        } else if let Some(probe) = probe {
+            Some(FileBody::Ready(probe.stream(selected_range)?))
         } else {
             Some(FileBody::Storage(BodyRequest {
                 key: file.key.clone(),
@@ -259,25 +265,6 @@ impl Catalogue for PublishedCatalogue {
     async fn open(&self, request: BodyRequest) -> Result<BlobStream> {
         self.open_body(&request.key, request.length, request.range)
             .await
-    }
-}
-
-impl FileLookup for PublishedCatalogue {
-    fn lookup(&self, publication: PublicationId, path: &str) -> Result<Option<PublicationFile>> {
-        if private_path(path) || routes::obsolete_path(path) {
-            return Ok(None);
-        }
-        let mut file = None;
-        self.transactions
-            .run(true, &mut |queries| {
-                file = error::ErrorResultExt::context(
-                    queries.publication_file(publication, path),
-                    "resolve catalogue path",
-                )?;
-                Ok(())
-            })
-            .context("read isolated catalogue index")?;
-        Ok(file)
     }
 }
 

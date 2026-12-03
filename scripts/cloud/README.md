@@ -37,7 +37,7 @@ format dependency.
   installs nothing, and the smoke uses the workspace CLI instead.
 - `publication_smoke_cli.py` publishes with that installation's executable,
   compares every served file with a strict build of the same checkout and
-  base, checks replay, and compares the real dirty refusal with its recording.
+  base, except the frame probe path, which serves the catalogue's own probe, checks replay, and compares the real dirty refusal with its recording.
 - `build_upload_fixture.py` adapts the released contract export for build
   integration tests. The required index stays in every current-only Plan.
 - `smoke_viewer_reads.py` checks the viewer API, retained observations and Share.
