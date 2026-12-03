@@ -4,12 +4,16 @@
 - **Kind:** Post-merge task.
 - **Added:** 2026-11-17, from the options check of the parallel render input
   keys plan, on branch `calummoore/mokly-parallel-render-keys-6m85`.
-- **Location:** `crates/mokly-css/src/delivery.rs:41`,
-  `crates/mokly-cli/src/serial_stylesheets.rs:20`,
-  `crates/mokly-cli/src/serve_eager_native.rs:160`,
-  `crates/mokly-render/src/bundle.rs:249` and line 263,
-  `crates/mokly-render/src/stylesheet_class_maps.rs:48` and line 66,
-  `crates/mokly-graph/src/evaluation.rs:33`, and `src/bundler.rs:476` of the
+- **Location:** `crates/mokly-css/src/delivery.rs:40` (`bundle`),
+  `crates/mokly-cli/src/serial_stylesheets.rs:20` (`SerialStylesheets`),
+  `crates/mokly-cli/src/serve_eager_native.rs:160` (`SerialStylesheets`),
+  `crates/mokly-render/src/bundle.rs:48` (`describe`),
+  `crates/mokly-render/src/bundle_class_maps.rs:17` (`class_maps`),
+  `crates/mokly-render/src/bundle_class_maps.rs:56` (`roots`),
+  `crates/mokly-render/src/stylesheet_class_maps.rs:24` (`ClassMapCompiler::class_maps`),
+  `crates/mokly-render/src/bundle_class_maps.rs:78` (`ClassMapCompiler::class_maps`),
+  and `crates/mokly-render/src/stylesheet_class_maps.rs:54` (`CachedStylesheets::parallel_maps`),
+  `crates/mokly-graph/src/evaluation.rs:33` (`StylesheetBundler::bundle`), and `src/bundler.rs:476` (`Bundler::load_file`) of the
   `lightningcss` 1.0.0-alpha.72 dependency.
 - **Reason:** Nobody measured the effect, and the branch that found it changes
   only render input key scheduling, so the measurement is a separate task.
@@ -74,20 +78,25 @@
   - The bundle step runs only after its source map is complete. So a base
     root waits at the admission gate, if at all, before the bundle step
     starts.
-  - Each base root that `lightningcss` bundles therefore runs its parallel
+  - Each Serve base root that `lightningcss` bundles therefore runs its parallel
     import loads on the global Rayon pool, beside the render pool and the
     sidecar processes.
-  - Two more call sites call the stylesheet compiler directly, outside
-    `RenderWorkers::stylesheets`. `class_maps` calls it at
-    `crates/mokly-render/src/bundle.rs:249` and line 263, and `describe`
-    calls `class_maps`. Stylesheet resource evaluation calls it at
-    `crates/mokly-graph/src/evaluation.rs:33`.
-  - Nobody checked which threads run these two call sites. On a thread
-    outside every pool, they also use the global Rayon pool.
-  - Since #451 on 2026-11-21, `class_maps` compiles up to four plain-CSS roots
-    at once when the stylesheet store is empty. Each compile runs on its own
-    scoped thread, at `crates/mokly-render/src/stylesheet_class_maps.rs:66`.
+  - Base class-map roots now go through `RenderWorkers::stylesheets` from
+    `crates/mokly-render/src/bundle_class_maps.rs:56` (`roots`). Serve runs
+    this pass on the caller through `crates/mokly-cli/src/serial_stylesheets.rs:20`
+    (`SerialStylesheets`). Build and publish run it on the render pool.
+    Uncovered CSS Module files still compile directly at
+    `crates/mokly-render/src/bundle_class_maps.rs:46` (`StylesheetBundler::bundle`).
+  - `crates/mokly-render/src/bundle.rs:48` (`describe`) selects the class-map
+    workers once. A head attempt calls `ClassMapCompiler::class_maps` from
+    `crates/mokly-render/src/bundle_class_maps.rs:56` (`roots`). Since #451 on
+    2026-11-21, cold preparation compiles up to four plain-CSS roots at once when the stylesheet
+    stores are empty. Each compile runs on its own scoped thread at
+    `crates/mokly-render/src/stylesheet_class_maps.rs:72` (`CachedStylesheets::parallel_maps`).
     These threads belong to no pool. So their import loads run on the global
+    Rayon pool.
+  - Nobody checked which threads run the head class-map call or stylesheet
+    resource evaluation. On a thread outside every pool, they use the global
     Rayon pool.
   - No run measured the effect. The threads of the global pool are idle
     between bundles. During a bundle, they compete for CPU with the render

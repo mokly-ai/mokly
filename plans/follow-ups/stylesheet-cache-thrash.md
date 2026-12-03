@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from the measurements of the branch `calummoore/conductive-serial-work-in-base-prepare-m8mn`.
-- **Location:** `crates/mokly-render/src/stylesheet_store.rs:52` (the 64 MiB default) and line 174 (`evict`), `crates/mokly-render/src/stylesheet_weight.rs:6` (the record charge), and `crates/mokly-render/src/stylesheet_record.rs:166` (the record bytes).
+- **Location:** `crates/mokly-render/src/stylesheet_store.rs:52` (`StylesheetCache::default`, the 64 MiB default), `crates/mokly-render/src/stylesheet_store.rs:191` (`StylesheetCache::evict`), and its call at `crates/mokly-render/src/stylesheet_store.rs:142` (`StylesheetCache::insert`). The record charge at `crates/mokly-render/src/stylesheet_store.rs:164` (`Charge::Record`) adds the record bytes from `crates/mokly-render/src/stylesheet_record.rs:166` (`Record::new`). `crates/mokly-render/src/stylesheet_weight.rs:6` (`bundle`) computes the doubled bundle charge.
 - **Reason:** Every option that keeps the memory of `main` needs a new record design and its own measurements, which the serial-work branch does not change.
 
 - **Source:** Implementation.

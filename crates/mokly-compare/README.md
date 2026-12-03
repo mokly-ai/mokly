@@ -271,11 +271,12 @@ Build and publish use worker preparation for an uncaptured view, whose base
 input no capture kept. Its task reads the base document, head document, base
 closure, and head closure, in that order. The command bounds sidecar calls per
 source root through its shared pool, as the
-[CLI README](../mokly-cli/README.md) describes. Core composition and closure
-walks hold no read permit. Build and publish have no foreground requests.
+[CLI README](../mokly-cli/README.md) describes. Only sidecar calls count against
+the pool's bound for each source root. Build and publish have no foreground
+requests.
 
-Serve uses the ordered pass for uncaptured views, with no side bound. Its
-render workers also serve foreground requests, and its base calls wait at an
+Serve uses the ordered pass for uncaptured views. Its render workers also
+serve foreground requests, and its base calls wait at an
 admission gate. It reads each uncaptured view after every earlier view.
 
 An ordered failure stops new views, and the comparison waits for the views

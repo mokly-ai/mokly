@@ -1,0 +1,34 @@
+# One-shot root bound depends on CLI wiring
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-03, from finding 2 of round 1 of the review of the branch `calummoore/conductive-serial-work-in-base-prepare-m8mn`: its blocked wider fix and a stronger test.
+- **Location:** `crates/mokly-cli/src/changes_runtime.rs` (`service`), `crates/mokly-cli/src/render_counts.rs` (`comparison` and `RootBoundComparison`), `crates/mokly-compare/src/comparison.rs` (`Engine::compare_prepared`), `crates/mokly-graph/src/types.rs` (`RenderGeneration`), and `crates/mokly-graph/src/workers.rs` (`RenderWorkers`).
+- **Reason:** The structural fix moves the install of the bound away from the place that the decision of 2026-12-03 chose, and the test option adds a child build to the gate, so the user chooses.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Root bound:** a limit on concurrent sidecar calls for each source root, which `SidecarPool::bound_calls_per_root` installs until its guard ends. A source root is the base checkout or the working tree.
+  - **`RootBoundComparison`:** the `Comparison` wrapper in `crates/mokly-cli/src/render_counts.rs` that installs a root bound of half of `before.capture_parallelism()`, at least one, around `compare_prepared`.
+  - **Worker preparation:** the comparison policy of `build` and `publish`, in which the render workers read the views that no capture kept. Serve uses an ordered policy instead.
+- **Background:**
+  - On 2026-12-03 the performance orchestrator, for Cal, chose option F of the serial-work plan: a root bound in the sidecar pool replaces the comparison's side permits, and a wrapper in `crates/mokly-cli` installs it only around `compare_prepared` of `build` and `publish`.
+  - Before that change, `comparison_views::collect` in `crates/mokly-compare` built the side permits itself for the worker policy, so every caller of `Engine::compare_prepared` got the bound.
+  - Now the engine installs no bound. `changes_runtime::service` calls the library function `render_counts::comparison`, which wraps the engine in `RootBoundComparison` with the command's shared pool. A unit test runs that function with the real engine and a pool double.
+  - Two integration harnesses already run real builds through `service`: `crates/mokly-cli/tests/changes_names_tests.rs` and `crates/mokly-cli/tests/design_support/native.rs`. They check only the comparison output, which a missing bound does not change.
+  - On Conductive pull request #709, on an E2B `mokly-build-v11` host, the change made compare views 32 s shorter in a timed pair, 139.8 s against 107.4 s.
+- **Problem:** The bound depends on each composition that uses the worker policy. A new one-shot command, or an edit of `service` that stops calling the library function, compares views with no bound, and no test fails.
+- **Impact if no action:** Such a composition can send more calls of one root than its sidecars serve, so a full pool restarts the idle sidecar of the other root on each switch, and the comparison gets slower.
+- **Root question:** How do `build` and `publish` keep their compare views under the root bound of their shared pool, so that no edit can drop the bound without a failing check?
+- **Options:**
+  - **A.** Change nothing. The library function and its unit test cover the current wiring. A future composition that skips the function gets no bound. Effort: Small.
+  - **C.** Add an integration test that runs one build with a base through the real `changes_runtime::service`, with a probe pool that forwards every `SidecarPool` method to the real pool and records each bound and its release beside the comparison steps. Assert one bound of one with one sidecar, after `Step::Comparing`, released before the command returns. Put it beside the one-shot policy tests under `crates/mokly-cli/tests/changes_support/`. Cost: about 150 lines of test code and one more child build with Node sidecars in each gate run. Effort: Medium.
+  - **D.** Let the comparison install the bound for its worker policy again. Add a required bound method, with no default body, to `RenderGeneration` and `RenderWorkers`; `CaptureWorkers` passes it to the pool through its capture capacity. `Engine::compare_prepared` installs half of the capture capacity, at least one. Delete `RootBoundComparison`, and restore an engine-level test of the bound. Cost: 5 production generation types and 6 production worker types implement these traits, the guard type must live in `mokly-graph`, and it changes where decision 2 of 2026-12-03 installs the bound. Effort: Large.
+- **Left out:**
+  - A lint that requires the wrapper around each one-shot engine. It is a new gate, it matches names and not behaviour, and C and D catch the same break.
+  - A process test that asserts no root switch during compare views. In `build`, base work can take the warm head process, so head reads switch roots also under the bound, and the assertion cannot fail each time.
+- **Wider fix:** D. It removes the case, because no composition can then forget the bound.
+- **Previous examples:** Before 2026-12-03, `comparison_views::collect` built the side permits for the worker policy, so the engine owned the bound.
+- **Recommendation:** C. It covers the real composition of both commands without moving the bound. D best protects the codebase, but it is Large and changes the place that the decision of 2026-12-03 chose.
+- **Action:** ask the user, because C costs a child build in every gate run and D changes where the recorded decision installs the bound, so no option is clearly best.

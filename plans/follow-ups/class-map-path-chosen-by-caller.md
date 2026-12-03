@@ -1,0 +1,34 @@
+# Class-map path is chosen by the caller
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from finding 3 of round 1 of the review of the branch `calummoore/conductive-serial-work-in-base-prepare-m8mn`: its split-off wider fix.
+- **Location:** `crates/mokly-render/src/bundle_class_maps.rs` (`roots`), `crates/mokly-render/src/bundle.rs` (`describe`), `crates/mokly-render/src/stylesheets.rs` (`attempt`, which calls `with_head`), `crates/mokly-render/src/stylesheet_cache.rs` (`CachedStylesheets::with_head`), and `crates/mokly-render/src/stylesheet_class_maps.rs` (`ClassMapCompiler::class_maps`).
+- **Reason:** The fix changes the class-map compiler boundary and its test doubles in files that the serial-work change does not touch, and the direct fix already removed the unreachable branch.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Class maps:** the CSS Module class names of each stylesheet root. `describe` compiles them before it evaluates the JavaScript bundle.
+  - **Cold batch:** the parallel path of `CachedStylesheets::class_maps`. It compiles plain-CSS roots in chunks of up to four scoped threads and commits them in root order.
+  - **Base attempt:** a bundle attempt of a base runtime, which is a `Runtime` with `head_styles` set. Its stylesheet compiler reads the head runtime's stylesheet store, so a base root with equal inputs reuses the head record.
+- **Background:**
+  - On 2026-12-03 the performance orchestrator, for Cal, chose option H of the serial-work plan: a base attempt sends its class-map roots through `RenderWorkers::stylesheets`, the ordered parallel pass that base graph preparation uses, and keeps the lookup of the local, shared, and head stores.
+  - `describe` in `crates/mokly-render/src/bundle.rs` makes the choice: when `runtime.head_styles` is set, it passes the runtime's workers to `bundle_class_maps::roots`; otherwise that function calls `ClassMapCompiler::class_maps`.
+  - The review of that change removed the live-head condition of the cold batch, because no production caller could reach it any longer, together with its fallback test scenario.
+  - So a future caller that passes a base compiler to `ClassMapCompiler::class_maps` would compile every root in the cold batch and ignore the head records. Its `css.bundle` spans would then report `no-record` while a head record exists. `docs/protocol/mokly-timings.md` defines that `cache` field as the reason why the cache could not serve the stylesheet.
+- **Problem:** The choice between the base path and the head path lives in the caller of the compiler, not in the compiler that knows whether it borrows a head store.
+- **Impact if no action:** A later caller can send a base compiler into the cold batch with no failing test. Base roots then lose their head-record reuse, and their miss reasons are wrong.
+- **Root question:** How does class-map preparation serve head and base attempts correctly, with no branch, test, or README text for a case that production never meets?
+- **Options:**
+  - **C.** Let the compiler choose. `CachedStylesheets` records whether it borrows a head store, also when that store has expired, and `stylesheets::attempt` gives a base compiler the runtime's workers. The compiler then sends base roots through `RenderWorkers::stylesheets` itself, and `describe` passes nothing. Effort: Medium.
+  - **E.** Give each attempt a typed class-map path. `stylesheets::attempt` reads `runtime.head_styles` once and gives the attempt either the head compiler as a `ClassMapCompiler` or the runtime's workers. `StylesheetPreparation` stops extending `ClassMapCompiler`, so code that holds a base compiler cannot call the cold batch, because the build fails. Cost: `StylesheetAttempt` gets a field, which `crates/mokly-render/src/graph.rs`, where it rebuilds an attempt from a prepared lease, and `stylesheet_retirement_tests.rs` must fill. Effort: Medium.
+  - **D.** Use one ordered worker pass for all class maps, and delete the cold batch with its deferred compiler, buffered usage, and guarded commit. Cost: head records, observations, watch inputs, and dependency usage then follow completion order; Serve head roots, PostCSS roots included, move onto the shared render pool; it needs a byte proof, a memory check, and a user decision. Effort: Large.
+- **Left out:**
+  - Change nothing. The caller-side choice and its gap stay.
+  - A cold batch that looks up the stores before it compiles a root. The decision of 2026-12-03 rejected that design as option A, in favour of option H.
+  - A debug assertion in the cold batch. It never fires in production, and the `rust` skill forbids panics in production code.
+- **Wider fix:** C. No caller can then send a base compiler into the cold batch.
+- **Previous examples:** Commit `f08d02dfb`, "refactor(viewer): remove the viewer's leftover layers (#281)".
+- **Recommendation:** C. One fact in one place decides the path, also for an attempt that `graph.rs` rebuilds from a prepared lease, and the head path stays unchanged.
+- **Action:** fix after merge, apply C, because it changes the class-map compiler boundary and its test doubles outside the serial-work diff, and the direct fix already removed the unreachable branch.

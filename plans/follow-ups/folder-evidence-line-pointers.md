@@ -15,7 +15,11 @@
   which recorded 13 more stale pointers in 7 items from its fresh checks and
   its review. Widened on 2026-12-02 by the heap growth follow-up of #662 on
   branch `calummoore/sidecar-heap-growth-follow-up-577u`, whose review and
-  records listed 6 more stale pointers in 4 items.
+  records listed 6 more stale pointers in 4 items. Widened on 2026-12-03 by
+  the serial-work change on branch
+  `calummoore/conductive-serial-work-in-base-prepare-m8mn`, whose review and
+  finding checks listed 6 pointers that the change moved in 3 items and 8
+  pointers in 2 items that were already wrong.
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
@@ -37,7 +41,13 @@
   `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and
   70, `plans/follow-ups/esbuild-memory-after-bundle.md:11` and line 35,
   `plans/follow-ups/large-benchmark-sampling-cleanup.md:35` and line 36,
-  `plans/follow-ups/capture-totals-use-extra-handoff.md:6`, and
+  `plans/follow-ups/capture-totals-use-extra-handoff.md:6`,
+  `plans/follow-ups/serve-sidecar-prestart.md:9` and line 41,
+  `plans/follow-ups/root-switch-reap-wait.md:10` and line 45,
+  `plans/follow-ups/serve-pause-warm-head.md:11` and line 75,
+  `plans/follow-ups/in-process-resolution-coherence.md:13` and line 53,
+  `plans/follow-ups/installed-module-watch-paths.md:16`, lines 64, 159, and
+  161, and
   `plans/follow-ups/package-report-parent-watchdog.md:6`.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
@@ -207,6 +217,27 @@
     - `package-report-parent-watchdog.md:6` cites
       `scripts/release/package_reports.mjs:34` for `validateCliReport`. The
       function now starts at line 61.
+  - Pointers that the serial-work change of 2026-12-03 moved. Before that
+    change they were true.
+    - `serve-sidecar-prestart.md:9` and line 41 cite
+      `crates/mokly-sidecar/src/pool_exchange.rs:60` for
+      `Pool::request_call`. The function now starts at line 63.
+    - `root-switch-reap-wait.md:10` and line 45 cite `pool_exchange.rs:82`
+      for the `self.spawn` call of `Pool::request_call`. It is now at line 87.
+    - `serve-pause-warm-head.md:11` and line 75 cite `pool_exchange.rs:39`
+      for `cancel_requests`. It now starts at line 42.
+    - `capture-totals-use-extra-handoff.md:6`, already recorded above, cites
+      `crates/mokly-cli/src/render_counts.rs:13` to line 52 for
+      `CaptureCounts`. The change added one import line, so `CaptureCounts`
+      starts at line 14.
+  - Pointers into `crates/mokly-render/src/bundle.rs` that were already wrong
+    on `main` before the serial-work change, which moved them further. The
+    review of that change found them.
+    - `in-process-resolution-coherence.md:13` and line 53 cite
+      `bundle.rs:66` for the evidence check in `describe`.
+    - `installed-module-watch-paths.md:16` cites `bundle.rs:199` and line 209. Its line 64 cites `bundle.rs:173` for `finish`, which lives in
+      `crates/mokly-render/src/bundle_finish.rs`. Its line 159 cites
+      `bundle.rs:257` and line 272, and its line 161 cites line 262.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
     so that one later change updates the line references together. A fix in
     the folder evidence branch was rejected, because it adds a scope round
@@ -216,18 +247,18 @@
     class: a doc that contradicts the changed code gets fixed, and a change
     that removes or renames a name searches `docs/`, `plans/`, and every
     `README.md` for it.
-- **Problem:** 57 line pointers in 20 follow-up items cite wrong source lines,
+- **Problem:** 71 line pointers in 24 follow-up items cite wrong source lines,
   mostly because the code moved. 38 of them remain of the 52 pointers that
   this item first recorded, as the Background says. The perf follow-up
-  refresh of 2026-12-01 found 13 more, and the heap growth follow-up of #662
-  found the other 6.
+  refresh of 2026-12-01 found 13 more, the heap growth follow-up of #662
+  found 6, and the serial-work review of 2026-12-03 found the other 14.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 20 items get true source pointers again
+- **Root question:** How do these 24 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 57 pointers at that branch's
+  - **A.** In a later branch, re-anchor the 71 pointers at that branch's
     commit. Cost: the next move can break them again. Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
     reader then finds a moved target by its name, and a search for the name
@@ -253,7 +284,11 @@
     the seven pointers that it moved, with a symbol beside each.
   - On 2026-11-20, #410 re-anchored two stale pointers with a symbol beside
     each.
-- **Recommendation:** B. It fixes the 57 recorded pointers and keeps them
+- **Related:**
+  - [follow-up-pointers-anchor-on-symbols.md](./follow-up-pointers-anchor-on-symbols.md):
+    the same class. It proposes symbol anchors in the shared `plans` skill,
+    so that new items stop adding hand-written lines.
+- **Recommendation:** B. It fixes the 71 recorded pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the

@@ -1,0 +1,37 @@
+# Follow-up pointers need symbol anchors
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-03, from finding 4 of round 1 of the review of the branch `calummoore/conductive-serial-work-in-base-prepare-m8mn`: its blocked wider fix.
+- **Location:** `skills/plans/templates/follow-up.md` (the **Location** field) and the section "Writing an item" of `skills/plans/references/follow-up-items.md`, in the shared skills repository `Firna-AI/skills`.
+- **Reason:** The fix changes the follow-up template of the shared `plans` skill, which every repository that uses the skills follows, so only the user can choose it.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Follow-up item:** one Markdown file under `plans/follow-ups/` that records work for after a merge and holds every fact that the work needs.
+  - **Line pointer:** a `path:line` reference in a follow-up item, such as `crates/mokly-render/src/stylesheet_store.rs:191`.
+  - **Symbol anchor:** a file and a qualified name, such as `crates/mokly-render/src/stylesheet_store.rs` (`StylesheetCache::evict`), which a search finds after the code moves.
+- **Background:**
+  - The follow-up template asks for "Each file path and line" in the **Location** field. Items also cite lines in their bodies.
+  - A hand-written line is true only at the commit that writes it, and some are wrong when written. On 2026-12-03, `plans/follow-ups/stylesheet-cache-thrash.md` cited `stylesheet_store.rs` line 174 for `evict`, which was at line 191 at every commit of that day, and its label "the record charge" pointed at the doubled bundle charge. Its review found both.
+  - `plans/follow-ups/folder-evidence-line-pointers.md` records 71 wrong line pointers in 24 items on 2026-12-03, most of them moved by later code changes.
+  - Earlier branches re-anchored pointers by hand: commit `6e02b32dd` on 2026-11-01, #410 on 2026-11-20 with a symbol beside each pointer, and #645, which corrected 38 items. The deleted item `follow-up-line-pointer-drift.md` proposed a shared-skill fix for this class, its option D, which #410 did not apply.
+  - The `documentation` skill fixes a doc that contradicts changed code, and a change that removes or renames a name searches for it. Neither rule covers a line that was wrong when written or a line that only moved.
+- **Problem:** The template makes each item carry hand-written line numbers, which go stale when code moves and can be wrong when written. A pointer can name one line and another symbol.
+- **Impact if no action:** Readers open the wrong code, a fixing branch starts at the wrong function, and each branch that moves cited lines leaves more stale pointers behind.
+- **Root question:** How does a follow-up item lead its reader to the right code after the code moves?
+- **Options:**
+  - **A.** Change nothing. Reviews keep finding wrong pointers, and branches re-anchor them by hand. Effort: Small.
+  - **C.** In the shared `plans` skill, make a follow-up item anchor each code place on a file and a qualified symbol, with no hand-written line, for example `crates/mokly-render/src/stylesheet_store.rs` (`StylesheetCache::evict`). Existing items keep their lines until their next edit. Cost: a reader searches for the symbol instead of jumping to a line, and the skill change needs the `writing-skills` process and the checks of the skills repository. Effort: Medium.
+  - **D.** In "Writing an item", add a step: before you commit an item, open each cited line at your commit and confirm that it holds the code that the item names. Cost: it depends on the author, and it does not catch a later move. Effort: Medium.
+  - **E.** Let the author write a file and a symbol, and let a repository tool write the line beside it, with a drift check that fails when a line no longer holds its symbol. Cost: a symbol resolver for Rust and TypeScript, a new gate that needs the user, and conflicts between parallel branches that regenerate the same items. Effort: Large.
+- **Left out:**
+  - A check that resolves only the file and the line. It fails the goal, because a wrong line usually exists and holds other code.
+  - A gate that matches each pointer to the symbol beside it. Of the more than 5,000 `path:line` spans in the items, only about 190 name a symbol in a regular form, and the gate would fail each branch that moves a cited line in an item that the branch did not touch.
+- **Wider fix:** C. Without a hand-written line, a pointer cannot name one line and another symbol, whatever the shape of the code.
+- **Previous examples:** The four re-anchoring changes and the deleted drift item that **Background** names.
+- **Related:**
+  - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md): the same class. It fixes the 71 recorded pointers, and C stops new ones.
+- **Recommendation:** C. It removes the cause for every repository that uses the skills, and each item stays readable after a move.
+- **Action:** ask the user, because C changes the follow-up template of the shared `plans` skill in `Firna-AI/skills`.
