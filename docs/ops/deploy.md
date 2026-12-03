@@ -802,8 +802,8 @@ cutover after its merge: deploy the receiver first, reset the stable
 environments, republish the dogfood catalogue and recreate the labelled PR
 previews. [Mokly release cutover](./mokly-release-cutover.md) covers the
 0.19.0 frame upgrade and the earlier format cutover. A frame wire change
-needs no database reset, and it needs republication only for pages that load
-`inspector.js`.
+needs no database reset and no republication, because the catalogue server
+serves its own frame probe.
 
 The dated proofs above remain historical evidence. Record a new credentialed
 proof after the cutover; local Markdown checks do not supply it.

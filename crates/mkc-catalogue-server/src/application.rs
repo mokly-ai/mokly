@@ -103,7 +103,11 @@ impl ApplicationFactory for SystemApplicationFactory {
             files,
             cache,
             locations,
-            frame_probe: FrameProbe::load(settings.frame_probe.as_deref()),
+            frame_probe: FrameProbe::load(
+                settings.frame_probe.as_deref(),
+                settings.frame_probe_required,
+            )
+            .context("load the catalogue frame probe")?,
         });
         let origins = AdmittedOrigins::new(settings.app_origin.clone(), settings.desktop_client);
         let handler = Arc::new(CatalogueHandler {

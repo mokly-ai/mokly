@@ -25,7 +25,7 @@
   - Wait for the deploy of the change that serves the cloud's probe.
   - Merge the desktop release pull request that brings a version 5 adapter, 0.5.0 or later, and wait for its release assets.
   - Install or update the desktop shell, open the smoke catalogue, and check that the Desktop and Mobile frames of the Welcome screen show their content and no "This preview could not be loaded." line. The smoke repository needs no new publish.
-  - Also open the Conductive catalogue, which `@mokly/mokly` 0.23.0 published, and check its frames in the same way.
+  - Also open a catalogue that an earlier admitted release published, such as `@mokly/mokly` 0.25.0, and check its frames in the same way. Since #646 the receiver and the stored-index reader accept only catalogue index 10, which 0.25.0 and later write, so a 0.24.0 or earlier catalogue must publish again with 0.25.0 or later first.
 - **Impact if no action:** Nobody knows whether installed shells show previews.
 - **Needs:** The deploy, a desktop release with a version 5 adapter, and a Mac or Linux machine with the installed shell.
 - **Done when:** The installed desktop shell shows the screen frames of the smoke catalogue and of a catalogue that an older CLI published.

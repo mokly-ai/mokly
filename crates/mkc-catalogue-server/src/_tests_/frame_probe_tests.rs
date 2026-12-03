@@ -188,19 +188,23 @@ async fn the_immutable_blob_url_and_an_unset_probe_keep_the_uploaded_bytes() {
 }
 
 #[test]
-fn load_keeps_uploaded_probes_for_a_missing_setting_empty_file_or_read_error() {
+fn load_falls_back_only_when_the_probe_is_optional() {
     let directory = env::temp_dir().join(format!("mkc-frame-probe-{}", process::id()));
     fs::create_dir_all(&directory).unwrap();
     let empty = directory.join("empty.js");
     let probe = directory.join("frame-probe.js");
     fs::write(&empty, b"").unwrap();
     fs::write(&probe, CLOUD).unwrap();
+    let missing = PathBuf::from("/nonexistent/frame-probe.js");
 
-    assert!(FrameProbe::load(None).is_none());
-    assert!(FrameProbe::load(Some(&empty)).is_none());
-    assert!(FrameProbe::load(Some(&PathBuf::from("/nonexistent/frame-probe.js"))).is_none());
-    let loaded = FrameProbe::load(Some(&probe)).unwrap();
-    assert_eq!(loaded.key().hash, BlobHash::digest(CLOUD));
-    assert_eq!(loaded.size(), CLOUD.len() as i64);
+    for path in [None, Some(empty.as_path()), Some(missing.as_path())] {
+        assert!(FrameProbe::load(path, false).unwrap().is_none());
+        assert!(FrameProbe::load(path, true).is_err());
+    }
+    for required in [false, true] {
+        let loaded = FrameProbe::load(Some(&probe), required).unwrap().unwrap();
+        assert_eq!(loaded.key().hash, BlobHash::digest(CLOUD));
+        assert_eq!(loaded.size(), CLOUD.len() as i64);
+    }
     fs::remove_dir_all(&directory).unwrap();
 }

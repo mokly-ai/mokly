@@ -20,6 +20,9 @@ pub struct CatalogueSettings {
     /// The cloud's own frame probe script, served in place of each uploaded
     /// copy. `None` keeps the uploaded copies.
     pub frame_probe: Option<PathBuf>,
+    /// Startup fails without a readable probe. Only development may fall back
+    /// to the uploaded copies.
+    pub frame_probe_required: bool,
 }
 
 /// Standalone configuration boundary.
@@ -57,6 +60,7 @@ impl CatalogueConfig for EnvironmentConfig {
                 .get("MKC_FRAME_PROBE_FILE")
                 .filter(|value| !value.is_empty())
                 .map(PathBuf::from),
+            frame_probe_required: capabilities.required_frame_probe,
         })
     }
 }

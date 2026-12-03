@@ -19,6 +19,10 @@ Design calls, each mine, 2026-12-02:
 - The catalogue image builds `@mokly/model` and `@mokly/frame` in a Node stage, copies `frame-probe.js` into the runtime image and sets `MKC_FRAME_PROBE_FILE`. Reason: the image then holds the probe of its own commit, and `cargo build` keeps no dependency on the npm build.
 - `scripts/cloud/dev-catalogue.sh` sets `MKC_FRAME_PROBE_FILE` to `packages/frame/dist/browser/frame-probe.js`. `npm run dev:cloud` builds that file first.
 
+Decision (2026-12-03, user, review finding 3, option B): outside `MKC_ENV=development` the catalogue server stops at startup without a readable, non-empty probe file. The alternatives were A, warn and fall back everywhere, and C, fail `/_health`. The reason: a deploy without its probe would bring back the defect for older pages.
+
+Decision (2026-12-03, user, review finding 4, option D): refuse the Mokly 0.18 page layout, which loads `inspector.js`, at upload. On 2026-12-03, after merging `origin/main`, the agent found that #646 already admits only catalogue index 10, which Mokly 0.25.0 and later write, and that the stored-index reader also rejects earlier indexes. So every upload and every stored publication that the cloud serves loads `frame-probe.js`, and a separate `inspector.js` check could never fire for a real export. Design call, mine, 2026-12-03: add no extra check; the index gate meets D. The alternatives were A, narrow the promise, B, a compatibility script, C, a layout registry, E, the current probe at `inspector.js`, and F, pinned older exports.
+
 Shared assumption of the options: every admitted publication holds page data that the current probe reads. Its source is the code: the page data format is unchanged since #286, and the upload check admits only the listed catalogue formats. Milestone 2 checks it against the oldest admitted fixture.
 
 Contract owners:
@@ -50,7 +54,7 @@ The server substitutes the probe. The image and the dev script supply the file.
 - [x] Read the file once in `crates/mkc-catalogue-server/src/application.rs`. Log one warning when the setting is absent or the read fails. Pass the bytes and their `BlobHash::digest` to `PublishedCatalogue`.
 - [x] In `PublishedCatalogue::serve`, substitute the probe for an indexed, non-blob, status 200 lookup of `mokly-viewer/client/frame-probe.js`. Add a memory body variant to `FileBody` and render it through the same coding and framing path.
 - [x] Unit tests: substitution with ETag and length; 304 on the cloud ETag; 200 with the cloud probe for the ETag of the uploaded copy; a byte range; a private publication keeps `no-store`; a publication without the file keeps its 404; the blob URL keeps the uploaded bytes; an absent setting serves the uploaded copy.
-- [x] Check that the current probe reads the page data of the oldest catalogue format that the upload check admits. Use the contract fixtures under `crates/mkc-mokly-contract/fixtures`. Result: the probe metadata reader, the marker reader and the injector are unchanged since #286, and the upload check admits catalogue index 9 only.
+- [x] Check that the current probe reads the page data of the oldest catalogue format that the upload check admits. Use the contract fixtures under `crates/mkc-mokly-contract/fixtures`. Result: the probe metadata reader, the marker reader and the injector are unchanged since #286, and the upload check admitted catalogue index 9 only. After the merge of #646 it admits index 10 only.
 - [x] Add the Node stage to `infra/docker/mkc-catalogue-server.Dockerfile`, copy the probe and set `MKC_FRAME_PROBE_FILE`. Check `infra/scripts/smoke-images.py` and its tests. The image smoke now fetches the probe of a private publication and compares it with the image file. Add a `.dockerignore` for the image, as the app image has.
 - [x] Set `MKC_FRAME_PROBE_FILE` in `scripts/cloud/dev-catalogue.sh`.
 - [x] Add `plans/follow-ups/frame-probe-answers-previous-wire-version.md` for the future option C of item 1.
@@ -68,4 +72,4 @@ Depends on: 1, 2
 
 ## Post-merge follow-up (non-blocking)
 
-- [ ] After the deploy, open the Conductive catalogue in the installed desktop shell and check that its Desktop and Mobile frames show their content, with no republish. Use desktop 0.5.0 or later, because 0.4.1 speaks wire version 4.
+- [ ] After the deploy, open a catalogue that an earlier admitted release published in the installed desktop shell, and check that its Desktop and Mobile frames show their content, with no republish. The Conductive catalogue must first publish with `@mokly/mokly` 0.25.0 or later, because #646 admits only catalogue index 10. Use desktop 0.5.0 or later, because 0.4.1 speaks wire version 4.

@@ -39,7 +39,8 @@ exception to exact bytes. When a publication indexes it, the server answers
 with the probe that `MKC_FRAME_PROBE_FILE` names, read once at startup, after
 the same authorization, cache and range rules. The ETag and length come from
 those bytes. The `__blobs/` URL of the path keeps the uploaded bytes. Without a
-readable file the server logs one warning and serves the uploaded copies. See
+readable, non-empty file the server stops at startup, except with
+`MKC_ENV=development`, where it logs one warning and serves the uploaded copies. See
 [Catalogue hosting](../../docs/protocol/cloud/catalogue-hosting.md#frame-probe).
 The image builds `@mokly/frame` and sets the setting.
 

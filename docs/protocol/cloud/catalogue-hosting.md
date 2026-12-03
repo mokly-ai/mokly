@@ -129,8 +129,10 @@ copy. The response keeps the access, MIME, cache and range rules of the indexed
 file. Its ETag and length come from the served bytes, so a deploy reaches open
 pages at their next revalidation. A publication without the path keeps the
 404 response. The `/__blobs/<hash>/` URL of the path serves the uploaded bytes.
-When the server has no readable probe file, it logs a warning and serves the
-uploaded copy.
+Outside development, the server stops at startup when it has no readable, non-empty
+probe file. In development it logs a warning and serves the uploaded copy.
+Decision (2026-12-03, user): a deploy without its probe fails, because the
+uploaded copies of older publications do not answer every host.
 
 Decision (2026-12-02, user): the cloud serves its own probe, because the rest
 of each page is data that the probe reads. So every stored publication speaks
