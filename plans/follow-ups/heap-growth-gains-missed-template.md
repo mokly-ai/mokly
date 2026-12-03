@@ -154,6 +154,10 @@
       template runs had 858 to 1,422 MiB.
     - Other processes on the workspace machine swapped out 4,653 to 105,644
       pages during each local run.
+  - Every run of this item let the core use transparent huge pages, the 2 MiB
+    pages that mimalloc asks Linux for. Since 2026-12-03, the core turns them
+    off at its start on Linux, and a valid `MIMALLOC_ALLOW_THP` value in the
+    environment keeps priority, so `MIMALLOC_ALLOW_THP=1` keeps them on.
 - **Problem:** The local runs ranked adaptive growth (median 465 s) and the
   factor 1.75 (median 473 s) before the factor 1.5 (540 s). The template
   ranked both after 1.5. No run measured why the two machines disagree.
@@ -243,10 +247,6 @@
   - [sidecar-heap-growth-startup-untested.md](./sidecar-heap-growth-startup-untested.md):
     the same code. A startup test of that item would pin the requested
     percent, which option B here changes. Neither item waits for the other.
-  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md):
-    the same cause. It measures the lowest MemAvailable of a Conductive PR
-    #709 `publish` on the template. There the sidecars held most of the
-    memory at the lowest point.
   - [postcss-probes-external-reads-environment.md](./postcss-probes-external-reads-environment.md):
     the same code. `crates/mokly-sidecar/src/process_environment.rs` builds
     the sidecar environment that both items cite. The heap growth request

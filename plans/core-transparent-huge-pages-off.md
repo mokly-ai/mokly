@@ -150,7 +150,20 @@ Its report is in `.context/core-transparent-huge-pages-off/options-check-report.
 - **Rule for the call, set before the data:** inheriting at most 1% slower on
   the mean of the runs in the mode `always`: A. More than 1% slower: D. The
   reset faster but with more memory: ask the performance orchestrator.
-- **Call:** Waits for the runs of Milestone 1 in the mode `always`.
+- **Data, 2026-12-03:** In the mode `madvise`, the sidecars and esbuild held
+  0 MiB of huge pages also with a reset, so E2B builds do not depend on this
+  call. In the mode `always`, on the E2B sandbox and `main` 406de1f5f,
+  inheriting was 3.5% slower than the sidecar reset on the mean of two runs
+  each (335.5 s against 324.2 s). The reset kept 121 MiB more memory at the low
+  point (lowest `MemAvailable` 2,612 against 2,734 MiB). One `main` run in the
+  same mode took 317.0 s, with a lowest `MemAvailable` of 1,690 MiB.
+- **Decision:** D, on 2026-12-03, by the performance orchestrator, for Cal.
+  The data hit the third branch of the rule, a faster reset that uses more
+  memory, so the call went to him with the recommendation D. Reason: the
+  decision covers the `mokly` process, and Mokly must be fast everywhere. D
+  keeps the children as fast as today on `always` hosts and keeps most of the
+  memory gain there. E would protect better, but a patched allocator is out of
+  scope. A Linux test reads the `THP_enabled` line of a child.
 
 ### 3. How a user keeps THP for the core
 
@@ -186,8 +199,10 @@ Depends on: none
       call 1: the hidden memory, the core's huge pages, the lowest
       `MemAvailable`, the peak use, and the time. Evidence:
       `.context/core-transparent-huge-pages-off/evidence/`.
-- [ ] E2B runs in the mode `always`: the prototype against the prototype with
-      the sidecar reset of design call 2, option B. Settle design call 2.
+- [x] E2B runs in the mode `always`: the prototype against the prototype with
+      the sidecar reset of design call 2, option B. Evidence:
+      `.context/core-transparent-huge-pages-off/evidence/summaries-406d-always.jsonl`.
+- [x] Apply the answer of the performance orchestrator to design call 2: D.
 - [x] Send the mechanism, the comparison with `mi_option_set`, and the pair to
       the performance orchestrator.
 
@@ -195,13 +210,17 @@ Depends on: none
 
 Depends on: 1
 
-- [ ] `docs/architecture/rust-core.md`: the allocator paragraph says that on
+- [x] `docs/architecture/rust-core.md`: the allocator paragraph says that on
       Linux the binary turns THP off for its process at its start.
-- [ ] `crates/mokly-cli/README.md`: the allocator paragraph and the Key Code
+- [x] `crates/mokly-cli/README.md`: the allocator paragraph and the Key Code
       entry of `src/allocator.rs`.
 - [ ] `crates/mokly-cli/tests/README.md`: the new probe value.
-- [ ] Delete `plans/follow-ups/build-publish-transparent-huge-pages.md`, and
+- [x] Delete `plans/follow-ups/build-publish-transparent-huge-pages.md`, and
       update the nine items that link to it.
+- [x] Split the Memory Bounds section of `docs/architecture/rust-core.md` into
+      `docs/architecture/memory-bounds.md`, because the doc passed 250 lines.
+- [ ] Change the child sentence of the docs to D, and name the new
+      `mokly-platform` module in its README.
 
 ## Milestone 3: The switch
 
@@ -212,7 +231,12 @@ Depends on: 1
       `MIMALLOC_ALLOW_THP=1`.
 - [ ] The switch in `crates/mokly-cli/src/allocator.rs`, called first in
       `main`.
-- [ ] The child setting of design call 2, with its test when it adds code.
+- [ ] The child reset of design call 2, D: the shared `setsid` hook of
+      `mokly-platform` and Serve's browser start clear the flag in the child
+      when the core set it. A Linux integration test reads a child's
+      `THP_enabled` line.
+- [ ] A follow-up item that measures the core's own cost on `always` hosts
+      with more runs, as the performance orchestrator asked.
 
 ## Milestone 4: Verification, commit, review, and pull request
 

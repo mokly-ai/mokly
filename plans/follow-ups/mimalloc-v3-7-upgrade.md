@@ -32,6 +32,14 @@
     `mi_option_set_default` once, to make 30 ms the default purge delay. Serve's
     other threads run at that point, and they read the purge delay when they
     free pages.
+  - Since 2026-12-03, the core also sets the default of the mimalloc option
+    `allow_thp` to 0 at its start on Linux, to turn off transparent huge pages.
+    A valid `MIMALLOC_ALLOW_THP` value in the environment keeps priority.
+  - `libmimalloc-sys` 0.1.49 has no named constant for `purge_delay` or
+    `allow_thp`. So `crates/mokly-cli/src/allocator.rs` hard-codes their
+    indexes in the mimalloc v3.3.2 header: 15 for `purge_delay` and 43 for
+    `allow_thp`. An upgrade must check both indexes in the header of the new
+    mimalloc.
   - In v3.3.2, each option is a plain `long`
     (`include/mimalloc/internal.h:407-413`). `mi_option_set_default`
     (`src/options.c:314-320`) writes it, and `mi_option_get`
@@ -109,9 +117,6 @@
   - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md)
     measures the core RSS that freed pages keep. Lost purges can be part of
     that gap.
-  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md)
-    measures the transparent huge pages of the same allocator in `build` and
-    `publish`, and an upgrade changes the allocator under those measurements.
   - [compact-payload-doubled-blocks.md](./compact-payload-doubled-blocks.md)
     uses the `realloc` rule and the size classes of mimalloc v3.3.2, and an
     upgrade changes the allocator under that measurement.

@@ -183,9 +183,6 @@
     the same code. Its task measures eager base preparation in a default
     pool, whose size is the default limit. Option D here can set that limit
     below 3, and Serve then starts no eager base preparation.
-  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md):
-    the same cause, the memory headroom of a Conductive `publish`, whose
-    largest holder of memory at its lowest point was the sidecars.
   - [heap-growth-gains-missed-template.md](./heap-growth-gains-missed-template.md):
     the same cause. Its heap growth factor sets how large each sidecar heap
     grows, and a larger factor lowered the lowest MemAvailable of a build on
