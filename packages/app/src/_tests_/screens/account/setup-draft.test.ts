@@ -6,70 +6,121 @@ import {
   keepSetupDraft,
   readSetupDraft,
 } from "../../../screens/account/setup-draft";
+import type {
+  SetupDraftKey,
+  SetupForm,
+  StoredSetupDraft,
+} from "../../../screens/account/setup-draft";
 import { memoryStorage, withWindow } from "../../page-window";
 
 const acme = "01994f10-0000-7000-8000-000000000101";
 const globex = "01994f10-0000-7000-8000-000000000102";
+const ada = "01994f10-0000-7000-8000-000000000201";
+const grace = "01994f10-0000-7000-8000-000000000202";
 
-test("each setup form keeps its own answers for each workspace", () => {
+/** One form's draft for one account in one workspace. */
+function draftOf(
+  form: SetupForm,
+  userId: string,
+  workspaceId: string,
+): SetupDraftKey {
+  return { form, userId, workspaceId };
+}
+
+test("each setup form keeps its own answers for each account in each workspace", () => {
   withWindow({ sessionStorage: memoryStorage() }, () => {
-    keepSetupDraft("repository", acme, {
+    keepSetupDraft(draftOf("repository", ada, acme), {
       repository: "01994f10-0000-7000-8000-0000000001aa",
       configPath: "site/mokly.config.json",
       slug: "marketing",
       visibility: "private",
     });
-    keepSetupDraft("cli", acme, {
+    keepSetupDraft(draftOf("cli", ada, acme), {
       repository: "gitlab.com/acme/site",
       configPath: "mokly.config.json",
+      visibility: "public",
     });
-    keepSetupDraft("repository", globex, {
+    keepSetupDraft(draftOf("repository", ada, globex), {
       repository: "01994f10-0000-7000-8000-0000000001bb",
       configPath: "mokly.config.json",
       visibility: "public",
     });
     // A later keep replaces the form's answers rather than adding to them.
-    keepSetupDraft("cli", acme, {
+    keepSetupDraft(draftOf("cli", ada, acme), {
       repository: "gitlab.com/acme/docs",
       configPath: "docs/mokly.config.json",
+      visibility: "private",
     });
 
-    assert.deepEqual(readSetupDraft("repository", acme), {
+    assert.deepEqual(readSetupDraft(draftOf("repository", ada, acme)), {
       repository: "01994f10-0000-7000-8000-0000000001aa",
       configPath: "site/mokly.config.json",
       slug: "marketing",
       visibility: "private",
     });
-    assert.deepEqual(readSetupDraft("cli", acme), {
+    assert.deepEqual(readSetupDraft(draftOf("cli", ada, acme)), {
       repository: "gitlab.com/acme/docs",
       configPath: "docs/mokly.config.json",
+      visibility: "private",
     });
-    assert.deepEqual(readSetupDraft("repository", globex), {
+    assert.deepEqual(readSetupDraft(draftOf("repository", ada, globex)), {
       repository: "01994f10-0000-7000-8000-0000000001bb",
       configPath: "mokly.config.json",
       visibility: "public",
     });
-    assert.equal(readSetupDraft("cli", globex), undefined);
+    assert.equal(readSetupDraft(draftOf("cli", ada, globex)), undefined);
+    // Another account that signs in to the same tab opens none of them.
+    assert.equal(readSetupDraft(draftOf("repository", grace, acme)), undefined);
+    assert.equal(readSetupDraft(draftOf("cli", grace, acme)), undefined);
   });
 });
 
-test("creating the project forgets only that form's answers in that workspace", () => {
+test("creating the project forgets only that form's answers for that account in that workspace", () => {
   withWindow({ sessionStorage: memoryStorage() }, () => {
     const answers = {
       repository: "acme/site",
       configPath: "mokly.config.json",
-    };
-    keepSetupDraft("repository", acme, answers);
-    keepSetupDraft("cli", acme, answers);
-    keepSetupDraft("repository", globex, answers);
+      visibility: "public",
+    } as const;
+    keepSetupDraft(draftOf("repository", ada, acme), answers);
+    keepSetupDraft(draftOf("cli", ada, acme), answers);
+    keepSetupDraft(draftOf("repository", ada, globex), answers);
+    keepSetupDraft(draftOf("repository", grace, acme), answers);
 
-    forgetSetupDraft("repository", acme);
+    forgetSetupDraft(draftOf("repository", ada, acme));
 
-    assert.equal(readSetupDraft("repository", acme), undefined);
-    assert.deepEqual(readSetupDraft("cli", acme), answers);
-    assert.deepEqual(readSetupDraft("repository", globex), answers);
+    assert.equal(readSetupDraft(draftOf("repository", ada, acme)), undefined);
+    assert.deepEqual(readSetupDraft(draftOf("cli", ada, acme)), answers);
+    assert.deepEqual(
+      readSetupDraft(draftOf("repository", ada, globex)),
+      answers,
+    );
+    assert.deepEqual(
+      readSetupDraft(draftOf("repository", grace, acme)),
+      answers,
+    );
   });
 });
+
+/**
+ * Write one raw value under the form's own key, found through the module that
+ * writes it, and read it back as the form would.
+ */
+function readStored(stored: string): StoredSetupDraft | undefined {
+  const sessionStorage = memoryStorage();
+  let read: StoredSetupDraft | undefined;
+  withWindow({ sessionStorage }, () => {
+    keepSetupDraft(draftOf("cli", ada, acme), {
+      repository: "acme/site",
+      configPath: "mokly.config.json",
+      visibility: "public",
+    });
+    const key = sessionStorage.key(0) ?? "";
+    sessionStorage.setItem(key, stored);
+    read = readSetupDraft(draftOf("cli", ada, acme));
+  });
+  return read;
+}
 
 test("a stored draft of another shape restores nothing", () => {
   const malformed = [
@@ -84,22 +135,30 @@ test("a stored draft of another shape restores nothing", () => {
     '{"repository":"acme/site","configPath":"mokly.config.json","visibility":"secret"}',
   ];
   for (const stored of malformed) {
-    const sessionStorage = memoryStorage();
-    withWindow({ sessionStorage }, () => {
-      // The form's own key, found through the module that writes it.
-      keepSetupDraft("cli", acme, {
-        repository: "acme/site",
-        configPath: "mokly.config.json",
-      });
-      const key = sessionStorage.key(0) ?? "";
-      sessionStorage.setItem(key, stored);
-      assert.equal(readSetupDraft("cli", acme), undefined, stored);
-    });
+    assert.equal(readStored(stored), undefined, stored);
   }
 });
 
+test("a stored draft that names no visibility still restores its other answers", () => {
+  assert.deepEqual(
+    readStored(
+      '{"repository":"acme/site","configPath":"site/mokly.config.json","slug":"site"}',
+    ),
+    {
+      repository: "acme/site",
+      configPath: "site/mokly.config.json",
+      slug: "site",
+    },
+  );
+});
+
 test("storage the browser refuses keeps no draft and throws nothing", () => {
-  const answers = { repository: "acme/site", configPath: "mokly.config.json" };
+  const key = draftOf("cli", ada, acme);
+  const answers = {
+    repository: "acme/site",
+    configPath: "mokly.config.json",
+    visibility: "public",
+  } as const;
   const blocked = {
     get sessionStorage(): Storage {
       throw new Error("storage blocked");
@@ -111,9 +170,9 @@ test("storage the browser refuses keeps no draft and throws nothing", () => {
     undefined,
   ]) {
     withWindow(page, () => {
-      assert.doesNotThrow(() => keepSetupDraft("cli", acme, answers));
-      assert.equal(readSetupDraft("cli", acme), undefined);
-      assert.doesNotThrow(() => forgetSetupDraft("cli", acme));
+      assert.doesNotThrow(() => keepSetupDraft(key, answers));
+      assert.equal(readSetupDraft(key), undefined);
+      assert.doesNotThrow(() => forgetSetupDraft(key));
     });
   }
 });

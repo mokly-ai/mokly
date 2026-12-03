@@ -50,17 +50,20 @@ Design calls, made by the agent on 2026-12-03:
   projects.
 - The API keeps the plan default when `visibility` is absent, so the existing
   callers, such as scripts and tests that create projects, keep working.
-- The step keeps its answers in session storage for the tab and the
-  workspace, restores them when it opens, and clears them when it creates
-  the project. Without this, the compact hand-over loses them on every option
-  of decision 1.
+- The step keeps its answers in session storage for the tab, the workspace
+  and the account, restores them when it opens, and clears them when it
+  creates the project. Without this, the compact hand-over loses them on
+  every option of decision 1. The review fix round of 2026-12-03 added the
+  account.
 
 The design of decision 1 E, made by the agent on 2026-12-03:
 
 - The step and the CLI form each keep a draft in session storage, keyed by
-  the form and the workspace: the repository, the config path, the slug when
-  the reader edited it, and the visibility. Each form restores its draft when
-  it opens and removes it when it creates the project.
+  the form, the workspace and the account: the repository, the config path,
+  the slug when the reader edited it, and the visibility that the form shows.
+  Each form restores its draft when it opens and removes it when it creates
+  the project. The review fix round of 2026-12-03 added the account to the
+  key, as the Milestone 4 calls below say.
 - When the settings dialog opens the `billing` pane over a page, the app
   records that page in session storage: the workspace, the page's path and
   its query without the dialog's and Checkout's keys, and an expiry one hour
@@ -81,6 +84,34 @@ The design of decision 1 E, made by the agent on 2026-12-03:
   also survives a reload, because it lives in the tab.
 - Without a live record, the landing behaves as today. The API still builds
   every return address.
+
+Design calls of Milestone 4, made by its implementor on 2026-12-03:
+
+- One shared `visibility-choice.tsx` draws the choice, its lines and its plan
+  consequence for both forms. The owner table of the mockup parity test names
+  that file for each drawing of the two forms.
+- The draft keeps the visibility that the form shows. Milestone 4 first kept
+  the visibility only once the reader chose it. The review fix round of
+  2026-12-03 changed this, because a restored form could then switch from
+  Private to Public after the plan changed. This was review finding 5.
+- The draft's key names the form, the workspace and the account. Milestone 4
+  keyed it by the form and the workspace only. The review fix round of
+  2026-12-03 added the account, so that another account that signs in on the
+  same tab does not open the answers. This was review finding 13. The draft
+  survives sign-out.
+- A recorded page counts only when `validateReturnTo` keeps it unchanged. So
+  a record that changed outside the app leads nowhere else.
+- On a compact screen, a success landing returns to the recorded page once
+  the workspace read reports Team. `useReconcilePlan` refreshes that read when
+  the Billing read reports Team.
+- The dialog records the page again each time the query changes while the
+  Billing pane is open, so the record's hour starts again.
+- The repository step's wait draws the visibility that the form will show
+  once the workspace is read, such as Private on Team. Before that read, it
+  draws the free plan's Public.
+- The browser test of the wide Checkout landing creates a CLI project first.
+  A landing without a record then goes to that project, so the test proves
+  that the record brings the reader back to the step.
 
 Contract owners:
 
@@ -429,3 +460,5 @@ Depends on: every other milestone
 - [ ] Open the pull request. Its description gives the decisions and the
       design calls of this plan with their dates, a permalink to this plan,
       and the follow-up items that the change adds.
+- The review findings are in
+  `.context/reviews/calummoore/public-private-choice-95pl/findings.md`.

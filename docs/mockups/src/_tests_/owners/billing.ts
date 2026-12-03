@@ -92,10 +92,14 @@ export const billingOwners = {
     region: "pane",
     files: ["settings/panes/billing-plans.tsx"],
   },
-  // The free plan as the repository step's Open billing opens it, over the
-  // step: the plans own its Upgrade to Team and its state title, and the step
+  // The free plan as each setup form's Open billing opens it, over that form:
+  // the plans own its Upgrade to Team and its state title, and the form
   // beneath answers for its own labels in its own drawings.
   "product/settings/billing/repository-step": {
+    region: "pane",
+    files: ["settings/panes/billing-plans.tsx"],
+  },
+  "product/settings/billing/cli-form": {
     region: "pane",
     files: ["settings/panes/billing-plans.tsx"],
   },

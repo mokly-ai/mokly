@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-06, from the check of finding 41 of the round 1 review of `calummoore/skeleton-sizing-mismatch` (`plans/loading-states-match-content.md`).
-- **Location:** `packages/app/src/settings/write.ts:181` (`run` clears the error when the retry starts) and `packages/app/src/components/write-failure.tsx`.
+- **Location:** `packages/app/src/settings/write.ts:196` (`run` clears the error when the retry starts) and `packages/app/src/components/write-failure.tsx`.
 - **Reason:** Keeping the refusal on screen during a retry changes visible behaviour that no requirement states, so the user decides.
 - **Category:** Product bug.
 
@@ -20,5 +20,6 @@
 - **Left out:** Reserve the refusal's height at rest. Every form would carry empty space.
 - **Wider fix:** None.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/write-done-runs-after-unmount.md` changes the same function, `run`, for another reason: it runs a write's `done` after the screen is gone.
 - **Recommendation:** B. It keeps the control in place, as Write in progress asks, and the old cause stays until the new answer replaces it.
 - **Action:** ask the user, because B changes visible behaviour that no requirement states.

@@ -110,9 +110,9 @@ function LayerBar({ current }: { current: SurfaceId }) {
  * viewer stage placeholder, or by the mobile full-screen layer. The stage keeps
  * its slots blank here, because the dialog is the subject of these entries, and
  * it is inert, so the dialog carries the document's single main landmark and
- * heading. A pane drawn over the page that opened it, such as Billing over the
- * repository step, draws that page beneath the dialog instead, inert and with
- * no landmark of its own, and Close returns to it.
+ * heading. A pane drawn over the page that opened it, such as Billing over a
+ * setup form, draws that page beneath the dialog instead, inert and with no
+ * landmark of its own, and Close returns to it.
  */
 export function SettingsSurface({
   pane,

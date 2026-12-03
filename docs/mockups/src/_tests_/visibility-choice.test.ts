@@ -3,7 +3,7 @@
  * Create project at the plan's default, with the line that says who can open
  * the project's publications, the plan consequence of Private on the free
  * plan for an owner and for everyone else, and the Billing pane that an
- * owner's Open billing opens over the repository step.
+ * owner's Open billing opens over the form that offered it.
  */
 
 import assert from "node:assert/strict";
@@ -20,7 +20,7 @@ import {
   elements,
   label,
 } from "./design-site-test-helpers";
-import { destination, drawnPage, facts, links } from "./drawn-page";
+import { destination, drawnPage, facts, links, only } from "./drawn-page";
 import type { DrawnPage } from "./drawn-page";
 
 const viewports: readonly Viewport[] = ["desktop", "mobile"];
@@ -144,7 +144,7 @@ test("Private on the free plan waits on Team and gives each reader their way on"
       ],
       [
         "product/account/choose-repository/cli/private",
-        "product/settings/billing/empty",
+        "product/settings/billing/cli-form",
       ],
     ] as const) {
       const where = id + " " + viewport;
@@ -207,43 +207,52 @@ test("on Team the choice starts at Private and asks nothing of the plan", () => 
   }
 });
 
-test("Open billing opens the Billing pane over the step, or in its place", () => {
-  const id = "product/settings/billing/repository-step";
-  for (const viewport of viewports) {
-    const where = id + " " + viewport;
-    const page = drawnPage(id, viewport);
-    assert.ok(page.html.includes("Upgrade to Team"), where);
-    const [backdrop, ...more] = byClass(
-      parse(page.html),
-      "fo-settings-backdrop",
-    );
-    assert.equal(more.length, 0, where);
-    if (viewport === "mobile") {
-      // The full-screen route replaces the step, as every pane's route does.
-      assert.equal(backdrop, undefined, where);
-      continue;
+test("Open billing opens the Billing pane over the form that offered it, or in its place", () => {
+  // Each form's Billing drawing, the form's title, and the form with Private
+  // chosen that the dialog's Close returns to.
+  for (const [id, form, close] of [
+    [
+      "product/settings/billing/repository-step",
+      "Choose a repository",
+      "product/account/choose-repository/private",
+    ],
+    [
+      "product/settings/billing/cli-form",
+      "Publish with the CLI",
+      "product/account/choose-repository/cli/private",
+    ],
+  ] as const) {
+    // The dialog opens over the form on a wide surface. On a compact one the
+    // full-screen route replaces the form, as every pane's route does.
+    for (const viewport of viewports) {
+      const page = drawnPage(id, viewport);
+      assert.ok(page.html.includes("Upgrade to Team"), id + " " + viewport);
+      assert.equal(
+        byClass(parse(page.html), "fo-settings-backdrop").length,
+        viewport === "desktop" ? 1 : 0,
+        id + " " + viewport,
+      );
     }
-    // The dialog opens over the step the reader left, Private chosen, and
-    // returns to it. The step keeps no landmark or heading of its own.
+    // The form beneath is the one the reader left, Private chosen, and Close
+    // returns to it. It keeps no landmark or heading of its own.
+    const where = id + " desktop";
+    const page = drawnPage(id, "desktop");
+    const [backdrop] = byClass(parse(page.html), "fo-settings-backdrop");
     assert.ok(backdrop, where);
     assert.equal(attribute(backdrop, "aria-hidden"), "true", where);
-    assert.ok(label(backdrop).includes("Choose a repository"), where);
+    assert.equal(label(only(backdrop, "fo-account-heading")), form, where);
     assert.ok(label(backdrop).includes(billing.copy.privateVisibility), where);
     assert.deepEqual(
       elements(backdrop, (element) => ["main", "h1"].includes(element.tagName)),
       [],
       where,
     );
+    assert.deepEqual(links(page, "Close").map(destination), [close], where);
+    // A setup form names no project, so the rail has no Project section.
     assert.deepEqual(
-      links(page, "Close").map(destination),
-      ["product/account/choose-repository/private"],
-      where,
-    );
-    // The step names no project, so the rail has no Project section.
-    const [rail] = byClass(page.main, "fo-dialog-sections");
-    assert.ok(rail, where);
-    assert.deepEqual(
-      byClass(rail, "fo-group-label").map(label),
+      byClass(only(page.main, "fo-dialog-sections"), "fo-group-label").map(
+        label,
+      ),
       ["You", "Workspace"],
       where,
     );

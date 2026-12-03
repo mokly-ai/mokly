@@ -134,12 +134,13 @@ test("the CLI form chooses who opens the project as the repository step does", a
   const workspaceId = await createWorkspace(page, "Cli Visibility Org");
   const workspace = await workspaceAddress(page, workspaceId);
   const form = `${workspace.path}/-/new/cli`;
+  const repository = page.getByLabel("Repository", { exact: true });
+  const slug = page.getByLabel("Project slug");
   await open(page, form);
   await expect(visibilityOption(page, "Public")).toBeChecked();
-  await page
-    .getByLabel("Repository", { exact: true })
-    .fill("gitlab.com/acme/visible");
-  await expect(page.getByLabel("Project slug")).toHaveValue("visible");
+  await repository.fill("gitlab.com/acme/visible");
+  await expect(slug).toHaveValue("visible");
+  await slug.fill("visible-site");
 
   await visibilityOption(page, "Private").click();
   await expect(page.getByText(privateOnTeam)).toBeVisible();
@@ -150,13 +151,19 @@ test("the CLI form chooses who opens the project as the repository step does", a
   ).toHaveText("Billing");
   await expect(page).toHaveURL((url) => url.pathname === form);
 
+  // The form opens again with the answers the reader left in the tab, the
+  // edited slug among them, and Private still waits for Team.
+  await open(page, form);
+  await expect(repository).toHaveValue("gitlab.com/acme/visible");
+  await expect(slug).toHaveValue("visible-site");
+  await expect(visibilityOption(page, "Private")).toBeChecked();
+  await expect(page.getByText(privateOnTeam)).toBeVisible();
+  await expect(page.getByTestId("create-cli-project")).toBeDisabled();
+
   // On Team, Private waits for nothing, and the form creates what it shows.
-  // The form opens again with the answers the reader left in the tab.
   upgradeToTeam(workspaceId);
   await open(page, form);
-  await expect(page.getByLabel("Repository", { exact: true })).toHaveValue(
-    "gitlab.com/acme/visible",
-  );
+  await expect(repository).toHaveValue("gitlab.com/acme/visible");
   await expect(visibilityOption(page, "Private")).toBeChecked();
   await expect(page.getByText(privateOnTeam)).toHaveCount(0);
   await visibilityOption(page, "Public").click();
@@ -164,8 +171,18 @@ test("the CLI form chooses who opens the project as the repository step does", a
   await page.getByTestId("create-cli-project").click();
   expect((await created).request().postDataJSON()).toMatchObject({
     repository: "gitlab.com/acme/visible",
+    slug: "visible-site",
     visibility: "public",
   });
   await readyScreen(page, "account-project-created");
   await expect(page.locator(".fo-facts")).toContainText("Public");
+
+  // Creating the project forgets the answers, so the form opens untouched,
+  // at the Team plan's Private. Its wait holds empty fields too, so the form
+  // is read first.
+  await open(page, form);
+  await expect(repository).toBeEditable();
+  await expect(repository).toHaveValue("");
+  await expect(slug).toHaveValue("");
+  await expect(visibilityOption(page, "Private")).toBeChecked();
 });

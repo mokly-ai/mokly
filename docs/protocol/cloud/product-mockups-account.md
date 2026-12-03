@@ -185,6 +185,7 @@ On the `private` screen, **Open billing** opens
 `product/settings/billing/repository-step`. Its `member` variant asks an owner
 in place of **Open billing**. Its `team` variant starts at Private with no plan
 line, and **Create project** leads to `product/account/project-created/private`.
+On `cli/private`, **Open billing** opens `product/settings/billing/cli-form`.
 
 The CLI form, `/:workspace/-/new/cli`, is step 3 of the strip, with the title
 **Publish with the CLI**. It asks for **Repository**, Config path, the project

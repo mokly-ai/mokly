@@ -8,9 +8,10 @@ The static catalogue renders the dialog with the registered `settings-dialog`
 frame over a blank cloud stage placeholder in both schemes. The mobile view
 renders the same pane component inside the registered `settings-layer` frame.
 The placeholder has blank slots, no controls and no landmark. The dialog is
-the subject of these entries. The one exception,
-`product/settings/billing/repository-step`, draws the Billing pane over the
-repository step that opened it, in place of the placeholder. Each pane's
+the subject of these entries. The two exceptions,
+`product/settings/billing/repository-step` and
+`product/settings/billing/cli-form`, draw the Billing pane over the setup form
+that opened it, in place of the placeholder. Each pane's
 screen entry draws its canonical state, with its empty,
 loading and error states as variants. The screen root keeps the
 document's single `main` landmark and `h1`, and the page beneath is

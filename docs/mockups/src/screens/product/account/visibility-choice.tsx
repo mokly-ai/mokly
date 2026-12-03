@@ -2,6 +2,8 @@ import { Segmented } from "../../../entries/design/segmented.mockup";
 import type { Visibility } from "../../../fixtures/product-states";
 import { billing, visibilityLines } from "../../../fixtures/product-states";
 import { Action } from "../page-parts";
+import { setupBilling } from "../setup-destinations";
+import type { SetupForm } from "../setup-destinations";
 
 /** The workspace's plan, which decides where the choice starts. */
 export type Plan = "free" | "team";
@@ -54,20 +56,20 @@ export function planGates(plan: Plan, visibility: Visibility): boolean {
  * plan's default, and the line under it says who can open the publications,
  * in the visibility modal's words. Private is on Team, so on the free plan the
  * plan consequence follows it, as its composition draws it everywhere: the
- * sentence and an owner's Open billing, or for everyone else the sentence and
- * the one thing they can do. While the workspace is read, or while Create
- * project's write runs, the choice draws itself disabled at the value it
- * holds: the free plan's default while it waits, and what was sent while it
- * writes.
+ * sentence and an owner's Open billing, which opens the Billing pane over the
+ * form that draws the choice, or for everyone else the sentence and the one
+ * thing they can do. While the workspace is read, or while Create project's
+ * write runs, the choice draws itself disabled at the value it holds: the free
+ * plan's default while it waits, and what was sent while it writes.
  */
 export function VisibilityChoice({
   setting,
-  billingPane,
+  form,
   disabled = false,
 }: {
   setting: VisibilitySetting;
-  /** The drawing of the Billing pane that an owner's Open billing opens. */
-  billingPane: string;
+  /** The setup form that draws the choice, which Billing opens over. */
+  form: SetupForm;
   disabled?: boolean;
 }) {
   const { visibility, plan, role } = setting;
@@ -86,7 +88,7 @@ export function VisibilityChoice({
         <div className="review-inline">
           <p className="fo-copy">{billing.copy.privateVisibility}</p>
           {role === "owner" ? (
-            <Action label="Open billing" to={billingPane} size="sm" />
+            <Action label="Open billing" to={setupBilling(form)} size="sm" />
           ) : (
             <p className="fo-copy">{billing.copy.askOwner}</p>
           )}

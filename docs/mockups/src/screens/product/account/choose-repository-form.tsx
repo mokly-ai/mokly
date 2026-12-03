@@ -25,9 +25,6 @@ import type { VisibilitySetting } from "./visibility-choice";
 export type RepositoryActivity =
   "creating" | "suggestion-loading" | "suggestion-error";
 
-/** The Billing pane that the step's Open billing opens over it. */
-const billingOverStep = "product/settings/billing/repository-step";
-
 /**
  * The third setup step's body: one field over the repositories the
  * workspace's installations return, whatever their count, then the config
@@ -152,7 +149,7 @@ export function RepositoryForm({
       )}
       <VisibilityChoice
         setting={choice}
-        billingPane={billingOverStep}
+        form="repository"
         disabled={waits || creating}
       />
       <div className="fo-account-actions">

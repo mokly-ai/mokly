@@ -111,14 +111,22 @@ export const billingSituations = [
     states: ["default"],
     pending: true,
   },
-  // The pane as the repository step's Open billing opens it on the free plan:
-  // the dialog over the step, whose Create project the plan keeps disabled
+  // The pane as each setup form's Open billing opens it on the free plan: the
+  // dialog over that form, whose Create project the plan keeps disabled
   // beneath it, and on a compact surface the full-screen route in its place.
   {
     path: "product/settings/billing/repository-step",
     family: "settings",
     screen: "billing",
     name: "repository-step",
+    states: ["default"],
+    gated: true,
+  },
+  {
+    path: "product/settings/billing/cli-form",
+    family: "settings",
+    screen: "billing",
+    name: "cli-form",
     states: ["default"],
     gated: true,
   },

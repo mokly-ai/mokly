@@ -80,8 +80,8 @@ suspension while its link is read or after that read failed, in the
 one-account select, its write, its Private choice on the free plan for an
 owner, with a member's choice and the choice on Team as its variants, and its
 CLI form with its wait for the workspace and its own Private choice, the
-Billing pane over the repository step, the finished project's private
-drawing, the project pane's Automatic builds
+Billing pane over the repository step and over the CLI form, the finished
+project's private drawing, the project pane's Automatic builds
 switch while it saves, the
 Account, Workspace, Members, Project, Delete project and Billing panes asked
 for by their address while the settings scope loads, the Account pane while

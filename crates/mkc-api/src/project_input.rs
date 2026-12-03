@@ -6,6 +6,8 @@ use serde::Deserialize;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+use crate::input::deserialize_present;
+
 /// Create one project with either an installed repository or a CLI identity.
 #[derive(Clone, Debug, Deserialize, ToSchema)]
 #[serde(untagged)]
@@ -29,7 +31,7 @@ pub(crate) struct InstalledProject {
     pub(crate) config_path: String,
     /// Omit visibility to use the workspace plan's default.
     #[schema(nullable = false)]
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_present")]
     pub(crate) visibility: Option<Visibility>,
 }
 
@@ -48,7 +50,7 @@ pub(crate) struct RepositoryProject {
     pub(crate) config_path: String,
     /// Omit visibility to use the workspace plan's default.
     #[schema(nullable = false)]
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_present")]
     pub(crate) visibility: Option<Visibility>,
 }
 

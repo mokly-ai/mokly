@@ -19,5 +19,6 @@
 - **Left out:** Route the dialog's query writes through the router. That is the open item `app-writes-query-history-itself.md`.
 - **Wider fix:** B, because one helper keeps every query read on the address.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/app-writes-query-history-itself.md`, the same cause. It asks whether the app or the router writes query-only address changes. If the router takes the writes, its params can no longer keep a key that the address dropped.
 - **Recommendation:** A. It removes the stale read with one line, and the dialog reads no other query value from the router.
 - **Action:** fix after merge, apply A, because the remount fix does not touch this read.

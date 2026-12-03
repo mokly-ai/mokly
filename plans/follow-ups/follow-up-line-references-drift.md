@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from review finding 9 of the branch `calummoore/adding-new-workspace-not-possible-8n58`, its check, and the fresh check of its new items.
-- **Location:** `plans/follow-ups/projects-panel-unused-workspace-id.md:6`, `plans/follow-ups/desktop-menu-installer-can-edit-after-set.md:7-11`, `plans/follow-ups/manage-members-shown-to-project-guests.md:16`, `plans/follow-ups/cloud-comparison-check-after-deploy.md:82`, `plans/follow-ups/real-phone-slug-keyboards-unverified.md:6`, `plans/follow-ups/desktop-release-before-layout-release.md:59`, `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md:6` and `:15`, `plans/follow-ups/switcher-offers-setup-on-private-free.md:6`, `plans/follow-ups/write-done-runs-after-unmount.md:6`, `plans/follow-ups/panel-wait-parity-test.md:6`, `plans/follow-ups/suggestion-failure-moves-the-form.md:6`.
+- **Location:** `plans/follow-ups/projects-panel-unused-workspace-id.md:6`, `plans/follow-ups/desktop-menu-installer-can-edit-after-set.md:7-11`, `plans/follow-ups/manage-members-shown-to-project-guests.md:16`, `plans/follow-ups/cloud-comparison-check-after-deploy.md:82`, `plans/follow-ups/real-phone-slug-keyboards-unverified.md:6`, `plans/follow-ups/desktop-release-before-layout-release.md:59`, `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md:6` and `:15`, `plans/follow-ups/switcher-offers-setup-on-private-free.md:6`, `plans/follow-ups/panel-wait-parity-test.md:6`, `plans/follow-ups/suggestion-failure-moves-the-form.md:6`.
 - **Reason:** That branch had used both review fix rounds when the review found this, so the fix waits for its own branch.
 - **Category:** Process.
 
@@ -19,7 +19,6 @@
   - `desktop-release-before-layout-release.md:59`: `packages/desktop/README.md:175-187` is now `:178-189`.
   - `viewer-projects-without-workspaces-lacks-mockup.md:6` and `:15`: `projects.tsx:133` ("No workspaces yet") is now `:242`, and the range `:122-141` is now about `:239-243`. Wrong on `origin/main` too.
   - `switcher-offers-setup-on-private-free.md:6`: `panel-host.tsx:63-65` (`setUpPublishing`) is now `:61-63`. Wrong on `origin/main` too.
-  - `write-done-runs-after-unmount.md:6`: `create-workspace-screen.tsx:128` is now `:137`.
   - `panel-wait-parity-test.md:6`: `projects.tsx:154-204` (the `waiting` prop) is now `:228-235`, and `viewer-panel-waits.test.ts:55-153` is now `:55-154`.
   - `suggestion-failure-moves-the-form.md:6`: the app range `:110-126` is now `:119-135`, and the mockup range `:102-109` is now `:112-119`.
 - **Screenshot:** None, because the problem is in plan text.

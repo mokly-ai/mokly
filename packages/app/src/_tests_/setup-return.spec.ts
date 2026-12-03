@@ -2,7 +2,11 @@ import type { Page } from "@playwright/test";
 
 import { workspaceSettingsPathFor } from "./addresses";
 import { subscribe } from "./billing";
-import { installedRepository } from "./database-fixture";
+import {
+  downgradeToFree,
+  installedRepository,
+  upgradeToTeam,
+} from "./database-fixture";
 import { expect, open, ready, readyScreen, test } from "./harness";
 import { chooseRepository, repositoryField } from "./project-setup";
 import { visibilityOption, walkToRepositoryStep } from "./setup-walks";
@@ -48,6 +52,28 @@ test("the step keeps its answers across a reload until it creates the project", 
   await expect(repositoryField(page)).toContainText("Choose a repository");
   await expect(page.getByLabel("Config path")).toHaveValue("mokly.config.json");
   await expect(visibilityOption(page, "Public")).toBeChecked();
+});
+
+test("a reload keeps the Private the step showed on Team after the plan falls back to Free", async ({
+  page,
+}) => {
+  const { workspaceId } = await walkToRepositoryStep(
+    page,
+    "kept-visibility",
+    upgradeToTeam,
+  );
+  await chooseRepository(page);
+  // The reader leaves the choice at the Team plan's Private.
+  await expect(visibilityOption(page, "Private")).toBeChecked();
+  await expect(page.getByTestId("create-project")).toBeEnabled();
+
+  downgradeToFree(workspaceId);
+  await page.reload();
+  await ready(page);
+  await expect(repositoryField(page)).toContainText(installedRepository);
+  await expect(visibilityOption(page, "Private")).toBeChecked();
+  await expect(page.getByText("Private projects are on Team.")).toBeVisible();
+  await expect(page.getByTestId("create-project")).toBeDisabled();
 });
 
 test("a Checkout landing returns to the step that opened Billing, with the plan confirmed over it", async ({

@@ -2,56 +2,24 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
 
 import { unexpectedError } from "../../api/errors";
-import type { Repository, Visibility } from "../../api/types";
-import { createProject, suggestProjectSlug } from "../../data/projects";
-import { useSuggestedSlug } from "../../data/use-slug-suggestion";
+import type { Repository } from "../../api/types";
 import { projectSetupPath } from "../../navigation/paths";
 import { useWrite } from "../../settings/write";
 
-import { projectName } from "./project-name";
-import { forgetSetupDraft } from "./setup-draft";
+import type { SetupAnswers } from "./setup-answers";
 
 /**
- * The project the repository step creates from the chosen repository: the
- * address suggested for it from the repository and the config path, and the
- * one write that creates it with the chosen visibility, forgets the step's
- * answers and opens the finished project. A refusal belongs to the address it
- * was made for, so changing the slug takes it away. `restoredSlug` is a slug
- * the reader edited before the step was last opened.
+ * The one write that creates the repository step's project from the chosen
+ * repository and the step's answers, and opens the finished project. A
+ * refusal belongs to the address it was made for, so changing the slug takes
+ * it away.
  */
-export function useRepositoryProject({
-  workspaceId,
-  chosen,
-  configPath,
-  visibility,
-  restoredSlug,
-}: {
-  workspaceId: string;
-  chosen: Repository | undefined;
-  configPath: string;
-  visibility: Visibility;
-  restoredSlug?: string;
-}) {
+export function useRepositoryProject(
+  chosen: Repository | undefined,
+  { configPath, slug, create }: SetupAnswers,
+) {
   const router = useRouter();
-  const suggestionSource =
-    chosen !== undefined && configPath.length > 0
-      ? `${workspaceId}\n${chosen.fullName}\n${configPath}`
-      : "";
-  const chosenName = chosen?.fullName ?? "";
-  const loadSuggestion = useCallback(
-    () =>
-      suggestProjectSlug(workspaceId, {
-        repository: chosenName,
-        configPath,
-      }),
-    [workspaceId, chosenName, configPath],
-  );
-  const suggestion = useSuggestedSlug(
-    suggestionSource,
-    loadSuggestion,
-    restoredSlug,
-  );
-  const slug = suggestion.value;
+  const slugValue = slug.value;
   // The project the setup step is addressed by, which only the answer knows.
   // Opening it is the write's `done`, so a step that cannot be opened is never
   // reported as a request that failed.
@@ -62,28 +30,23 @@ export function useRepositoryProject({
   }, [router]);
   const write = useWrite(
     openSetup,
-    chosen !== undefined && configPath.length > 0 && slug.length > 0,
+    chosen !== undefined &&
+      configPath.trim().length > 0 &&
+      slugValue.length > 0,
   );
   useEffect(() => {
-    if (write.error && attemptedSlug.current !== slug) write.clearError();
-  }, [slug, write]);
+    if (write.error && attemptedSlug.current !== slugValue) write.clearError();
+  }, [slugValue, write]);
 
   const submit = useCallback(
     () =>
       write.run(async () => {
         if (chosen === undefined) throw unexpectedError();
-        attemptedSlug.current = slug;
-        const project = await createProject(workspaceId, {
-          name: projectName(chosen.fullName),
-          slug,
-          configPath,
-          repositoryId: chosen.id,
-          visibility,
-        });
-        forgetSetupDraft("repository", workspaceId);
+        attemptedSlug.current = slugValue;
+        const project = await create({ repositoryId: chosen.id });
         created.current = projectSetupPath(project.workspaceSlug, project.slug);
       }),
-    [write, workspaceId, chosen, configPath, slug, visibility],
+    [write, chosen, slugValue, create],
   );
-  return { suggestion, write, submit };
+  return { write, submit };
 }

@@ -1,0 +1,37 @@
+# Manage repository access drawing shows the viewer beneath
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-03, from the check of finding 9 of the round 1 review of `calummoore/public-private-choice-95pl`, which found it outside the scope. Option A is that check's option E, and C is its option F.
+- **Location:** `docs/mockups/src/screens/product/account/repository-field.tsx:49` (the link), `GitHubPane` in `docs/mockups/src/screens/product/settings/github-pane.tsx:57-64`, the `close` default of `SettingsSurface` in `docs/mockups/src/screens/product/settings/surface.tsx:128`, `setupBilling` and `setupBillingClose` in `docs/mockups/src/screens/product/setup-destinations.ts`, the tests at `docs/mockups/src/_tests_/workspaces-account.test.ts:202` and `docs/mockups/src/_tests_/product-onboarding.spec.ts:118-121` and `:157-159`, the rule at `docs/protocol/cloud/settings-mockups.md:7-19`, and the app's `ManageAccess` in `packages/app/src/screens/account/repository-field.tsx:32-58`.
+- **Reason:** The link and the app's behaviour are unchanged from `origin/main`, and the fix changes a rule of `settings-mockups.md` that no user decision covers.
+- **Category:** Mockup.
+
+- **Terms:**
+  - **Drawing:** one page of the cloud mockup catalogue under `docs/mockups`. The app follows the drawings as its design.
+  - **Blank stage:** the empty viewer placeholder that a settings drawing shows beneath the dialog on desktop, with blank slots and no controls.
+  - **Manage repository access:** the link under the repository step's field. With several connected GitHub accounts, it opens the GitHub accounts pane of settings.
+- **Background:**
+  - `docs/protocol/cloud/product-accounts-and-roles.md:86-89` says that with several bound accounts, the link opens the `github` settings pane.
+  - In the app, `ManageAccess` opens that pane over the step with `paneQuery(pathname, "github", search)`. The dialog's Close returns to the step as the reader left it. The rail has no Project section, because the step names no project.
+  - `docs/protocol/cloud/settings-mockups.md:7-19` draws each settings pane over the blank stage, because the dialog is the subject of those drawings. Its only two exceptions, `product/settings/billing/repository-step` and `product/settings/billing/cli-form`, draw the Billing pane over the setup form that opened it.
+  - The mockup link leads to `product/settings/github`. `GitHubPane` gives `SettingsSurface` no page beneath, no Close target and no absent panes.
+  - So that drawing shows the blank stage and a rail with the Project section. Its Close leads to `product/viewer/standalone`, the default of `SettingsSurface`.
+  - Two tests expect the link to lead to `product/settings/github`: `workspaces-account.test.ts` for each drawing of the step, and `product-onboarding.spec.ts`.
+  - Since 2026-12-03, `setupBilling` and `setupBillingClose` in `setup-destinations.ts` give each setup form its own Billing drawing and Close, so Billing draws over the form that opened it.
+- **Problem:** The catalogue draws the GitHub accounts pane that the step opens over the blank stage, with the Project section in its rail, and its Close leads to the viewer. The app opens the pane over the step, without the Project section, and Close returns to the step.
+- **Screenshot:** None, because the finding check was read-only. A picture would mark the blank stage beneath the dialog and the Close control on `product/settings/github`, reached from **Manage repository access** on the step's drawing.
+- **Impact if no action:** The catalogue shows the wrong page beneath the pane and the wrong destination of Close for this flow. A reader of the catalogue cannot see that the step keeps its answers beneath the pane.
+- **Root question:** How does the catalogue show the GitHub accounts pane that the repository step opens, over that step and with Close back to it?
+- **Options:**
+  - **A.** Give the GitHub accounts pane its own drawing over the repository step, as Billing has. `setup-destinations.ts` gives the link that drawing, as it gives each form's Billing drawing. It draws the step beneath, leaves out the Project section, and closes to the step. Update the two tests. It adds an exception to the blank-stage rule, so it needs Cal. Effort: Medium.
+  - **B.** Replace the list of exceptions in `settings-mockups.md` with one rule: a pane that a page other than the viewer opens has a drawing over that page, which closes to it. Then add the drawing of A. It changes the rule, so it needs Cal. Effort: Medium.
+  - **C.** Add a catalogue test that checks, for each link from a page to a settings drawing, that the drawing shows that page beneath and closes to it. It is a test for the class, so it needs the user's approval. Effort: Medium.
+- **Left out:**
+  - Change nothing. The catalogue then keeps a flow that the app does not have, so it fails the goal.
+  - Open the pane over the viewer in the app, to match the drawing. The step's answers then leave the screen, which the app avoids on purpose and which commit `5a9f08007` tests.
+- **Wider fix:** B. One rule draws each pane over the page that opened it, so a new opener needs no new exception.
+- **Previous examples:** `product/settings/billing/repository-step`, the Billing pane over the repository step, in `docs/mockups/src/screens/product/settings/billing-step.tsx`. Since 2026-12-03, the Billing drawing over the CLI form, `product/settings/billing/cli-form`, too. Commit `5ce5d1561` added `product/account/create-workspace/returning`, the workspace step for a returning reader, as a drawing of its own beside the canonical one.
+- **Related:** `plans/follow-ups/parity-skips-pane-facts-and-links.md`, the same class: a drawing differs from the app, and no check reports it. That item widens which text the parity suite compares. Option C here checks what a linked settings drawing shows beneath and where it closes.
+- **Recommendation:** A. It shows what the app does with the composition that the Billing drawings over the setup forms already use. B best protects the catalogue, because each new opener then follows one rule.
+- **Action:** ask the user, because A changes the blank-stage rule of `settings-mockups.md`, which no user decision covers, and it decides which side of a mismatch between a drawing and the app is right.

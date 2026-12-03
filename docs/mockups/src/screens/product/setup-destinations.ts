@@ -1,16 +1,25 @@
 /**
  * Where the setup controls lead. A destination that differs between a
  * workspace with a connected GitHub account and one without, between a
- * project that builds and one that cannot, or between a public and a private
- * project, takes that fact as a required argument. No link can then draw one
- * workspace while its reader stands in the other, show a build that the new
- * project can never run, or show a visibility the new project does not have.
+ * project that builds and one that cannot, between a public and a private
+ * project, or between the two forms of setup's third step, takes that fact as
+ * a required argument. No link can then draw one workspace while its reader
+ * stands in the other, show a build that the new project can never run, show
+ * a visibility the new project does not have, or open Billing over a form the
+ * reader did not leave.
  */
 
 import type { Visibility } from "../../fixtures/product-states";
 
 /** What the workspace's installations add up to, as the workspace read says. */
 export type Installation = "connected" | "suspended" | "absent";
+
+/**
+ * The two forms of setup's third step: the repository step, whose project
+ * links a repository the App reads, and the CLI form, whose project publishes
+ * with the Mokly CLI.
+ */
+export type SetupForm = "repository" | "cli";
 
 /**
  * Whether the new project can build. A project linked to an installed
@@ -40,6 +49,27 @@ export function cliForm(installation: Installation): string {
   return installation === "connected"
     ? "product/account/choose-repository/cli"
     : "product/account/choose-repository/cli/empty";
+}
+
+/**
+ * The Billing pane that a setup form's Open billing opens for an owner who
+ * chose Private on the free plan: the settings dialog over that same form on
+ * a wide surface, and the full-screen Billing route on a compact one.
+ */
+export function setupBilling(form: SetupForm): string {
+  return form === "repository"
+    ? "product/settings/billing/repository-step"
+    : "product/settings/billing/cli-form";
+}
+
+/**
+ * Where that Billing pane's Close returns: the form beneath it as the owner
+ * left it, Private chosen on the free plan.
+ */
+export function setupBillingClose(form: SetupForm): string {
+  return form === "repository"
+    ? "product/account/choose-repository/private"
+    : "product/account/choose-repository/cli/private";
 }
 
 /**

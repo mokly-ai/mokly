@@ -29,13 +29,6 @@ import {
 import type { VisibilitySetting } from "./visibility-choice";
 
 /**
- * The Billing pane that the form's Open billing opens. The catalogue draws the
- * pane over the repository step, not over this form, so it leads to the free
- * plan's own drawing of the pane.
- */
-const freeBilling = "product/settings/billing/empty";
-
-/**
  * A project with no repository the App reads. The reader names the repository
  * as the Mokly CLI identifies it, from any Git host, and the project publishes
  * with the CLI, by hand or from CI. Nothing is listed from GitHub, so there is
@@ -59,17 +52,20 @@ const freeBilling = "product/settings/billing/empty";
  *
  * The project's visibility is chosen as on the repository step, with the same
  * control and the same plan consequence: Private chosen on the free plan keeps
- * Create project disabled until the plan is Team.
+ * Create project disabled until the plan is Team. Beneath the settings dialog
+ * that its Open billing opens, the form keeps the answers the reader gave.
  */
 function CliFormPage({
   state,
   installation,
   choice = freeDefault,
+  beneath,
   screen,
 }: {
   state: ScreenState | "workspace-loading";
   installation: Installation;
   choice?: VisibilitySetting;
+  beneath?: boolean;
   /** A drawing of one of the form's own situations names that entry itself. */
   screen?: string;
 }) {
@@ -136,7 +132,7 @@ function CliFormPage({
         )}
         <VisibilityChoice
           setting={choice}
-          billingPane={freeBilling}
+          form="cli"
           disabled={waits || creating}
         />
         {state === "error" && (
@@ -169,6 +165,7 @@ function CliFormPage({
     identity: { kind: "signed-in" },
     step: 3,
     complete,
+    beneath,
   } as const;
   return state === "workspace-loading" ? (
     <AccountShell {...frame} wait="Loading your workspace">
@@ -215,6 +212,21 @@ export function CliFormPrivateScreen(_props: { viewport: Viewport }) {
       installation="connected"
       choice={ownerChosePrivate}
       screen="product/account/choose-repository/cli/private"
+    />
+  );
+}
+
+/**
+ * The form beneath the settings dialog that the owner's Open billing opens:
+ * the page the reader left, Private chosen, which Close returns to.
+ */
+export function CliFormBeneath() {
+  return (
+    <CliFormPage
+      state="default"
+      installation="connected"
+      choice={ownerChosePrivate}
+      beneath
     />
   );
 }

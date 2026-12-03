@@ -1,59 +1,146 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-import type { Visibility, Workspace } from "../../api/types";
+import type { Project, Visibility, Workspace } from "../../api/types";
+import { createProject, suggestProjectSlug } from "../../data/projects";
+import { useSuggestedSlug } from "../../data/use-slug-suggestion";
 
+import type { SuggestedSlug } from "./project-address";
+import { projectName } from "./project-name";
 import {
+  forgetSetupDraft,
   keepSetupDraft,
   readSetupDraft,
   startingConfigPath,
 } from "./setup-draft";
-import type { SetupDraft, SetupForm } from "./setup-draft";
+import type { SetupForm } from "./setup-draft";
 import { planDefault } from "./visibility-choice";
 
 /**
- * One setup form's answers, which open as the reader left them in this tab:
- * the repository, the config path and the visibility the reader chose. A
- * visibility the reader has not chosen is the plan's default, so it follows
- * the workspace when the plan changes. `restoredSlug` is a slug the reader
- * edited, which the form's slug field opens with.
+ * How the created project takes its repository: the installed repository it
+ * links, by its API identifier, or the identity the Mokly CLI names it by.
  */
-export function useSetupAnswers(form: SetupForm, workspace: Workspace) {
-  const [draft] = useState(() => readSetupDraft(form, workspace.id));
+export type ProjectRepository =
+  { repositoryId: string } | { repository: string };
+
+/** One setup form's answers, as `useSetupAnswers` holds them. */
+export interface SetupAnswers {
+  repository: string;
+  setRepository: (next: string) => void;
+  configPath: string;
+  setConfigPath: (next: string) => void;
+  visibility: Visibility;
+  chooseVisibility: (next: Visibility) => void;
+  /**
+   * The slug field: suggested from the repository and the config path, and
+   * the reader's own once edited.
+   */
+  slug: SuggestedSlug;
+  /**
+   * Create the project from the answers as the form shows them, with the
+   * repository it takes, and forget the answers once it is created.
+   */
+  create: (projectRepository: ProjectRepository) => Promise<Project>;
+}
+
+/**
+ * The answers of one setup form, which both forms take every answer from, so
+ * each answer is one value for what the form shows, keeps and sends. A form
+ * opens with the answers the reader left in this tab for the form, the
+ * account and the workspace, and keeps them there each time they change, so a
+ * reload, the full-screen Billing route or Checkout brings the reader back to
+ * them. The visibility opens at the plan's default until the reader chooses,
+ * and it stays as shown when the plan changes. The slug is suggested from the
+ * repository and the config path; a slug the reader edited is kept, and it
+ * opens again as the reader's own. Creating the project forgets the answers.
+ */
+export function useSetupAnswers({
+  form,
+  userId,
+  workspace,
+  repositoryName,
+}: {
+  form: SetupForm;
+  userId: string;
+  workspace: Workspace;
+  /**
+   * The name of the repository an answer names, which the slug is suggested
+   * from and the project is named after, or "" while it names none.
+   */
+  repositoryName: (repository: string) => string;
+}): SetupAnswers {
+  const workspaceId = workspace.id;
+  const [draft] = useState(() => readSetupDraft({ form, userId, workspaceId }));
   const [repository, setRepository] = useState(draft?.repository ?? "");
   const [configPath, setConfigPath] = useState(
     draft?.configPath ?? startingConfigPath,
   );
-  const [chosenVisibility, chooseVisibility] = useState<Visibility | undefined>(
-    draft?.visibility,
+  const [visibility, chooseVisibility] = useState<Visibility>(
+    () => draft?.visibility ?? planDefault(workspace.plan),
   );
+
+  const name = repositoryName(repository);
+  const trimmedConfigPath = configPath.trim();
+  const loadSuggestion = useCallback(
+    () =>
+      suggestProjectSlug(workspaceId, {
+        repository: name,
+        configPath: trimmedConfigPath,
+      }),
+    [workspaceId, name, trimmedConfigPath],
+  );
+  const slug = useSuggestedSlug(
+    name.length > 0 && trimmedConfigPath.length > 0
+      ? `${workspaceId}\n${name}\n${trimmedConfigPath}`
+      : "",
+    loadSuggestion,
+    draft?.slug,
+  );
+  const slugValue = slug.value;
+  const editedSlug = slug.edited ? slugValue : undefined;
+
+  useEffect(() => {
+    keepSetupDraft(
+      { form, userId, workspaceId },
+      {
+        repository,
+        configPath,
+        ...(editedSlug === undefined ? {} : { slug: editedSlug }),
+        visibility,
+      },
+    );
+  }, [
+    form,
+    userId,
+    workspaceId,
+    repository,
+    configPath,
+    editedSlug,
+    visibility,
+  ]);
+
+  const create = useCallback(
+    async (projectRepository: ProjectRepository) => {
+      const project = await createProject(workspaceId, {
+        name: projectName(name),
+        slug: slugValue,
+        configPath: trimmedConfigPath,
+        visibility,
+        ...projectRepository,
+      });
+      forgetSetupDraft({ form, userId, workspaceId });
+      return project;
+    },
+    [form, userId, workspaceId, name, slugValue, trimmedConfigPath, visibility],
+  );
+
   return {
     repository,
     setRepository,
     configPath,
     setConfigPath,
-    chosenVisibility,
+    visibility,
     chooseVisibility,
-    visibility: chosenVisibility ?? planDefault(workspace.plan),
-    restoredSlug: draft?.slug,
+    slug,
+    create,
   };
-}
-
-/**
- * Keep one form's answers in this tab each time they change, so a reload, the
- * full-screen Billing route or Checkout brings the reader back to them. The
- * form forgets them once it creates the project.
- */
-export function useKeptSetupDraft(
-  form: SetupForm,
-  workspaceId: string,
-  { repository, configPath, slug, visibility }: SetupDraft,
-): void {
-  useEffect(() => {
-    keepSetupDraft(form, workspaceId, {
-      repository,
-      configPath,
-      ...(slug === undefined ? {} : { slug }),
-      ...(visibility === undefined ? {} : { visibility }),
-    });
-  }, [form, workspaceId, repository, configPath, slug, visibility]);
 }

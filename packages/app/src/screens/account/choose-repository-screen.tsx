@@ -24,7 +24,7 @@ import { chosenRepository, loadRepositoryChoices } from "./repository-choices";
 import { RepositoryField } from "./repository-field";
 import { RepositoryForm, RepositoryStep } from "./repository-form";
 import { useRepositoryProject } from "./repository-project";
-import { useKeptSetupDraft, useSetupAnswers } from "./setup-answers";
+import { useSetupAnswers } from "./setup-answers";
 import { planGates, VisibilityChoice } from "./visibility-choice";
 
 /** The config path field, named once for the form and for its wait. */
@@ -135,30 +135,23 @@ export function ChooseRepositoryScreen({
     bound,
     [workspaceResourceScope(workspace.id)],
   );
-  const answers = useSetupAnswers("repository", workspace);
-  const { configPath, visibility } = answers;
   const state = choices.state;
+  const accounts = state.status === "ready" ? state.value.accounts : undefined;
+  const answers = useSetupAnswers({
+    form: "repository",
+    userId: user.id,
+    workspace,
+    // The list names the chosen repository, and nothing while it is read.
+    repositoryName: (id) =>
+      (accounts && chosenRepository(accounts, id)?.fullName) ?? "",
+  });
+  const { configPath, visibility } = answers;
   // A settings write can change the accounts while the reader answers, so the
   // list is read again with the answers kept, and nothing is sent until it
   // has: the chosen repository may be one the change took away.
   const refreshing = isRefreshing(state);
-  const chosen =
-    state.status === "ready"
-      ? chosenRepository(state.value.accounts, answers.repository)
-      : undefined;
-  const { suggestion, write, submit } = useRepositoryProject({
-    workspaceId: workspace.id,
-    chosen,
-    configPath: configPath.trim(),
-    visibility,
-    restoredSlug: answers.restoredSlug,
-  });
-  useKeptSetupDraft("repository", workspace.id, {
-    repository: answers.repository,
-    configPath,
-    slug: suggestion.edited ? suggestion.value : undefined,
-    visibility: answers.chosenVisibility,
-  });
+  const chosen = accounts && chosenRepository(accounts, answers.repository);
+  const { write, submit } = useRepositoryProject(chosen, answers);
 
   // An open settings dialog goes along, so a pane that took the last account
   // away stays open over the install step to say what is left.
@@ -254,7 +247,7 @@ export function ChooseRepositoryScreen({
           address={
             <ProjectAddress
               workspaceSlug={workspace.slug}
-              suggestion={suggestion}
+              suggestion={answers.slug}
               disabled={write.working}
               error={failure.on("slug")}
             />

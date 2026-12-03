@@ -1,0 +1,41 @@
+# Same-page address writes rebuild the whole query
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from the round 1 review of `calummoore/public-private-choice-95pl`: option C of finding 12, which its finding check split off as the wider fix. It merges the problem outside the scope that the same check found in `viewerHref`.
+- **Location:** `writeAddress` in `packages/app/src/navigation/address.ts:149-168`. Its seven calls: `ManageAccess` in `packages/app/src/screens/account/repository-field.tsx:51`, `PrivateOnTeam` in `packages/app/src/screens/account/visibility-choice.tsx:89`, `go` and `openSettings` in `packages/app/src/screens/viewer/viewer-screen.tsx:119` and `:168`, `leave` and `goToPane` in `packages/app/src/settings/dialog-host.tsx:128` and `:181`, and `clearLanding` in `packages/app/src/settings/panes/billing-pane.tsx:87`. The builders that re-spell: `viewerHref` in `packages/app/src/viewer/selection.ts:175-209`, which parses the query at `:185`, and `withoutCheckout` in `packages/app/src/settings/panes/billing-stripe.ts:17-22`. The rule is `docs/protocol/cloud/web-product-shell.md:42-47`.
+- **Reason:** The fix changes the shared address writer and seven callers in the viewer, the settings dialog and setup. Six of those calls are unchanged from `origin/main`, and the change that found the item does not otherwise touch them.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Same-page write:** a change of the query on the path that the reader is already on, which the app writes with `pushState` or `replaceState` and does not route.
+  - **Query edit:** a list of the keys that a write sets, replaces or removes, which the writer applies to the current query.
+- **Background:**
+  - `docs/protocol/cloud/web-product-shell.md:42-47` says that the app owns the query, writes a same-page change itself, and that each surface edits only the keys it owns.
+  - `writeAddress(href, replace)` takes a whole address that its caller builds, and writes it on the current path.
+  - `removeQueryKeys` and `setQueryValue` in `packages/app/src/navigation/query.ts` remove or set named pairs and keep every other pair as written. `paneQuery`, `carrySettings` and `pageBeneath` in `packages/app/src/settings/routes.ts` use them, and so does the Billing return record.
+  - `viewerHref` builds the viewer's address. It parses the whole query with `URLSearchParams`, sets or deletes the viewer's keys, replaces the repeated `tag` keys, and serializes everything again. Its comment says that a key that the viewer does not own survives.
+  - `withoutCheckout` parses and serializes the whole query in the same way. `plans/follow-ups/checkout-cleanup-rewrites-the-query.md` holds its direct fix.
+- **Problem:**
+  - Every same-page write takes a whole address, so each caller decides how the pairs that it does not own are spelled.
+  - `viewerHref` and `withoutCheckout` re-spell those pairs. For example, `note=one%20two` becomes `note=one+two`, and `flag` becomes `flag=`.
+  - The viewer does not own `settings`, `settingsProject` or an unknown key of a shared link, so `viewerHref` can re-spell each of them.
+- **Screenshot:** None, because the review and its check were read-only. A picture would mark the re-spelled pairs in the address bar after the viewer corrects a value.
+- **Impact if no action:** An address changes its spelling when the viewer corrects a value or Billing removes its landing parameter. The decoded values stay the same. Each new same-page write must remember to use the helpers, and nothing holds it to that.
+- **Root question:** How does every same-page address write keep the query pairs that it does not own as written?
+- **Options:**
+  - **A.** Let `writeAddress` take a query edit, not a whole address. It applies the edit to the current query with `setQueryValue` and `removeQueryKeys`, so no caller serializes the whole query. Move all seven calls, and turn `viewerHref` into a builder of the viewer's edit. Effort: Large.
+  - **B.** Keep the whole-address writes, and rebuild only `viewerHref` and `withoutCheckout` with `setQueryValue` and `removeQueryKeys`. A new builder can still serialize the whole query. Effort: Medium.
+  - **C.** Add a lint that rejects an address that `URLSearchParams` serializes in the address builders, or a test for the class that checks each surface's write over a query with unusual spellings. Each adds new validation, so it needs the user's approval. Effort: Medium.
+- **Left out:**
+  - Change nothing. It breaks the rule that each surface edits only the keys it owns.
+  - Move the writes to the router with `router.setParams()`. Who performs the writes is the open question of `plans/follow-ups/app-writes-query-history-itself.md`, and the router decodes and serializes the whole query, as the comment of `replaceAddress` in `address.ts` says.
+- **Wider fix:** A. A query edit removes the whole-address form, so no same-page write can re-spell a pair that it does not own.
+- **Previous examples:** `paneQuery`, `carrySettings` and `pageBeneath`, which already keep the other pairs through `removeQueryKeys` and `setQueryValue`. Commit `904d1a3e9` kept the whole Checkout query while the settings routes wait.
+- **Related:**
+  - `plans/follow-ups/checkout-cleanup-rewrites-the-query.md`, the finding whose wider fix this is. Its direct fix moves `withoutCheckout` to `removeQueryKeys`.
+  - `plans/follow-ups/app-writes-query-history-itself.md`, a shared design. Plan the two together. This item changes what a same-page write takes, and that item decides who performs it, the app or the router. A query edit suits both writers. With the router, the exact-address step of `replaceAddress` must keep the other pairs.
+  - `plans/follow-ups/overlay-push-count-survives-route-change.md`, the same code. Both change `writeAddress` in `address.ts`, so a branch that changes its input must keep the `pushed` count right.
+  - `plans/follow-ups/checkout-landing-recreates-or-loses-its-page.md`, the same code. Its fix changes how `clearLanding` makes the dialog record the page, and this fix changes the address write of `clearLanding`.
+- **Recommendation:** A. It removes the whole-address form, so no same-page write can re-spell a pair that it does not own.
+- **Action:** fix after merge, apply A, because it changes the shared address writer and seven callers, six of which the change that found it does not touch.

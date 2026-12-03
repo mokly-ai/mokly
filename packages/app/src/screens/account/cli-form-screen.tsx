@@ -6,8 +6,6 @@ import { Action } from "../../components/action";
 import { Field } from "../../components/field";
 import { formFailure, slugFieldOwners } from "../../components/form-failure";
 import { Pending } from "../../components/page-parts";
-import { createProject, suggestProjectSlug } from "../../data/projects";
-import { useSuggestedSlug } from "../../data/use-slug-suggestion";
 import {
   installStepPath,
   projectSetupPath,
@@ -25,9 +23,7 @@ import {
 import { ExistingProject } from "./existing-project";
 import { ProjectAddress } from "./project-address";
 import type { SuggestedSlug } from "./project-address";
-import { projectName } from "./project-name";
-import { useKeptSetupDraft, useSetupAnswers } from "./setup-answers";
-import { forgetSetupDraft } from "./setup-draft";
+import { useSetupAnswers } from "./setup-answers";
 import { planGates, VisibilityChoice } from "./visibility-choice";
 
 /**
@@ -113,34 +109,18 @@ export function CliFormScreen({
 }) {
   const router = useRouter();
   const connected = workspace.githubInstallationState === "connected";
-  const answers = useSetupAnswers("cli", workspace);
-  const { repository, configPath, visibility } = answers;
+  const answers = useSetupAnswers({
+    form: "cli",
+    userId: user.id,
+    workspace,
+    // The form names the repository by the identity the reader typed.
+    repositoryName: (typed) => typed.trim(),
+  });
+  const { repository, configPath, visibility, create } = answers;
   const trimmedRepository = repository.trim();
   const trimmedConfigPath = configPath.trim();
-  const loadSuggestion = useCallback(
-    () =>
-      suggestProjectSlug(workspace.id, {
-        repository: trimmedRepository,
-        configPath: trimmedConfigPath,
-      }),
-    [workspace.id, trimmedRepository, trimmedConfigPath],
-  );
-  const suggestion = whileTyping(
-    useSuggestedSlug(
-      trimmedRepository.length > 0 && trimmedConfigPath.length > 0
-        ? `${workspace.id}\n${trimmedRepository}\n${trimmedConfigPath}`
-        : "",
-      loadSuggestion,
-      answers.restoredSlug,
-    ),
-  );
+  const suggestion = whileTyping(answers.slug);
   const slug = suggestion.value;
-  useKeptSetupDraft("cli", workspace.id, {
-    repository,
-    configPath,
-    slug: suggestion.edited ? slug : undefined,
-    visibility: answers.chosenVisibility,
-  });
   // The project the setup step is addressed by, which only the answer knows.
   const created = useRef("");
   const attempted = useRef("");
@@ -164,25 +144,10 @@ export function CliFormScreen({
     () =>
       write.run(async () => {
         attempted.current = sent;
-        const project = await createProject(workspace.id, {
-          name: projectName(trimmedRepository),
-          slug,
-          configPath: trimmedConfigPath,
-          repository: trimmedRepository,
-          visibility,
-        });
-        forgetSetupDraft("cli", workspace.id);
+        const project = await create({ repository: trimmedRepository });
         created.current = projectSetupPath(project.workspaceSlug, project.slug);
       }),
-    [
-      write,
-      workspace.id,
-      sent,
-      trimmedRepository,
-      trimmedConfigPath,
-      slug,
-      visibility,
-    ],
+    [write, sent, create, trimmedRepository],
   );
 
   // The repository is a cause this form's own field owns, so the control

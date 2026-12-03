@@ -54,8 +54,8 @@ type ShellFrame = {
   /** Whether the page draws the Mac app window around the account canvas. */
   macApp?: boolean;
   /**
-   * The page lies beneath an open layer, as the repository step lies beneath
-   * the settings dialog that its Open billing opens. The layer holds the
+   * The page lies beneath an open layer, as a setup form lies beneath the
+   * settings dialog that its Open billing opens. The layer holds the
    * document's one landmark, heading and screen, so the page keeps none of
    * its own and draws its title as text.
    */

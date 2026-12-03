@@ -1,0 +1,53 @@
+# A Checkout landing recreates or loses its page
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from findings 7 and 8 of the round 1 review of `calummoore/public-private-choice-95pl` and their finding checks. The check of finding 7 lowered its likelihood from Common to Rare. Options A, B and C are finding 7's, and D is its check's. B is also finding 8's B, and E and F are finding 8's A and C. The check of finding 8 also found a reload case. The fresh check of the new items moved it, with the check's options D and E, to `plans/follow-ups/checkout-landing-not-tied-to-its-checkout.md`.
+- **Location:** `packages/app/src/settings/dialog-opening.ts:49-51` (the record each time the dialog shows Billing), `packages/app/src/settings/layer-address.ts:76-84` (the wide landing) and `:125-143` (`useCompactReturn`, which takes the record at `:136`), `packages/app/src/settings/billing-return.ts:71-103` (`recordBillingReturn` and `takeBillingReturn`), `packages/app/src/settings/panes/billing-pane.tsx:84-88` (`clearLanding`), and `docs/protocol/cloud/settings-dialog.md:205-224`.
+- **Reason:** The fix rule defers a Medium product bug that needs a rare sequence, and the fix changes how both layouts handle a landing.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Checkout landing:** the address that Stripe's hosted payment page opens after the reader pays or cancels, `/{workspaceSlug}/-/settings/billing?checkout=success` or `?checkout=cancelled`. The API builds it.
+  - **Return record:** the tab's session storage record of the page beneath the Billing pane, in `packages/app/src/settings/billing-return.ts`. It holds the workspace, the page, and an expiry one hour later.
+  - **Wide and compact:** above the breakpoint, settings is a dialog over the page. Below it, settings is a full-screen route that replaces the page.
+  - **Durable route:** a full-screen settings address, such as `/{workspaceSlug}/-/settings/billing`, where a Checkout landing arrives.
+  - **Confirmation:** after a success landing, the Billing pane reads the plan every 2 seconds for up to 30 seconds, until the plan reads Team.
+- **Background:**
+  - On 2026-12-03, Cal chose that the app records the page beneath the Billing pane when the pane opens, and that a Checkout landing returns to that page.
+  - `docs/protocol/cloud/settings-dialog.md:205-210` says that the tab records the page each time the `billing` pane opens over a product page. A later record replaces an earlier one, and a record lapses after one hour.
+  - `settings-dialog.md:212-221` says that a landing for the workspace of a live record uses the record once and removes it. On a wide screen, the landing opens the pane over the recorded page, and the pane confirms the plan there.
+  - On a compact screen, the full-screen pane confirms the plan. Once a read reports Team, or at once for a cancelled landing, the app replaces the landing's address with the recorded page.
+  - `useDialogOpening` makes the record each time the dialog shows Billing. Its effect reads the address's query, so it records again each time the query changes while Billing is open.
+  - On a wide screen, `useLayerAddress` takes the record with `takeBillingReturn`, which removes it. It then replaces the durable route with the recorded page, `?settings=billing` and the landing's `checkout`.
+  - On a compact screen, `useCompactReturn` takes the record once and keeps the page only in a React ref until the return.
+  - `clearLanding` removes `checkout` from the address once the confirmation ends, without a history entry.
+- **Problem:**
+  - A wide landing makes its record again. The landing removes the record, and then the dialog opens Billing over the recorded page and records it with a fresh hour. `clearLanding` makes the dialog record it once more.
+  - A change of width loses the page. If the screen widens while the compact confirmation runs, the wide path finds no record. It then opens Billing over the workspace's usual destination, such as its last project.
+- **Screenshot:** None, because the review and its checks were read-only, and nobody reproduced the sequences in a browser. A picture would mark the setup form beneath Billing on a second visit to the same cancelled landing, and the project viewer behind Billing after the screen widens.
+- **Impact if no action:** Another landing within the new hour returns to the old page, not to the workspace's usual destination. After a change of width, the reader must find the setup form again, and its draft keeps the answers.
+- **Root question:** How does each Checkout landing take its recorded page once, and keep it through a change of layout?
+- **Options:**
+  - **A.** The dialog keeps its Checkout origin after it removes `checkout`, and records again only when the reader starts Checkout again. It fixes only the repeated record. It must keep the record that the compact hand-over makes before the route replaces the page. Effort: Small.
+  - **B.** One return flow owns the record on both layouts. It records, takes the page, and ends the return, across the durable route and the dialog. It tells a fresh opening from a landing, and keeps the page through a change of width. It records again when the reader starts Checkout again after a cancelled landing. It changes the durable route, the dialog and the Billing pane, and their browser tests on both layouts. Effort: Medium.
+  - **C.** Store a separate Checkout attempt marker, and use a record only when a matching marker exists. It changes which landings use a live record, which the landing rule sets, so it needs Cal. Effort: Medium.
+  - **D.** On a wide screen, record the page only when Checkout starts, not when the pane opens. A compact screen still records when the pane opens over a page. It changes the record rule and the choice of 2026-12-03, so it needs Cal. Effort: Medium.
+  - **E.** Take the record once in the durable route, and give the page to both layouts. It fixes the change of width only. Effort: Small.
+  - **F.** Remove the record only when the hand-over's navigation commits. While a confirmation runs, the record then stays available to another landing. Effort: Medium.
+- **Left out:**
+  - Lock the layout while the confirmation runs. It changes the product's responsive behaviour.
+  - Check only the current query before the dialog records. The dialog still records when `clearLanding` removes `checkout`.
+- **Wider fix:** One record for each Checkout, from its start to the end of its return, which `plans/follow-ups/checkout-landing-not-tied-to-its-checkout.md` holds for Cal. D is its narrower form against the repeated record alone. Each changes a rule that Cal chose, so B is the fix to apply without Cal.
+- **Previous examples:** `storeGitHubFlow` in `packages/app/src/navigation/github-flow.ts:107-137` stores a fresh tab record when a GitHub trip starts, and `consumeGitHubCallback` at `:139` consumes the matching record once. Commit `904d1a3e9` kept the Checkout query while the settings routes wait.
+- **Related:**
+  - `plans/follow-ups/checkout-landing-not-tied-to-its-checkout.md`, the blocked wider fix. It holds a reload during the compact confirmation and an older record that a later Checkout uses. B does not wait for its answer: the one flow is where those rules would later change.
+  - `plans/follow-ups/checkout-cleanup-rewrites-the-query.md`, the same code. The cleanup's address write is the write that makes the dialog record again, so a branch that applies B can change the cleanup too.
+  - `plans/follow-ups/same-page-writes-rebuild-the-whole-query.md`, the same code. Its fix changes the address write of `clearLanding`, which this item names as the trigger of the second record.
+  - `plans/follow-ups/settings-layer-retries-without-limit.md`, the same code. B rebuilds the wide hand-over of `useLayerAddress`, whose failed home read repeats without a limit, so one branch can fix both.
+  - The open decision of 2026-12-03 on the compact way back from Billing. It asks how a reader who opened Billing from a page on a compact screen gets back to that page without paying. Cal had not answered on 2026-12-03. B does not wait for the answer. With the back control below, that control reads the page from B's flow. With the layer below, the compact half of B is no longer needed. Its options are these:
+    - Change nothing, so the browser's or the phone's own Back returns to the page.
+    - When the return record names the page beneath, the compact bar's back control returns to that page, not to the settings index. This changes the compact Back rule of the settings dialog. It was the recommendation.
+    - Open Billing on a compact screen as a full-screen layer over the page, with no change of address, and Close returns to the page. This changes how settings work on every compact screen.
+- **Recommendation:** B. One flow gives each landing one owner of its page through the route and the dialog, with no new rule.
+- **Action:** fix after merge, apply B, because the fix rule defers a Medium product bug that needs a second landing within the hour or a change of width during the confirmation.
