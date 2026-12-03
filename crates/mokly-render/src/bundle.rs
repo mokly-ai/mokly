@@ -8,7 +8,6 @@ use std::sync::{Arc, Weak};
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::discovery::SourceFile;
 use mokly_catalogue::render_sources::JavaScriptGeneration;
-use mokly_graph::workers::RenderWorkers;
 use mokly_model::material::digest;
 use mokly_sidecar::compiled::ReuseEvidence;
 use mokly_sidecar::definitions::Definitions;
@@ -16,6 +15,7 @@ use mokly_sidecar::methods::{BundleCapture, Call, CssModules, Generation};
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
 use mokly_sidecar::results;
 
+use crate::bundle_class_maps::ClassMapPath;
 use crate::error::{RenderError, Result};
 use crate::input_stamp::InputStamp;
 use crate::leases::{BundleLease, ContextLease};
@@ -83,17 +83,18 @@ pub(crate) fn describe(
     let attempt = stylesheets::attempt(runtime, config, &side);
     let compiler = attempt.compiler;
     let context = attempt.context;
-    let class_map_workers: Option<&dyn RenderWorkers> = runtime
-        .head_styles
-        .as_ref()
-        .map(|_| runtime.workers.as_ref());
+    let class_map_path = match (runtime.head_styles.is_some(), context.is_some()) {
+        (false, _) => ClassMapPath::Head,
+        (true, true) => ClassMapPath::BaseSerial,
+        (true, false) => ClassMapPath::BaseWorkers(runtime.workers.as_ref()),
+    };
     let mut prepared_maps = None;
     if let Some(previous) = candidates.first() {
         let maps = bundle_class_maps::class_maps(
             compiler.as_ref(),
             &previous.modules,
             &params,
-            class_map_workers,
+            class_map_path,
         )?;
         let digest = maps_digest(&maps);
         if let Some(existing) = candidates
@@ -117,7 +118,7 @@ pub(crate) fn describe(
     let maps = match prepared_maps {
         Some(maps) => maps,
         None => {
-            bundle_class_maps::class_maps(compiler.as_ref(), &modules, &params, class_map_workers)?
+            bundle_class_maps::class_maps(compiler.as_ref(), &modules, &params, class_map_path)?
         }
     };
     let class_maps_digest = maps_digest(&maps);

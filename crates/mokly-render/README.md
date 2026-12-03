@@ -150,12 +150,14 @@ bound is the available parallelism, four, or the root count, whichever is
 smallest. Other cases use serial preparation. Maps, records, observations,
 watch inputs, and dependency usage follow root order. A failed chunk can finish
 up to three later roots, but their dependency usage and records are discarded.
-Base class-map preparation uses the runtime's ordered stylesheet workers and
-the attempt compiler's ordinary lookup, including the head store. Each worker
-returns only class maps. Maps merge in root order, and the first failure in
-root order keeps its CSS diagnostic. Records, observations, and dependency
-usage follow completion order. Serve's `SerialStylesheets` keeps base roots
-serial on the caller. Uncovered CSS Module files still compile after the roots.
+Base class-map preparation uses the attempt compiler's ordinary lookup,
+including the head store. A base attempt with a PostCSS context prepares one
+root at a time in root order on the caller. A plain-CSS base attempt uses the
+runtime's ordered stylesheet workers. Serve's `SerialStylesheets` runs those
+jobs on the caller. Each base worker returns only class maps. Maps merge in
+root order, and the first failure in root order keeps its CSS diagnostic. In
+the parallel pass, records, observations, and dependency usage follow
+completion order. Uncovered CSS Module files compile after the roots.
 The recording tree keeps each read, digest, unretained digest, and projection
 of the core CSS compiler, its resolver, and the nested-import check of
 PostCSS. A read keeps the digest of the returned bytes, so a `package.json`
@@ -448,7 +450,9 @@ view after the edit and counts real process starts and hello calls.
   [`src/render_call.rs`](./src/render_call.rs) builds the wire call once, for a
   render and for a record.
 - [`src/bundle.rs`](./src/bundle.rs) bundles only changed JavaScript and
-  isolates class maps across retained graphs. It sends the served-generation
+  isolates class maps across retained graphs. Its `describe` selects the head
+  compiler, serial preparation for a base with a PostCSS context, or the
+  runtime's stylesheet workers for a plain-CSS base. It sends the served-generation
   notice only at its direct return of a retained state. Its `BundleState`
   shares the reuse evidence of the actual result through an `Arc` and keeps
   its toolchain identity. It tries retained states with captured evidence
@@ -512,9 +516,11 @@ view after the edit and counts real process starts and hello calls.
 - [`src/stylesheet_class_maps.rs`](./src/stylesheet_class_maps.rs) defines
   `ClassMapCompiler`, the bounded preparation boundary for class-map roots.
   It keeps serial preparation for warm stores and PostCSS.
-- [`src/bundle_class_maps.rs`](./src/bundle_class_maps.rs) routes base roots
-  through `RenderWorkers::stylesheets` and retains only their class maps.
-  Head roots keep the `ClassMapCompiler::class_maps` path.
+- [`src/bundle_class_maps.rs`](./src/bundle_class_maps.rs) prepares head roots
+  through `ClassMapCompiler::class_maps`. A base with a PostCSS context runs
+  the class-map worker on the caller in root order. A plain-CSS base runs the
+  same worker through `RenderWorkers::stylesheets`. The worker retains only
+  the class maps of each root.
 - [`src/stylesheet_commit.rs`](./src/stylesheet_commit.rs) gives serial and
   parallel preparation one record insertion and delivery path.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines

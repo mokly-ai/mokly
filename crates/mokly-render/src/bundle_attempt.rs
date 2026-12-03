@@ -176,3 +176,7 @@ mod bundle_preparation_tests;
 #[cfg(test)]
 #[path = "_tests_/base_preparation_tests.rs"]
 mod base_preparation_tests;
+
+#[cfg(test)]
+#[path = "_tests_/class_maps/attempt_tests.rs"]
+mod base_class_map_tests;

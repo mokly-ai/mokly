@@ -1,4 +1,4 @@
-//! Route base class-map roots through the runtime's ordered stylesheet workers.
+//! Prepare class-map roots with the policy chosen for the bundle attempt.
 
 use std::collections::BTreeMap;
 use std::thread;
@@ -13,12 +13,23 @@ use crate::render_environment::ClassMaps;
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheets;
 
+/// The root preparation policy for one bundle attempt.
+#[derive(Clone, Copy)]
+pub(crate) enum ClassMapPath<'a> {
+    /// A head attempt uses the compiler's own class-map preparation.
+    Head,
+    /// A base attempt with PostCSS processes roots in order on the caller.
+    BaseSerial,
+    /// A plain-CSS base attempt uses the runtime's stylesheet workers.
+    BaseWorkers(&'a dyn RenderWorkers),
+}
+
 /// Prepare all class maps for one bundle attempt and then fill uncovered module roots.
 pub(crate) fn class_maps(
     compiler: &dyn ClassMapCompiler,
     modules: &BTreeMap<String, Vec<String>>,
     params: &methods::Bundle,
-    workers: Option<&dyn RenderWorkers>,
+    path: ClassMapPath<'_>,
 ) -> Result<ClassMaps> {
     let entries: Vec<_> = params
         .entry_files
@@ -32,7 +43,7 @@ pub(crate) fn class_maps(
         &entries,
         &params.module_resolution.loaders,
     );
-    let mut maps = roots(compiler, &stylesheet_roots, workers)?;
+    let mut maps = roots(compiler, &stylesheet_roots, path)?;
     for path in modules.keys().filter(|path| path.ends_with(".module.css")) {
         if !maps.contains_key(path)
             && !stylesheets::ignored(path, &params.module_resolution.loaders)
@@ -52,36 +63,41 @@ pub(crate) fn class_maps(
     Ok(maps)
 }
 
-/// Use ordered workers for a base, or keep the head compiler's preparation policy.
+/// Prepare roots with the chosen policy and merge their class maps in root order.
 pub(crate) fn roots(
     compiler: &dyn ClassMapCompiler,
     roots: &[StylesheetRoot],
-    workers: Option<&dyn RenderWorkers>,
+    path: ClassMapPath<'_>,
 ) -> Result<ClassMaps> {
-    if let Some(workers) = workers {
-        let bundles = match workers.stylesheets(roots, &ClassMapWorker { compiler }) {
-            Ok(bundles) => bundles,
-            Err(GraphError::Css { source }) => return Err(RenderError::Css { source }),
-            Err(source) => {
-                return Err(RenderError::Graph {
-                    source: Box::new(source),
-                });
-            }
-        };
-        let mut maps = ClassMaps::new();
-        for bundle in bundles {
-            maps.extend(bundle.css_modules);
+    let worker = ClassMapWorker { compiler };
+    let prepared = match path {
+        ClassMapPath::Head => {
+            let parallelism = thread::available_parallelism().map_or(1, usize::from);
+            return match compiler.class_maps(roots, parallelism) {
+                Ok(maps) => Ok(maps),
+                Err(source) => Err(RenderError::Css { source }),
+            };
         }
-        return Ok(maps);
+        ClassMapPath::BaseSerial => roots.iter().map(|root| worker.stylesheet(root)).collect(),
+        ClassMapPath::BaseWorkers(workers) => workers.stylesheets(roots, &worker),
+    };
+    let bundles = match prepared {
+        Ok(bundles) => bundles,
+        Err(GraphError::Css { source }) => return Err(RenderError::Css { source }),
+        Err(source) => {
+            return Err(RenderError::Graph {
+                source: Box::new(source),
+            });
+        }
+    };
+    let mut maps = ClassMaps::new();
+    for bundle in bundles {
+        maps.extend(bundle.css_modules);
     }
-    let parallelism = thread::available_parallelism().map_or(1, usize::from);
-    match compiler.class_maps(roots, parallelism) {
-        Ok(maps) => Ok(maps),
-        Err(source) => Err(RenderError::Css { source }),
-    }
+    Ok(maps)
 }
 
-/// Retain only the class maps while the ordered worker pass collects its results.
+/// Retain only the class maps while the base root pass collects its results.
 struct ClassMapWorker<'a> {
     compiler: &'a dyn ClassMapCompiler,
 }

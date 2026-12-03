@@ -10,6 +10,8 @@ use unimock::{MockFn, Unimock, matching};
 use crate::render_environment::ClassMaps;
 use crate::stylesheet_class_maps::ClassMapsMock;
 
+use super::ClassMapPath;
+
 #[test]
 fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root() {
     let covered: ClassMaps = BTreeMap::from([(
@@ -74,7 +76,7 @@ fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root()
         ("orphan.module.css".into(), vec![]),
     ]);
     assert_eq!(
-        super::class_maps(&compiler, &modules, &params, None).unwrap(),
+        super::class_maps(&compiler, &modules, &params, ClassMapPath::Head).unwrap(),
         expected
     );
 }

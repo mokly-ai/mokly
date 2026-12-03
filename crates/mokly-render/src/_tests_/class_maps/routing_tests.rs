@@ -8,7 +8,7 @@ use mokly_css::types::StylesheetBundlerMock;
 use mokly_graph::workers::RenderWorkersMock;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::bundle_class_maps;
+use crate::bundle_class_maps::{self, ClassMapPath};
 use crate::error::RenderError;
 
 use super::support::{compiled, maps, roots};
@@ -57,7 +57,9 @@ fn base_class_maps_use_one_worker_pass_and_merge_in_root_order() {
             .answers(&|_, root| Ok(compiled(root).bundle))
             .at_least_times(0),
     );
-    let result = bundle_class_maps::roots(&compiler, &roots(3), Some(&workers)).unwrap();
+    let result =
+        bundle_class_maps::roots(&compiler, &roots(3), ClassMapPath::BaseWorkers(&workers))
+            .unwrap();
     assert_eq!(calls.load(Ordering::Relaxed), 1);
     assert_eq!(result, maps("r2.css"));
 }
@@ -88,7 +90,8 @@ fn base_class_maps_keep_the_first_root_css_error_after_reverse_completion() {
             })
             .at_least_times(0),
     );
-    let error = bundle_class_maps::roots(&compiler, &roots(3), Some(&workers)).unwrap_err();
+    let error = bundle_class_maps::roots(&compiler, &roots(3), ClassMapPath::BaseWorkers(&workers))
+        .unwrap_err();
     let RenderError::Css {
         source: CssError::RootRoute { path },
     } = error
