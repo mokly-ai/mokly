@@ -2,8 +2,8 @@
  * The canvas of the routed entry. This container gives
  * `@mokly/ui/canvas-stage` the entry's section and the path chip's copy,
  * binds the canvas's keys, registers the canvas for the dock's Fit while it
- * shows, and measures the frames again after each pan and zoom, which fire
- * no scroll or resize event. The canvas clips each frame and its highlights,
+ * shows, keeps its view for the next entry, and measures the frames again
+ * after each pan and zoom, which fire no scroll or resize event. The canvas clips each frame and its highlights,
  * and the stage, the canvas between the floating panels and above the zoom
  * pill, clips its markers. A frame that forwards the canvas input of its own
  * document reaches the canvas through `CanvasControlContext`, and the active
@@ -22,6 +22,7 @@ import type {
 import {
   CanvasStage,
   canvasKeyCommand,
+  type CanvasExtent,
   type CanvasStageHandle,
   type CanvasView,
 } from "@mokly/ui/canvas-stage";
@@ -160,14 +161,23 @@ export function CanvasEntryStage({
   const control = useMemo(() => ({ canvas, handle, zoom }), []);
   useCanvasKeys(canvas, handle, store.context.embedded ?? false);
   const refresh = useGeometryRefresh(useOptionalShellFrameRegistry());
+  const shownCanvas = useShownCanvas();
+  const last = shownCanvas?.last;
   const viewChange = useCallback(
-    (view: CanvasView) => {
+    (view: CanvasView, extent: CanvasExtent) => {
       zoom.current = view.zoom;
+      if (last) last.current = { extent, path, view };
       refresh();
     },
-    [refresh],
+    [last, path, refresh],
   );
-  const show = useShownCanvas()?.show;
+  // Another entry keeps the view that the reader left, such as after a
+  // link in a frame opens it; the same entry's frames fit as they change.
+  const keptView = useCallback(() => {
+    const left = last?.current;
+    return left?.path === path ? undefined : left;
+  }, [last, path]);
+  const show = shownCanvas?.show;
   useEffect(() => {
     const shown = handle.current;
     return shown && show && !covered ? show(shown) : undefined;
@@ -186,6 +196,7 @@ export function CanvasEntryStage({
           <CanvasStage
             canvasRef={canvas}
             fitKey={fitKey}
+            keptView={keptView}
             onEmptyClick={emptyClick}
             onViewChange={viewChange}
             ref={handle}

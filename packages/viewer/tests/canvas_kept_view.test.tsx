@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import test, { type TestContext } from "node:test";
+
+import { act } from "@testing-library/react";
+
+import type { CanvasStageHandle } from "@mokly/ui/canvas-stage";
+
+import {
+  DESKTOP_FRAME_SIZE,
+  MOBILE_FRAME_SIZE,
+} from "../src/shell/canvas_frame_size.js";
+import { CanvasEntryStage } from "../src/shell/canvas_stage.js";
+import { useShownCanvas } from "../src/shell/root_context.js";
+
+import {
+  fakeAdapter,
+  registerDom,
+  renderInShell,
+} from "./canvas_frame_fixture.js";
+
+/** The room of each canvas's stage box, which happy-dom does not lay out. */
+function layOutStages(t: TestContext): void {
+  const room = { clientHeight: 804, clientWidth: 860 } as const;
+  const element = HTMLElement.prototype;
+  for (const name of Object.keys(room) as (keyof typeof room)[]) {
+    const original = Object.getOwnPropertyDescriptor(element, name);
+    Object.defineProperty(element, name, {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains("mbk-canvas-stage")
+          ? room[name]
+          : original?.get?.call(this);
+      },
+    });
+    t.after(() => {
+      if (original) Object.defineProperty(element, name, original);
+    });
+  }
+}
+
+/** A screen's section: the Desktop and the Mobile frame, or Mobile alone. */
+function frames(mobileOnly = false) {
+  const desktop = { ...DESKTOP_FRAME_SIZE, column: 0, key: "desktop" };
+  const mobile = { ...MOBILE_FRAME_SIZE, column: 1, key: "mobile" };
+  const shown = mobileOnly ? [{ ...mobile, column: 0 }] : [desktop, mobile];
+  return shown.map((frame) => ({ ...frame, node: <i />, row: 0 }));
+}
+
+/**
+ * The routed screen's canvas, or none while the next screen loads. The
+ * scheme names the shown frames, as the Frames filter does, and keeps their
+ * sizes.
+ */
+function Shell({
+  mobileOnly = false,
+  path,
+  scheme = "light",
+  seen,
+}: {
+  mobileOnly?: boolean;
+  path: string | undefined;
+  scheme?: "dark" | "light";
+  seen: { handle?: CanvasStageHandle | undefined };
+}) {
+  seen.handle = useShownCanvas()?.handle;
+  if (path === undefined) return null;
+  return (
+    <CanvasEntryStage
+      fitKey={`${path}:${mobileOnly ? "mobile" : "both"}:${scheme}`}
+      frames={frames(mobileOnly)}
+      kind="screen"
+      path={path}
+      title={path}
+    />
+  );
+}
+
+function shownView(container: HTMLElement) {
+  const world = container.querySelector<HTMLElement>(".mbk-canvas-world");
+  return {
+    place: world?.style.transform,
+    zoom: world?.style.getPropertyValue("--mbk-canvas-zoom"),
+  };
+}
+
+test("another screen of the same frames keeps the view, and the same screen's frames refit", (t) => {
+  registerDom(t);
+  layOutStages(t);
+  const seen: { handle?: CanvasStageHandle | undefined } = {};
+  const view = renderInShell(
+    fakeAdapter().adapter,
+    "screens/welcome",
+    <Shell path="screens/welcome" seen={seen} />,
+  );
+  const fitted = shownView(view.container);
+  act(() => seen.handle?.zoomTo(1));
+  act(() => seen.handle?.panBy(30, -20));
+  const moved = shownView(view.container);
+  assert.notDeepEqual(moved, fitted);
+
+  // The next screen loads with no canvas, then keeps the view.
+  view.rerender(<Shell path={undefined} seen={seen} />);
+  view.rerender(<Shell path="screens/details" seen={seen} />);
+  assert.deepEqual(shownView(view.container), moved);
+
+  // The same screen's other frames fit, also with the same sizes.
+  view.rerender(<Shell path="screens/details" scheme="dark" seen={seen} />);
+  assert.deepEqual(shownView(view.container), fitted);
+  act(() => seen.handle?.zoomTo(1));
+  view.rerender(<Shell mobileOnly path="screens/details" seen={seen} />);
+  assert.notEqual(shownView(view.container).zoom, "1");
+  // A screen of other frames fits.
+  act(() => seen.handle?.zoomTo(1));
+  view.rerender(<Shell path="screens/welcome" seen={seen} />);
+  assert.deepEqual(shownView(view.container), fitted);
+  view.unmount();
+});
