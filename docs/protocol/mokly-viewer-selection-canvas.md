@@ -1,7 +1,5 @@
 # Canvas Selection
 
-Status: The right panel has no host tab yet, so no click falls under the host tab rule below. The [host tab milestone](../../plans/agents-panel.md#milestone-25-a-host-tab-in-the-viewers-right-panel) adds the host tab.
-
 This continues the [selection contract](./mokly-viewer-selection.md). The
 [canvas stage](./mokly-shell-canvas-stage.md) defines the canvas and its zoom,
 and the [canvas frames](./mokly-shell-device-chrome.md#canvas-frames) define

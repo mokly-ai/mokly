@@ -9,12 +9,14 @@ import type { CSSProperties, ReactNode, Ref } from "react";
 import { useMergedRef } from "../merged-ref/merged-ref.js";
 
 /**
- * The slots of an embedded root that hold host content: the layout's, and
- * the Changes tab's `changesStart`, which the right panel places.
+ * The slots of an embedded root that hold host content: the layout's, the
+ * Changes tab's `changesStart`, and the host tab's `hostTab`, which the
+ * right panel places.
  */
 export type HostSlotName =
   | "changesStart"
   | "emptyState"
+  | "hostTab"
   | "railEnd"
   | "railStart"
   | "sidePanel"

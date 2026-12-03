@@ -1,7 +1,5 @@
 # Embeddable Viewer API
 
-Status: The right panel has no host tab yet, so `hostTab`, `panelTab` and `onPanelTabChange` do not exist. The [host tab milestone](../../plans/agents-panel.md#milestone-25-a-host-tab-in-the-viewers-right-panel) adds them.
-
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The contract defines their
 behavior and delivery rules, and the [host tab](#host-tab) section below defines

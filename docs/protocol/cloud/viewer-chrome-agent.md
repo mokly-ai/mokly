@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The bar has no Agent control, the right panel has no Agent tab, and the stage shows no session. The [host tab milestone](../../../plans/agents-panel.md#milestone-25-a-host-tab-in-the-viewers-right-panel) gives the viewer's right panel a host tab, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the session on the stage, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the control and the Agent tab.
+Status: The bar has no Agent control, the right panel has no Agent tab, and the stage shows no session. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the session on the stage, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the control and the Agent tab.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md): the
 Agent control in the bar, the Agent tab of the viewer's right panel, and the

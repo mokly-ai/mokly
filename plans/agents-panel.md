@@ -932,6 +932,32 @@ My calls of 2026-12-03, from the mockups of Milestone 26:
   journey use a state entry as a step when that state is part of its
   scenario. Reason: decision 74 B names those two states as steps.
 
+My calls of 2026-12-03, from Milestone 25:
+
+- `@mokly/ui` keeps `PanelTab` and `CanvasDockTab` as Inspect and Changes.
+  The strip's items take `PanelStripTab`, which adds `host`, and the dock
+  takes `CanvasDockHostTab`, the host's icon and label. Reason: the cloud
+  drawings type `host-tab.tsx` against the two types, and a wider type would
+  break them before Milestone 13 replaces them. The package names the tab
+  `host` in `data-panel-tab` and `data-dock-control`, so the drawings of
+  Milestone 13 read `host` where `agent-tab.test.ts` reads `agent` today.
+- The host tab's body and its `hostTab` slot fill the panel's body, and the
+  slot scrolls content taller than the panel. Reason: the drawings fill the
+  panel with the Agent tab, whose log scrolls between its head and the
+  composer.
+- `panelTab` values `inspect` and `changes` always name the panel's own tabs,
+  also when the host tab's `id` repeats one. Reason: the API's type names
+  them before the host tab's `id`.
+- While a host controls the tab, a shell rule proposes nothing: an entry
+  without Changes shows Inspect for the host's value. Without `panelTab`,
+  the viewer also reports the tab that a shell rule selects. Reason: the API
+  lets a controlling host hear the reader's choices, and an uncontrolled
+  viewer reports each change.
+- While the host tab is current, the compact layout's pill names a selected
+  instance and opens the sheet on the host tab. Reason: a click selects as in
+  Inspect, the pill shows while an instance is selected, and the host tab
+  stays current (decision 70 B).
+
 ## Milestone 1: Mockups
 
 Tags: mockup
@@ -1370,14 +1396,19 @@ Depends on: 2, 24, 26
 The MIT `@mokly/viewer` and `@mokly/ui` packages gain the host tab option of
 decision 30 C. No cloud code changes in this milestone.
 
-- [ ] Add the host tab to the right panel's tabs and to the compact dock in
+- [x] Add the host tab to the right panel's tabs and to the compact dock in
       `@mokly/ui`, with props and callbacks only.
-- [ ] Add the host tab option, the selected tab, and the tab change
+- [x] Add the host tab option, the selected tab, and the tab change
       callback to `@mokly/viewer`, with tests. A click on a frame selects the
       element while a host tab is current, and the host tab stays current
       (decision 70 B).
-- [ ] Add the option to the example catalogue's design mockups under
-      `examples/basic/specs/design` if the viewer draws something new.
+- [x] Add the option to the example catalogue's design mockups under
+      `examples/basic/specs/design` if the viewer draws something new. Not
+      needed: those mockups draw the standalone Browse shell, which has no
+      host slot, and the cloud drawings already draw the Agent tab.
+
+The check logs and the break checks of the new tests are in
+`.context/agents-panel/m25/`.
 
 ## Milestone 26: Mockups without the pick, and the agent flow
 

@@ -14,6 +14,7 @@ import type {
 
 import { ChangesStartProvider } from "./changes_start.js";
 import { ShellFrameMarkerLayer } from "./frame_marker_layer.js";
+import { HostTabProvider } from "./host_tab.js";
 import { useShellFragment, useShellIdentifier } from "./identifier_context.js";
 import { CatalogueNav } from "./nav.js";
 import { useNavigationBounds } from "./nav_resize.js";
@@ -63,43 +64,46 @@ export function EmbeddedViewerShell({
   useNavigationBounds(root);
   useShellBindings(root, store);
   const canvas = useCanvasLayoutParts();
+  // The host's tab reaches the right panel in the main region and the dock.
   return (
-    <EmbeddedLayout
-      announcement={store.state.announcement}
-      {...canvas}
-      colorScheme={store.state.selection.colorScheme}
-      resizing={shellRoot?.resizing}
-      slotRef={shellRoot?.elements.slots.ref}
-      emptyStateShown={
-        store.state.route.view.kind === "home" &&
-        slots?.emptyState !== undefined
-      }
-      labelLayer={inspection}
-      main={
-        <ChangesStartProvider content={slots?.changesStart}>
-          <ShellMain
-            catalogue={store.catalogue}
-            context={store.context}
-            view={store.state.route.view}
+    <HostTabProvider tab={slots?.hostTab}>
+      <EmbeddedLayout
+        announcement={store.state.announcement}
+        {...canvas}
+        colorScheme={store.state.selection.colorScheme}
+        resizing={shellRoot?.resizing}
+        slotRef={shellRoot?.elements.slots.ref}
+        emptyStateShown={
+          store.state.route.view.kind === "home" &&
+          slots?.emptyState !== undefined
+        }
+        labelLayer={inspection}
+        main={
+          <ChangesStartProvider content={slots?.changesStart}>
+            <ShellMain
+              catalogue={store.catalogue}
+              context={store.context}
+              view={store.state.route.view}
+            />
+          </ChangesStartProvider>
+        }
+        mainHref={mainFragment}
+        markerLayer={
+          <ShellFrameMarkerLayer
+            markers={markers}
+            {...(onError ? { onError } : {})}
+            {...(onMarkerChange ? { onMarkerChange } : {})}
           />
-        </ChangesStartProvider>
-      }
-      mainHref={mainFragment}
-      markerLayer={
-        <ShellFrameMarkerLayer
-          markers={markers}
-          {...(onError ? { onError } : {})}
-          {...(onMarkerChange ? { onMarkerChange } : {})}
-        />
-      }
-      navigation={<CatalogueNav context={store.context} />}
-      onClick={store.onShellClick}
-      onKeyDown={store.onShellKeyDown}
-      ref={ref}
-      slots={slots}
-      statusId={statusId}
-      theme={normalizeTheme(theme)}
-      topBar={(host) => <TopBar catalogue={store.catalogue} host={host} />}
-    />
+        }
+        navigation={<CatalogueNav context={store.context} />}
+        onClick={store.onShellClick}
+        onKeyDown={store.onShellKeyDown}
+        ref={ref}
+        slots={slots}
+        statusId={statusId}
+        theme={normalizeTheme(theme)}
+        topBar={(host) => <TopBar catalogue={store.catalogue} host={host} />}
+      />
+    </HostTabProvider>
   );
 }

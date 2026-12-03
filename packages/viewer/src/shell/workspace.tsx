@@ -1,8 +1,8 @@
 /**
  * One bounded component/screen workspace: the canvas with its frames, and
- * the right panel with Inspect and Changes. The compact layout's entry bar
- * names the entry over the canvas and picks its one frame, and the pill
- * above the dock names the canvas selection.
+ * the right panel with Inspect, Changes and the host's tab. The compact
+ * layout's entry bar names the entry over the canvas and picks its one
+ * frame, and the pill above the dock names the canvas selection.
  */
 
 import { useMemo, useRef } from "react";
@@ -29,7 +29,7 @@ import { FrameStageContext } from "./frame_layout_context.js";
 import { targetHead } from "./head.js";
 import { removedPreviewData, RemovedPreviewStage } from "./previews.js";
 import { useRetryFocus } from "./retry_focus.js";
-import { shownPanelTab } from "./right_panel.js";
+import { tabSelects, useShownPanelTab } from "./right_panel.js";
 import { useShellStore } from "./store_context.js";
 import { useComparison } from "./use_comparison.js";
 import { useWorkspaceComparison } from "./workspace_comparison.js";
@@ -73,7 +73,8 @@ export function ComponentWorkspace({
   const savedViews = resolvedView.views;
   const set = entry.kind === "component";
   // The tab needs the canvas's frames, which decide a set's compare, so a
-  // click and the Escape key read the shown tab when they arrive.
+  // click and the Escape key read the shown tab when they arrive. A click
+  // selects in Inspect and in the host's tab, which stays shown.
   const inspecting = useRef(false);
   const { canvas, chosenRow, onPick, picks, wide } = useWorkspacePicks({
     data,
@@ -95,8 +96,8 @@ export function ComponentWorkspace({
   });
   const changes =
     store.context.changedEntries?.includes(entry.path) === true || offered;
-  const tab = shownPanelTab(store.state.panelTab, changes);
-  inspecting.current = tab === "inspect" && !data.removed;
+  const tab = useShownPanelTab(changes);
+  inspecting.current = tabSelects(tab) && !data.removed;
   const comparison = useComparison({
     ...(choice.chosen === undefined ? {} : { comparedFrame: choice.chosen }),
     effectiveColorScheme: resolvedView.colorScheme,
@@ -142,7 +143,7 @@ export function ComponentWorkspace({
     () =>
       withEditPreviews(canvas.frames, controls.previewViews).map((frame) => ({
         ...frame,
-        selected: tab === "inspect" && frame.key === picked.selected?.frame,
+        selected: tabSelects(tab) && frame.key === picked.selected?.frame,
       })),
     [canvas.frames, controls.previewViews, picked.selected, tab],
   );

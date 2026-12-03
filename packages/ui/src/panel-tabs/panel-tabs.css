@@ -81,6 +81,24 @@ span.mbk-panel-tab {
   display: none;
 }
 
+/* The host's tab fills the panel's body, and its slot fills the tab, so a
+   host's content can fill the panel and scroll its own parts. Content
+   taller than the panel scrolls the slot. The rules lay out the slot's
+   container and never reach into the host's content. */
+.mbk-panel-host-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.mbk-panel-host-body > [data-mokly-slot="hostTab"] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 /* A narrowed panel takes narrower tabs, and a sheet larger ones. */
 @media (width < 73.75rem) {
   .mbk-panel-tab {

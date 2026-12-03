@@ -18,9 +18,13 @@ The [package README](./README.md) describes the public entry points and usage.
   returns focus to the picker's button after a tag of the rows, and
   `view_marks.ts` names the ids and the wording of the change marks
 - [`src/shell/right_panel.tsx`](./src/shell/right_panel.tsx) — the right
-  panel: the strip of its tabs, Inspect and Changes, the tab that the store
-  holds, and the bodies of the tabs; `sheets.tsx` holds the panel's sheet and
-  the dock
+  panel: the strip of its tabs, Inspect, Changes and the host's tab, the tab
+  that the store holds, what a click on a frame selects in each tab, and the
+  bodies of the tabs; `sheets.tsx` holds the panel's sheet and the dock, and
+  `host_tab.tsx` the host's tab and the tab that a host's `panelTab` names
+- [`src/shell/store_panel_tab.ts`](./src/shell/store_panel_tab.ts) — the
+  right panel's tab in the store: the reader's choice, the tab that a shell
+  rule selects, the tab that a host names, and the reports of each change
 - [`src/shell/workspace_panel.tsx`](./src/shell/workspace_panel.tsx) and
   [`src/shell/workspace_inspect.tsx`](./src/shell/workspace_inspect.tsx) — the
   right panel of a screen or a component, and its Inspect in the order of the

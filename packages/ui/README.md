@@ -195,12 +195,18 @@ named Compared frames directly after the heading. The host supplies each text th
 catalogue, and the controls' wording, which the design catalogue shares.
 `TextButton` is the text button of these panels.
 
-`PanelTabs` draws the strip of the right panel's tabs, Inspect and Changes,
-as a tab list. The host holds the selected tab and receives each choice
+`PanelTabs` draws the strip of the right panel's tabs as a tab list: Inspect,
+Changes, and `host`, the one tab that a host of the panel adds, in the order
+of `tabs`. The host holds the selected tab and receives each choice
 through `onSelect`. The arrow keys, Home, and End move between the tabs and
 select them, and `tabId` and `panelId` give the ids that join each tab to
 its `PanelTabBody`. A hidden body stays mounted, so its folded sections and
-fields keep their state. `InspectPanel` holds Inspect's sections in their
+fields keep their state. `PanelHostTabBody` is the body of the `host` tab:
+it holds the host's content in the `hostTab` container of `HostSlot`, which
+carries no reset class, gives that container to `slotRef`, and fills the
+panel's body with it, so the host's content can fill the panel and scroll
+its own parts. Content taller than the panel scrolls the container.
+`InspectPanel` holds Inspect's sections in their
 order. `InspectSection` draws one section with its head and an optional
 count, and `InspectFold` a folded section, a native disclosure, with its
 count. `InspectHead` draws an entry's title, its `Component` tag, its status,
@@ -274,8 +280,9 @@ catalogue`. A `label` makes the panel a region, and `scroll` makes its body
 scroll its content. A `head`, such as the right panel's tabs, stands above
 the body and stays while the body scrolls. `CanvasDock` draws the compact
 layout's dock, a group named `Canvas controls` with Catalogue, the right
-panel's current tab, Inspect or Changes, and Fit, each from its callback, and gives Catalogue and the tab to the host's
-refs. `EntryBar` draws the compact layout's entry bar: the title tag, the
+panel's current tab, and Fit, each from its callback, and gives Catalogue and
+the tab to the host's refs. The tab is Inspect or Changes, or a host's own
+tab, which the dock names by the host's `icon` and `label`. `EntryBar` draws the compact layout's entry bar: the title tag, the
 `Component` kind tag, the status slot, an optional `quietLabel`, such as
 "Showing previous version", and the frame picker, a native select named
 `Frame` of the `picker`'s frames. The dock and the entry bar show below the
@@ -365,7 +372,7 @@ and takes the host's `MarkerLayer` and label layer. The shown preview is a
 workspace's preview, or the routed canvas that holds a use case's section or
 a document's reading frame. `WorkspaceLayout` lays out
 a workspace's preview on the canvas with its `entryBar` and the right `panel`
-that holds its tabs, Inspect and Changes.
+that holds its tabs.
 `RootState` takes a root's place while its catalogue loads, cannot be loaded, or needs a
 compatible viewer, or when the requested view is unavailable, as the
 `EmptyState` of the standalone root or of an embedded root, with the root class
@@ -600,8 +607,9 @@ override the desktop layout rules.
   — `MetadataRow` in its metadata and props presentations, and the code
   chips, paths, links, chip groups, and entry chips of a value
 - [`src/panel-tabs/panel-tabs.tsx`](./src/panel-tabs/panel-tabs.tsx) —
-  `PanelTabs` and `PanelTabBody`: the right panel's tab list with its keys,
-  or the pictures of its tabs in a static depiction, and the body of one tab
+  `PanelTabs`, `PanelTabBody`, and `PanelHostTabBody`: the right panel's tab
+  list with its keys, or the pictures of its tabs in a static depiction, the
+  body of one tab, and the body of a host's tab with its host slot
 - [`src/inspect-panel/inspect-panel.tsx`](./src/inspect-panel/inspect-panel.tsx)
   — `InspectPanel`, `InspectSection`, and `InspectFold`: Inspect's sections
   and its folded sections with their counts
@@ -710,8 +718,9 @@ override the desktop layout rules.
   — `CanvasZoomPill`: Zoom out, the zoom, Zoom in, and Fit, as buttons or as
   the pictures of a static depiction
 - [`src/canvas-dock/canvas-dock.tsx`](./src/canvas-dock/canvas-dock.tsx) —
-  `CanvasDock`: the compact layout's group of Catalogue, the current tab, and
-  Fit, as buttons or as the pictures of a static depiction
+  `CanvasDock`: the compact layout's group of Catalogue, the current tab, a
+  host's tab included, and Fit, as buttons or as the pictures of a static
+  depiction
 - [`src/entry-bar/entry-bar.tsx`](./src/entry-bar/entry-bar.tsx) —
   `EntryBar`: the compact layout's entry name, status, and frame picker
 - [`src/floating-panel/floating-panel.tsx`](./src/floating-panel/floating-panel.tsx)
@@ -758,7 +767,7 @@ override the desktop layout rules.
   containers it hands to the top bar, and the stage overlay of
   `host-slot.tsx`, and `MarkerLayer`, the host's markers. `HostSlot` of
   `host-slot.tsx` names each slot's container, the Changes tab's
-  `changesStart` included
+  `changesStart` and the host tab's `hostTab` included
 - [`src/workspace-layout/workspace-layout.tsx`](./src/workspace-layout/workspace-layout.tsx)
   — `WorkspaceLayout`: the preview on the canvas with the entry bar and the
   right panel's tabs

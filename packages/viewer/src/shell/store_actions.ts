@@ -24,6 +24,7 @@ import { clearTagTerm, parseSearchQuery, setTagTerm } from "./search_query.js";
 import type { ShellBrowserActions } from "./store_browser.js";
 import type { ShellStore } from "./store_context.js";
 import { withFilterSelection } from "./store_filters.js";
+import { panelTabActions, type PanelTabControl } from "./store_panel_tab.js";
 import { openDisclosures, type ShellState } from "./store_state.js";
 
 const widthStorageKey = "mokly:navigation-width:v1";
@@ -34,6 +35,8 @@ interface StoreActionsInput {
   embedded: boolean;
   interactive: boolean;
   navigation: ShellBrowserActions;
+  /** A host's part in the right panel's tab, if it takes one. */
+  panelTab?: PanelTabControl | undefined;
   propose(selection: Partial<ViewerSelection>, rawQuery?: string): void;
   sections: readonly NavSectionNode[];
   setState: Dispatch<SetStateAction<ShellState>>;
@@ -66,6 +69,7 @@ export function shellStore(input: StoreActionsInput): ShellStore {
     sections: input.sections,
     state: input.state,
     ...input.navigation,
+    ...panelTabActions(input.setState, input.panelTab),
     collapseAll() {
       input.setState((current) => {
         const disclosures = Object.fromEntries(
@@ -166,11 +170,6 @@ export function shellStore(input: StoreActionsInput): ShellStore {
         next.schemes.light !== frames.light
       )
         input.setState((current) => ({ ...current, frames: next.schemes }));
-    },
-    setPanelTab(panelTab) {
-      input.setState((current) =>
-        current.panelTab === panelTab ? current : { ...current, panelTab },
-      );
     },
     setNavigationMaximum(value) {
       input.setState((current) => ({
