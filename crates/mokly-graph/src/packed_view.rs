@@ -8,7 +8,7 @@ use mokly_html::links::Reference;
 use mokly_model::usage::CatalogueUsage;
 use serde::{Deserialize, Serialize};
 
-use crate::allocation::block_bytes;
+use crate::allocation::{ExactBytes, block_bytes};
 use crate::cache::Artifact;
 use crate::document_annotations::ReferenceRecord;
 use crate::document_codec::{EncodedView, restore_payload};
@@ -19,7 +19,7 @@ use crate::packed_usage::UsageRecord;
 
 /// A captured view with independent payload and document facts buffers.
 pub struct PackedView {
-    payload: Box<[u8]>,
+    payload: ExactBytes,
     bytes_len: usize,
     tree_len: usize,
     record_count: usize,
@@ -28,7 +28,7 @@ pub struct PackedView {
 }
 
 struct PackedDocument {
-    facts: Box<[u8]>,
+    facts: ExactBytes,
     warnings: Box<[Warning]>,
 }
 
@@ -57,7 +57,7 @@ impl PackedView {
         } = view;
         let document = document.map(PackedDocument::pack).transpose()?;
         Ok(Self {
-            payload: Box::from(payload.as_ref()),
+            payload: ExactBytes::copy_from(payload.as_ref()),
             bytes_len,
             tree_len,
             record_count,
@@ -83,7 +83,7 @@ impl PackedView {
     /// Restore exact bytes, tree annotations, and document metadata.
     pub fn restore(&self) -> Result<Artifact> {
         let (bytes, tree) = restore_payload(
-            &self.payload,
+            self.payload.as_ref(),
             self.bytes_len,
             self.tree_len,
             self.record_count,
@@ -117,11 +117,10 @@ impl PackedView {
     /// Charge the inline view and all of its allocated blocks.
     pub fn retained_bytes(&self) -> usize {
         mem::size_of::<Self>()
-            + block_bytes(self.payload.len())
+            + self.payload.retained_bytes()
             + block_bytes(self.content_type.len())
             + self.document.as_ref().map_or(0, |document| {
-                block_bytes(document.facts.len())
-                    + packed_records::warning_bytes(&document.warnings)
+                document.facts.retained_bytes() + packed_records::warning_bytes(&document.warnings)
             })
     }
 }

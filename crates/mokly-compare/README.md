@@ -249,7 +249,8 @@ and then releases its inputs. Each completion lets one more view start.
 A task first asks `retained_comparison_input` for the base input. The base
 capture answers that lookup from its kept views. A kept view that fails to
 restore returns a deferred source read. This fallback runs once in the ordered
-pass under either preparation policy. The reader of a kept base checks its own
+pass under either preparation policy. A kept view whose closure does not decode
+returns no retained input, so that view takes the uncaptured path. The reader of a kept base checks its own
 cancellation, then forwards the lookup to the kept capture. Through that
 reader, a failed restore returns no retained input. The comparison then uses
 its uncaptured preparation policy to read through the reader, with its

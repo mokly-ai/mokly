@@ -10,21 +10,21 @@ use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::allocation::block_bytes;
+use crate::allocation::{ExactBytes, block_bytes};
 use crate::document_error::{CodecInternalError, CodecResult, Result};
 
-pub(crate) fn pack<T: Serialize>(records: &T) -> Result<Box<[u8]>> {
+pub(crate) fn pack<T: Serialize>(records: &T) -> Result<ExactBytes> {
     let mut encoder = ZlibEncoder::new(Vec::new(), Compression::fast());
     {
         let mut writer = BufWriter::new(&mut encoder);
         postcard::to_io(records, &mut writer).codec()?;
         writer.flush().codec()?;
     }
-    Ok(Box::from(encoder.finish().codec()?.as_slice()))
+    Ok(ExactBytes::copy_from(encoder.finish().codec()?.as_slice()))
 }
 
-pub(crate) fn unpack<T: DeserializeOwned>(buffer: &[u8]) -> Result<T> {
-    let mut decoder = ZlibDecoder::new(buffer);
+pub(crate) fn unpack<T: DeserializeOwned>(buffer: &ExactBytes) -> Result<T> {
+    let mut decoder = ZlibDecoder::new(buffer.as_ref());
     let mut bytes = Vec::new();
     decoder.read_to_end(&mut bytes).codec()?;
     let (records, remaining) = postcard::take_from_bytes(&bytes).codec()?;

@@ -7,7 +7,7 @@ use mokly_catalogue::diagnostic::Warning;
 use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
 use serde::{Deserialize, Serialize};
 
-use crate::allocation::block_bytes;
+use crate::allocation::ExactBytes;
 use crate::closure::Closure;
 use crate::document_error::Result;
 use crate::packed_records;
@@ -15,7 +15,7 @@ use crate::resource_reach::ResourceReach;
 
 /// A captured closure with compressed records and plain warnings.
 pub struct PackedClosure {
-    records: Box<[u8]>,
+    records: ExactBytes,
     warnings: Box<[Warning]>,
 }
 
@@ -61,7 +61,7 @@ impl PackedClosure {
     /// Charge the inline closure and all of its allocated blocks.
     pub fn retained_bytes(&self) -> usize {
         mem::size_of::<Self>()
-            + block_bytes(self.records.len())
+            + self.records.retained_bytes()
             + packed_records::warning_bytes(&self.warnings)
     }
 }

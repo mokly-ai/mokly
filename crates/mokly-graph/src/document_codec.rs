@@ -7,7 +7,6 @@ use flate2::Compression;
 use flate2::bufread::ZlibDecoder;
 use flate2::write::ZlibEncoder;
 use mokly_html::tree::Node;
-use mokly_model::usage::CatalogueUsage;
 use serde::Serialize;
 
 use crate::cache::Artifact;
@@ -156,14 +155,6 @@ impl EncodedView {
     /// Encoded document and tree payload length.
     pub fn bytes(&self) -> usize {
         self.payload.len()
-    }
-
-    /// Read retained usage without restoring document bytes or the tree.
-    pub fn usage(&self) -> Option<&CatalogueUsage> {
-        self.metadata
-            .document
-            .as_ref()
-            .map(|metadata| &metadata.usage)
     }
 
     /// Conservative charge for payload, metadata, and container storage.
