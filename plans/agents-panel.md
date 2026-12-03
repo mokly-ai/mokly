@@ -1293,14 +1293,15 @@ because these library changes need no Mokly doc.
 
 Depends on: 2, 29
 
-- [ ] Add the session and message tables, and the tables of the receiver's
+- [x] Add the session and message tables, and the tables of the receiver's
       receipts, cursor and state, in `mkc-db`. Branch: `calummoore/agents-panel-m4-session-records-and-rest-n1pn`.
-- [ ] Implement `runner-receiver`'s `RunnerStore` in `mkc-store-pg`, with
+- [x] Implement `runner-receiver`'s `RunnerStore` in `mkc-store-pg`, with
       one transaction for each receipt. Branch: `calummoore/agents-panel-m4-session-records-and-rest-n1pn`.
-- [ ] Add the REST routes to start, list and read a session, read its events
+- [x] Add the REST routes to start, list and read a session, read its events
       by sequence, send a message, stop a turn, and end a session. Branch: `calummoore/agents-panel-m4-session-records-and-rest-n1pn`.
 - [ ] Check the roles, the limits, and the Free rule of decision 16 on
-      start. Branch: `calummoore/agents-panel-m4-session-records-and-rest-n1pn`.
+      start. The roles and the Free rule are checked. The limit waits for
+      decision 150. Branch: `calummoore/agents-panel-m4-session-records-and-rest-n1pn`.
 - [ ] Start a session for a link when a member's `mokly connect` exchange
       succeeds.
 - [ ] Propose the reason codes of the start refusals (a fork pull request
