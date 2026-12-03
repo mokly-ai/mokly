@@ -87,6 +87,16 @@ pub(crate) fn catalogue_with_clear_cookie(
     head_or_redirect: bool,
     expire_cookie: bool,
 ) -> PublishedCatalogue {
+    catalogue_indexing(private, head_or_redirect, expire_cookie, &[])
+}
+
+/// A catalogue that also indexes `extra`, each file holding its own path.
+pub(crate) fn catalogue_indexing(
+    private: bool,
+    head_or_redirect: bool,
+    expire_cookie: bool,
+    extra: &[&str],
+) -> PublishedCatalogue {
     let paths = [
         "index.html",
         "404.html",
@@ -114,6 +124,7 @@ pub(crate) fn catalogue_with_clear_cookie(
     ];
     let files: BTreeMap<_, _> = paths
         .into_iter()
+        .chain(extra.iter().copied())
         .map(|path| (path.to_owned(), path.as_bytes().to_vec()))
         .collect();
     let objects: BTreeMap<_, _> = files
@@ -200,5 +211,6 @@ pub(crate) fn catalogue_with_clear_cookie(
         files: Arc::new(storage),
         cache: None,
         locations: locations(),
+        frame_probe: None,
     }
 }

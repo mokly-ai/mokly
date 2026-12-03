@@ -98,7 +98,7 @@ def _served_build(api, catalogue, owner, project, publication, destination):
     for entry in marker["files"]:
         path = entry["path"]
         body, _ = catalogue.fetch(publication, "/" + path, cookie=cookie)
-        assert body == (destination / path).read_bytes(), path
+        assert body == catalogue.served(path, (destination / path).read_bytes()), path
     body, _ = catalogue.fetch(publication, "/missing", cookie=cookie, expected=404)
     assert body == (destination / "404.html").read_bytes()
     body, _ = catalogue.fetch(publication, "/view/publication-smoke/", cookie=cookie)
@@ -149,7 +149,7 @@ def cli_smoke(api, catalogue, owner):
             assert api.sql("SELECT count(*) FROM publications WHERE project_id='" + project["id"] + "' AND state='ready'") == "1", cli_result(repeated)
             _checkout_refusals(api, project, checkout, command, env, root)
             print("PASS " + " ".join(command))
-            print("PASS every served build file matches a strict build of the same checkout and base")
+            print("PASS every served build file matches a strict build of the same checkout and base, except the frame probe path, which serves the catalogue's own probe")
             print("PASS changed screen listing and repeated publication identity")
     finally:
         api.call("DELETE", "/v1/workspaces/" + workspace["id"], {"confirmationName": workspace["name"], "version": 1}, owner, 204)
