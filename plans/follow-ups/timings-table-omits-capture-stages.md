@@ -1,0 +1,38 @@
+# Timings table omits the per-view capture stages
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, a problem that a finding check of its second review round found outside the scope.
+- **Location:** `docs/protocol/mokly-review-timings.md:5-6`, the sentence that points to the core span table. `docs/protocol/mokly-timings.md:41-73`, the core span table. `crates/mokly-cli/src/serve_trace_stages.rs:50-53`, the four stage names that the table lacks.
+- **Reason:** The gap is already on `origin/main`, and the branch that found it changes no timing doc.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Span:** one timed operation in the JSON records that `--debug-timings` writes on stderr. `docs/protocol/mokly-timings.md` gives the schema, and its stage names are diagnostic details, not a stable public API (`docs/protocol/mokly-timings.md:25-26`).
+  - **Capture:** the bounded in-memory store of one side's rendered views that `build`, `publish`, and Serve fill for Changes, as `docs/protocol/mokly-comparison-capture.md` says.
+- **Background:**
+  - `docs/protocol/mokly-review-timings.md:5-6` says that the core span table "names each `review.*` stage and what it measures".
+  - The table names `review.capture-side` and `review.capture`, but not the four stages that `crates/mokly-cli/src/serve_trace_stages.rs:50-53` accepts and the code emits:
+    - `review.capture-validate`: the validation and collection pass of one capture side, `source.collect_comparison` in `crates/mokly-compare/src/comparison_capture.rs:110-113`. The other three stages nest under it.
+    - `review.capture-document`: one view's document for validation and capture, which opens at `crates/mokly-graph/src/evaluation.rs:71` and `crates/mokly-graph/src/types.rs:227`. It takes a prefetched result, or it calls `Session::raw` (`evaluation.rs:84-86`), the `render.document` span of `crates/mokly-graph/src/session_render.rs:46-57`, which composes the document on a render cache miss.
+    - `review.capture-closure`: one view's resource closure walk, which opens at `crates/mokly-graph/src/evaluation.rs:99` and `crates/mokly-graph/src/types.rs:234`.
+    - `review.capture-encode`: one view's encoding by the capture's encoder, `EncodedView::encode_identified` in `crates/mokly-compare/src/capture_collection.rs:101-113`.
+  - `docs/protocol/mokly-timings.md` has 246 lines. The repository gate caps a changed protocol page at 250 lines, unless `xtask/protocol-document-caps.json` gives it an exact cap, and it gives this page none.
+- **Problem:** The review timings page says that the table names each `review.*` stage, but four stages that the binary emits have no row. So no doc says what `review.capture-encode` and the other three measure.
+- **Impact if no action:** A reader of a timing profile cannot learn from the docs what the four per-view capture stages cover, or that a document read in `review.capture-document` can include a whole render.
+- **Root question:** How does each `review.*` stage that the binary emits get a documented meaning?
+- **Options:**
+  - **A.** Add one row after the `review.capture-side` row of the core span table. It names the four stages and what each measures, in the way that the `index.build`, `detail.build` row names two. The page grows by one line. Effort: Small.
+  - **B.** Narrow the sentence in `docs/protocol/mokly-review-timings.md:5-6` to the stages that the table names, and describe the four capture stages in a short list on that page. Effort: Small.
+- **Left out:**
+  - A test or a check that compares the stage list of `serve_trace_stages.rs` with the table: the repository rules say that no test asserts the words of a protocol page.
+  - One row for each stage: four rows bring the page to its cap for no gain over A.
+- **Wider fix:** None that the rules allow. A check of the table against the code would test the words of a protocol page, and the `documentation` skill already says that a behaviour change updates the doc of that behaviour, although that rule missed this case and the previous example.
+- **Previous examples:** `plans/follow-ups/docs-text-errors-2026-12-01.md`, where `docs/protocol/mokly-sidecar-timings.md` does not name all the work of the span `sidecar.bundle.mapped-lookups`.
+- **Related:**
+  - `plans/follow-ups/capture-encode-span-omits-packing.md`: it changes what `review.capture-encode` measures. Write the row for the meaning that stands after that item, or update the row with it.
+  - `plans/follow-ups/stylesheet-cache-across-restarts.md`: it adds two budget rows to `docs/protocol/mokly-timings.md`. The page has four lines left before its cap, so the two items share that room.
+  - `plans/follow-ups/render-document-span-counts-cache-hits.md` (`:134-136`), `render-store-resume-state-record.md` (`:138-140`), `measurement-workload-proof-count.md` (`:183`), `eager-base-competes-with-head-usage.md` (`:185`), and `bundle-cache-request-cost.md` (`:192`) cite lines of `docs/protocol/mokly-timings.md` below the table. A new row moves those lines, so update their line numbers in the same change.
+- **Recommendation:** A. One line keeps the table the single list of stages that `docs/protocol/mokly-review-timings.md` says it is.
+- **Action:** fix after merge, apply A, because the gap predates the branch that found it, and that branch changes no timing doc.

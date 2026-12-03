@@ -244,6 +244,7 @@ mod manager_arguments_tests;
 mod manager_confinement_tests;
 
 mod capture_weight;
+mod captured_views;
 
 #[cfg(test)]
 #[path = "_tests_/capture_engine/mod.rs"]

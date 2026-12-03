@@ -40,15 +40,20 @@ fn a_full_out_of_order_buffer_preserves_the_original_route_order_retention_subse
     assert_eq!(
         collector
             .views
-            .keys()
-            .map(String::as_str)
+            .iter()
+            .map(|(route, _)| route.as_str())
             .collect::<Vec<_>>(),
         ["0/index.html", "2/index.html", "3/index.html"]
     );
     for (route, view) in collector.views {
+        let (_, original) = all
+            .views
+            .iter()
+            .find(|(original, _)| original == &route)
+            .unwrap();
         assert_eq!(
             view.document.restore().unwrap().bytes,
-            all.views[&route].document.restore().unwrap().bytes
+            original.document.restore().unwrap().bytes
         );
     }
 }
@@ -60,9 +65,8 @@ fn completion_order_keeps_the_same_views_with_and_without_a_summary_trim() {
         .generation
         .collect_comparison(&mut all)
         .unwrap();
-    let bound = all.fixed
-        + all.views["0/index.html"].charge("0/index.html")
-        + all.views["1/index.html"].charge("1/index.html");
+    let bound =
+        all.fixed + all.views[0].1.charge("0/index.html") + all.views[1].1.charge("1/index.html");
     for (warnings, expected) in [
         (&[][..], &["0/index.html", "1/index.html"][..]),
         (&[2, 3][..], &["0/index.html"][..]),
@@ -75,7 +79,14 @@ fn completion_order_keeps_the_same_views_with_and_without_a_summary_trim() {
                 .collect_comparison(&mut collector)
                 .unwrap();
             assert!(collector.fixed + collector.retained <= bound);
-            (collector.views.into_keys().collect::<Vec<_>>(), fixture)
+            (
+                collector
+                    .views
+                    .into_iter()
+                    .map(|(route, _)| route)
+                    .collect::<Vec<_>>(),
+                fixture,
+            )
         };
         let (ordered, _) = collect(Schedule::Ordered);
         let (out_of_order, fixture) = collect(Schedule::HoldFirstUntilCompletion(1));
@@ -113,8 +124,8 @@ fn a_view_that_cannot_fit_releases_its_slot_and_keeps_its_warning() {
         .generation
         .collect_comparison(&mut all)
         .unwrap();
-    let bound = all.fixed + all.views["0/index.html"].charge("0/index.html");
-    assert!(all.views["1/index.html"].charge("1/index.html") > bound - all.fixed);
+    let bound = all.fixed + all.views[0].1.charge("0/index.html");
+    assert!(all.views[1].1.charge("1/index.html") > bound - all.fixed);
 
     let fixture = capture_window_fixture::fixture_with(schedule, &[1]);
     let mut collector = Collector::new(bound);
@@ -167,8 +178,8 @@ fn a_dropped_view_refills_its_slot_while_waiting_views_exceed_the_room() {
     assert_eq!(
         collector
             .views
-            .keys()
-            .map(String::as_str)
+            .iter()
+            .map(|(route, _)| route.as_str())
             .collect::<Vec<_>>(),
         ["0/index.html", "1/index.html", "4/index.html"]
     );
@@ -180,7 +191,7 @@ fn a_dropped_view_refills_its_slot_while_waiting_views_exceed_the_room() {
 
 #[test]
 fn a_delayed_report_releases_an_oversized_views_slot_at_its_turn() {
-    let lengths = [128, 16_384, 128, 128, 4096, 4096];
+    let lengths = [128, 16_384, 128, 128, 4096, 3500];
     let mut all = Collector::new(usize::MAX);
     capture_window_fixture::fixture_with_lengths(Schedule::Ordered, &[], &lengths)
         .generation
@@ -229,8 +240,8 @@ fn a_delayed_report_releases_an_oversized_views_slot_at_its_turn() {
     assert_eq!(
         collector
             .views
-            .keys()
-            .map(String::as_str)
+            .iter()
+            .map(|(route, _)| route.as_str())
             .collect::<Vec<_>>(),
         [
             "0/index.html",

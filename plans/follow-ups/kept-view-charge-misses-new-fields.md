@@ -106,6 +106,10 @@
     `crates/mokly-compare/src/comparison_types.rs:44-48`. Under B here, the
     destructure changes with that work. Under D here, its new enum needs the
     trait. Neither item waits for the other.
+  - `plans/follow-ups/capture-summary-charge-skips-block-rounding.md` and
+    `plans/follow-ups/capture-route-store-order-and-charge.md`: hand-written
+    charges of the comparison capture's bound, which option D could also
+    derive. Neither item waits for this one.
 - **Recommendation:** D. It closes the class for every kept type by
   construction, while B sees only the direct fields of three types and C
   only catches a gap after a test run.
