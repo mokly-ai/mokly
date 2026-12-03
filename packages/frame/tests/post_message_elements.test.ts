@@ -223,10 +223,12 @@ test("a ready-to-ready usage update stops a pending element pick and accepts the
   const picking = fake.mounted.pickElements!(true);
   const before = fake.posts.length;
   const updated = fake.mounted.updateUsage!(frameView.usage);
+  const completed = Promise.allSettled([picking, updated]);
+  assert.equal(fake.posts.length, before);
+  fake.send({ type: "ack", requestId: 1 }, fake.sessionNonce);
   const messages = fake.posts
     .slice(before)
     .map(({ data }) => JSON.parse(data) as Message);
-  fake.send({ type: "ack", requestId: 1 }, fake.sessionNonce);
   for (const message of messages) {
     if (!("requestId" in message) || message.requestId === null) continue;
     const { requestId } = message;
@@ -237,7 +239,10 @@ test("a ready-to-ready usage update stops a pending element pick and accepts the
       fake.sessionNonce,
     );
   }
-  await Promise.all([picking, updated]);
+  assert.deepEqual(await completed, [
+    { status: "fulfilled", value: undefined },
+    { status: "fulfilled", value: undefined },
+  ]);
 
   assert.deepEqual(
     messages.find(({ type }) => type === "pick-elements"),

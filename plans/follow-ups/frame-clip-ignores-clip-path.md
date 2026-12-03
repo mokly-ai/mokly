@@ -11,7 +11,7 @@
   - **Reference box:** the box of the element that a clip path's shape is relative to. It is the border box unless the value names another box.
   - **Visually hidden text:** text that screen readers read but the page does not show. `@mokly/ui` puts it in a 1 by 1 box with `overflow: hidden` and `clip-path: inset(50%)`.
 - **Background:**
-  - The frame reports each box after clipping ancestors and occlusion (`docs/protocol/mokly-frame-adapter.md:153-154`). A clip path is a clip, so this rule already covers it, and a fix needs no protocol change.
+  - The frame reports each box after clipping ancestors and occlusion (`docs/protocol/mokly-frame-adapter.md:141-142`). A clip path is a clip, so this rule already covers it, and a fix needs no protocol change.
   - The shared clip walk in `clipping.ts` reads `overflow`, paint containment, `visibility`, and `opacity` (`clipping.ts:106-137`). No file under `packages/frame/src` reads `clip-path` or the legacy `clip` property, and `main` reads neither.
   - The same walk clips targets and covers. A cover cuts a target's box only inside the cover's clip (`geometry.ts:104`).
   - `clipNode` (`clipping.ts:212-214`) also clips each frame to its host page, for the viewer's mask, markers, and labels (`packages/viewer/src/shell/component_geometry.ts:13`). `@mokly/ui` clips the current pane of the swipe comparison with `clip-path: inset(0 0 0 var(--mbk-frame-split, 50%))` (`packages/ui/src/canvas-comparison/canvas-comparison.css:63-66`).

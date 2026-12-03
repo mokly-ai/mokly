@@ -46,7 +46,10 @@ The load of the document has no time limit. Ready must arrive within five
 seconds after hello, and each reply within five seconds after its request.
 A timeout disposes the session without retries.
 Disposal/unload clears all work; a fresh mount loads a new document and nonce.
-At most 16 requests are pending.
+At most 16 requests are pending. While 16 wait, a state request of the
+[state channel](./mokly-frame-adapter-cross-origin.md#state-channel) waits for
+the next reply that frees a slot, and it takes that slot before any other
+request. Every other request rejects with `limit` while 16 wait.
 
 ## Wire Protocol v3
 

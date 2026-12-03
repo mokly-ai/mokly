@@ -2521,7 +2521,7 @@ answer A to finding 102 sets that rule in
       `plans/follow-ups/frame-element-lists-exceed-message-cap.md` and
       `plans/follow-ups/frame-instance-lists-exceed-message-cap.md`.
       Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
-- [ ] Finding 99, option G: a state channel in `postMessageAdapter` keeps
+- [x] Finding 99, option G: a state channel in `postMessageAdapter` keeps
       the wanted element pick, instance highlight, and subscription. It
       sends at most one request of each kind at a time, and it sends the
       newest wanted state when a reply comes. A call that a newer state
@@ -2532,7 +2532,8 @@ answer A to finding 102 sets that rule in
       which the viewer drops today. Delete
       `plans/follow-ups/frame-state-changes-wait-for-request-slots.md` and
       `plans/follow-ups/viewer-drops-failed-highlight-clears.md`.
-  - [ ] Design call (2026-12-03): while 16 requests wait, a request of the
+      Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
+  - [x] Design call (2026-12-03): while 16 requests wait, a request of the
         channel waits for the next reply that frees a slot, and it takes
         that slot before any new read. This holds for each kind, the
         Inspect state of Milestone 20 included, so no state change gets
@@ -2543,16 +2544,23 @@ answer A to finding 102 sets that rule in
         Reserved slots would reject reads earlier, and slots above the 16
         would change the wire's limit, so each of those would need Cal's
         answer. Add a test with 16 waiting reads and a state change.
+        Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
 - [ ] Raise the probe budget under decision 4, regenerate the cloud contract
       fixtures with `cargo xtask mokly-fixtures`, and add tests for each
       answer.
-- [ ] Keep each changed protocol page under the 250-line cap.
+- [x] Keep each changed protocol page under the 250-line cap.
       `docs/protocol/mokly-frame-probe-wire.md` has 243 lines and
       `docs/protocol/mokly-frame-adapter.md` has 239, so split a page that
       passes the cap.
-- [ ] For each item that this milestone deletes, fix the links to it in
+      Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
+- [x] For each item that this milestone deletes, fix the links to it in
       `plans/`, `docs/`, and every `README.md`, and keep the **Related**
       lines of the other items true.
+      Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
+
+Evidence: `.context/element-inspection/m22/` holds the ledger, the reports of
+each part under `part1/` to `part3/` and `docs-part1/` to `docs-part3/`, and
+the orchestrator's checks under `orchestrator/`.
 
 ## Milestone 23: Link test helper
 

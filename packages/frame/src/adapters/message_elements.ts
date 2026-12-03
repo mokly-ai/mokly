@@ -2,6 +2,7 @@ import type { FrameErrorCode, MountedFrame } from "../frame_adapter.js";
 import type { ElementRequest, Message } from "../probe/schema.js";
 
 import { FrameError } from "./frame_error.js";
+import type { messageStateChannel } from "./message_state_channel.js";
 import type { messageTransport, Request } from "./message_transport.js";
 
 type ElementMethods = Pick<
@@ -58,7 +59,9 @@ export function messageElements(
   transport: ReturnType<typeof messageTransport>,
   inspectionFailure: () => FrameErrorCode | undefined,
   pick: ReturnType<typeof elementPickState>,
+  channel: ReturnType<typeof messageStateChannel>,
 ) {
+  const picking = channel.kind();
   const checkUsage = (initial?: FrameErrorCode) => {
     const current = inspectionFailure();
     const error = current === "disposed" ? current : (initial ?? current);
@@ -77,13 +80,15 @@ export function messageElements(
     await request(body);
     checkUsage();
   };
-  const stop = () =>
-    pick.couldBeActive
-      ? transport.request(
-          { type: "pick-elements", active: false },
-          { acceptErrorReply: true },
-        )
-      : undefined;
+  const setPicking = (active: boolean) =>
+    picking(() => {
+      if (!active && (transport.version !== 6 || !pick.couldBeActive)) return;
+      return {
+        body: { type: "pick-elements", active },
+        acceptErrorReply: !active,
+      };
+    });
+  const stop = () => setPicking(false);
   const methods: ElementMethods = {
     checkElements: ({ count, tagChecksum }) =>
       acknowledge({ type: "check-elements", count, tagChecksum }),
@@ -116,12 +121,12 @@ export function messageElements(
     scrollToElement: (element) =>
       acknowledge({ type: "scroll-to-element", element }),
     async pickElements(active) {
-      if (active) return acknowledge({ type: "pick-elements", active });
       const initial = inspectionFailure();
-      const reply = await stop()?.catch((error: unknown) =>
+      if (active) checkUsage();
+      const reply = await setPicking(active).catch((error: unknown) =>
         rejectRequest(error, initial),
       );
-      checkUsage(initial);
+      if (reply || initial) checkUsage(initial);
       if (reply?.type === "error") throw new FrameError(reply.code);
     },
   };

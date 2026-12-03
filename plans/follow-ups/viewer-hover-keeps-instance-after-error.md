@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from `calummoore/page-unresponsive-3p0k`, a finding check of review round 2.
-- **Location:** `packages/viewer/src/viewer/host_bridge_events.ts:89-97`, `packages/frame/src/probe/runtime.ts:79-87` (the tick), `packages/frame/src/probe/runtime_hit.ts:36-46` (the box-limit hover)
+- **Location:** `packages/viewer/src/viewer/host_bridge_events.ts:89-97`, `packages/frame/src/probe/runtime.ts:79-87` (the `try` and `catch` of the tick), `packages/frame/src/probe/runtime_hit.ts:36-46` (the box-limit hover)
 - **Reason:** C changes the wire rule that a hover over a failed measurement reports the error, and A and B change host behaviour that no requirement covers.
 
 - **Terms:**
@@ -13,7 +13,7 @@
 - **Background:**
   - The viewer forwards frame hover events to `onInstanceHover` (`host_bridge_events.ts:70`). It drops a frame `error` event that is not owned (`host_bridge_events.ts:93-94`).
   - A measurement fails with `limit` when one range has more than 64 boxes or one list has more than 8,192 boxes (`packages/frame/src/probe/box_budget.ts:1-11`, called at `packages/frame/src/probe/inspection.ts:41` and `:47-48`). An instance hit also fails with `limit` when the instance under the pointer has more than 64 boxes in all its ranges (`inspection.ts:107`).
-  - The wire reuse rule, at `docs/protocol/mokly-frame-probe-wire.md:117-120`, says: "pointer exit reports `key: null, boxes: []`. Re-measure after geometry events. `hover` and `click` use the result of the last measurement, its boxes or its error, until the next geometry event, `list`, or `highlight`."
+  - The wire reuse rule, at `docs/protocol/mokly-frame-probe-wire.md:120-123`, says: "pointer exit reports `key: null, boxes: []`. Re-measure after geometry events. `hover` and `click` use the result of the last measurement, its boxes or its error, until the next geometry event, `list`, or `highlight`."
   - During an element pick, an instance box limit gives a hover with `key: null`, empty boxes, and the element under the pointer when the hover reports one (`packages/frame/src/probe/runtime_hit.ts:36-46`). The [element pick rules](../../docs/protocol/mokly-frame-elements.md#element-pick) define this exception.
   - On 2026-12-03 Cal chose that hover and click carry `element` only when the mount's last runtime check passed and the document at the event still has that check's count and tag checksum. The section "Element Under The Pointer" of `docs/protocol/mokly-frame-elements.md` states the rule. So the hover of an element pick also has no `element` on a page that no longer matches the check.
   - The selection contract, at `docs/protocol/mokly-viewer-selection.md:93-95`, says: "Instance hover and click report scoped keys and frame-relative boxes of the latest measurement, as the wire protocol says; hover exit uses null and empty boxes, clicks always have an instance."

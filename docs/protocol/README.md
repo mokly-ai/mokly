@@ -163,6 +163,7 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 - [Comparison Scroll Together](./mokly-comparison-scroll-together.md)
 - [Comparison Scrolling](./mokly-comparison-scrolling.md)
 - [Component Pages And Screen Inspection](./mokly-component-explorer.md)
+- [Cross-Origin Frame Adapter](./mokly-frame-adapter-cross-origin.md)
 - [CSS Evidence In The Shell](./mokly-css-evidence-shell.md)
 - [CSS Evidence Presentation](./mokly-css-evidence-presentation.md)
 - [Element References](./mokly-element-references.md)

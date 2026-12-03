@@ -140,7 +140,11 @@ passes the message cap comes in parts, under the
 `pickElements(true)` starts an element pick in the frame, and
 `pickElements(false)` ends it without an event. Escape ends the pick with
 `pick-end`, as it ends an instance pick, and sends no `escape` canvas key. A
-usage update ends the element pick without an event.
+usage update ends the element pick without an event. In `postMessageAdapter`,
+a `pickElements` call settles under the rules of its
+[state channel](./mokly-frame-adapter-cross-origin.md#state-channel). A call
+that a newer `pickElements` call replaces before its request goes out resolves
+at once, with no request.
 
 While the pick is active, the frame stops the default action of each click on
 a numbered element, so a link in the page does not navigate. The stop needs
