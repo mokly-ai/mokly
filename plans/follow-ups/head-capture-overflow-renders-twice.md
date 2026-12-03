@@ -129,6 +129,10 @@
     the render cache holds. Since #639, the number of sidecars that the pool
     can run now limits how many of them render at once. That item decides the
     default sidecar limit, which bounds that number.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    the same cause on the base side. The workspace projection composes a
+    base view that the base capture dropped again. A disk store from option B
+    here could serve those reads too. Neither item waits for the other.
 - **Recommendation:** B. It removes the second render for every catalogue
   size and keeps the build check before any output write.
 - **Action:** ask the user, because each fix changes requirements in a
