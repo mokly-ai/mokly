@@ -5,7 +5,7 @@ import { AppLink } from "../../components/app-link";
 import {
   AccountIdentity,
   AccountIdentityPlaceholder,
-  Brand,
+  HomeBrand,
   SiteBrand,
 } from "../../components/brand";
 import { TextBar } from "../../components/placeholders";
@@ -132,7 +132,7 @@ export function AccountShell(props: ShellFrame & ShellTitle & ShellContent) {
         <div className="fo-account-panel">
           <div className="fo-account-content">
             <div className="fo-account-mark">
-              {signedIn ? <Brand /> : <SiteBrand />}
+              {signedIn ? <HomeBrand /> : <SiteBrand />}
             </div>
             {props.wait ? props.wait(panel) : panel(undefined)}
           </div>

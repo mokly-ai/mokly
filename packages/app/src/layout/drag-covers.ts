@@ -1,7 +1,8 @@
 /**
- * The parts of the page that move the Mac app's window: the elements that the
- * shared drag rule in `docs/mockups/styles/product/shared.css` names. Keep the
- * two lists the same.
+ * The parts of the page that the cloud marks to move the Mac app's window: the
+ * elements that the shared drag rule in `docs/mockups/styles/product/shared.css`
+ * names. Keep the two lists the same. The viewer package marks its own bar,
+ * outside this list.
  */
 const dragAreas = [
   ".fo-package-slot",
