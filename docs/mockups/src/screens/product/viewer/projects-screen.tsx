@@ -152,7 +152,7 @@ function ProjectsFoot({ waiting = false }: { waiting?: boolean }) {
       <Action
         instance="projects-create-workspace"
         label="Create workspace"
-        to="product/account/create-workspace"
+        to="product/account/create-workspace/returning"
         size="md"
         icon="start"
         disabled={waiting}

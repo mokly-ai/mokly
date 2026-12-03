@@ -38,9 +38,10 @@ it carries only the identity and the two legal links.
   40px.
 - **Mark**. The wordmark sits inside the panel, 32px above the title. The brand
   belongs to the form the reader came for, not to a header that holds one link.
-  It leaves for the site's home on the logged-out screens and is inert once the
-  user is signed in; the mark and the wordmark keep the design and the colours
-  that [Shell brand](../mokly-shell-brand.md) defines.
+  It leaves for the site's home on the logged-out screens. Once the user is
+  signed in, it opens `/dashboard`, which returns them to their last project
+  or to the step they left; the mark and the wordmark keep the design and the
+  colours that [Shell brand](../mokly-shell-brand.md) defines.
 - **Title**. One line of `heading3` in sentence case, one color, 32px above the
   body. An optional 13px muted line sits under it only when it changes a
   decision.

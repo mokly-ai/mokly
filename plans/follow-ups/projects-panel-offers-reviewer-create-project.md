@@ -23,7 +23,6 @@
 - **Wider fix:** B, because two actions already skip the role check, and one helper keeps them in step.
 - **Previous examples:** `packages/app/src/settings/panes/workspace-projects.tsx:105-112` offers Create project with no role check.
 - **Related:**
-  - `plans/follow-ups/create-workspace-from-viewer-has-no-way-back.md`: the same footer and `panel-host.tsx:89-92`.
   - `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md`: both add a state to `product/viewer/projects`, which has room for one more variant. The reader there also sees Create project.
   - `plans/follow-ups/project-read-hides-role-from-grant-readers.md`: the same cause. The app cannot read the role of a reader who has only a project grant. Its option B would give A a direct source for the role.
   - `plans/follow-ups/projects-panel-unused-workspace-id.md`: the same component. A uses the `workspaceId` value, so do that item first or together.
