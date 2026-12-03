@@ -1,0 +1,66 @@
+# Inspect state leaves click propagation undecided
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-03, from the branch `calummoore/element-inspection-docs-m17-a2js`, Milestone 17 of `plans/element-inspection.md`, which documents Browse, Inspect, and Layers.
+- **Location:** `docs/protocol/mokly-frame-inspect-state.md`, section "Presses And Clicks", which exists only on the branch `calummoore/element-inspection-docs-m17-a2js` until it merges. `docs/protocol/mokly-frame-canvas-input.md:91-111` (section "Scroll And Press"). `packages/frame/src/probe/runtime.ts:134-159` (`activate`, the click handler) and `:178-183` (the press handler).
+- **Reason:** No requirement covers the propagation of a press or a click that the Inspect state stops, so the rule waits for Cal's answer.
+
+- **Source:** Implementation.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Inspect state:** a frame state that the viewer turns on in its Inspect mode, through an optional `MountedFrame` method, such as `inspect(on)`, and one wire message.
+  - **Highlight and pick:** the frame modes `highlight` and `pick` of `highlight(keys, mode)`, and the element pick of `pickElements(true)`, which take clicks to select something.
+  - **State channel:** the part of `postMessageAdapter` that sends the frame's state changes, each kind of state as a kind of its own.
+  - **Custom adapter:** a frame adapter that a host writes itself, which can leave out each optional `MountedFrame` method.
+  - **Frame probe:** the script in each published page that answers `postMessageAdapter` and runs the shared runtime inside the frame.
+- **Background:**
+  - On 2026-12-02 Cal chose two modes for the canvas. In Browse, the canvas acts as the page, and a click on a link follows the link. In Inspect, a click selects a component or an element. His reason: one mode for each intent removes the conflict between a click that selects and a click that follows a link.
+  - On 2026-12-03 Cal chose the frame's Inspect state. Its text says: "While the state is on, the frame stops the default action of each unmodified primary press and click, and it still reports the click. A mount without the method keeps today's rule." The text names only the default action.
+  - The question that this choice answered asked: "How does a frame learn that a click in it must select something and must not act on the page?" Its background named "the page's own controls" among the actions that act inside the frame before the viewer hears the click. Only the frame can stop them.
+  - A page script can act on a press or a click, such as a toggle that a script draws or a drag that it handles. A stopped default action does not stop that script. A stopped propagation keeps the event from most listeners of the page, within the limits below.
+  - The runtime hears a press only as `pointerdown`, and a click only as `click` or `auxclick` (`runtime.ts:180-185`). It does not hear other events of the same gesture, such as `pointerup`, `touchstart`, `touchend`, and `dblclick`.
+  - The runtime listens on the document in the capture phase (`runtime.ts:29` and `:168-171`). The frame probe creates it only when `hello` arrives (`packages/frame/src/probe/index.ts:49-71`), and the adapter sends `hello` after the page loads (`packages/frame/src/adapters/post_message_adapter.ts:250-258`). Before that, the wire allows only the handshake listener (`docs/protocol/mokly-frame-probe-wire.md:40-43`).
+  - So a stopped propagation keeps the event from listeners on the page's elements and from later listeners of the document. A listener on `window`, or a capture listener that the page added to the document during its load, hears the event first.
+  - Today the click handler `activate` stops both the default action and the propagation of each click that a highlight or a pick takes. It calls `preventDefault` and `stopImmediatePropagation` (`runtime.ts:147-150`). A design call of 2026-12-02 keeps the rules of host highlights and host picks in Inspect, so this stop stays in force there.
+  - No protocol page states the propagation part. The element pick rule names only the default action (`docs/protocol/mokly-frame-elements.md:149-154`). The adapter page says that a pick "intercepts instance selection before product links", and it names no propagation (`docs/protocol/mokly-frame-adapter.md:165-167`).
+  - The press rule says: "The press keeps its default action and its propagation." (`docs/protocol/mokly-frame-canvas-input.md:107-111`). The press handler stops nothing (`runtime.ts:178-183`). Under the Inspect state, a press loses its default action, so it does not focus a text field, open a `select`, or drag a range.
+  - The wheel rule shows the same choice for another input. While the frame reports `canvas-scroll`, it stops the propagation of each wheel without Ctrl or Command that it cancels (`docs/protocol/mokly-frame-canvas-input.md:93-98`). Its decision: a map or a carousel in the page would otherwise move while the canvas pans.
+  - Mokly Cloud frames allow page scripts. They use the sandbox tokens `allow-scripts` and `allow-same-origin` (`docs/protocol/cloud/viewer.md:114-115`), which `postMessageAdapter` sets (`packages/frame/src/adapters/post_message_adapter.ts:271`). A same-origin mount runs no page script (`packages/frame/src/adapters/same_origin_mount.ts:257`).
+  - Both adapters run one shared runtime, `probeRuntime` of `runtime.ts`. `sameOriginAdapter` starts it at `packages/frame/src/adapters/same_origin_adapter.ts:42`, and the frame probe of `postMessageAdapter` starts it at `packages/frame/src/probe/index.ts:60`.
+  - The branch `calummoore/element-inspection-docs-m17-a2js` adds the page `docs/protocol/mokly-frame-inspect-state.md`. Its section "Presses And Clicks" states the rule of the Inspect state for presses and clicks.
+  - Milestone 20 of `plans/element-inspection.md` builds the Inspect state in the shared runtime, the frame probe, and both adapters, with its message in wire version 6. In `postMessageAdapter`, the state goes through the state channel as a kind of its own. The first TODO of that milestone applies the answer of this item before the build.
+- **Problem:** No recorded decision says whether the Inspect state also stops the propagation of each press and click that it stops. Cal's text names only the default action, while `activate` stops both for a click that a highlight or a pick takes (`runtime.ts:147-150`).
+- **Impact if no action:** Milestone 20 must wait for the answer, or build a rule that no page states and no review can check. On a page with its own scripts, a click in Inspect can then select and also change the page.
+- **Root question:** While the Inspect state is on, can a script of the page react to a press or a click that the state stops?
+- **Options:**
+  - **A.** State in the section "Presses And Clicks" that each stopped press and click keeps its propagation.
+    - A control that a script draws then still acts in Inspect, while the click also selects.
+    - In Inspect, a click that a host highlight or a host pick takes still stops its propagation, so the rule then depends on the host.
+    - Effort: Small.
+  - **B.** The frame also stops the propagation of each press and click that the state stops. It does so already for a click that a highlight or a pick takes.
+    - A page script that listens for `pointerdown` or `click` on an element, such as most drags and toggles, does not act in Inspect.
+    - The events that the runtime does not hear still reach the page. A listener on `window`, or a capture listener that the page added to the document during its load, still hears each event.
+    - State the rule in the section "Presses And Clicks", and test it in the shared runtime.
+    - Effort: Small.
+  - **C.** Leave the pages silent. The two adapters share one runtime, so they act alike. But a custom adapter can act in another way, and no review can check the rule. C leaves the root question to the code of each adapter. Effort: Small.
+  - **D.** B, and the frame also stops the propagation of `pointerup`, `touchstart`, `touchend`, and `dblclick` while the state is on.
+    - A page script that listens for one of these events on an element then does not act in Inspect either.
+    - It stops events that are not a press or a click, which goes past the text of Cal's choice.
+    - It adds four listeners to the shared runtime, and more probe bytes under the probe budget rule.
+    - Effort: Medium.
+- **Shared assumptions:**
+  - The frame stops the default action of each unmodified primary press and click while the state is on. Source: Cal's choice of 2026-12-03. It stays.
+  - The runtime hears a press only as `pointerdown`, and a click only as `click` or `auxclick`. Source: the code at `runtime.ts:180-185`. It is not a requirement, and D drops it.
+  - The runtime listens on the document in the capture phase, from the handshake on. Source: the code at `runtime.ts:29` and `:168-171`, and the wire rule at `docs/protocol/mokly-frame-probe-wire.md:40-43` for the timing. It stays.
+- **Left out:**
+  - A shell layer over the frames that takes every pointer event, because Cal rejected it on 2026-12-03, when he chose the frame's Inspect state.
+  - Listeners that start before the page's scripts, because the wire allows only the handshake listener before activation (`docs/protocol/mokly-frame-probe-wire.md:40-43`).
+  - A cover layer inside the page, because it takes the hover from the page's own styles. The frame keeps the consumer's pixels, layout, and styles, as highlighting does (`docs/protocol/mokly-frame-adapter.md:165`).
+- **Wider fix:** None here. The class is a frame stop whose propagation no page states, and it also covers highlights and picks (`docs/protocol/mokly-frame-elements.md:149-154` and `docs/protocol/mokly-frame-adapter.md:165-167`). Their stop rules belong to `plans/follow-ups/frame-pick-cancels-unreported-clicks.md`, whose option B writes them into both pages, so its answer can state their propagation too.
+- **Previous examples:** The click handler stops the propagation of a click that a highlight or a pick takes (`packages/frame/src/probe/runtime.ts:147-150`), and no protocol page states it.
+- **Related:**
+  - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same code and the same pages. Both items set how the frame stops a click, which `activate` does today (`runtime.ts:147-150`). Its option B writes the stop rule into section "Element Pick" and `docs/protocol/mokly-frame-adapter.md:165-167`. Its question, what a stopped click does while no listener receives it, also applies to the Inspect state.
+  - [usage-update-order-breaks-on-replacement.md](./usage-update-order-breaks-on-replacement.md): work that waits for the answer. The first TODO of Milestone 20 applies the answers of both items before it builds the Inspect state. That state becomes a fourth kind of the state channel of that item. Neither answer depends on the other.
+- **Recommendation:** B. It keeps most page scripts from acting on a click that selects, as a highlight or a pick already does. D keeps more scripts out, at Medium effort.
+- **Action:** ask the user, because B adds behaviour at the frame boundary that no requirement covers, since Cal's chosen text names only the default action.

@@ -31,7 +31,7 @@
 - **Wider fix:** C. Every host of the frame adapters gets the null hover, not only the viewer.
 - **Previous examples:** The pull request of `calummoore/page-unresponsive-3p0k` made a pointer exit send its null hover even when the kept measurement failed. Since 2026-12-02, an element pick sends a null instance hover with the element when the instance boxes pass a limit.
 - **Related:**
-  - `plans/follow-ups/probe-error-withholds-geometry.md`: the same failing tick. C would change the same `catch`.
+  - `plans/follow-ups/probe-error-withholds-geometry.md`: the same code, the failing tick. C here sends a null hover from the `catch` at `runtime.ts:83-87`, which its option A also changes. The change that lands second rebases on the first and measures the probe again.
   - `plans/follow-ups/viewer-label-click-shares-boxes.md`: its fix also edits `host_bridge_events.ts`.
   - `plans/follow-ups/probe-highlight-double-measurement.md`: its option A changes which errors reach `host_bridge_events.ts`.
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): its fixes also add probe bytes under the same budget rule. Its option A alone costs about 55 bytes.
