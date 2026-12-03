@@ -71,6 +71,28 @@ span.mbk-panel-tab {
   user-select: none;
 }
 
+/* A host names its own tab, so its label can be long: the host's tab alone
+   shrinks, and its label ends in an ellipsis, so the strip stays in the
+   panel's head and Inspect and Changes keep their labels. */
+.mbk-panel-tab[data-panel-tab="host"] {
+  min-width: 0;
+}
+
+.mbk-panel-tab[data-panel-tab="host"] .mbk-panel-tab-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mbk-panel-tab[data-panel-tab="host"] .mbk-panel-tab-label::after {
+  display: block;
+}
+
+.mbk-panel-tab:not([data-panel-tab="host"]) {
+  flex: none;
+}
+
 .mbk-panel-tab-body {
   display: flex;
   flex-direction: column;

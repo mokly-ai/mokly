@@ -73,6 +73,28 @@ test("a value that names no tab of the panel shows Inspect", async (t) => {
   assert.deepEqual(panel(viewer.container).selected, ["Inspect"]);
 });
 
+test("on an entry without Changes, a host's Changes shows Inspect in the panel and the dock", async (t) => {
+  const viewer = await renderHostedViewer(t, {
+    defaultSelection: home,
+    onPanelTabChange: () => undefined,
+    panelTab: "changes",
+    slots: { hostTab: agentTab },
+  });
+  assert.deepEqual(dock(viewer.container), ["Catalogue", "Changes", "Fit"]);
+  // The guide has no Changes, and the host keeps its value.
+  const row = viewer.container.querySelector(
+    'a[data-nav-row][data-entry-id="guide"]',
+  );
+  assert.ok(row);
+  await act(async () => {
+    fireEvent.click(row);
+    await flush();
+  });
+  assert.deepEqual(panel(viewer.container).tabs, ["Inspect", "Agent"]);
+  assert.deepEqual(panel(viewer.container).selected, ["Inspect"]);
+  assert.deepEqual(dock(viewer.container), ["Catalogue", "Inspect", "Fit"]);
+});
+
 test("without panelTab the viewer keeps the tab and reports each change", async (t) => {
   const heard: ViewerPanelTab[] = [];
   const viewer = await renderHostedViewer(t, {

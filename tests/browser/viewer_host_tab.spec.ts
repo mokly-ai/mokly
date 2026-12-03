@@ -1,13 +1,16 @@
 /**
  * The host tab of an embedded viewer's right panel, under the host tab rules
  * of the viewer API: the host's content fills the panel and scrolls its own
- * parts, content taller than the panel scrolls the tab's slot, and in the
- * compact layout the dock names the host tab and opens the sheet on it.
+ * parts, content taller than the panel scrolls the tab's slot, in the
+ * compact layout the dock names the host tab and opens the sheet on it, and
+ * a long label leaves Fit and the sheet's close control in reach.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
+import type { HarnessHostTab } from "../../packages/viewer/tests/browser_host_tab.js";
+import { LONG_LABEL } from "../../packages/viewer/tests/browser_host_tab_label.js";
 
 import { test } from "./browser_test.js";
 
@@ -24,7 +27,7 @@ test.afterAll(async () => {
 });
 
 /** Start the harness's viewer with the host tab content of `kind`. */
-async function start(page: Page, width: number, kind: "fill" | "tall") {
+async function start(page: Page, width: number, kind: HarnessHostTab) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(fixture.host.url);
   await page.waitForFunction(() => Boolean(window.viewerHarness));
@@ -42,11 +45,30 @@ async function bottom(locator: Locator): Promise<number> {
   return box.y + box.height;
 }
 
+/** The left edge of an element, in page pixels. */
+async function left(locator: Locator): Promise<number> {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("The element has no box");
+  return box.x;
+}
+
+/** The right edge of an element, in page pixels. */
+async function right(locator: Locator): Promise<number> {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("The element has no box");
+  return box.x + box.width;
+}
+
 /** Whether an element's content overflows its height, so that it scrolls. */
 function overflows(locator: Locator): Promise<boolean> {
   return locator.evaluate(
     (element) => element.scrollHeight > element.clientHeight,
   );
+}
+
+/** The scrolling body of the right panel. */
+function panelBody(root: Locator): Locator {
+  return root.locator('[data-floating-panel="right"] [data-floating-scroll]');
 }
 
 test("the host's content fills the right panel and scrolls its own log", async ({
@@ -55,14 +77,18 @@ test("the host's content fills the right panel and scrolls its own log", async (
   await start(page, 1440, "fill");
   const root = page.locator("#one");
   await root.getByRole("tab", { name: "Agent", exact: true }).click();
-  const body = root.locator('[data-floating-panel="right"] .mbk-float-body');
+  const body = panelBody(root);
   const composer = root.locator("[data-host-composer]");
   await expect(composer).toBeVisible();
   // The composer stands at the foot of the panel's body, the log scrolls
   // itself, and the panel's body has nothing to scroll.
-  expect(await bottom(composer)).toBeCloseTo(await bottom(body), 0);
-  expect(await overflows(root.locator("[data-host-log]"))).toBe(true);
-  expect(await overflows(body)).toBe(false);
+  await expect
+    .poll(async () => (await bottom(body)) - (await bottom(composer)))
+    .toBeCloseTo(0, 0);
+  await expect
+    .poll(() => overflows(root.locator("[data-host-log]")))
+    .toBe(true);
+  await expect.poll(() => overflows(body)).toBe(false);
 });
 
 test("content taller than the panel scrolls the host tab's slot", async ({
@@ -71,12 +97,22 @@ test("content taller than the panel scrolls the host tab's slot", async ({
   await start(page, 1440, "tall");
   const root = page.locator("#one");
   await root.getByRole("tab", { name: "Agent", exact: true }).click();
-  const body = root.locator('[data-floating-panel="right"] .mbk-float-body');
+  const body = panelBody(root);
   const slot = root.locator('[data-mokly-slot="hostTab"]');
+  const end = root.locator("[data-host-end]");
   await expect(slot).toBeVisible();
-  expect(await bottom(slot)).toBeCloseTo(await bottom(body), 0);
-  expect(await overflows(slot)).toBe(true);
-  expect(await overflows(body)).toBe(false);
+  await expect
+    .poll(async () => (await bottom(body)) - (await bottom(slot)))
+    .toBeCloseTo(0, 0);
+  await expect(end).not.toBeInViewport();
+  // The reader's wheel over the content reaches its end, and the panel's
+  // body stays in place.
+  await slot.hover();
+  await page.mouse.wheel(0, 3000);
+  await expect(end).toBeInViewport();
+  await expect
+    .poll(() => body.evaluate((element) => element.scrollTop))
+    .toBe(0);
 });
 
 test("in the compact layout the dock names the host tab and opens the sheet on it", async ({
@@ -95,4 +131,27 @@ test("in the compact layout the dock names the host tab and opens the sheet on i
     root.getByRole("tab", { name: "Agent", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
   await expect(root.locator("[data-host-composer]")).toBeVisible();
+});
+
+test("a long host label ends in an ellipsis, so Fit and the sheet's close control stay in reach", async ({
+  page,
+}) => {
+  await start(page, 320, "long");
+  const root = page.locator("#one");
+  const dock = root.getByRole("group", { name: "Canvas controls" });
+  await dock.getByRole("button", { name: "Inspect", exact: true }).click();
+  const host = root.getByRole("tab", { name: LONG_LABEL, exact: true });
+  await host.click();
+  const close = root.getByRole("button", { name: "Close panel", exact: true });
+  // The host's tab ends before the sheet's close control.
+  await expect
+    .poll(async () => (await left(close)) - (await right(host)))
+    .toBeGreaterThanOrEqual(0);
+  await close.click();
+  await expect(
+    dock.getByRole("button", { name: LONG_LABEL, exact: true }),
+  ).toBeVisible();
+  await expect(
+    dock.getByRole("button", { name: "Fit", exact: true }),
+  ).toBeInViewport({ ratio: 1 });
 });

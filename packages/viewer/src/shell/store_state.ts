@@ -46,6 +46,12 @@ export interface ShellState {
    * survives in-shell navigation to an entry that has it.
    */
   panelTab: PanelStripTab;
+  /**
+   * The tab that the mounted right panel shows, or nothing while no panel is
+   * mounted. It differs from `panelTab` while a host names a tab that the
+   * routed entry does not have, such as Changes on an entry without Changes.
+   */
+  panelShown: PanelStripTab | undefined;
   query: string;
   /**
    * The folder disclosure a breadcrumb last revealed, with the selection when

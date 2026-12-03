@@ -10,7 +10,7 @@
  * host's content keep their state.
  */
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type ReactNode } from "react";
 
 import { FloatingPanel } from "@mokly/ui/floating-panel";
 import {
@@ -25,7 +25,7 @@ import { useHostTab } from "./host_tab.js";
 import { useShellIdentifierScope } from "./identifier_context.js";
 import { useShellRoot } from "./root_context.js";
 import { usePanelSheet } from "./sheets.js";
-import { useShellStore } from "./store_context.js";
+import { useLatestShellStore, useShellStore } from "./store_context.js";
 
 const INSPECT: PanelTabItem = { id: "inspect", label: "Inspect" };
 const CHANGES: PanelTabItem = { id: "changes", label: "Changes" };
@@ -78,6 +78,13 @@ export function EntryRightPanel({
   useEffect(() => {
     if (settled && stored !== tab) store.setPanelTab(tab);
   }, [settled, stored, tab]);
+  // The dock names the tab that this panel shows, also while a host names
+  // a tab that the entry does not have.
+  const latest = useLatestShellStore(store);
+  useLayoutEffect(() => {
+    latest.current.showPanelTab(tab);
+    return () => latest.current.showPanelTab(undefined);
+  }, [latest, tab]);
   const tabId = (id: PanelStripTab) => identifier(`mb-panel-tab-${id}`);
   const panelId = (id: PanelStripTab) => identifier(`mb-panel-body-${id}`);
   const tabs: PanelTabItem[] = hasChanges ? [INSPECT, CHANGES] : [INSPECT];

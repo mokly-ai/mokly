@@ -62,6 +62,11 @@ export interface ShellStore {
    * entry without Changes. A host that names the tab keeps it.
    */
   setPanelTab(tab: PanelStripTab): void;
+  /**
+   * The mounted right panel reports the tab that it shows, or nothing when
+   * it unmounts, so the dock and the comparison mode follow the panel.
+   */
+  showPanelTab(tab: PanelStripTab | undefined): void;
   /** Open a sheet of the compact layout, which closes the other, or close it. */
   setSheet(sheet: ShellSheet | undefined): void;
   setSheetExpanded(expanded: boolean): void;

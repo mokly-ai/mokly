@@ -127,7 +127,9 @@ has no host tab.
   the viewer keeps the tab and emits `onPanelTabChange` at each change. A
   value that names no tab of the panel shows Inspect.
 - The host tab stays current through in-shell navigation, because every
-  destination has it.
+  destination has it. Its `content` can mount again when the reader opens
+  another entry, so a host keeps the state that must outlast an entry, such
+  as a draft or a scroll position, in its own app.
 - While the host tab is current, a click on a frame selects the element, as
   in Inspect, and the host tab stays current, as the
   [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules
@@ -136,4 +138,7 @@ has no host tab.
 Decision: a host tab in the right panel, beside `sidePanel`, so that a host
 panel can share the right panel and leave the canvas its room. The host
 selects the tab through `panelTab`, so that a control of the host can open
-the panel on it.
+the panel on it. Decision: the content's state lives with the host, rather
+than the viewer keeping the content mounted across entries, because each
+entry draws its own right panel and the host already owns what its tab
+shows.

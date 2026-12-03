@@ -478,7 +478,9 @@ container of `PanelHostTabBody`, which the shell registers as a host slot,
 and the dock names the host tab by its icon and label while it is current.
 The store keeps the tab with `store_panel_tab.ts`: a host that passes
 `panelTab` hears each choice of the reader and keeps the tab, and otherwise
-the store selects it and reports each change. A screen's or
+the store selects it and reports each change. The mounted panel reports the
+tab that it shows, and the dock names that tab, also while a host names a
+tab that the entry does not have. A screen's or
 a component's workspace has Changes while Changes lists its entry or while
 the workspace offers its compare modes. `workspace_panel.tsx` and
 `target_panel.tsx` give an entry's Changes tab to `changes_tab.tsx`, and

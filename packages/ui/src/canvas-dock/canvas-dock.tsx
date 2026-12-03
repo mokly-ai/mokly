@@ -147,12 +147,12 @@ export function CanvasDock({
               type="button"
             >
               {shown.glyph}
-              {shown.label}
+              <span className="mbk-dock-label mbk-reset">{shown.label}</span>
             </button>
           ) : (
             <DockPicture control={shown.control} label={shown.label}>
               {shown.glyph}
-              {shown.label}
+              <span className="mbk-dock-label mbk-reset">{shown.label}</span>
             </DockPicture>
           )}
         </>

@@ -205,7 +205,9 @@ fields keep their state. `PanelHostTabBody` is the body of the `host` tab:
 it holds the host's content in the `hostTab` container of `HostSlot`, which
 carries no reset class, gives that container to `slotRef`, and fills the
 panel's body with it, so the host's content can fill the panel and scroll
-its own parts. Content taller than the panel scrolls the container.
+its own parts. Content taller than the panel scrolls the container. A host's
+label too long for the strip ends in an ellipsis, and Inspect and Changes
+keep their labels.
 `InspectPanel` holds Inspect's sections in their
 order. `InspectSection` draws one section with its head and an optional
 count, and `InspectFold` a folded section, a native disclosure, with its
@@ -282,7 +284,8 @@ the body and stays while the body scrolls. `CanvasDock` draws the compact
 layout's dock, a group named `Canvas controls` with Catalogue, the right
 panel's current tab, and Fit, each from its callback, and gives Catalogue and
 the tab to the host's refs. The tab is Inspect or Changes, or a host's own
-tab, which the dock names by the host's `icon` and `label`. `EntryBar` draws the compact layout's entry bar: the title tag, the
+tab, which the dock names by the host's `icon` and `label`. A host's label
+too long for the dock ends in an ellipsis, so Fit stays in the dock. `EntryBar` draws the compact layout's entry bar: the title tag, the
 `Component` kind tag, the status slot, an optional `quietLabel`, such as
 "Showing previous version", and the frame picker, a native select named
 `Frame` of the `picker`'s frames. The dock and the entry bar show below the

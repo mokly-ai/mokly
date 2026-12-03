@@ -81,5 +81,18 @@ export function panelTabActions(
     setPanelTab(tab: PanelStripTab) {
       if (control?.named === undefined) keep(tab);
     },
+    showPanelTab(tab: PanelStripTab | undefined) {
+      setState((current) =>
+        current.panelShown === tab ? current : { ...current, panelShown: tab },
+      );
+    },
   };
+}
+
+/**
+ * The tab that the right panel shows: the mounted panel's report, or the
+ * selected tab while no panel is mounted.
+ */
+export function shownPanelTabOf(state: ShellState): PanelStripTab {
+  return state.panelShown ?? state.panelTab;
 }

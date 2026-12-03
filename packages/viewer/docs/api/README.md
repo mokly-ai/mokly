@@ -32,7 +32,9 @@ content to the right panel's Changes tab. `hostTab` takes
 Inspect and Changes: its body holds `content`, and while it is the current
 tab, the compact layout's dock draws `icon` and `label`. Pass `panelTab` with
 `onPanelTabChange` to choose the shown tab, such as from a control of your
-own. A value that names no tab of the panel shows Inspect. `sidePanel` takes
+own. A value that names no tab of the panel shows Inspect. The tab's
+`content` can mount again when the reader opens another entry, so keep a
+draft or a scroll position in your own app's state. `sidePanel` takes
 `{ content, width }`, and `stageOverlay` takes `{ content, pointerEvents }`,
 where the host chooses `"none"` or `"auto"`. `emptyState` replaces only the
 home body when no entry is selected.

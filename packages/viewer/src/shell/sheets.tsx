@@ -16,6 +16,7 @@ import { useHostTab } from "./host_tab.js";
 import { useNavigationWidth } from "./nav_resize.js";
 import { useShellRoot, useShownCanvas } from "./root_context.js";
 import { useLatestShellStore, useShellStore } from "./store_context.js";
+import { shownPanelTabOf } from "./store_panel_tab.js";
 import type { ShellSheet } from "./store_state.js";
 
 /**
@@ -74,7 +75,9 @@ function ShellDock() {
   const host = useHostTab();
   const hidden = store.state.sheet !== undefined;
   const stored =
-    store.state.route.view.kind === "target" ? store.state.panelTab : undefined;
+    store.state.route.view.kind === "target"
+      ? shownPanelTabOf(store.state)
+      : undefined;
   const hostTab = useMemo<CanvasDockHostTab | undefined>(
     () => host && { icon: host.icon, label: host.label },
     [host?.icon, host?.label],
