@@ -31,7 +31,7 @@
 - **Previous examples:** `EncodedView::usage` in `crates/mokly-graph/src/document_codec.rs`, deleted by the branch that found this item. `build_output::summary` in `crates/mokly-cli/src/build_output.rs`, in `plans/follow-ups/unused-discovery-summary-formatter.md`.
 - **Related:**
   - `plans/follow-ups/rust-unused-public-items-check.md`: the same class. Its check would report this method.
-  - `plans/follow-ups/capture-style-buffers-doubled-blocks.md`: its option C adds a helper for exact buffers that `crates/mokly-compare` can use. If that helper uses `ExactBytes` from another crate, the type must stay public, and A fits instead of B.
+  - `plans/follow-ups/capture-style-buffers-charge-length.md`: its option C adds a helper for exact buffers that `crates/mokly-compare` can use. If that helper uses `ExactBytes` from another crate, the type must stay public, and A fits instead of B.
   - `plans/follow-ups/capture-summary-charge-skips-block-rounding.md`: its option B adds a public helper to the same `allocation.rs`.
 - **Recommendation:** B. It deletes the method and gives the type the narrowest visibility that its callers need, unless the style-buffer helper needs it public first, then A.
 - **Action:** fix after merge, apply B, because a runtime change on the branch that found it would have made the performance orchestrator run its official check again.
