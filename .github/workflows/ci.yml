@@ -406,156 +406,203 @@ jobs:
           - runner: windows-2025
             shard: 8/8
     steps:
-      # TEMPORARY probe for the Windows I/O experiment. Remove before review.
-      - name: Probe Windows disks and Defender
+      - name: Prepare Windows local disk
         if: runner.os == 'Windows'
         shell: pwsh
         working-directory: ${{ runner.temp }}
+        env:
+          NATIVE_SHARD: ${{ matrix.shard }}
+          WINDOWS_IO_EXPERIMENT_SWAP: "false"
         run: |
-          $ErrorActionPreference = 'Continue'
+          # windows-io: prepare
+          $timer = [Diagnostics.Stopwatch]::StartNew()
           $ProgressPreference = 'SilentlyContinue'
-          $total = [Diagnostics.Stopwatch]::StartNew()
-          function Mark([string]$name) { Write-Output ("PROBE {0} {1:N1}" -f $name, $total.Elapsed.TotalSeconds) }
-          Write-Output '== Computer'
-          Get-CimInstance Win32_ComputerSystem | Format-List Model, NumberOfLogicalProcessors, TotalPhysicalMemory
-          Get-CimInstance Win32_Processor | Format-List Name, NumberOfCores
-          Write-Output '== Defender'
-          Get-MpComputerStatus | Format-List AMRunningMode, AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, OnAccessProtectionEnabled, IoavProtectionEnabled, BehaviorMonitorEnabled, IsTamperProtected
-          Get-MpPreference | Format-List DisableRealtimeMonitoring, ExclusionPath, ExclusionProcess, ExclusionExtension, EnableControlledFolderAccess
-          Get-Service WinDefend, Sense -ErrorAction SilentlyContinue | Format-Table Name, Status, StartType -AutoSize
-          Write-Output '== Disks'
-          Get-Volume | Sort-Object DriveLetter | Format-Table DriveLetter, FileSystemLabel, FileSystem, DriveType, SizeRemaining, Size -AutoSize
-          Get-PhysicalDisk | Format-Table DeviceId, FriendlyName, MediaType, BusType, Size -AutoSize
-          Get-Partition | Format-Table DiskNumber, PartitionNumber, DriveLetter, Size, Type -AutoSize
-          foreach ($drive in 'C:', 'D:') { fsutil 8dot3name query $drive }
-          fsutil behavior query disablelastaccess
-          Write-Output '== Filters'
-          fltmc filters
-          fltmc instances
-          Write-Output '== Dev Drive support'
-          fsutil devdrv query
-          Get-Command New-VHD, Mount-VHD -ErrorAction SilentlyContinue | Format-Table Name, Source -AutoSize
-          Write-Output '== Paths'
-          Write-Output "CARGO_HOME=$env:CARGO_HOME RUSTUP_HOME=$env:RUSTUP_HOME TEMP=$env:TEMP RUNNER_TEMP=$env:RUNNER_TEMP RUNNER_TOOL_CACHE=$env:RUNNER_TOOL_CACHE USERPROFILE=$env:USERPROFILE"
-          Write-Output "npm cache=$(npm config get cache) prefix=$(npm config get prefix) node=$(node --version)"
-          foreach ($path in 'C:\npm', 'C:\npm\cache', "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup", 'D:\a', 'D:\a\mokly') {
-            Write-Output "-- $path"
-            Get-ChildItem -Force $path -ErrorAction SilentlyContinue | Format-Table Name, Mode, Length -AutoSize
+          $PSNativeCommandUseErrorActionPreference = $false
+
+          function Write-Timing([string]$name) {
+            $seconds = $timer.Elapsed.TotalSeconds.ToString('0.0', [Globalization.CultureInfo]::InvariantCulture)
+            Write-Output "WINIO $name $seconds"
           }
-          Mark 'facts'
-          Write-Output '== Dev Drive'
-          $vhd = 'D:\probe-devdrive.vhdx'
-          $letter = $null
-          $partition = $null
-          try {
-            $disk = New-VHD -Path $vhd -SizeBytes 60GB -Dynamic -ErrorAction Stop | Mount-VHD -Passthru -ErrorAction Stop | Initialize-Disk -PartitionStyle GPT -Passthru -ErrorAction Stop
-            Mark 'vhd_mounted'
-            $partition = New-Partition -DiskNumber $disk.Number -UseMaximumSize -AssignDriveLetter -ErrorAction Stop
-            try {
-              $volume = Format-Volume -Partition $partition -DevDrive -Confirm:$false -Force -ErrorAction Stop
-              Write-Output 'Formatted as a Dev Drive'
-            } catch {
-              Write-Output "Dev Drive format failed: $_"
-              $volume = Format-Volume -Partition $partition -FileSystem ReFS -Confirm:$false -Force -ErrorAction Stop
-              Write-Output 'Formatted as plain ReFS'
+
+          function Copy-DirectoryTree([string]$source, [string]$destination) {
+            New-Item -ItemType Directory -Path $destination | Out-Null
+            robocopy.exe $source $destination /E /R:0 /W:0 /NFL /NDL /NP
+            if ($LASTEXITCODE -ge 8) {
+              throw "Robocopy could not copy $source. Exit code $LASTEXITCODE."
             }
-            Mark 'volume_formatted'
-            $letter = "$($volume.DriveLetter):"
-            $partition = Get-Partition -DriveLetter $volume.DriveLetter
-            fsutil devdrv trust $letter
-            fsutil devdrv query $letter
-            fltmc instances -v $letter
-            Write-Output "-- root of $letter"
-            Get-ChildItem -Force "$letter\" | Format-Table Name, Mode -AutoSize
-            Mark 'devdrive_ready'
-          } catch {
-            Write-Output "VHD setup failed: $_"
           }
-          $bench = Join-Path $env:RUNNER_TEMP 'probe-bench.cjs'
-          Set-Content -Path $bench -Encoding utf8 -Value @'
-          const fs = require("fs");
-          const path = require("path");
-          const [root, label, keep] = process.argv.slice(2);
-          const files = 20000;
-          const now = () => Number(process.hrtime.bigint()) / 1e6;
-          const body = (i) => `// file ${i}\nmodule.exports = function f${i}(a, b) {\n  return a + b + ${i};\n};\n`.repeat(1 + (i % 40));
-          const dirOf = (i) => path.join(root, `pkg${i % 1000}`, `lib${i % 7}`);
-          fs.rmSync(root, { recursive: true, force: true });
-          let start = now();
-          for (let i = 0; i < files; i++) {
-            if (i < 7000) fs.mkdirSync(dirOf(i), { recursive: true });
-            fs.writeFileSync(path.join(dirOf(i), `f${i}.js`), body(i));
-          }
-          const write = now() - start;
-          start = now();
-          let bytes = 0;
-          for (let i = 0; i < files; i++) bytes += fs.readFileSync(path.join(dirOf(i), `f${i}.js`)).length;
-          const read = now() - start;
-          start = now();
-          for (let i = 0; i < files; i++) fs.statSync(path.join(dirOf(i), `f${i}.js`));
-          const stat = now() - start;
-          start = now();
-          if (keep !== "keep") fs.rmSync(root, { recursive: true, force: true });
-          const remove = now() - start;
-          const s = (ms) => (ms / 1000).toFixed(2);
-          console.log(`BENCH ${label} write=${s(write)} read=${s(read)} stat=${s(stat)} remove=${s(remove)} files=${files} mb=${(bytes / 1e6).toFixed(1)}`);
-          '@
-          $tar = 'C:\Program Files\Git\usr\bin\tar.exe'
-          node $bench 'D:\probe-src' 'source' keep
-          & $tar -cf D:/probe-src.tar --force-local -C D:/probe-src .
-          Remove-Item -Recurse -Force D:\probe-src
-          $targets = [ordered]@{ 'C-temp' = "$env:TEMP\probe-bench"; 'C-root' = 'C:\probe-bench'; 'D-root' = 'D:\probe-bench' }
-          if ($letter) { $targets['DevDrive'] = "$letter\probe-bench" }
-          foreach ($label in $targets.Keys) {
-            $dir = $targets[$label]
-            node $bench $dir $label
-            New-Item -ItemType Directory -Force $dir | Out-Null
-            $untar = Measure-Command { & $tar -xf D:/probe-src.tar --force-local -C ($dir -replace '\\', '/') }
-            $remove = Measure-Command { Remove-Item -Recurse -Force $dir }
-            Write-Output ("TAR {0} extract={1:N2} remove={2:N2}" -f $label, $untar.TotalSeconds, $remove.TotalSeconds)
-          }
-          Mark 'bench_done'
-          if ($partition) {
-            Write-Output '== Folder mount'
-            New-Item -ItemType Directory -Force D:\probe-mount | Out-Null
-            try {
-              Add-PartitionAccessPath -InputObject $partition -AccessPath 'D:\probe-mount' -ErrorAction Stop
-              Get-ChildItem -Force D:\probe-mount | Format-Table Name, Mode -AutoSize
-              New-Item -ItemType Directory D:\probe-mount\sub | Out-Null
-              Set-Content D:\probe-mount\sub\a.txt 'x'
-              & 'C:\Program Files\Git\bin\bash.exe' -c 'ls -la /d/probe-mount; stat -c "%n %F" /d/probe-mount /d/probe-mount/sub'
-              & $tar -cf D:/probe-mount.tar --force-local -C D:/ probe-mount
-              Write-Output "tar of the mount root exit=$LASTEXITCODE"
-              & $tar -tf D:/probe-mount.tar --force-local
-              Remove-PartitionAccessPath -InputObject $partition -AccessPath 'D:\probe-mount' -ErrorAction Stop
-            } catch {
-              Write-Output "Folder mount test failed: $_"
+
+          function Restore-DirectoryName([string]$path, [string]$backup) {
+            if (Test-Path -LiteralPath $path) {
+              [IO.Directory]::Delete($path)
             }
-            Write-Output '== Workspace parent mount'
+            Rename-Item -LiteralPath $backup -NewName (Split-Path -Leaf $path)
+          }
+
+          function Remove-DirectoryBackup([string]$backup) {
+            try {
+              Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction Stop
+            } catch {
+              Write-Output "::warning::Could not remove the backup at $backup. $_"
+            }
+          }
+
+          $variant = 'D'
+          $storageRoot = 'D:\ci'
+          $shardIndex = [int]($env:NATIVE_SHARD.Split('/')[0])
+          if (($shardIndex % 2 -eq 0) -xor ($env:WINDOWS_IO_EXPERIMENT_SWAP -eq 'true')) {
+            $vhdPath = 'D:\devdrive.vhdx'
             $workspace = $env:GITHUB_WORKSPACE
-            $parent = Split-Path $workspace
-            Get-ChildItem -Force $parent | Format-Table Name, Mode -AutoSize
+            $workspaceMount = "$(Split-Path -Parent $workspace)\"
+            $removeVhdOnFailure = $false
+            $workspaceRemoved = $false
             try {
-              Remove-Item $workspace -ErrorAction Stop
-              Add-PartitionAccessPath -InputObject $partition -AccessPath "$parent\" -ErrorAction Stop
-              New-Item -ItemType Directory $workspace | Out-Null
-              (Get-Partition -DriveLetter $letter.TrimEnd(':')).AccessPaths
-              Get-ChildItem -Force $parent | Format-Table Name, Mode -AutoSize
-              & 'C:\Program Files\Git\bin\bash.exe' -c 'stat -c "%n %F" /d/a/mokly /d/a/mokly/mokly; df -h /d/a/mokly/mokly'
-              Remove-Item $workspace -ErrorAction Stop
-              Remove-PartitionAccessPath -InputObject $partition -AccessPath "$parent\" -ErrorAction Stop
-              Write-Output 'Workspace parent mount works'
+              $ErrorActionPreference = 'Stop'
+              try {
+                New-VHD -Path $vhdPath -SizeBytes 100GB -Dynamic | Out-Null
+                $removeVhdOnFailure = $true
+                $disk = Mount-VHD -Path $vhdPath -Passthru | Initialize-Disk -PartitionStyle GPT -Passthru
+                $partition = New-Partition -DiskNumber $disk.Number -UseMaximumSize -AssignDriveLetter
+                $volume = Format-Volume -Partition $partition -DevDrive -Confirm:$false -Force
+                $driveLetter = $volume.DriveLetter
+                # Read the partition again after the format, as the probe did.
+                $partition = Get-Partition -DriveLetter $driveLetter
+                fsutil.exe devdrv trust "$($driveLetter):"
+                if ($LASTEXITCODE -ne 0) {
+                  throw "Could not trust the Dev Drive. fsutil exited $LASTEXITCODE."
+                }
+              } finally {
+                Write-Timing 'devdrive'
+              }
+
+              [IO.Directory]::Delete($workspace)
+              $workspaceRemoved = $true
+              Add-PartitionAccessPath -InputObject $partition -AccessPath $workspaceMount
+              New-Item -ItemType Directory -Path $workspace | Out-Null
+              $storageRoot = "$($driveLetter):\"
+              $variant = 'V'
             } catch {
-              Write-Output "Workspace parent mount failed: $_"
-              Remove-PartitionAccessPath -InputObject $partition -AccessPath "$parent\" -ErrorAction SilentlyContinue
+              Write-Output "::warning::Dev Drive preparation failed. Using variant D. $_"
+              if ($workspaceRemoved) {
+                try {
+                  $mountedPartition = Get-Partition -DriveLetter $driveLetter
+                  if ($workspaceMount -in $mountedPartition.AccessPaths) {
+                    Remove-PartitionAccessPath -InputObject $mountedPartition -AccessPath $workspaceMount
+                  }
+                } catch {
+                  Write-Output "::warning::Could not remove the workspace mount with PowerShell. $_"
+                  mountvol.exe $workspaceMount /D
+                  if ($LASTEXITCODE -ne 0) {
+                    $removeVhdOnFailure = $false
+                    Write-Output '::warning::Could not remove the workspace mount with mountvol. Keeping the volume attached.'
+                  }
+                }
+              }
+              if ($removeVhdOnFailure) {
+                Dismount-VHD -Path $vhdPath -ErrorAction SilentlyContinue
+                Remove-Item -LiteralPath $vhdPath -Force -ErrorAction SilentlyContinue
+              }
+              if (-not (Test-Path -LiteralPath $workspace -PathType Container)) {
+                New-Item -ItemType Directory -Path $workspace -Force | Out-Null
+              }
             }
-            if (-not (Test-Path $workspace)) { New-Item -ItemType Directory $workspace | Out-Null }
-            Get-ChildItem -Force $parent | Format-Table Name, Mode -AutoSize
-            Dismount-VHD -Path $vhd
+          } else {
+            Write-Timing 'devdrive'
           }
-          Remove-Item -Force $vhd, D:\probe-src.tar, D:\probe-mount.tar -ErrorAction SilentlyContinue
-          Remove-Item -Recurse -Force D:\probe-mount -ErrorAction SilentlyContinue
-          Mark 'done'
+          Write-Timing 'mount'
+          Write-Output "WINIO variant $variant"
+
+          $npmHome = 'C:\npm'
+          $npmCache = "$npmHome\cache"
+          $npmPrefix = "$npmHome\prefix"
+          $prefixEntries = @(Get-ChildItem -LiteralPath "$npmPrefix\node_modules" -Force -ErrorAction SilentlyContinue).Count
+          Write-Output "WINIO npm-prefix-entries $prefixEntries"
+
+          # Keep the original directories until their junctions are ready.
+          $cargoHome = Join-Path $env:USERPROFILE '.cargo'
+          $cargoDestination = Join-Path $storageRoot 'cargo-home'
+          $cargoBackup = "$cargoHome-winio-original"
+          $cargoRenamed = $false
+          try {
+            $ErrorActionPreference = 'Stop'
+            Copy-DirectoryTree $cargoHome $cargoDestination
+            Rename-Item -LiteralPath $cargoHome -NewName (Split-Path -Leaf $cargoBackup)
+            $cargoRenamed = $true
+            New-Item -ItemType Junction -Path $cargoHome -Target $cargoDestination | Out-Null
+            Remove-DirectoryBackup $cargoBackup
+          } catch {
+            Write-Output "::warning::Could not move the Cargo home. $_"
+            if ($cargoRenamed) {
+              try {
+                Restore-DirectoryName $cargoHome $cargoBackup
+              } catch {
+                Write-Output "::warning::Could not restore the Cargo home from $cargoBackup. $_"
+              }
+            }
+          }
+          Write-Timing 'cargo'
+
+          $imagePrefix = 'C:\npm-prefix'
+          $npmDestination = Join-Path $storageRoot 'npm'
+          $npmBackup = "$npmHome-winio-original"
+          $prefixMoved = $false
+          $npmRenamed = $false
+          try {
+            $ErrorActionPreference = 'Stop'
+            if (Get-ChildItem -LiteralPath $npmHome -Force | Where-Object { $_.Name -notin 'cache', 'prefix' }) {
+              throw 'C:\npm contains entries other than cache and prefix.'
+            }
+            if (Test-Path -LiteralPath $imagePrefix) {
+              throw "$imagePrefix already exists."
+            }
+            Move-Item -LiteralPath $npmPrefix -Destination $imagePrefix
+            $prefixMoved = $true
+            Copy-DirectoryTree $npmCache (Join-Path $npmDestination 'cache')
+            Rename-Item -LiteralPath $npmHome -NewName (Split-Path -Leaf $npmBackup)
+            $npmRenamed = $true
+            New-Item -ItemType Junction -Path $npmHome -Target $npmDestination | Out-Null
+            New-Item -ItemType Junction -Path (Join-Path $npmDestination 'prefix') -Target $imagePrefix | Out-Null
+            Remove-DirectoryBackup $npmBackup
+          } catch {
+            Write-Output "::warning::Could not move the npm cache. $_"
+            try {
+              if ($npmRenamed) {
+                Restore-DirectoryName $npmHome $npmBackup
+              }
+              if ($prefixMoved) {
+                Move-Item -LiteralPath $imagePrefix -Destination $npmPrefix
+              }
+            } catch {
+              Write-Output "::warning::Could not restore the npm image paths. $_"
+            }
+          }
+          Write-Timing 'npm'
+
+          try {
+            $ErrorActionPreference = 'Stop'
+            $npmGlobal = Join-Path $storageRoot 'npm-global'
+            New-Item -ItemType Directory -Path $npmGlobal -Force | Out-Null
+            # The runner sets the cache path in its original global npm config.
+            Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8 -Value @("npm_config_prefix=$npmGlobal", "npm_config_cache=$npmCache")
+          } catch {
+            Write-Output "::warning::Could not set the npm global prefix. $_"
+          }
+          try {
+            $ErrorActionPreference = 'Stop'
+            $tempDirectory = Join-Path $storageRoot 'tmp'
+            New-Item -ItemType Directory -Path $tempDirectory -Force | Out-Null
+            Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8 -Value @("TEMP=$tempDirectory", "TMP=$tempDirectory")
+          } catch {
+            Write-Output "::warning::Could not set the temporary directory. $_"
+          }
+          Write-Timing 'env'
+
+          Get-Item -LiteralPath $cargoHome, $npmHome -Force -ErrorAction SilentlyContinue | Format-List FullName, LinkType, Target
+          if ($variant -eq 'V') {
+            Get-Volume -DriveLetter $driveLetter -ErrorAction SilentlyContinue
+          }
+          Write-Timing 'done'
+          exit 0
       - name: Check out repository
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
@@ -610,6 +657,86 @@ jobs:
         env:
           NATIVE_SHARD: ${{ matrix.shard }}
         run: cargo xtask check --suite native --shard "$NATIVE_SHARD"
+      - name: Check Windows cache archive paths
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # windows-io: check
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $profilePath = $env:USERPROFILE -replace '\\', '/'
+          $roots = @("$profilePath/.cargo/registry")
+          if (Test-Path -LiteralPath "$profilePath/.cargo/git" -PathType Container) {
+            $roots += "$profilePath/.cargo/git"
+          }
+          $roots += 'C:/npm/cache'
+          if (Test-Path -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'target/CACHEDIR.TAG') -PathType Leaf) {
+            $roots += 'target/CACHEDIR.TAG'
+          }
+
+          $tar = 'C:\Program Files\Git\usr\bin\tar.exe'
+          $manifest = "$env:RUNNER_TEMP/cache-check-manifest.txt"
+          $archive = "$env:RUNNER_TEMP/cache-check.tar"
+          $failed = $false
+          try {
+            Set-Content -LiteralPath $manifest -Encoding utf8NoBOM -NoNewline -Value (($roots -join "`n") + "`n")
+            & $tar --posix -cf $archive -P -C ($env:GITHUB_WORKSPACE -replace '\\', '/') --files-from $manifest --force-local
+            if ($LASTEXITCODE -ne 0) {
+              Write-Output "::error::Could not create the cache check archive. tar exited $LASTEXITCODE."
+              $failed = $true
+            }
+            $listing = & $tar -tvf $archive --force-local --numeric-owner --quoting-style=literal
+            if ($LASTEXITCODE -ne 0) {
+              Write-Output "::error::Could not list the cache check archive. tar exited $LASTEXITCODE."
+              $failed = $true
+            }
+
+            $types = @{}
+            $entries = @{}
+            foreach ($root in $roots) {
+              $entries[$root] = 0
+            }
+            foreach ($line in $listing) {
+              $fields = $line -split '\s+', 6
+              if ($fields.Count -ne 6) {
+                continue
+              }
+              $type = $fields[0][0]
+              $member = $fields[5]
+              if ($type -eq 'l') {
+                $member = ($member -split ' -> ', 2)[0]
+              }
+              $member = $member.TrimEnd('/')
+              foreach ($root in $roots) {
+                if ($member -eq $root) {
+                  $types[$root] = $type
+                  break
+                }
+                if ($member.StartsWith("$root/", [StringComparison]::OrdinalIgnoreCase)) {
+                  $entries[$root]++
+                  break
+                }
+              }
+            }
+
+            foreach ($root in $roots) {
+              $type = $types[$root]
+              if (-not $type) {
+                $type = '-'
+                Write-Output "::error::Cache path is missing from the archive: $root"
+                $failed = $true
+              } elseif ($type -eq 'l') {
+                Write-Output "::error::Cache path is a link in the archive: $root"
+                $failed = $true
+              }
+              Write-Output "WINIO-CHECK $root type=$type entries=$($entries[$root])"
+            }
+          } finally {
+            Remove-Item -LiteralPath $archive, $manifest -Force -ErrorAction SilentlyContinue
+          }
+          if ($failed) {
+            exit 1
+          }
   static-delivery:
     name: Static delivery (Node ${{ matrix.node }}, ${{ matrix.mode }})
     needs: [profile]
