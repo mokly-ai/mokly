@@ -38,8 +38,13 @@ export const agentTab: ViewerHostTab = {
   ),
 };
 
+/** `Omit` for each member of a union, so each props variant keeps its shape. */
+type OmitEach<T, K extends PropertyKey> = T extends unknown
+  ? Omit<T, K>
+  : never;
+
 /** The props that a test gives, over the fixture's sources. */
-export type HostProps = Omit<
+export type HostProps = OmitEach<
   MoklyViewerProps,
   "baseUrl" | "detail" | "frameAdapter" | "index"
 >;
