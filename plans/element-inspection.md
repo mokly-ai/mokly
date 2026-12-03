@@ -2218,6 +2218,8 @@ Depends on: every other milestone
 Evidence for the v10 merge is in `.context/element-inspection/merge-main-2026-12-02b.md`.
 Evidence for the comparison copies and 0.25.0 merge is in
 `.context/element-inspection/merge-main-2026-12-02c.md`.
+Evidence for the 0.25.1, sidecar, and cloud build takeover merge is in
+`.context/element-inspection/merge-main-2026-12-03.md`.
 
 ## Post-merge follow-up (non-blocking)
 

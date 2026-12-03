@@ -50,6 +50,7 @@
   - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same code. Its option C changes the score of `follow-ups.sh`, which option B here extends.
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same page. Its option B changes the item check of `follow-up-items.md`, beside the sections that option B here changes.
   - `plans/follow-ups/merge-step-misses-moved-pointers.md`: a shared approach. Its option C lists, after each merge commit, the lines that the merging branch changed and that name a file that the merge changed, and one script could build both lists.
-  - `plans/follow-ups/follow-up-text-errors-2026-12-02.md`: the same class. It records moved lines of protocol pages in open items, such as `rest-api.md`, `viewer-chrome.md`, and `mokly-guides.md`, which the report of option B here would list. Its **Wider fix** names option B here.
+  - `plans/follow-ups/follow-up-fact-and-link-errors-2026-12-02.md`: the same class. It records moved lines of protocol pages in open items, such as `rest-api.md`, `viewer-chrome.md`, and `mokly-guides.md`, which the report of option B here would list. Its **Wider fix** names option B here.
+  - [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md): a shared wider fix. Its option B adds a report of items that a status line links with no **Done when**, and of one-way **Related** links, to the same script.
 - **Recommendation:** B. It finds the copies to check at each change, without a manual search.
 - **Action:** ask the user, because B changes two rules and a script of the shared skills of every repository that uses them.

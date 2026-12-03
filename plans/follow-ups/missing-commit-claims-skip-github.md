@@ -29,7 +29,7 @@
   - Rewrite the **Checked** lines that cite `f568853e`. It fails the goal, because each of those lines records the commit at which its check ran, and GitHub still serves that commit.
   - Fetch `refs/pull/*/head` into each clone, so that `git cat-file` finds these commits. It fails the goal, because a normal clone does not fetch those refs, and a claim made in such a clone stays unchecked without a rule that says to look.
 - **Wider fix:** C. The rule applies at the moment of each claim, in every repository that uses the skills.
-- **Previous examples:** On 2026-12-02, `plans/follow-ups/follow-up-text-errors-2026-12-02.md` first said that neither repository held `f568853e`. Round 2 of the review of the branch `calummoore/element-inspection-answered-follow-ups-b9o4` found the commit on GitHub, and the branch corrected the line with a link to the commit.
-- **Related:** `plans/follow-ups/follow-up-text-errors-2026-12-02.md`, the same claim: its **Background** holds the corrected fact about `f568853e`, which **Previous examples** here names.
+- **Previous examples:** On 2026-12-02, `plans/follow-ups/follow-up-fact-and-link-errors-2026-12-02.md` first said that neither repository held `f568853e`. Round 2 of the review of the branch `calummoore/element-inspection-answered-follow-ups-b9o4` found the commit on GitHub, and the branch corrected the line with a link to the commit.
+- **Related:** `plans/follow-ups/follow-up-fact-and-link-errors-2026-12-02.md`, the same claim: its **Background** holds the corrected fact about `f568853e`, which **Previous examples** here names.
 - **Recommendation:** C. One sentence at the moment of the claim reaches every repository that uses the skills, and the lookup takes one command.
 - **Action:** ask the user, because option C changes the rules in force of the shared `git-commit` skill, in a sentence and a moment of its description, and no recorded user decision covers that change.

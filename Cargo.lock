@@ -2731,6 +2731,7 @@ dependencies = [
  "mkc-domain",
  "sandbox-interface",
  "semver",
+ "tempfile",
  "thiserror",
  "tokio",
  "tracing",

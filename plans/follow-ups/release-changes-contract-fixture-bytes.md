@@ -123,6 +123,10 @@
     changes the same fixture runtime file.
   - `plans/follow-ups/tar-audit-exceptions-end.md`: it changes the fixture
     packer, and its drift check uses the same generator and archives.
+  - `plans/follow-ups/site-changelog-test-reads-release-content.md`: the same
+    symptom. A check of the release pull request fails `Required CI` until
+    someone adds a commit, and Release Please drops that commit on the next
+    push to `main`.
 - **Recommendation:** C. It meets the requirement in force and removes the
   manual step from every later release.
 - **Action:** ask the user, because no option is clearly best until a check

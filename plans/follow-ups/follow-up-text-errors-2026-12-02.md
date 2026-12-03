@@ -1,95 +1,104 @@
-# Thirteen items need fact and link fixes
+# Eight end fields and two back links are missing
 
-- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-02, from the fresh item check and round 1 of the review of the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: problems on unchanged lines of the items that the branch changed.
+- **Added:** 2026-12-02, from the checks of findings 17 and 19 in round 4 of
+  the review of the branch `calummoore/conductive-captures-at-full-cpu-75ve`,
+  the docs-only pull request #669.
 - **Location:**
-  - `plans/follow-ups/api-status-overrides-copied-by-hand.md:6`, line 7, line 14, line 19, line 32, line 37 to line 39, and line 43
-  - `plans/follow-ups/blocked-cookie-message-has-no-words.md:6` and line 17
-  - `plans/follow-ups/cli-smoke-cleanup-capture-test.md:7`, line 27, line 31, and line 38
-  - `plans/follow-ups/mockup-components-stylesheet-passes-300-lines.md:11`, line 16, line 18, and line 22
-  - `plans/follow-ups/share-screen-load-failure-lacks-mockup.md:6`, line 7, line 15, line 24, and line 32
-  - `plans/follow-ups/site-docs-states-wrong-reference-title-rule.md:14`, line 17, line 22, and line 28
-  - `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md:6`, line 7, line 15, and line 29
-  - `plans/follow-ups/viewer-unresolved-project-lacks-mockup.md:6`, line 7, line 15, line 28, and line 30
-  - `plans/follow-ups/markdown-check-lacks-pr-39-rules.md:7` and line 45, and `plans/follow-ups/key-code-names-have-no-existence-check.md:27`
-  - `plans/follow-ups/smoke-unit-tests-need-installed-packages.md:6`, line 12, and line 17
-  - The **Related** fields of `plans/follow-ups/token-doc-gives-ink-wash-to-chrome-links.md:30` and `plans/follow-ups/firna-neutral-hover-uses-muted-surface.md:31`
-- **Reason:** Each line to fix is an unchanged line of the branch that found it.
+  - Items that a status line links, with no **Done when** slot, and each
+    status line that links them:
+    - `plans/follow-ups/dependency-security-wrangler-claim.md`:
+      `docs/protocol/dependency-security.md:3`.
+    - `plans/follow-ups/fallback-keys-checkout-folder.md`:
+      `docs/protocol/mokly-shell-delivery.md:3`.
+    - `plans/follow-ups/host-content-cleanup-errors.md`:
+      `docs/protocol/mokly-viewer-markers.md:3`,
+      `docs/protocol/mokly-viewer-selection.md:3`,
+      `docs/protocol/mokly-viewer.md:3`, `packages/viewer/README.md:26`, and
+      `packages/viewer/src/shell/README.md:3`.
+    - `plans/follow-ups/macos-stop-mid-walk-orphans.md`:
+      `docs/protocol/mokly-base-install-processes.md:3` and
+      `docs/protocol/mokly-runtime.md:3`.
+    - `plans/follow-ups/related-docs-viewer-compatibility.md`:
+      `docs/protocol/mokly-documents.md:3`.
+    - `plans/follow-ups/scripts-mode-remaining-copies.md`:
+      `docs/protocol/mokly-publication.md:3`.
+    - `plans/follow-ups/select-option-builder.md`:
+      `docs/protocol/mokly-component-controls.md:3` and
+      `docs/protocol/mokly-component-props.md:3`.
+    - `plans/follow-ups/viewer-clock-lint.md`:
+      `docs/protocol/ci-test-timing.md:3`.
+  - One-way **Related** links:
+    `plans/follow-ups/site-defect-classes-lack-site-wide-checks.md` links
+    `plans/follow-ups/test-helper-unused-exports.md`, whose **Related** line
+    at lines 43 to 46 does not link back.
+    `plans/follow-ups/basic-stylesheet-chain.md` links
+    `plans/follow-ups/postcss-request-order-varies.md`, which does not link
+    back.
+- **Reason:** The texts predate the pull request that found them, and its
+  review keeps such problems for a separate branch.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
 - **Terms:**
-  - **Fix rule:** the rule of `references/outcomes.md` in the shared `decisions-and-findings` skill that says how an agent fixes a finding that does not wait for the user. The `plans` skill reads an older text that says "the review-fix rule" under this rule.
-  - **Decision test:** the other rule of the same file. It says when an item waits for the user, and it gives its conditions in words, with no numbers.
-- **Background:** Each fact below was checked at the code of commit `1990fd180` on 2026-12-02.
-  - Moved lines:
-    - `api-status-overrides-copied-by-hand.md:19` cites `docs/protocol/cloud/rest-api.md:97`, `:108`, `:112`, and `:123-126`. The three upload statuses are now at lines 104, 115, and 119, and the paragraph about them is at lines 130 to 133.
-    - Lines 6 and 14 of the same item cite the doc comment of `Envelope` at `crates/mkc-api/src/contract/error.rs:23-28`. The comment now ends at line 29. Its option B, at line 32, cites `Error::schema()` at `contract/error.rs:40-55`, which is now at lines 42 to 55.
-    - `share-screen-load-failure-lacks-mockup.md:6` cites `packages/app/src/viewer/panels/share.tsx:250-271`, past the end of the 225-line file. The panel's body, with the link and the screen choice, is at lines 200 to 224. Lines 6 and 15 cite `share.tsx:44-48` for the failure "Screens couldn’t load", which is now at line 57.
-    - Line 6 of the same item also cites `docs/mockups/src/entries/product/viewer/share.mockup.tsx:34-82`, whose variants are now at lines 45 to 90. It cites `docs/mockups/src/screens/product/viewer/share-screen.tsx:94-160`, which now spans the end of `ScreenChoice`, at lines 60 to 109, and part of `SharePage`, at lines 111 to 201.
-    - Its option B, at line 24, cites `docs/protocol/cloud/viewer-chrome.md:86-89` for the rule that the link stays when the screen list fails. That rule is now at lines 116 to 117 and line 124.
-    - `viewer-projects-without-workspaces-lacks-mockup.md:6` cites `packages/app/src/viewer/panels/projects.tsx:122-141`, and its line 15 cites `:133` for "No workspaces yet". That empty state is now at lines 211 to 213, with its title at line 213.
-    - `viewer-unresolved-project-lacks-mockup.md:6` and line 15 cite `packages/app/src/viewer/stage-view.tsx:179-192`, which is now at lines 209 to 223. Lines 6 and 28 cite `packages/app/src/screens/app/project-route.tsx:83-103`, which is now at lines 97 to 117.
-    - `site-docs-states-wrong-reference-title-rule.md:14`, in **Terms**, and its line 22 cite `docs/protocol/mokly-guides.md:105-106` for the title rule of the published documents. The rule is now at lines 143 to 144.
-  - Facts that changed:
-    - `site-docs-states-wrong-reference-title-rule.md:17` speaks of "the six published pages". The table "Published Protocol Documents" of `docs/protocol/mokly-guides.md` lists seven documents, and `apps/site/src/docs/reference-allowlist.ts` publishes seven.
-    - `mockup-components-stylesheet-passes-300-lines.md:11` says that `AGENTS.md` makes 300 lines a hard cap for Rust files only. `AGENTS.md` also caps changed TypeScript and JavaScript files at 300 lines and protocol Markdown at 250 lines. No rule caps CSS.
-    - The same line says that `docs/mockups/styles/components.css` holds "the panel". The panel frame is in `docs/mockups/styles/overlays.css`, which `components.css` imports.
-    - Its option A, at line 16, links the new sheet in "the tests that list the linked sheets". No test names `components.css`. `packages/app/src/_tests_/stylesheets.test.ts` follows the links of `packages/app/public/index.html` and their `@import` rules, so a new sheet needs no change of a test.
-    - Its option C, at line 18, and its **Related** field, at line 22, say that `plans/follow-ups/changed-files-have-no-length-check.md` holds the choice of a length check for changed CSS files. That item covers changed Markdown outside `docs/protocol/` only. A CSS check would add a pattern beside the two at `scripts/verification/source-file-length.mjs:21-22`, and no item holds its choice.
-    - `blocked-cookie-message-has-no-words.md:17` names five protocol pages by file name only. All five are under `docs/protocol/cloud/`.
-    - Its **Location**, at line 6, names the app card and the mockup, but not the browser step that checks the card. That step is "a browser that keeps the cookie out offers the catalogue its own tab", at `packages/app/src/_tests_/viewer/access-refusals.spec.ts:31-44`. A change of the words of the card changes that step too.
-    - `api-status-overrides-copied-by-hand.md:37` to line 39 give the commits `86ed8988`, `66d41826`, and `44f2a5f3` without their repository. They exist only in the old cloud repository `mokly-ai/mokly-cloud`.
-  - Names that only another document explains:
-    - `share-screen-load-failure-lacks-mockup.md:15` and `viewer-projects-without-workspaces-lacks-mockup.md:15` say "Milestone 12E", and `viewer-unresolved-project-lacks-mockup.md:15` says "Milestone 12E round 2". Only the deleted plan `plans/mokly-cloud-follow-ups.md` of the old cloud repository explains these names. Milestone 12E was the parity check that compares the states of the app and of the drawings in both directions. Round 2 was its second round of corrections.
-    - `api-status-overrides-copied-by-hand.md:7` and line 43, and `cli-smoke-cleanup-capture-test.md:7` and line 38, rest on "the review-fix rule" and its "condition 6". The fix rule and the decision test have replaced it. The decision test has no numbered conditions. No condition of the test holds only because a finding is about code structure or a missing test. Option C of `cli-smoke-cleanup-capture-test.md`, at line 27, also names "the review-fix rule". Its claim that a new lint is blocked still holds, under the blocked options of the decision test.
-    - Six more **Action** lines cite a condition by number. `share-screen-load-failure-lacks-mockup.md:32`, `viewer-projects-without-workspaces-lacks-mockup.md:29`, and `viewer-unresolved-project-lacks-mockup.md:30` say "condition 3 holds: the recommended option is Large". `site-docs-states-wrong-reference-title-rule.md:28` says "condition 1 holds", `markdown-check-lacks-pr-39-rules.md:45` says "condition 3 holds for B, C and D", and `key-code-names-have-no-existence-check.md:27` says "condition 3 holds: B adds a new gate check". No condition of the decision test is about a Large option, and the **Reason** of each of the three mockup items, at line 7, rests on the same Large effort. The **Reason** of `markdown-check-lacks-pr-39-rules.md`, at line 7, and its **Action** give the condition of options B, C, and D, but its recommended option is A: change nothing, and delete the item.
-  - Fields that are empty or hold the wrong content:
-    - `cli-smoke-cleanup-capture-test.md:31` says "**Left out:** Not recorded." The template of the `plans` skill asks for each approach that the options leave out, with its reason.
-    - The **Related** field of `viewer-unresolved-project-lacks-mockup.md`, at line 28, names no item. It holds a fact about `project-route.tsx` and a second open question: "Decide whether the account-shell error is in the scope of this drawing." An item holds one root question.
-  - A missing link. The pair below shares a rule, and neither item names the other:
-    - `token-doc-gives-ink-wash-to-chrome-links.md` and `firna-neutral-hover-uses-muted-surface.md` both name the hover rule at `docs/protocol/cloud/folio-chrome.md:201-202`.
-  - The smoke unit tests:
-    - `smoke-unit-tests-need-installed-packages.md:12` says that the publication smoke reads the CLI version from the installed `node_modules/@mokly/mokly/package.json`, at `scripts/cloud/publication_smoke_cli.py:20-22`. Since the move of Mokly Cloud into this repository, #350 of 2026-11-20, `cli_smoke` installs the latest published CLI into its scratch directory with `install_published_cli`, at `scripts/cloud/publication_smoke_consumer.py:70`. Its helper `_latest_release`, at lines 28 to 40, asks npm for the `latest` version, and `install_published_cli` calls it at line 80. When that version is below the cloud floor `MIN_MOKLY_VERSION`, at `crates/mkc-build-sandbox/src/versions.rs:6`, now `0.25.0`, `install_published_cli` returns nothing, and `cli_smoke` uses `workspace_cli`, at `scripts/cloud/publication_smoke_cli.py:124-125`. Lines 20 to 22 of `publication_smoke_cli.py` hold no version reader.
-    - Its option A, at line 17, says that the identity test uses a fixed version and that the temporary-directory test stubs the version reader. The identity test, at `scripts/cloud/_tests_/publication_smoke_cli_tests.py:18-26`, passes a fixed executable path to `_publish_command`. The temporary-directory test, at lines 42 to 49, patches `publication_smoke_fixture.Path.is_file` at line 43, so that the dependency check passes.
-    - Its **Location**, at line 6, cites lines 28 to 31 and lines 51 to 53 of that test file. Lines 28 to 31 hold another test. Lines 51 to 53 hold a blank line, the next class, and its `setUp`.
-    - No test of that file reads an installed package now. The fixture test at `scripts/cloud/_tests_/publication_smoke_fixture_tests.py:21-38` builds with the real CLI. It first calls `require_dependencies`, which stops with "Missing publication smoke dependencies; run npm ci" when the root `node_modules` lacks a package. So the question of the item may no longer apply.
-  - The **Added** line of an item is history, as "Writing an item" in `references/follow-up-items.md` of the `plans` skill says, and each **Checked** line records the commit at which its check ran. So this item leaves both as they are. For example, the **Checked** lines of four of these items cite the commit `f568853e`. It is a merge commit of 2026-10-31 on the branch `calummoore/plans-skill-update` of PR #83 in the old cloud repository `mokly-ai/mokly-cloud`, which is private and archived. That branch is deleted, and no local clone holds the commit, but GitHub keeps it, because `refs/pull/83/head` still reaches it: [commit `f568853e`](https://github.com/mokly-ai/mokly-cloud/commit/f568853e602a51f6e40be4e2832f1fd8406d9503).
-- **Problem:** Eleven items that the branch changed keep lines, facts, and fields that the code or the rules no longer hold. Two more items share a rule, and neither names the other.
-- **Impact if no action:** A reader opens moved lines, trusts counts and rules that no longer hold, and misses the item that shares the work. One item asks a question that the code may already answer.
-- **Root question:** How do these items give the facts that the code and the rules hold today, and name each item that shares their work?
+  - **Status line:** the line under the title of a protocol page, a README,
+    or an architecture page that names unfinished behaviour and links the
+    follow-up item that owns it.
+  - **Done when:** the slot of a follow-up item that names the result that
+    ends the item, and each page whose status line the item ends.
+- **Background:**
+  - The follow-up template of the `plans` skill asks for a **Done when** slot
+    after **Action** when a status line links an item. None of the eight
+    items in **Location** has the slot.
+  - The rules of the `plans` skill give each of two linked items a
+    **Related** line that names the other.
+  - The commit that closes an item already searches `docs/` and every
+    README for links to it, so a closed item does not leave a broken link.
+    But without **Done when**, the item does not say which status line its
+    work ends.
+  - The fresh item checks of the pull request above missed the same two
+    kinds of gap in items that they checked, so a check by hand does not
+    stop this class.
+- **Problem:** Eight items that status lines link have no end condition, and
+  two **Related** links have no back link.
+- **Impact if no action:** A branch that ends one of the eight items has to
+  find its status lines without help. A reader of one side of a one-way link
+  does not learn about the other item.
+- **Root question:** How do these items get the end conditions and the back
+  links that the follow-up rules require?
 - **Options:**
-  - **A.** Correct each line in one branch, as the list below says. Cost: later moves of the code leave new stale pointers, as `plans/follow-ups/folder-evidence-line-pointers.md` records. Effort: Medium.
-    - In `api-status-overrides-copied-by-hand.md`, re-anchor `rest-api.md` to lines 104, 115, 119, and 130 to 133, the doc comment of `Envelope` to `error.rs:23-29`, and `Error::schema()` to `error.rs:42-55`. Name `mokly-ai/mokly-cloud` as the repository of the three commits.
-    - Write each **Reason** and **Action** that **Location** names from the result of the decision test for the recommended option, in words, with no rule number. On 2026-12-02 the test gave these results:
-      - `api-status-overrides-copied-by-hand.md`, option B: no condition holds. B keeps the statuses that `rest-api.md` requires and adds no behaviour at a boundary. Its new test renders each reason of the table and checks the 408 of `upload-timeout`, so it is the regression test for the defect, which is not blocked. The item ranks B above A and C.
-      - `cli-smoke-cleanup-capture-test.md`, option E: no condition holds. E changes only smoke scripts, and its capture test is the regression test for the defect itself, which is not blocked.
-      - Both items still wait for the user. Each is an open decision that the user has not answered, and the always-on rules in `global/AGENTS.md` of `Firna-AI/skills` keep such a decision open. Their **Reason** and **Action** give both facts, and the user can then let an agent apply the recommended option.
-      - The three mockup items, option B: B is blocked, because it decides which side of a mockup and product mismatch is right: it draws the state that the product shows. Each item keeps asking the user.
-      - `site-docs-states-wrong-reference-title-rule.md`, option C: C changes the title requirement of the guides contract and of `site-docs.md`, and no recorded user decision covers that change. The closed PR #39 left the choice open.
-      - `markdown-check-lacks-pr-39-rules.md`, option A: A is blocked, because it deletes an open item that no change fixes. The decision test counts such an item as functionality on `origin/main`, and an option that deletes functionality is blocked.
-      - `key-code-names-have-no-existence-check.md`, option B: B is blocked, because it adds a new gate check.
-    - In option C of `cli-smoke-cleanup-capture-test.md`, write that a new lint is a blocked option of the decision test, in place of "the review-fix rule".
-    - In `blocked-cookie-message-has-no-words.md`, add the browser step `access-refusals.spec.ts:31-44` to the **Location**. Give the five pages of line 17 their folder, `docs/protocol/cloud/`.
-    - In `cli-smoke-cleanup-capture-test.md`, write the **Left out**: change nothing, because it fails the goal. A later edit can bring the shadowing back, and only the end-to-end smoke, which needs Postgres and the Mokly CLI, would catch it.
-    - In `mockup-components-stylesheet-passes-300-lines.md`, give the three caps of `AGENTS.md`, and say that no rule caps CSS. Say that the panel frame is in `overlays.css`. In option A, name `stylesheets.test.ts` and say that it follows the links. In option C and the **Related** field, say what `changed-files-have-no-length-check.md` covers, and that no item holds a CSS check.
-    - In `share-screen-load-failure-lacks-mockup.md`, `viewer-projects-without-workspaces-lacks-mockup.md`, `viewer-unresolved-project-lacks-mockup.md`, and `site-docs-states-wrong-reference-title-rule.md`, re-anchor the pointers to the lines above. In the share item, point `share-screen.tsx` to `ScreenChoice` at lines 60 to 109 and `SharePage` at lines 111 to 201.
-    - In `site-docs-states-wrong-reference-title-rule.md`, write "the seven published pages".
-    - In the three mockup items, replace "Milestone 12E" with "the parity check that compares the states of the app and of the drawings in both directions". In `viewer-unresolved-project-lacks-mockup.md`, write "the second round of corrections of that check".
-    - In `viewer-unresolved-project-lacks-mockup.md`, move the fact about `project-route.tsx` into the **Background**, and delete the **Related** slot. Give the second question, whether a drawing also covers the account-shell error, its own item. That error is at `packages/app/src/screens/app/project-route.tsx:97-117`: when the project lookup fails, an account shell shows "This project couldn’t load" with the action "Try again". `docs/mockups/src/_tests_/app-parity-allowances.ts` has no entry for `project-route.tsx`.
-    - Give `token-doc-gives-ink-wash-to-chrome-links.md` and `firna-neutral-hover-uses-muted-surface.md` each a **Related** entry that names the other item, the kind of link, and what it means.
-    - In `smoke-unit-tests-need-installed-packages.md`, rewrite the **Location**, the **Background**, and option A to the code above. Say in the **Background** that the question may no longer apply. The item keeps asking the user, because dropping it is blocked in the same way as option A of `markdown-check-lacks-pr-39-rules.md`: it deletes an open item that no change fixes.
-- **Left out:** Change nothing. It fails the goal, because the false facts stay. A symbol name beside each re-anchored pointer, because it goes past the goal of this item. Option B of `plans/follow-ups/folder-evidence-line-pointers.md` asks that choice only for the pointers of that item.
-- **Wider fix:** None here. Rules in force hold three of these classes. "Writing an item" in the `plans` skill forbids a number that only another document explains and asks for each field of the layout. The item check of the same skill reports each item that shares a cause, a file, or a fix and has no **Related** link. For lines and facts that a later change moves or makes wrong, no rule in force holds the class. Three other items hold wider fixes for parts of it, which wait for the user: option D of `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`, option B of `plans/follow-ups/follow-up-copies-of-changed-protocol-sections.md`, and option C of `plans/follow-ups/merge-step-misses-moved-pointers.md`.
-- **Previous examples:** `plans/follow-ups/follow-up-text-errors-2026-11-22.md`, `plans/follow-ups/follow-up-text-errors-2026-11-26.md`, and `plans/follow-ups/follow-up-text-errors-2026-12-01.md` hold earlier sets of text errors in follow-up items.
+  - **A.** Add a **Done when** slot to each of the eight items, with the
+    status lines that **Location** names, and add the two back links.
+    Effort: Small.
+  - **B.** A, plus a report of `skills/plans/scripts/follow-ups.sh` in the
+    shared skills repository `Firna-AI/skills`, with its test
+    `tests/follow_ups_test.sh`. The report lists each item that a status
+    line links with no **Done when**, and each one-way **Related** link of
+    the plans directory. Effort: Medium.
+- **Left out:**
+  - Change nothing, because the gaps stay.
+  - A test in this repository, because the `testing` skill gives plans no
+    test beyond the link check.
+  - The two options are the direct fix and its detection fix. No structural
+    fix stops an author from leaving out a slot or a link.
+- **Wider fix:** B. It is blocked, because a report that lists defects is a
+  check that only the user can approve.
+- **Previous examples:**
+  - `plans/follow-ups/follow-up-text-errors-2026-11-26.md`,
+    `plans/follow-ups/follow-up-text-errors-2026-11-22.md`, and
+    `plans/follow-ups/follow-up-text-errors-2026-12-01.md` hold earlier sets
+    of errors in follow-up items.
+  - `plans/follow-ups/experiment-records-related-lines.md` records missing
+    **Related** lines in older experiment records.
 - **Related:**
-  - `plans/follow-ups/related-links-lack-return-entries.md`: the same check. It holds the one-way links that the check of 2026-12-02 found, in these items and in others, so this item leaves them out.
-  - `plans/follow-ups/private-comparison-overlay-leftovers.md`: the same file. Both items correct line 6 of the blocked-cookie item: that item re-anchors a pointer, and this item adds a test step. One branch can make both changes.
-  - `plans/follow-ups/folder-evidence-line-pointers.md`: the same kind of fix. It re-anchors line pointers that later changes moved in other open items. The cost of option A and the **Left out** here rely on it.
-  - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: a shared wider fix, in part. Its option D lists the items whose **Location** names a file that a change edits. It would find the moved lines here whose file the **Location** of their item names, such as `share.tsx` in the share item, but not a file that only the body names, such as `mokly-guides.md` in the site-docs item.
-  - `plans/follow-ups/follow-up-copies-of-changed-protocol-sections.md`: a shared wider fix. Its option B lists the items that cite a changed protocol section, such as the moved lines of `rest-api.md`, `viewer-chrome.md`, and `mokly-guides.md` here.
-  - `plans/follow-ups/merge-step-misses-moved-pointers.md`: the same cause. The merge of 2026-12-02 moved the smoke script lines that this item cites, and its option C lists such lines after each merge commit.
-  - `plans/follow-ups/missing-commit-claims-skip-github.md`: the same claim. It holds the blocked wider fix for the claim that this item first made about `f568853e`: a rule that sends an agent to GitHub before it writes that a commit is missing.
-- **Recommendation:** A. A short branch makes each listed line true and adds the missing pair of links.
-- **Action:** fix after merge, apply A, because these lines are unchanged lines of the branch that found them.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+    a shared wider fix. Its option B adds a report to the same script, so one
+    decision can cover the report of option B here.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    the same cause. Its options change the item check, which missed the gaps
+    of this item in the pull request above.
+- **Recommendation:** A. It fixes each named gap now, and the blocked report
+  of B waits for the user.
+- **Action:** fix after merge, apply A, because the texts predate the pull
+  request that found them.

@@ -4,14 +4,14 @@ use std::sync::{Arc, Mutex};
 
 use mkc_build_interface::log::{BuildLogChunk, BuildStream};
 use mkc_build_interface::outcome::{BuildOutcome, BuildStep};
-use mkc_build_interface::runner::BuildRunnerMock;
+use mkc_build_interface::runner::{BuildRunResult, BuildRunnerMock};
 use mkc_github_interface::check::{CheckRuns, CheckRunsMock, Conclusion};
 use mkc_github_interface::checks::Status;
 use mkc_publications::build_check_worker::{BuildCheckDelivery, BuildChecksWorker};
 use mkc_publications::build_scheduler::{
     BuildReference, BuildSchedule, BuildScheduler, DatabaseBuildScheduler,
 };
-use mkc_publications::build_worker::service::BuildClaim;
+use mkc_publications::build_worker::service::{BuildClaim, BuildShutdown};
 use mkc_publications::check_worker::PublicationChecks;
 use mkc_publications::locations::Locations;
 use mkc_publications::stored_index::BoundedStoredIndexReader;
@@ -85,42 +85,51 @@ async fn real_worker_publishes_only_after_its_grant_upload_and_delivers_its_chec
     let upload: Arc<dyn BuildUpload> = UploadExchange::create(&fixture);
     let result = Arc::new(Mutex::new(None));
     let publication_result = result.clone();
-    let runner = Unimock::new(BuildRunnerMock::run.some_call(matching!(_, _)).answers_arc(
-        Arc::new(move |_, request, sink| {
-            let upload = upload.clone();
-            let result = publication_result.clone();
-            Box::pin(async move {
-                for step in [BuildStep::Checkout, BuildStep::Install, BuildStep::Publish] {
-                    sink.step_started(request.attempt_operation_id, step)
+    let runner = Unimock::new(
+        BuildRunnerMock::run_detachable
+            .some_call(matching!(_, _, _))
+            .answers_arc(Arc::new(move |_, request, sink, _| {
+                let upload = upload.clone();
+                let result = publication_result.clone();
+                Box::pin(async move {
+                    sink.sandbox_acquired(request.attempt_operation_id, "sandbox-test-provider")
                         .await
                         .unwrap();
-                }
-                for _ in 0..20 {
-                    sink.write(BuildLogChunk {
-                        attempt_operation_id: request.attempt_operation_id,
+                    for step in [BuildStep::Checkout, BuildStep::Install, BuildStep::Publish] {
+                        sink.step_started(request.attempt_operation_id, step)
+                            .await
+                            .unwrap();
+                    }
+                    for index in 0..20 {
+                        sink.write(BuildLogChunk {
+                            attempt_operation_id: request.attempt_operation_id,
+                            step: BuildStep::Publish,
+                            stream: BuildStream::Stdout,
+                            file_offsets: Some(index * 65_536..(index + 1) * 65_536),
+                            bytes: vec![b'x'; 65_536],
+                        })
+                        .await
+                        .unwrap();
+                    }
+                    let unfinished = upload.begin(&request);
+                    *result.lock().unwrap() = Some((unfinished, upload.commit(&request)));
+                    BuildRunResult::Finished(BuildOutcome::StepFailed {
                         step: BuildStep::Publish,
-                        stream: BuildStream::Stdout,
-                        bytes: vec![b'x'; 65_536],
+                        exit_code: Some(1),
+                        cli_error: None,
                     })
-                    .await
-                    .unwrap();
-                }
-                let unfinished = upload.begin(&request);
-                *result.lock().unwrap() = Some((unfinished, upload.commit(&request)));
-                BuildOutcome::StepFailed {
-                    step: BuildStep::Publish,
-                    exit_code: Some(1),
-                    cli_error: None,
-                }
-            })
-        }),
-    ));
+                })
+            })),
+    );
     let worker = fixture.worker(Arc::new(runner), 4);
     let BuildClaim::Attempt(attempt) = worker.claim().unwrap() else {
         panic!("must start");
     };
     assert_eq!(checks.run_batch(Some(fixture.project.id)).unwrap(), 1);
-    worker.execute(*attempt).await.unwrap();
+    worker
+        .execute(*attempt, BuildShutdown::default())
+        .await
+        .unwrap();
     assert_eq!(checks.run_batch(Some(fixture.project.id)).unwrap(), 1);
     fixture.queries(&mut |queries| {
         let build = queries.build(fixture.project.id, id).unwrap().unwrap();
@@ -143,6 +152,14 @@ async fn real_worker_publishes_only_after_its_grant_upload_and_delivers_its_chec
                 .is_some()
         );
         assert_eq!(build.step.unwrap().as_str(), "publish");
+        assert_eq!(
+            build.sandbox_provider_ref.as_deref(),
+            Some("sandbox-test-provider")
+        );
+        assert_eq!(
+            (build.publish_stdout_offset, build.publish_stderr_offset),
+            (Some(1_310_720), Some(0))
+        );
         assert!(build.log_complete);
         assert_eq!(build.log_bytes, 1_048_576);
         assert_eq!(build.log_elided_bytes, 262_144);
@@ -189,27 +206,32 @@ async fn a_real_rejected_build_upload_finishes_failed_with_its_publish_exit_code
             .unwrap();
     });
     let upload = UploadExchange::create(&fixture);
-    let runner = Unimock::new(BuildRunnerMock::run.some_call(matching!(_, _)).answers_arc(
-        Arc::new(move |_, request, sink| {
-            let upload = upload.clone();
-            Box::pin(async move {
-                sink.step_started(request.attempt_operation_id, BuildStep::Publish)
-                    .await
-                    .unwrap();
-                upload.reject(&request);
-                BuildOutcome::StepFailed {
-                    step: BuildStep::Publish,
-                    exit_code: Some(23),
-                    cli_error: None,
-                }
-            })
-        }),
-    ));
+    let runner = Unimock::new(
+        BuildRunnerMock::run_detachable
+            .some_call(matching!(_, _, _))
+            .answers_arc(Arc::new(move |_, request, sink, _| {
+                let upload = upload.clone();
+                Box::pin(async move {
+                    sink.step_started(request.attempt_operation_id, BuildStep::Publish)
+                        .await
+                        .unwrap();
+                    upload.reject(&request);
+                    BuildRunResult::Finished(BuildOutcome::StepFailed {
+                        step: BuildStep::Publish,
+                        exit_code: Some(23),
+                        cli_error: None,
+                    })
+                })
+            })),
+    );
     let worker = fixture.worker(Arc::new(runner), 4);
     let BuildClaim::Attempt(attempt) = worker.claim().unwrap() else {
         panic!("must start");
     };
-    worker.execute(*attempt).await.unwrap();
+    worker
+        .execute(*attempt, BuildShutdown::default())
+        .await
+        .unwrap();
     fixture.queries(&mut |queries| {
         let build = queries.build(fixture.project.id, id).unwrap().unwrap();
         assert_eq!(build.state, BuildState::Failed);
