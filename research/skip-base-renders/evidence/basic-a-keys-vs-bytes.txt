@@ -1,0 +1,3 @@
+     710  key-equal    bytes-equal
+      10  key-equal    no-view-record
+equal key with unequal bytes: 0 []

@@ -1,0 +1,127 @@
+processes by role: {'sidecar': 10, 'watchdog': 2, 'launcher/other': 1}
+calls not made by Mokly code, by process role, API, caller class, and site:
+    98959 Number#toLocaleString        bundle   formatCount
+    36135 env.WATCH_REPORT_DEPENDENCIES unknown  
+    24698 performance.now              package  react-dom
+     4760 fs.realpathSync              unknown  
+     2756 Number#toLocaleString        bundle   eval
+     1600 fs.readFileSync              unknown  
+     1240 env.BABEL_TYPES_8_BREAKING   package  @babel/types
+     1136 fs.realpathSync              package  @babel/types
+      938 String#localeCompare         bundle   eval
+      680 fs.readFileSync              package  @babel/types
+      680 env.NODE_V8_COVERAGE         package  @babel/types
+      560 env.WATCH_REPORT_DEPENDENCIES other    at TracingChannel.tracePromise (node:diagnostics_channel:362
+      452 fs.realpathSync              bundle   Object.<anonymous>
+      400 fs.readFileSync              bundle   Object.<anonymous>
+      352 fs.realpathSync              package  @babel/traverse
+      298 Number#toLocaleString        bundle   DailyChart
+      294 env.NODE_V8_COVERAGE         bundle   Object.<anonymous>
+      280 fs.readFileSync              package  @babel/traverse
+      256 env.NODE_V8_COVERAGE         package  @babel/traverse
+      232 fs.readFileSync              package  postcss
+      192 fs.realpathSync              package  @babel/generator
+      190 env.NODE_V8_COVERAGE         unknown  
+      176 fs.readFileSync              package  @babel/generator
+      168 env.NODE_V8_COVERAGE         package  @babel/generator
+      156 Number#toLocaleString        bundle   buildsLine
+       83 Number#toLocaleString        bundle   stoppingLine
+       80 fs.readFileSync              package  source-map-js
+       60 env.BABEL_TYPES_8_BREAKING   bundle   Object.<anonymous>
+       56 fs.realpathSync              package  @babel/template
+       56 fs.readFileSync              package  @babel/template
+       56 env.NODE_V8_COVERAGE         package  @babel/template
+       40 env.NODE_ENV                 package  react-dom
+       34 fs.readFileSync              package  debug
+       32 env.NODE_ENV                 package  react
+       30 new Intl.NumberFormat        bundle   eval
+       24 fs.realpathSync              package  react-dom
+       24 fs.readFileSync              package  react-dom
+       21 new Intl.DateTimeFormat      bundle   sendLimitBody
+       20 fs.realpathSync              other    at TracingChannel.tracePromise (node:diagnostics_channel:362
+       20 fs.readFileSync              other    at TracingChannel.tracePromise (node:diagnostics_channel:362
+       20 fs.readFileSync              package  @jridgewell/gen-mapping
+       20 env.NODE_V8_COVERAGE         package  @jridgewell/gen-mapping
+       20 new Intl.DateTimeFormat      bundle   eval
+       20 env.FORCE_COLOR              package  react-dom
+       18 env.NODE_ENV                 bundle   Object.<anonymous>
+       17 Number#toLocaleString        bundle   results
+       16 fs.realpathSync              package  @babel/helper-validator-identifier
+       16 fs.readFileSync              package  @babel/helper-validator-identifier
+       16 env.NODE_V8_COVERAGE         package  @babel/helper-validator-identifier
+       16 fs.readFileSync              package  @babel/code-frame
+       16 fs.realpathSync              package  react
+       16 fs.readFileSync              package  react
+       12 env.NODE_V8_COVERAGE         other    at copyProcessEnvToEnv (node:child_process:534:18)
+       10 process.cwd                  other    at TracingChannel.tracePromise (node:diagnostics_channel:362
+       10 env.FORCE_COLOR              unknown  
+       10 env.DEBUG                    package  debug
+       10 fs.readFileSync              package  @jridgewell/trace-mapping
+       10 env.NODE_V8_COVERAGE         package  @jridgewell/trace-mapping
+        8 env.ESBUILD_BINARY_PATH      package  esbuild
+        8 env.ESBUILD_WORKER_THREADS   package  esbuild
+        8 process.cwd                  package  esbuild
+        8 fs.realpathSync              package  debug
+        8 env.NO_COLOR                 package  picocolors
+        8 env.FORCE_COLOR              package  picocolors
+        8 env.CI                       package  picocolors
+        8 fs.realpathSync              package  postcss
+        2 fs.realpathSync              package  esbuild
+        2 env.CLUTTER_IM_MODULE        other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.DBUS_SESSION_BUS_ADDRESS other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.DESKTOP_SESSION          other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.DISPLAY                  other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.DOTNET_BUNDLE_EXTRACT_BASE_DIR other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.GDMSESSION               other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.GDM_LANG                 other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.GPG_AGENT_INFO           other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.GSM_SKIP_SSH_AGENT_WORKAROUND other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.GTK3_MODULES             other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.GTK_IM_MODULE            other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.HOME                     other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.IM_CONFIG_PHASE          other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.INVOCATION_ID            other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.JOURNAL_STREAM           other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.LANG                     other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.LANGUAGE                 other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.LC_ALL                   other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.LOGNAME                  other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.MANAGERPID               other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.MEMORY_PRESSURE_WATCH    other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.MEMORY_PRESSURE_WRITE    other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.MOKLY_HEAP_GROWTH_PERCENT other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.MOKLY_POSTCSS_PHASES     other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.NODE_OPTIONS             other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.NVM_BIN                  other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.NVM_CD_FLAGS             other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.NVM_DIR                  other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.NVM_INC                  other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.PATH                     other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.PWD                      other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.QT_ACCESSIBILITY         other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.QT_IM_MODULE             other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.RESEARCH_PROBE_DIR       other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.RUSTUP_HOME              other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.SHELL                    other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.SHLVL                    other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.SSH_AUTH_SOCK            other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.SYSTEMD_EXEC_PID         other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.USER                     other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.XAUTHORITY               other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.XDG_CACHE_HOME           other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.XDG_CONFIG_DIRS          other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.XDG_CURRENT_DESKTOP      other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.XDG_DATA_DIRS            other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.XDG_GREETER_DATA_DIR     other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.XDG_RUNTIME_DIR          other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.XDG_SESSION_CLASS        other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.XDG_SESSION_DESKTOP      other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.XDG_SESSION_TYPE         other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.XMODIFIERS               other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env._                        other    at normalizeSpawnArguments (node:child_process:701:43)
+        2 env.ESBUILD_BINARY_PATH      bundle   Object.<anonymous>
+        2 env.ESBUILD_WORKER_THREADS   bundle   Object.<anonymous>
+        2 process.cwd                  bundle   Object.<anonymous>
+        2 env.NO_COLOR                 bundle   Object.<anonymous>
+        2 env.FORCE_COLOR              bundle   Object.<anonymous>
+        2 env.CI                       bundle   Object.<anonymous>

@@ -1,0 +1,6 @@
+      52  key-differs  bytes-differ
+     462  key-differs  bytes-equal
+       1  key-differs  no-view-record
+     196  key-equal    bytes-equal
+       9  key-equal    no-view-record
+equal key with unequal bytes: 0 []

@@ -1,0 +1,12 @@
+sidecar fragment renders by phase chain and side:
+    6868  head       review.capture-side[head] < output.write < build
+    5882  head       output.stage < output.write < build
+    4751  base       review.base-tree < changes.classify < output.write < build
+    4096  base       output.stage < output.write < build
+    3328  base       review.compare-views < changes.classify < output.write < build
+    2423  base       review.capture-side[base] < review.base-tree < changes.classify < output.write < build
+    2106  head       review.compare-views < changes.classify < output.write < build
+   29454  total
+document compositions by phase chain:
+   23528  review.compare-views < changes.classify < output.write < build
+   11764  output.stage < output.write < build

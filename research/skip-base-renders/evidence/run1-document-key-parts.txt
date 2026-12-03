@@ -1,0 +1,10 @@
+plan dumps: 2
+  plan-51772-0003.json: side=head root=/home/user/work/c709 routes=6868 fallback=a511c5b8572540f68bd75b17ccac053efde5dd1c6cec8c003ca452c56d1f73a4
+  plan-51772-0007.json: side=base root=/home/user/work/c709 routes=6868 fallback=fcc1d46023fb8690c363aefce2d750482bb3dd9d2c0ce8c8230e34d50666f501
+routes: head=6868 base=6868 common=6868
+equal document keys: 4140
+routes in which each document key part differs:
+  definitions: 2728
+combinations of differing parts:
+  []: 4140
+  ['definitions']: 2728

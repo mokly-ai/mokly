@@ -1,0 +1,17 @@
+routes: 6868, equal keys: 4140
+renders without a matched view: 0
+sidecar renders by phase, side, and key equality of the route:
+    2106  base  changed-key  output.stage < output.write
+    1990  base  equal-key    output.stage < output.write
+    2106  head  changed-key  output.stage < output.write
+    3776  head  equal-key    output.stage < output.write
+    2698  base  changed-key  review.base-tree < changes.classify
+    2053  base  equal-key    review.base-tree < changes.classify
+     197  base  changed-key  review.capture-side[base] < review.base-tree
+    2226  base  equal-key    review.capture-side[base] < review.base-tree
+    2728  head  changed-key  review.capture-side[head] < output.write
+    4140  head  equal-key    review.capture-side[head] < output.write
+    1749  base  changed-key  review.compare-views < changes.classify
+    1579  base  equal-key    review.compare-views < changes.classify
+    2106  head  changed-key  review.compare-views < changes.classify
+totals: {('head', 'equal-key'): 7916, ('head', 'changed-key'): 6940, ('base', 'equal-key'): 7848, ('base', 'changed-key'): 6750}

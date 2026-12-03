@@ -1,0 +1,35 @@
+sidecar fragment renders by phase chain and side:
+    6868  head       review.capture-side[head] < output.write < build
+    5882  head       output.stage < output.write < build
+    4759  base       review.base-tree < changes.classify < output.write < build
+    3832  base       output.stage < output.write < build
+    3346  base       review.compare-views < changes.classify < output.write < build
+    2386  base       review.capture-side[base] < review.base-tree < changes.classify < output.write < build
+    2106  head       review.compare-views < changes.classify < output.write < build
+   29179  total
+document compositions by phase chain:
+   23528  review.compare-views < changes.classify < output.write < build
+   11764  output.stage < output.write < build
+    6868  review.capture-side[head] < output.write < build
+    4759  review.base-tree < changes.classify < output.write < build
+    3153  review.capture-side[base] < review.base-tree < changes.classify < output.write < build
+phase spans (start order):
+       0.0s   1043984ms  build {}
+       0.0s   1043951ms  output.write {}
+       0.2s      5318ms  catalogue.bundle {}
+      15.3s      7238ms  graph.prepare {}
+      22.7s    166739ms  review.capture-side {'side': 'head'}
+     189.4s    646117ms  changes.classify {}
+     189.5s    261027ms  review.base-tree {}
+     189.5s       214ms  review.base-extraction {}
+     197.3s      3780ms  review.base-extraction {}
+     201.4s         0ms  review.base-dependencies {}
+     201.6s     10884ms  catalogue.bundle {}
+     240.2s      8898ms  graph.prepare {}
+     249.1s       608ms  output.recheck {}
+     249.8s    200681ms  review.capture-side {'side': 'base'}
+     450.5s    385044ms  review.compare-views {}
+     835.7s    206543ms  output.stage {}
+    1030.8s       478ms  review.capture {}
+    1042.2s       536ms  output.recheck {}
+    1042.9s        66ms  output.install {}

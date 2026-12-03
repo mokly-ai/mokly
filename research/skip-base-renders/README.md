@@ -50,6 +50,14 @@ The patch changes no key and no output. It adds:
   the clock, random values, the environment, the locale, and files by caller,
   into `RESEARCH_PROBE_DIR`.
 
+## Evidence
+
+`evidence/` holds the outputs of the analysis scripts for run 1 and run 2 on
+Conductive #709 and for `examples/basic`, the probe summary, the full research
+report with its answers and items, the summaries of the options check and of
+the item check, the subagent inventory of render inputs, and the research
+ledger. The raw dumps and timing logs were too large to keep.
+
 ## How to repeat a measurement
 
 1. Build this branch: `cargo build --locked --release --package mokly-cli --bin mokly`,

@@ -1,0 +1,18 @@
+run1 (no probe)
+  output.stage                     base renders=  3832 wait_s=   233.2 mean_ms=  60.9
+  output.stage                     head renders=  5882 wait_s=   296.6 mean_ms=  50.4
+  review.base-tree                 base renders=  4759 wait_s=   389.4 mean_ms=  81.8
+  review.capture-side[base]        base renders=  2386 wait_s=   126.5 mean_ms=  53.0
+  review.capture-side[head]        head renders=  6868 wait_s=   284.5 mean_ms=  41.4
+  review.compare-views             base renders=  3346 wait_s=   225.9 mean_ms=  67.5
+  review.compare-views             head renders=  2106 wait_s=   163.8 mean_ms=  77.8
+  total renders=29179 wait_s=1720.0
+run2 (probe)
+  output.stage                     base renders=  4096 wait_s=   155.3 mean_ms=  37.9
+  output.stage                     head renders=  5882 wait_s=   181.9 mean_ms=  30.9
+  review.base-tree                 base renders=  4751 wait_s=   215.6 mean_ms=  45.4
+  review.capture-side[base]        base renders=  2423 wait_s=    74.6 mean_ms=  30.8
+  review.capture-side[head]        head renders=  6868 wait_s=   236.5 mean_ms=  34.4
+  review.compare-views             base renders=  3328 wait_s=   149.3 mean_ms=  44.9
+  review.compare-views             head renders=  2106 wait_s=   103.4 mean_ms=  49.1
+  total renders=29454 wait_s=1116.6

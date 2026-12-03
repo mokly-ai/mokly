@@ -1,0 +1,32 @@
+fallback fallback-51772-0001.json: side=head source=/home/user/work/c709 generation=9cd52a7c0f68f7cc classMaps=2ee8ff6df5265355 bindings=033aadde0c3cf255 persistence=c97aab098bc7960f
+fallback fallback-51772-0005.json: side=base source=/home/user/work/runs/run1-dump/cache/mokly/df3f6d5fcabd5f9218f916a59982dfaa924df279a121124e8e90eeb18595f8a0/sources/entries/f5350b5a943cf919922525baa7780fec01591f058bd47cd630ae519aff006380/data generation=ead9ee44818a077b classMaps=2ee8ff6df5265355 bindings=033aadde0c3cf255 persistence=d4ba96f9ed93a8a4
+environment environment-51772-0000.json: working=/home/user/work/c709 cache=None external=[]
+  settings: {"configuration_directory": "", "dependency_roots": ["node_modules"], "module_resolution": {"aliases": {}, "conditions": [], "dependencyRoot": ".", "loaders": {}, "mainFields": [], "packageRoots": ["."], "resolveExtensions": []}, "peers": {"@emotion/cache": null, "@emotion/server/create-instance": null, "@storybook/react": null, "react": "node_modules/react/index.js", "react-dom": "node_modules/react-dom/index.js", "react-dom/server": "node_modules/react-dom/server.node.js", "react/jsx-runtime": "node_modules/react/jsx-runtime.js", "react/package.json": "node_modules/react/package.json"}, "renderer": "docs/mockups/src/render.tsx", "repository_roots": ["."]}
+environment environment-51772-0004.json: working=/home/user/work/c709 cache=/home/user/work/runs/run1-dump/cache/mokly/df3f6d5fcabd5f9218f916a59982dfaa924df279a121124e8e90eeb18595f8a0 external=[]
+  settings: {"configuration_directory": "", "dependency_roots": ["node_modules"], "module_resolution": {"aliases": {}, "conditions": [], "dependencyRoot": ".", "loaders": {}, "mainFields": [], "packageRoots": ["."], "resolveExtensions": []}, "peers": {"@emotion/cache": null, "@emotion/server/create-instance": null, "@storybook/react": null, "react": "node_modules/react/index.js", "react-dom": "node_modules/react-dom/index.js", "react-dom/server": "node_modules/react-dom/server.node.js", "react/jsx-runtime": "node_modules/react/jsx-runtime.js", "react/package.json": "node_modules/react/package.json"}, "renderer": "docs/mockups/src/render.tsx", "repository_roots": ["."]}
+renderkeys renderkeys-51772-0002.json: side=head env=ee988ff40acf88a3 shared=93606ff3ca960d61 exporters=664 unnamedRenderer=False renderer=docs/mockups/src/render.tsx modules=2222
+renderkeys renderkeys-51772-0006.json: side=base env=ee988ff40acf88a3 shared=93606ff3ca960d61 exporters=664 unnamedRenderer=False renderer=docs/mockups/src/render.tsx modules=2219
+environment equal: True
+shared equal: True
+sharedResolution equal: True
+unattributed equal: True
+renderer members equal: True 457 457
+module records: head=2222 base=2219 differing=6
+  module differs: docs/mockups/src/components/chat/workspaceLinks.ts head=y base=y
+  module differs: src/markdown/web-links.ts head=y base=y
+  module differs: src/shared/preview-launch.ts head=y base=n
+  module differs: src/shared/previews.ts head=y base=y
+  module differs: src/shell/workspace/app-page.ts head=y base=n
+  module differs: src/shell/workspace/tools/tool-address.ts head=y base=n
+resolution records differing: 1 ['node_modules/react-dom/package.json']
+binding records differing: 0 []
+differing modules inside the renderer closure: 0 []
+exporter verdicts: {'equal key': 395, 'content differs': 269}
+content difference reasons: {'members': 264, 'module records': 269}
+differing modules by number of exporter closures that reach them:
+    264 src/shared/preview-launch.ts
+    264 docs/mockups/src/components/chat/workspaceLinks.ts
+    264 src/shell/workspace/tools/tool-address.ts
+    264 src/shell/workspace/app-page.ts
+    264 src/markdown/web-links.ts
+    257 src/shared/previews.ts
