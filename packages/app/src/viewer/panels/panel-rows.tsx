@@ -1,5 +1,6 @@
 import { createListStyles, List, ListItem } from "@firna/ui/list";
 import { useSharedUiTheme } from "@firna/ui/theme";
+import { useEffect, useRef } from "react";
 
 import { RowContent, StateDot } from "../../components/controls";
 import type { RowPress, StatusTone } from "../../components/controls";
@@ -93,18 +94,44 @@ function End({ row }: { row: PanelRow }) {
 }
 
 /**
+ * The classes of a loaded row's frame: the row the reader is on, and the row
+ * that a search's keys are on.
+ */
+function frameClass(row: PanelRow, active: boolean): string {
+  let name = "content-list-row";
+  if (row.current) name += " fo-canvas-row-current";
+  if (active) name += " fo-canvas-row-active";
+  return name;
+}
+
+/**
  * One loaded row: the package's list row, the link as a whole when the row
  * goes somewhere or the button as a whole when it chooses, with the row's end
- * beside it.
+ * beside it. The active row, which a search's keys are on, draws the row focus
+ * and scrolls into view, and its frame carries the DOM id that the search
+ * names as its active descendant.
  */
-function Row({ row, size }: { row: PanelRow; size: Size }) {
+function Row({
+  row,
+  size,
+  active,
+}: {
+  row: PanelRow;
+  size: Size;
+  active: boolean;
+}) {
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The row focus is drawn on the list item that holds the frame, around
+    // the item's own padding, so the whole item scrolls into view.
+    if (active)
+      frame.current?.parentElement?.scrollIntoView({ block: "nearest" });
+  }, [active]);
   return (
     <div
-      className={
-        row.current
-          ? "content-list-row fo-canvas-row-current"
-          : "content-list-row"
-      }
+      ref={frame}
+      id={active ? row.id : undefined}
+      className={frameClass(row, active)}
     >
       <RowContent row={row}>
         <ListItem
@@ -186,9 +213,12 @@ function WaitingRow({ row, size }: { row: WaitingPanelRow; size: Size }) {
 export function PanelList({
   label,
   rows,
+  active,
 }: {
   label: string;
   rows: readonly (PanelRow | WaitingPanelRow)[];
+  /** The id of the row that a search's keys are on, which draws the focus. */
+  active?: string;
 }) {
   const size = useCompact() ? "md" : "sm";
   return (
@@ -203,7 +233,7 @@ export function PanelList({
           "waiting" in row ? (
             <WaitingRow row={row} size={size} />
           ) : (
-            <Row row={row} size={size} />
+            <Row row={row} size={size} active={row.id === active} />
           )
         }
       />

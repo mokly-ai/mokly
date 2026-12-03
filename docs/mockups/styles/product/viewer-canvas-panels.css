@@ -1,17 +1,20 @@
 /* The panels that the viewer's slots open, as Canvas draws them: the panel
    frame over the inert viewer, its bar and its body, the uppercase group
    labels and the rows of the switcher, History, Share and the projects
-   panel. `viewer.css` imports this sheet, so the application and every
-   product drawing load it. Every rule is scoped to the element that carries
-   `data-color-scheme`, the renderer's wrapper in a drawing and the document
-   root in the application, and most to `.fo-canvas-panel`, the main landmark
-   of an open viewer panel: the drawing's surface around the registered panel
-   frame, and the application's composition inside the package modal. So a
-   rule here outweighs a product sheet's rule for the same element, restyles
-   the registered frame only where a viewer panel uses it, and leaves the
-   settings questions that use the same frame alone. A phone is the shared
-   breakpoint, as for the panel's own bottom sheet. */
+   panel, and through `viewer-canvas-keys.css` the keys that end a panel whose
+   search moves through its rows. `viewer.css` imports this sheet, so the
+   application and every product drawing load it. Every rule is scoped to the
+   element that carries `data-color-scheme`, the renderer's wrapper in a
+   drawing and the document root in the application, and most to
+   `.fo-canvas-panel`, the main landmark of an open viewer panel: the
+   drawing's surface around the registered panel frame, and the application's
+   composition inside the package modal. So a rule here outweighs a product
+   sheet's rule for the same element, restyles the registered frame only where
+   a viewer panel uses it, and leaves the settings questions that use the same
+   frame alone. A phone is the shared breakpoint, as for the panel's own
+   bottom sheet. */
 @import "viewer-canvas-depth.css";
+@import "viewer-canvas-keys.css";
 
 /* The drawing's scrim and frame. The application's frame is the package
    modal: its public surface style takes the same radius and deep shadow, its
@@ -170,6 +173,19 @@
 }
 [data-color-scheme] .fo-canvas-rows li:has(> .fo-canvas-row-current) {
   background: var(--mk-color-signal-soft);
+}
+/* The row that a search's keys are on, while the search holds the focus: the
+   row focus of a row that is a link, inside the row's frame with its corners
+   and over the fill of the row the reader is on. The search draws no ring of
+   its own, so this is the panel's one focus indicator. */
+[data-color-scheme] .fo-canvas-rows li:has(> .fo-canvas-row-active) {
+  outline: 2px solid var(--mk-color-focus);
+  outline-offset: -2px;
+}
+@media (forced-colors: active) {
+  [data-color-scheme] .fo-canvas-rows li:has(> .fo-canvas-row-active) {
+    outline-color: Highlight;
+  }
 }
 [data-color-scheme] .fo-canvas-rows .content-list-row {
   gap: var(--mk-space-1) var(--mk-space-3);

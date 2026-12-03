@@ -20,10 +20,13 @@ const waitingRef: WaitingPanelRow = {
  * One group of the switcher's references under its label, as the catalogue's
  * `RefGroup` draws it. Only a group with references shows, so while the read
  * runs, `waiting` is the label's width in its own type, as a CSS length: the
- * label is a bar, and one placeholder row stands for the references.
+ * label is a bar, and one placeholder row stands for the references. `active`
+ * is the id of the row that the search's keys are on, when it is in the group.
  */
 export function RefGroup(
-  props: { label: string } & ({ rows: PanelRow[] } | { waiting: string }),
+  props: { label: string } & (
+    { rows: PanelRow[]; active?: string } | { waiting: string }
+  ),
 ) {
   const waits = "waiting" in props;
   if (!waits && props.rows.length === 0) return null;
@@ -36,7 +39,15 @@ export function RefGroup(
       ) : (
         <span className="fo-group-label">{props.label}</span>
       )}
-      <PanelList label={props.label} rows={waits ? [waitingRef] : props.rows} />
+      {waits ? (
+        <PanelList label={props.label} rows={[waitingRef]} />
+      ) : (
+        <PanelList
+          label={props.label}
+          rows={props.rows}
+          active={props.active}
+        />
+      )}
     </section>
   );
 }

@@ -1,107 +1,18 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { Action } from "../../components/action";
 import { Pending, StateMessage } from "../../components/page-parts";
 import { PaneResource } from "../../components/resource-state";
-import { everyBranch, everyPullRequest } from "../../data/publications";
 import type { PublicationRef } from "../../data/publications";
 import { useResource } from "../../data/use-resource";
-import type { ReferenceRowState } from "../build-state";
-import { publicationTones, publishedDay, shortSha } from "../resolution";
-import { rowTarget, sameReference } from "../switcher-row";
+import { PanelKeys, usePanelClose } from "../panel";
 import type { RefRow } from "../switcher-row";
 
+import { useActiveRow } from "./active-row";
 import type { PanelRow } from "./panel-rows";
 import { RefGroup } from "./ref-group";
+import { matching, readRefs, refRowId, rowFor } from "./ref-rows";
 import { SwitcherSearch } from "./switcher-search";
-
-/** Everything the switcher shows, read so that no row states another's facts. */
-interface Refs {
-  branches: readonly RefRow[];
-  pullRequests: readonly RefRow[];
-  /** Whether the read stopped at its cap with references still unread. */
-  truncated: boolean;
-}
-
-/**
- * Every reference of the project, each carrying its own newest attempt.
- *
- * No request per reference: the state, time and head a row shows come from the
- * row itself, so nothing here asks a reference for its history. What scales is
- * pages rather than references — one read per page of each list, bounded by
- * `referencePageLimit`. Both lists are followed to their last page, because a
- * switcher that showed only the first fifty branches would leave a reader
- * unable to reach the rest and say nothing about it.
- */
-async function readRefs(projectId: string): Promise<Refs> {
-  const [branches, pullRequests] = await Promise.all([
-    everyBranch(projectId),
-    everyPullRequest(projectId),
-  ]);
-  return {
-    branches: branches.items.map((branch) => ({
-      ref: { kind: "branch", name: branch.name },
-      title: branch.name,
-      ready: branch.latestPublicationId,
-      newest: branch.newestPublication,
-      newestBuild: branch.newestBuild,
-    })),
-    pullRequests: pullRequests.items.map((pull) => ({
-      ref: { kind: "pull-request", number: pull.number },
-      title: "#" + pull.number + " " + pull.title,
-      author: pull.author ?? undefined,
-      ready: pull.latestPublicationId,
-      newest: pull.newestPublication,
-      newestBuild: pull.newestBuild,
-    })),
-    truncated: branches.truncated || pullRequests.truncated,
-  };
-}
-
-/** What one reference's newest attempt says about itself. */
-function detailFor(row: ReferenceRowState): string {
-  if (row.state === "ready" && row.publishedAt) {
-    return "Published " + publishedDay(row.publishedAt);
-  }
-  if (row.state === "publishing") return "Publishing now";
-  if (row.state === "failed") return "Unable to publish";
-  return "No publication yet";
-}
-
-/**
- * One reference's row. Its state comes from the newer of its newest
- * publication and newest build, and its short SHA from whichever that was.
- * A branch reads in mono, as a reference does, and a pull request keeps its
- * number and title in sans. The reference the reader is on is where they
- * already are, so its row takes the signal-soft fill and says Current; every
- * other row leads where `rowTarget` says.
- */
-function rowFor(
-  row: RefRow,
-  workspaceSlug: string,
-  projectSlug: string,
-  current: PublicationRef | undefined,
-): PanelRow {
-  const { state, href } = rowTarget(row, workspaceSlug, projectSlug);
-  const detail = detailFor(state);
-  const shown: PanelRow = {
-    id: row.ref.kind + ":" + row.title,
-    title: row.title,
-    form: row.ref.kind === "branch" ? "reference" : "pullRequest",
-    detail: row.author ? row.author + " · " + detail : detail,
-    status: publicationTones[state.state],
-    sha: shortSha(state.headSha),
-  };
-  return sameReference(row.ref, current)
-    ? { ...shown, current: true, mark: "Current" }
-    : { ...shown, href };
-}
-
-function matching(rows: readonly PanelRow[], search: string): PanelRow[] {
-  const needle = search.trim().toLowerCase();
-  if (needle.length === 0) return [...rows];
-  return rows.filter((row) => row.title.toLowerCase().includes(needle));
-}
 
 /**
  * What a capped read shows, in the one sentence that is true of it.
@@ -175,6 +86,12 @@ export function NoBranches({ setUpPublishing }: { setUpPublishing?: string }) {
  * default first, then its pull requests. Each row carries what its newest
  * attempt did, so choosing one is a decision the reader can make from the list
  * rather than by opening it.
+ *
+ * The search keeps the keyboard. Its active row starts on the reader's own
+ * reference, the arrows move it through the listed rows, a new search starts
+ * it on the first match, and Enter opens it: a row that leads somewhere is
+ * followed as a press on it is, and the reader's own row closes the panel,
+ * because they are already there. The panel ends with these keys.
  */
 export function SwitcherPanel({
   projectId,
@@ -197,16 +114,54 @@ export function SwitcherPanel({
   setUpPublishing?: string;
 }) {
   const [search, setSearch] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const close = usePanelClose();
+  const listId = useId();
   const refs = useResource(
     () => readRefs(projectId),
     "viewer-refs:" + projectId,
   );
+  const loaded = refs.state.status === "ready" ? refs.state.value : undefined;
+  const listed = (rows: readonly RefRow[] = []): PanelRow[] =>
+    matching(
+      rows.map((row) => {
+        const shown = rowFor(row, workspaceSlug, projectSlug, current);
+        const href = shown.href;
+        return href ? { ...shown, onFollow: () => onFollow(href) } : shown;
+      }),
+      search,
+    );
+  const branches = listed(loaded?.branches);
+  const pulls = listed(loaded?.pullRequests);
+  const rows = [...branches, ...pulls];
+  const { active, step } = useActiveRow(
+    rows.map((row) => row.id),
+    search,
+    current && refRowId(current),
+  );
+  // The active row draws the focus, and the search names it, only while the
+  // search holds the focus, so the panel never shows two focus indicators.
+  const shownActive = searchFocused ? active : undefined;
+  const open = () => {
+    const row = rows.find((listedRow) => listedRow.id === active);
+    if (row?.current) close?.();
+    else row?.onFollow?.();
+  };
   return (
-    <div className="fo-panel-stack">
+    <div className="fo-panel-stack" id={listId}>
+      <PanelKeys />
       <SwitcherSearch
         value={search}
         onChange={setSearch}
         disabled={refs.state.status !== "ready"}
+        combobox={{
+          controls: listId,
+          open: rows.length > 0,
+          activeDescendant: shownActive,
+        }}
+        onFocusChange={setSearchFocused}
+        onStep={step}
+        onOpen={open}
       />
       <PaneResource
         resource={refs.state}
@@ -223,17 +178,8 @@ export function SwitcherPanel({
         onRetry={refs.reload}
       >
         {(value) => {
-          const follow = (rows: readonly RefRow[]) =>
-            rows
-              .map((row) => rowFor(row, workspaceSlug, projectSlug, current))
-              .map((row) => {
-                const href = row.href;
-                return href ? { ...row, onFollow: () => onFollow(href) } : row;
-              });
-          const branches = matching(follow(value.branches), search);
-          const pulls = matching(follow(value.pullRequests), search);
           const shown = value.branches.length + value.pullRequests.length;
-          if (branches.length === 0 && pulls.length === 0) {
+          if (rows.length === 0) {
             // A search that matches nothing and a project that has nothing are
             // different states, and only one of them has a search to clear.
             return search.trim().length > 0 ? (
@@ -253,8 +199,12 @@ export function SwitcherPanel({
           return (
             <>
               {value.truncated && <MoreReferences shown={shown} />}
-              <RefGroup label="Branches" rows={branches} />
-              <RefGroup label="Pull requests" rows={pulls} />
+              <RefGroup label="Branches" rows={branches} active={shownActive} />
+              <RefGroup
+                label="Pull requests"
+                rows={pulls}
+                active={shownActive}
+              />
             </>
           );
         }}

@@ -145,7 +145,7 @@ left, with History's branch beside it in mono, and a compact quiet Close on the
 right. The switcher draws its search field in the bar in place of the visible
 title, up to Close, and the title stays the document's heading for assistive
 technology; the field is disabled, and fades, until there is something to
-search. The body scrolls, padded 16px above and 20px at the sides and below,
+search. The field draws no focus ring, because its active row draws the row focus outline in its place; below the switcher's body a key strip on `surfaceMuted`, under a hairline, names `↑` `↓` Move, `↵` Open and `esc` Close in muted `uiSmall` text, each key in an 18px mono cap, and the bottom sheet draws none. The body scrolls, padded 16px above and 20px at the sides and below,
 or 32px below on a phone, with 20px between its groups. A group's label is
 uppercase mono in muted ink. A state inside a panel sits in a well on
 `surfaceMuted` with the 12px radius and no border, because the panel is
