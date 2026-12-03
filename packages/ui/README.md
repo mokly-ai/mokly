@@ -267,7 +267,11 @@ section as
 `section`, a `CanvasSection` without its reading size, and names it with
 `fitKey`: a new name fits the canvas again, a fitted canvas refits when its
 stage or the section's lengths change, and `onViewChange` hears of each pan,
-zoom, and Fit. The stage is the canvas less `--mbk-canvas-inset-top`,
+zoom, and Fit with the section's tracks, after the stage is measured. A host
+that keeps the reader's view across sections gives `keptView`: as a section
+opens, the canvas asks it for a `CanvasKeptView`, a view and its section's
+tracks, and keeps that view when the tracks are the same and the reader had
+moved it. The stage is the canvas less `--mbk-canvas-inset-top`,
 `--mbk-canvas-inset-end`, `--mbk-canvas-inset-bottom`, and
 `--mbk-canvas-inset-start`, each 0 until a layout sets it, and less the zoom
 pill's room. The canvas measures an invisible box of that size, so a change

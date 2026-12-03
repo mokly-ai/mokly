@@ -122,8 +122,8 @@
     - In `crates/mokly-render/src/bundle_finish.rs`, which runs for new and
       reused bundles on both sides, observe each present metadata input of
       the bundle stamp as a late read baseline. Observe it through the side
-      tree, as the stylesheet cache does, at
-      `crates/mokly-render/src/stylesheet_cache.rs:206`.
+      tree, as the stylesheet cache does, in `CachedStylesheets::observe` at
+      `crates/mokly-render/src/stylesheet_commit.rs:66`.
     - Observe each rendered dotenv input through the dependency tree, as the
       stylesheet env delivery does, at
       `crates/mokly-render/src/vite_base_env.rs:83`.

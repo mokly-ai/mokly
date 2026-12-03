@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 205 and its check. The check added option C and the barrel and helper cases.
-- **Location:** `packages/mokly/src/sidecar/registry-bridge.ts:95-102`, the `key` method, which picks one preferred declaring key, `:184`, where `register` records one declaring module for each registration, `:251-277`, the `split` method, `docs/protocol/mokly-vite-adapter-graph-splits.md`, section "Splits Between Graphs", and `tests/sidecar_vite_folder_graph_registry.test.ts:131`, the test "a shared declaring path leaves the wrapper and link split diagnostics intact".
+- **Location:** `packages/mokly/src/sidecar/registry-bridge.ts:96-103`, the `key` method, which picks one preferred declaring key, `:185`, where `register` records one declaring module for each registration, `:252-278`, the `split` method, `docs/protocol/mokly-vite-adapter-graph-splits.md`, section "Splits Between Graphs", and `tests/sidecar_vite_folder_graph_registry.test.ts:131`, the test "a shared declaring path leaves the wrapper and link split diagnostics intact".
 - **Reason:** Only a split whose value has several declaring files, or whose definition an imported helper creates, meets the bug, and the error still keeps its code and its main text.
 
 - **Source:** Review.
