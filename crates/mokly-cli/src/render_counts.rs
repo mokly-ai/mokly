@@ -2,8 +2,11 @@
 
 use std::sync::{Arc, Mutex};
 
+use mokly_compare::comparison::Engine;
 use mokly_compare::comparison_types::{Comparison, ComparisonRequest, ComparisonResult};
 use mokly_compare::error::Result;
+use mokly_compare::moves::Detector;
+use mokly_css::parsed_cache::MemoryParsedCss;
 use mokly_graph::collection::CaptureObserver;
 use mokly_graph::types::RenderGeneration;
 use mokly_sidecar::pool::SidecarPool;
@@ -137,6 +140,31 @@ impl Comparison for RootBoundComparison {
         self.inner.compare_prepared(request, before, after)
     }
 }
+
+/// Compose build and publish comparison with the command's root bound and optional counts.
+pub fn comparison(
+    pool: Arc<dyn SidecarPool>,
+    counts: Option<Arc<CaptureCounts>>,
+) -> Arc<dyn Comparison> {
+    let engine: Arc<dyn Comparison> = Arc::new(RootBoundComparison {
+        inner: Arc::new(Engine {
+            moves: Arc::new(Detector),
+            css: Arc::new(MemoryParsedCss::new(64 * 1024 * 1024)),
+        }),
+        pool,
+    });
+    match counts {
+        Some(counts) => Arc::new(CountedComparison {
+            inner: engine,
+            counts,
+        }),
+        None => engine,
+    }
+}
+
+#[cfg(test)]
+#[path = "_tests_/comparison_service_tests.rs"]
+mod comparison_service_tests;
 
 #[cfg(test)]
 #[path = "_tests_/root_bound_comparison_tests.rs"]
