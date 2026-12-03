@@ -264,8 +264,10 @@ export function BuildCard(props: BuildCardProps) {
             <span className="fo-build-reference-name">
               {buildReferenceLabel(build)}
             </span>
-            <code className="mono-value">{shortSha(build.headSha)}</code>
-            <BuildTime build={build} />
+            <span className="fo-build-commit">
+              <code className="mono-value">{shortSha(build.headSha)}</code>
+              <BuildTime build={build} />
+            </span>
           </p>
         </div>
         {action ? (

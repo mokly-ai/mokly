@@ -116,6 +116,7 @@ export const builds = {
     step: null,
     cause: "plan-required",
     time: "16 Oct, 09:30",
+    elapsed: null,
     output: [],
   },
   /** An older branch that still installs the 0.12 CLI. */
@@ -174,6 +175,7 @@ export const builds = {
     state: "queued",
     step: null,
     time: "15 Sep, 15:10",
+    elapsed: null,
     output: [],
   },
   /** The default branch's first build, scheduled when the project was created. */

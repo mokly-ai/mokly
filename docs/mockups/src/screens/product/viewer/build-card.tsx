@@ -247,18 +247,20 @@ export function BuildCard({
                 ? reference.name
                 : reference.number + " " + reference.title}
             </span>
-            <code className="mono-value">{shortSha(build)}</code>
-            {build.elapsed && (
-              <>
-                <span aria-hidden="true">·</span>
-                <time
-                  className="fo-build-elapsed"
-                  dateTime={durationAttribute(build.elapsed)}
-                >
-                  {build.elapsed}
-                </time>
-              </>
-            )}
+            <span className="fo-build-commit">
+              <code className="mono-value">{shortSha(build)}</code>
+              {build.elapsed && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <time
+                    className="fo-build-elapsed"
+                    dateTime={durationAttribute(build.elapsed)}
+                  >
+                    {build.elapsed}
+                  </time>
+                </>
+              )}
+            </span>
           </p>
         </div>
         {action && <div className="fo-build-action">{action}</div>}

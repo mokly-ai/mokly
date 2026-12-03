@@ -83,8 +83,10 @@ test("a working build's time counts on and an ended build's time stays", async (
   const { double, projectId } = scenario;
   const running = buildId(250);
   double.builds.set(running, build({ id: running, projectId }));
-  // The fixture build started at 16:30:05, so the page opens 1:42 into it.
-  await page.clock.install({ time: new Date("2026-09-15T16:31:47Z") });
+  // The fixture build started at 16:30:05. The clock pauses at 1:42 into it
+  // before the page opens, so a slow load cannot move the time on.
+  await page.clock.install({ time: new Date("2026-09-15T16:31:00Z") });
+  await page.clock.pauseAt(new Date("2026-09-15T16:31:47Z"));
   await open(page, scenario.buildAt(running));
   const time = page.locator(".fo-build-reference time");
   await expect(time).toHaveText("1:42");

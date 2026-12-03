@@ -60,6 +60,14 @@
   font-size: var(--mk-type-ui-small-size);
   line-height: var(--mk-type-ui-small-line);
 }
+/* The commit, its dot and how long the build ran wrap as one piece, so the
+   dot never ends a line on its own. */
+.fo-build-commit {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--mk-space-2);
+  white-space: nowrap;
+}
 /* How long the build ran. Its digits keep one width, so the line does not
    move while the time counts. */
 .fo-build-elapsed {
