@@ -60,6 +60,20 @@
   - `plans/follow-ups/follow-up-effort-grade-mismatch.md`: another rule for the
     shared `plans` skill from the same review. The two can change the skill in
     one pull request.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
+    its earlier item-field proposal covered changes that add facts. Cal
+    declined that proposal on 2026-12-03. Its status-line question stays open.
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
+    the same code, the section "Keeping an item current" of the shared
+    `plans` skill. Its option D adds a rule there for line pointers into
+    protocol pages. One pull request to the skills repository can carry both
+    rules. Neither item waits for the other.
+  - [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md)
+    and [vite-items-stale-facts.md](./vite-items-stale-facts.md): later cases
+    of the class. The list of the copies of the longest-alias rule in
+    `shared-longest-alias-rule.md` went stale. The fix of
+    `vite-env-fifo-candidate.md` adds a list of the places that classify an
+    env candidate. B here keeps such lists complete.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
     the same class, item text that a later change makes stale. One pull
     request can change "Keeping an item current" for both items.

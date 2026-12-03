@@ -28,7 +28,9 @@ pub(super) const PUBLIC_HTML: &[u8] = concat!(
     "<iframe src='mokly-generated/embedding/index.desktop.html'></iframe>",
 )
 .as_bytes();
-const PUBLIC_FILES: [(&str, &[u8]); 5] = [
+pub(super) const PICTURE_PJP: &[u8] =
+    b"<iframe src='mokly-generated/css-target/index.html'></iframe>";
+const PUBLIC_FILES: [(&str, &[u8]); 6] = [
     ("wrapper.htm", PUBLIC_HTML),
     (
         "bridge.HTML",
@@ -46,6 +48,7 @@ const PUBLIC_FILES: [(&str, &[u8]); 5] = [
         "quoted.css",
         b"/* <iframe src='mokly-generated/css-target/index.html'></iframe> */",
     ),
+    ("picture.pjp", PICTURE_PJP),
 ];
 
 pub(super) fn visual() -> VisualEntry {
@@ -100,6 +103,8 @@ pub(super) fn generation_with_public_files(
                 element: None,
                 slots: vec![],
                 supplied_slots: vec![],
+                from_stories: false,
+                story: None,
             }
         } else {
             EntryContent::Screen {

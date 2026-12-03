@@ -49,11 +49,11 @@
     least one rejected map for each of these rules from
     `packages/viewer/tests/fixtures/element-maps/cases.json`. Its `shape`
     rule accepts `ReadError::Invalid` as well as `ElementShape`.
-  - On 2026-12-03 the tests under `crates/mokly-model/src/_tests_/` name 35
+  - The merged tests under `crates/mokly-model/src/_tests_/` name 36
     of the 69 variants directly, as `ContractViolation::` paths. The helper
     `reject` of `comparison_eligibility_tests.rs:42-48` checks two more by
     their error text: `ComponentComparisonEligibility` at line 60 and
-    `ComparisonEligibility` at line 77. So 32 variants have no test that
+    `ComparisonEligibility` at line 77. So 31 variants have no test that
     names them, `Tags` among them. To count again, run
     `grep -cE '^    [A-Z][A-Za-z]*,$' crates/mokly-model/src/read_contract.rs`
     for the variants, and
@@ -99,12 +99,12 @@
 - **Options:**
   - **A.** Add one table test with one rejected document for each
     `ContractViolation`. Its cost: a new rejected document for each of the
-    32 variants that no test names, across the readers of the index, the
+    31 variants that no test names, across the readers of the index, the
     entry detail, and the live descriptor. Its risk: a later variant can
     still come without a row, because nothing checks that the table is
     complete. Effort: Medium.
   - **B.** Change nothing, and add tests only when a rule changes. Its risk:
-    the 32 variants that no test names keep no rejected document, so a
+    the 31 variants that no test names keep no rejected document, so a
     deleted check, such as the duplicate check of the tag rule, still
     passes every test. Effort: Small.
   - **C.** Add rejected documents only for the rules that PR #223 changed:
@@ -113,7 +113,7 @@
     for each of these rules, so C adds only the two cases that no test
     isolates: a current screen or component parent that lacks only
     `affected`, and a current component variant with only one of the two
-    lists. Its risk: the other 32 variants without a test, `Tags` among
+    lists. Its risk: the other 31 variants without a test, `Tags` among
     them, keep no rejected document. Effort: Small.
   - **D.** Apply A, and build the table through an exhaustive `match` over
     `ContractViolation`. A new variant without a row then fails to compile.
@@ -138,7 +138,7 @@
   the same new rejected document.
   `plans/follow-ups/region-placement-repeats-region-order.md`: the same
   variant. Its option D removes `ElementPlacement` and its rejected maps in
-  `cases.json`, so the enum then has 68 variants, and the tests name 34 of
+  `cases.json`, so the enum then has 68 variants, and the tests name 35 of
   them.
   `plans/follow-ups/tag-checksum-work-bypasses-budget.md`: the same enum.
   Its options A and D give the element map reader `element_map::read` a
@@ -161,8 +161,13 @@
   and the same variant. Its option B changes the `sourcePath` check at
   lines 170-180 of `crates/mokly-model/src/public_validation.rs`, so the
   citations of the tag rule at lines 181-192 and line 183 here move.
-  `SourcePath`, the result of that check, is one of the 32 variants that no
+  `SourcePath`, the result of that check, is one of the 31 variants that no
   test names.
+  `plans/follow-ups/index-readers-accept-misplaced-story.md` and
+  `plans/follow-ups/index-readers-accept-any-story-url.md`: the same reader
+  contract. Each asks for a new rejection of the `story` field, with a new
+  `ContractViolation` variant. Under A or D here, each such variant needs its
+  own rejected document.
 - **Recommendation:** A. It is the test that the review proposed,
   and it gives every rule a rejected document without a new rejection. D
   best protects the codebase, but its exhaustive `match` adds a compile-time

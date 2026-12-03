@@ -9,6 +9,8 @@ use ts_rs::TS;
 pub enum Operation {
     /// One esbuild invocation.
     Esbuild,
+    /// One project Vite compilation.
+    Vite,
     /// One consumer PostCSS worker starts.
     PostcssStart,
     /// One consumer PostCSS worker exits.
@@ -16,10 +18,19 @@ pub enum Operation {
 }
 
 impl Operation {
+    /// Whether this event marks a catalogue compilation.
+    pub(crate) fn is_compile(self) -> bool {
+        match self {
+            Self::Esbuild | Self::Vite => true,
+            Self::PostcssStart | Self::PostcssStop => false,
+        }
+    }
+
     /// Stable diagnostic name.
     pub fn label(self) -> &'static str {
         match self {
             Self::Esbuild => "esbuild",
+            Self::Vite => "vite",
             Self::PostcssStart => "postcss-start",
             Self::PostcssStop => "postcss-stop",
         }

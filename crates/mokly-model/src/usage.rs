@@ -68,7 +68,8 @@ pub struct ComponentInstanceRecord {
     pub slot_key: Option<String>,
     /// Zero-based input encounter order within its scope.
     pub order: u64,
-    /// Validated complete data props.
+    /// The component's data props or the recorded props of a story component use.
+    /// See docs/protocol/mokly-component-usage-records.md.
     pub props: ComponentWireProps,
     /// Digest of normalized props.
     pub props_key: String,
@@ -86,7 +87,8 @@ pub struct ComponentSlotRecord {
     pub key: String,
     /// Receiving instance key.
     pub instance_key: String,
-    /// Declared slot name.
+    /// Name of a declared slot or an implicit slot of a story component use.
+    /// See docs/protocol/mokly-component-usage-records.md.
     pub name: String,
     /// Supplier input owner.
     pub owner: ComponentInputOwner,

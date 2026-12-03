@@ -5,8 +5,8 @@
 - **Added:** 2026-11-16, from the branch
   `calummoore/mokly-base-usage-without-restore-g972`, a new problem that the
   options check of its plan found.
-- **Location:** `crates/mokly-compare/src/projection_removed.rs:91` and
-  line 99, `crates/mokly-graph/src/session.rs:191` and line 207,
+- **Location:** `crates/mokly-compare/src/projection_removed.rs:94` and
+  line 102, `crates/mokly-graph/src/session.rs:191` and line 207,
   `crates/mokly-graph/src/session_render.rs:150-153`,
   `crates/mokly-server/src/comparison_graph.rs:205-214`, and
   `CapturedGeneration::render` in
@@ -33,8 +33,8 @@
   - `projection_removed::details` builds the entry detail of each removed
     entry. For each base document plan of the entry, it calls
     `result.before.render(&plan.route)` at
-    `crates/mokly-compare/src/projection_removed.rs:91`. It then copies only
-    the usage of that document into the matching detail view, at line 99.
+    `crates/mokly-compare/src/projection_removed.rs:94`. It then copies only
+    the usage of that document into the matching detail view, at line 102.
   - The details of removed pages and documents have no views, because their
     plans have no viewport. Their reads therefore copy nothing.
   - `result.before` is the base capture. When the base validation summary
@@ -70,8 +70,10 @@
     - `FrozenResources` checks the document digest on both reads, at
       `crates/mokly-server/src/comparison_graph.rs:205-214`.
     - Complete base validation walks every closure before the comparison
-      starts. The capture jobs run at
-      `crates/mokly-graph/src/session_collection.rs:64-78`.
+      starts. The session schedules the capture jobs at
+      `crates/mokly-graph/src/session_collection.rs:64-78` and checks their
+      result at lines 79-83. Each job reads its input at
+      `crates/mokly-graph/src/collection_jobs.rs:90-92`.
   - The performance task of 2026-11-16 that found this path required equal
     public output, errors, input change order, and capture memory bounds.
 - **Problem:** Each kept base view of a removed entry decompresses and
@@ -125,7 +127,7 @@
   2026-11-16.
 - **Related:**
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its option B changes `capture_with_bound` and `CapturedGeneration::render`, which this item names.
-  - `plans/follow-ups/detail-view-match-copies.md`: it moves the view match at `projection_removed.rs:97` that this item's function holds.
+  - `plans/follow-ups/detail-view-match-copies.md`: it moves the view match at `projection_removed.rs:99-101` that this item's function holds.
   - `plans/follow-ups/base-captures-keep-unused-element-maps.md`: the same function. Its option D changes the reuse branch of `capture_with_bound` (`crates/mokly-compare/src/comparison_capture.rs:91`), so that the head side no longer reuses a base capture. That branch reads `comparison_capture()`, the handle that option D here uses to pick a read, and this item reads the base capture that `capture_with_bound` returns. Do the two in order.
   - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same loop of
     `projection_removed::details`, whose reads can start after cancellation.

@@ -1,0 +1,141 @@
+import type { ReactNode } from "react";
+
+import {
+  componentValues,
+  forwardRefType,
+  innerType,
+  reactType,
+} from "./registry-paths.js";
+import { storyComponentType } from "./story-components.js";
+import type { Props } from "./story-use-invocation.js";
+
+const mirrors = new WeakMap<object, unknown>();
+
+export function mirroredType(type: object): unknown {
+  return mirrors.get(type);
+}
+
+function object(value: unknown): value is object {
+  return (
+    typeof value === "function" || (typeof value === "object" && value !== null)
+  );
+}
+
+export function classBase(value: unknown): unknown {
+  return object(value) ? (mirroredType(value) ?? value) : value;
+}
+
+function classPrototype(type: object): object | undefined {
+  const prototype: unknown = "prototype" in type ? type.prototype : undefined;
+  if (object(prototype) && "isReactComponent" in prototype) return prototype;
+}
+
+export function reactClass(type: object): boolean {
+  return classPrototype(type) !== undefined;
+}
+
+export function refComponentKind(
+  type: object,
+): "forwardRef" | "class" | undefined {
+  for (const component of componentValues(type)) {
+    if (reactType(component) === forwardRefType) return "forwardRef";
+    if (reactClass(component)) return "class";
+  }
+}
+
+export class BodyBindings {
+  private readonly marked = new WeakSet<object>();
+  private readonly wrappers = new WeakMap<object, object>();
+
+  mark(type: object, restoreName?: "default"): void {
+    if (restoreName)
+      Object.defineProperty(type, "name", { value: restoreName });
+    this.marked.add(type);
+  }
+
+  instrumented(type: object): boolean {
+    for (const candidate of componentValues(type))
+      if (this.marked.has(candidate)) return true;
+    return false;
+  }
+
+  matches(type: object, body: object): boolean {
+    return componentValues(type).has(body);
+  }
+
+  binding(value: unknown, make: (original: object) => object): unknown {
+    if (!storyComponentType(value) || this.instrumented(value)) return value;
+    if (typeof value === "function") {
+      const prototype: unknown = value.prototype;
+      const hasPrototypeMembers =
+        object(prototype) &&
+        Reflect.ownKeys(prototype).some((key) => key !== "constructor");
+      if (
+        (hasPrototypeMembers ||
+          /^class\s/u.test(Function.prototype.toString.call(value))) &&
+        !reactClass(value)
+      )
+        return value;
+    } else if (!innerType(value)) return value;
+    const previous = this.wrappers.get(value);
+    if (previous) return previous;
+    const wrapper = make(value);
+    this.wrappers.set(value, wrapper);
+    mirrors.set(wrapper, value);
+    this.mark(wrapper);
+    return wrapper;
+  }
+}
+
+export function readBindingStatic(original: object, key: PropertyKey): unknown {
+  const value: unknown = Reflect.get(original, key);
+  if (key !== Symbol.hasInstance || typeof value !== "function") return value;
+  const descriptor = Reflect.getOwnPropertyDescriptor(original, key);
+  // A proxy must return the exact value of a frozen data property.
+  if (descriptor?.configurable === false && descriptor.writable === false)
+    return value;
+  return (...args: unknown[]): unknown => Reflect.apply(value, original, args);
+}
+
+/** Binding results and slot mirrors forward reads of component statics. */
+export function mirrorStatics(
+  render: (props: Props, ...extra: unknown[]) => ReactNode,
+  original: unknown,
+  options?: { forwardInstanceOf: boolean },
+): typeof render {
+  if (!object(original)) {
+    mirrors.set(render, original);
+    return render;
+  }
+  const hasInstance =
+    options?.forwardInstanceOf && typeof original === "function"
+      ? (instance: unknown) => instance instanceof original
+      : undefined;
+  const mirror: typeof render = new Proxy(render, {
+    get(target, key, receiver: unknown) {
+      if (key === Symbol.hasInstance && receiver === mirror && hasInstance)
+        return hasInstance;
+      if (
+        [
+          "prototype",
+          "caller",
+          "arguments",
+          "defaultProps",
+          "$$typeof",
+        ].includes(String(key))
+      )
+        return Reflect.get(target, key);
+      return Reflect.has(original, key)
+        ? Reflect.get(original, key, original)
+        : Reflect.get(target, key);
+    },
+    has(target, key) {
+      return Reflect.has(original, key) || Reflect.has(target, key);
+    },
+    set(_target, key, value) {
+      return Reflect.set(original, key, value, original);
+    },
+  });
+  mirrors.set(mirror, original);
+  return mirror;
+}

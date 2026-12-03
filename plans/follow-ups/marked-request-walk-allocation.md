@@ -6,7 +6,7 @@
   `calummoore/mokly-folder-export-evidence-7rox`, after its last allocation
   round.
 - **Location:** `MetafileEdges.requests` in
-  `packages/mokly/src/sidecar/metafile-edges.ts:95`, `serveEditLookups` in
+  `packages/mokly/src/sidecar/metafile-edges.ts:105`, `serveEditLookups` in
   `packages/mokly/src/sidecar/serve-edit-lookups.ts:12`,
   `PackageFolderLookups.accept` in
   `packages/mokly/src/sidecar/package-folder-lookups.ts:78`,
@@ -19,7 +19,7 @@
   `parsePackageJson` in `packages/mokly/src/sidecar/package-json.ts:39`,
   `resolutionRequest` in `packages/mokly/src/sidecar/resolution-request.ts:12`
   to line 21, and the `sidecar.bundle.mapped-lookups` phase in
-  `packages/mokly/src/sidecar/bundle-recipe.ts:120`.
+  `packages/mokly/src/sidecar/bundle-recipe.ts:68`.
 - **Reason:** The folder evidence change of #413 shipped its correctness fix
   with this measured residual on 2026-11-20, so more cost work is separate.
 
@@ -47,16 +47,16 @@
   - Later merges added work to the mapped span. Nobody measured the span
     after them:
     - On 2026-11-24, #501 added `WorkspaceLookups.marked` to the span, at
-      `packages/mokly/src/sidecar/workspace-lookups.ts:210`. It adds the
+      `packages/mokly/src/sidecar/workspace-lookups.ts:223`. It adds the
       recorded workspace lookups to the marked evidence.
     - On 2026-11-27, #596 added `runtimeFiles`, `hasUnresolvedRequire`, and
       `runtimeBuilds` to the span, at
-      `packages/mokly/src/sidecar/bundle-recipe.ts:123` to line 125.
+      `packages/mokly/src/sidecar/bundle-recipe.ts:71` to line 73.
     - `runtimeFiles` captures the content of each resolved peer file that the
       repository owns.
     - When `hasUnresolvedRequire` finds an unresolved require, `runtimeBuilds`
       captures each recorded workspace build file, at
-      `packages/mokly/src/sidecar/workspace-lookups.ts:206`.
+      `packages/mokly/src/sidecar/workspace-lookups.ts:219`.
     - `hasUnresolvedRequire` can scan the text of each output file. When a
       regular expression matches the text, it parses the text with Babel.
     - On 2026-11-24, #501 also made `packageDirectories` collect every root

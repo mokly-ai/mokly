@@ -6,8 +6,8 @@
   round-2 review finding 3, the wider fix that the agent split off.
 - **Location:** `docs/protocol/mokly-sidecar-root-scheduling.md:17` (the warm
   head rule), `docs/protocol/mokly-sidecar-return-warmup.md:11` (the recorded
-  renders), `docs/protocol/mokly-sidecar.md:40` (the request frame), and
-  `crates/mokly-sidecar/README.md:98`.
+  renders), `docs/protocol/mokly-sidecar.md:41-42` (the request frame), and
+  `crates/mokly-sidecar/README.md:145-155`.
 - **Reason:** The direct fix put a warm-up exception next to each rule, and a
   defined term rewords the request across the sidecar protocol pages, outside
   that branch's diff.

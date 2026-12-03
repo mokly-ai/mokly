@@ -17,6 +17,7 @@ export interface DefinitionData {
   kind: string;
   input: Record<string, unknown>;
   source?: string;
+  definingModule?: string;
   runtime: AuthoringRuntime;
 }
 export const definitions = new WeakMap<object, DefinitionData>();
@@ -31,8 +32,13 @@ export interface Owner {
   slotKey?: string;
   seen: Set<string>;
 }
+export interface MarkerToken {
+  comment: string;
+  pairedToken: string;
+}
+
 export interface RenderSession {
-  componentOutput?: boolean;
+  storyComponentHandle?: string;
   context: RenderContext;
   sourceRoot: string;
   dependencyRoots: readonly string[];
@@ -42,10 +48,16 @@ export interface RenderSession {
   inputOrders: Map<string, Map<string, number>>;
   instances: InstanceDraft[];
   slots: SlotDraft[];
-  registrations: Map<object, Registration>;
-  markers: Map<string, string>;
+  registrations: {
+    get(value: object): Registration | undefined;
+    split(value: object, source?: string): string;
+  };
+  markers: Map<string, MarkerToken>;
   placeholders: Set<string>;
-  boundary: (comment: string) => React.ReactNode;
+  boundaries: (
+    start: string,
+    end: string,
+  ) => [React.ReactNode, React.ReactNode];
   nextRegion: () => string;
   link: (target: unknown, fragment?: string, source?: string) => string;
   logicalLink: (value: string) => string;
@@ -54,6 +66,7 @@ export interface RenderSession {
 /** Per-render adapter views preserve supplier ownership without changing delivery. */
 export interface StyleCapture {
   entryOwner: string | undefined;
+  run<T>(owner: string | undefined, body: () => T): T;
   wrap(owner: string | undefined, node: React.ReactNode): React.ReactNode;
 }
 
@@ -92,8 +105,12 @@ export class AuthoringRuntime {
     });
   }
 
+  currentSession(): RenderSession | undefined {
+    return this.active.getStore();
+  }
+
   session(): RenderSession {
-    const session = this.active.getStore();
+    const session = this.currentSession();
     if (!session)
       throw new Error("Mokly markers require a sidecar render context");
     return session;

@@ -19,8 +19,16 @@ import { unmeasured } from "./measurements.js";
 import type { Measurements } from "./measurements.js";
 import { PostcssWorkers } from "./postcss.js";
 import { checkRecipeSize } from "./recipe-size.js";
-import { renderSession } from "./render-session.js";
+import { renderScope, renderSession } from "./render-session.js";
 import { render } from "./render.js";
+import { withStorybookIds } from "./stories.js";
+import { renderStory } from "./story-render.js";
+import { withStorybookIo } from "./storybook-load.js";
+import { readStorybook } from "./storybook-main.js";
+import { ViteCompiler } from "./vite-compiler.js";
+import { evaluateVite } from "./vite-evaluate.js";
+import { withViteNodePeers } from "./vite-node-peers.js";
+import { withViteRequestEnvironment } from "./vite-setup-environment.js";
 
 export class Session {
   private hello = false;
@@ -28,6 +36,7 @@ export class Session {
   private generations = new Map<string, Generation>();
   private restored = new WeakSet<Generation>();
   private workers: PostcssWorkers;
+  private vite: ViteCompiler;
 
   constructor(
     private readonly version: string,
@@ -42,11 +51,26 @@ export class Session {
   ) {
     this.workers =
       workers ?? new PostcssWorkers(diagnostic, operation, undefined, phase);
+    this.vite = new ViteCompiler(phase);
   }
 
   async call(request: Request): Promise<unknown> {
     try {
-      return await this.dispatch(request);
+      const generation =
+        "generation" in request.params
+          ? this.generations.get(request.params.generation)
+          : undefined;
+      const run = () =>
+        withStorybookIo(() =>
+          withViteNodePeers(generation, () => this.dispatch(request)),
+        );
+      const usesVite =
+        request.method === "transformViteCss" ||
+        (request.method === "bundle" && request.params.vite) ||
+        (request.method === "restoreGeneration" &&
+          request.params.compiled.vite) ||
+        generation?.compiled.vite;
+      return await (usesVite ? withViteRequestEnvironment(run) : run());
     } catch (error) {
       if (error instanceof SidecarError) throw error;
       const rendering = request.method.startsWith("render");
@@ -73,6 +97,8 @@ export class Session {
     }
     if (request.method === "hello") protocol("hello already completed");
     switch (request.method) {
+      case "readStorybook":
+        return readStorybook(request.params);
       case "bundle": {
         const {
           capture = "full",
@@ -91,6 +117,7 @@ export class Session {
             },
           );
           const evidence = previous?.compiled.reuseEvidence;
+          if (!previous && params.vite) this.operation("vite");
           const { generation, result } = previous
             ? {
                 generation: previous,
@@ -101,24 +128,25 @@ export class Session {
                   this.checkSize,
                 ),
               }
-            : await bundle(
-                params,
-                (options) => {
-                  this.operation("esbuild");
-                  return this.compile(options);
-                },
-                this.measurements,
-                capture === "full" && this.capture
-                  ? new CaptureDurability(this.capture)
-                  : undefined,
-                capture,
-                plan,
-                (options) => {
-                  this.operation("esbuild");
-                  return this.kept.compile(options);
-                },
-              );
-          this.generations.set(generation.id, generation);
+            : params.vite
+              ? await this.vite.bundle(params, this.compile, capture)
+              : await bundle(
+                  params,
+                  (options) => {
+                    this.operation("esbuild");
+                    return this.compile(options);
+                  },
+                  this.measurements,
+                  capture === "full" && this.capture
+                    ? new CaptureDurability(this.capture)
+                    : undefined,
+                  capture,
+                  plan,
+                  (options) => {
+                    this.operation("esbuild");
+                    return this.kept.compile(options);
+                  },
+                );
           const reply: BundleReply =
             source &&
             this.restored.has(source) &&
@@ -126,6 +154,8 @@ export class Session {
             result.plan === undefined
               ? { generation: generation.id, restoredGeneration: source.id }
               : result;
+          this.generations.set(generation.id, generation);
+          this.restored.delete(generation);
           return reply;
         } catch (error) {
           if (preparation)
@@ -142,8 +172,16 @@ export class Session {
         }
         return null;
       }
-      case "describe":
-        return describe(this.generation(request.params.generation));
+      case "describe": {
+        const { generation: id, storybookEntries } = request.params;
+        const generation = this.generation(id);
+        await evaluateVite(generation);
+        return withStorybookIds(
+          generation,
+          await describe(generation),
+          storybookEntries,
+        );
+      }
       case "cssModules": {
         const generation = this.generation(request.params.generation);
         generation.maps = Object.fromEntries(
@@ -152,11 +190,14 @@ export class Session {
             Object.fromEntries(Object.entries(map)),
           ]),
         );
+        generation.viteNamedExports = request.params.namedExports;
+        generation.viteGraphMaps = request.params.folderGraphs;
         return null;
       }
       case "bindings": {
         const generation = this.generation(request.params.generation);
         generation.bindings = request.params.entries;
+        generation.storyComponents.bind(request.params.entries);
         for (const registration of generation.registrations.values())
           Object.assign(
             registration,
@@ -165,29 +206,33 @@ export class Session {
         return null;
       }
       case "renderScreen":
+        await evaluateVite(this.generation(request.params.generation));
         return render(
           this.generation(request.params.generation),
           "screen",
           request.params,
         );
       case "renderComponent":
+        await evaluateVite(this.generation(request.params.generation));
         return render(
           this.generation(request.params.generation),
           "component",
           request.params,
         );
       case "renderStory":
-        return render(
+        await evaluateVite(this.generation(request.params.generation));
+        return renderStory(
           this.generation(request.params.generation),
-          "story",
           request.params,
         );
       case "renderPage": {
         const generation = this.generation(request.params.generation);
+        await evaluateVite(generation);
         const data = definitionData(
           generation.handles.get(request.params.handle),
         )!;
         try {
+          const scope = renderScope(generation, request.params.handle);
           const session = renderSession(
             generation,
             {
@@ -195,8 +240,9 @@ export class Session {
               colorScheme: "light",
             },
             handleLocation(request.params.handle),
+            scope,
           );
-          const html = generation.runtime.withSession(session, () =>
+          const html = scope.runtime.withSession(session, () =>
             (data.input.render as () => unknown)(),
           );
           if (typeof html !== "string") {
@@ -217,6 +263,8 @@ export class Session {
       }
       case "processCss":
         return this.workers.process(request.params);
+      case "transformViteCss":
+        return this.vite.stylesheet(request.params, this.compile);
       case "dispose":
         this.generations.delete(request.params.generation);
         return null;
@@ -227,6 +275,7 @@ export class Session {
         await this.workers.dispose(request.params.context);
         return null;
       case "shutdown":
+        await this.vite.dispose();
         await this.kept.dispose();
         await this.workers.dispose();
         this.generations.clear();
@@ -235,6 +284,7 @@ export class Session {
   }
 
   async dispose(): Promise<void> {
+    await this.vite.dispose();
     this.generations.clear();
     await this.kept.dispose();
     await this.workers.dispose();

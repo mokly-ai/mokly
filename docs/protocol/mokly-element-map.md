@@ -11,11 +11,12 @@ gives the alignment of two maps.
 
 ## Scope
 
-The core writes one map for each view of a screen or a component that has
-usage records: each viewport and colour scheme of a screen, a component
-parent, or a variant. A use case step reuses the map of its screen view,
-because the step shows the same document. Pages, Markdown documents,
-comparison documents, and previous versions have no map.
+The core writes one map for each view of a screen, component parent, or
+variant with usage records. This includes each viewport and colour scheme of
+Storybook views, including [failed stories](./mokly-storybook-failures.md#the-error-document).
+A use case step shows the same document and reuses its screen view's map.
+Pages, Markdown documents, comparison documents, and previous versions have
+no map.
 
 Decision: a map beside each HTML view, not a JSON page tree that a Mokly
 script builds in each frame. The map gives element selection, element details,

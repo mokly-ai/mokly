@@ -4,6 +4,7 @@ import type { BundleCapture } from "./BundleCapture.js";
 import type { ModuleResolution } from "./ModuleResolution.js";
 import type { PostcssPreparation } from "./PostcssPreparation.js";
 import type { ResolutionPlan } from "./ResolutionPlan.js";
+import type { ViteSetupInputs } from "./ViteSetupInputs.js";
 
 // prettier-ignore
 export type BundleRequest = {
@@ -20,6 +21,14 @@ plan?: ResolutionPlan,
  */
 preparation?: PostcssPreparation,
 /**
+ * Opt-in project Vite compilation; omission preserves esbuild settings bytes.
+ */
+vite?: boolean,
+/**
+ * Extra setup inputs for an enabled Vite adapter.
+ */
+viteInputs?: ViteSetupInputs,
+/**
  * Core input digest that isolates resolved bindings and CSS Modules lifetimes.
  */
 evaluation?: string,
@@ -32,9 +41,17 @@ entryFiles: Array<string>,
  */
 renderer: string | null,
 /**
- * Storybook files.
+ * Repository-relative stories files in compile order.
  */
 storiesFiles: Array<string>,
+/**
+ * Authored story use naming props. Omission selects the default order.
+ */
+instanceNameProps?: Array<string>,
+/**
+ * Repository-relative Storybook folder of each stories file.
+ */
+storybookFolders?: { [key in string]: string },
 /**
  * Consumer resolution policy.
  */

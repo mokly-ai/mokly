@@ -62,10 +62,10 @@ The viewer rebuilds `variantOf` for current and removed entries of both kinds
 from the index, so its hierarchy, breadcrumbs, details rows, aggregate mark,
 and removed-variant adoption match Serve; removed variants attach only to a
 current non-variant parent, otherwise each stays one flat fallback row, and
-every removed entry appears exactly once. A shell-link activation while `view`
-is `changes` proposes one atomic selection: an aggregate-only parent proposes
-its first visible changed variant, and a changed destination opened from an
-entry that is not itself changed also proposes its first changed view's axes
+every removed entry appears exactly once. A catalogue row opens its own
+entry under Changes, including a parent whose variants changed. With Changes
+active, a link from outside a changed entry to a changed destination proposes
+the destination and its first changed view's axes together
 under the [Changes screen controls](./mokly-changes-controls.md#screen-controls),
 unless the link carries a valid explicit axis under the shell destination
 contract. Sticky axes otherwise survive shell links, imperative `select`

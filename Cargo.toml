@@ -13,6 +13,7 @@ rust-version = "1.98.1"
 mokly-test-support = { path = "crates/mokly-test-support" }
 mokly-model = { path = "crates/mokly-model" }
 mokly-element-match = { path = "crates/mokly-element-match" }
+mokly-content-types = { path = "crates/mokly-content-types" }
 mokly-platform = { path = "crates/mokly-platform" }
 
 mokly-sidecar = { path = "crates/mokly-sidecar" }

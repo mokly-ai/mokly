@@ -4,7 +4,7 @@
 - **Kind:** Post-merge task.
 - **Added:** 2026-11-19, from branch `calummoore/mokly-publish-path`, at the
   decision of the performance orchestrator, which owns this item.
-- **Location:** `crates/mokly-cli/src/serve.rs:66` (`CatalogueServe::prepare`,
+- **Location:** `crates/mokly-cli/src/serve.rs:68` (`CatalogueServe::prepare`,
   the `prepared.clone()` that it passes to `graph.prepare`) and
   `crates/mokly-cli/src/serve_state.rs:118` to line 119
   (`NativeServeState::project`, the copies `(*snapshot).clone()` and

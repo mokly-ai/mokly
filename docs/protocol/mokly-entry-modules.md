@@ -24,9 +24,9 @@ export name, which render requests use under the sidecar contract. It plays
 no other part: it never affects the path, `mockups` is an ordinary name, and
 a default export is collected like a named one, with the handle `#default`.
 
-A stories file matched by a root is not an entry module. The sidecar reads
-its stories under its [Storybook rules](./mokly-sidecar.md#storybook), and
-the file becomes one component entry whose stories are variants.
+A stories file matched by a root is not an entry module. It gives its entry
+under the
+[Storybook stories contract](./mokly-storybook.md#the-entry-and-its-variants).
 
 ```tsx
 // specs/account/billing/invoice.mockup.tsx
@@ -179,7 +179,11 @@ A location is the repository-relative module path followed by
 ` export <name>`. Every code is a `build-invalid` failure. A definition
 reference is the imported value itself; a hand-written string that imitates
 one is a path and follows the path grammar. Diagnostics for unexported
-definitions name the title and the defining module.
+definitions name the title and the defining module. Under the Vite adapter, a
+[split between folder graphs](./mokly-vite-adapter-graph-splits.md#splits-between-graphs)
+adds the clause
+`; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}`
+to the end of the `unknown-link-definition` text.
 
 `invalid-definition` is reported only for an export whose value carries a
 Mokly brand but fails validation; unbranded exports are ignored silently. Slug

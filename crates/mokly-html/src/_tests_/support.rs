@@ -139,6 +139,7 @@ pub(super) fn prepared(body: &str) -> PreparedCatalogue {
     ]);
     let definition = ProvidedDefinition {
         rendering: Default::default(),
+        stories: Default::default(),
         exporting_file: "specs/shared.mockup.tsx".into(),
         source: SourceLocation {
             path: "specs/shared.mockup.tsx".into(),
@@ -219,7 +220,7 @@ pub(super) fn prepared_html_count(
     )
 }
 
-fn prepare(
+pub(super) fn prepare(
     files: BTreeMap<PathBuf, String>,
     definitions: Arc<dyn DefinitionProvider>,
 ) -> PreparedCatalogue {
@@ -282,7 +283,9 @@ fn prepare(
                 files: None,
                 path: None,
                 transparent: None,
+                storybook: None,
             },
+            storybook: ".storybook".into(),
             directory: "/repo/specs".into(),
             identity: "/repo/specs".into(),
         }],

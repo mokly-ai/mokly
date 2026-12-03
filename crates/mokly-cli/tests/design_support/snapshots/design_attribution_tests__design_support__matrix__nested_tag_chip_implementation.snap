@@ -17,6 +17,12 @@ design/library/controls/tag-chip -> design/canvas/components/removed
 design/library/controls/tag-chip -> design/canvas/components/usage
 design/library/controls/tag-chip -> design/canvas/components/usage/failed
 design/library/controls/tag-chip -> design/canvas/components/usage/loading
+design/library/controls/tag-chip -> design/canvas/elements/hover
+design/library/controls/tag-chip -> design/canvas/elements/outside
+design/library/controls/tag-chip -> design/canvas/elements/path
+design/library/controls/tag-chip -> design/canvas/elements/path/actions
+design/library/controls/tag-chip -> design/canvas/elements/selected
+design/library/controls/tag-chip -> design/canvas/elements/unavailable
 design/library/controls/tag-chip -> design/canvas/evidence/ignored
 design/library/controls/tag-chip -> design/canvas/evidence/unchanged
 design/library/controls/tag-chip -> design/canvas/evidence/unchanged/action
@@ -57,6 +63,8 @@ design/library/controls/tag-chip -> design/canvas/props/states/error
 design/library/controls/tag-chip -> design/canvas/props/states/expired
 design/library/controls/tag-chip -> design/canvas/props/states/invalid
 design/library/controls/tag-chip -> design/canvas/props/states/invalid-together
+design/library/controls/tag-chip -> design/canvas/props/states/later-edit
+design/library/controls/tag-chip -> design/canvas/props/states/later-pending
 design/library/controls/tag-chip -> design/canvas/search/tags
 design/library/controls/tag-chip -> design/canvas/search/tags/forms
 design/library/controls/tag-chip -> design/canvas/search/tags/forms-picker

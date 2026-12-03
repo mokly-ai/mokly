@@ -226,7 +226,7 @@ pub(super) fn reservation_blob_rows(
 ) -> HashMap<BlobHash, Blob> {
     declared_reservation_paths(bundle)
         .into_iter()
-        .map(|(hash, path, size)| {
+        .map(|(hash, _, size)| {
             (
                 hash.clone(),
                 Blob {
@@ -236,10 +236,7 @@ pub(super) fn reservation_blob_rows(
                         incarnation: Uuid::from_u128(11),
                     },
                     size,
-                    content_type: mime_guess::from_path(&path)
-                        .first_or_octet_stream()
-                        .essence_str()
-                        .into(),
+                    content_type: "application/octet-stream".into(),
                     ref_count: 1,
                     deleting: false,
                     unreferenced_at: None,
