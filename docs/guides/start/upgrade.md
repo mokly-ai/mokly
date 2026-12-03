@@ -174,6 +174,20 @@ Rebuild and republish every hosted catalogue with the matching viewer and
 receiver. A hosted service that stores catalogues from an earlier release
 must reset them. The upload exchange is unchanged.
 
+## Update the frame probe
+
+A frame wire upgrade changes the frame probe that each published page loads.
+Where a page gets its probe depends on the host:
+
+- Mokly Cloud serves the frame probe of its own deploy to every publication.
+  You do not need to republish.
+- A static host serves the probe from the build output. Rebuild the catalogue
+  with this release and deploy the output again.
+- An embedding application shows pages through `@mokly/viewer`. A page
+  answers only a viewer of its own wire version or a later one. Upgrade
+  `@mokly/viewer` before, or together with, each catalogue that it shows.
+  Otherwise its frames show no preview.
+
 ## Upgrade to frame wire version 6
 
 A click on a link to another website in a frame now opens that site in a new
@@ -181,10 +195,11 @@ browser tab. Before, the site loaded inside the frame, and most sites refuse
 that. The frame probe reports these links to the host, so its wire version
 moves from 5 to 6. Version 6 adds the `external-link` event, and a
 subscription holds at most 13 names. `postMessageAdapter` still shows pages
-that an earlier release built. Their external links still load in the frame.
+that releases with wire version 5 or 4 built. Their external links still load
+in the frame. It rejects pages of wire version 3.
 
-- Rebuild and republish each hosted catalogue with this release, so that its
-  external links open in a new tab.
+- Update the frame probe of each hosted catalogue, as
+  [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says.
 - Update each custom frame adapter that sends wire messages to the frame
   probe. Use version 6.
 - A host that handles `FrameEvent` itself gets the new `external-link` event.
@@ -200,8 +215,8 @@ names. `postMessageAdapter` still shows pages that the previous release built.
 Their frames always scroll their own page, because those pages cannot forward
 the plain wheel.
 
-- Rebuild and republish each hosted catalogue with this release, so that its
-  frames pan the canvas.
+- Update the frame probe of each hosted catalogue, as
+  [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says.
 - Update each custom frame adapter that sends wire messages to the frame
   probe. Use version 5.
 - `FrameMount.canvasScroll` and `MountedFrame.canvasScroll(forward)` are new
