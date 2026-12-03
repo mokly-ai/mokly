@@ -49,9 +49,6 @@
   `plans` skill, removes the need for the links, and it waits for the user.
 - **Previous examples:** None found.
 - **Related:**
-  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md)
-    proposes a `plans` skill rule that would also ask for these links when a
-    change adds facts to an item.
   - `plans/follow-ups/related-links-lack-return-entries.md`, the same files:
     its fix adds return entries to the **Related** fields of two of the four
     records here.

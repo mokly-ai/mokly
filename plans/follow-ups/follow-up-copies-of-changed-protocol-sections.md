@@ -42,7 +42,6 @@
   - The five copies of the old "Capture Modes" rule that **Background** names.
 - **Related:**
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): the same page. Its option B adds a rule for stale lists of code places to "Keeping an item current", which option B here also changes.
-  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the same page. Its option B adds a rule to "Keeping an item current", which option B here also changes.
   - [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): a shared wider fix. Its option B applies option B here in the branch that corrects the four remaining copies.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same class. Its option D lists the items whose **Location** names a file that a change edits.
   - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md): the same code. Its options B and D change the list of `follow-ups.sh`, which option B here extends.

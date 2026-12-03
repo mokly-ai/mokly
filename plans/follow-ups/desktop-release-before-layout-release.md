@@ -22,7 +22,7 @@
   - Since the branch merged, a build with Changes writes a new comparison
     generation layout: no "after" copies, and no "before" copy of a view or
     page whose before bytes equal its current page.
-  - `docs/protocol/mokly-format-versions.md:87-109` (Comparison Generation
+  - `docs/protocol/mokly-format-versions.md:98-120` (Comparison Generation
     Layout) gives the rule. The layout has no number of its own, so an
     earlier viewer reads the new layout. It requests an after snapshot for
     each view that is not removed, and it shows "The comparison could not be

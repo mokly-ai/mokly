@@ -49,7 +49,6 @@
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page. Its option C also changes the follow-up template and the prompt of the item check.
   - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md): the same page. Its option B also changes the **Reason** placeholder of the follow-up template.
   - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): the same page. Its option B also changes the `ask the user` reason under "The Action line" of `outcomes.md`.
-  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the same cause, facts added to an item. Its option B adds a rule for such facts to `follow-up-items.md`, the page whose item check option B here changes.
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): the same page. Its option B adds a rule to "Keeping an item current" of `follow-up-items.md`, the page whose item check option B here changes.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same page. Its option B changes "Writing an item" and "Keeping an item current" of `follow-up-items.md`, the page whose item check option B here changes.
   - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same file. Its option B states a rule in the grade line of `skills/plans/templates/follow-up.md`, whose **Reason** and **Action** placeholders option B here changes.

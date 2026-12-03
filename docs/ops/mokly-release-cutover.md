@@ -9,18 +9,19 @@ cutover from 0.14.
 
 ## Frame Upgrade
 
-1. Deploy the app and API from `main`.
-2. Republish each hosted catalogue with the workspace CLI from a clean
-   committed checkout of the deployed commit. Use the publish command below.
-3. Run the [publish proof](./deploy.md#publish-proof).
+1. Deploy the app, the API and the catalogue server from `main`. With that
+   deploy, every stored publication gets the new frame probe at
+   `mokly-viewer/client/frame-probe.js`. See
+   [catalogue hosting](../protocol/cloud/catalogue-hosting.md#frame-probe).
+2. Run the [publish proof](./deploy.md#publish-proof).
 
-A frame upgrade changes no index or entry detail format, so it needs no
-database reset. A deploy that also changes one of these formats follows the
-reset that [Deployment](./deploy.md#mokly-release-cutover) gives that change,
-in place of the recovery rules below. Existing publications keep their bytes.
-Under the
+A frame upgrade leaves the upload envelope, index and entry detail formats
+intact. It needs no database reset or republication. If the deploy also
+changes the index or entry detail format, follow the reset in
+[Deployment](./deploy.md#mokly-release-cutover).
+That reset replaces the recovery steps below. Under the
 [Mokly Changes](../protocol/cloud/mokly-artifact-compatibility.md#mokly-changes)
-decision, the cloud converts no stored publication.
+decision, stored publications keep their original format.
 
 After the deploy, the app opens a stored publication only when it reads the
 index version and the entry detail version of that publication. The
@@ -30,10 +31,9 @@ names the versions that the app and the receiver read. The
 each format and its version. Every other stored publication shows the
 [version failure card](../protocol/cloud/viewer-host.md#version-failure).
 
-A stored publication that opens keeps the frame probe of the CLI that
-published it. When that probe uses an earlier wire version, its pages run
-under the [earlier probe rules](../protocol/mokly-frame-probe-wire.md#earlier-probes).
-Element inspection needs a publication that writes the element maps.
+Element inspection still needs a publication with element maps. A catalogue
+on another host uses the probe of the CLI that built it and follows the
+[earlier probe rules](../protocol/mokly-frame-probe-wire.md#earlier-probes).
 
 A stored publication that shows the card, or that has no element maps, needs
 a new publication. These recovery rules apply:

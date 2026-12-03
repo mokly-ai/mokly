@@ -48,6 +48,7 @@ fn delivery_service() -> PublishedCatalogue {
         files: Arc::new(Unimock::new(())),
         cache: None,
         locations: locations(),
+        frame_probe: None,
     }
 }
 

@@ -1,10 +1,10 @@
 # No merge step finds moved line pointers
 
-- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from round 2 of the review of the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the blocked wider fix of its finding 3.
 - **Location:** `skills/git-merge/SKILL.md`, section "After each merge commit", and `skills/git-merge/scripts/audit-merge.sh`, in the shared skills repository `Firna-AI/skills`.
-- **Reason:** The fix changes the rules in force of the shared `git-merge` skill, and no recorded user decision covers that change.
+- **Reason:** Pull request https://github.com/Firna-AI/skills/pull/115 holds option B and waits for Cal's merge, so this item stays until that merge.
 
 - **Source:** Review.
 - **Category:** Process.
@@ -37,5 +37,5 @@
   - `plans/follow-ups/follow-up-fact-and-link-errors-2026-12-02.md`: the same cause. The merge of 2026-12-02 moved the smoke script lines that it cites, and the script of option C would have listed them. Its **Wider fix** names option C here for moved lines.
   - `plans/follow-ups/follow-up-copies-of-changed-protocol-sections.md`: a shared approach. Its option B lists, from a diff, each item that cites a changed protocol file, and one script could build both lists.
   - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: a shared approach. Its option D lists the items whose **Location** names a file that a change edits, as option C here lists the lines of a branch that name a file that a merge changed.
-- **Recommendation:** C. It finds each stale line before the push, and the script costs one review step after each merge.
-- **Action:** ask the user, because option C changes the rules in force of the shared `git-merge` skill, with a new step after each merge commit, and no recorded user decision covers that change.
+- **Recommendation:** B, which Cal chose on 2026-12-03. One sentence in the shared skill makes the agent re-check the moved lines before the push, with no new script. The first recommendation was C, the same step with a script, which best protects the codebase.
+- **Action:** fix after merge, apply B, because Cal chose B on 2026-12-03. Milestone 24, "Shared merge step sentence", of `plans/element-inspection.md` deletes this item only after Cal merges https://github.com/Firna-AI/skills/pull/115.

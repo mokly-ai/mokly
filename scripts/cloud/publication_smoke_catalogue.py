@@ -21,6 +21,11 @@ def private_access(api, catalogue, owner, project, publication, fixture_files):
         assert headers["content-type"] == "text/html"
         head, metadata = catalogue.fetch(publication, route, method="HEAD", cookie=cookie, expected=status)
         assert head == b"" and int(metadata["content-length"]) == len(body)
+    probe = "mokly-viewer/client/frame-probe.js"
+    assert fixture_files[probe] != catalogue.frame_probe
+    body, headers = catalogue.fetch(publication, "/" + probe, cookie=cookie)
+    assert body == catalogue.frame_probe and headers["cache-control"] == "no-store"
+    assert headers["etag"] == 'W/"' + hashlib.sha256(catalogue.frame_probe).hexdigest() + '"'
     for route in ["/mokly-upload.json", "/.mokly-export-artifact"]:
         body, _ = catalogue.fetch(publication, route, cookie=cookie, expected=404)
         assert body == fixture_files["404.html"]
@@ -36,7 +41,7 @@ def private_access(api, catalogue, owner, project, publication, fixture_files):
     assert private_body == fixture_files["index.html"]
     assert "content-encoding" not in private_headers
     assert private_headers["cache-control"] == "no-store"
-    print("PASS private grants: one-use exchange, signed cookies, GET/HEAD, fragments, 404 and identity delivery")
+    print("PASS private grants: one-use exchange, signed cookies, GET/HEAD, fragments, cloud frame probe, 404 and identity delivery")
     return cookie
 
 

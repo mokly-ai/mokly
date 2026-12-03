@@ -40,3 +40,7 @@
   `preview` label.
 - **Done when:** A dated result names the pull request, the Preview workflow
   run, and the result of each of the three jobs.
+- **Related:** `plans/follow-ups/preview-pull-request-target-startup-failure.md`:
+  work that waits. The three jobs of the task run only on
+  `pull_request_target`, and every run of that event fails at startup since
+  2026-12-02 23:45 UTC.

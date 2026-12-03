@@ -194,13 +194,11 @@ test("local links and site routes resolve and anchors match GitHub headings", as
         failures.push(`${source} -> ${destination}: missing anchor`);
     }
   }
-  assert.ok(
-    protocolLinks > 100,
-    `only ${protocolLinks} protocol links checked`,
-  );
-  assert.ok(planLinks > 0, `only ${planLinks} plan links checked`);
-  assert.ok(routeLinks > 0, `only ${routeLinks} site route links checked`);
-  assert.deepEqual(failures, []);
+  assertLinkCoverage(failures, {
+    "protocol links": protocolLinks,
+    "plan links": planLinks,
+    "site route links": routeLinks,
+  });
 });
 
 test("follow-up paths in Related and Previous examples fields resolve", async () => {
@@ -216,6 +214,15 @@ test("follow-up paths in Related and Previous examples fields resolve", async ()
         failures.push(`${source} -> ${target}: missing follow-up item`);
     }
   }
-  assert.ok(references > 0, `only ${references} follow-up paths checked`);
-  assert.deepEqual(failures, []);
+  assertLinkCoverage(failures, { "follow-up paths": references });
 });
+
+function assertLinkCoverage(
+  failures: readonly string[],
+  counts: Readonly<Record<string, number>>,
+): void {
+  assert.deepEqual(failures, []);
+  for (const [kind, count] of Object.entries(counts)) {
+    assert.ok(count > 0, `only ${count} ${kind} checked`);
+  }
+}

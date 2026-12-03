@@ -1,10 +1,10 @@
 # Allowed element lists exceed the message cap
 
-- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Needs decision.
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, round 4 of the review of Milestone 6, finding 100. The round 3 check of the reply cap test found the problem first. The first pass recommended C. The finding check of 2026-12-02 added D, E, and F and recommended D.
 - **Location:** `docs/protocol/mokly-frame-elements.md:111-116` and `:163-164` (the limits of an element list), `docs/protocol/mokly-frame-probe-wire.md:53` (the message cap), `packages/frame/src/probe/index.ts:19-31` (`send`), `packages/frame/src/probe/box_budget.ts:1-11`, `packages/frame/src/probe/elements.ts:98-102`, `packages/frame/src/probe/frame_messages.ts:44` (the host's check of the total), `packages/frame/src/adapters/same_origin_adapter.ts:64` (`listElements`), `packages/frame/tests/probe_elements.test.ts:151`, `packages/frame/tests/probe_element_oversize.test.ts:38`
-- **Reason:** Every option changes a rule of the element contract or of the wire, and no user decision covers that change.
+- **Reason:** The work waits for Milestone 22, "Frame answers of 2026-12-03", of `plans/element-inspection.md`, which applies option C to both list kinds and deletes this item.
 
 - **Terms:**
   - **Element list:** the result of `listElementBoundaries(elements)`: one `ElementBoundary`, an element number and its boxes, for each listed number.
@@ -23,7 +23,7 @@
     - The longest valid reply passes 1,050,000 bytes, about four times the cap. It holds 1,024 six-digit numbers, 8,192 boxes, and the longest JSON form of each coordinate.
   - Two tests pin the current numbers. "an element list accepts 1,024 numbers with 8,192 boxes and rejects the next box" (`packages/frame/tests/probe_elements.test.ts:151`) runs the runtime directly. "the built probe rejects an oversized element reply and answers the next request" (`packages/frame/tests/probe_element_oversize.test.ts:6`) sends 1,024 numbers with 8,192 boxes at line 38, a list that the contract allows, and expects `limit`.
   - The viewer calls no element method at commit `8c43e0565`. The status line of `docs/protocol/mokly-viewer-element-selection.md` names the work that adds the calls. The planned element markers and highlights of the viewer list only the elements that a host references.
-  - Commit `8c43e0565` used wire version 5 for the element messages. The tag `v0.25.0` of 2026-12-02 holds version 5 without them, so the element messages now use version 6. After the merge, Mokly Cloud stores pages with these messages, so a change of the element contract in the same release window meets the class of `frame-wire-version-names-two-request-sets.md`.
+  - Commit `8c43e0565` used wire version 5 for the element messages. The tag `v0.25.0` of 2026-12-02 holds version 5 without them, so the element messages now use version 6. After the merge, Mokly Cloud serves the version 6 probe to stored publications. On 2026-12-03 Cal chose a frame wire rule, which `docs/protocol/mokly-format-versions.md` states: once `main` holds the release window's new wire number, a later change of the frame messages waits for the next release window. So a change of the element contract lands in version 6 before the merge, or it waits for the next release window.
   - An option that changes the probe runs `npm run build`, applies the [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints), and runs `packages/frame/tests/probe_budget.test.ts`. It regenerates the cloud contract fixtures with `cargo xtask mokly-fixtures`, because they hold the probe bytes.
 - **Problem:** The shortest reply with 8,192 boxes is 290,081 bytes, over the 262,144-byte cap. So the probe rejects with `limit` an element list that the contract allows, and the same-origin adapter returns the same list. The test at `probe_element_oversize.test.ts:38` now expects that `limit`.
 - **Impact if no action:** A host can lose all geometry for a valid list when the same preview moves to another origin, such as from Serve to Mokly Cloud. A host that splits the list into smaller requests can mix boxes from different layouts.
@@ -60,10 +60,9 @@
 - **Previous examples:** The instance list has used the same byte cap with a separate 8,192-box total since commit `d7b0ac356` of 2026-09-16. `frame-instance-lists-exceed-message-cap.md` records it.
 - **Related:**
   - [frame-instance-lists-exceed-message-cap.md](./frame-instance-lists-exceed-message-cap.md): the same cause and a shared wider fix. C here is the delivery path of its option E.
-  - [frame-wire-version-names-two-request-sets.md](./frame-wire-version-names-two-request-sets.md): work that waits for the answer. B, C, D, and E here change the element contract. Decide the wire step once for both items.
   - [frame-state-changes-wait-for-request-slots.md](./frame-state-changes-wait-for-request-slots.md): the same code. C here changes how the transport matches replies to requests, and its options B, D, E, and G change how the transport admits requests. When both are chosen, make one transport change.
   - [frame-element-event-checks-its-document.md](./frame-element-event-checks-its-document.md): the same messages. Its options B and E add fields to the element messages, and E adds one to `list-elements`. When both change the wire, make one change with one probe budget step and one fixture update.
   - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same messages. Its option B adds a fingerprint for each number to `list-elements`. When both change that message, make one wire change.
   - [instance-list-box-total-untested.md](./instance-list-box-total-untested.md): the same code. D here gives the element list its own total in `box_budget.ts` and moves the element pair that its background describes. Its option B combines the total checks of both lists in the same file.
-- **Recommendation:** D. Every allowed list then fits one message, so both adapters give the same complete result from one measurement, and no planned viewer feature needs more than 1,792 boxes in one list. C best protects the codebase.
-- **Action:** ask the user, because every option changes a rule of the element contract or of the wire.
+- **Recommendation:** C, which Cal chose on 2026-12-03. One bounded delivery path then gives every allowed list, of elements and of instances, complete and from one measurement. The first recommendation was D, one fixed total of 1,792 boxes that every reply fits.
+- **Action:** fix after merge, apply C, because Cal chose C on 2026-12-03, and Milestone 22, "Frame answers of 2026-12-03", of `plans/element-inspection.md` holds the work.

@@ -10,7 +10,7 @@
   `packages/viewer/src/catalogue/sources.ts:124` and `:162`,
   `crates/mokly-model/src/projection.rs:110`,
   `docs/protocol/mokly-documents.md:183`, and
-  `docs/protocol/mokly-format-versions.md:47`.
+  `docs/protocol/mokly-format-versions.md:59`.
 - **Reason:** Removing the lookup removes links from released catalogue
   indexes, so the work needs a user decision beyond the producer fix.
   On 2026-11-18, the user deferred this choice to a later batch.

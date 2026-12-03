@@ -22,6 +22,8 @@
 - **Left out:** None.
 - **Wider fix:** None. The finding is one marker choice.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/shared-preview-comment-publisher.md`, the same steps.
+- **Related:**
+  - `plans/follow-ups/shared-preview-comment-publisher.md`, the same steps.
+  - `plans/follow-ups/preview-pull-request-target-startup-failure.md`, the same jobs. Its options D and E move the `release` job to another event or workflow, which changes which runs write the shared comment.
 - **Recommendation:** A. It separates the two previews with the smallest change.
 - **Action:** fix after merge, apply A, because the branch that found it changed only the retry of these steps.
