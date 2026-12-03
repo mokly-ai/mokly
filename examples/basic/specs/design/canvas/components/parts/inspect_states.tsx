@@ -1,6 +1,5 @@
 import { mockLink } from "@mokly/mokly";
 
-import { InstanceTree } from "../../../../../../../packages/ui/src/instance-tree/instance-tree.js";
 import { PropsMessage } from "../../../../../../../packages/ui/src/props-panel/props-panel.js";
 import {
   UsageList,
@@ -8,24 +7,16 @@ import {
   type UsageRow,
 } from "../../../../../../../packages/ui/src/usage-list/usage-list.js";
 import { CONTROLS_COPY } from "../../../components/controls/parts/copy.js";
-import { SUBJECTS } from "../../../parts/subjects.js";
-import { COMPONENT_IDENTITIES } from "../../parts/component_identity.js";
-import { CANVAS_ENTRIES } from "../../parts/entries.js";
 import type { CanvasFrameSpec } from "../../parts/frames.js";
-import {
-  InspectFold,
-  InspectFrames,
-  InspectHead,
-  InspectRationale,
-  InspectSelection,
-} from "../../parts/inspect.js";
-import { SubjectRows } from "../../parts/inspect_entries.js";
+import { InspectFold } from "../../parts/inspect.js";
 import { ScreenUsage, actionUsedBy } from "../../parts/inspect_folds.js";
+import { InspectBody, InspectLayers } from "../../parts/inspect_layers.js";
+import { ScreenInspect } from "../../parts/inspect_screen.js";
 import { InspectFrameSelected } from "../../parts/inspect_selection.js";
-import { ComponentHead, SET_FILTER } from "../../parts/inspect_sets.js";
-import { InspectVariants } from "../../parts/inspect_variants.js";
+import { DETAILS_INSTANCES } from "../../parts/instance_records.js";
+import type { SelectionFrame } from "../../parts/instances.js";
+import { DETAILS_LAYERS } from "../../parts/layer_screens.js";
 
-import { REMOVED_COMPACT } from "./branch.js";
 import { EXPLORER_PAGES as E } from "./destinations.js";
 import { CompactSavedProps } from "./props.js";
 
@@ -50,14 +41,14 @@ function removedConsumer(): UsageRow {
 
 /**
  * Inspect for the removed Compact on its parent's variant set, with its
- * frame selected: the Action's head with Compact's path and its Removed
- * status, the Action itself and its current variants with Compact checked
- * after them, the ten frames, and the selected frame. Props shows Compact's
- * saved props read-only. A removed variant keeps its own lists: the
- * consumers of the Action, and the screens that the change affects, which
- * keep Farewell, a removed former consumer. Removing a saved variant changes
- * no current consumer's render, so Welcome and Details stay out of that
- * list.
+ * frame selected: the frame holds the message of its missing current
+ * version, so the Layers tree names that the view cannot be inspected; the
+ * selected frame in the Selection section; Props, which shows Compact's
+ * saved props read-only; and Usage. A removed variant keeps its own lists:
+ * the consumers of the Action, and the screens that the change affects,
+ * which keep Farewell, a removed former consumer. Removing a saved variant
+ * changes no current consumer's render, so Welcome and Details stay out of
+ * that list.
  */
 export function RemovedInspect({
   frame,
@@ -66,28 +57,9 @@ export function RemovedInspect({
   frame: CanvasFrameSpec;
 }) {
   return (
-    <>
-      <ComponentHead
-        component={COMPONENT_IDENTITIES.action}
-        entry={REMOVED_COMPACT}
-      />
-      <InspectVariants
-        variants={[
-          { label: COMPONENT_IDENTITIES.action.title },
-          { label: "Default" },
-          { label: "Disabled" },
-          { label: "Secondary" },
-          {
-            label: "Compact · Removed",
-            current: true,
-            to: E.explorerRemoved,
-          },
-        ]}
-      />
-      <InspectFrames
-        count={10}
-        filter={{ ...SET_FILTER, unavailable: "empty" }}
-      />
+    <InspectBody
+      layers={<InspectLayers frame={frame} nodes={[]} status="unavailable" />}
+    >
       <InspectFrameSelected frame={frame} initial variant="Compact" />
       <InspectFold name="props" title="Props">
         <CompactSavedProps />
@@ -95,7 +67,7 @@ export function RemovedInspect({
       <InspectFold count={actionUsedBy().length} name="usage" title="Usage">
         <UsageList affected={[removedConsumer()]} usedBy={actionUsedBy()} />
       </InspectFold>
-    </>
+    </InspectBody>
   );
 }
 
@@ -108,57 +80,34 @@ export type InspectionState = "unavailable" | "waiting";
 /**
  * Inspect for Details while its view's usage is not ready: waiting until
  * the frame adopts it, or unavailable because the view has no inspection
- * metadata. The Components section and the Highlight components switch say
- * which, and never claim an empty list. Details supplies no props of its
- * own, so Props waits too, or says that props are unavailable. Its own
- * usage has arrived while it waits; without inspection metadata, the
- * catalogue has not been checked.
+ * metadata. The Layers tree's head says which, and never claims an empty
+ * list. Details supplies no props of its own, so Props waits too, or says
+ * that props are unavailable. Its own usage has arrived while it waits;
+ * without inspection metadata, the catalogue has not been checked.
  */
-export function InspectionInspect({ state }: { state: InspectionState }) {
-  const subject = SUBJECTS.details;
+export function InspectionInspect({
+  frame,
+  state,
+}: {
+  /** The shown frame, whose page the tree lists. */
+  frame: SelectionFrame;
+  state: InspectionState;
+}) {
   const waiting = state === "waiting";
   return (
-    <>
-      <InspectHead
-        description={subject.description}
-        entry={CANVAS_ENTRIES.details}
-        rows={<SubjectRows subject="details" />}
-        source={subject.source}
-      />
-      <InspectRationale noun="screen" text={subject.rationale} />
-      <InspectVariants variants={[{ label: "Details", current: true }]} />
-      <InspectFrames
-        count={4}
-        filter={{
-          viewports: true,
-          mobile: true,
-          desktop: true,
-          light: true,
-          dark: true,
-          highlight: false,
-          unavailable: waiting ? "loading" : "unavailable",
-        }}
-      />
-      <InspectSelection />
-      <InspectFold name="props" title="Props">
-        <PropsMessage pending={waiting}>
-          {waiting ? WAITING : CONTROLS_COPY.propsUnavailable}
-        </PropsMessage>
-      </InspectFold>
-      <InspectFold name="usage" title="Usage">
-        {waiting ? <ScreenUsage /> : <UsageStatus status="unchecked" />}
-      </InspectFold>
-      <InspectFold initial name="components" open title="Components">
-        <InstanceTree
-          usage={
-            waiting
-              ? { status: "waiting", text: WAITING }
-              : { status: "unavailable" }
-          }
-          viewport="mobile"
-          viewports={[]}
-        />
-      </InspectFold>
-    </>
+    <ScreenInspect
+      frame={frame}
+      instances={DETAILS_INSTANCES}
+      layers={DETAILS_LAYERS.nodes}
+      props={{
+        body: (
+          <PropsMessage pending={waiting}>
+            {waiting ? WAITING : CONTROLS_COPY.propsUnavailable}
+          </PropsMessage>
+        ),
+      }}
+      records={state}
+      usage={waiting ? <ScreenUsage /> : <UsageStatus status="unchecked" />}
+    />
   );
 }

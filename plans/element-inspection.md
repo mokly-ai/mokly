@@ -502,8 +502,8 @@ both: the tree at its top and the details below it.
 - Rejected: **A**, the recommendation, a tab of the left panel beside the
   catalogue, under which the catalogue hides while Layers shows. The other
   options of the record below.
-- The design section "Browse and Inspect" follows B. It holds the questions
-  that B leaves open as open notes for Milestone 16.
+- The design section "Browse and Inspect" follows B. Its design calls of
+  2026-12-03 settle the questions that B leaves open.
 - The record of the question follows.
 
 - **Severity:** Medium. **Effort:** Medium.
@@ -550,8 +550,8 @@ unavailable states, so it needs no new copy.
 - Reason: one tree in one shape serves the pointer, the keyboard, and the
   overview, and it cannot drift into two shapes.
 - Rejected: the other options of the record below.
-- The open note on the highlight's nested focus, in the design section
-  "Browse and Inspect", stays open for Milestone 16.
+- A design call of 2026-12-03 in the design section "Browse and Inspect"
+  settles the highlight's nested focus: the selection takes over that focus.
 - The record of the question follows.
 
 - **Severity:** Medium. **Effort:** Medium.
@@ -1093,9 +1093,10 @@ docs say "the Browse tab", so that they do not mean the whole shell.
   classes, its source location, and its size and box model. A chip names the
   owning component and selects it. Under decision 16's B, the chip names the
   holding component, also for slot content. Under decision 15's C, the
-  element's path from its component and its children are not buttons. An
-  open note of the section "Browse and Inspect" asks whether the section
-  still shows them as text.
+  element's path from its component and its children are not buttons. The
+  Selection section shows no path and no children, because the Layers tree
+  shows them. A design call of 2026-12-03 in the section "Browse and Inspect"
+  sets this rule.
 - An element selection clears when its frame is replaced, when its map is not
   available, or when the runtime check fails, as an instance selection clears.
 - The compact layout's pill names the selected element, the word "in", its
@@ -1134,10 +1135,10 @@ docs say "the Browse tab", so that they do not mean the whole shell.
 Option I of decision 8 splits the canvas into a Browse mode and an Inspect
 mode. This section holds its design. Cal answered decisions 13 to 22 on
 2026-12-03, and each part below follows the chosen option. The options check
-of 2026-12-02 confirmed each design call below. Three other calls of the
-brainstorm became decisions 19, 20, and 21. An open note names a question
-that no answer settles. Milestone 16 settles each open note with a design
-call, or raises it as a decision.
+of 2026-12-02 confirmed each design call of 2026-12-02 below. Three other
+calls of the brainstorm became decisions 19, 20, and 21. Milestone 16 settled
+the five questions that the answers left open with design calls on
+2026-12-03.
 
 #### Modes
 
@@ -1235,12 +1236,19 @@ call, or raises it as a decision.
 - Design call (2026-12-02): in Inspect, the highlight keeps today's rules. A
   click selects highlighted components only, and Escape ends the highlight.
   Reason: the element selection contract.
-- Open note (2026-12-02), for Milestone 16: today a selected or expanded
-  nested entry of the Components section focuses the highlight on its
-  instance (`docs/protocol/mokly-component-explorer.md:167-171`). Decision
-  15's C removes the Components section, and no answer says which part takes
-  over that focus. The switch sits in Browse, where the Layers tree is
-  hidden. The highlight keeps its state in Inspect, where the tree shows.
+- Design call (2026-12-03): the selection takes over the nested focus of the
+  highlight, which a selected or expanded nested entry of the Components
+  section gives today (`docs/protocol/mokly-component-explorer.md:167-171`).
+  Reason: the tree's keys give Right and Left to opening and closing, and
+  Enter to selecting. A row that focused when it opened would select each row
+  that a keyboard reader opens. In the built viewer, that focus already
+  selects the instance, so the selection keeps that behaviour.
+  - In Inspect, while Highlight components is on, selecting a nested
+    component focuses the highlight on its instance. A Layers row or a
+    highlight label can make that selection.
+  - Opening or closing a Layers row selects nothing, so it does not focus.
+  - Browse shows no tree, so its highlight draws the outermost components. A
+    label in Browse selects its component and selects Inspect.
 
 #### The Layers tree
 
@@ -1321,24 +1329,48 @@ call, or raises it as a decision.
   Components count line, such as "12 instances · 5 components". The head
   also takes the waiting and unavailable states of the Components section,
   so the tree needs no new copy beyond its label.
-- Open note (2026-12-03), for Milestone 16: decision 14's B does not say how
-  the tree and the details share the panel's height. Inspect needs a rule
-  for the height of the tree's scroll region, such as a fixed share, a split
-  that the reader drags, or a tree that folds to its head. The same rule
-  applies to the Inspect sheet of the compact layout. No answer says either
-  whether the details scroll apart from the tree, so that a new selection
-  still scrolls them to the Selection section, as it scrolls Inspect today.
-- Open note (2026-12-03), for Milestone 16: under decision 14's B, the tree
-  has the right panel's fixed width, and the reader cannot resize it. The
-  catalogue panel keeps its resize because "a deep tree needs the width"
+- Design call (2026-12-03): the tree and the details share Inspect's height
+  at a separator that the reader drags. Reason: the navigation design gives a
+  deep tree a size that the reader sets
   (`docs/protocol/mokly-shell-design-navigation.md`, section "Catalogue
-  Panel"). No answer says how a deep row fits: the indent for each level, and
-  what a row does when its name does not fit.
-- Open note (2026-12-03), for Milestone 16: under decisions 14's B and 15's
-  C, the tree directly above the details shows the selection's path, and the
-  Selection section's path and children are not buttons. No answer says
-  whether the Selection section still shows the path and the children as
-  text, or leaves them to the tree.
+  Panel"). A fixed share alone gives a deep path no more room. A tree that
+  folds to its head leaves the tree out of view, which decision 14's B keeps
+  in view.
+  - The tree's scroll region starts at two fifths of the panel's body. It
+    takes less while its open rows need less.
+  - The separator keeps the tree's head and three rows above it, and the head
+    of the Selection section below it.
+  - The shell keeps the reader's split for each origin, as it keeps the
+    catalogue's width.
+  - The details scroll apart from the tree, so a new selection still scrolls
+    them to the Selection section, as it scrolls Inspect today.
+  - The Inspect sheet of the compact layout has no separator, because the
+    sheet's grabber already takes a drag. Its tree takes two fifths of the
+    sheet's body at each sheet height.
+- Design call (2026-12-03): rows indent 12px for each level from an 8px root
+  inset. A row draws one faint 1px guide for each ancestor level, as the
+  catalogue tree draws its guides. A row's name never wraps and never ends in
+  an ellipsis. When the open rows are wider than the tree's region, the
+  region scrolls sideways, and a selection scrolls its row's start into view.
+  The hover fill and the selected fill of a row span the region's whole
+  scroll width.
+  - Reason: the reader cannot widen the right panel, so an ellipsis would
+    leave a deep row almost no name. A sideways scroll keeps every name whole
+    at every depth, as browser developer tools do in a narrow pane. The step
+    is 12px, not the catalogue's 16px, because a page nests deeper than a
+    catalogue.
+  - In the example's static build of 2026-12-03, the deepest element of a
+    product view sits at a median depth of 5 levels and at most 9. That of a
+    design mockup sits at a median of 17 levels and at most 23. At 17 levels,
+    the indent is 200px with a 12px step and 264px with a 16px step, in a
+    panel of 312px. The numbers are in
+    `.context/element-inspection/milestone-16/depth-measurements.md`.
+- Design call (2026-12-03): the Selection section shows no path and no
+  children. The tree directly above it shows both, open on the selection's
+  path. The owner chip stays the quick way to the holding component. Reason:
+  decision 15's C keeps one structure in one shape. A text path would repeat
+  the tree's open rows in the same panel, in the Inspect sheet of a phone
+  too.
 
 #### Decisions 2 and 7 inside Inspect
 
@@ -1386,15 +1418,16 @@ call, or raises it as a decision.
   under Cal's answer A of 2026-12-03 to review finding 102.
 - The calls above still hold in the Inspect state. A modified or a middle
   click on a marked link opens a new tab, and Escape steps up the selection.
-- Open note (2026-12-02), for Milestone 16: each Escape ends the active
-  frame today (`docs/protocol/mokly-shell-canvas-stage.md:152-154`), and the
-  effect in `packages/viewer/src/shell/canvas_frame_input.tsx:69-71` does not
-  make the frame active again when the selection stays in it. An Escape that
-  steps up then stops the wheel from scrolling the frame that still holds
-  the selection. This applies to the element steps of decision 2 and to the
-  component step of decision 17's C. Decision 19's A keeps today's scroll
-  rules and does not settle it. Milestone 17 states the rule, and Milestone
-  8 builds it.
+- Design call (2026-12-03): an Escape that steps up the selection keeps its
+  frame active, as an Escape that ends Highlight components or a pick keeps
+  it today (`docs/protocol/mokly-shell-canvas-stage.md`, section "Active
+  Frame"). Every other Escape keeps today's rule for the active frame. The
+  rule covers the element steps of decision 2 and the component step of
+  decision 17's C. Reason: the canvas stage already keeps the frame active
+  for an Escape that keeps the selection, and a selection makes its frame
+  active. A step that leaves the selection in the same frame then keeps the
+  wheel on that frame's page. Milestone 17 states the rule, and Milestone 8
+  builds it.
 - Decision 20's A settles the open note of 2026-12-02 on presses. The call
   above on clicks did not cover a press, which keeps its default action, so
   a press could focus a text field, open a `select`, or drag a range
@@ -1422,8 +1455,10 @@ call, or raises it as a decision.
   element selection contract.
 - Under decision 14's B, the panel sheet holds Inspect as the wide panel
   does. This Inspect sheet holds the tree at its top and the details below
-  it. The catalogue sheet holds the catalogue alone, as today. The open note
-  on the height of the tree, in "The Layers tree", applies to the sheet too.
+  it. The catalogue sheet holds the catalogue alone, as today. The design
+  call of 2026-12-03 on the tree's height, in "The Layers tree", covers the
+  sheet too. The sheet has no separator, and its tree takes two fifths of its
+  body.
 - Under decision 19's A, every frame of the compact layout stays active, so
   a swipe scrolls the page in both modes.
 
@@ -2035,6 +2070,9 @@ apply in Inspect only.
       hover outline of the element that the next click selects. Escape steps
       up under decision 17's C, with the rule that Milestone 21 adds to the
       canvas selection.
+- [ ] Keep the frame active after an Escape that steps up the selection.
+      Every other Escape keeps today's rule for the active frame (design call
+      of 2026-12-03 in "How the frame stops links in Inspect").
 - [ ] Change the empty hint in
       `packages/ui/src/inspect-selection/inspect-selection.tsx` to "Click an
       element on a frame to inspect it." Add no Elements row to a
@@ -2043,9 +2081,9 @@ apply in Inspect only.
 - [ ] Extend `CanvasSelection`, `InspectSelection`, `BoxModel`, and
       `SelectionPill` in `packages/ui/src` for an element. The chip and the
       pill name the holding component, under decision 16's B. The path and
-      the children are not buttons, under decision 15's C. Show them as text
-      only when Milestone 16 settles its open note on the Selection path
-      that way.
+      the children are not buttons, under decision 15's C. Show no path and
+      no children in the Selection section, because the Layers tree shows
+      them (design call of 2026-12-03 in "The Layers tree").
 - [ ] Wire the element details in `packages/viewer/src/shell/selection_details.ts`
       and the Inspect container.
 - [ ] Show the state of a frame whose element details are not available.
@@ -2190,11 +2228,10 @@ Tags: mockup
 
 Depends on: 1
 
-Draw option I of decision 8 in the design catalogue and in the cloud mockups:
-the two modes, the split of the right panel, and the Layers tree at the top
-of Inspect. Cal answered decisions 13 to 22 on 2026-12-03. The design section
-"Browse and Inspect" and the TODOs of Milestones 8 and 16 to 21 follow the
-chosen options.
+Draw option I of decision 8 in the design catalogue: the two modes, the split
+of the right panel, and the Layers tree at the top of Inspect. Cal answered
+decisions 13 to 22 on 2026-12-03. The design section "Browse and Inspect" and
+the TODOs of Milestones 8 and 16 to 21 follow the chosen options.
 
 - [ ] Draw the right panel's tabs Browse, Inspect, and Changes, under
       decisions 13's A and 22's A, in
@@ -2235,10 +2272,6 @@ chosen options.
       `elements/path` and its saved state under decision 15's C: the Layers
       tree replaces the keyboard path, so the steps show in the tree at the
       top of Inspect.
-- [ ] Update the cloud mockups that draw the viewer's panel:
-      `docs/mockups/src/screens/product/viewer/published-panel.tsx`,
-      `published-inspect.tsx`, and `published-workspace.tsx`, and their tests
-      such as `docs/mockups/src/_tests_/viewer-ready-stage.spec.ts`.
 - [ ] Add the new screens to `tests/fixtures/design/inventory.json` and
       `tests/fixtures/design-library/browser-inventory.json`.
 - [ ] Run the mockup check named in `AGENTS.md` and the cloud mockup check of
@@ -2267,7 +2300,9 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
   - [ ] `docs/protocol/mokly-viewer-selection.md`: the panel state.
   - [ ] `docs/protocol/mokly-shell-device-chrome.md`: the dock, the pill,
         and the Inspect sheet with the tree at its top and the details below
-        it.
+        it. The sheet has no separator, and its tree takes two fifths of the
+        sheet's body at each sheet height (design call of 2026-12-03 in "The
+        Layers tree").
 - [ ] Write decision 7's D for nested components, the holding component of
       decision 16's B, and the Escape of decision 17's C in
       `docs/protocol/mokly-viewer-element-selection.md`. Drop "a click
@@ -2277,7 +2312,15 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
       `docs/protocol/mokly-viewer-layers.md`, with the tree's place, data,
       rows, default depth, following rules, keys, and unavailable state. The
       page and the inspector design say that the tree is the top part of
-      Inspect, above Selection, under decision 14's B.
+      Inspect, above Selection, under decision 14's B. A separator that the
+      reader drags splits the height between the tree and the details, and
+      the details scroll apart. The tree starts at two fifths of the panel's
+      body, and the shell keeps the split for each origin (design call of
+      2026-12-03 in "The Layers tree"). Rows indent 12px for each level from
+      an 8px root inset, with one 1px guide for each ancestor level. A name
+      never wraps or ends in an ellipsis. The tree's region scrolls sideways,
+      a selection scrolls its row's start into view, and the row fills span
+      the scroll width (design call of 2026-12-03 in "The Layers tree").
 - [ ] Under decision 15's C, remove the rules of the Components list from
       `docs/protocol/mokly-component-explorer.md`, section "Components In
       The Screen Inspector", and keep the rules of that section that still
@@ -2285,19 +2328,28 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
       Remove the Components section from Inspect's sections in the
       inspector design. The list's count line and its waiting and
       unavailable states move to the Layers page. Replace the keyboard path
-      of the element selection page with the Layers tree.
+      of the element selection page with the Layers tree. Say there that the
+      Selection section shows no path and no children (design call of
+      2026-12-03 in "The Layers tree").
 - [ ] Move the Frames filter and Highlight components to Browse in
       `docs/protocol/mokly-shell-canvas-stage.md`,
       `docs/protocol/mokly-component-workspace-design.md`, and
       `docs/protocol/mokly-component-explorer.md`. Write the highlight rule of
       decision 21's A in `docs/protocol/mokly-viewer-selection.md` and in the
       element selection page: in Browse, every highlight only draws, and the
-      frames stay in mode `off`.
+      frames stay in mode `off`. In the component explorer, write that
+      selecting a nested component focuses the highlight on it. Opening or
+      closing a Layers row does not focus the highlight (design call of
+      2026-12-03 in "Highlight components").
 - [ ] Under decision 19's A, the scroll rules of
       `docs/protocol/mokly-shell-canvas-stage.md`, section "Active Frame",
       stay. Update that section for the modes: Variants and a frame's label
       make a frame active in Browse too, a Layers row replaces the component
       tree, and one active frame holds in every tab.
+- [ ] In `docs/protocol/mokly-shell-canvas-stage.md`, section "Active Frame",
+      write that an Escape that steps up the selection keeps its frame active.
+      Every other Escape keeps today's rule for the active frame (design call
+      of 2026-12-03 in "How the frame stops links in Inspect").
 - [ ] Add the frame's Inspect state of decision 20's A to
       `docs/protocol/mokly-frame-adapter.md` and to the wire messages of
       `docs/protocol/mokly-frame-elements.md`, in wire version 6.
@@ -2326,6 +2378,12 @@ Escape rules, which the rules of each mode extend.
       `packages/ui/src/panel-tabs/panel-tabs.tsx`, the dock's names and glyphs
       in `packages/ui/src/canvas-dock/canvas-dock.tsx`, the store, and
       `packages/viewer/src/shell/right_panel.tsx`.
+- [ ] Update the cloud mockups that draw the viewer's panel:
+      `docs/mockups/src/screens/product/viewer/published-panel.tsx`,
+      `published-inspect.tsx`, and `published-workspace.tsx`, and their tests
+      such as `docs/mockups/src/_tests_/viewer-ready-stage.spec.ts`. Moved
+      from Milestone 16 on 2026-12-03, because the cloud drawings compose the
+      package parts, which get the Browse tab in this milestone.
 - [ ] Split the panel in `packages/viewer/src/shell/workspace_panel.tsx`,
       `workspace_inspect.tsx`, and `target_panel.tsx`. Show Browse alone
       where Inspect would hold nothing. Milestone 19 adds the Layers tree at
@@ -2366,19 +2424,31 @@ of Milestone 21. The tree lives in Inspect, which Milestone 18 splits, so this
 milestone follows Milestone 18.
 
 - [ ] Add the tree to `@mokly/ui` under `packages/ui/src`, with kebab-case
-      file names, from the mockups' design part.
+      file names, from the mockups' design part. Rows indent 12px for each
+      level from an 8px root inset, with one 1px guide for each ancestor
+      level. A name never wraps or ends in an ellipsis. The tree's region
+      scrolls sideways, a selection scrolls its row's start into view, and the
+      row fills span the scroll width (design call of 2026-12-03 in "The
+      Layers tree").
 - [ ] Place it at the top of Inspect, above Selection, in its own scroll
       region, under decision 14's B. On a phone, the Inspect sheet holds the
       tree at its top and the details below it. Follow the mockups of
-      Milestone 16 for the height and the width of the tree.
+      Milestone 16 for the height and the width of the tree. A separator that
+      the reader drags splits the height between the tree and the details,
+      and the details scroll apart. The tree starts at two fifths of the
+      panel's body, and the shell keeps the split for each origin. The sheet
+      has no separator, and its tree takes two fifths of the sheet's body at
+      each sheet height (design call of 2026-12-03 in "The Layers tree").
 - [ ] Wire it in a container under `packages/viewer/src/shell`, with the
       following rules, the row hover, and the unavailable state.
 - [ ] Under decision 15's C, delete Inspect's Components section and the
       instance tree, and list them under "Replaced ways" with their
       consumers. The tree's head takes the count line and the waiting and
-      unavailable states of the Components section. Milestone 16 moves the
-      mockups that draw the section, and Milestone 17 moves its protocol
-      pages. The other consumers:
+      unavailable states of the Components section. The selection takes over
+      the highlight's nested focus, and opening or closing a Layers row does
+      not focus the highlight (design call of 2026-12-03 in "Highlight
+      components"). Milestone 16 moves the mockups that draw the section, and
+      Milestone 17 moves its protocol pages. The other consumers:
   - [ ] `packages/ui/src/instance-tree/` and its tests
   - [ ] `packages/viewer/src/shell/workspace_instances.tsx` and
         `workspace_panel.tsx`, and their tests

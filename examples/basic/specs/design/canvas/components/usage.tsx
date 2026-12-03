@@ -16,6 +16,7 @@ import {
   EXPLORER_KEYS,
   actionBranchChanges,
 } from "./parts/branch.js";
+import { DefaultBrowse } from "./parts/browse.js";
 import { EXPLORER_PAGES as E } from "./parts/destinations.js";
 import {
   DefaultInspect,
@@ -58,7 +59,7 @@ function DefaultUsage({
   const frame = useChosenFrame(frames, "default", viewport);
   const design = USAGE_PAGES[state];
   const catalogue = actionBranchChanges(EXPLORER_KEYS.default);
-  const panel = <DefaultInspect design={design} frame={frame} state={state} />;
+  const panel = <DefaultInspect frame={frame} state={state} />;
   return state === "usage" ? (
     <VariantSetArtboard
       catalogue={catalogue}
@@ -70,6 +71,7 @@ function DefaultUsage({
       panel={panel}
       selection={{ frame }}
       sheet="panel"
+      tab="inspect"
       viewport={viewport}
     />
   ) : (
@@ -79,6 +81,7 @@ function DefaultUsage({
       entry={CHANGED_DEFAULT}
       panel={panel}
       sheet="panel"
+      tab="inspect"
       viewport={viewport}
     >
       <DetailsStage
@@ -88,6 +91,31 @@ function DefaultUsage({
         picked={frame.id}
       />
     </CanvasShell>
+  );
+}
+
+/**
+ * Default chosen on the Action branch while Browse shows: its Light frame
+ * stays selected, and on a phone its frame of the appearance's scheme, and
+ * Browse names Default with its Changed status and checks it among the
+ * changed variants, in the open Browse sheet of a phone.
+ */
+function DefaultOnBrowse({ viewport }: { viewport: ArtboardViewport }) {
+  const frames = actionSetFrames();
+  const frame = useChosenFrame(frames, "default", viewport);
+  return (
+    <VariantSetArtboard
+      catalogue={actionBranchChanges(EXPLORER_KEYS.default)}
+      design={E.explorerUsageBrowse}
+      entry={CHANGED_DEFAULT}
+      fit={SET_FITS.action}
+      frames={frames}
+      panel={<DefaultBrowse />}
+      selection={{ frame }}
+      sheet="panel"
+      tab="browse"
+      viewport={viewport}
+    />
   );
 }
 
@@ -114,6 +142,12 @@ export const canvasExplorerUsageScreen = defineScreen({
         "Usage failed to load",
         "The parent's detail, which holds the usage, could not be loaded, so the variant page is unavailable: the stage says that the component could not be shown, Props reads Props couldn’t be loaded., and Usage reads Usage couldn’t be loaded. with no count, list, or empty state. Each Try again loads the details again, which opens Loading usage.",
         (viewport) => <DefaultUsage state="failed" viewport={viewport} />,
+      ),
+      explorerState(
+        "browse",
+        "Changed variant on Browse",
+        "Default on Browse: its frame stays selected, the head names Default with its Changed status, and Variants checks Default, with the changed mark of the Action and of each saved variant. On a phone, the Browse sheet is open.",
+        (viewport) => <DefaultOnBrowse viewport={viewport} />,
       ),
     ],
   ),

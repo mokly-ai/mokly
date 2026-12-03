@@ -170,21 +170,28 @@ screen derives its states from real props instead.
 `specs/design/components/controls/parts/copy.ts` holds the settled copy of
 the controls in Inspect's Props section.
 
-`specs/design/canvas/` holds the Canvas viewer family: 46 screens and 69
-saved variants in twelve folders, which the
+`specs/design/canvas/` holds the Canvas viewer family: 56 screens and 80
+saved variants in fourteen folders, which the
 [Canvas inventory](../../docs/protocol/mokly-shell-canvas-inventory.md)
 lists. A screen opens as four frames on a dot-grid canvas, between the
-floating catalogue and the right panel. A use case opens as one row of step
-frames, and a removed entry as the frames of its previous version. Each
+floating catalogue and the right panel, whose tabs Browse, Inspect, and
+Changes set what a click on a frame does: Browse shows the entry, and Inspect
+shows the Layers tree above the selection's details. The `browse/` folder
+draws what Browse alone shows, and the `layers/` folder the states of the
+Layers tree. A use case opens as one
+row of step frames, and a removed entry as the frames of its previous
+version. Each
 mobile view draws the compact layout: one frame and the dock. Only the
 startup views of `specs/design/canvas/loading/` draw no chrome, because the
 shell draws none before the catalogue arrives. The family's shared scaffolds,
 instance records
 and destinations live in `specs/design/canvas/parts/`, and each folder keeps
 the parts of its own states in its own `parts/` directory. The family's
-eleven shared parts, the `canvas` and `panels` groups of
-`specs/design/library/` and the inspector's Frames filter and box model,
-implement their own markup, because `@mokly/ui` does not provide them yet.
+thirteen shared parts, the `canvas` and `panels` groups of
+`specs/design/library/` and the inspector's Frames filter, box model, and
+Layers tree, implement their own markup, because `@mokly/ui` does not provide
+them yet; the `canvas` group's pointer pictures the reader's input, which the
+viewer never draws.
 The [library README](./specs/design/library/README.md#canvas-viewer-parts)
 describes them. `specs/design/parts/canvas_palette.ts` maps the Canvas
 palette of `@mokly/ui`, imported by repository path, to the custom properties

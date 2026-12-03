@@ -17,12 +17,17 @@ import {
   InspectFrames,
   InspectHead,
   InspectRationale,
-  InspectSelection,
   WrappingPath,
 } from "../../parts/inspect.js";
 import { InspectElementSelected } from "../../parts/inspect_element.js";
-import { NoComponents, ScreenUsage } from "../../parts/inspect_folds.js";
+import { ScreenUsage } from "../../parts/inspect_folds.js";
+import {
+  InspectBody,
+  InspectLayers,
+  layerAt,
+} from "../../parts/inspect_layers.js";
 import { InspectVariants } from "../../parts/inspect_variants.js";
+import { INVOICE_LAYERS } from "../../parts/layer_screens.js";
 
 import { INVOICE } from "./invoice.js";
 
@@ -73,17 +78,10 @@ function InvoiceRows() {
 }
 
 /**
- * Inspect for the moved Invoice: its head with the Moved from row, its
- * rationale, its Overdue variant, its two Light frames, the Selection
- * section with the selected element, if any, and the folded sections of a
- * screen with no props that renders no registered component.
+ * Browse for the moved Invoice: its head with the Moved from row, its
+ * rationale, its Overdue variant, and its two Light frames.
  */
-export function InvoiceInspect({
-  element,
-}: {
-  /** The element that the reader selected on a frame; none by default. */
-  element?: CanvasElement | undefined;
-}) {
+export function InvoiceBrowse() {
   const subject = SUBJECTS.invoice;
   return (
     <>
@@ -98,20 +96,34 @@ export function InvoiceInspect({
         variants={[{ label: "Invoice", current: true }, { label: "Overdue" }]}
       />
       <InspectFrames count={2} filter={LIGHT_ONLY_FRAMES} />
-      {element === undefined ? (
-        <InspectSelection />
-      ) : (
-        <InspectElementSelected element={element} initial />
-      )}
+    </>
+  );
+}
+
+/**
+ * Inspect for the moved Invoice with an element selected: the Layers tree of
+ * the frame that holds it, whose rows are elements alone, as Invoice renders
+ * no registered component; the Selection section with the element; and the
+ * folded sections of a screen with no props.
+ */
+export function InvoiceInspect({ element }: { element: CanvasElement }) {
+  return (
+    <InspectBody
+      layers={
+        <InspectLayers
+          frame={element.frame}
+          nodes={INVOICE_LAYERS.nodes}
+          view={{ selected: layerAt(INVOICE_LAYERS.nodes, element.page) }}
+        />
+      }
+    >
+      <InspectElementSelected element={element} initial />
       <InspectFold name="props" title="Props">
         <NoPropsPanel />
       </InspectFold>
       <InspectFold name="usage" title="Usage">
         <ScreenUsage />
       </InspectFold>
-      <InspectFold count={0} name="components" title="Components">
-        <NoComponents />
-      </InspectFold>
-    </>
+    </InspectBody>
   );
 }

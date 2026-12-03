@@ -6,13 +6,14 @@ import { ELEMENT_PAGES as E, type ElementDestination } from "./destinations.js";
 
 /**
  * A Welcome state with a selection: the catalogue's Changes filter keeps
- * Welcome selected, and the Changes tab opens Welcome's Changes in Current.
+ * Welcome selected, the Browse tab opens the overview, and the Changes tab
+ * opens Welcome's Changes in Current.
  */
 const welcome = (
   canvas: NonNullable<NavigationState["canvas"]> = {},
 ): NavigationState => ({
   changes: C.catalogue,
-  canvas: { ...canvas, changesTab: C.changesCurrent },
+  canvas: { ...canvas, browseTab: C.overview, changesTab: C.changesCurrent },
 });
 
 /**
@@ -23,14 +24,22 @@ const welcome = (
  * artboard shows an element with the panel sheet open and the same
  * selection, so the pill is a picture; and on a phone, an open sheet's close
  * is a picture where no artboard shows the selection with the sheet closed.
- * The hover state's sheet closes onto the Toolbar's selection. Invoice's
- * Changes tab opens its moved outcome.
+ * The hover states' sheets close onto the selection of the first Action and
+ * of the Toolbar. Invoice's
+ * Browse tab opens the moved Invoice on Browse, and its Changes tab opens
+ * its moved outcome.
  */
 export const ELEMENT_NAVIGATION_STATES = {
   [E.elementSelected]: welcome(),
-  [E.elementHover]: welcome({ close: C.selectionToolbar }),
+  [E.elementHover]: welcome({ close: C.selectionPrimary }),
+  [E.elementHoverNested]: welcome({ close: C.selectionToolbar }),
   [E.elementOutside]: welcome(),
-  [E.elementOutsideInvoice]: { canvas: { changesTab: OUTCOME_PAGES.moved } },
+  [E.elementOutsideInvoice]: {
+    canvas: {
+      browseTab: OUTCOME_PAGES.movedInspect,
+      changesTab: OUTCOME_PAGES.moved,
+    },
+  },
   [E.elementPath]: welcome(),
   [E.elementPathActions]: welcome(),
   [E.elementUnavailable]: welcome(),

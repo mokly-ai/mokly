@@ -45,19 +45,20 @@ order: `design.css`, `design-preview.css`, `design-shots.css` with the mini
 screen sketches and the component documents that a frame holds, and
 `design-canvas.css`, which holds the roles that the Canvas palette lacks and
 the stage. Then come
-`design-canvas-inspect.css`, Inspect's sections; `design-canvas-sections.css`,
-the sections that a selection and an unfolded section fill, which imports the
-package stylesheets of the instance tree, the supplied props, the usage list,
+`design-canvas-inspect.css`, the right panel's sections;
+`design-canvas-sections.css`, Inspect's split between the Layers tree and the
+details, and the sections that a selection and an unfolded section fill,
+which imports the package stylesheets of the supplied props, the usage list,
 and the props form, and then `design-canvas-elements.css`, a selected
-element's path, its steps, and its source line, and a selected instance's
-Elements row; and `design-canvas-changes.css`, the Changes tab's
+element's source line and the line that says a frame gives no element
+details; and `design-canvas-changes.css`, the Changes tab's
 Compared rail and comparison details and Side by side on the stage. One sheet
 for the states of each Canvas folder follows: `design-canvas-outcomes.css`,
 `design-canvas-flows.css`, `design-canvas-loading.css`,
 `design-canvas-search.css`, `design-canvas-components.css`,
 `design-canvas-props.css` and `design-canvas-evidence.css`. The Element
-selection folder needs no sheet of its own, because its states draw only the
-selection and Inspect's sections.
+selection, Browse, and Layers folders need no sheet of their own, because
+their states draw only the selection, the pointer, and the panel's sections.
 `design-documents.css` sets the Markdown of a
 reading frame. After the `$componentStylesheets` marker,
 `design-canvas-shell.css` imports the shipped shell layout and holds the
@@ -65,9 +66,11 @@ shell's layout and the package parts that it restyles, and
 `design-canvas-compact.css` holds its compact form.
 
 The Canvas part sheets under `canvas/`, `panels/`, `inspector/frames-filter.css`,
-and `inspector/box-model.css` read the `--cv-*` roles, and a frame's document
+`inspector/box-model.css`, and `inspector/layers-tree.css` read the `--cv-*`
+roles, and a frame's document
 reads the preview tokens of its own scheme; a selection's handles and the
-Swipe divider's line and grip take the surface of the document under them.
+Swipe divider's line and grip take the surface of the document under them,
+and the pointer's hand takes the Canvas surface with an ink outline.
 `canvas/canvas-frame.css` imports the package stylesheets of the comparison
 panes and stage, whose stacked layers a frame holds in a comparison. No
 Canvas sheet names a colour: a role that the Canvas palette lacks mixes

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 /** The glyphs that the Canvas parts draw, on a 16-unit grid. */
 export type CanvasGlyphName =
+  | "browse"
   | "changes"
   | "chevron"
   | "chevron-up"
@@ -22,8 +23,10 @@ export type CanvasGlyphName =
   | "minus"
   | "mobile"
   | "plus"
+  | "pointer"
   | "refresh"
-  | "screen";
+  | "screen"
+  | "slot";
 
 /**
  * The strokes of each glyph. The module creates no element while it loads:
@@ -31,6 +34,13 @@ export type CanvasGlyphName =
  * during an import.
  */
 const STROKES: Record<CanvasGlyphName, () => ReactNode> = {
+  // An open eye: the canvas shows the page as a reader uses it.
+  browse: () => (
+    <>
+      <path d="M1.8 8c1.5-2.9 3.7-4.4 6.2-4.4s4.7 1.5 6.2 4.4c-1.5 2.9-3.7 4.4-6.2 4.4S3.3 10.9 1.8 8z" />
+      <circle cx="8" cy="8" r="2.1" />
+    </>
+  ),
   changes: () => (
     <>
       <rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2.6" />
@@ -110,6 +120,14 @@ const STROKES: Record<CanvasGlyphName, () => ReactNode> = {
     </>
   ),
   plus: () => <path d="M8 3.5v9M3.5 8h9" />,
+  // A pointing hand, its fingertip at the top of the index finger: the
+  // reader's mouse over a link.
+  pointer: () => (
+    <>
+      <path d="M5.3 9.2V2.4a1 1 0 0 1 2 0v4.2a1 1 0 0 1 2 .2v.4a1 1 0 0 1 2 .2v.5a.95.95 0 0 1 1.9.3v2.2c0 2.4-1.7 4.1-4.1 4.1h-.9c-1.3 0-2.3-.6-3.1-1.6L2.8 9.9a1 1 0 0 1 1.5-1.3z" />
+      <path d="M7.3 6.6v2.2M9.3 7.2v1.8M11.3 7.9v1.4" />
+    </>
+  ),
   refresh: () => (
     <>
       <path d="M13 8a5 5 0 1 1-1.5-3.6" />
@@ -121,6 +139,17 @@ const STROKES: Record<CanvasGlyphName, () => ReactNode> = {
       <rect x="1.8" y="2.6" width="12.4" height="10.8" rx="1.6" />
       <path d="M1.8 5.8h12.4" />
     </>
+  ),
+  // A dashed box: content that another region passes into a slot.
+  slot: () => (
+    <rect
+      x="2.4"
+      y="3.4"
+      width="11.2"
+      height="9.2"
+      rx="2"
+      strokeDasharray="2.2 1.9"
+    />
   ),
 };
 

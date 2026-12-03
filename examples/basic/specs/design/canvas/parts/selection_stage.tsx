@@ -13,11 +13,11 @@ import { FITS } from "./sketches.js";
 import { CanvasStage } from "./stage.js";
 
 /**
- * A screen with one of its instances selected on its phone frame: the
- * canvas, zoomed onto that frame, draws the selection and lights the frame's
- * label, and the Inspect that the caller gives opens at the Selection
- * section. On a phone, the one frame draws the selection, and the pill above
- * the dock names it.
+ * A screen with one of its instances selected on its phone frame, on
+ * Inspect: the canvas, zoomed onto that frame, draws the selection and
+ * lights the frame's label, and the Inspect that the caller gives opens its
+ * details at the Selection section. On a phone, the one frame draws the
+ * selection, and the pill above the dock names it.
  */
 export function ScreenSelection({
   catalogue,
@@ -45,6 +45,7 @@ export function ScreenSelection({
       entry={entry}
       panel={panel}
       pill={<SelectionPill instance={instance} />}
+      tab="inspect"
       viewport={viewport}
       zoom={100}
     >

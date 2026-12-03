@@ -24,14 +24,15 @@ type SetSelection = { frame: CanvasFrameSpec } | { instance: CanvasInstance };
 
 /**
  * A component opened as its variant set: its own example's frames and its
- * saved variants' frames at the set's fitted zoom, and the Inspect that the
- * caller gives. A selected frame draws its corners and size, and a selected
- * instance draws its selection on its frame; the frame that holds the
- * selection lights its label. The compact form shows the whole set at the
+ * saved variants' frames at the set's fitted zoom, and the tab's body that
+ * the caller gives. A selected frame draws its corners and size, and a
+ * selected instance draws its selection on its frame on Inspect; the frame
+ * that holds a drawn selection lights its label. Browse keeps an instance's
+ * selection without drawing it. The compact form shows the whole set at the
  * set's compact zoom until a selection picks a frame, and then that frame
  * alone at the zoom that fits it, with the frame picker, the pill of a
- * selected instance, and the open sheet that the state asks for. On the
- * Changes tab, the frames keep the compare mode that the state shows.
+ * selected instance on Inspect, and the open sheet that the state asks for.
+ * On the Changes tab, the frames keep the compare mode that the state shows.
  */
 export function VariantSetArtboard({
   catalogue,
@@ -61,8 +62,8 @@ export function VariantSetArtboard({
   panel: ReactNode;
   selection?: SetSelection | undefined;
   sheet?: CanvasSheet | undefined;
-  /** The right panel's selected tab; Inspect by default. */
-  tab?: PanelTab | undefined;
+  /** The right panel's selected tab, whose body the panel holds. */
+  tab: PanelTab;
   /** The set's depicted view, where its frames render registered instances. */
   view?: DepictedView | undefined;
   viewport: ArtboardViewport;
@@ -76,6 +77,8 @@ export function VariantSetArtboard({
       ? selection.instance
       : undefined;
   const picked = frame?.id ?? instance?.frame.id;
+  // Only Inspect draws an instance's selection; the other tabs keep it.
+  const drawn = tab === "inspect" ? instance : undefined;
   return (
     <CanvasShell
       catalogue={catalogue}
@@ -85,9 +88,7 @@ export function VariantSetArtboard({
       expanded={expanded}
       panel={panel}
       pill={
-        instance === undefined ? undefined : (
-          <SelectionPill instance={instance} />
-        )
+        drawn === undefined ? undefined : <SelectionPill instance={drawn} />
       }
       sheet={sheet}
       tab={tab}
@@ -101,12 +102,12 @@ export function VariantSetArtboard({
         overlays={
           frame !== undefined
             ? frameSelectionOverlays(frame)
-            : instance !== undefined
-              ? selectionOverlays(instance)
+            : drawn !== undefined
+              ? selectionOverlays(drawn)
               : undefined
         }
         picked={picked}
-        selected={picked}
+        selected={frame?.id ?? drawn?.frame.id}
         view={view}
         zoom={fit.zoom}
       />

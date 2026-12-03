@@ -143,16 +143,21 @@ export function registerComponentDesignInspection() {
         test("missing metadata, empty usage, and a removed variant stay distinct", async ({
           page,
         }) => {
-          // Profile renders no registered component.
+          // Invoice renders no registered component, as the head of its
+          // Layers tree says.
           await page.goto(
-            designDocumentUrl("design/canvas/inspect/unchanged", "desktop"),
+            designDocumentUrl(
+              "design/canvas/elements/outside/invoice",
+              "desktop",
+            ),
           );
-          const components = page.locator('[data-cv-section="components"]');
-          await components.locator(":scope > summary").click();
+          const layers = page.locator(".cv-layers-head");
           await expect(
-            components.getByText(
+            layers.getByText(
               "No registered components are used in this view.",
-              { exact: true },
+              {
+                exact: true,
+              },
             ),
           ).toBeVisible();
           // Missing inspection metadata is not an empty view.
@@ -163,11 +168,18 @@ export function registerComponentDesignInspection() {
             ),
           );
           await expect(
-            components.getByText(
+            layers.getByText(
               "Component inspection is unavailable for this view.",
               { exact: true },
             ),
           ).toBeVisible();
+          // Browse holds the switch, which the same view disables.
+          await page.goto(
+            designDocumentUrl(
+              "design/canvas/components/inspection/unavailable-browse",
+              "desktop",
+            ),
+          );
           await expect(
             page.getByRole("switch", { name: "Highlight components" }),
           ).toBeDisabled();
@@ -251,7 +263,7 @@ export function registerComponentDesignInspection() {
           "desktop",
         ),
       );
-      // Inspect stays available on the removed screen: its views are light
+      // Browse stays available on the removed screen: its views are light
       // only, and no current preview exists to highlight.
       await expect(
         page

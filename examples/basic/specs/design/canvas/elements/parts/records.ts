@@ -1,5 +1,4 @@
 import { SUBJECTS } from "../../../parts/subjects.js";
-import { COMPONENT_IDENTITIES } from "../../parts/component_identity.js";
 import { CANVAS_PAGES } from "../../parts/destinations.js";
 import {
   NO_SIDES,
@@ -11,28 +10,30 @@ import {
   ACTION_PADDING,
   MOBILE_LIGHT,
   SKETCH_BORDER,
-  instanceLabel,
 } from "../../parts/instances.js";
 
 /*
  * The elements that the element states select, each on the phone frame of
- * its screen, with its box in that frame's sketch. Each name, path, and child
- * follows the element map of the real example: Welcome and its Toolbar and
- * Actions render through React, and Invoice is an HTML screen.
+ * its screen, with its box in that frame's sketch. Each name follows the
+ * element map of the real example, as the Layers trees of
+ * `../../parts/layer_screens.ts` do: Welcome and its Toolbar and Actions
+ * render through React, and Invoice is an HTML screen.
  */
 
 const {
+  details: DETAILS,
   primary: PRIMARY,
   secondary: SECONDARY,
   toolbar: TOOLBAR,
 } = WELCOME_INSTANCES;
 
 /**
- * Where Welcome uses its Toolbar, and where the Toolbar uses its first
- * Action, as the usage records of the built example give each invocation,
- * relative to the example.
+ * Where Welcome uses its own Action and its Toolbar, and where the Toolbar
+ * uses its first Action, as the usage records of the built example give each
+ * invocation, relative to the example.
  */
 const USED_AT = {
+  details: { kind: "invocation", path: "specs/catalogue.tsx", line: 49 },
   toolbar: { kind: "invocation", path: "specs/catalogue.tsx", line: 58 },
   primary: {
     kind: "invocation",
@@ -52,8 +53,9 @@ const TOOLBAR_CONTENT = {
     TOOLBAR.padding.right,
 };
 
-/** The Welcome elements that the element states select. */
-export type WelcomeElementId = "actions" | "button" | "heading" | "toolbar";
+/** The Welcome elements that the element and Layers states select. */
+export type WelcomeElementId =
+  "actions" | "button" | "heading" | "link" | "paragraph" | "toolbar";
 
 export const WELCOME_ELEMENTS: Readonly<
   Record<WelcomeElementId, CanvasElement>
@@ -67,8 +69,6 @@ export const WELCOME_ELEMENTS: Readonly<
     box: PRIMARY.box,
     border: PRIMARY.border,
     padding: PRIMARY.padding,
-    path: [{ kind: "element", name: COMPONENT_IDENTITIES.action.root }],
-    children: [{ kind: "element", name: "div.firna-text" }],
     source: USED_AT.primary,
     page: CANVAS_PAGES.elementSelected,
   },
@@ -81,16 +81,6 @@ export const WELCOME_ELEMENTS: Readonly<
     box: TOOLBAR.box,
     border: TOOLBAR.border,
     padding: TOOLBAR.padding,
-    path: [],
-    children: [
-      { kind: "element", name: "h2" },
-      { kind: "element", name: "div" },
-      {
-        kind: "element",
-        name: "div.example-toolbar-actions",
-        to: CANVAS_PAGES.elementPathActions,
-      },
-    ],
     source: USED_AT.toolbar,
     page: CANVAS_PAGES.elementPath,
   },
@@ -108,20 +98,35 @@ export const WELCOME_ELEMENTS: Readonly<
     },
     border: NO_SIDES,
     padding: NO_SIDES,
-    path: [
-      {
-        kind: "element",
-        name: COMPONENT_IDENTITIES.toolbar.root,
-        to: CANVAS_PAGES.elementPath,
-      },
-    ],
-    children: [PRIMARY, SECONDARY].map((instance) => ({
-      kind: "instance" as const,
-      name: instanceLabel(instance),
-      to: instance.page,
-    })),
     source: USED_AT.toolbar,
     page: CANVAS_PAGES.elementPathActions,
+  },
+  // The View details Action's link, which the Action draws around its label.
+  link: {
+    tag: "a",
+    classes: ["firna-view"],
+    owner: { kind: "instance", instance: DETAILS },
+    frame: MOBILE_LIGHT,
+    box: DETAILS.box,
+    border: DETAILS.border,
+    padding: DETAILS.padding,
+    source: USED_AT.details,
+    page: CANVAS_PAGES.layersElement,
+  },
+  // Welcome's paragraph in the Toolbar's `children` slot, at the box that the
+  // built sketch measures. The Toolbar holds it on the page, so it owns it,
+  // and React slot content has no source line of its own, so its source
+  // falls back to the line where Welcome uses the Toolbar.
+  paragraph: {
+    tag: "p",
+    classes: [],
+    owner: { kind: "instance", instance: TOOLBAR },
+    frame: MOBILE_LIGHT,
+    box: { x: 33, y: 230.875, width: 324, height: 18 },
+    border: NO_SIDES,
+    padding: NO_SIDES,
+    source: USED_AT.toolbar,
+    page: CANVAS_PAGES.layersSlot,
   },
   // Welcome's heading, outside every component, at the sketch's heading row.
   heading: {
@@ -132,11 +137,6 @@ export const WELCOME_ELEMENTS: Readonly<
     box: { x: 20, y: 60.25, width: 350, height: 25.5 },
     border: NO_SIDES,
     padding: NO_SIDES,
-    path: [
-      { kind: "element", name: "main.example-screen" },
-      { kind: "element", name: "header.example-head" },
-    ],
-    children: [],
     source: { kind: "screen", path: SUBJECTS.welcome.source },
     page: CANVAS_PAGES.elementOutside,
   },
@@ -156,8 +156,6 @@ export const INVOICE_PAY: CanvasElement = {
   box: { x: 20, y: 231.375, width: 88, height: 26 },
   border: SKETCH_BORDER,
   padding: ACTION_PADDING,
-  path: [{ kind: "element", name: "main.invoice" }],
-  children: [],
   source: {
     kind: "template",
     path: SUBJECTS.invoice.source,

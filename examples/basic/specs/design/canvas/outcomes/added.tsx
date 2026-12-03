@@ -9,7 +9,7 @@ import { DetailsChanges } from "../parts/changes.js";
 import { DETAILS_VIEW, detailsFrames } from "../parts/changes_sketches.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
-import { DetailsInspect } from "../parts/inspect_details.js";
+import { DetailsBrowse, DetailsInspect } from "../parts/inspect_details.js";
 import {
   DETAILS_INSTANCES,
   type DetailsInstanceId,
@@ -21,13 +21,13 @@ import { FITS } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
 
 /** The tab that a state of the added entry shows. */
-type AddedState = "changes" | "inspect";
+type AddedState = "browse" | "changes";
 
 /**
- * Details, which the canonical branch added, as four frames: on the Inspect
- * tab with the catalogue in All, or on the Changes tab with the catalogue in
- * the Changes filter, whose rows keep the tab. On a phone, the compact
- * layout, with the Changes sheet open on the Changes tab.
+ * Details, which the canonical branch added, as four frames: on Browse with
+ * the catalogue in All, or on the Changes tab with the catalogue in the
+ * Changes filter, whose rows keep the tab. On a phone, the compact layout,
+ * with the Changes sheet open on the Changes tab.
  */
 function Added({
   state,
@@ -53,9 +53,9 @@ function Added({
       compactZoom={FITS.phone}
       design={design}
       entry={entry}
-      panel={changes ? <DetailsChanges /> : <DetailsInspect />}
+      panel={changes ? <DetailsChanges /> : <DetailsBrowse />}
       sheet={changes ? "panel" : undefined}
-      tab={changes ? "changes" : "inspect"}
+      tab={state}
       viewport={viewport}
       zoom={FITS.welcome}
     >
@@ -71,8 +71,9 @@ function Added({
 
 /**
  * Details with one of its instances selected on Mobile · Light, as its
- * component tree selects it: the canvas zoomed onto that frame draws the
- * selection, and Inspect opens at the Selection section.
+ * Layers tree selects it: the canvas zoomed onto that frame draws the
+ * selection, the tree marks its row, and the details open at the Selection
+ * section.
  */
 function Selected({
   instance: id,
@@ -120,13 +121,13 @@ function selected(
 export const canvasAddedScreen = defineScreen({
   ...canvasChangesMetadata,
   description:
-    "Details, which the branch added: its section names it Added, and the right panel has both tabs. On a phone, the compact layout with the dock.",
+    "Details, which the branch added: its section names it Added, and the right panel has Browse, Inspect, and Changes. On a phone, the compact layout with the dock.",
   ...artboardStates(
     {
-      state: "inspect",
-      title: "Inspect",
-      desktop: <Added state="inspect" viewport="desktop" />,
-      mobile: <Added state="inspect" viewport="mobile" />,
+      state: "browse",
+      title: "Browse",
+      desktop: <Added state="browse" viewport="desktop" />,
+      mobile: <Added state="browse" viewport="mobile" />,
     },
     [
       {
@@ -141,7 +142,7 @@ export const canvasAddedScreen = defineScreen({
       selected(
         "welcome",
         "Action · welcome",
-        "Details' own Action, which returns to Welcome, selected from its component tree.",
+        "Details' own Action, which returns to Welcome, selected from its Layers tree.",
       ),
       selected(
         "toolbar",

@@ -11,10 +11,11 @@ import { WelcomeElementStage } from "./parts/stage.js";
 
 /**
  * Welcome's Toolbar selected on a Mobile · Light frame that gives no element
- * details: a click inside it selects the component, as before, and the
- * Selection section says that element details are not available for this
- * frame, in place of the Elements row. On a phone, the expanded sheet holds
- * the same section.
+ * details: a click inside it selects the component, as before. The Layers
+ * tree lists the frame's component rows alone, nested as they nest on the
+ * page, under the line that says element details are not available for this
+ * frame, and the Selection section says the same under its head. On a phone,
+ * the expanded sheet holds the same tree and section.
  */
 function Unavailable({ viewport }: { viewport: ArtboardViewport }) {
   return (
@@ -39,7 +40,7 @@ function Unavailable({ viewport }: { viewport: ArtboardViewport }) {
 export const elementUnavailableScreen = defineScreen({
   ...elementDesignMetadata,
   description:
-    "A frame that gives no element details: a click inside the selected Toolbar keeps the component selected, and the Selection section says that element details are not available for this frame. The component's props, size, box model, and source stay. On a phone, the expanded sheet holds the same section.",
+    "A frame that gives no element details: a click inside the selected Toolbar keeps the component selected. The Layers tree lists component rows alone under the line that says element details are not available for this frame, and the Selection section says the same under its head. The component's props, size, box model, and source stay. On a phone, the expanded sheet holds the same tree and section.",
   ...artboards({
     desktop: <Unavailable viewport="desktop" />,
     mobile: <Unavailable viewport="mobile" />,

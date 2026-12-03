@@ -25,6 +25,7 @@ const ALL_TARGETS: Readonly<Record<string, DesignDestination>> = {
   [COMPONENT_NAVIGATION.toolbar.id]: CANVAS_PAGES.componentSetToolbar,
   "payment-terms": CANVAS_PAGES.document,
   "example/tour": CANVAS_PAGES.useCase,
+  "getting-started": CANVAS_PAGES.browsePage,
 };
 
 /** A row with the given destination, or without one. */

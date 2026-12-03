@@ -125,14 +125,14 @@ export function registerComparisonDesign() {
       await expect(frame).toContainText("Thanks for looking around");
     }
     // The Changes tab keeps the comparison details and their reason, and
-    // Inspect keeps the description of the branch point's record.
+    // Browse keeps the description of the branch point's record.
     await page.goto(design(removed, "desktop"));
     const details = page.locator(".cv-evidence .mbk-comparison-evidence");
     await expect(details).toContainText("Comparison details");
     await expectReasonSentences(details, ["removed"], `desktop ${removed}`);
     await page
       .getByRole("region", { name: "Panel", exact: true })
-      .getByRole("link", { name: "Inspect", exact: true })
+      .getByRole("link", { name: "Browse", exact: true })
       .click();
     await expect(page).toHaveURL(design(`${removed}/inspect`, "desktop"));
     await expect(

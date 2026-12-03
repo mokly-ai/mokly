@@ -29,8 +29,8 @@ const HEADING = WELCOME_ELEMENTS.heading;
 /**
  * Welcome's heading selected by a first click on Mobile · Light: no
  * component holds it, so the click selects the element at once. Inspect's
- * chip names the screen, and the source is Welcome's file. On a phone, the
- * pill names the element and the screen.
+ * Layers tree marks its row, the chip names the screen, and the source is
+ * Welcome's file. On a phone, the pill names the element and the screen.
  */
 function Heading({ viewport }: { viewport: ArtboardViewport }) {
   return (
@@ -52,9 +52,10 @@ function Heading({ viewport }: { viewport: ArtboardViewport }) {
 
 /**
  * Invoice, an HTML screen that renders no component, at 100% on Mobile ·
- * Light, with its pay button selected by a first click. Its template authors
- * the button, so the source gives the button's own line. The catalogue keeps
- * the Changes filter, which opened the moved Invoice.
+ * Light, with its pay button selected by a first click on Inspect. Its
+ * template authors the button, so the source gives the button's own line,
+ * and the Layers tree lists element rows alone. The catalogue keeps the
+ * Changes filter, which opened the moved Invoice.
  */
 function InvoiceButton({ viewport }: { viewport: ArtboardViewport }) {
   return (
@@ -72,6 +73,7 @@ function InvoiceButton({ viewport }: { viewport: ArtboardViewport }) {
       entry={INVOICE}
       panel={<InvoiceInspect element={INVOICE_PAY} />}
       pill={<ElementPill element={INVOICE_PAY} />}
+      tab="inspect"
       viewport={viewport}
       zoom={100}
     >
@@ -91,7 +93,7 @@ function InvoiceButton({ viewport }: { viewport: ArtboardViewport }) {
 export const elementOutsideScreen = defineScreen({
   ...elementDesignMetadata,
   description:
-    "Welcome's heading selected by a first click on Mobile · Light: no component holds it, so the click selects the element at once. Inspect's chip names the screen, the path starts at Welcome's top element, and the source is Welcome's file. On a phone, the pill names the element and the screen.",
+    "Welcome's heading selected by a first click on Mobile · Light: no component holds it, so the click selects the element at once. Inspect's Layers tree opens its path from Welcome's top element, its chip names the screen, and the source is Welcome's file. On a phone, the pill names the element and the screen.",
   ...artboardStates(
     {
       state: "heading",
@@ -103,7 +105,7 @@ export const elementOutsideScreen = defineScreen({
       {
         colorSchemes: elementDesignMetadata.colorSchemes,
         description:
-          "Invoice, an HTML screen without components, with its pay button selected by a first click: Inspect gives the button's tag, id, and class, and its own line in Invoice's template.",
+          "Invoice, an HTML screen without components, with its pay button selected by a first click: the Layers tree lists element rows alone, and Inspect gives the button's tag, id, and class, and its own line in Invoice's template.",
         desktop: <InvoiceButton viewport="desktop" />,
         mobile: <InvoiceButton viewport="mobile" />,
         slug: "invoice",

@@ -88,7 +88,7 @@ export function registerCanvasCases(
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     for (const [entry, picked, toggles] of [
-      ["design/canvas/inspect/props", "mobile-light", ["light", "mobile"]],
+      ["design/canvas/inspect/unchanged", "mobile-light", ["light", "mobile"]],
       [
         "design/canvas/stage/component-set/disabled",
         "disabled-light",

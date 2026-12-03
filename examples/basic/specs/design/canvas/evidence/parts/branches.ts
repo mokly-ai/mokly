@@ -15,7 +15,7 @@ import { EVIDENCE_PAGES as E } from "./destinations.js";
  * and every other row is a picture.
  */
 
-/** An unmodified entry: no status pill, and Inspect alone in its panel. */
+/** An unmodified entry: no status pill, and no Changes tab in its panel. */
 function unmodified(entry: CanvasEntry): CanvasEntry {
   return { ...entry, status: undefined, changed: false };
 }
@@ -33,6 +33,7 @@ export const EVIDENCE_ENTRIES = {
     path: ENTRY_PATHS.gettingStarted,
     kind: "document",
     status: "changed",
+    inspectable: false,
     changed: true,
   },
 } as const satisfies Record<string, CanvasEntry>;

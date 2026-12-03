@@ -2,16 +2,17 @@
 
 ## Scope
 
-These twenty components render both Mokly's design artboards and the independent
-pages under **Components → Design → Shared components**. This is the consumer's
-mockup library. Nine render the `@mokly/ui` component that the shipped shell
-uses: each view imports its component, and each component sheet imports the
-package stylesheets of the component and of each package component that it
-renders, each by its repository path under `packages/ui/src`, so each side of a
-comparison renders its own package files. The eleven parts of the Canvas viewer,
-which `@mokly/ui` does not provide yet, implement their own markup; [Canvas
-viewer parts](#canvas-viewer-parts) describes them. The Mokly browser shell
-itself remains in the package source.
+These twenty-two components render both Mokly's design artboards and the
+independent pages under **Components → Design → Shared components**. This is
+the consumer's mockup library. Nine render the `@mokly/ui` component that the
+shipped shell uses: each view imports its component, and each component sheet
+imports the package stylesheets of the component and of each package component
+that it renders, each by its repository path under `packages/ui/src`, so each
+side of a comparison renders its own package files. The twelve parts of the
+Canvas viewer, which `@mokly/ui` does not provide yet, and the pointer, which
+pictures the reader's input over a frame, implement their own markup;
+[Canvas viewer parts](#canvas-viewer-parts) describes them. The Mokly browser
+shell itself remains in the package source.
 
 The artboards follow the same rule for every other part that a package component
 provides, such as the Canvas scaffolds of `../canvas/parts/`, the panels and
@@ -113,11 +114,10 @@ The prop field frames the native control of its slot, and draws an optional
 field's Set check box, its control, and its Not set line. The package's rule for
 a static field reads the check box, so the control and Not set swap in place.
 The panels of the artboards render the shipped components as well: the
-comparison evidence, the instance tree of the Components section, the supplied
-props and the selected instance's props panel, the Usage lists and their loading
-states, the controls' form with its alerts, and the edit status over the
-preview. The panels' actions and the tree's instances link to the artboards that
-show the outcome. Their stylesheets follow the shell's breakpoint, and a mobile
+comparison evidence, the supplied props and the selected instance's props
+panel, the Usage lists and their loading states, the controls' form with its
+alerts, and the edit status over the preview. The panels' actions link to the
+artboards that show the outcome. Their stylesheets follow the shell's breakpoint, and a mobile
 render draws the narrow field column and status pill at every width.
 
 The empty state is the shipped `@mokly/ui` component too. Its action links to
@@ -128,9 +128,9 @@ surface.
 
 ## Canvas viewer parts
 
-The `canvas` group, the `panels` group, and the inspector's Frames filter
-and box model draw the Canvas viewer that the `design/canvas/**` family
-depicts: `canvas/canvas-frame`, a bare frame with its mono label and its
+The `canvas` group, the `panels` group, and the inspector's Frames filter,
+box model, and Layers tree draw the Canvas viewer that the `design/canvas/**`
+family depicts: `canvas/canvas-frame`, a bare frame with its mono label and its
 size tag in whole CSS pixels that holds a screen at its nominal size scaled
 by the zoom, in the frame's own scheme, and an unclipped overlay, such as a
 selection, that its caller places at the frame's scale; a component's frame
@@ -149,15 +149,20 @@ size tags, and the redline of its padding from inside its border to its
 content, where an element's name tag reads its tag and first class, a
 selected frame's outline with a handle at each corner and its size, or,
 under the pointer, the thin outline and soft name tag of what the next
-click selects, whose marks keep their size at every zoom;
+click selects, whose marks keep their size at every zoom; `canvas/pointer`,
+the reader's pointer over a frame, which an artboard draws where its state
+depends on it, the hand of a mouse with its fingertip on the point or the
+ring of a tap on a phone, and which the viewer itself never draws;
 `canvas/swipe-divider`,
 Swipe's divider over a frame, with its grip and the Before and Current tags;
 `panels/floating-panel`, the floating catalogue and right panel, and their
 bottom sheets with a grabber and a close control; `panels/panel-tabs`, the
-right panel's text tabs, Inspect and, on an entry that the branch changed or
-that a changed component affects, Changes;
-`panels/phone-dock`, the phone's dock with Catalogue, the current tab, and
-Fit while the canvas holds a section; `panels/change-stepper`, the entry's
+right panel's text tabs, which also set what a click on a frame does: Browse,
+Inspect on an entry that a reader can inspect, a screen or a component, and,
+on an entry that the branch changed or that a changed component affects,
+Changes; `panels/phone-dock`, the phone's dock with Catalogue, the current
+tab, Browse with its eye, Inspect, or Changes, and Fit while the canvas holds
+a section; `panels/change-stepper`, the entry's
 place among the branch's changes
 with Previous change and Next change; `panels/compare-modes`, the compare
 modes as tiles with their keys, the compared frame's chips in Side by side,
@@ -167,7 +172,18 @@ viewport and scheme toggles of Inspect with the Highlight components switch,
 which a use case draws as two pairs of radio buttons, one viewport and one
 scheme; and
 `inspector/box-model`, the selected instance's padding on each side around
-its content size inside the border and the padding. The
+its content size inside the border and the padding; and
+`inspector/layers-tree`, the Layers tree of one frame's page at the top of
+Inspect: its head with the label `Layers`, the frame's label, and the count
+line, or the line of a view whose usage waits or cannot be inspected, and the
+line of a frame without element details; then one row for each element,
+component, and slot under an open row, in a region of its own that scrolls
+both ways, each row indented 12px for each level from an 8px root inset with
+one faint guide for each ancestor level, a name that never wraps, and a hover
+or selected fill across the region's whole scroll width; and under the tree
+the separator, a picture of its grip, which a phone's Inspect sheet does not
+draw, and where the reader dragged it, the tree takes up to that share of
+Inspect's height. The
 `CANVAS_SAMPLES` set of `metadata.ts` names them, and `LibraryHost` gives
 their sample root the Canvas palette scope that a Canvas artboard's root
 carries. A static artboard runs no script, so each control links to the
@@ -175,36 +191,40 @@ Canvas artboard that shows its outcome, a control without one is a picture
 of itself, and the toggles, the switch, and the compact frame picker are
 native controls that the Canvas stylesheets read in place.
 
-Inspect's sections render the shipped parts of today's inspector tabs: the
-Selection section draws the selected instance's props in metadata rows, its
-box model, and its top element in an Elements row, a selected element's
-owner, path, tag, `id`, classes, box model, children, and source, or the
-selected frame's size, variant, and scheme; Props
-holds the entry's edit form with its prop fields; Usage draws the shipped
-usage list; and Components draws the shipped instance tree. The owner chip,
-the path's steps, the children, and the Elements row each link to the
-artboard that shows their element or instance selected, where one exists,
-and are pictures otherwise, so a keyboard reader moves through the
-artboards up and down. A component
-opens as its variant set, so its Props edits the saved variant of the
-selected frame, or of the frame that holds the selected instance, and says
-to choose a variant while nothing is selected; choosing a variant selects
-its Light frame, and on a phone its frame of the scheme that the artboard
-renders in. A leaf component, such as the Action, has no component
-tree, and a composed one, such as the Toolbar, lists its Nested components.
-The shipped tree draws an instance without an address as a button, so every
-instance of a depicted tree links to the artboard that shows it selected:
-the saved states of `selection` select Welcome's four instances, those of
-`outcomes/added` Details' four, and those of `stage/component-set` the
-Toolbar's two Actions. `../canvas/parts/instance_records.ts` holds each
-entry's instance records, with each instance's frame, outer box, border,
-and padding, from which the box model and the samples of
-`inspector/box-model` and `canvas/selection` derive their sizes.
-`../canvas/elements/parts/records.ts` holds the element records of the
-Element selection states in the same form, with each element's owner,
-path, children, and source. A
-static artboard opens the panel scrolled to the section that its state is
-about, the selection or an unfolded section. The Canvas family shows each
+The right panel's tabs split today's inspector. Browse draws the entry: the
+head with its Details rows, the rationale, the comparison evidence of an
+entry without Changes, Variants, and the Frames filter with Highlight
+components. Inspect draws the selection: the Layers tree at its top, and under
+the separator the details in a scroll region of their own, the Selection
+section, which draws the selected instance's props in metadata rows, its box
+model, and its source, with the line that says a frame gives no element
+details where it gives none, a selected element's owner chip, tag, `id`,
+classes, box model, and source, or the selected frame's size, variant, and
+scheme;
+Props, which holds the entry's edit form with its prop fields; and Usage,
+which draws the shipped usage list. A page, a Markdown document, a use case,
+and a removed screen's previous version show Browse alone, with Changes where
+they have it. Each row of the Layers tree and the owner chip link to the
+artboard that shows their element or instance selected, where one exists, and
+are pictures otherwise. A component opens as its variant set, so its Props
+edits the saved variant of the selected frame, or of the frame that holds the
+selected instance; choosing a variant in Browse selects its Light frame, and
+on a phone its frame of the scheme that the artboard renders in.
+`../canvas/parts/instance_records.ts` holds each entry's instance records,
+with each instance's frame, outer box, border, and padding, from which the
+box model and the samples of `inspector/box-model` and `canvas/selection`
+derive their sizes. `../canvas/elements/parts/records.ts` holds the element
+records of the Element selection states in the same form, with each element's
+owner and source. `../canvas/parts/layer_screens.ts` and
+`../canvas/parts/layer_components.ts` hold the Layers trees of the depicted
+views, which follow the element maps and the usage records of the example's
+static build, and `../canvas/parts/layers.ts` turns a tree and its state into
+the rows that the tree draws: at the default depth only the element and slot
+rows that hold a component stand open, so the paths down to the outermost
+components show, every other row stands closed, and a selection opens each
+row on its path. A static artboard opens the panel, or Inspect's details, scrolled to
+the section that its state is about, the selection or an unfolded section, and
+the tree's region scrolled to the selected row. The Canvas family shows each
 component as the example defines it: `../canvas/parts/component_identity.ts`
 reads the title, the description, and the tags from the definitions under
 `examples/basic/src/components`, and every head, selection, chip, source
@@ -239,7 +259,7 @@ canvas holds a section, and the dock, and turns compact below the shell's
 breakpoint and in every mobile
 render, where only the sheet that a state opens is drawn, at its expanded
 height where the state asks, and where the pill above the dock names a
-selection; `CanvasStage` draws the selected entry's section with its frames,
+selection on Inspect; `CanvasStage` draws the selected entry's section with its frames,
 panned onto a frame where the state asks, with what lies over each frame,
 such as the selection, and the compact entry bar with the frame picker,
 which a variant set shows only once a selection picks a frame, and then that
@@ -260,7 +280,8 @@ viewport. They take the destination, the viewport, the catalogue's
 filter and row, the entry's title, path, and status, a render of each
 frame's sketch by viewport and scheme, and the Inspect body.
 `ScreenSelection` composes them for a screen with an instance selected, and
-`VariantSetArtboard` for a variant set with or without a selection. The
+`VariantSetArtboard` for a variant set with or without a selection; Browse
+keeps an instance's selection without drawing it. The
 catalogue's selected row, which the shipped tree marks as the current page,
 opens the artboard that renders it. A depicted view that the shell
 highlights

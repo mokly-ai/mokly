@@ -3,6 +3,7 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { mockLink } from "@mokly/mokly";
 
 import { CanvasGlyph } from "../../library/canvas/glyphs.js";
+import { pointer } from "../../library/canvas/pointer.js";
 import { selection } from "../../library/canvas/selection.js";
 import { optional, useDesignInstance } from "../../library/composition.js";
 import { useDesignNavigation } from "../../parts/design_navigation.js";
@@ -114,6 +115,28 @@ export function HoverOutline({
         kind={kind}
         hover
         {...optional("destination", to)}
+      />
+    </SelectionPlace>
+  );
+}
+
+/**
+ * The reader's pointer over a box of a frame: the registered pointer at the
+ * box's centre, a mouse's hand on a desktop or a tap on a phone. Browse draws
+ * no outline under it, so the pointer alone shows where it rests.
+ */
+export function StagePointer({
+  box,
+  kind,
+}: {
+  box: SketchBox;
+  kind: "mouse" | "touch";
+}) {
+  return (
+    <SelectionPlace box={box}>
+      <pointer.Component
+        moklyInstance={useDesignInstance("pointer")}
+        kind={kind}
       />
     </SelectionPlace>
   );

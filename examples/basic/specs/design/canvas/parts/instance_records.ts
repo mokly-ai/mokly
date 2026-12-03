@@ -66,7 +66,6 @@ export const WELCOME_INSTANCES: InstanceRecords<WelcomeInstanceId> = {
     source: TOOLBAR.source,
     page: CANVAS_PAGES.selectionToolbar,
     componentPage: CANVAS_PAGES.componentSetToolbar,
-    elementsPage: CANVAS_PAGES.elementPath,
   },
   primary: toolbarAction(
     "primary",
@@ -138,7 +137,7 @@ export const DETAILS_INSTANCES: InstanceRecords<DetailsInstanceId> = {
 
 /**
  * The Toolbar's frame of its own example in Light, the first frame of its
- * set, where its nested components select its Actions.
+ * set, where its Layers tree selects its Actions.
  */
 const TOOLBAR_FRAME: SelectionFrame = {
   id: `${CANVAS_ENTRIES.toolbar.slug}-light`,
@@ -171,7 +170,7 @@ function ownToolbarAction(id: ToolbarInstanceId, page: CanvasDestination) {
 
 /**
  * The Toolbar's two Actions on its Toolbar · Light frame, side by side, as
- * its nested components list them.
+ * its Layers tree lists them.
  */
 export const TOOLBAR_INSTANCES: InstanceRecords<ToolbarInstanceId> = {
   primary: ownToolbarAction("primary", CANVAS_PAGES.componentSetPrimary),

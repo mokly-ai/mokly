@@ -67,10 +67,3 @@ export const COMPONENT_IDENTITIES = {
     "section.example-toolbar",
   ),
 } as const satisfies Record<string, ComponentIdentity>;
-
-/** The top element of a component, by the component's title. */
-export function componentRoot(title: string): string | undefined {
-  return Object.values(COMPONENT_IDENTITIES).find(
-    (identity) => identity.title === title,
-  )?.root;
-}

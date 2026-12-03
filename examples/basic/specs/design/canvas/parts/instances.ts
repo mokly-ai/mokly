@@ -37,9 +37,8 @@ export interface SelectionFrame {
  * One registered instance of a depicted entry, as its instance record holds
  * it: its component, the instance that renders it, the props that its owner
  * supplies, the frame that the reader selects it on with its measurements
- * there, its component's source, the artboard that shows it selected, the
- * Canvas artboard that opens its component, and the artboard that shows its
- * top element selected.
+ * there, its component's source, the artboard that shows it selected, and
+ * the Canvas artboard that opens its component.
  */
 export interface CanvasInstance extends SketchMeasure {
   id: string;
@@ -56,8 +55,6 @@ export interface CanvasInstance extends SketchMeasure {
   page: CanvasDestination;
   /** The Canvas artboard that opens the instance's component, if any. */
   componentPage?: CanvasDestination | undefined;
-  /** The artboard that shows the instance's top element selected, if any. */
-  elementsPage?: CanvasDestination | undefined;
 }
 
 /** The instances of one depicted entry, by id, in the order of its records. */
