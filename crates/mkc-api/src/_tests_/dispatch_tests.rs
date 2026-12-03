@@ -2,7 +2,6 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use chrono::{DateTime, Duration, Utc};
@@ -18,10 +17,15 @@ use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
 use crate::contract::route_fixture::routes;
-use crate::dispatch::{ApiDispatcher, Dispatcher, Request, WebhookHeaders};
+use crate::dispatch::{ApiDispatcher, Dispatcher};
 use crate::error::ApiError;
 use crate::github::service::GitHubIntegration;
 use crate::operation::Operation;
+
+#[path = "dispatch_request_support.rs"]
+mod support;
+
+use self::support::request;
 
 const APP_ORIGIN: &str = "https://app.example.com";
 
@@ -217,6 +221,7 @@ fn dispatcher(
 ) -> ApiDispatcher {
     ApiDispatcher {
         builds: Arc::new(Unimock::new(())),
+        agent_sessions: Arc::new(Unimock::new(())),
         health: Arc::new(Unimock::new(())),
         viewer: Arc::new(Unimock::new(())),
         auth,
@@ -271,30 +276,5 @@ fn valid_body(operation: Operation) -> Vec<u8> {
             br#"{"installationId":7,"state":"state","codeVerifier":"verifier"}"#.to_vec()
         }
         _ => Vec::new(),
-    }
-}
-
-fn request(
-    operation: Operation,
-    body: Vec<u8>,
-    origin: Option<&str>,
-    csrf: Option<&str>,
-) -> Request {
-    Request {
-        operation,
-        params: HashMap::new(),
-        body,
-        credential: Some("session".to_owned()),
-        csrf: csrf.map(str::to_owned),
-        origin: origin.map(str::to_owned),
-        peer: "127.0.0.1".to_owned(),
-        query: String::new(),
-        mutating: true,
-        webhook: Some(WebhookHeaders {
-            delivery_id: "delivery".to_owned(),
-            event: "push".to_owned(),
-            signature: "sha256=signature".to_owned(),
-        }),
-        billing_signature: None,
     }
 }

@@ -6,6 +6,7 @@
 
 use mkc_domain::entry_path::EntryPath;
 use mkc_domain::ids::{ProjectId, PublicationId};
+use mkc_store_interface::agent_sessions::SessionKey;
 use mkc_store_interface::build_history::HistoryKey;
 use mkc_store_interface::viewer::{BranchKey, HistoryFilter, PublicationKey, PullRequestKey};
 use serde::{Deserialize, Serialize};
@@ -21,6 +22,7 @@ pub(crate) enum Scope {
     History(ProjectId, HistoryFilter),
     BuildHistory(ProjectId, HistoryFilter),
     Screens(ProjectId, PublicationId),
+    AgentSessions(ProjectId, String),
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -31,6 +33,7 @@ pub(crate) enum Key {
     Publication(PublicationKey),
     History(HistoryKey),
     Screen(EntryPath),
+    AgentSession(SessionKey),
 }
 
 #[derive(Deserialize, Serialize)]
@@ -69,6 +72,7 @@ pub(crate) fn decode(value: &str, scope: &Scope) -> Result<Key> {
                 | (Scope::History(..), Key::Publication(_))
                 | (Scope::BuildHistory(..), Key::History(_))
                 | (Scope::Screens(..), Key::Screen(_))
+                | (Scope::AgentSessions(..), Key::AgentSession(_))
         )
     {
         return Err(Error::InvalidInput);

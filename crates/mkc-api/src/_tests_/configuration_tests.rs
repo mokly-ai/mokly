@@ -81,6 +81,7 @@ fn router(
     factory.billing_configured = billing.is_some();
     factory.dispatcher = Arc::new(ApiDispatcher {
         builds: Arc::new(Unimock::new(())),
+        agent_sessions: Arc::new(Unimock::new(())),
         auth: Arc::new(AuthService {
             store: Arc::new(Unimock::new(())),
             mailer: Arc::new(Unimock::new(())),

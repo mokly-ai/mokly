@@ -140,6 +140,7 @@ fn dispatcher(operation: Operation, client: ClientOrigin) -> ApiDispatcher {
     };
     ApiDispatcher {
         builds: Arc::new(Unimock::new(())),
+        agent_sessions: Arc::new(Unimock::new(())),
         auth,
         platform: Arc::new(platform),
         github,
@@ -164,6 +165,7 @@ fn request(operation: Operation, origin: &str) -> Request {
         operation,
         params: HashMap::new(),
         body,
+        body_error: None,
         credential: Some("old".into()),
         csrf: Some("csrf".into()),
         origin: Some(origin.into()),

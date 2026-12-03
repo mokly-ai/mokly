@@ -2,7 +2,7 @@
 
 The typed transactional persistence contracts of Mokly Cloud. The services
 (`mkc-auth`, `mkc-publications`, `mkc-billing` and the platform, GitHub and
-viewer services in `mkc-api`) run their queries through the `Store` trait and
+viewer and agent session services in `mkc-api`) run their queries through the `Store` trait and
 the query traits defined here, and `mkc-store-pg` implements them for
 Postgres. Depend on it from a service or from a database implementation; a
 service never depends on the Postgres crate.
@@ -89,6 +89,12 @@ a missing, expired or foreign record.
 `ViewerPullRequest.repositories` retains the bound, head and base GitHub IDs
 in the domain's `PullRequestRepositories` value. The API uses its shared fork
 rule. This fact is independent of build visibility, role and plan.
+
+`AgentSessions` reads the metadata for a session start, branch pages, and
+event windows. A start locks the workspace and reads its plan and running
+session count in one transaction. The same count query returns full rows
+for sessions the caller can read. Session log writes lock the session and
+give each new event its sequence.
 
 The billing traits persist one customer, one current Checkout session and one
 subscription per organization, the confirmed seat items and leased seat
@@ -190,6 +196,8 @@ service.
 
 ### Key Code
 
+- [agent_sessions.rs](./src/agent_sessions.rs) defines the session records, branch sort key, and the queries for admission and event writes.
+
 - [desktop_grant.rs](./src/desktop_grant.rs) — `DesktopGrant` and `DesktopGrants`, the create, locking read, conditional consumption and pruning boundary for desktop sign-in; the auth service checks the challenge while the row stays locked.
 
 - [store.rs](./src/store.rs) — `Store`, the three execution modes: `transaction` (serializable, retried up to eight attempts), `read` (READ COMMITTED, read-only) and `autocommit` (one statement, no retry); `Queries`, the union of every query trait a callback receives; `Decision::Rollback`, the policy rejection that commits nothing without a store error.
@@ -213,6 +221,8 @@ service.
 - [billing_customer.rs](./src/billing_customer.rs), [billing_checkout.rs](./src/billing_checkout.rs), [billing_seat_command.rs](./src/billing_seat_command.rs) and [billing_state.rs](./src/billing_state.rs) — `BillingCustomers`, `BillingCheckoutSessions`, `BillingSeatCommands` and the finite subscription and failure states.
 
 ### Related Docs
+
+- [Agent sessions](../../docs/protocol/cloud/agent-sessions.md)
 
 - [Persistence boundaries](../../docs/protocol/cloud/persistence-boundaries.md)
 - [Cloud builds](../../docs/protocol/cloud/cloud-builds.md)

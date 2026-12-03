@@ -3,6 +3,9 @@
 #![warn(unreachable_pub)]
 
 mod action;
+mod agent_sessions;
+mod agent_sessions_dispatch;
+mod api_transaction;
 pub mod application;
 mod application_server;
 mod billing;
@@ -19,6 +22,7 @@ pub mod contract;
 mod desktop_grant_dispatch;
 mod desktop_grant_input;
 mod dispatch;
+mod dispatch_request;
 mod endpoints;
 pub mod error;
 pub mod error_data;

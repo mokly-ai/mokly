@@ -1,0 +1,188 @@
+//! Strict JSON bodies and session list and event cursors.
+
+use std::collections::HashMap;
+
+use mkc_domain::ids::{ProjectId, PublicationId};
+use mkc_store_interface::agent_sessions::{SessionAgent, SessionKey};
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use serde_json::json;
+use utoipa::openapi::schema::{Object, ObjectBuilder, Type};
+use utoipa::{IntoParams, ToSchema};
+use uuid::Uuid;
+
+use crate::endpoints::{body, query_values};
+use crate::error::{ApiError, Result};
+use crate::operation::Operation;
+use crate::pagination::parse_limit;
+use crate::viewer::cursor::{self, Key, Scope};
+use crate::viewer::input::valid_branch;
+
+const MAX_SEQUENCE: i64 = (1 << 53) - 1;
+
+#[derive(Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct StartAgentSession {
+    #[schema(inline, format = Uuid)]
+    pub(super) publication_id: PublicationId,
+    pub(super) agent: SessionAgent,
+}
+
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct SendAgentSessionMessage {
+    /// Non-empty after trimming whitespace.
+    #[schema(min_length = 1, max_length = 16_000)]
+    pub(super) body: String,
+}
+
+pub(crate) enum Action {
+    Start(StartAgentSession),
+    List(ListQuery),
+    Get(Uuid),
+    Events(Uuid, EventQuery),
+    Send(Uuid, SendAgentSessionMessage),
+    Stop(Uuid),
+    End(Uuid),
+}
+
+impl Action {
+    pub(crate) fn parse(
+        operation: Operation,
+        params: &HashMap<String, String>,
+        bytes: &[u8],
+        query: &str,
+    ) -> Result<(ProjectId, Self)> {
+        let id = |name: &str| -> Result<Uuid> {
+            params
+                .get(name)
+                .and_then(|value| value.parse().ok())
+                .ok_or(ApiError::ValidationFailed)
+        };
+        let project = id("projectId")?.into();
+        let action = match operation {
+            Operation::StartAgentSession if query.is_empty() => Self::Start(object(bytes)?),
+            Operation::SendAgentSessionMessage if query.is_empty() => {
+                let input: SendAgentSessionMessage = object(bytes)?;
+                if input.body.trim().is_empty() || input.body.chars().count() > 16_000 {
+                    return Err(ApiError::ValidationFailed);
+                }
+                Self::Send(id("sessionId")?, input)
+            }
+            Operation::ListAgentSessions if bytes.is_empty() => {
+                Self::List(ListQuery::parse(project, query)?)
+            }
+            Operation::ListAgentSessionEvents if bytes.is_empty() => {
+                Self::Events(id("sessionId")?, EventQuery::parse(query)?)
+            }
+            _ if bytes.is_empty() && query.is_empty() => match operation {
+                Operation::GetAgentSession => Self::Get(id("sessionId")?),
+                Operation::StopAgentSessionTurn => Self::Stop(id("sessionId")?),
+                Operation::EndAgentSession => Self::End(id("sessionId")?),
+                _ => return Err(ApiError::ValidationFailed),
+            },
+            _ => return Err(ApiError::ValidationFailed),
+        };
+        Ok((project, action))
+    }
+}
+
+fn object<T: DeserializeOwned>(bytes: &[u8]) -> Result<T> {
+    if bytes.iter().find(|byte| !byte.is_ascii_whitespace()) != Some(&b'{') {
+        return Err(ApiError::ValidationFailed);
+    }
+    Ok(body(bytes)?)
+}
+
+pub(crate) struct ListQuery {
+    pub(super) scope: Scope,
+    pub(super) branch: String,
+    pub(super) after: Option<SessionKey>,
+    pub(super) limit: usize,
+}
+
+impl ListQuery {
+    fn parse(project: ProjectId, query: &str) -> Result<Self> {
+        let mut fields = query_values(query)?;
+        let branch = fields
+            .remove("branch")
+            .filter(|value| valid_branch(value))
+            .ok_or(ApiError::ValidationFailed)?;
+        let scope = Scope::AgentSessions(project, branch.clone());
+        let after = match fields.remove("cursor") {
+            Some(value) => match cursor::decode(&value, &scope)? {
+                Key::AgentSession(key) => Some(key),
+                _ => return Err(ApiError::ValidationFailed),
+            },
+            None => None,
+        };
+        let limit = fields
+            .remove("limit")
+            .map(|value| parse_limit(&value))
+            .transpose()?
+            .unwrap_or(50);
+        if !fields.is_empty() {
+            return Err(ApiError::ValidationFailed);
+        }
+        Ok(Self {
+            scope,
+            branch,
+            after,
+            limit,
+        })
+    }
+}
+
+#[derive(IntoParams)]
+#[into_params(parameter_in = Query)]
+pub(crate) struct EventQuery {
+    /// Return events with a sequence strictly greater than this value.
+    #[param(required = false, schema_with = after_schema)]
+    pub(super) after: i64,
+    #[param(required = false, schema_with = limit_schema)]
+    pub(super) limit: usize,
+}
+
+impl EventQuery {
+    fn parse(query: &str) -> Result<Self> {
+        let mut fields = query_values(query)?;
+        let after = match fields.remove("after") {
+            Some(value) if !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit()) => {
+                value
+                    .parse::<i64>()
+                    .ok()
+                    .filter(|value| *value <= MAX_SEQUENCE)
+                    .ok_or(ApiError::ValidationFailed)?
+            }
+            Some(_) => return Err(ApiError::ValidationFailed),
+            None => 0,
+        };
+        let limit = fields
+            .remove("limit")
+            .map(|value| parse_limit(&value))
+            .transpose()?
+            .unwrap_or(50);
+        if !fields.is_empty() {
+            return Err(ApiError::ValidationFailed);
+        }
+        Ok(Self { after, limit })
+    }
+}
+
+fn after_schema() -> Object {
+    ObjectBuilder::new()
+        .schema_type(Type::Integer)
+        .minimum(Some(0.0))
+        .maximum(Some(MAX_SEQUENCE as f64))
+        .default(Some(json!(0)))
+        .build()
+}
+
+fn limit_schema() -> Object {
+    ObjectBuilder::new()
+        .schema_type(Type::Integer)
+        .minimum(Some(1.0))
+        .maximum(Some(100.0))
+        .default(Some(json!(50)))
+        .build()
+}

@@ -2,6 +2,7 @@
 
 #![warn(unreachable_pub)]
 
+pub mod agent_sessions;
 pub mod auth_prune;
 pub mod billing_checkout;
 pub mod billing_customer;

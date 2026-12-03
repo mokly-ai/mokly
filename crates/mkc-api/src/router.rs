@@ -6,7 +6,7 @@ use std::net::SocketAddr;
 use std::result;
 use std::sync::Arc;
 
-use axum::body::to_bytes;
+use axum::body::{Body, to_bytes};
 use axum::extract::{ConnectInfo, Path, Request};
 use axum::http::{HeaderValue, Method, header};
 use axum::middleware::Next;
@@ -112,19 +112,14 @@ impl RouterFactory {
                                 }
                             }
                             let limit = route.operation_id.body_limit();
-                            let bytes = match to_bytes(body, limit).await {
-                                Ok(bytes) => bytes,
-                                Err(error) => return response::failure(body_error(error)),
-                            };
-                            if !bytes.is_empty()
-                                && !field("content-type").is_some_and(|s| {
-                                    s.split(';')
-                                        .next()
-                                        .is_some_and(|s| s.trim() == "application/json")
-                                })
-                            {
-                                return response::failure(ApiError::ValidationFailed);
-                            }
+                            let (body, body_error) =
+                                match json_body(body, limit, field("content-type")).await {
+                                    Ok(bytes) => (bytes, None),
+                                    Err(error) if route.operation_id.agent_sessions() => {
+                                        (Vec::new(), Some(error))
+                                    }
+                                    Err(error) => return response::failure(error),
+                                };
                             let webhook = if route.operation_id == Operation::ReceiveGitHubWebhook {
                                 let one = |name: &str| {
                                     (parts.headers.get_all(name).iter().count() == 1)
@@ -151,7 +146,8 @@ impl RouterFactory {
                             let request = dispatch::Request {
                                 operation: route.operation_id,
                                 params,
-                                body: bytes.to_vec(),
+                                body,
+                                body_error,
                                 credential: cookie,
                                 csrf: field("x-csrf-token"),
                                 origin: field("origin"),
@@ -241,6 +237,24 @@ fn body_error(error: axum::Error) -> ApiError {
     } else {
         ApiError::ValidationFailed
     }
+}
+
+async fn json_body(body: Body, limit: usize, content_type: Option<String>) -> Result<Vec<u8>> {
+    let bytes = match to_bytes(body, limit).await {
+        Ok(bytes) => bytes,
+        Err(error) => return Err(body_error(error)),
+    };
+    if !bytes.is_empty()
+        && !content_type.is_some_and(|value| {
+            value
+                .split(';')
+                .next()
+                .is_some_and(|value| value.trim() == "application/json")
+        })
+    {
+        return Err(ApiError::ValidationFailed);
+    }
+    Ok(bytes.to_vec())
 }
 
 #[cfg(test)]

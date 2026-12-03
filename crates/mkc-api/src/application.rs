@@ -27,6 +27,7 @@ use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime;
 use tokio::net::TcpListener;
 
+use crate::agent_sessions::service::AgentSessionsService;
 use crate::billing::service::{BillingService, BillingServiceConfig, DatabaseBillingService};
 use crate::billing_providers::{BillingProviderFactory, SystemBillingProviderFactory};
 use crate::build_providers::{BuildProviderFactory, SystemBuildProviderFactory};
@@ -252,6 +253,10 @@ impl ConfiguredApplicationFactory {
             app_origin: settings.app_origin.clone(),
         });
 
+        let agent_sessions = Arc::new(AgentSessionsService {
+            store,
+            runtime: runtime.clone(),
+        });
         let preview_seed =
             SystemSeedComposer.compose(auth.clone(), platform.clone(), &publishing, runtime);
         Ok(ApiApplication {
@@ -260,6 +265,7 @@ impl ConfiguredApplicationFactory {
             origins,
             dispatcher: Arc::new(ApiDispatcher {
                 builds,
+                agent_sessions,
                 auth,
                 platform,
                 health,

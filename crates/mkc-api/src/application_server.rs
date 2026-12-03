@@ -41,7 +41,7 @@ impl Application for ApiApplication {
 }
 
 impl ApiApplication {
-    fn build_router(&self) -> Result<Router> {
+    pub(crate) fn build_router(&self) -> Result<Router> {
         let builder: &dyn RouterBuilder = &RouterFactory {
             trusted_proxies: self.settings.trusted_proxies.clone(),
             dispatcher: self.dispatcher.clone(),

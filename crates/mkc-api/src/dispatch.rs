@@ -1,6 +1,5 @@
 //! Authentication and command dispatch, with an async handoff for preview sign-in.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use mkc_auth::service::{Authenticator, Identity};
@@ -10,9 +9,11 @@ use mkc_publications::error;
 use thiserror::Error;
 
 use crate::action::Action;
+use crate::agent_sessions::service::AgentSessionsApi;
 use crate::billing::service::BillingService;
 use crate::builds::service::BuildsApi;
 use crate::configuration::DispatchTarget;
+pub(crate) use crate::dispatch_request::{Request, WebhookHeaders};
 use crate::endpoints::{self, Endpoint};
 use crate::error::{ApiError, Result};
 use crate::github::service::GitHubIntegration;
@@ -26,26 +27,6 @@ use crate::publication_views::AccessGrantView;
 use crate::viewer::input::Query;
 use crate::viewer::service::Viewer;
 use crate::views::account::{MagicLinkView, SessionIssuedView};
-
-pub(crate) struct Request {
-    pub(crate) operation: Operation,
-    pub(crate) params: HashMap<String, String>,
-    pub(crate) body: Vec<u8>,
-    pub(crate) credential: Option<String>,
-    pub(crate) csrf: Option<String>,
-    pub(crate) origin: Option<String>,
-    pub(crate) peer: String,
-    pub(crate) query: String,
-    pub(crate) mutating: bool,
-    pub(crate) webhook: Option<WebhookHeaders>,
-    pub(crate) billing_signature: Option<String>,
-}
-
-pub(crate) struct WebhookHeaders {
-    pub(crate) delivery_id: String,
-    pub(crate) event: String,
-    pub(crate) signature: String,
-}
 
 /// The health and configuration endpoints are answered before authentication.
 #[derive(Debug, Error)]
@@ -81,6 +62,7 @@ impl DispatchOutcome {
 pub(crate) struct ApiDispatcher {
     pub(crate) health: Arc<dyn HealthCheck>,
     pub(crate) builds: Arc<dyn BuildsApi>,
+    pub(crate) agent_sessions: Arc<dyn AgentSessionsApi>,
     pub(crate) viewer: Arc<dyn Viewer>,
     pub(crate) auth: Arc<dyn Authenticator>,
     pub(crate) platform: Arc<dyn Platform>,
@@ -125,6 +107,7 @@ impl Dispatcher for ApiDispatcher {
             &request.query,
         )?;
         let reply = match endpoint {
+            Endpoint::AgentSessions => self.dispatch_agent_sessions(request),
             Endpoint::VerifyPreviewSignIn(input) => {
                 let client = preview_client.ok_or(ApiError::CsrfRejected)?;
                 return self
@@ -272,6 +255,7 @@ impl ApiDispatcher {
             | Endpoint::VerifyMagicLink(_)
             | Endpoint::VerifyPreviewSignIn(_)
             | Endpoint::DesktopGrant
+            | Endpoint::AgentSessions
             | Endpoint::GitHub
             | Endpoint::Billing => Err(ApiError::OperationUnavailable),
         }

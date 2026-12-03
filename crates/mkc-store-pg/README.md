@@ -86,6 +86,16 @@ exact reads keep them.
 The share-selection query compares the SHA-256
 digest and the full path of a stored `screen_path`.
 
+The agent session queries list sessions by branch and allocate event
+sequences under the session row lock. Messages and their events commit
+together. A workspace count includes every running session and returns full
+rows where the reader has project member access.
+
+`PgRunnerStore::connect` opens the durable `runner-receiver` store for
+runner IDs bound to sessions. Its writes lock one runner's checkpoint and
+commit it with any new receipt. The runner's advisory lock spans transaction
+retries so the store can reuse the result of applying an incoming event.
+
 Build persistence serializes claims and starts through an organization row
 lock. It counts every running build in a fresh statement and skips locked
 candidates. The limit of two applies across the organization's projects at
@@ -195,6 +205,9 @@ and provider calls stay in the service.
 
 ### Key Code
 
+- [Agent session queries](./src/agent_sessions/mod.rs) map session rows, check start publications and running sessions, and write the event log.
+- [Runner store](./src/runner/mod.rs) implements `RunnerStore` and persists checkpoints and receipts for bound runners.
+
 - [connection.rs](./src/connection.rs) — `PgStoreFactory` and the pool of up to eight connections with a five-second acquisition wait; it implements the transaction, read and autocommit modes of `Store`.
 - [transaction.rs](./src/transaction.rs) — one attempt: serializable for writes, READ COMMITTED read-only for reads; a `Decision::Rollback` is not an error, and a query error rolls back with its source kept.
 - [retry.rs](./src/retry.rs) — `Backoff`, eight attempts on serialization and uniqueness failures with base delays 5, 10, 20, 40, 80, 160 and 250 ms plus uniform jitter up to the delay.
@@ -224,6 +237,8 @@ and provider calls stay in the service.
 - [viewer/publications.rs](./src/viewer/publications.rs) and [publication.sql](./src/viewer/publication.sql) — history pages and exact publication reads through one optional-ID statement that joins the admitted PR number to its `github_pull_requests` observation; an exact ID excludes expired rows.
 
 ### Related Docs
+
+- [Agent sessions](../../docs/protocol/cloud/agent-sessions.md)
 
 - [Persistence boundaries](../../docs/protocol/cloud/persistence-boundaries.md)
 - [Cloud builds](../../docs/protocol/cloud/cloud-builds.md)

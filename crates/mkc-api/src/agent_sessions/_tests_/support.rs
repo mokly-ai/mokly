@@ -1,0 +1,227 @@
+//! Seed members, publications, and real authentication for the session routes.
+
+use std::net::SocketAddr;
+use std::sync::Arc;
+
+use axum::Router;
+use axum::body::{Body, to_bytes};
+use axum::extract::ConnectInfo;
+use axum::http::request::Builder;
+use axum::http::{Method, Request, header};
+use chrono::{DateTime, Utc};
+use mkc_auth::runtime::RuntimeMock;
+use mkc_config::publications::{FileStorage, PublicationSettings};
+use mkc_config::settings::{Mail, Settings};
+use mkc_domain::ids::{ProjectId, PublicationId, UserId};
+use mkc_store_interface::store::{Callback, Store};
+use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
+use mkc_store_pg::runtime::SystemRuntime;
+use mkc_test_pg::scratch_schema::ScratchSchema;
+use serde_json::{Value, json};
+use tempfile::TempDir;
+use unimock::{MockFn, Unimock, matching};
+use uuid::Uuid;
+
+use crate::application::ConfiguredApplicationFactory;
+use crate::contract::response_capture::checked;
+
+use super::seed::seed;
+
+pub(super) const ORIGIN: &str = "https://app.mokly.example";
+pub(super) const NOW: &str = "2026-12-03T12:00:00Z";
+
+#[derive(Clone, Copy)]
+pub(super) enum Reader {
+    Owner,
+    Admin,
+    Member,
+    Reviewer,
+    DirectMember,
+    DirectReviewer,
+    Outsider,
+}
+
+impl Reader {
+    pub(super) const ALL: [Self; 7] = [
+        Self::Owner,
+        Self::Admin,
+        Self::Member,
+        Self::Reviewer,
+        Self::DirectMember,
+        Self::DirectReviewer,
+        Self::Outsider,
+    ];
+
+    pub(super) fn id(self) -> UserId {
+        Uuid::from_u128(self as u128 + 1).into()
+    }
+
+    pub(super) fn name(self) -> &'static str {
+        match self {
+            Self::Owner => "Workspace owner",
+            Self::Admin => "Workspace admin",
+            Self::Member => "Workspace member",
+            Self::Reviewer => "Workspace reviewer",
+            Self::DirectMember => "Direct member",
+            Self::DirectReviewer => "Direct reviewer",
+            Self::Outsider => "Outside reader",
+        }
+    }
+
+    pub(super) fn credential(self) -> String {
+        format!("{:064x}", self as u128 + 1)
+    }
+
+    pub(super) fn view(self) -> Value {
+        json!({"id": self.id(), "name": self.name()})
+    }
+}
+
+pub(super) struct Fixture {
+    router: Router,
+    pub(super) store: Arc<dyn Store>,
+    _files: TempDir,
+    _schema: ScratchSchema,
+}
+
+pub(super) const PROJECT: ProjectId = ProjectId(Uuid::from_u128(101));
+pub(super) const OTHER: ProjectId = ProjectId(Uuid::from_u128(102));
+pub(super) const READY: PublicationId = PublicationId(Uuid::from_u128(201));
+pub(super) const UPLOADING: PublicationId = PublicationId(Uuid::from_u128(202));
+pub(super) const OTHER_READY: PublicationId = PublicationId(Uuid::from_u128(203));
+
+impl Fixture {
+    pub(super) fn new() -> Option<Self> {
+        let schema = ScratchSchema::create("agent_session_api")?;
+        let files = tempfile::tempdir().unwrap();
+        let address = "127.0.0.1:0".parse().unwrap();
+        let runtime = Unimock::new((
+            RuntimeMock::now
+                .each_call(matching!())
+                .returns(NOW.parse::<DateTime<Utc>>().unwrap()),
+            RuntimeMock::id
+                .each_call(matching!())
+                .answers(&|_| Uuid::now_v7()),
+        ));
+        let app = ConfiguredApplicationFactory {
+            runtime: Arc::new(runtime),
+            ..Default::default()
+        }
+        .compose(Settings {
+            bind: address,
+            database_url: schema.scoped_url().into(),
+            trusted_proxies: Default::default(),
+            app_origin: ORIGIN.into(),
+            api_origin: "https://api.mokly.example".into(),
+            desktop_client: false,
+            mail: Mail::Log,
+            preview_sign_in: None,
+            github: None,
+            billing: None,
+            builds: None,
+            publications: PublicationSettings {
+                upload_memory_bytes: 536_870_912,
+                upload_blob_gzip: false,
+                ingest_workers: 1,
+                domain: "catalogues.example.net".into(),
+                scheme: "https".into(),
+                port: None,
+                bind: address,
+                signing_key: "a".repeat(64),
+                storage: FileStorage::Local(files.path().to_owned()),
+                hot_cache_bytes: 0,
+            },
+        })
+        .unwrap();
+        let store = PgStoreFactory {
+            runtime: Arc::new(SystemRuntime),
+        }
+        .connect(schema.scoped_url())
+        .unwrap();
+        store.transaction(&mut Callback(&mut seed)).unwrap();
+        Some(Self {
+            router: app.build_router().unwrap(),
+            store,
+            _files: files,
+            _schema: schema,
+        })
+    }
+
+    pub(super) async fn response(&self, request: Request<Body>, status: u16) -> Value {
+        let response = checked(self.router.clone(), request).await;
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+        assert_eq!(response.headers()["x-request-id"], "session-test");
+        let actual = response.status().as_u16();
+        let bytes = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+        assert_eq!(actual, status, "{}", String::from_utf8_lossy(&bytes));
+        assert_eq!(bytes.is_empty(), status == 204);
+        if status == 204 {
+            Value::Null
+        } else {
+            serde_json::from_slice(&bytes).unwrap()
+        }
+    }
+
+    pub(super) async fn start(
+        &self,
+        reader: Reader,
+        publication: PublicationId,
+        agent: &str,
+    ) -> Value {
+        self.response(
+            post(
+                reader,
+                &sessions(PROJECT),
+                json!({ "publicationId": publication, "agent": agent }),
+            ),
+            201,
+        )
+        .await
+    }
+}
+
+pub(super) fn sessions(project: ProjectId) -> String {
+    format!("/v1/projects/{}/agent-sessions", project.0)
+}
+
+pub(super) fn one(project: ProjectId, session: &Value) -> String {
+    format!("{}/{}", sessions(project), session["id"].as_str().unwrap())
+}
+
+pub(super) fn request(method: Method, reader: Option<Reader>, path: &str, csrf: bool) -> Builder {
+    let mut builder = Request::builder()
+        .method(method)
+        .uri(path)
+        .extension(ConnectInfo("127.0.0.1:7000".parse::<SocketAddr>().unwrap()))
+        .header(header::ORIGIN, ORIGIN)
+        .header("x-request-id", "session-test");
+    if let Some(reader) = reader {
+        builder = builder.header(
+            header::COOKIE,
+            format!("mkc_session={}", reader.credential()),
+        );
+    }
+    if csrf {
+        builder = builder.header("x-csrf-token", "session-csrf");
+    }
+    builder
+}
+
+pub(super) fn get(reader: Option<Reader>, path: &str) -> Request<Body> {
+    request(Method::GET, reader, path, false)
+        .body(Body::empty())
+        .unwrap()
+}
+
+pub(super) fn post(reader: Reader, path: &str, value: Value) -> Request<Body> {
+    request(Method::POST, Some(reader), path, true)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(value.to_string()))
+        .unwrap()
+}
+
+pub(super) fn action(reader: Reader, path: &str) -> Request<Body> {
+    request(Method::POST, Some(reader), path, true)
+        .body(Body::empty())
+        .unwrap()
+}

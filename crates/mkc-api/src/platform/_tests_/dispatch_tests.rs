@@ -52,6 +52,16 @@ fn every_implemented_platform_operation_executes_a_handler() {
                     | Operation::RequestBuild
                     | Operation::CancelBuild
             )),
+            Endpoint::AgentSessions => assert!(matches!(
+                operation,
+                Operation::StartAgentSession
+                    | Operation::ListAgentSessions
+                    | Operation::GetAgentSession
+                    | Operation::ListAgentSessionEvents
+                    | Operation::SendAgentSessionMessage
+                    | Operation::StopAgentSessionTurn
+                    | Operation::EndAgentSession
+            )),
             Endpoint::GitHub => assert!(operation.github()),
             Endpoint::Billing => assert!(operation.billing()),
             Endpoint::DesktopGrant => {

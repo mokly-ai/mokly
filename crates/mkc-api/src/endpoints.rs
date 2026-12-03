@@ -23,6 +23,7 @@ pub(crate) enum Endpoint {
     GitHub,
     Billing,
     DesktopGrant,
+    AgentSessions,
     CatalogueGrant(ProjectId, PublicationId),
     SendMagicLink(MagicLink),
     VerifyMagicLink(VerifyLink),
@@ -56,6 +57,9 @@ pub(crate) fn action(
     }
     if operation.desktop_grant() {
         return Ok(Endpoint::DesktopGrant);
+    }
+    if operation.agent_sessions() {
+        return Ok(Endpoint::AgentSessions);
     }
     match operation {
         Operation::GetHealth => return Ok(Endpoint::GetHealth),
@@ -216,7 +220,7 @@ pub(crate) fn action(
     }))
 }
 
-fn query_values(query: &str) -> Result<BTreeMap<String, String>> {
+pub(crate) fn query_values(query: &str) -> Result<BTreeMap<String, String>> {
     let mut values = BTreeMap::new();
     for (key, value) in url::form_urlencoded::parse(query.as_bytes()) {
         if values

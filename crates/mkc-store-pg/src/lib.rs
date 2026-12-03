@@ -2,6 +2,7 @@
 
 #![warn(unreachable_pub)]
 
+mod agent_sessions;
 mod auth_prune;
 mod billing_checkout;
 mod billing_customer;
@@ -45,6 +46,7 @@ mod publication_screens;
 mod queries;
 mod rate_limit;
 mod retry;
+pub mod runner;
 pub mod runtime;
 mod session;
 mod token;
