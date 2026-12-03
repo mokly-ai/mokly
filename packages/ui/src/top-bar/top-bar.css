@@ -25,6 +25,32 @@
   border-bottom: 1px solid var(--chrome-border);
 }
 
+/* In a desktop window without a title bar, the bar moves the window, as a
+   title bar does: a press on its free room drags the window, the padding
+   beside the window's buttons included. The free room is the bar itself and
+   its layout boxes, the columns and the search group, which opens over the
+   whole bar as the compact search. Every other element of the bar takes its
+   presses, so a new control needs no rule of its own. A host slot takes its
+   presses too, and the rule stays out of its content: a host marks the parts
+   of its own content that move the window. While the skip link shows over
+   the bar, the bar takes presses, so that the link gets them. A browser, and
+   a window with its own title bar, ignore the property. */
+.mbk-topbar {
+  -webkit-app-region: drag;
+}
+
+.mbk-topbar
+  :not(
+    .mbk-topbar-start,
+    .mbk-topbar-center,
+    .mbk-topbar-end,
+    .mbk-search-group,
+    [data-mokly-slot] *
+  ),
+.mbk:has(> .mbk-skip-link:focus-visible) .mbk-topbar {
+  -webkit-app-region: no-drag;
+}
+
 .mbk-topbar-start,
 .mbk-topbar-center,
 .mbk-topbar-end {

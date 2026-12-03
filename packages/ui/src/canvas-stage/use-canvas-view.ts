@@ -1,9 +1,9 @@
 /**
  * The view of one canvas: the stage that its box measures, the section's
- * zoom and position, and the commands of its handle. A section opens fitted
- * and refits while it stays fitted, when the stage changes size or the
- * section's lengths change; after the reader pans or zooms, the view stays
- * until the next Fit.
+ * zoom and position, and the commands of its handle. A section opens fitted,
+ * or in the view that the host keeps for it, and refits while it stays
+ * fitted, when the stage changes size or the section's lengths change; after
+ * the reader pans or zooms, the view stays until the next Fit.
  */
 
 import {
@@ -27,6 +27,7 @@ import type { CanvasCommand } from "./canvas-keys.js";
 import {
   fitView,
   panView,
+  sameExtent,
   stageCentre,
   stepZoom,
   zoomAbout,
@@ -68,8 +69,34 @@ export type CanvasViewChange = (
   stage: CanvasRect,
 ) => CanvasView;
 
+/**
+ * A view that the reader left on a section, and that section's tracks, which
+ * a host keeps so that the next section of the same layout opens in it.
+ */
+export interface CanvasKeptView {
+  extent: CanvasExtent;
+  view: CanvasView;
+}
+
 /** The view before the stage is measured; the first measurement fits it. */
-const UNMEASURED: CanvasView = { fitted: true, x: 0, y: 0, zoom: 1 };
+export const UNMEASURED: CanvasView = { fitted: true, x: 0, y: 0, zoom: 1 };
+
+/**
+ * The view that a section opens in: the kept view when the reader moved it
+ * on a section of the same tracks, so its frames stay in their place, and
+ * Fit otherwise. A kept view that Fit placed fits the new section again.
+ */
+function openedView(
+  kept: CanvasKeptView | undefined,
+  extent: CanvasExtent,
+  stage: CanvasRect,
+  align: FitAlign,
+): CanvasView {
+  // A copy is a new view, so the host hears of it with the new section.
+  return kept && !kept.view.fitted && sameExtent(kept.extent, extent)
+    ? { ...kept.view }
+    : fitView(extent, stage, align);
+}
 
 function measured(stage: CanvasRect | undefined): stage is CanvasRect {
   return stage !== undefined && stage.width > 0 && stage.height > 0;
@@ -167,7 +194,11 @@ function commands(
   };
 }
 
-/** The view of a canvas whose stage `box` covers, for the shown section. */
+/**
+ * The view of a canvas whose stage `box` covers, for the shown section. A
+ * section that opens, by its first measurement or a new `fitKey`, takes the
+ * view that `kept` gives when its tracks are the same, and fits otherwise.
+ */
 export function useCanvasView(
   box: RefObject<HTMLDivElement | null>,
   section:
@@ -178,8 +209,10 @@ export function useCanvasView(
       }
     | undefined,
   fitKey: string,
+  kept?: (() => CanvasKeptView | undefined) | undefined,
 ): {
   change(next: CanvasViewChange): void;
+  extent: CanvasExtent | undefined;
   handle: CanvasStageHandle;
   reading: CanvasSize;
   view: CanvasView;
@@ -209,13 +242,21 @@ export function useCanvasView(
   const alignment = useRef(align);
   alignment.current = align;
 
+  const keep = useRef(kept);
+  keep.current = kept;
   const fittedKey = useRef<string | null>(null);
   useLayoutEffect(() => {
     if (!extent || !measured(stage)) return;
     const opened = fittedKey.current !== fitKey;
     fittedKey.current = fitKey;
+    // The host's kept view is read once, as the section opens.
+    const left = opened ? keep.current?.() : undefined;
     setView((current) =>
-      opened || current.fitted ? fitView(extent, stage, align) : current,
+      opened
+        ? openedView(left, extent, stage, align)
+        : current.fitted
+          ? fitView(extent, stage, align)
+          : current,
     );
   }, [align, extent, fitKey, stage]);
 
@@ -231,5 +272,5 @@ export function useCanvasView(
     }),
     [box, change],
   );
-  return { change, handle, reading, view };
+  return { change, extent, handle, reading, view };
 }

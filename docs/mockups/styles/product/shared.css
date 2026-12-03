@@ -23,8 +23,8 @@
 }
 /* The Mac app's window has no title bar, so these parts of the page move it:
    each top bar that the cloud owns, and the band at the top of a screen
-   without one. The viewer package draws the rest of its own bar, so that part
-   does not move the window. A browser ignores the property. */
+   without one. The viewer package marks the rest of its own bar, so that the
+   whole bar moves the window. A browser ignores the property. */
 .fo-package-slot,
 .fo-top-bar,
 .fo-stage-bar,
