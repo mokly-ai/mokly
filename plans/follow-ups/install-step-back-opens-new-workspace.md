@@ -20,7 +20,7 @@
 - **Left out:** Remove Back. The design call of 2026-10-29 keeps the strip and Back, so a page with no action is not a dead end.
 - **Wider fix:** None found.
 - **Previous examples:** The CLI form's Back depends on the workspace state, as the table states.
-- **Related:** None. Since 2026-12-03 the workspace step draws Back to `/dashboard` when the device remembers a project, so option B uses the same destination.
+- **Related:** `plans/follow-ups/workspace-step-back-can-loop.md`: the same destination. Since 2026-12-03 the workspace step draws Back to `/dashboard` when the device remembers a project; that item's option F would serve this Back too.
 - **Recommendation:** B. `/dashboard` returns a reader with a last opened project to it, so Back needs no new rule. A reader whose only workspace is empty then stays on the install step, and the user must accept that.
 - **Action:** ask the user, because condition 2 holds: the requirements are silent on this Back.
 
