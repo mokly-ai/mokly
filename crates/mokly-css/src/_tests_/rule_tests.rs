@@ -157,11 +157,14 @@ fn nested_declaration_runs_are_separate_ampersand_rules_in_depth_first_order() {
 }
 
 #[test]
-fn changed_custom_properties_and_urls_are_kept_while_equal_values_do_not_widen_rules() {
-    let tree = MatchTree::default();
+fn matched_custom_properties_and_changed_urls_are_kept_while_unmatched_ones_are_not() {
+    let tree = MatchTree {
+        elements: vec![node("main", "match", None, vec![])],
+    };
     for (before, after, unresolved) in [
         (".none{--x:1;color:red}", ".none{--x:1;color:blue}", false),
-        (".none{--x:1}", ".none{color:red}", true),
+        (".none{--x:1}", ".none{color:red}", false),
+        (".match{--x:1}", ".match{--x:2}", true),
         (
             ".none{background:url(a.svg);color:red}",
             ".none{background:url(a.svg);color:blue}",
@@ -180,8 +183,10 @@ fn changed_custom_properties_and_urls_are_kept_while_equal_values_do_not_widen_r
         ) else {
             panic!()
         };
+        let selector = &rules[0].selectors[0];
         assert_eq!(
-            rules[0].selectors[0].unresolved, unresolved,
+            (selector.unresolved, selector.elements.len()),
+            (unresolved, 0),
             "{before} -> {after}"
         );
     }

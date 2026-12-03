@@ -40,7 +40,7 @@ are internal evidence, never serialized nodes or new reasons.
 
 An unresolved outcome supplies no proven element set. Never guess component
 matches from a selector string or an owner list. The closed keep list of the
-attribution contract applies: custom properties, global selectors, unreadable
+attribution contract applies: matched custom properties, global selectors, unreadable
 selectors, changed references, and parse failures. Independently resolved
 rules in the same stylesheet keep their matches.
 

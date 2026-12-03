@@ -65,9 +65,11 @@ pub enum DocumentMatching {
 
 /// Match every selector of every diffed rule against both supplied documents.
 /// Kept constructs are checked before ordinary matching: a failed nesting substitution,
-/// an invalid tree, a conservative change, a selector-less rule, a construct that
+/// an invalid tree, a changed reference, a selector-less rule, a construct that
 /// broadening keeps, a relational selector over a too-deep tree, and a parse failure.
 /// Each check only marks the selector unresolved, so their order is not observable.
+/// A changed custom declaration is kept after matching, only where the selector matches,
+/// because it reaches only the matched elements and their descendants.
 pub fn match_document(
     diff: &RuleDiff,
     before: Option<&MatchTree>,
@@ -134,7 +136,7 @@ pub fn match_document(
                         };
                         let scope = broaden_nested(&combined, parent_anchor);
                         if invalid_tree
-                            || change.conservative()
+                            || change.references_changed()
                             || rule.selectors.is_empty()
                             || scope.unresolved
                             || (deep_tree && scope.relational)
@@ -150,6 +152,7 @@ pub fn match_document(
                             record.unresolved = true;
                             continue;
                         };
+                        let mut found = Vec::new();
                         for (side, tree) in
                             [(ReviewSide::Before, before), (ReviewSide::After, after)]
                         {
@@ -174,15 +177,22 @@ pub fn match_document(
                                     },
                                     &mut context,
                                 ) {
-                                    push_unique(
-                                        &mut record.elements,
-                                        &mut *seen,
-                                        side,
-                                        element,
-                                        &mut operations,
-                                    );
+                                    found.push((side, element));
                                 }
                             }
+                        }
+                        if change.custom_changed() && !found.is_empty() {
+                            record.unresolved = true;
+                            continue;
+                        }
+                        for (side, element) in found {
+                            push_unique(
+                                &mut record.elements,
+                                &mut *seen,
+                                side,
+                                element,
+                                &mut operations,
+                            );
                         }
                     }
                 }

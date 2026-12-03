@@ -164,8 +164,13 @@ exclusions beyond it.
   has a positive type, class, ID, or attribute anchor. Authored `:is()`
   arguments remain conservative.
 - A rule inside a nesting parent whose combined selector cannot be resolved.
-- Any changed custom property declaration (`--*`), because inheritance can
-  reach any descendant.
+- A changed custom property declaration (`--*`) whose selector matches an
+  element on either side, because inheritance can reach any descendant of that
+  element. A changed custom property whose selector matches nothing on either
+  side produces no record, like any other unmatched rule. Decision: test the
+  selector first. Rejected: keeping every changed custom property, because a
+  custom property reaches only the matched elements and their descendants, so
+  one edit listed every view that linked the stylesheet.
 - Selector-less at-rules: `@font-face`, `@keyframes`, `@property`,
   `@counter-style`, `@page`, and any other at-rule without a selector list.
 - A changed `@import` or `url()` reference. The resource closure already
