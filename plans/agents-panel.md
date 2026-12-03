@@ -551,59 +551,138 @@ Decided 2026-12-02, Cal: **B**. A private project of a Free workspace cannot
 start a session. The start answers `plan-required`, as builds are refused.
 Not chosen: **A**, sessions from the Free pool.
 
-### 17. The amounts of each pool
+### 17. The amounts of each pool: A
 
-- **Severity:** Medium. **Effort:** Small.
-- **Source:** Design.
-- **Category:** Docs or spec.
-- **Location:** `crates/mkc-domain/src/billing.rs` (`CATALOGUE`),
-  `docs/protocol/cloud/billing.md`, `docs/protocol/cloud/site-pricing.md`.
-- **Background:**
-  - Decision 13 C chose what each plan includes, but not how much.
-    Decision 11 C also needs a price for an overage minute on Team.
-  - The Team Editor seat costs 20 US dollars a month. Conductive includes
-    use worth about half of a plan's price, at cost.
-  - A Mokly credit costs Mokly at most one US dollar at list price. A
-    minute costs the E2B price of the session template.
-  - Every plan amount lives in the typed `CATALOGUE`, and tests hold the
-    doc tables, the site and the app to it.
-- **Problem:** No numbers exist for the Free minutes, the trial credit, the
-  Team minutes and credits for each seat, and the overage minute price.
-- **Impact if no action:** The pricing page and the billing docs cannot say
-  what each plan includes.
-- **Root question:** On what basis, and by when, does Cal fix the pool
-  amounts? The options check of 2026-12-02 rewrote this question.
-- **Options:**
-  - **A.** Cal sets the numbers now, by judgement. Effort: Small.
-  - **B.** The numbers come from the cost that Milestone 17 measures. The
-    pricing page shows no amounts until then. This makes a loop, because
-    Milestone 17 waits for Milestone 19, which needs the amounts. Effort:
-    Small.
-  - **C.** Cal sets each amount now from a budget at Mokly's known unit
-    costs: Team gets a share of the seat price, and Free minutes and the
-    trial credit each get a fixed cost. Milestone 17 checks how many typical
-    sessions each pool buys, and Cal changes an amount before the pull
-    request only when needed. Added by the options check. Effort: Small.
-  - **D.** Measure now, outside the product: run typical mockup edits with
-    `claude` and `codex` on a Mokly example with a developer API key, save
-    the cost and the duration, and set the amounts before Milestone 19.
-    Cal supplies an API key. Added by the options check. Effort: Medium.
-- **Left out:**
-  - Amounts in a deployment setting, because the pricing page and the docs
-    state them, so a second source can disagree.
-  - Pools that follow the measured cost on their own, because an amount
-    would change without Cal's choice.
-  - Included use held in Stripe, because the Free plan has no Stripe object.
-- **Wider fix:** None. `CATALOGUE` and its table tests already keep one
-  source for every plan amount.
-- **Previous examples:** Conductive's plan table in its
-  `docs/protocol/pricing.md`.
-- **Related:** Decisions 11 and 13.
-- **Recommendation:** C. It bounds Mokly's cost now and keeps a measured
-  check before the pull request. The plan first recommended B. The options
-  check changed it to C, because B makes a loop. D is the choice if Cal
-  wants a measured figure before the mockups.
-- **Action:** ask the user, because the amounts are a business choice.
+Decided 2026-12-03, Cal: **A**, in his words "you set them based on amp". My
+amounts of 2026-12-03, from Amp's pricing pages (read on 2026-12-03) and
+E2B's prices:
+
+| Pool                       | Free workspace                   | Team workspace                                                               |
+| -------------------------- | -------------------------------- | ---------------------------------------------------------------------------- |
+| Session minutes each month | 300 for the workspace            | 1,200 for each Editor seat, shared                                           |
+| Mokly credits each month   | None                             | 8 US dollars for each Editor seat, shared                                    |
+| Trial credit               | 5 US dollars, once for each user | None                                                                         |
+| Overage                    | None                             | Credits at list price, minutes at 0.3 US cents each, up to the owner's limit |
+
+Reasons:
+
+- Amp's $20 paid tier includes agent credits and machine minutes. Paid
+  credits cost the provider's list price with no markup, included usage
+  does not roll over, and machines bill by the minute while they run. Amp's
+  free tier includes no credits. Mokly copies each of these rules.
+- A session sandbox of 2 vCPUs and 4 GiB costs about 17 US cents an hour on
+  E2B, so a minute costs about 0.3 US cents. Amp's matching machine size,
+  `a1.small`, costs the same, 0.17 US dollars an hour. The overage price is
+  that cost.
+- A Team seat costs 20 US dollars. Its pool costs Mokly at most about 11.40
+  US dollars: 8 dollars of credits and about 3.40 dollars of minutes.
+- The Free pool costs Mokly at most about 0.85 US dollars a month, and the
+  trial credit 5 dollars once for each user.
+
+Not chosen: **B**, amounts from Milestone 17's measurement. **C**, a budget
+from unit costs that Cal sets. **D**, a measurement now. Milestone 17 still
+checks how many typical sessions each pool buys.
+
+### 31. When a session ends: C
+
+Decided 2026-12-03, Cal: **C**, with an end after 30 minutes of inactivity.
+The starter can end a session from the panel, and an owner or admin can end
+any session. A session also ends after 30 minutes with no turn and no member
+in its panel. Only running sessions count toward the limit of two. Not
+chosen: **A**, ends by hand only. **B**, ends by time only. My call of
+2026-12-03: an ended session keeps its stored change, so Publish still works
+from the stored file reports (decision 33 A). Reason: an end must not lose
+the member's work.
+
+### 32. Updating a session onto a moved branch: A
+
+Decided 2026-12-03, Cal: **A**. Update session runs as a turn: the agent
+moves the change onto the new head and resolves each overlap. Not chosen:
+**B**, refuse on an overlap and offer a pull request. **C**, never update.
+
+### 33. Publish after a Free pool's minutes run out: A
+
+Decided 2026-12-03, Cal: **A**. Publish needs no sandbox. `mkc-api` commits
+from the stored file reports, so the reports hold whole files. Not chosen:
+**B**, resume the sandbox for the commit. **C**, wait for the reset.
+
+### 41. The Stripe objects of the overage: A
+
+Decided 2026-12-03, Cal: **A**. One metered price on the Team product, priced
+per US cent, with one Stripe meter that the catalogue sync owns. The API
+reports the overage in cents. When the price fails its startup check,
+overage stops, and Team workspaces stop at their pool. Not chosen: **B**, two
+prices. **C**, a meter made by hand.
+
+### 42. A cap on the length of a turn: B, 2 hours
+
+Decided 2026-12-03, Cal: **B**, with 2 hours in place of 60 minutes. Mokly
+stops a turn after 2 hours, and the panel says why. The turn token expires a
+little after the cap. Not chosen: **A**, no cap.
+
+### 44. When credits count as low: A
+
+Decided 2026-12-03, Cal: **A**. The panel warns when a tenth or less of the
+month's Mokly credits is left. Not chosen: **B**, 5 US dollars. **C**, three
+typical turns.
+
+### 45. A downgrade in mid-month: A
+
+Decided 2026-12-03, Cal: **A**, because a downgrade already takes effect at
+the end of the paid period: a cancelled Team subscription stays live until
+its period ends (`docs/protocol/cloud/billing-plan-gates.md:44`). So the
+workspace keeps its Team pool for the time that it paid for. From the end of
+the period, the Free pool applies, the minutes already used in that calendar
+month count against it, and overage stops. Not chosen: **B**, the Team pool
+until the calendar month ends.
+
+### 49. The reasons for decisions 13 and 14
+
+Cal chose **A** on 2026-12-03, so the reasons come from Cal. Until he gives
+them, the docs keep the reasons of the recommendations that he accepted:
+13 C, a new user can try the panel, and accounts made only to collect free
+credits get little; 14 A, it keeps Mokly's cost low, as Amp does, and a
+session survives an empty pool.
+
+### 50. Which answers the gateway reads to the end: B
+
+Decided 2026-12-03, Cal: **B**. The usage sink names the logins that it
+meters, and the gateway reads a cut answer to its end only for those:
+Mokly's own keys. Other logins cancel at once. Not chosen: **A**, read to the
+end on every login. **C**, two gateways.
+
+### 61. An owner's way from a spent limit: B
+
+Decided 2026-12-03, Cal: **B**. When the pool and the overage limit are
+spent, owners also get Open billing, which opens Billing at the pool.
+Everyone else keeps Connect Claude. Not chosen: **A**, Connect Claude only.
+**C**, B and a line for everyone else.
+
+### 90. The site's click-to-reference: A
+
+Decided 2026-12-03, Cal: **A**. The site keeps its drawings of
+click-to-reference under its ahead mark. Not chosen: **B**, remove them.
+
+### 100. The Agent tab's state on a screen change: A
+
+Decided 2026-12-03, Cal: **A**. The viewer keeps its behaviour, and the host
+keeps the tab's state, such as a draft and the log's position, in its own
+app. Not chosen: **B**, the viewer keeps the content mounted.
+
+### Decisions in Firna-AI/agent-runner
+
+Cal answered these items of the agent-runner reviews on 2026-12-03. Milestone
+27 builds them.
+
+- **23 C:** carry the Codex `response.tool_usage` object as a second raw
+  object of the usage record, with the cap and merge rules of decision 20 E.
+- **24 B:** ban `Handle::spawn` and `Handle::spawn_blocking` in the
+  `runner-sidecar` Clippy file, beside the spawn ban of decision 9 A.
+- **25 A:** `docs/model-usage.md` says that an answer whose body fails after
+  its final usage is partial, as the code does.
+- **26 B:** a test-only way to build the gateway with the file stores and a
+  recording sink, so that the metering tests run real store code.
+- **50 B:** as above.
 
 ## Design
 
@@ -673,13 +752,14 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   are read-only.
 - A session is one runner thread in one sandbox. A message during a turn
   steers the running turn, and Stop interrupts it, as the runner supports.
-  A workspace runs at most two active sessions, so sandbox cost stays
-  bounded.
+  A workspace runs at most two running sessions, so sandbox cost stays
+  bounded (decision 31 C).
 - Each session has one E2B sandbox with an interactive lifetime, because E2B
   caps a running sandbox at 3,600 seconds. It stays running while a turn
   runs or a member has the session open, because the session screens need
   it. It pauses after 10 minutes with neither, and resumes on the next open
-  or message.
+  or message. It ends after 30 minutes with neither (decision 31 C).
+- A turn stops after 2 hours (decision 42 B).
 - A deployment setting caps the running session sandboxes of each `mkc-api`
   process, as `MKC_BUILDS_PER_PROCESS` does for builds.
 - A session cannot start on the branch of a fork pull request, because the
@@ -742,9 +822,13 @@ My calls of 2026-12-02, from the brainstorm of that day:
   price costs the highest price of its agent.
 - Minutes come from `mkc-api`'s records of running Mokly sandboxes, per
   second. Paused time, builds, and members' own machines use no minutes.
-- Pools reset on the first of each month at midnight UTC and do not roll
-  over. A Team pool grows when an Editor seat is added and does not shrink
-  within the month. A trialing workspace gets the Team pool.
+- A Team pool resets at the start of each billing period, and a Free pool
+  on the first of each calendar month at midnight UTC. Neither rolls over.
+  A Team pool grows when an Editor seat is added and does not shrink within
+  the period. A trialing workspace gets the Team pool. My call of
+  2026-12-03, which replaces the calendar month for Team: a Team workspace
+  gets the pool of each period that it paid for, as Amp's paid tiers do,
+  and decision 45 A then needs no split month.
 - The overage limit of a Team workspace starts at zero until an owner sets
   it. Reason: no workspace pays overage that nobody chose.
 - The trial credit of decision 13 belongs to the user, not to a workspace.
@@ -1072,7 +1156,7 @@ because these library changes need no Mokly doc.
 
 ## Milestone 4: Session records and REST API
 
-Depends on: 2
+Depends on: 2, 29
 
 - [ ] Add the session and message tables, and the tables of the receiver's
       receipts, cursor and state, in `mkc-db`.
@@ -1435,6 +1519,59 @@ control open only, and decision 74 B adds a flow.
 
 The check logs and the smoke-test screenshots are in
 `.context/agents-panel/mockups/m26/`.
+
+## Milestone 27: Agent-runner changes of 2026-12-03
+
+Depends on: none
+
+Cal's go-ahead of 2026-12-01 covers these changes. A sub-workspace on
+`Firna-AI/agent-runner` makes them and merges them.
+
+- [ ] Carry the Codex `tool_usage` object (decision 23 C).
+- [ ] Ban `Handle::spawn` and `Handle::spawn_blocking` in `runner-sidecar`
+      (decision 24 B).
+- [ ] State that a body failure after the final usage gives a partial record
+      (decision 25 A).
+- [ ] Add a test-only gateway build with the file stores and a recording
+      sink, and move the metering tests to it (decision 26 B).
+- [ ] Let the usage sink name the logins that it meters, and read a cut
+      answer to its end only for those (decision 50 B).
+- [ ] Move Milestone 8's pin and the agent-runner doc links to the merged
+      commit.
+
+## Milestone 28: Mockups of the answers of 2026-12-03
+
+Tags: mockup
+
+Depends on: 26
+
+- [ ] Draw End session for the starter, and for an owner or admin, and the
+      ended session with its change still ready to publish (decision 31 C).
+- [ ] Draw the refused start at the limit of two running sessions.
+- [ ] Draw Update session as a turn, and its overlap resolved by the agent
+      (decision 32 A).
+- [ ] Draw the turn that stopped at the 2-hour cap (decision 42 B).
+- [ ] Draw Open billing for owners at a spent limit (decision 61 B).
+- [ ] Set `poolAmounts` to the amounts of decision 17 A, and draw the
+      low-credit line at a tenth of the credits (decision 44 A).
+- [ ] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test
+      the changed pages.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
+
+## Milestone 29: Docs of the answers of 2026-12-03
+
+Depends on: 28
+
+- [ ] State decisions 31 C, 32 A, 33 A, 42 B, 44 A, 45 A, 50 B, 61 B and
+      100 A, and the amounts of 17 A, in the pages that own them:
+      `agent-sessions.md`, `agent-usage.md`, `agent-logins.md`,
+      `model-gateway.md`, `billing.md`, `billing-plan-gates.md`,
+      `site-pricing.md`, and the viewer API guide for 100 A.
+- [ ] State the Stripe price and meter of decision 41 A in
+      `billing-catalogue.md`.
+- [ ] Record the reasons of decisions 13 and 14 when Cal gives them
+      (decision 49).
 
 ## Milestone 22: Verification, commit, review, and pull request
 
