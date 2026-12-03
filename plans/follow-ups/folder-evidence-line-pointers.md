@@ -27,14 +27,13 @@
   `plans/follow-ups/serve-pause-warm-head.md:10` and line 45,
   `plans/follow-ups/sidecar-loaded-state-selection.md:10` and line 41,
   `plans/follow-ups/serve-postcompile-import-proof-cost.md:14` and line 16,
-  `plans/follow-ups/macos-stop-mid-walk-orphans.md:14` and line 77,
   `plans/follow-ups/config-repeated-key-evidence.md:6` and line 17,
   `plans/follow-ups/eager-claim-slot-ranking.md:8`,
   `plans/follow-ups/background-walk-records-from-kept-facts.md:9`,
   `plans/follow-ups/release-cleanup-replace-helper.md:7`,
   `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and
   70, `plans/follow-ups/esbuild-memory-after-bundle.md:11` and line 35,
-  `plans/follow-ups/large-benchmark-sampling-cleanup.md:35` and line 36, and
+  `plans/follow-ups/large-benchmark-sampling-cleanup.md:35`, and
   `plans/follow-ups/capture-totals-use-extra-handoff.md:6`.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
@@ -204,6 +203,12 @@
     - `package-report-parent-watchdog.md:6` cited
       `scripts/release/package_reports.mjs:34` for `validateCliReport`. The
       function now starts at line 61, and the item points there.
+  - On 2026-12-03, the branch
+    `calummoore/conductive-core-frees-memory-without-ibql` moved the lines of
+    `crates/mokly-platform/src/unix.rs` and re-anchored three recorded
+    pointers into that file. `macos-stop-mid-walk-orphans.md:14` and line 77
+    now cite line 73 to line 77 for the subreaper call.
+    `large-benchmark-sampling-cleanup.md:36` now cites line 70 for `setsid`.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
     so that one later change updates the line references together. A fix in
     the folder evidence branch was rejected, because it adds a scope round
@@ -218,14 +223,16 @@
   38 of the 52 that this item first recorded. The perf follow-up refresh of
   2026-12-01 found 13 more, and the heap growth follow-up of #662 found the
   other 6. The pointer repairs in `fallback-keys-checkout-folder.md` and
-  `package-report-parent-watchdog.md` leave 53 pointers in 18 items.
+  `package-report-parent-watchdog.md` leave 53 pointers in 18 items. The
+  repairs of 2026-12-03 in `macos-stop-mid-walk-orphans.md` and
+  `large-benchmark-sampling-cleanup.md` leave 50 pointers in 17 items.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 18 items get true source pointers again
+- **Root question:** How do these 17 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 53 pointers that are still wrong
+  - **A.** In a later branch, re-anchor the 50 pointers that are still wrong
     at that branch's commit. Cost: the next move can break them again.
     Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
@@ -266,7 +273,7 @@
     the same class and the same fix, for 16 other items and more. Their
     recommended option also re-anchors each moved code pointer with a symbol
     beside it. One branch can fix all three items.
-- **Recommendation:** B. It fixes the 53 remaining pointers and keeps them
+- **Recommendation:** B. It fixes the 50 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the
