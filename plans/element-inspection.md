@@ -1286,6 +1286,13 @@ the five questions that the answers left open with design calls on
   rows down to the outermost components. It keeps the component rows closed.
   Reason: the Components section shows its top instances with nested lists
   closed, and Highlight components starts with the outermost components.
+- Design call (2026-12-03): the default depth opens only the element rows that
+  hold an outermost component, so the paths down to the outermost components
+  stand open. Every other element row and every component row stay closed.
+  Rows inside a component that the reader opens follow the same rule. Reason:
+  the call of 2026-12-02 shows the outermost components, as the Components
+  section shows its top instances. Read as every row outside a component, that
+  call opens 23 rows in Welcome against 12, and far more in a large view.
 - Design call (2026-12-02): a canvas selection opens each row on its path,
   marks its row, and scrolls the row into view in the tree's own scroll
   region. Every other row stays as the reader left it. Reason: Cal's "as you
@@ -1316,6 +1323,11 @@ the five questions that the answers left open with design calls on
   - A mount whose adapter has no element methods.
   - A frame whose map is missing or fails the check of decision 9.
   - A frame whose runtime check failed.
+- Design call (2026-12-03): the line "Element details aren’t available for this
+  frame." shows in the tree's head, and still below the Selection head.
+  Reason: the tree's call of 2026-12-02 gives the tree the line, and
+  `docs/protocol/mokly-component-inspector-design.md` requires it below the
+  Selection head. Only Milestone 17 may change that requirement.
 - Decision 16's B settles the open note of 2026-12-02 on "nested from its
   usage". The component rows nest as the usage ranges nest on the page,
   which gives the holding component. The owner tree of today's Components
@@ -1331,6 +1343,15 @@ the five questions that the answers left open with design calls on
   Components count line, such as "12 instances · 5 components". The head
   also takes the waiting and unavailable states of the Components section,
   so the tree needs no new copy beyond its label.
+- Design call (2026-12-03): a view without a registered component shows the
+  line "No registered components are used in this view." in the tree's head,
+  above its element rows. Reason: decision 15's C gives the head the
+  Components section's states, and this is its empty state.
+- Design call (2026-12-03): a frame that holds no page, such as the frame of a
+  removed variant, shows the head's unavailable line "Component inspection is
+  unavailable for this view." The tree keeps the frame that holds the
+  selection. Reason: decision 15's C gives the head the Components section's
+  unavailable state.
 - Design call (2026-12-03): the tree and the details share Inspect's height
   at a separator that the reader drags. Reason: the navigation design gives a
   deep tree a size that the reader sets
@@ -1347,8 +1368,9 @@ the five questions that the answers left open with design calls on
   - The details scroll apart from the tree, so a new selection still scrolls
     them to the Selection section, as it scrolls Inspect today.
   - The Inspect sheet of the compact layout has no separator, because the
-    sheet's grabber already takes a drag. Its tree takes two fifths of the
-    sheet's body at each sheet height.
+    sheet's grabber already takes a drag. Its tree takes up to two fifths of
+    the sheet's body at each sheet height, and less while its open rows need
+    less.
 - Design call (2026-12-03): rows indent 12px for each level from an 8px root
   inset. A row draws one faint 1px guide for each ancestor level, as the
   catalogue tree draws its guides. A row's name never wraps and never ends in
@@ -1451,6 +1473,9 @@ the five questions that the answers left open with design calls on
 - Under decision 13's A, the dock names the selected tab: Browse, Inspect, or
   Changes. It opens the panel sheet, and the sheet's tab strip switches the
   mode.
+- Design call (2026-12-03): the dock's Browse control draws an open eye.
+  Reason: it is a plain glyph, and design tools use it for a preview mode in
+  which links follow. Milestone 18 gives the package dock the same glyph.
 - Design call (2026-12-02): a tap in Browse acts on the page, and a tap in
   Inspect selects. The pill above the dock shows in Inspect only, and a phone
   draws no hover in either mode. Reason: the compact layout contract and the
@@ -1459,8 +1484,8 @@ the five questions that the answers left open with design calls on
   does. This Inspect sheet holds the tree at its top and the details below
   it. The catalogue sheet holds the catalogue alone, as today. The design
   call of 2026-12-03 on the tree's height, in "The Layers tree", covers the
-  sheet too. The sheet has no separator, and its tree takes two fifths of its
-  body.
+  sheet too. The sheet has no separator. Its tree takes up to two fifths of
+  the sheet's body, and less while its open rows need less.
 - Under decision 19's A, every frame of the compact layout stays active, so
   a swipe scrolls the page in both modes.
 
@@ -2248,54 +2273,79 @@ of the right panel, and the Layers tree at the top of Inspect. Cal answered
 decisions 13 to 22 on 2026-12-03. The design section "Browse and Inspect" and
 the TODOs of Milestones 8 and 16 to 21 follow the chosen options.
 
-- [ ] Draw the right panel's tabs Browse, Inspect, and Changes, under
+- [x] Draw the right panel's tabs Browse, Inspect, and Changes, under
       decisions 13's A and 22's A, in
       `examples/basic/specs/design/canvas/parts/panel.tsx`. Draw them also in
       the library parts `panels/panel-tabs.tsx` and `panels/phone-dock.tsx`
       under `examples/basic/specs/design/library`.
-- [ ] Split today's Inspect drawing between Browse and Inspect, as the design
+      Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+- [x] Split today's Inspect drawing between Browse and Inspect, as the design
       section "Browse and Inspect" says, in the `inspect*.tsx` parts of
       `examples/basic/specs/design/canvas/parts`. Inspect holds the Layers
       tree at its top, then Selection, Props, and Usage, under decisions
       14's B and 15's C. The Components section goes.
-- [ ] Give every Canvas artboard its tab. For example, `design/canvas/overview`,
+      Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+- [x] Give every Canvas artboard its tab. For example, `design/canvas/overview`,
       `inspect/unchanged`, and `inspect/frames` move to Browse.
-- [ ] Add a Canvas page for Browse with at most five screens:
-  - [ ] Welcome in Browse, with the pointer on a link and no outline.
-  - [ ] Highlight components on in Browse, under decision 21's A: the masks
+      Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+- [x] Add a Canvas page for Browse with at most five screens:
+      Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+  - [x] Welcome in Browse, with the pointer on a link and no outline.
+        Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+  - [x] Highlight components on in Browse, under decision 21's A: the masks
         and the labels draw, and the links still follow.
-  - [ ] A variant set in Browse, with a frame chosen from Variants.
-  - [ ] A page or a document with Browse alone.
-  - [ ] A phone whose dock names Browse.
-- [ ] Add the Canvas page `design/canvas/layers` with at most five screens:
-  - [ ] Inspect with the Layers tree at its top and nothing selected, at the
+        Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+  - [x] A variant set in Browse, with a frame chosen from Variants.
+        Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+  - [x] A page or a document with Browse alone.
+        Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+  - [x] A phone whose dock names Browse.
+        Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+- [x] Add the Canvas page `design/canvas/layers` with at most five screens:
+      Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+  - [x] Inspect with the Layers tree at its top and nothing selected, at the
         tree's default depth.
-  - [ ] An element selected on the canvas, its path open in the tree, and a
+        Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+  - [x] An element selected on the canvas, its path open in the tree, and a
         saved state with a row hover and its canvas outline.
-  - [ ] Slot content selected under decision 16's B: the chip and the pill
+        Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+  - [x] Slot content selected under decision 16's B: the chip and the pill
         name the Toolbar, and the tree's slot row names Welcome as the
         writer.
-  - [ ] A frame without element details, with component rows only, nested
+        Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+  - [x] A frame without element details, with component rows only, nested
         as the usage ranges nest on the page.
-  - [ ] The phone's Inspect sheet under decision 14's B, with the tree at its
+        Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+  - [x] The phone's Inspect sheet under decision 14's B, with the tree at its
         top and the details below it. Draw no Layers sheet and no catalogue
         tab.
-- [ ] Draw the tree as a design part under `examples/basic/specs/design/library`,
+        Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+- [x] Draw the tree as a design part under `examples/basic/specs/design/library`,
       with its styles under `examples/basic/design-library`.
-- [ ] Moved from Milestone 1: redraw the hover and the selected states of
+      Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+- [x] Moved from Milestone 1: redraw the hover and the selected states of
       `design/canvas/elements` under decision 7's D in Inspect. Redraw
       `elements/path` and its saved state under decision 15's C: the Layers
       tree replaces the keyboard path, so the steps show in the tree at the
       top of Inspect.
-- [ ] Add the new screens to `tests/fixtures/design/inventory.json` and
+      Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+- [x] Add the new screens to `tests/fixtures/design/inventory.json` and
       `tests/fixtures/design-library/browser-inventory.json`.
-- [ ] Run the mockup check named in `AGENTS.md` and the cloud mockup check of
+      Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+- [x] Run the mockup check named in `AGENTS.md` and the cloud mockup check of
       `docs/mockups/README.md`. Smoke-test the changed pages through
       `npm run dev`.
-- [ ] Update the READMEs next to the changed mockups.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+      Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+- [x] Update the READMEs next to the changed mockups.
+      Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockups show. Settle each open note of the design section "Browse and
       Inspect" with a design call, or raise it as a decision.
+      Branch: `calummoore/element-inspection-mockups-m16-a9kk`.
+
+Evidence: `.context/element-inspection/milestone-16/ledger.md`,
+`report-phase1.md`, `report-phase2.md`, and the screenshots under
+`.context/element-inspection/milestone-16/screenshots/`.
 
 ## Milestone 17: Documentation of Browse, Inspect, and Layers
 
@@ -2315,9 +2365,9 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
   - [ ] `docs/protocol/mokly-viewer-selection.md`: the panel state.
   - [ ] `docs/protocol/mokly-shell-device-chrome.md`: the dock, the pill,
         and the Inspect sheet with the tree at its top and the details below
-        it. The sheet has no separator, and its tree takes two fifths of the
-        sheet's body at each sheet height (design call of 2026-12-03 in "The
-        Layers tree").
+        it. The sheet has no separator. Its tree takes up to two fifths of the
+        sheet's body at each sheet height, and less while its open rows need
+        less (design call of 2026-12-03 in "The Layers tree").
 - [ ] Write decision 7's D for nested components, the holding component of
       decision 16's B, and the Escape of decision 17's C in
       `docs/protocol/mokly-viewer-element-selection.md`. Drop "a click
@@ -2372,6 +2422,80 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
       `docs/protocol/mokly-design-component-library-canvas.md`, the artboard
       table of the inspector design, and the cloud page
       `docs/protocol/cloud/product-mockups-viewer.md`.
+- [ ] Correct the statements about the Canvas artboards, their tabs, and their
+      design links that the Milestone 16 mockups made false. The line numbers
+      are those of commit `55cc59b57`. The pages:
+  - [ ] `docs/protocol/mokly-component-controls-design.md`, section "Controls
+        Panel", lines 8-9 and 37-38: the Layers tree stands above Props.
+        Variants sits in Browse, on `stage/component-set/default`, which the
+        Browse tab of `props/editing` opens. Section "Owning Catalogue", lines
+        105 and 109: the Disabled row names
+        `stage/component-set/disabled-inspect`. The `loading/entry` row goes,
+        because that artboard shows Browse, and `props/loading` draws those
+        Props states.
+  - [ ] `docs/protocol/mokly-component-design.md`, section "Component Pages",
+        lines 12-13, 29-32, 102, and 134-137: the panel has Browse, Inspect,
+        and Changes. Variants, Farewell's record on
+        `components/removed/consumer`, and the evidence of an entry without
+        Changes sit in Browse. Section "Screen Inspection", lines 144-154: the
+        Layers tree replaces the Components section, and its rows open the
+        selection artboards.
+  - [ ] `docs/protocol/mokly-component-design-inventory.md`, section "Owning
+        Catalogue", lines 18-52: the table gains the saved states
+        `components/usage/browse`, `components/inspection/browse`,
+        `components/inspection/unavailable-browse`, and
+        `components/removed/browse`.
+  - [ ] `docs/protocol/mokly-component-workspace-design.md`, section "Nested
+        Components", lines 63-69: `stage/component-set/toolbar` shows Browse.
+        The Layers tree of `stage/component-set/toolbar-inspect` shows the
+        Toolbar's nested Actions, and no Components or Nested components
+        section remains. Section "Comparison Details", lines 133-141: the
+        evidence of an entry without Changes sits in Browse.
+  - [ ] `docs/protocol/mokly-css-evidence-shell.md`, section "Shell
+        Presentation", lines 28-29, 67-69, and 73-74: the evidence of an entry
+        without Changes, such as `evidence/unchanged`, sits in Browse.
+  - [ ] `docs/protocol/mokly-design-components.md`, section "Reuse And
+        Component Boundaries", lines 106-111: Browse holds the descriptions,
+        the metadata, the tags, and the Frames filter. Inspect holds the
+        props.
+  - [ ] `docs/protocol/mokly-design-links-comparisons.md`, section "Scheme,
+        Comparison, And Tag States", lines 30-33: a Changes artboard's Browse
+        tab opens `overview` for Welcome and `components/usage/browse` for the
+        Default variant. Welcome's Inspect tab opens `layers/default`. Lines
+        52, 67-69, and 100 name Browse, not Inspect. These lines hold the
+        ignored-only Welcome's evidence, the title of `evidence/unchanged`,
+        the changed page's tab and state, and the Tags chips.
+  - [ ] `docs/protocol/mokly-design-links-navigation.md`, section "Navigation
+        Controls", lines 20, 22, 23, 27, 29, and 58-61: the "on Inspect" rows
+        open the same Browse artboards from Browse and Inspect. The tab row
+        adds Browse, which opens `overview` for Welcome, and
+        Welcome's Inspect tab opens `layers/default`. A Layers row replaces
+        the component tree, and Browse shows the subject's path, tags, and
+        description. Section "Screen Variants", lines 70-78 and 84-86:
+        Variants sits in Browse, and Default opens
+        `stage/component-set/default`.
+  - [ ] `docs/protocol/mokly-shell-canvas-inventory-states.md`, section
+        "Inventory", lines 34, 35, 37, and 38: these rows show Browse, also in
+        the phone sheet. Section "Loading And Recovery", lines 47-50 and
+        56-57: `loading/entry` keeps Browse, and Welcome has Browse and
+        Inspect while Changes checks. Section "Search And Evidence", lines 64
+        and 70-71: the tag chips and the evidence sit in Browse.
+  - [ ] `docs/protocol/mokly-shell-design-catalogue.md`, sections "Depicted
+        Catalogue" and "Canvas States", lines 24-25 and 85-86: Browse shows
+        the Path row, and Profile has Browse and Inspect. Lines 98-101:
+        Farewell and Timeline open on Browse. Section "Transitions", lines
+        115-124: the Getting started row opens `browse/page`. From Browse, the
+        changed rows open `flows/tour`, `outcomes/moved/inspect`, and
+        `outcomes/removed/inspect`. Lines 138-145: the Browse tabs return to
+        the overview and to `flows/tour`, and Welcome's Inspect tab opens
+        `layers/default`. Lines 154-158: Layers rows and the Variants in
+        Browse open their selections, and the Elements row, the path, and the
+        children are gone.
+  - [ ] `docs/protocol/mokly-shell-design-inventory.md`, section "Loading
+        State Retries", lines 40-47: the runtime-only states add
+        `components/inspection/browse`.
+  - [ ] `docs/protocol/mokly-viewer-appearance-mockups.md`, section "Canvas
+        Family", lines 45-46: the Frames filter sits in Browse.
 - [ ] Start each changed page whose behaviour is not built with a status line.
       Link the milestone that builds it: Milestone 7, 8, 18, 19, 20, or 21.
       Keep each page under the 250-line cap.
@@ -2452,8 +2576,9 @@ milestone follows Milestone 18.
       the reader drags splits the height between the tree and the details,
       and the details scroll apart. The tree starts at two fifths of the
       panel's body, and the shell keeps the split for each origin. The sheet
-      has no separator, and its tree takes two fifths of the sheet's body at
-      each sheet height (design call of 2026-12-03 in "The Layers tree").
+      has no separator. Its tree takes up to two fifths of the sheet's body at
+      each sheet height, and less while its open rows need less (design call
+      of 2026-12-03 in "The Layers tree").
 - [ ] Wire it in a container under `packages/viewer/src/shell`, with the
       following rules, the row hover, and the unavailable state.
 - [ ] Under decision 15's C, delete Inspect's Components section and the
