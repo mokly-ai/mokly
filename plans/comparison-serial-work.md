@@ -254,12 +254,14 @@ limit.
 
 Depends on: 2, 3, 6
 
-- [ ] Byte comparison against `main` of the full Conductive #709 output, its
+- [x] Byte comparison against `main` of the full Conductive #709 output, its
       stdout, and its warnings. Save the result under `.context/serial-work/`.
-- [ ] Byte comparison against `main` of the `examples/basic` output.
-- [ ] Untimed interleaved E2B pairs against `main`: the whole build, the
+- [x] Byte comparison against `main` of the `examples/basic` output.
+- [x] Untimed interleaved E2B pairs against `main`: the whole build, the
       peak memory use, and the lowest `MemAvailable`. One timed pair gives
       the phase split. Save them under `.context/serial-work/`.
+
+Evidence: `.context/serial-work/official-check-8f2c3ae51.md` (the time misses the 5% bar by 0.13 point; Cal decides), `example-final/`, `e2b-batch-one.md`, and `e2b-batch-two.md`.
 
 ## Milestone 6: PostCSS base class maps keep root order
 
@@ -284,11 +286,11 @@ This milestone implements the change of decision 1 of 2026-12-03.
 
 Depends on: every other milestone
 
-- [ ] Run the targeted tests, `cargo xtask check --suite repository`, and
+- [x] Run the targeted tests, `cargo xtask check --suite repository`, and
       `cargo xtask check`.
-- [ ] Commit with Conventional Commits and push the branch. Send the SHA to
+- [x] Commit with Conventional Commits and push the branch. Send the SHA to
       the orchestrator.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
@@ -298,3 +300,5 @@ Depends on: every other milestone
 - [ ] Open the pull request. Its description gives the decisions and design
       calls with dates, a plan permalink, the added follow-up items, and the
       merge notes of `.context/serial-work/merge-e7631becf/justification.md`.
+
+Evidence: `.context/serial-work/gate-final.md` (the workload image builds of `cloud-infrastructure` could not run on the workspace computer and are left to CI) and the review folder of the branch.
