@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 87, its wider fix: option D of its check, with options E and F. Updated on 2026-11-30 from the re-check of finding 4 in review round 2.
-- **Location:** `packages/mokly/src/sidecar/story-use.ts:208-218`, the Mokly element path of the `element` method, `packages/mokly/src/sidecar/story-use-content.ts:79-93`, `packages/mokly/src/sidecar/story-use-instance.ts:73-84`, in `prepareStoryUse`, `packages/mokly/src/authoring/components.ts:116-143`, the `wrapSlot` function, `docs/protocol/mokly-story-component-uses.md`, sections "Rendering" and "Content Without Slots", `docs/protocol/mokly-storybook-setup.md`, section "Globals For Views", and `docs/guides/authoring/storybook.md`, section "Keep React element types".
+- **Location:** `packages/mokly/src/sidecar/story-use.ts:208-218`, the Mokly element path of the `element` method, `packages/mokly/src/sidecar/story-use-content.ts:79-93`, `packages/mokly/src/sidecar/story-use-instance.ts:73-84`, in `prepareStoryUse`, `packages/mokly/src/authoring/components.ts:117-144`, the `wrapSlot` function, `docs/protocol/mokly-story-component-uses.md`, sections "Rendering" and "Content Without Slots", `docs/protocol/mokly-storybook-setup.md`, section "Globals For Views", and `docs/guides/authoring/storybook.md`, section "Keep React element types".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option changes the Rendering rule of the story uses page, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -46,7 +46,7 @@
       can pass that Mokly element on in the content of another use.
     - A `defineComponent` wrapper puts one `Slot` element in place of the
       whole content of a declared slot, at
-      `packages/mokly/src/authoring/components.ts:116-143`. When the wrapper
+      `packages/mokly/src/authoring/components.ts:117-144`. When the wrapper
       passes that slot on to a use of the entry, the receiving component
       sees the `Slot` element.
     - Before registration, the shim puts a Mokly element around each

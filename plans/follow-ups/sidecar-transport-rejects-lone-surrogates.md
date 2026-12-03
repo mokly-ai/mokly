@@ -4,12 +4,12 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-25, from the implementation review of the branch
   `calummoore/storybook-track-b-finish-ekj1`, round 1, outside the scope.
-- **Location:** `crates/mokly-sidecar/src/wire.rs:175-182`, `decode`, which
+- **Location:** `crates/mokly-sidecar/src/wire.rs:202-210`, `decode`, which
   turns the payload of a reply into its typed result.
-  `crates/mokly-sidecar/src/error.rs:155-160`, the `Json` protocol error with
-  the text `invalid JSON frame`. `packages/mokly/src/sidecar/json.ts:2-12`,
+  `crates/mokly-sidecar/src/error.rs:169-174`, the `Json` protocol error with
+  the text `invalid JSON frame`. `packages/mokly/src/sidecar/json.ts:18-28`,
   `jsonText`, which writes each string with `JSON.stringify`.
-  `packages/mokly/src/sidecar/story-parameters.ts:21` and `:33`, which avoid
+  `packages/mokly/src/sidecar/story-parameters.ts:22` and `:39`, which avoid
   the failure for parameter paths with `toWellFormed()`.
   `docs/protocol/mokly-sidecar.md:227`, the `sidecar-protocol` row of the
   fail-closed rules.

@@ -126,6 +126,7 @@ function storySource(source: unknown, session: RenderSession) {
       source,
       session.sourceRoot,
       session.dependencyRoots,
+      session.sourcePaths,
     );
   } catch {
     return undefined;

@@ -104,6 +104,7 @@ function linkSession(logicalLink: (value: string) => string): RenderSession {
     context: { viewport: "desktop", colorScheme: "light" },
     sourceRoot: "/",
     dependencyRoots: [],
+    sourcePaths: new Map(),
     location: "test",
     inputOrders: new Map(),
     instances: [],

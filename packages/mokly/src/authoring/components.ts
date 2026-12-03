@@ -81,6 +81,7 @@ export function componentWrapper(definition: object, data: DefinitionData) {
         __moklySource,
         session.sourceRoot,
         session.dependencyRoots,
+        session.sourcePaths,
       );
       const draft = {
         ...placement,

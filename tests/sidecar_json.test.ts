@@ -123,3 +123,134 @@ test("sidecar JSON preserves the original encoder for generated and exotic value
   assert.deepEqual(actualTrace, expectedTrace);
   assert.deepEqual(actualTrace, ["z", "a", "nested"]);
 });
+
+/** An array whose first element getter adds or removes elements. */
+function changingArray(trace: string[], change: (array: unknown[]) => void) {
+  const array: unknown[] = ["a", "b", "c"];
+  Object.defineProperty(array, 0, {
+    enumerable: true,
+    configurable: true,
+    get() {
+      trace.push("0");
+      change(array);
+      return -0;
+    },
+  });
+  return array;
+}
+
+/** A proxy of an array that records each trap, in order. */
+function recordedProxy(target: unknown[], trace: string[]): unknown[] {
+  return new Proxy(target, {
+    get(object, key, receiver) {
+      trace.push(`get ${String(key)}`);
+      return Reflect.get(object, key, receiver) as unknown;
+    },
+    has(object, key) {
+      trace.push(`has ${String(key)}`);
+      return Reflect.has(object, key);
+    },
+    getOwnPropertyDescriptor(object, key) {
+      trace.push(`own ${String(key)}`);
+      return Reflect.getOwnPropertyDescriptor(object, key);
+    },
+    getPrototypeOf(object) {
+      trace.push("prototype");
+      return Reflect.getPrototypeOf(object);
+    },
+    ownKeys(object) {
+      trace.push("keys");
+      return Reflect.ownKeys(object);
+    },
+  });
+}
+
+/** Keys in order, whose first getter removes and adds keys. */
+function sortedGetters(trace: string[]) {
+  const value: Record<string, unknown> = {
+    get a() {
+      trace.push("a");
+      delete value.b;
+      value.c = "late";
+      return [1, -0];
+    },
+    b: "removed",
+    get d() {
+      trace.push("d");
+      return undefined;
+    },
+  };
+  return value;
+}
+
+/** An array subclass whose prototype gives a reversed iterator. */
+class ReversedArray extends Array<unknown> {}
+Object.defineProperty(ReversedArray.prototype, Symbol.iterator, {
+  value: function* (this: unknown[]) {
+    for (let index = this.length - 1; index >= 0; index--) yield this[index];
+  },
+});
+
+test("sidecar JSON reads arrays, proxies, and getters as the original encoder", () => {
+  const cases: {
+    name: string;
+    make: (trace: string[]) => unknown;
+    text: string;
+  }[] = [
+    {
+      name: "an array that grows while it is read",
+      make: (trace) => changingArray(trace, (array) => array.push("pushed")),
+      text: '[-0,"b","c","pushed"]',
+    },
+    {
+      name: "an array that shrinks while it is read",
+      make: (trace) =>
+        changingArray(trace, (array) => {
+          array.length = 1;
+        }),
+      text: "[-0]",
+    },
+    {
+      name: "an array proxy",
+      make: (trace) => recordedProxy([1, -0, undefined, "中"], trace),
+      text: '[1,-0,null,"中"]',
+    },
+    {
+      name: "an array proxy inside an object",
+      make: (trace) => ({ list: recordedProxy([[-0]], trace), id: 1 }),
+      text: '{"id":1,"list":[[-0]]}',
+    },
+    {
+      name: "an array subclass with its own iterator",
+      make: () => ReversedArray.from([1, 2, -0]),
+      text: "[-0,2,1]",
+    },
+    {
+      name: "keys in order whose getters change the object",
+      make: sortedGetters,
+      text: '{"a":[1,-0]}',
+    },
+    {
+      name: "many keys in reverse order",
+      make: () =>
+        Object.fromEntries(
+          Array.from({ length: 40 }, (_, index) => [
+            `k${String(39 - index).padStart(2, "0")}`,
+            index % 2 ? -0 : [index],
+          ]),
+        ),
+      text: `{${Array.from(
+        { length: 40 },
+        (_, key) =>
+          `"k${String(key).padStart(2, "0")}":${(39 - key) % 2 ? "-0" : `[${39 - key}]`}`,
+      ).join(",")}}`,
+    },
+  ];
+  for (const { name, make, text } of cases) {
+    const expectedTrace: string[] = [];
+    const actualTrace: string[] = [];
+    assert.equal(legacyJsonText(make(expectedTrace)), text, `legacy: ${name}`);
+    assert.equal(jsonText(make(actualTrace)), text, name);
+    assert.deepEqual(actualTrace, expectedTrace, `trace: ${name}`);
+  }
+});

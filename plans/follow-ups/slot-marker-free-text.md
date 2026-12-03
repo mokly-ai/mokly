@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 254, its option E, which the fix round split off, with the new problem of its check. Narrowed on 2026-12-01 by Milestone 38 review round 2 of the same plan: finding 556, its option B, limits the title, the test case of option E, and **Done when** to the characters that the core's attribute parse rejects.
-- **Location:** `packages/mokly/src/authoring/supplied-slots.ts:64-72`, the `markerName` function, and `:86-89`, where `slotRegion` writes the slot marker. `packages/mokly/src/sidecar/story-use-content.ts:44-49`, in the `elementSlot` function, which builds the slot name. `packages/mokly/src/sidecar/markup-records.ts:33-80`, the `add` method, which parses the sidecar's own marker at lines 34-44. `packages/mokly/src/sidecar/marker-ids.ts:4-57`, the `uniqueMarkerIds` function. `crates/mokly-html/src/marker_syntax.rs:15-67`, the `parse` and `attributes_of` functions. `crates/mokly-catalogue/src/html_tokens.rs:58`, in the `parse_attributes` function. `crates/mokly-html/src/marker_auth.rs:32-39`, the slot check. `crates/mokly-html/src/marker_regions.rs:45-53`. `crates/mokly-html/src/serialize.rs:217-228`, the published slot marker. `docs/protocol/mokly-sidecar-render-records.md:130-133`, the marker form, and `docs/protocol/mokly-comparison.md:13-16` and `:29`, the marker table.
+- **Location:** `packages/mokly/src/authoring/supplied-slots.ts:64-72`, the `markerName` function, and `:86-89`, where `slotRegion` writes the slot marker. `packages/mokly/src/sidecar/story-use-content.ts:44-49`, in the `elementSlot` function, which builds the slot name. `packages/mokly/src/sidecar/markup-records.ts:33-39`, where `add` matches the marker and calls `markerAttributes` at `packages/mokly/src/sidecar/marker-attributes.ts:25-27`. `packages/mokly/src/sidecar/marker-ids.ts:4-57`, the `uniqueMarkerIds` function. `crates/mokly-html/src/marker_syntax.rs:15-67`, the `parse` and `attributes_of` functions. `crates/mokly-catalogue/src/html_tokens.rs:58`, in the `parse_attributes` function. `crates/mokly-html/src/marker_auth.rs:32-39`, the slot check. `crates/mokly-html/src/marker_regions.rs:45-53`. `crates/mokly-html/src/serialize.rs:217-228`, the published slot marker. `docs/protocol/mokly-sidecar-render-records.md:130-133`, the marker form, and `docs/protocol/mokly-comparison.md:13-16` and `:29`, the marker table.
 - **Reason:** The recommended option E changes the documented form of the sidecar's slot marker, which no recorded user decision covers, and on 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`.
 
 - **Source:** Review.
@@ -28,7 +28,9 @@
     `>`, the carriage return as `&#13;`, and the line feed as `&#10;`, at
     `supplied-slots.ts:64-72`.
   - Three places read the marker text. The sidecar turns each authenticated
-    marker into a record, at `markup-records.ts:34-44`. `uniqueMarkerIds`
+    marker into a record, at `markup-records.ts:33-76`. It uses the strict
+    attribute reader in `marker-attributes.ts:25-27`, with parse5 for
+    numeric entities and characters outside printable ASCII. `uniqueMarkerIds`
     reads the id of each marker with a regular expression, at
     `marker-ids.ts:4-57`. The core parses the attributes with html5gum,
     through `marker_syntax.rs:64-67` and `html_tokens.rs`.
@@ -74,8 +76,9 @@
   - **C.** Keep a typed payload of each marker, its kind, id, and fields,
     with its marker token in the session. Write the comment from that
     payload, and remove the sidecar's parse of its own comment in
-    `markup-records.ts` and `marker-ids.ts`. This changes the shared marker
-    path of links, ignores, and output boundaries. Effort: Medium.
+    `markup-records.ts`, `marker-attributes.ts`, and `marker-ids.ts`.
+    This changes the shared marker path of links, ignores, and output
+    boundaries. Effort: Medium.
   - **D.** Do A, and let the core's attribute parse accept single-character
     errors such as `ControlCharacterReference`. It is fragile, because the
     errors reach the core only as debug text, and it weakens a strict check.
@@ -138,8 +141,8 @@
     `slotRegion` marks, and E here changes the marker that `slotRegion`
     writes. Neither waits for the other.
   - [story-slot-placements-with-different-inputs.md](./story-slot-placements-with-different-inputs.md):
-    a weak link, the same function. It changes the element that `slotRegion`
-    places, at `supplied-slots.ts:84`.
+    a weak link, the same function. It changes the set of used ids that
+    `slotRegion` creates for each placement, at `supplied-slots.ts:84`.
 - **Recommendation:** E, changed from the review's split of A and C by its
   check. A and C keep the core's strict parse of the same text, and a
   carriage return already fails there.

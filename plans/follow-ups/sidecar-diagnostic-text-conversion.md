@@ -19,10 +19,10 @@
     a file its logical name, or its base name outside every root.
   - `packages/mokly/src/sidecar/story-reason.ts`, `storyReason`, the
     conversion and the path rewrite of the reason of a failed story.
-  - `packages/mokly/src/sidecar/render-session.ts`, `withRenderSession`, the
-    catch around each screen and component render. The catch of
-    `renderPage` in `packages/mokly/src/sidecar/session.ts`.
-  - `packages/mokly/src/sidecar/session.ts:53-74`, `Session.call`, which
+  - `packages/mokly/src/sidecar/render-session.ts:49-55`, the catch of
+    `withRenderSession`, and `packages/mokly/src/sidecar/session.ts:257-262`,
+    the catch of `renderPage`.
+  - `packages/mokly/src/sidecar/session.ts:57-88`, `Session.call`, which
     wraps each error that is not a `SidecarError`.
   - `docs/protocol/mokly-sidecar.md:230`, the `render-failed` row of the
     fail-closed rules. Section "Module Graph" of

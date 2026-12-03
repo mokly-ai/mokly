@@ -3,7 +3,13 @@
 - **Severity:** Low. **Effort:** Small (estimate). **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-18, from the options check of the sidecar bundle JavaScript cuts on `calummoore/mokly-bundle-hot-path-2-1bc5`. It is the wider fix of the size-check item of that change. Narrowed on 2026-11-21 by `calummoore/mokly-sidecar-bundle-tail-mge9`, which applied option B to new compile responses. Narrowed again on 2026-11-21 by `calummoore/mokly-restored-bundle-reuse-answer-pspj`, which answers a reuse of a restored generation with a short reply.
-- **Location:** `packages/mokly/src/sidecar/session.ts:84` to line 124 (the reuse branch: `reuse` at line 84, `bundleResult` at line 96, and the reply choice at line 117), `packages/mokly/src/sidecar/compiled.ts:97` (`bundleResult`), `packages/mokly/src/sidecar/recipe-size.ts:8` (`recipeBytes`), `packages/mokly/src/sidecar/recipe-encoding.ts:3` (`prepareRecipeEncoding`), and `packages/mokly/src/sidecar/transport.ts:49` (`encodeResponse`).
+- **Location:** The reuse branch is in `packages/mokly/src/sidecar/session.ts:111-159`.
+  It calls `reuse` at line 111 and `bundleResult` at line 124.
+  It chooses the reply at line 150.
+  The helpers are `bundleResult` at `packages/mokly/src/sidecar/compiled.ts:117`,
+  `recipeBytes` at `packages/mokly/src/sidecar/recipe-size.ts:8`,
+  `prepareRecipeEncoding` at `packages/mokly/src/sidecar/recipe-encoding.ts:3`,
+  and `encodeResponse` at `packages/mokly/src/sidecar/transport.ts:49`.
 - **Reason:** The user's scope for the 2026-11-21 change kept the reuse branch of `session.ts` unchanged, so that change shared text only for new compiles.
 
 - **Source:** Review.
@@ -22,7 +28,7 @@
   - The reuse branch calls `bundleResult` with no map. Its check counts the `JSON.stringify` texts of both members.
   - Since 2026-11-21, when `reuse` selected a restored generation, the check kept the same reuse evidence, and the result has no plan, the sidecar sends the short reply. That reply carries no recipe text, so it pays only for the count. The "Restored reuse" section of `docs/protocol/mokly-sidecar-recipes.md` requires that a short reply still runs the full size check first.
   - Every other reuse response is full: the reuse of a generation that a `bundle` request installed in the same process, and a restored reuse whose check replaced the reuse evidence. For these, `encodeResponse` finds no entry and encodes the whole response again with `jsonText`.
-  - When the check removes complete reuse evidence to fit a frame, the late identity step of `bundleRecipe` (`bundle-recipe.ts:219`) deletes `metadataIdentity` and writes a new compilation identity and generation id. Saved texts would then be stale, so `bundleRecipe` stores none, and that response gets the normal encoding. Only an oversized `full` compile reaches this step, because Serve edit evidence is never complete.
+  - When the check removes complete reuse evidence to fit a frame, the late identity step of `bundleRecipe` (`bundle-recipe.ts:262-270`) deletes `metadataIdentity` and writes a new compilation identity and generation id. Saved texts would then be stale, so `bundleRecipe` stores none, and that response gets the normal encoding. Only an oversized `full` compile reaches this step, because Serve edit evidence is never complete.
   - On 2026-11-18, on a synthetic result with the `mokly-cloud` head bundle shape, the check took about 11 ms. The shape is 2.58 MB of code, 4,638 modules, and 15,251 import edges. The `jsonText` send pass took 20 to 34 ms for a Serve edit bundle and 48 to 94 ms with full reuse evidence. `JSON.stringify` of the whole result took about 20 ms and 23 ms.
   - On 2026-11-21, isolated warm rounds at `beb87a53a` measured the shared text of a new compile on one recorded result of `mokly-ai/mokly-cloud` at `194fdb78`. It saved about 9 ms after the faster `jsonText` of the same change. The saving varied from 1.7 to 15.9 ms between rounds. These rounds do not show an end-to-end gain.
 - **Problem:** A full reuse response still pays for two serializations of the same recipe: a `JSON.stringify` count of its members and the `jsonText` send pass. A short reply pays only for the count.
