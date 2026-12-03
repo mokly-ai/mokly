@@ -34,6 +34,8 @@
   - Only one approach is real, because dead code either goes or stays.
 - **Wider fix:** None. The `mokly` binary imports the `mokly_cli` library as a separate crate. So the items of the library stay public, and the compiler cannot report an unused one. A check for unused public items would be a new lint, which only the user can approve.
 - **Previous examples:** `plans/follow-ups/settings-layer-href-unused.md`, a helper of the app with no caller.
-- **Related:** `plans/follow-ups/rich-base-diagnostics-width.md`: it cites lines of `crates/mokly-cli/src/changes_output.rs` below the wrapper at `:62` to `:65`, such as `:85` and `:99` to `:126`. Deleting the wrapper moves those lines, so update that item's line numbers in the same change.
+- **Related:**
+  - `plans/follow-ups/rich-base-diagnostics-width.md`: it cites lines of `crates/mokly-cli/src/changes_output.rs` below the wrapper at `:62` to `:65`, such as `:85` and `:99` to `:126`. Deleting the wrapper moves those lines, so update that item's line numbers in the same change.
+  - `plans/follow-ups/rust-unused-public-items-check.md`: the same class, a public Rust item with no caller. That item asks the user for a check that finds the class.
 - **Recommendation:** A. Every dead-code condition holds, so the deletion needs no approval.
 - **Action:** fix after merge, apply A, because the formatter is older than this branch, and the searches above show that it is dead code.

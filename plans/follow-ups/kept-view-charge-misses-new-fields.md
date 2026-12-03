@@ -110,6 +110,10 @@
     class, a hand-written charge that a later change can shrink with no
     failing test, there in the comparison capture. Neither item waits for the
     other.
+  - `plans/follow-ups/capture-summary-charge-skips-block-rounding.md` and
+    `plans/follow-ups/capture-route-store-order-and-charge.md`: hand-written
+    charges of the comparison capture's bound, which option D could also
+    derive. Neither item waits for this one.
 - **Recommendation:** D. It closes the class for every kept type by
   construction, while B sees only the direct fields of three types and C
   only catches a gap after a test run.

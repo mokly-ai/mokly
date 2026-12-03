@@ -148,7 +148,8 @@ pub trait RenderGeneration: GeneratedResources {
     fn retained_comparison_input(&self, _route: &str) -> Option<RetainedComparisonInput> {
         None
     }
-    /// Prove retained codec input without decoding, only when restoration cannot fail.
+    /// Prove retained codec input without a document restore, only when restoration cannot fail.
+    /// Decline when the closure is unavailable.
     /// Checking wrappers decline this proof unless all of their checks still apply.
     fn retained_document_evidence(&self, _route: &str) -> Option<RetainedDocumentEvidence> {
         None

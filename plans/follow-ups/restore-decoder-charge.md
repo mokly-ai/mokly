@@ -8,9 +8,17 @@
 
 - **Source:** Review.
 - **Category:** Performance.
-- **Related:** `plans/follow-ups/early-base-capture-evicted-results.md` records extra
-  compact restores after early results leave the full cache. Fewer restores reduce
-  this decoder cost. Neither fix replaces the other.
+- **Related:**
+  - `plans/follow-ups/early-base-capture-evicted-results.md` records extra
+    compact restores after early results leave the full cache. Fewer restores
+    reduce this decoder cost. Neither fix replaces the other.
+  - `plans/follow-ups/compact-payload-doubled-blocks.md`: the same class,
+    compact-tier memory that its bound does not count, here the allocator
+    blocks of the payloads. Neither fix replaces the other.
+  - `plans/follow-ups/compact-tier-packed-facts.md`: packed compact entries
+    would add a second decoder state and about 31 KB of decoded records to
+    each restore, so the uncharged memory of each restore grows. Its option
+    B then needs a larger lease.
 - **Terms:**
   - **Render cache:** the in-memory store of rendered documents that both sides of Changes share in one command. `MemoryCache` in `crates/mokly-graph/src/cache.rs` implements it.
   - **Compact tier:** the part of the render cache that holds evicted documents in the lossless compressed encoding of `EncodedView`.
