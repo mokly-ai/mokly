@@ -3,12 +3,14 @@
 use std::fs;
 use std::path::Path;
 
-use super::support::{Fixture, FixtureFactory, TemporaryFixtures, repository};
+use super::support::{Fixture, FixtureFactory, TemporaryFixtures, repository, success};
 
 /// The fixture generator entry point in each temporary repository.
 pub(super) const GENERATOR: &str = "xtask/scripts/mokly-fixtures.mjs";
 /// Contract fixture sources and generated files in each repository.
 pub(super) const FIXTURES: &str = "crates/mkc-mokly-contract/fixtures";
+/// The frozen viewer client archive among the fixture sources.
+const VIEWER_ARCHIVE: &str = "viewer-client.tar.gz";
 
 /// Prepare the real generator and its inputs in a private repository.
 pub(super) fn prepared() -> Box<dyn Fixture> {
@@ -47,10 +49,40 @@ pub(super) fn prepare(fixture: &dyn Fixture) {
     fixture.copy("xtask/scripts/mokly-fixture-upload.mjs");
     fixture.copy("xtask/scripts/mokly-fixture-artifacts.mjs");
     fixture.copy("xtask/scripts/mokly-fixture-normalize.mjs");
+    fixture.copy("xtask/scripts/mokly-fixture-viewer.mjs");
     fixture.write("package.json", "{\"private\":true,\"type\":\"module\"}\n");
     fixture.copy_tree(&format!("{FIXTURES}/src"));
     fixture.copy_tree(&format!("{FIXTURES}/moves/src"));
     fixture.copy(&format!("{FIXTURES}/index-v10-cases.json"));
     fixture.copy(&format!("{FIXTURES}/check-index-corpus.mjs"));
     fixture.copy(&format!("{FIXTURES}/index-corpus.mjs"));
+    fs::copy(
+        repository().join(FIXTURES).join(VIEWER_ARCHIVE),
+        fixture.root().join(FIXTURES).join(VIEWER_ARCHIVE),
+    )
+    .unwrap();
+}
+
+/// Repack the frozen viewer client with another shell stylesheet.
+pub(super) fn replace_frozen_stylesheet(fixture: &dyn Fixture, stylesheet: &str) {
+    success(fixture.run(
+        "node",
+        &[
+            "--input-type=module",
+            "--eval",
+            r#"import { mkdtemp, readdir, writeFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
+import * as tar from 'tar';
+const [archive, stylesheet] = process.argv.slice(1);
+const directory = await mkdtemp('frozen-viewer-');
+await tar.extract({ file: archive, cwd: directory, strict: true });
+await writeFile(join(directory, 'shell.css'), stylesheet);
+const paths = (await readdir(directory, { recursive: true, withFileTypes: true }))
+  .filter((entry) => entry.isFile())
+  .map((entry) => relative(directory, join(entry.parentPath, entry.name)));
+await tar.create({ file: archive, cwd: directory, gzip: true, portable: true }, paths);"#,
+            &format!("{FIXTURES}/{VIEWER_ARCHIVE}"),
+            stylesheet,
+        ],
+    ));
 }

@@ -1,4 +1,5 @@
-// Regenerate every golden byte from frozen sources and the built workspace CLI.
+// Regenerate every golden byte from frozen sources, the frozen viewer client
+// and the built workspace CLI.
 import assert from "node:assert/strict";
 import {
   access,
@@ -14,7 +15,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const root = process.cwd();
-const check = process.argv.slice(2).includes("--check");
+const options = process.argv.slice(2);
+const check = options.includes("--check");
+const refresh = options.includes("--refresh-viewer");
+if (check && refresh) {
+  console.error(
+    "--refresh-viewer writes the frozen viewer client; run it without --check.",
+  );
+  process.exit(1);
+}
 try {
   await access(join(root, "node_modules"));
 } catch {
@@ -27,6 +36,8 @@ const { captureArtifacts } = await import("./mokly-fixture-artifacts.mjs");
 const { FIXTURE_VERSION, sha256 } =
   await import("./mokly-fixture-normalize.mjs");
 const { captureCliErrors } = await import("./mokly-cli-errors.mjs");
+const { nativeBinary, refreshViewer, unpackViewer, viewerArchive } =
+  await import("./mokly-fixture-viewer.mjs");
 const require = createRequire(join(root, "package.json"));
 const tar = require("tar");
 const destination = join(root, "crates/mkc-mokly-contract/fixtures");
@@ -34,7 +45,7 @@ const packageRoot = join(root, "packages/mokly");
 const workspacePackage = await json(join(packageRoot, "package.json"));
 const temporary = await mkdtemp(join(tmpdir(), "mkc-mokly-fixtures-"));
 
-async function generate(moves, runtime) {
+async function generate(moves, runtime, frozen) {
   const checkout = join(temporary, moves ? "moves" : "original");
   const source = join(destination, moves ? "moves/src" : "src");
   await checkoutSources(checkout, source, runtime, moves);
@@ -86,7 +97,7 @@ async function generate(moves, runtime) {
   commit(checkout, runtime, "comparison");
   const generated = await captureArtifacts(
     tar,
-    runtime,
+    frozen,
     checkout,
     workspacePackage.version,
   );
@@ -141,6 +152,7 @@ async function generate(moves, runtime) {
 const authored = new Set([
   "src",
   "moves",
+  viewerArchive,
   "README.md",
   "index-v10-cases.json",
   "index-corpus.mjs",
@@ -154,9 +166,23 @@ try {
     workspacePackage.version,
     "Built Mokly version differs from the workspace",
   );
+  const archive = join(destination, viewerArchive);
+  if (refresh) {
+    await refreshViewer(
+      tar,
+      join(root, "packages/viewer/dist"),
+      archive,
+      join(temporary, "viewer-build"),
+    );
+    console.log("Refreshed the frozen viewer client from the workspace build.");
+  }
+  const frozen = runtime.frozen(
+    await nativeBinary(packageRoot),
+    await unpackViewer(tar, archive, join(temporary, "viewer")),
+  );
   const files = new Map([
-    ...(await generate(false, runtime)),
-    ...(await generate(true, runtime)),
+    ...(await generate(false, runtime, frozen)),
+    ...(await generate(true, runtime, frozen)),
   ]);
   assert.deepEqual(
     await readdir(join(destination, "moves")),

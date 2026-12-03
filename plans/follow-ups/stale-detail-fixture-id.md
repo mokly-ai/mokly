@@ -56,8 +56,8 @@
   - `cargo xtask mokly-fixtures` copies
     `docs/protocol/fixtures/catalogue-v10.json` into
     `crates/mkc-mokly-contract/fixtures/catalogue-v10.json`, in
-    `xtask/scripts/mokly-fixtures.mjs:101-111`, and records its checksum at
-    `:125-137`. The authored
+    `xtask/scripts/mokly-fixtures.mjs:112-122`, and records its checksum at
+    `:136-148`. The authored
     cloud corpus `crates/mkc-mokly-contract/fixtures/index-v10-cases.json`
     repeats the same ids. No generator writes `docs/protocol/fixtures/`.
   - `docs/protocol/cloud/mokly-artifact-compatibility.md:45` names

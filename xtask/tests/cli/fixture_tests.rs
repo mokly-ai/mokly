@@ -4,8 +4,11 @@ use std::fs;
 use std::thread;
 
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 
-use super::fixture_support::{FIXTURES, GENERATOR, prepare, prepared, with_output};
+use super::fixture_support::{
+    FIXTURES, GENERATOR, prepare, prepared, replace_frozen_stylesheet, with_output,
+};
 use super::support::{Fixture, FixtureFactory, TemporaryFixtures, failure, repository, success};
 
 #[test]
@@ -181,6 +184,30 @@ fn fixture_generation_is_identical_from_different_absolute_roots() {
             "path-dependent {name}"
         );
     }
+}
+
+#[test]
+fn fixture_export_carries_the_frozen_viewer_client_not_the_workspace_build() {
+    let fixture = prepared();
+    let stylesheet = "/* frozen viewer client */\n";
+    replace_frozen_stylesheet(fixture.as_ref(), stylesheet);
+    success(fixture.run("node", &[GENERATOR]));
+    let inventory: Value = serde_json::from_slice(
+        &fs::read(fixture.root().join(FIXTURES).join("inventory.json")).unwrap(),
+    )
+    .unwrap();
+    let digest: String = Sha256::digest(stylesheet)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    assert!(
+        inventory["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|file| file["sha256"] == digest.as_str()),
+        "the export does not carry the frozen stylesheet {digest}"
+    );
 }
 
 #[test]
