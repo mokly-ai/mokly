@@ -96,6 +96,10 @@
     the same code, the walk record in `Session::finish_artifact`, a step of
     every native miss. No arm of its option B keeps walk records, because
     every arm precedes #472.
+  - [validation-identity-holds-input-lock.md](./validation-identity-holds-input-lock.md):
+    the same arenas. The bound at `crates/mokly-compare/src/reuse_budget.rs:41`
+    clears them, and that clear waits for each identity read that runs.
+    Neither item waits for the other.
 - **Recommendation:** D, when a measurement shows walks of edited pages or of
   first classifications on a real catalogue. Until then, A costs only the
   walks that Serve made before 2026-11-22.

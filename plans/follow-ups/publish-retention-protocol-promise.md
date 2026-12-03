@@ -46,8 +46,8 @@
       when the removal fails.
   - The build writes into a stage inside its reservation, and the stage
     becomes `site` only at installation, by one rename at
-    `crates/mokly-static/src/transaction.rs:211`, as
-    `docs/protocol/mokly-export.md:137` requires. A failed build removes its
+    `crates/mokly-static/src/transaction.rs:221`, as
+    `docs/protocol/mokly-export.md:145` requires. A failed build removes its
     stage, in `cleanup` of `crates/mokly-static/src/reservation.rs`. So a
     failure at line 121 leaves no `site`. The private directory is then
     empty, or it holds only the reservation directory. When the removal of

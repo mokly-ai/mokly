@@ -8,6 +8,7 @@ import * as native from "react-native-web";
 
 import { AuthoringRuntime } from "../packages/mokly/src/authoring/runtime.js";
 import { HtmlInput } from "../packages/mokly/src/sidecar/html_input.js";
+import { RegistryBridge } from "../packages/mokly/src/sidecar/registry-bridge.js";
 import {
   RegistryIndex,
   registryIndexOf,
@@ -16,7 +17,9 @@ import { registryStyles } from "../packages/mokly/src/sidecar/registry-styles.js
 import { collectStyles } from "../packages/mokly/src/sidecar/styles.js";
 
 const runtime = new AuthoringRuntime(React);
-const exports = { entries: {}, stories: {}, styleAdapters: { native } };
+const scope = { runtime, exports: undefined, folder: "" };
+const registrations = new RegistryBridge();
+registrations.styleAdapters("").native = native;
 const require = createRequire(import.meta.url);
 const application = "__mokly_sidecar_styles__";
 
@@ -56,13 +59,18 @@ function repeated<T>(items: readonly T[]): T[] {
 }
 
 test("the indexed filter writes the bytes of registryStyles for react-native-web registries", () => {
-  const generation = { runtime, exports, require };
+  const generation = { runtime, registrations, require };
   const index = registryIndexOf(generation);
   const expected = new Set<string>();
   const compare = (round: string, fragments: [string, React.ReactNode][]) => {
     expected.clear();
     for (const [name, node] of repeated(fragments)) {
-      const collected = collectStyles(generation, renderToStaticMarkup, node);
+      const collected = collectStyles(
+        generation,
+        scope,
+        renderToStaticMarkup,
+        node,
+      );
       const direct = registryStyles(registryText(), collected.input);
       assert.deepEqual(
         collected.styles,

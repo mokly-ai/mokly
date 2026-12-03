@@ -19,6 +19,27 @@ fn lenient_index_ignores_additive_fields_at_every_record_depth() {
 }
 
 #[test]
+fn index_readers_keep_story_metadata_when_present() {
+    let mut value = reader_fixtures::index();
+    let story = json!({
+        "name": "Collapsed",
+        "url": "https://example.com/storybook/?path=/story/menu--collapsed"
+    });
+    value["components"][0]["story"] = story.clone();
+    let strict = readers::index(&value.to_string()).unwrap();
+    assert_eq!(
+        serde_json::to_value(&strict.components[0]).unwrap()["story"],
+        story
+    );
+    value["components"][0]["story"]["later"] = json!(true);
+    let lenient = readers::index_lenient(&value.to_string()).unwrap();
+    assert_eq!(
+        serde_json::to_value(&lenient.components[0]).unwrap()["story"],
+        story
+    );
+}
+
+#[test]
 fn lenient_details_ignore_additive_fields_in_current_and_historical_records() {
     for value in reader_fixtures::details() {
         let expected = value.clone();

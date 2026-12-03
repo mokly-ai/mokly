@@ -6,9 +6,12 @@ use std::process::{Command, Output};
 
 use tempfile::TempDir;
 
+#[path = "process_support/build_output.rs"]
+mod build_output;
 #[path = "process_support/progress.rs"]
 mod progress;
 
+use build_output::assert_successful_build;
 use progress::{RENDERING, masked_stdout};
 
 fn write(directory: &Path, path: &str, text: &str) {
@@ -36,6 +39,35 @@ fn run(directory: &Path, args: &[&str], mode: &str) -> Output {
 }
 
 #[test]
+fn explicit_dir_roots_do_not_start_node_for_discovery() {
+    let directory = TempDir::new().unwrap();
+    write(
+        directory.path(),
+        "mokly.config.json",
+        r#"{"roots":[{"dir":"specs","storybook":".storybook"}]}"#,
+    );
+    write(
+        directory.path(),
+        ".storybook/main.ts",
+        "throw new Error('this explicit root does not need Storybook');",
+    );
+    write(
+        directory.path(),
+        "specs/home.screen.html",
+        "---\ntitle: Home\n---\n<h1>Home</h1>\n",
+    );
+    let output = run(directory.path(), &["build", "--no-changes"], "plain");
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(output.stderr.is_empty());
+    assert!(directory.path().join("mokly-static/index.html").is_file());
+}
+
+#[test]
 fn plain_and_rich_builds_report_only_the_work_performed() {
     let directory = TempDir::new().unwrap();
     write(directory.path(), "mokly.config.json", "{}");
@@ -55,37 +87,6 @@ fn plain_and_rich_builds_report_only_the_work_performed() {
                 .join("mokly-static/mokly-viewer/index.json")
                 .is_file()
         );
-    }
-}
-
-fn assert_successful_build(root: &Path, mode: &str, output: Output) {
-    assert_eq!(
-        output.status.code(),
-        Some(0),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert!(output.stderr.is_empty());
-    if mode == "plain" {
-        let files = fs::read_to_string(root.join("mokly-static/.mokly-export-artifact")).unwrap();
-        let files = mokly_model::output::ownership::Ownership::parse(files.as_bytes())
-            .unwrap()
-            .files
-            .len()
-            + 1;
-        assert_eq!(
-            masked_stdout(&output.stdout),
-            format!(
-                "{RENDERING}Rendering catalogue (<duration>)\nWriting static output…\n\
-                 Built Mokly to mokly-static ({files} files).\n\
-                 Deploy this directory at your site's root with your hosting provider.\n"
-            )
-        );
-    } else {
-        let text = String::from_utf8(output.stdout).unwrap();
-        assert!(text.contains("Built Mokly to mokly-static"));
-        assert!(text.contains("Deploy this directory at your site's root"));
-        assert!(text.contains("Rendering catalogue"));
     }
 }
 

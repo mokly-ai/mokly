@@ -15,7 +15,7 @@ the checkout with it.
 - Split path arguments into ordered, bounded batches.
 - Preserve binary input, output, and typed process failures.
 - Validate the checkout root before resolving a merge base.
-- Read changed paths, tree metadata, and checkout-converted regular source files.
+- Read changed paths, tree metadata, raw link targets, and checkout-converted source files.
 - Extract exact commit sources with the pinned commit's checkout attributes.
 - Identify the effective checkout settings of a commit for source cache keys
   and base freshness checks.
@@ -36,11 +36,11 @@ keep their own category.
 Each `Request` selects a typed `ProcessMode`. Its default is `FullTree`.
 Audited helper-free calls select `PlainGroup`: `rev-parse`, `merge-base`,
 `rev-list` with lazy fetch disabled, read-only `config`, `check-attr`,
-`ls-tree`, and `ls-files` listings. `ls-tree` and the listings select
-it only in a repository without a promisor remote.
+`ls-tree`, `cat-file blob` for link targets, and the `ls-files` listings. The
+tree, link, and file listings select it in repositories without promisor remotes.
 
-The listings find working-path candidates, untracked changed paths, and
-working path statuses. They pass `-c core.fsmonitor=false`, so Git starts no
+The listings find working-path candidates, untracked changed paths, index
+membership, and working path statuses. They pass `-c core.fsmonitor=false`, so Git starts no
 file system monitor hook or daemon for them. They share a request builder
 that selects the override and process mode. The
 [file listing rule](../../docs/protocol/mokly-git.md#file-listings) gives the
@@ -92,6 +92,8 @@ disabled. One serialized `fetch --stdin` request retrieves each missing set
 before conversion. Failed fetches name the remote and a recovery command. Tree
 listings retain directory and link modes. Regular files and all metadata nodes
 have independent count bounds.
+`Repository::read_link` reads the raw target of a listed link entry within the
+requested byte bound.
 
 Byte reads, extraction, and digests share a commit-pinned `cat-file --filters`
 context in the real repository. `--attr-source` selects the base attributes,

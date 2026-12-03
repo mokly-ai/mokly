@@ -66,6 +66,9 @@ pub(super) fn source_calls(
         RenderGenerationMock::resource_routes
             .each_call(matching!())
             .returns(vec!["styles/shared.CSS".into(), "assets/image.png".into()]),
+        RenderGenerationMock::kept_stylesheet
+            .each_call(matching!("styles/shared.CSS"))
+            .returns(None),
         GeneratedResourcesMock::resource
             .each_call(matching!("styles/shared.CSS"))
             .answers(&|_, _| Ok(Some(b"p{color:red}".to_vec()))),
@@ -250,7 +253,7 @@ fn collecting_a_retained_capture_replays_its_inputs_without_returning_to_the_sou
                 received_for_mock.lock().unwrap().push((
                     route.to_owned(),
                     input.document.restore().unwrap().bytes,
-                    input.closure.files.clone(),
+                    input.closure.unpack().unwrap().files,
                 ));
                 Ok(())
             }))

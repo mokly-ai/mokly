@@ -7,7 +7,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::client::{Client, SidecarClient, TransportMock};
 use crate::diagnostics::DefinitionCode;
 use crate::error::{Error, RemoteCode, RequestCode};
-use crate::methods::{Call, Empty, Generation};
+use crate::methods::{Call, Describe, Empty};
 use crate::wire::{Frame, MethodResult, RemoteError, Request, Response};
 
 #[test]
@@ -60,8 +60,9 @@ fn bundle_render_and_definition_errors_allow_another_request() {
             client.request(&Request {
                 id: 1,
                 quiet: false,
-                call: Call::Describe(Generation {
-                    generation: "g".into()
+                call: Call::Describe(Describe {
+                    generation: "g".into(),
+                    storybook_entries: Default::default(),
                 })
             }),
             Err(Error::Remote { .. })

@@ -1,0 +1,179 @@
+import type { Plugin, ResolvedConfig } from "vite";
+
+import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
+
+import { fileDigest, metadataDigest } from "./file-digests.js";
+import { metadataPath } from "./resolution-inputs.js";
+import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
+import { recordViteInput } from "./vite-inputs.js";
+import { viteMetadata } from "./vite-metadata.js";
+import type { ViteInputs } from "./vite-plugin.js";
+import { excludeRebuildFiles } from "./vite-setup.js";
+import type { ViteSetup } from "./vite-setup.js";
+import { viteFile } from "./vite-urls.js";
+
+export interface ViteStylesheetSnapshot {
+  file: string;
+  digest: string;
+  dependencies: Map<string, string | null>;
+  ownerAliasManifests: ReadonlyMap<string, string | null>;
+}
+
+class InlineStylesheet {
+  readonly file: string;
+  readonly id: string;
+  readonly urls: ViteCssUrls;
+  readonly imports = new Map<string, string>();
+  bindings: Pick<ViteCssResult, "classMap" | "namedExports"> = {
+    classMap: {},
+    namedExports: {},
+  };
+  text: string | undefined;
+
+  constructor(
+    file: string,
+    config: ResolvedConfig,
+    private readonly input: ViteInputs,
+    stylesheet: string,
+  ) {
+    this.file = viteCssPath(file);
+    this.id = `${this.file}?inline`;
+    this.urls = new ViteCssUrls(config, input.paths, stylesheet);
+  }
+
+  async read(id: string, importer?: string): Promise<void> {
+    const file = viteFile(id);
+    if (!file || viteCssPath(file) === this.file) return;
+    await recordViteInput(this.input, file);
+    this.imports.set(file, viteFile(importer ?? "") ?? this.file);
+  }
+}
+
+/** Only the current inline request can use the native stylesheet hooks. */
+export class ViteCssTransform {
+  active: InlineStylesheet | undefined;
+
+  forId(id: string): InlineStylesheet | undefined {
+    const active = this.active;
+    if (!active || !id.endsWith("?inline")) return;
+    const file = viteFile(id);
+    if (file && viteCssPath(file) === active.file) return active;
+  }
+
+  capture(): Plugin {
+    return {
+      name: "mokly-inline-css",
+      enforce: "post",
+      transform: {
+        order: "post",
+        handler: (code, id) => {
+          const active = this.forId(id);
+          if (active) active.text = inlineText(code);
+        },
+      },
+    };
+  }
+
+  async run(
+    setup: ViteSetup,
+    input: ViteInputs,
+    stylesheet: string,
+    physical: string,
+  ): Promise<{ result: ViteCssResult; snapshot: ViteStylesheetSnapshot }> {
+    const { server } = setup;
+    const file = await input.paths.resolve(physical);
+    const active = new InlineStylesheet(file, server.config, input, stylesheet);
+    this.active = active;
+    try {
+      await recordViteInput(input, file);
+      const environment = server.environments.ssr!;
+      const graph = environment.moduleGraph;
+      const prior = graph.getModuleById(active.id);
+      if (prior) graph.invalidateModule(prior);
+      await environment.transformRequest(`/@fs/${active.id}`);
+      const dependencies: ViteCssResult["dependencies"] = {};
+      const importedBy: ViteCssResult["importedBy"] = {};
+      const reported = new Set<string>();
+      const dependencyDigests = new Map<string, string | null>();
+      const pluginReports = setup.pluginReports.forModule(
+        environment,
+        active.id,
+      );
+      const inputs = new Set([
+        ...pluginReports.keys(),
+        ...active.imports.keys(),
+      ]);
+      for (const dependency of [...inputs].sort()) {
+        if (active.urls.owns(dependency)) continue;
+        const report = pluginReports.get(dependency);
+        const file =
+          report === undefined
+            ? await metadataPath(input.paths, dependency)
+            : dependency;
+        const digest =
+          report === undefined
+            ? await metadataDigest(file, {}, input.files.get(file))
+            : report;
+        const name = input.paths.name(file);
+        dependencies[name] = digest;
+        const importer = active.imports.get(dependency);
+        if (report !== undefined) reported.add(name);
+        else if (importer) importedBy[name] = input.paths.name(importer);
+        dependencyDigests.set(file, digest);
+      }
+      for (const name of reported) delete importedBy[name];
+      excludeRebuildFiles(
+        setup,
+        new Set([stylesheet, ...Object.keys(dependencies)]),
+      );
+      const metadata = await viteMetadata(
+        input,
+        setup.state,
+        new Set([file, ...inputs]),
+      );
+      const sourceDigest = await metadataDigest(
+        file,
+        {},
+        input.files.get(file),
+      );
+      if (!sourceDigest || active.text === undefined)
+        throw new Error("Vite did not return an inline stylesheet");
+      for (const [name, digest] of Object.entries(metadata.inputs)) {
+        if ((await fileDigest(name)) !== digest)
+          throw new Error(
+            `${input.paths.metadataName(name)} changed during Vite compilation`,
+          );
+      }
+      return {
+        snapshot: {
+          file,
+          digest: sourceDigest,
+          dependencies: dependencyDigests,
+          ownerAliasManifests: input.lookup.ownerAliasManifests,
+        },
+        result: {
+          text: active.text,
+          ...active.bindings,
+          sourceDigest,
+          dependencies,
+          importedBy,
+          metadataInputs: metadata.metadataInputs,
+          envInputs: setup.state.envInputs,
+        },
+      };
+    } finally {
+      this.active = undefined;
+    }
+  }
+}
+
+function inlineText(code: string): string {
+  const value = /^export default ("(?:[^"\\]|\\[\s\S])*")\s*;?$/.exec(
+    code.trim(),
+  )?.[1];
+  if (!value) throw new Error("Vite did not return an inline stylesheet");
+  const text: unknown = JSON.parse(value);
+  if (typeof text !== "string")
+    throw new Error("Vite did not return an inline stylesheet");
+  return text;
+}

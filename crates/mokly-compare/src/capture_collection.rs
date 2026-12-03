@@ -1,6 +1,5 @@
 //! Bounded encoded candidates retain route priority while validation facts grow.
 
-use std::collections::BTreeMap;
 use std::mem;
 use std::sync::Arc;
 
@@ -25,7 +24,7 @@ pub(crate) struct Collector {
     /// increase reduce both. A summary decrease or a trim increases only the
     /// real capacity, so room stays at most `bound - fixed - retained`, saturated at zero.
     room: usize,
-    pub(crate) views: BTreeMap<String, CapturedView>,
+    pub(crate) views: Vec<(String, CapturedView)>,
 }
 
 impl Collector {
@@ -36,16 +35,19 @@ impl Collector {
             fixed,
             retained: 0,
             room: bound.saturating_sub(fixed),
-            views: BTreeMap::new(),
+            views: Vec::new(),
         }
     }
 
     pub(crate) fn trim(&mut self, capacity: usize) {
         while self.retained > capacity {
-            let Some((route, view)) = self.views.pop_last() else {
+            let Some((route, view)) = self.views.pop() else {
                 break;
             };
             self.retained -= view.charge(&route);
+        }
+        if self.views.len() < self.views.capacity().div_ceil(2) {
+            self.views.shrink_to_fit();
         }
     }
 }
@@ -69,16 +71,26 @@ impl ComparisonCollector for Collector {
     }
 
     fn collect(&mut self, route: &str, input: EncodedComparisonDocument) -> Result<()> {
-        let view = CapturedView {
-            document: input.document,
-            identity: input.identity,
-            closure: input.closure,
-        };
-        let cost = view.charge(route);
+        let cost = input.retained_bytes(route);
         if self.may_keep(cost) {
             self.room -= cost;
             self.retained += cost;
-            self.views.insert(route.to_owned(), view);
+            if self.views.is_empty() {
+                self.views.reserve_exact(1);
+            }
+            let EncodedComparisonDocument {
+                document,
+                identity,
+                closure,
+            } = input;
+            self.views.push((
+                route.to_owned(),
+                CapturedView {
+                    document,
+                    identity,
+                    closure,
+                },
+            ));
         }
         Ok(())
     }

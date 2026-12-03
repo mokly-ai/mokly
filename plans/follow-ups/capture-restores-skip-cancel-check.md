@@ -9,8 +9,8 @@
   `calummoore/comparison-copies-by-reference-nvrk`, and its finding check.
 - **Location:** `crates/mokly-compare/src/capture_generation.rs:173-186`
   (`render` and `comparison_document`),
-  `crates/mokly-compare/src/projection_removed.rs:90-91` (the read loop of
-  `details`), `crates/mokly-compare/src/projection_inputs.rs:39`,
+  `crates/mokly-compare/src/projection_removed.rs:93-94` (the read loop of
+  `details`), `crates/mokly-compare/src/projection_inputs.rs:47`,
   `crates/mokly-static/src/comparison_output.rs:32` and `:50` (`append`), and
   `docs/protocol/mokly-terminal-errors.md:68-69`.
 - **Reason:** The fix changes `capture_generation.rs`,
@@ -47,10 +47,10 @@
   - `append` builds the details of removed entries at
     `crates/mokly-static/src/comparison_output.rs:32`, before the comparison
     writer `write_before` at line 35. `projection_removed::details`, at
-    `crates/mokly-compare/src/projection_removed.rs:58-105`, reads the base
+    `crates/mokly-compare/src/projection_removed.rs:61-108`, reads the base
     document of each plan of each removed entry through
-    `result.before.render`, at lines 90-91. It copies only the usage of the
-    document into the matching detail view, at lines 96-100. Removed pages
+    `result.before.render`, at lines 93-94. It copies only the usage of the
+    document into the matching detail view, at lines 99-103. Removed pages
     and Markdown documents have plans without a viewport and details without
     views, so their reads copy nothing.
   - Neither `append` nor `details` checks cancellation before or between
@@ -88,7 +88,7 @@
   - After the writer, `projection_workspace::apply` runs at
     `comparison_output.rs:50`. For each removed screen and component, it
     reads the base usage of each view whose usage is ready, at
-    `crates/mokly-compare/src/projection_inputs.rs:39`. For a kept view, the
+    `crates/mokly-compare/src/projection_inputs.rs:47`. For a kept view, the
     capture returns its retained usage with no restore, at
     `capture_generation.rs:108-113`. For another view, and on a base without
     a capture, the read goes to `comparison_document` of the source session,
@@ -106,7 +106,7 @@
   `projection_removed::details` reads a captured base, each later read of its
   loop still starts. A kept view restores, and another view reads its source
   session, all before the checkpoint at `comparison_files.rs:49`. The base
-  usage reads at `projection_inputs.rs:39` can also start after the first
+  usage reads at `projection_inputs.rs:47` can also start after the first
   interrupt.
 - **Impact if no action:** A cancelled build can restore or read the remaining
   base documents of removed entries before it stops. Option A of
@@ -117,9 +117,9 @@
 - **Options:**
   - **A.** Check cancellation directly before each read of the two loops. Call
     `result.before.check_cancelled()` before the read at
-    `projection_removed.rs:91` and before the read at
-    `projection_inputs.rs:39`.
-    - The check at `projection_inputs.rs:39` also runs in each static
+    `projection_removed.rs:94` and before the read at
+    `projection_inputs.rs:47`.
+    - The check at `projection_inputs.rs:47` also runs in each static
       projection task of `comparison_details::current`, which
       `crates/mokly-static/src/assembly.rs:151` calls. There it comes after
       the check of the task at
@@ -146,7 +146,7 @@
       Its strict helpers `reading` and `holding` answer `comparison_usage` and
       have no `check_cancelled` clause. The tests in
       `crates/mokly-static/src/_tests_/comparison_details_tests.rs` reach the
-      read at `projection_inputs.rs:39` through them, for current entries.
+      read at `projection_inputs.rs:47` through them, for current entries.
     - Cost: it covers only these two loops, so a later reader of the base gets
       no check. Effort: Small.
   - **B.** Call `self.check_cancelled()?` first in
@@ -160,7 +160,7 @@
       `crates/mokly-compare/src/comparison_slots.rs:102-103`. `resource_bytes`
       and `render_props` go to the source without the new check.
     - `comparison_usage`, at `capture_generation.rs:108-113`, does not call
-      this method. So B does not cover the reads at `projection_inputs.rs:39`.
+      this method. So B does not cover the reads at `projection_inputs.rs:47`.
       It also stops covering the loop of `projection_removed::details` when
       `plans/follow-ups/removed-detail-usage-restore.md` moves that loop to a
       usage read.
@@ -221,7 +221,7 @@
   the usage and resource reads included, on both kinds of base. So a new
   reader of the base cannot miss the check. B checks only the reads through
   `comparison_document` of a capture. It misses the usage reads at
-  `projection_inputs.rs:39` and the reads of a base without a capture. B also
+  `projection_inputs.rs:47` and the reads of a base without a capture. B also
   checks the head capture, but no read of the head capture lacks a check
   after the first interrupt today. `Reads::run` checks each assembly read, at
   `crates/mokly-static/src/assembly_views.rs:81`, and the comparison output
@@ -268,12 +268,12 @@
     class of cause, build work that continues after a stop signal. Neither
     item waits for the other.
   - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
-    the base usage read at `projection_inputs.rs:39`, which A here checks. Its
+    the base usage read at `projection_inputs.rs:47`, which A here checks. Its
     options B and C remove or skip that read, and the check of A here goes
     with it. Neither item waits for the other.
   - [detail-view-match-copies.md](./detail-view-match-copies.md): it changes
-    the view matches of the same two loops, at `projection_removed.rs:96-98`
-    and `projection_inputs.rs:28-32`, beside the reads that A here checks.
+    the view matches of the same two loops, at `projection_removed.rs:99-101`
+    and `projection_inputs.rs:36-40`, beside the reads that A here checks.
     Neither item waits for the other.
   - [unchanged-uncaptured-views-render-base.md](./unchanged-uncaptured-views-render-base.md):
     the same `crates/mokly-compare/src/capture_generation.rs`. Its option B
@@ -286,6 +286,11 @@
     D here, its stream goes through the forward of `BaseReader`, at
     `crates/mokly-compare/src/base_reader.rs:220-230`. Neither item waits for
     the other.
+  - [preparation-passes-skip-cancel-check.md](./preparation-passes-skip-cancel-check.md):
+    the same class of cause, work that starts after a stop signal. There, two
+    passes of graph preparation run on the preparing thread with no check.
+    Its option F, a test for the class, covers graph preparation only, not
+    the reads here. Neither item waits for the other.
 - **Recommendation:** D. It stops both live loops on every base with the check
   that Serve already uses, and each new reader of the base gets the check
   too.

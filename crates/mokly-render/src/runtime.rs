@@ -16,6 +16,7 @@ use mokly_graph::document_store::DocumentStore;
 use mokly_graph::public_inputs::{ClosureInputs, MemoryClosureInputs};
 use mokly_graph::render_inputs::RenderKeys;
 use mokly_graph::resource_inputs::{MemoryResourceInputs, ResourceInputs};
+use mokly_graph::types::RenderGeneration;
 use mokly_graph::workers::RenderWorkers;
 use mokly_sidecar::methods::BundleCapture;
 use mokly_sidecar::pool::SidecarPool;
@@ -24,14 +25,17 @@ use mokly_source_interface::tree::SourceTree;
 use crate::bundle::BundleState;
 use crate::dependency_usage::{DependencyUsage, UsedDependencies};
 use crate::edit_plans::Records;
-use crate::leases::{ContextLease, PreparedLease};
+use crate::leases::{BundleLeases, ContextLease, PreparedLease};
 use crate::physical_inputs::PhysicalInputs;
 use crate::postcss_cache::CssCache;
 use crate::side;
 use crate::side::{BaseSide, SideInputs};
 use crate::stylesheet_store::StylesheetCache;
+use crate::vite_base_env::WorkingEnvInputs;
 
 static CONTEXT_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+type ViteInventory = Option<(PathBuf, Weak<dyn RenderGeneration>)>;
 
 /// Definition and graph factories share one sidecar pool and one fragment cache.
 #[derive(Clone)]
@@ -73,13 +77,16 @@ pub struct Runtime {
     /// `for_base` made this base runtime from a Serve head.
     pub(crate) from_serve_head: bool,
     pub(crate) watch_stylesheets: bool,
-    /// One lock shared by every clone. `describe` holds it for the whole attempt, so two
-    /// descriptions never interleave their bundle registry checks and sidecar calls.
+    /// Serialize description attempts across runtime clones.
     pub(crate) describing: Arc<Mutex<()>>,
     pub(crate) css: Arc<Mutex<CssCache>>,
     pub(crate) bundles: Arc<Mutex<BTreeMap<String, Weak<BundleState>>>>,
+    /// Installed class maps of live generations, shared by runtime clones.
+    pub(crate) bundle_leases: Arc<BundleLeases>,
     pub(crate) edit_plans: Option<Arc<Mutex<Records>>>,
     pub(crate) render_keys: Option<Arc<Mutex<Weak<RenderKeys>>>>,
+    pub(crate) vite_base_env: Option<Arc<WorkingEnvInputs>>,
+    pub(crate) vite_inventory: Arc<Mutex<ViteInventory>>,
 }
 
 impl Runtime {
@@ -226,8 +233,11 @@ impl Runtime {
             describing: Arc::new(Mutex::new(())),
             css: Arc::new(Mutex::new(CssCache::default())),
             bundles: Arc::new(Mutex::new(BTreeMap::new())),
+            bundle_leases: Arc::default(),
             edit_plans: None,
             render_keys: None,
+            vite_base_env: None,
+            vite_inventory: Arc::default(),
         }
     }
 
@@ -237,6 +247,7 @@ impl Runtime {
             self.base.as_ref(),
             CONTEXT_SEQUENCE.fetch_add(1, Ordering::Relaxed),
         );
+        side.vite_inputs = crate::bundle_inputs::vite_setup(self, config);
         let mut roots = Vec::new();
         let ancestors = ancestor_roots::directories(&side.configuration_directory);
         for (original, root) in side.dependency_roots.into_iter().enumerate() {

@@ -29,6 +29,8 @@
 - **Left out:** A guard that fails a pull request when a job runs long fails, because the duration of one run is not the typical duration.
 - **Wider fix:** B. It finds each case of the class, whatever changed the duration.
 - **Previous examples:** The four cases in the background.
-- **Related:** `plans/follow-ups/native-ci-timeout-headroom.md` is one case of this class, and lists B as its option H.
+- **Related:**
+  - `plans/follow-ups/native-ci-timeout-headroom.md` is one case of this class, and lists B as its option H.
+  - `plans/follow-ups/ci-chromium-install-mirror-hang.md`: its option A adds step limits to the Chromium install steps of `.github/workflows/ci.yml`, which this audit would cover.
 - **Recommendation:** B, in a branch of its own. The class came back four times in a month, and the report runs free on GitHub-hosted runners.
 - **Action:** ask the user, because B adds a new workflow and a new protocol requirement.

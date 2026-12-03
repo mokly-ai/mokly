@@ -95,7 +95,9 @@ async fn collect_verified(stream: BlobStream, length: u64) -> Result<Bytes> {
     Ok(verified.freeze())
 }
 
-fn memory_stream(
+/// A full or ranged body from bytes that the process already holds. A full body
+/// still checks its digest against `key`, as a stored body does.
+pub(crate) fn memory_stream(
     key: &BlobKey,
     length: u64,
     range: Option<ByteRange>,
@@ -105,12 +107,12 @@ fn memory_stream(
         return Err(Error::internal(IntegrityError::LengthMismatch));
     }
     if let Some(range) = range {
-        let start = usize::try_from(range.start()).context("start cached catalogue range")?;
-        let end = usize::try_from(range.end() + 1).context("end cached catalogue range")?;
+        let start = usize::try_from(range.start()).context("start in-memory catalogue range")?;
+        let end = usize::try_from(range.end() + 1).context("end in-memory catalogue range")?;
         return BlobStream::ranged(length, range, once(bytes.slice(start..end)))
-            .context("open ranged catalogue hot-cache object");
+            .context("open ranged in-memory catalogue body");
     }
-    BlobStream::full(key, length, once(bytes)).context("open complete catalogue hot-cache object")
+    BlobStream::full(key, length, once(bytes)).context("open complete in-memory catalogue body")
 }
 
 fn once(bytes: Bytes) -> BlobBody {

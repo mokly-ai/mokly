@@ -1,0 +1,183 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  folder,
+  renderStory,
+  story,
+  storyMain,
+  storyProject,
+  storySidecar,
+  storySource,
+} from "./fixtures/storybook_vite.js";
+import { generated } from "./fixtures/vite_stylesheets.js";
+import { build } from "./helpers/static_changes.js";
+
+test("the Storybook viteFinal plugin transforms stories, screens, and components", async (context) => {
+  const root = await storyProject(context, {
+    "packages/ui/specs/screen.mockup.tsx": `import React from 'react';
+      import { defineScreen } from '@mokly/mokly';
+      export default defineScreen({ title: 'Screen', description: '', relatedDocs: [],
+        render: () => <output>{'__STORYBOOK_SETUP__'}</output> });`,
+    "packages/ui/specs/component.mockup.tsx": `import React from 'react';
+      import { defineComponent } from '@mokly/mokly';
+      export default defineComponent({ title: 'Component', description: '', relatedDocs: [],
+        propSchema: { type: 'object', properties: {}, additionalProperties: false },
+        render: () => <output>{'__STORYBOOK_SETUP__'}</output> });`,
+  });
+  await build(root, ["--no-changes", "--strict"], "plain", context.signal);
+  for (const entry of ["card", "screen", "component"])
+    assert.match(
+      await generated(root, `${entry}/index.mobile.html`),
+      /<output>merged:DEVELOPMENT<\/output>/,
+      entry,
+    );
+});
+
+test("the default .storybook folder selects its Vite setup", async (context) => {
+  const fixture = await storySidecar(context, {}, true);
+  const result = await fixture.compile();
+  assert.equal(
+    await renderStory(fixture.worker.sidecar, result),
+    "<output>merged:DEVELOPMENT</output>",
+  );
+});
+
+test("React renderer setup runs before a plain preview's beforeAll", async (context) => {
+  const fixture = await storySidecar(context, {
+    [`${folder}/preview.ts`]: `import { getConfig } from "storybook/test";
+      const initialEventWrapper = getConfig().eventWrapper;
+      export default { beforeAll() {
+        globalThis.fixtureRendererReady = getConfig().eventWrapper !== initialEventWrapper;
+      } };`,
+    [story]: storySource("String(globalThis.fixtureRendererReady)"),
+  });
+  const result = await fixture.compile();
+  assert.equal(
+    await renderStory(fixture.worker.sidecar, result),
+    "<output>true</output>",
+  );
+});
+
+test("Vite reports its bundle error for the first preview even when a later preview compiles", async (context) => {
+  const fixture = await storySidecar(
+    context,
+    {
+      ".storybook/preview.mtsx":
+        'const value: string = "unsupported"; export default { initialGlobals: { place: value } };',
+      ".storybook/preview.cts": "export default {};",
+    },
+    true,
+  );
+  await assert.rejects(fixture.compile(), {
+    code: "bundle-failed",
+    message: /preview\.mtsx: vite: Parse failure/,
+  });
+});
+
+test("a non-Vite Storybook framework fails with its folder and the app setup hint", async (context) => {
+  const fixture = await storySidecar(context, {
+    [`${folder}/main.ts`]: `export default { core: { builder: '@storybook/builder-webpack5' } };`,
+  });
+  await assert.rejects(fixture.compile(), {
+    code: "bundle-failed",
+    message: /packages\/ui\/\.storybook.*Vite builder.*app\(\)/s,
+  });
+});
+
+test("a failing Storybook preset reports the version, tested range, and folder", async (context) => {
+  const fixture = await storySidecar(context, {
+    [`${folder}/main.ts`]: `throw new Error('fixture preset failed');`,
+  });
+  await assert.rejects(fixture.compile(), {
+    code: "bundle-failed",
+    message:
+      /packages\/ui\/\.storybook.*Storybook 10\.6\.2.*\^10\.6\.2.*fixture preset failed.*app\(\)/s,
+  });
+});
+
+test("Vite removes Storybook browser plugins before their config hooks run", async (context) => {
+  const fixture = await storySidecar(context, {
+    [`${folder}/main.ts`]: `export default {
+      framework: '@storybook/react-vite',
+      viteFinal(config) {
+        const blocked = ['storybook:project-annotations-plugin', 'storybook:react-docgen-plugin',
+          'storybook:external-globals-plugin', 'storybook:rollup-plugin-webpack-stats'];
+        config.plugins.push(Promise.resolve(blocked.map(name => ({ name, config() { throw new Error(name); } }))));
+        config.plugins.push({ name: 'fixture-check', configResolved(config) {
+          if (config.plugins.some(plugin => blocked.includes(plugin.name))) throw new Error('browser plugin survived');
+        }});
+        return { ...config, define: { __RENDERED__: '"server"' } };
+      },
+    };`,
+    [story]: storySource("__RENDERED__"),
+  });
+  const result = await fixture.compile();
+  assert.equal(
+    await renderStory(fixture.worker.sidecar, result),
+    "<output>server</output>",
+  );
+});
+
+test("the Storybook setup makes Vite resolve server imports with the storybook condition", async (context) => {
+  const dependency = "packages/ui/node_modules/fixture-condition";
+  const fixture = await storySidecar(context, {
+    [`${dependency}/package.json`]: JSON.stringify({
+      name: "fixture-condition",
+      exports: { storybook: "./story.mjs", default: "./default.mjs" },
+    }),
+    [`${dependency}/story.mjs`]: 'export default "storybook export";',
+    [`${dependency}/default.mjs`]: 'export default "default export";',
+    [story]: storySource(
+      "selected",
+      'import selected from "fixture-condition";',
+    ),
+  });
+  const result = await fixture.compile();
+  assert.equal(
+    await renderStory(fixture.worker.sidecar, result),
+    "<output>storybook export</output>",
+  );
+});
+
+test("the Storybook env preset uses the folder dotenv values and Vite builds the env object", async (context) => {
+  const fixture = await storySidecar(context, {
+    ".env":
+      "STORYBOOK_MOKLY_FOREIGN=root\nVITE_MOKLY_LABEL=root\nMOKLY_PRESET_LEAK=root\n",
+    "packages/ui/.env":
+      "STORYBOOK_MOKLY_FOLDER=base\nVITE_MOKLY_LABEL=folder\n",
+    "packages/ui/.env.development.local": "STORYBOOK_MOKLY_FOLDER=local\n",
+    [`${folder}/addon.mjs`]: `export const env = (values) => ({ ...values, STORYBOOK_MOKLY_ADDON: 'addon' });`,
+    [`${folder}/main.ts`]: storyMain(
+      "env",
+      undefined,
+      `
+      addons: [new URL('./addon.mjs', import.meta.url).pathname],
+      env: (values) => ({ ...values, STORYBOOK_MOKLY_MAIN: 'main' }),`,
+    ),
+    [story]: storySource(`[
+      import.meta.env.STORYBOOK_MOKLY_FOLDER, import.meta.env.STORYBOOK_MOKLY_ADDON,
+      import.meta.env.STORYBOOK_MOKLY_MAIN, String(import.meta.env.STORYBOOK_MOKLY_FOREIGN),
+      import.meta.env.MODE, import.meta.env.VITE_MOKLY_LABEL, import.meta.env['VITE_MOKLY_LABEL'],
+      String(process.env.MOKLY_PRESET_LEAK), String(process.env.STORYBOOK_MOKLY_FOLDER),
+    ].join('|')`),
+  });
+  const result = await fixture.compile();
+  assert.equal(
+    await renderStory(fixture.worker.sidecar, result),
+    "<output>local|addon|main|undefined|development|folder|folder|undefined|undefined</output>",
+  );
+});
+
+for (const framework of ["react-vite", "nextjs-vite"]) {
+  test(`Storybook's ${framework} framework compiles a story with Vite`, async (context) => {
+    const fixture = await storySidecar(context, {
+      [`${folder}/main.ts`]: storyMain(framework, `@storybook/${framework}`),
+    });
+    const result = await fixture.compile();
+    assert.equal(
+      await renderStory(fixture.worker.sidecar, result),
+      `<output>${framework}:DEVELOPMENT</output>`,
+    );
+  });
+}
