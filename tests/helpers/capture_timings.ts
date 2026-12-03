@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 
-import type { timings } from "./static_timings.js";
-
-type Timing = ReturnType<typeof timings>[number];
+import type { Timing } from "./static_timings.js";
 
 export function assertCapture(
   records: Timing[],
@@ -55,7 +53,7 @@ export function assertCapture(
     ["review.capture-encode", views],
     ["review.capture-closure", views],
   ] as const) {
-    const ended = records.filter(
+    const ended: Timing[] = records.filter(
       (record) =>
         record.stage === stage &&
         record.event === "end" &&

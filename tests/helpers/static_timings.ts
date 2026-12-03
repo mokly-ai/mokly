@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-interface Timing {
+export interface Timing {
   schemaVersion: number;
   session: string;
   pid: number;
