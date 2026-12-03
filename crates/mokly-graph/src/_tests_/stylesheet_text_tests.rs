@@ -108,6 +108,7 @@ fn rebuilds_an_uncached_stylesheet_through_the_bundler() {
                     css: "p { color: red; }\n".into(),
                     assets: Default::default(),
                     css_modules: Default::default(),
+                    css_module_named_exports: Default::default(),
                     inputs: Default::default(),
                     imported_by: Default::default(),
                     repository_aliases: Default::default(),
@@ -188,6 +189,7 @@ fn stylesheet_session(
                     content_type: "text/css; charset=utf-8".into(),
                     root: StylesheetRoot {
                         path: "a.css".into(),
+                        vite_folder: None,
                         stylesheets: vec!["a.css".into()],
                         excluded: Default::default(),
                         local_css: true,

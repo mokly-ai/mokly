@@ -96,7 +96,14 @@ Input capture and final verification use digest reads for hash-only inputs.
 The snapshot keeps bytes only for actual parsing and delivery.
 Capture walks each configured root with its own discovery file patterns. It
 records matching regular files and folder records, then hashes those files and
-the configured inputs through `CapturedTree`. Inventoried sidecar modules retain the digests of the exact bundled bytes.
+the configured inputs through `CapturedTree`. For a root without `dir`, it
+walks the roots from `main.*`. Before that walk, `CapturedTree::begin` checks
+all observed digests and absent candidates from Storybook discovery. It reads
+a present input through its resolved name, which must name a regular file
+inside the repository. A difference returns `InputsChanged`.
+After the CLI expands the roots, `Transaction::protect_roots` adds the roots
+from `main.*` and the authored inputs to the output boundary and checks the
+output again. Inventoried sidecar modules retain the digests of the exact bundled bytes.
 Capture rejects a different digest before document callbacks. PostCSS witnesses
 retain every observed whole-file version and byte range through cache reuse and worker replacement.
 The [evidence verifier](./src/fingerprint_evidence.rs) checks them before callbacks
@@ -192,10 +199,17 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/fingerprint.rs`](./src/fingerprint.rs) defines `CapturedTree`, which
   records selected input digests and checks them before installation.
   `InputTree::captured_digest` returns the first recorded digest for a path.
+- [`src/fingerprint_evidence.rs`](./src/fingerprint_evidence.rs) verifies
+  observed Storybook reads and captures unreadable main candidates for recheck.
 - [`src/frame_probe.rs`](./src/frame_probe.rs) provides `inject`, which writes
   the frame probe metadata and script into a document head.
 - [`src/modules.rs`](./src/modules.rs) provides `validate`, which checks
-  package module requests against the browser inventory at package input.
+  package module requests against the browser inventory at package input. It
+  also provides `preview_calls_mock`, which parses the text of a Storybook
+  preview file without running it and tells whether the file has an
+  `sb.mock()` call with a literal module path. `mokly-cli` passes it to
+  `mokly-catalogue`, which has no JavaScript parser, for the
+  `storybook-mock-without-vite` warning.
 - [`src/error.rs`](./src/error.rs) defines `Error`, the typed static-output
   failure with its retained recovery paths.
 

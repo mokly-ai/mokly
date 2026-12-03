@@ -12,11 +12,11 @@
   `kept_stylesheet` case.
 - **Location:** `crates/mokly-graph/src/types.rs:192-223`,
   `crates/mokly-graph/src/workers.rs:112-177`,
-  `crates/mokly-graph/workers.md:34-59`,
+  `crates/mokly-graph/workers.md:34-63`,
   `crates/mokly-graph/src/types.rs:258-261` (the `kept_stylesheet` default),
   `crates/mokly-server/src/comparison_graph.rs:96-98` (its forward),
   `crates/mokly-compare/src/capture_styles.rs:96` (its reader), and
-  `crates/mokly-graph/README.md:265-270`.
+  `crates/mokly-graph/README.md:99-104`.
 - **Reason:** The fix adds a build error, which needs the user's approval.
 
 - **Source:** Review.
@@ -45,7 +45,7 @@
   other methods instead: `prefetch_tasks` asks `early_render_workers` for the
   workers of the batch and calls their `capture_window`
   (`workers.rs:129-136`), and both `capture_parallelism` defaults return
-  `comparison_parallelism` (`types.rs:196-199`, `workers.rs:120-123`).
+  `comparison_parallelism` (`types.rs:197-199`, `workers.rs:121-123`).
   `ThreadWorkers` relies on both. `CaptureWorkers` relies on the
   `prefetch_tasks` default and writes its own `early_render_workers`, which
   keeps the early renders of Serve on its capture pool and gives those of
@@ -110,7 +110,7 @@
       take these bodies from the defaults today. Every implementation also
       writes `early_render_workers`. `CaptureWorkers` already writes its own
       `early_render_workers` and `capture_parallelism`
-      (`crates/mokly-cli/src/capture_workers.rs:64-69`).
+      (`crates/mokly-cli/src/capture_workers.rs:64-69` and `:79-84`).
     - Intentional serial implementations get explicit serial bodies: for
       example `RecordingGeneration` in
       `crates/mokly-compare/src/reuse_generation.rs` and `SerialStylesheets`

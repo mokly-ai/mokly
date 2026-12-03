@@ -148,12 +148,17 @@ fn worker(
                         plan: None,
                         generation: params.params.entry_files[0].clone(),
                         epoch: 0,
+                        already_described: false,
                         cache: None,
                         compile_count,
                         compiled: Arc::new(compiled(&params.params.entry_files[0])),
                         modules: Default::default(),
                         unmapped_dependency_directories: None,
                     })),
+                    Call::RenderPage(_) => MethodResult::Page(results::Page {
+                        html: "<!doctype html><p>Ready</p>".into(),
+                        resources: vec![],
+                    }),
                     _ => MethodResult::Empty,
                 })
             })),

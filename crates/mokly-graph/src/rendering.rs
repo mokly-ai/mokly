@@ -15,7 +15,7 @@ use mokly_model::usage::CatalogueUsage;
 use crate::cache::Artifact;
 use crate::error::{GraphError, Result};
 use crate::types::DocumentPlan;
-use crate::{error, references, urls};
+use crate::{asset_tokens, error, references, urls};
 
 pub(crate) fn markdown(
     catalogue: &PreparedCatalogue,
@@ -130,6 +130,7 @@ fn validate(
     if let Err(source) = normalization::composed(document, entry, catalogue) {
         return Err(GraphError::Html { source });
     }
+    asset_tokens::rewrite(&mut document.tree, &plan.route)?;
     if let Err(source) = url_safety::validate(&document.tree, &entry.metadata.source) {
         return Err(GraphError::Html { source });
     }

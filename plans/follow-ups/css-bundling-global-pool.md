@@ -7,7 +7,7 @@
 - **Location:** `crates/mokly-css/src/delivery.rs:41`,
   `crates/mokly-cli/src/serial_stylesheets.rs:20`,
   `crates/mokly-cli/src/serve_eager_native.rs:160`,
-  `crates/mokly-render/src/bundle.rs:249` and line 263,
+  `crates/mokly-render/src/bundle_styles.rs:178` and line 225,
   `crates/mokly-render/src/stylesheet_class_maps.rs:48` and line 66,
   `crates/mokly-graph/src/evaluation.rs:36`, and `src/bundler.rs:476` of the
   `lightningcss` 1.0.0-alpha.72 dependency.
@@ -52,13 +52,13 @@
   - `ThreadWorkers::new` gives the render pool an explicit thread count. So
     `RAYON_NUM_THREADS` changes only the global Rayon pool.
   - Graph preparation bundles stylesheet roots through
-    `RenderWorkers::stylesheets`, at `crates/mokly-graph/src/graph.rs:128`
+    `RenderWorkers::stylesheets`, at `crates/mokly-graph/src/graph.rs:127`
     (`prepare_generation`).
     `ThreadWorkers::stylesheets` runs each root inside the render pool. So the
     parallel import loads of `lightningcss` stay on that pool.
   - `SerialStylesheets` in `crates/mokly-cli/src/serial_stylesheets.rs:20`
     wraps the render workers for Serve's background base work, at
-    `crates/mokly-cli/src/serve_changes_native.rs:159`. It does not override
+    `crates/mokly-cli/src/serve_changes_native.rs:160`. It does not override
     `stylesheets`, so the trait default bundles each base root on the calling
     thread.
   - Since #461 on 2026-11-21, eager base preparation also wraps its workers in
@@ -78,11 +78,13 @@
     import loads on the global Rayon pool, beside the render pool and the
     sidecar processes.
   - Two more call sites call the stylesheet compiler directly, outside
-    `RenderWorkers::stylesheets`. `class_maps` calls it at
-    `crates/mokly-render/src/bundle.rs:249` and line 263, and `describe`
-    calls `class_maps`. Stylesheet resource evaluation calls it at
-    `crates/mokly-graph/src/evaluation.rs:36`, when neither the render cache
-    nor the kept stylesheet text of the generation holds the stylesheet.
+    `RenderWorkers::stylesheets`. The class map preparation that `describe`
+    calls uses `compiler.class_maps` at
+    `crates/mokly-render/src/bundle_styles.rs:178` and `compiler.bundle`
+    for uncovered modules at line 225. Stylesheet resource evaluation calls
+    the compiler at `crates/mokly-graph/src/evaluation.rs:36` only when neither
+    the render cache nor the generation's kept stylesheet text holds the
+    stylesheet.
   - Nobody checked which threads run these two call sites. On a thread
     outside every pool, they also use the global Rayon pool.
   - Since #451 on 2026-11-21, `class_maps` compiles up to four plain-CSS roots

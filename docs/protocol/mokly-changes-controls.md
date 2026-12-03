@@ -88,9 +88,9 @@ changed view is marked. Inspect's head lists the same views as
 activating a changed row while the
 Changes filter is selected opens that destination's first changed view instead
 of the sticky selection, unless the URL names a viewport or scheme. Once a
-changed entry is selected, later row activations keep the sticky axes while an
-unmodified container row still redirects to its first visible changed variant
-or member under [variant navigation](./mokly-variant-navigation.md#changes-rows). A direct
+changed entry is selected, later row activations keep the sticky axes. An
+unmodified parent row opens the parent under
+[variant navigation](./mokly-variant-navigation.md#changes-rows). A direct
 URL, an All-filter activation, Back, Forward, and a reload open no first
 changed view.
 These marks and the `Changed views` row apply in a static build with Changes as

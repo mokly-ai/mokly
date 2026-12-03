@@ -22,5 +22,6 @@
 - **Left out:** The system temporary folder, because it is often a RAM-backed `tmpfs` that a cold Rust build can fill.
 - **Wider fix:** C. Only the lint prevents the class.
 - **Previous examples:** `rust-test-weights.mjs --compile` on this branch.
+- **Related:** [shared-target-folder-stale-paths.md](./shared-target-folder-stale-paths.md): a weak link. Its option D changes `measureCompile` of `scripts/verification/rust-test-weights.mjs`, which this item names, so that each compile measurement also isolates its build folder. Neither item waits for the other.
 - **Recommendation:** A. The class has one known case, now fixed, and its failure is loud and cheap.
 - **Action:** ask the user, because the class fix is a new lint.

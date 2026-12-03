@@ -7,10 +7,10 @@
   for cheaper proofs of reused Serve comparisons put this cost outside its
   scope.
 - **Location:** `crates/mokly-graph/src/graph.rs:51` and line 68,
-  `crates/mokly-graph/src/planning.rs:21`, line 36, line 64, and line 104,
+  `crates/mokly-graph/src/planning.rs:22-23`, line 36, line 64, and line 104,
   `crates/mokly-graph/src/planning_resources.rs:23`,
   `crates/mokly-graph/src/routing_records.rs:50`,
-  `crates/mokly-cli/src/serve_services.rs:104`, and
+  `crates/mokly-cli/src/serve_services.rs:107`, and
   `crates/mokly-cli/src/serve_trace_stages.rs:14-18`.
 - **Reason:** The branch that measured this cost changes only the proof work
   inside `review.compare-views`, and graph preparation ends before that span
@@ -97,9 +97,9 @@
     - Its `review.compare-views` median is 116 ms.
   - The code, by reading only. Nobody timed these parts:
     - Each Serve preparation attempt reads its sources through a new
-      read-once `SourceSnapshot`, at `crates/mokly-cli/src/serve_services.rs:104`.
+      read-once `SourceSnapshot`, at `crates/mokly-cli/src/serve_services.rs:107`.
     - `planning::documents` opens `graph.prepare.documents` at
-      `crates/mokly-graph/src/planning.rs:21`. It first runs
+      `crates/mokly-graph/src/planning.rs:22-23`. It first runs
       `Resources::prepare`, the `graph.prepare.resources` span.
     - Then it digests each entry source at line 36, resolves the component
       keys, and builds the plans of each entry at line 64.

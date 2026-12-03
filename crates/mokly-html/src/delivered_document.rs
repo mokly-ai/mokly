@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 
 use mokly_catalogue::html_input::DeliveredHtml;
+use mokly_content_types::imported_content_type;
 use roxmltree::{Document, NodeId, ParsingOptions};
 
 use crate::parse;
@@ -13,12 +14,13 @@ use crate::tree::{Attribute, Element, Node};
 /// Read HTML and unknown media types as HTML. Also read XML media types as XML,
 /// with element namespaces and unqualified attributes. Skip all other media types.
 pub fn read(path: &str, bytes: &[u8], mut visit: impl FnMut(&[Node])) {
-    let mime = mime_guess::from_path(path).first();
-    let xml = mime.as_ref().is_some_and(|mime| {
-        matches!(mime.essence_str(), "text/xml" | "application/xml")
-            || mime.suffix().is_some_and(|suffix| suffix == "xml")
+    let guessed = mime_guess::from_path(path).first();
+    let mime =
+        imported_content_type(path).or_else(|| guessed.as_ref().map(|mime| mime.essence_str()));
+    let xml = mime.is_some_and(|mime| {
+        matches!(mime, "text/xml" | "application/xml") || mime.ends_with("+xml")
     });
-    if !xml && mime.is_some_and(|mime| mime.essence_str() != "text/html") {
+    if !xml && mime.is_some_and(|mime| mime != "text/html") {
         return;
     }
     let text = decode(bytes);

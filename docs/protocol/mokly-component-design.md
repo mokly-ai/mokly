@@ -3,7 +3,8 @@
 ## Owning Catalogue
 
 The [component design inventory](./mokly-component-design-inventory.md) lists
-the component explorer and Props design entries and their owning folders.
+the component explorer, Props, and Storybook stories design entries and their
+owning folders.
 
 ## Component Pages
 
@@ -76,7 +77,8 @@ design-only footer appears in the artboards.
 The Action fixture is used twice in Welcome (directly and through Toolbar), once
 in Details, and once by Toolbar's default variant. Its usage has four contexts:
 mobile/desktop × light/dark. On the Action branch, a component-only edit of the
-Action changes the Action and its three saved variants: four Changes rows.
+Action changes the Action and its three saved variants. Changes counts four
+entries and shows the Action's row.
 Welcome and Details appear under Affected screens, as
 `design/canvas/components/usage` depicts. An independent Welcome label edit
 adds Welcome's own row, five in all, as
@@ -100,14 +102,14 @@ previous version: its Light frames under “Showing previous version”, with no
 compare mode. The catalogue-wide Appearance selector is the only theme
 control, while the historical frames stay Light because that is the only
 scheme captured for the views. Inspect keeps Farewell's record, and
-Highlight components is unavailable. The catalogue's Compact row returns to
-Compact. Farewell's Changes tab,
+Highlight components is unavailable. The depicted catalogue's Action row
+returns to Compact. Farewell's Changes tab,
 `design/canvas/components/removed/consumer-changes`, is the first of the
 branch's two changes and offers no compare mode, and its Next change opens
 Compact's comparison.
 
 Because every variant is its own entry, the depicted Changes counts include
-one row per changed or removed variant, the parent row carries the aggregate
+each changed or removed variant. The parent row carries the aggregate
 mark rather than a status of its own unless the parent itself changed, and the
 Action badges describe the variant entry on stage. The design catalogue
 artboards render with these counts.
@@ -173,3 +175,59 @@ Disabled highlight controls explain whether there are no registered components,
 inspection is unavailable, a comparison is selected, or the screen was removed.
 Highlight chips have a small gap above an intact rounded outline, shared by
 outer and nested regions.
+
+## Storybook Stories
+
+The Storybook stories designs depict a branch of their own, the stories
+branch. There the catalogue also holds the Menu, a stories entry: the
+component entry of a stories file. Under the
+[Storybook stories contract](./mokly-storybook.md#the-entry-and-its-variants),
+its first story, Collapsed, renders the Menu's own page, and Expanded and
+Disabled are its variants. On the branch, Expanded opens its list through a
+portal, so it could not render. The branch also adds Disabled. Changes counts
+Expanded and Disabled and shows one marked Menu row. Inspect's Variants list
+marks both stories and opens their pages. No screen uses the Menu, so Usage
+lists no consumers.
+
+Each view of a story that could not render holds an error document in place
+of the story. The document starts where the story would render, and its title
+says that the story could not render: `The Expanded story couldn’t render`.
+Next, it tells the reader to add the `!mokly` tag to leave the story out of
+the catalogue. It gives the reason last, under `Reason`, here
+`document is not defined`. The document carries only its own styles, with
+system colours that follow the scheme of its view, so the Dark frame shows it
+dark. Project CSS therefore cannot change its look or mark a failed view as
+changed.
+
+Around the document, the shell does not change. On
+`design/canvas/stories/failed`, Expanded keeps its Changed badge and its
+Changes tab. Props still edits the story's args, so a reader can try args that
+render. The error document renders no registered component, and neither does
+the Menu, so Highlight components is unavailable.
+
+Changes shows a failed story as an ordinary changed variant. On Expanded's
+Changes tab, `design/canvas/stories/failed/changes`, Side by side shows
+Expanded's last render at the branch point, with the list open, as Before. It
+shows the error document as Current. The comparison details say that the
+rendered content changed, and they name the saved variant with its unchanged
+saved props.
+
+Details of a stories entry name the story that the page renders in a Story
+row, directly below Source. On the Menu's own page,
+`design/canvas/stories/storybook`, the row reads `Collapsed`. That page is
+unmodified, but its set shows the changed Expanded row, so its panel has
+Changes. When the page has a
+[story URL](./mokly-storybook-links.md#story-urls), a Storybook row follows
+the Story row. The configuration of the stories branch gives the URL of the
+published Storybook, so each story page there has a story URL. The row's
+link, `Open in Storybook`, opens the same story in the published Storybook, in
+a new tab, so the reader keeps their place and their prop edits. An
+external-link icon follows the text, and a screen-reader label adds
+`(opens in a new tab)`.
+
+The page of an added story has no Storybook row, because the published
+Storybook does not hold that story yet. So
+`design/canvas/stories/storybook/added`, the added Disabled from the Changes
+filter, shows a Story row and no Storybook row. A changed story, such as
+Expanded, keeps its link. In a build without Changes, and while Changes is
+not ready, every page with a story URL shows its link.

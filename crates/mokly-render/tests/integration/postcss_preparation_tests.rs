@@ -86,14 +86,20 @@ fn startup_uses_full_capture_and_one_context_for_configured_stylesheets() {
     let prepared = consumer.prepare().unwrap();
     let contexts = preparations(&consumer, before);
     assert_eq!(contexts.len(), 1);
-    let captures: Vec<_> = consumer.pool.calls.lock().unwrap()[before..]
+    let bundle_requests: Vec<_> = consumer.pool.calls.lock().unwrap()[before..]
         .iter()
         .filter_map(|call| match call {
-            Call::Bundle(request) => Some(request.capture),
+            Call::Bundle(request) => Some((request.capture, request.preparation.is_some())),
             _ => None,
         })
         .collect();
-    assert_eq!(captures, [Some(BundleCapture::Full)]);
+    assert_eq!(
+        bundle_requests,
+        [
+            (Some(BundleCapture::Full), true),
+            (Some(BundleCapture::Full), false),
+        ]
+    );
     assert_eq!(releases(&consumer, &contexts[0]), 0);
     let generation = consumer.generation(prepared);
     let requests: Vec<_> = consumer.pool.calls.lock().unwrap()[before..]

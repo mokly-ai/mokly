@@ -23,5 +23,6 @@
 - **Left out:** A custom reporter that prints the cause first changes the output of every test. A retry past a failed read hides the defect.
 - **Wider fix:** B. One wait gives every new Serve fixture the same report.
 - **Previous examples:** Commit `ae79b95cd` kept the inner cause of a browser host cleanup error.
+- **Related:** `plans/follow-ups/browser-cleanup-misses-running-setup.md`: the same fixture functions, `serveComparisonCatalogue` and `serveChanges`. Its option C changes their cleanup, so that it waits for the whole setup. B here shares their readiness wait. The two changes touch different parts and do not conflict.
 - **Recommendation:** B. It removes the second copy.
 - **Action:** fix after merge, apply B, because it changes a fixture and four specs outside the diff that found it.

@@ -23,9 +23,9 @@
     `tests/fixtures/large/README.md`. The default dimensions give 1,620 routes
     and 5,850 documents.
   - **Comparison bound:** the fixed 32 MiB bound of kept comparisons, in
-    `docs/protocol/mokly-comparison-reuse.md:35-45`. The optional fact store
+    `docs/protocol/mokly-comparison-reuse.md:38-47`. The optional fact store
     shares it, and facts never displace a kept comparison, under
-    `crates/mokly-compare/README.md:509-513`.
+    `crates/mokly-compare/README.md:557-561`.
   - **Proven view:** a head view whose kept validation facts still match, by
     a replay of its document key, closure reads, and link check inputs.
   - **Adopted kept check:** the kept validated output of a proven view, which

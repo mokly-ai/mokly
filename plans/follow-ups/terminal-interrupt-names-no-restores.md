@@ -34,7 +34,7 @@
   It checks cancellation at line 125. Prefetch jobs check at
   `crates/mokly-graph/src/session_prefetch.rs:26-29`. Render-key jobs have no
   check (`render_exporters.rs:49-63`). Graph preparation stops at its next
-  checkpoint, such as `crates/mokly-graph/src/planning.rs:37`, so render-key
+  checkpoint, such as `crates/mokly-graph/src/planning.rs:38`, so render-key
   jobs already in a batch still run.
 - **Problem:** The rule names queued renders only. A queued restore is not a
   render, so the rule does not say whether it stops.

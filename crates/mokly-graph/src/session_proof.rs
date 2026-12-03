@@ -9,14 +9,15 @@ pub(crate) fn policy(input: &SessionInput) -> Option<ContentIdentity> {
         .config
         .roots
         .iter()
-        .map(|root| (&root.input, &root.directory, &root.identity))
+        .map(|root| (root.render_key_settings(), &root.directory, &root.identity))
         .collect();
     let encoded = serde_json::to_vec(&(
-        &input.config.input,
+        input.config.render_key_settings(),
         &input.config.modules,
         &input.config.file,
         &input.config.repo_root,
         &input.config.authored_inputs,
+        input.config.storybook_discovery_inputs(),
         roots,
         &input.catalogue.model.sources,
         input.plans.keys().collect::<Vec<_>>(),

@@ -20,7 +20,7 @@
 - **Background:**
   - `Consumer::consume` sets `same_document` only when both sides hold the
     view's route and the two documents have equal bytes
-    (`crates/mokly-compare/src/comparison_consumer.rs:182-184`).
+    (`crates/mokly-compare/src/comparison_consumer.rs:185-187`).
   - A moved entry can keep equal bytes at a different route.
     `crates/mokly-compare/tests/document_facts_engine_tests.rs:66-77` expects
     `false` for a moved screen, so that view keeps its base usage read.

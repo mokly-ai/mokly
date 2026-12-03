@@ -36,10 +36,14 @@ type Events = Arc<Mutex<Vec<String>>>;
 
 fn params() -> Bundle {
     Bundle {
+        vite: false,
+        vite_inputs: None,
         evaluation: None,
         entry_files: vec!["entry.ts".into()],
         renderer: None,
         stories_files: vec![],
+        instance_name_props: None,
+        storybook_folders: Default::default(),
         source_root: "/repo".into(),
         configuration_directory: ".".into(),
         repository_roots: vec![],
@@ -62,6 +66,7 @@ fn answer(id: &str, compile_count: u64) -> MethodResult {
         cache: None,
         compile_count,
         epoch: 0,
+        already_described: false,
         modules: Default::default(),
         unmapped_dependency_directories: None,
     }))

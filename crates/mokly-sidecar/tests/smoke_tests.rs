@@ -7,14 +7,15 @@ use std::sync::{Arc, Mutex};
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_sidecar::bindings::{Bindings, EntryBinding, SlotInput};
 use mokly_sidecar::methods::{
-    Bundle, BundleRequest, Call, ColorScheme, CssModules, Generation, IgnoreScope,
-    ModuleResolution, Render, RenderComponent, RenderPage, RenderStory,
+    Bundle, BundleRequest, Call, ColorScheme, CssModules, Describe, IgnoreScope, ModuleResolution,
+    Render, RenderComponent, RenderPage, RenderStory,
 };
 use mokly_sidecar::pool::{Pool, SidecarPool};
 use mokly_sidecar::pool_options::{Launch, PoolOptions};
 use mokly_sidecar::process_clock::SystemClock;
 use mokly_sidecar::process_factory::NodeFactory;
 use mokly_sidecar::process_memory::SystemMemory;
+use mokly_sidecar::results::StoryRender;
 use mokly_sidecar::wire::MethodResult;
 use mokly_sidecar::workers::Diagnostics;
 use serde_json::json;
@@ -75,6 +76,8 @@ fn bundles_describes_and_renders_component_screen_story_and_page() {
             preparation: None,
             plan: None,
             params: Bundle {
+                vite: false,
+                vite_inputs: None,
                 evaluation: None,
                 entry_files: vec![
                     "component.mockup.tsx".into(),
@@ -83,6 +86,8 @@ fn bundles_describes_and_renders_component_screen_story_and_page() {
                 ],
                 renderer: Some("renderer.tsx".into()),
                 stories_files: vec!["button.stories.tsx".into()],
+                instance_name_props: None,
+                storybook_folders: Default::default(),
                 module_resolution: ModuleResolution {
                     package_roots: vec![
                         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -105,6 +110,8 @@ fn bundles_describes_and_renders_component_screen_story_and_page() {
     let generation = bundled.generation;
     pool.request(Call::CssModules(CssModules {
         generation: generation.clone(),
+        named_exports: None,
+        folder_graphs: Default::default(),
         class_maps: BTreeMap::from([(
             "control.module.css".into(),
             BTreeMap::from([("control".into(), "smoke-control".into())]),
@@ -112,8 +119,9 @@ fn bundles_describes_and_renders_component_screen_story_and_page() {
     }))
     .unwrap();
     let described = pool
-        .request(Call::Describe(Generation {
+        .request(Call::Describe(Describe {
             generation: generation.clone(),
+            storybook_entries: Default::default(),
         }))
         .unwrap();
     let MethodResult::Definitions(described) = described else {
@@ -176,8 +184,11 @@ fn bundles_describes_and_renders_component_screen_story_and_page() {
     .into_iter()
     .enumerate()
     {
-        let MethodResult::Render(result) = pool.request(call).unwrap() else {
-            panic!("expected render");
+        let story = matches!(&call, Call::RenderStory(_));
+        let result = match (story, pool.request(call).unwrap()) {
+            (false, MethodResult::Render(result))
+            | (true, MethodResult::StoryRender(StoryRender::Rendered(result))) => result,
+            _ => panic!("expected render"),
         };
         insta::assert_snapshot!(format!("smoke_{index}"), result.html);
         println!("{}", result.html);

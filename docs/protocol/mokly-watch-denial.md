@@ -1,0 +1,61 @@
+# Watch Denial Rules
+
+This page continues the [watched catalogue contract](./mokly-watch.md). It
+defines the directories that watch traversal prunes, the exact inputs that it
+keeps below them, and the resources that it discovers.
+
+## Denied Directories
+
+Broad traversal prunes these directory names at every depth below a root:
+`.git`, `node_modules`, `dist`, `coverage`, `target`, `test-results`,
+`playwright-report`, and `.context`. The output directory of `build`,
+`mokly-static/` by default, and its transaction paths are pruned by path
+whatever their names. The operating system's cache directory is outside the
+repository and never watched.
+
+- A root directory is a traversal waypoint, not an exemption for its whole
+  subtree. A candidate that is an ancestor of, or equal to, a root is never
+  pruned. Descendants are evaluated relative to the deepest containing root,
+  so an explicit `dist/specs` root is reachable while `src/dist` and
+  `src/node_modules` are pruned beneath a `src` root, and a root at the
+  repository root still prunes top-level `.git` and `node_modules`.
+- Only directory segments are denied: a regular file named `target` is an
+  ordinary file, and deleting it rebuilds like any other matched file. A
+  denied leaf is pruned only when it is a directory.
+- Exact required files, including the configuration,
+  inventoried sources, the renderer module, the sidecar's reported modules,
+  and configured stylesheets, keep their ancestor path and the file itself
+  even when nested beneath a denied directory. Denied names apply to
+  discovery and directory scans, not to inventoried files or their
+  ancestors. A created path beneath a denied directory is ignored because
+  discovery cannot accept it.
+  A required ancestor's move or removal invalidates its required descendants.
+  Each confined ancestor remains observed so directory repairs are visible.
+  An exact input inside a
+  [selected dependency root](./mokly-sidecar-modules.md#source-and-dependency-files)
+  is confined to that root, also outside the repository. The same holds for
+  a nested `node_modules` directory that package lookup reaches. The cache
+  directory rule above and the escaped-target rule for public watch inputs
+  below still apply. When Serve cannot resolve the cache directory, it
+  watches no such input outside the repository.
+- Package source under `node_modules` or an npx cache is never consumer
+  source.
+
+## Resource Discovery
+
+Resource discovery follows the portable HTML and CSS URL rules of the
+[comparison contract](./mokly-comparison.md#resources), including transitive
+imports and embedded documents, reading shared edges once per pass and
+visiting cycles once. External URLs and resource hints are excluded.
+Ignored-region resources are in the watch graph, so rendered chrome refreshes
+even when Changes is empty. Only confined regular files are public watch
+inputs: resource watchers do not follow symlinks, but the lexical path of a
+dangling or escaped alias stays observable so it can be repaired as a regular
+file, and the escaped target is never watched.
+
+## Related Docs
+
+- [Watched catalogue development](./mokly-watch.md)
+- [Watch runtime and recovery](./mokly-watch-runtime.md)
+- [Sidecar module sources](./mokly-sidecar-modules.md)
+- [Tree comparison and changes](./mokly-comparison.md)
