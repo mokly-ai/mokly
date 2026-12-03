@@ -57,7 +57,12 @@ The shell takes the single-instance lock, so a second launch hands its
 arguments to the running instance. It remembers the window's size and
 position. Closing the window on macOS keeps the application running and the
 Dock icon reopens it; on Linux closing the window quits. The menu is the
-platform default plus **Check for updates**; there is no shell settings
+platform default plus **Back** and **Forward** at the end of View, with ⌘[
+and ⌘] on macOS and Alt+Left and Alt+Right on Linux, and **Check for
+updates** in Help. The window has no browser controls, so Back and Forward
+give every page that the app opens a way back. A sign-in handoff clears the
+window's history once its landing loads, so Back never returns to the blank
+reset page or to the signed-out pages. There is no shell settings
 surface, because [Settings dialog](./settings-dialog.md) owns settings and the
 shell has nothing to configure. It shows no notifications, because they need
 an event channel that the cloud does not provide.

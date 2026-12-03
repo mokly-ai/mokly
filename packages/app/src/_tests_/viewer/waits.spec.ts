@@ -203,10 +203,16 @@ test("a pull request alias names its pull request while it waits, and each panel
     await read.arrived;
     await expectOneHeading(page, "Projects");
     await expect(heardIn(panel)).toHaveText("Loading projects…");
+    await expect(panel.getByRole("list", { name: "Projects" })).toBeVisible();
     await expect(
       panel.getByRole("list", { name: "Projects" }).getByRole("listitem"),
     ).toHaveCount(1);
     await expect(panel.getByRole("listitem").getByRole("link")).toHaveCount(0);
+    // A failed read removes the footer, so the wait holds it and both of
+    // its actions wait.
+    const busy = panel.locator("[aria-busy=true]");
+    for (const name of ["Create project", "Create workspace"])
+      await expect(busy.getByRole("button", { name })).toBeDisabled();
     read.release();
     await expect(panel.getByText(made.workspaceName)).toBeVisible();
     await page.getByTestId("close-projects").click();
