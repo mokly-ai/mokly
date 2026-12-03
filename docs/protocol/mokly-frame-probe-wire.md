@@ -232,6 +232,10 @@ The adapter runs earlier sessions to preserve component inspection. It rejects
 a version 3 page and names it as built by an earlier Mokly, because a version 3
 session would lose measurement and canvas input.
 
+Static builds and catalogues served by React hosts keep the probe from the
+CLI that built them. Mokly Cloud serves the probe of its own deploy to stored
+publications. See [Catalogue Hosting](./cloud/catalogue-hosting.md#frame-probe).
+
 ## Frame Probe Script
 
 The [frame probe contract](./mokly-frame-probe.md) defines script delivery,

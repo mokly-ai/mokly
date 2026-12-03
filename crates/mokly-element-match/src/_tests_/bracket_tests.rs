@@ -1,11 +1,9 @@
 //! Evidence for one changed row between two anchors.
 
-use mokly_model::element_map::ElementMapV1;
-
 use crate::fixtures::{FixtureRow, map, row};
-use crate::{ElementMatch, align};
+use crate::{CheckedElementMap, ElementMatch, align};
 
-fn bracketed(middle: FixtureRow) -> ElementMapV1 {
+fn bracketed(middle: FixtureRow) -> CheckedElementMap {
     map(&[row("header"), middle, row("footer")])
 }
 
@@ -20,7 +18,7 @@ fn a_replacement_with_a_different_tag_stays_changed() {
         ),
     ] {
         assert_eq!(
-            align(&bracketed(earlier), &bracketed(later))[1],
+            align(&bracketed(earlier), &bracketed(later)).unwrap()[1],
             ElementMatch::Changed,
             "{label}"
         );
@@ -34,7 +32,8 @@ fn a_bracketed_tag_edit_that_keeps_its_own_text_is_present_changed() {
             align(
                 &bracketed(row(earlier).text(text)),
                 &bracketed(row(later).text(text))
-            )[1],
+            )
+            .unwrap()[1],
             ElementMatch::PresentChanged { element: 1 },
             "{earlier} to {later}"
         );
@@ -56,7 +55,7 @@ fn a_bracketed_wrapper_with_an_anchored_child_is_present_changed() {
         row("footer"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Present { element: 0 },
             ElementMatch::PresentChanged { element: 1 },
@@ -71,7 +70,7 @@ fn a_bracketed_tag_edit_reserved_by_unique_id_is_present_changed() {
     let earlier = bracketed(row("img").id("hero"));
     let later = bracketed(row("video").id("hero"));
     assert_eq!(
-        align(&earlier, &later)[1],
+        align(&earlier, &later).unwrap()[1],
         ElementMatch::PresentChanged { element: 1 }
     );
 }
@@ -80,13 +79,5 @@ fn a_bracketed_tag_edit_reserved_by_unique_id_is_present_changed() {
 fn a_namespace_change_stays_changed_even_when_the_own_text_agrees() {
     let earlier = bracketed(row("a").text("Help"));
     let later = bracketed(row("a").namespace(1).text("Help"));
-    assert_eq!(align(&earlier, &later)[1], ElementMatch::Changed);
-}
-
-#[test]
-fn an_unknown_tag_between_anchors_stays_changed() {
-    let mut earlier = bracketed(row("img"));
-    earlier.rows[1].0 = earlier.strings.len();
-    let later = bracketed(row("img"));
-    assert_eq!(align(&earlier, &later)[1], ElementMatch::Changed);
+    assert_eq!(align(&earlier, &later).unwrap()[1], ElementMatch::Changed);
 }

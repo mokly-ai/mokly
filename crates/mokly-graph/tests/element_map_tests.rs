@@ -1,11 +1,13 @@
 //! The render graph attaches element maps to saved views and edited prop renders.
 
+use std::fs;
 use std::path::Path;
 
 use mokly_model::catalogue::EntryContent;
 use mokly_model::data::DataValue;
-use mokly_model::element_map::{ElementMapV1, ElementRegion, ElementRegionKind, ElementSource};
+use mokly_model::element_map::{ElementRegion, ElementRegionKind, ElementSource, read};
 use mokly_model::usage::CatalogueUsage;
+use tempfile::TempDir;
 
 mod support;
 
@@ -18,7 +20,8 @@ fn html_component_link_control_maps_to_its_template_start_tag() {
         panic!("ready usage");
     };
     let invocation = instances.iter().find(|record| record.id == "link").unwrap();
-    let map: ElementMapV1 = serde_json::from_slice(rendered.elements.as_deref().unwrap()).unwrap();
+    let checked = read(rendered.elements.as_deref().unwrap()).unwrap();
+    let map = checked.as_map();
     let owner = map
         .regions
         .iter()
@@ -40,7 +43,8 @@ fn component_variant_keeps_template_sources_and_leaves_saved_slot_unlocated() {
     let rendered = generation
         .render("components/button/disabled/index.mobile.html")
         .unwrap();
-    let map: ElementMapV1 = serde_json::from_slice(rendered.elements.as_deref().unwrap()).unwrap();
+    let checked = read(rendered.elements.as_deref().unwrap()).unwrap();
+    let map = checked.as_map();
     assert_eq!(map.count, 5);
     assert_eq!(map.tag_checksum, 5_456_995);
     assert_eq!(
@@ -85,9 +89,9 @@ fn edited_props_get_a_fresh_map_and_pages_and_markdown_have_none() {
     let mut edited = visual.props.clone();
     edited.insert("label".into(), DataValue::String("Edited".into()));
     let preview = generation.render_props(route, &edited).unwrap();
-    let before: ElementMapV1 = serde_json::from_slice(saved.elements.as_deref().unwrap()).unwrap();
-    let after: ElementMapV1 =
-        serde_json::from_slice(preview.artifact.elements.as_deref().unwrap()).unwrap();
+    let before = read(saved.elements.as_deref().unwrap()).unwrap();
+    let after = read(preview.artifact.elements.as_deref().unwrap()).unwrap();
+    let (before, after) = (before.as_map(), after.as_map());
     assert_eq!(after.tag_checksum, before.tag_checksum);
     assert_eq!(after.rows[1].0, before.rows[1].0);
     assert_eq!(before.rows[1].7, 574_131_112);
@@ -95,4 +99,78 @@ fn edited_props_get_a_fresh_map_and_pages_and_markdown_have_none() {
     for route in ["page/index.html", "guide/index.html"] {
         assert_eq!(generation.render(route).unwrap().elements, None, "{route}");
     }
+}
+
+#[test]
+fn core_maps_match_shared_reader_corpus() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/catalogue");
+    let catalogue = support::prepare(&root, 8 * 1024 * 1024, 1).0.unwrap();
+
+    let source = TempDir::new().unwrap();
+    let specs = source.path().join("specs");
+    fs::create_dir(&specs).unwrap();
+    fs::write(source.path().join("mokly.config.json"), "{}").unwrap();
+    fs::write(
+        specs.join("foreign.screen.html"),
+        r#"---
+title: Foreign content
+---
+<main id="sample" class="example">
+  <svg viewBox="0 0 1 1"><linearGradient id="shade"></linearGradient></svg>
+  <noscript><p>Enable scripts</p></noscript>
+  <template><p>A template row</p></template>
+  <p>Visible text</p>
+</main>
+"#,
+    )
+    .unwrap();
+    let foreign = support::prepare(source.path(), 8 * 1024 * 1024, 1)
+        .0
+        .unwrap();
+
+    let mut changed = Vec::new();
+    for (name, generation, route, expected) in [
+        (
+            "catalogue-home.json.txt",
+            &catalogue,
+            "home/index.mobile.html",
+            include_bytes!(
+                "../../../packages/viewer/tests/fixtures/element-maps/core/catalogue-home.json.txt"
+            )
+            .as_slice(),
+        ),
+        (
+            "catalogue-button-disabled.json.txt",
+            &catalogue,
+            "components/button/disabled/index.mobile.html",
+            include_bytes!(
+                "../../../packages/viewer/tests/fixtures/element-maps/core/catalogue-button-disabled.json.txt"
+            )
+            .as_slice(),
+        ),
+        (
+            "svg-noscript-template.json.txt",
+            &foreign,
+            "foreign/index.mobile.html",
+            include_bytes!(
+                "../../../packages/viewer/tests/fixtures/element-maps/core/svg-noscript-template.json.txt"
+            )
+            .as_slice(),
+        ),
+    ] {
+        let rendered = generation
+            .render(route)
+            .unwrap_or_else(|error| panic!("{name}: cannot render {route}: {error}"));
+        let bytes = rendered
+            .elements
+            .as_deref()
+            .unwrap_or_else(|| panic!("{name}: no element map for {route}"));
+        if bytes != expected {
+            changed.push(format!(
+                "Replace packages/viewer/tests/fixtures/element-maps/core/{name} with these bytes and keep the final newline:\n{}",
+                str::from_utf8(bytes).unwrap()
+            ));
+        }
+    }
+    assert!(changed.is_empty(), "{}", changed.join("\n"));
 }

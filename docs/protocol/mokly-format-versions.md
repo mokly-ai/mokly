@@ -42,8 +42,9 @@ The frame probe wire narrows this rule. In a release window, every change of
 the frame messages merges into `main` together with the change that takes the
 wire's new number. A later change of the frame messages waits for the next
 release window. Decision: two message sets under one wire number were
-rejected, because Mokly Cloud keeps the pages of each `main` commit, whose
-probes do not answer later messages.
+rejected because a later probe with that number can meet an older adapter
+that a desktop shell bundled at release time or an open tab kept across a
+deploy. See [Screen Frames](./cloud/desktop-app.md#screen-frames).
 
 The catalogue model has no version, because Mokly never writes it. The index
 carries the deployment id, the revision, the base commit, the comparison

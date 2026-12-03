@@ -56,5 +56,6 @@
   - `plans/follow-ups/contract-view-pairs-type.md`: the same code. Its option B makes the contract keep each view pair once, so `screens::current` and the stored screen views here no longer remove repeats themselves.
   - `plans/follow-ups/stored-index-blocking-adapter.md`: the same code. Option C here removes the screens API as a caller of the stored-index `load` that that item changes.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same sizing. Each page here is one stored-index read of the parse shapes of that item, which option C here removes from the request path.
+  - `plans/follow-ups/map-decoding-can-exhaust-host-memory.md`: the same sizing. If the API Deployment runs the element reference lookup of that item, the memory of the lookup comes on top of the stored-index read of each page here. Its options D and E can then change the section "API Upload Memory Sizing" of `docs/ops/environment.md`.
 - **Recommendation:** C. It removes the index read from the request path.
 - **Action:** fix after merge, apply C, because it needs a migration, and a single reader still gets the full list in an estimated 8 s.

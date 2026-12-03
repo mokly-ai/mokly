@@ -268,7 +268,24 @@
     This task answers 426 for an unsupported version and 400 or 422 for a
     failed check. So whichever of the two items lands second must check the
     answer that each reader error gets.
+  - [map-readers-disagree-on-json-input.md](./map-readers-disagree-on-json-input.md)
+    changes the same version step in its option D: the gate of
+    `crates/mokly-model/src/readers.rs` rejects `schemaVersion` written as
+    `10.0`, which the version probe of `crates/mkc-mokly-contract` accepts.
+    So whichever of the two items lands second must check the answer that
+    this task gives for such a document.
   - [version-failure-card-offers-only-reload.md](./version-failure-card-offers-only-reload.md)
     shares a cause: until this task lands, an upload with an older entry
     detail version is stored and shows the version failure card, whose only
     action cannot open another publication.
+  - [colon-source-paths-break-the-index.md](./colon-source-paths-break-the-index.md)
+    interacts with this task: a strict build can write an entry `sourcePath`
+    with a colon, which `readers::index_lenient` rejects. After this task,
+    Mokly Cloud refuses such an upload, so that item needs its answer before
+    this task ships.
+  - [builds-write-source-paths-readers-reject.md](./builds-write-source-paths-readers-reject.md)
+    interacts with this task: a build can write an invocation source with a
+    colon. In step 3 of this task, the privacy scan of
+    `readers::detail_lenient` rejects such a detail with
+    `ContractViolation::PublicPath`, before `detail_context::validate_with`
+    runs. Its option B keeps the core from writing such a source.

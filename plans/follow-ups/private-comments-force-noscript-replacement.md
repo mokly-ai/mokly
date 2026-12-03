@@ -1,0 +1,40 @@
+# Private comments force fallback tag replacements
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review finding 53.
+- **Location:** `crates/mokly-html/src/normalization_annotate.rs:51-74` (the region arm of `annotate_with_plaintext`) and lines 124-128 (the end comment of a region), `crates/mokly-html/src/serialize.rs:191-201` (`following_closers`), `crates/mokly-html/src/noscript_tags.rs` (`Tag::nested`, `writes_bytes`, and `writes_at_node`), `crates/mokly-html/src/normalization.rs` (`reparse`), `crates/mokly-html/src/_tests_/noscript_nested_tests.rs`.
+- **Reason:** The defect needs a Review-ignore region inside nested fallback markup, a rare input, and its severity is Medium, so the fix rule defers it.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Review-ignore region:** content that comparison ignores. An author marks it with a `mokly-ignore` element (`docs/protocol/mokly-html-screens.md`) or with the `ReviewIgnore` component. The published bytes hold no marker for it.
+  - **Repair comments:** the private comments `<!--mokly-normalize:{id}:start-->` and `<!--mokly-normalize:{id}:end-->` that the core writes for each region before it parses the composed document again. The core finds its regions again by them, and the published bytes omit them.
+  - **Nested `noscript`:** an element named `noscript`, in the HTML, SVG, or MathML namespace, inside an HTML `noscript`.
+- **Background:**
+  - `normalization::reparse` serializes each composed document with repair comments and parses the bytes again with scripting off, as a browser does. It then restores the regions, and the published bytes leave out the repair comments. `annotate_with_plaintext` turns each region into its two repair comments before that private serialization.
+  - Inside an HTML `noscript`, the served bytes hold no end tag of a nested `noscript` (`docs/protocol/mokly-comparison-tree.md`). The serializer omits the inner end tag when an enclosing end tag, such as `</div>`, closes the inner element with no other node or marker between them. Otherwise it writes a replacement: an HTML `applet`, the unknown SVG element `mokly-noscript`, or a MathML `mrow`. An empty SVG or MathML `noscript` closes in its start tag.
+  - `following_closers` decides whether an enclosing end tag closes the inner element. It skips a region end that has no marker. `writes_at_node` counts every comment as content, a repair comment included, and `Tag::nested` also uses it to decide whether a foreign `noscript` is empty.
+- **Problem:**
+  - In the private serialization, the end comment of a Review-ignore region sits between the nested `noscript` and the enclosing end tag. So the serializer writes the replacement, and the restored tree keeps it.
+  - At commit `66b11cd02`, a strict build kept a nested `noscript` without `mokly-ignore`. With that wrapper, it wrote `span`, the HTML replacement of that commit.
+  - A finding check of 2026-12-02 reproduced the defect for HTML, SVG, and MathML, and for an empty foreign element, which repair comments make look nonempty.
+- **Screenshot:** None, because nobody captured a picture of the reproduction. With scripting off and the style `noscript noscript { color: red }`, the fallback text is red without the Review-ignore region, and in the default colour with it, because the replacement does not match the selector.
+- **Impact if no action:** Adding a comparison annotation can change which CSS selectors match the published fallback.
+- **Root question:** How should Mokly preserve a fallback tag when only private repair comments intervene?
+- **Options:**
+  - **A.** Keep the original tag when an ignore-region comment is the only blocker, and write its explicit end tag in the private parse. This handles the reproduced region kind. Effort: Medium.
+  - **B.** Base the tag choice on published content in both passes. Write explicit end tags in the private parse wherever repair comments need their original parent. This needs the marker kind during the tag choice. Effort: Medium.
+  - **C.** Repair the authored tags first, then apply the publication rule and repair the affected fallback trees. This adds a parse for affected documents. Effort: Large.
+  - **D.** Keep regions typed until the private serializer writes them, so that no serializer rule reads a private comment. The tag choice then reads published content in both passes, as in B. `serialize.rs` has 294 lines, and the Rust file length lint caps a file at 300 lines, so D first splits it. Effort: Medium.
+- **Left out:** Skipping every marker, because an omitted end tag could then absorb a published instance or slot marker.
+- **Wider fix:** D. No serializer rule can then read a private comment as content. It also covers empty foreign elements that look nonempty because of repair comments.
+- **Previous examples:** Commit `8cd500729` fixed another case of this class: a private repair pass of the HTML core changed a kept result for Review-ignore markup inside a `noscript`. That pass was the plaintext repair of the authored parse, not `normalization::reparse`. A Review-ignore wrapper inside a `noscript` had no authored source location, and the pass skipped it. So the wrapper took the location of the next wrapper with the same kept attributes. The fix keeps an empty location for such a wrapper.
+- **Related:**
+  - `plans/follow-ups/plaintext-parser-point.md`: the same passes. Its option B changes the private serialization passes of `reparse` and `serialize.rs`, and D here changes what those passes write. Do the two in one branch, or in order, so that the second adapts the passes that the first changes.
+  - `plans/follow-ups/nested-noscript-replacement-drops-tag-name.md`: the same code. Its option B changes what `Tag::nested` writes, and D here changes when it writes a replacement.
+  - `plans/follow-ups/ignore-region-drops-pre-line-feed.md`: the same file and a shared fix. A Review-ignore region also hides a leading line feed from `start` in `serialize.rs`, and option B of that item reads the same view of what a pass writes that D here gives.
+  - `plans/follow-ups/element-map-parser-copies-take-authored-source.md`: the same function. Its option A uses the repair ids that `annotate_with_plaintext` sets on elements, and D here moves the region comments out of that function. No option of either item depends on the other.
+- **Recommendation:** D, after the finding check. The first recommendation was B. D removes private comments from every serializer rule, so the tag choice reads the published content in both passes.
+- **Action:** fix after merge, apply D, because the defect needs a Review-ignore region inside nested fallback markup, a rare input, and its severity is Medium.

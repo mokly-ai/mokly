@@ -70,7 +70,7 @@ It publishes through the
    the eight-worker writes and enforces the eight-connection application pool
    plus the separate one-connection health bound.
 6. Exchanges one-use grants; fetches index HTML, a real screen fragment,
-   `404.html`, unknown routes and HEAD metadata; verifies expired grants,
+   the catalogue's own frame probe, `404.html`, unknown routes and HEAD metadata; verifies expired grants,
    tampering and removed membership fail.
 7. Verifies public immutable blob URLs, control-file denial, branch aliases,
    stale-cookie clearing, and cascading project cleanup. After a newer
@@ -115,7 +115,8 @@ It publishes through the
    smoke requires a stored upload envelope 3 with the installed version and a
    catalogue index 10 whose Changes count includes the changed screen.
    It compares the served files byte for byte with a strict
-   build of the same commit and base. The second run
+   build of the same commit and base. The frame probe path serves the
+   catalogue's own probe instead. The second run
    reports `Mokly catalogue already published for this commit.` and leaves
    one ready
    publication. The explicit canonical repository identity keeps the smoke

@@ -58,12 +58,17 @@ lifecycle and the [Mac window](./desktop-bundle.md#mac-window).
 
 The viewer route, the cloud chrome, the catalogue reads and the managed
 screen frames work in the shell. The viewer's `postMessageAdapter` and the
-frame probe of each published screen accept the desktop origin as the host
-origin, under the
+frame probe accept the desktop origin as the host origin, under the
 [frame probe handshake](../mokly-frame-probe-wire.md#cross-origin-mount-and-handshake).
-The shell adds no viewer code or package workaround. A screen whose frame
-probe accepts only an HTTP(S) host never answers in the shell. Its frame
-shows the frame error until the project publishes again with a current CLI.
+The catalogue server serves the probe of its own deploy to every publication,
+as [catalogue hosting](./catalogue-hosting.md#frame-probe) says. So a
+publication that any admitted CLI made reaches the shell with no republish.
+The shell adds no viewer code or package workaround.
+
+The shell bundles its adapter at release time. When the cloud's probe moves to
+a wire version that the adapter does not speak, each frame shows the frame
+error until the shell updates. Decision (2026-12-02, user): accept this while
+the product is not live.
 
 ## API And Catalogue Admission
 

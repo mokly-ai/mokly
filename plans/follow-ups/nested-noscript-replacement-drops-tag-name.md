@@ -1,0 +1,46 @@
+# Nested noscript replacements drop the tag name
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review findings 51 and 52: their wider fix, which the branch split off.
+- **Location:** `crates/mokly-html/src/noscript_tags.rs` (`Tag::nested`), `crates/mokly-html/src/serialize.rs` (the element arm of `document_with_options`), `crates/mokly-html/src/_tests_/noscript_nested_tests.rs`, `docs/protocol/mokly-comparison-tree.md` (the paragraph on nested `noscript` end tags), `crates/mokly-html/README.md:99-109` (the same rule in the serializer paragraph).
+- **Reason:** Option B changes the serialization rule that `docs/protocol/mokly-comparison-tree.md` states, and no recorded user decision covers that change.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Fallback:** the content that an HTML `noscript` displays when scripting is off.
+  - **Nested `noscript`:** an element named `noscript`, in the HTML, SVG, or MathML namespace, inside an HTML `noscript`.
+  - **Replacement:** the element that the serializer writes in place of a nested `noscript` whose end tag it cannot omit.
+- **Background:**
+  - Inside an HTML `noscript`, a browser that runs scripts reads the content as text up to the first `</noscript`, and a browser without scripts parses it as elements. So the served bytes inside an HTML `noscript` hold no end tag of a nested `noscript`. On 2026-12-02 Cal chose one serialization rule for this, and no new build warning.
+  - The serializer omits the inner end tag when an end tag of an enclosing element closes the inner element with no other node or marker between them. Otherwise an empty SVG or MathML `noscript` closes in its start tag, and any other nested `noscript` becomes a replacement with the same attributes and children.
+  - The replacements are an HTML `applet`, the unknown SVG element `mokly-noscript`, and a MathML `mrow` (`docs/protocol/mokly-comparison-tree.md`). The parser stops a new list item at `applet` as at `noscript`, and the `applet` start tag closes no open element. The SVG replacement `mokly-noscript` is an unknown SVG element, so it draws, requests, and styles its children as the authored SVG `noscript` does. Only selectors and scripts that name `noscript` miss it.
+  - A check of 2026-12-03 in Chromium 149, inside an HTML `noscript` with scripting off, showed that parity. The authored SVG `noscript` and `mokly-noscript` both requested an image, an `@import` style sheet, a `use` target, and a `foreignObject` image. Both made a paragraph outside the fallback red, and both kept a clip path, a mask, and a gradient inactive. With scripting on, neither made a request. The authored `noscript` inside an SVG `g`, the wrapper of option B, made the same requests and kept the same three resources inactive.
+  - The first replacements were an HTML `span` and an SVG `defs`. A review of 2026-12-02 found that each changed the fallback:
+    - A `span` lets a new list item close an earlier one. In a strict build, a nested `li` moved out of the replacement, and the next label moved outside its `li`.
+    - An SVG `defs` activated a clip path that stays inactive inside an unknown SVG element. With scripting off, a strict build clipped a 24×24 rectangle to 1×1 in Chromium. In Chromium 149, `defs` also hid a shape for a clip path and a mask, and painted a hidden shape for a gradient.
+  - A parse5 round trip of the finding check kept all 104 authored trees in 18 contexts with `applet`, and with the wrapper of option B. With `span`, 6 list cases moved, and with `section`, 2 paragraph cases split.
+  - A round trip writes a tree, parses the bytes again, and compares the result with the tree that it wrote. That run was a one-time script of the finding check. The repository holds no copy of the script or of its 104 trees, so a branch that needs this evidence for option B writes the round trip again.
+  - The tests of `crates/mokly-html/src/_tests_/noscript_nested_tests.rs` cover the list and the definition list cases with `applet`, and a foreign `noscript` that keeps its namespace and the content after it. No test of the repository draws the clip path case of the SVG `defs`.
+- **Problem:** Each replacement drops the tag name `noscript`, so a selector such as `noscript noscript`, and a script that looks for the nested `noscript`, no longer match the published fallback. Each namespace also needs a replacement that parses and draws as the authored element: of the first three, the HTML `span` and the SVG `defs` did not, and the MathML `mrow` stays.
+- **Impact if no action:** Styles and scripts that name a nested `noscript` stop matching where the serializer replaces it. A later replacement can differ from the authored element in a parser or drawing rule that nobody checked.
+- **Root question:** How does Mokly write a nested `noscript` that no enclosing end tag closes, so that browsers with and without scripts parse the same tree, and the fallback parses, draws, and matches selectors as authored?
+- **Options:**
+  - **A.** Keep the replacements that the branch applies: an HTML `applet`, an SVG `mokly-noscript`, and a MathML `mrow`. Parents and children stay as authored, and the tag name changes. Effort: Small.
+  - **B.** Keep the nested `noscript` with its name and attributes, and write a wrapper whose end tag closes it: an HTML `applet`, an SVG `g`, or a MathML `mrow`. An `</applet>` end tag closes the open elements up to its `applet`, and a foreign end tag closes the open elements up to the element of its name. The fallback keeps its tag name, but it gets one more parent, which child combinators and position pseudo-classes see. Change the paragraph of `docs/protocol/mokly-comparison-tree.md`, the serializer paragraph of `crates/mokly-html/README.md:99-109`, and the tests with it. Effort: Medium.
+- **Left out:**
+  - A `section` container where a `span` would close a list item, because it split 2 paragraph cases in the parse5 run, and it can change the default layout.
+  - A wrapper only in the list cases, because it keeps two rules, and B covers every case with one.
+  - A replacement that the HTML parser selects for each page, because it adds a parse for each page that needs a replacement, and A and B already kept every authored tree of the check.
+  - An SVG `metadata`, because whether it hides its children depends on browser rules.
+  - A flattened tree and a build warning, because the decision of the comparison tree contract rejects both.
+  - A mix of A and B by namespace, because it keeps the costs of both.
+- **Wider fix:** B. It keeps the authored element, so no replacement can parse or draw in another way than the authored one. Only the start and end tags of the wrapper need the rules of the parser.
+- **Previous examples:** The rename of a link control root to an anchor lets a block start tag split the control (`plans/follow-ups/link-control-anchor-splits-inside-paragraph.md`).
+- **Related:**
+  - `plans/follow-ups/private-comments-force-noscript-replacement.md`: the same code. Its option D changes when `Tag::nested` writes a replacement, and B here changes what it writes. Do the two in one branch, or in order.
+  - `plans/follow-ups/plaintext-parser-point.md`: the same code. Its option B keeps or replaces the context that the nested `noscript` rule reads in both serialization passes, and B here changes the bytes that the rule writes. No option of either item depends on the other.
+  - `plans/follow-ups/ignore-region-drops-pre-line-feed.md`: the same rule. Its option B gives `start` in `serialize.rs` and the nested `noscript` rule one view of what a pass writes next, and B here changes what the nested `noscript` rule writes. No option of either item depends on the other.
+- **Recommendation:** B. It keeps every authored element with its tag name, so the fallback no longer depends on a replacement that parses and draws as the authored element.
+- **Action:** ask the user, because B changes the serialization rule of `docs/protocol/mokly-comparison-tree.md`, and no recorded user decision covers that change.

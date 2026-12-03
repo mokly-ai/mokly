@@ -58,7 +58,7 @@
   publications keep these links now, and option A would remove them at
   once. The shared producer resolver does not retire the viewer's second
   matching rule. The viewer protocol identifies duplicate calculations as
-  a drift risk in `docs/protocol/mokly-viewer.md:55`.
+  a drift risk in `docs/protocol/mokly-viewer.md:56`.
 - **Root question:** Must a newer viewer keep related-document links for
   catalogue indexes built by releases 0.18.0 and 0.19.0?
 - **Options:**

@@ -34,9 +34,11 @@ elements count.
 - The numbering skips HTML `template` elements and their content.
   The skip applies whether the browser attaches a shadow root or leaves the
   template in the light DOM.
-- A `noscript` element counts, but its content does not. A frame that runs
-  scripts parses that content as text, and a frame without scripts parses it
-  as elements, so the numbers must not depend on it.
+- An HTML `noscript` element counts, but its content does not. A frame that
+  runs scripts parses that content as text, and a frame without scripts parses
+  it as elements, so the numbers must not depend on it. The served bytes end
+  each HTML `noscript` at the same point in both kinds of frame, under the
+  [comparison tree model](./mokly-comparison-tree.md).
 - The head does not count. The frame probe and its metadata, which the static
   build adds to the head, therefore change no number.
 
@@ -162,33 +164,8 @@ count but shifts the numbers. The digest holds no text, and it lets the
 
 ## Routes
 
-The map of a view is `mokly-viewer/elements/<document key>.json`, where
-`<document key>` is the view's `documentKey` in the catalogue index. The
-viewer derives the address from the index, so neither the index nor the
-entry details carry a map field.
-
-Decision: one file for each document key, not a field of the entry detail. A
-detail loads at each navigation, and the viewer needs a map only for element
-work. The detail format and its readers then stay as they are.
-
-Serve answers the route for the document key of each screen and component
-view of the current index. It renders the view on request, as a request for
-its document does under the
-[on-demand contract](./mokly-on-demand.md#foreground-documents), and a failed
-render answers 500. Any other key, and a view without a map, answers 404. The
-answer follows the JSON route rules of the
-[shell delivery contract](./mokly-shell-delivery.md#routes), with
-`Cache-Control: no-store`, as the index and the details have.
-
-`build` writes the map of each current screen and component view that has
-one, at the same path below the output directory. Removed entries and
-comparison generations hold no map. `publish` uploads the maps with the other
-files of the output.
-
-A temporary render of the
-[component controls](./mokly-component-controls.md#rendering-boundary)
-carries the map of its temporary document beside its usage when the map fits
-the preview budget.
+The [element map routes contract](./mokly-element-map-routes.md) defines the
+path of each map and the routes that deliver the map.
 
 ## Reads
 
@@ -201,19 +178,70 @@ its [host transport](./mokly-shell-fences.md#host-transport). It accepts the
 answer only when its final URL is the map's URL, its status is OK, and its
 content type is `application/json`.
 
-A failed read, an answer that fails these checks, and a map with another
-`schemaVersion` make element details unavailable for the frames of that
-document key. They are not a version failure of the catalogue, and component
-inspection goes on. Such a read emits no `onError`, because the Selection
-section already names the state. A host call that needs the map rejects under
-its own rules. The viewer keeps a 404 answer and a map of another version
-for the document key, because neither changes for one key. It reads the map
-again at the next element interaction after any other failure.
+A failed read, an answer that fails these checks, and an
+[invalid map](#valid-maps), such as a map with another `schemaVersion`, make
+element details unavailable for the frames of that document key. They are not
+a version failure of the catalogue, and component inspection goes on. Such a
+read emits no `onError`, because the Selection section already names the
+state. A host call that needs the map rejects under its own rules. The viewer
+keeps a 404 answer and an invalid map for the document key, because neither
+changes for one key. It reads the map again at the next element interaction
+after any other failure.
+
+### Valid Maps
+
+Every reader checks each map under these rules. A map that breaks one rule is
+invalid as a whole.
+
+- `schemaVersion` is 1. A reader checks it before any other field, under the
+  [version gate](./mokly-format-versions.md#rejection-before-interpretation).
+- The file has at most 64 MiB, the
+  [regular-file limit](./mokly-export.md#assembly-and-installation). A reader
+  checks the size before it parses the JSON.
+- The map is a JSON object with the fields of the [format](#format), each
+  with its type. Every count, index, parent, and placement is a non-negative
+  integer. A line and a column are integers of at least 1. The tag checksum
+  and each text digest are integers from 0 to 4,294,967,295. The namespace is
+  0, 1, or 2. A region has exactly three values, a row exactly eight, and a
+  source exactly three. A reader ignores an object field that the format does
+  not name.
+- The map has at most 1,000,000 rows.
+- `count` equals the number of rows.
+- `tagChecksum` equals the [tag checksum](#checksum-and-digest) of the rows.
+- Every string index of a row is less than the number of strings: the index
+  of its tag, its `id`, its `className`, and its source path. Every region
+  index is less than the number of regions.
+- Every parent number is less than the element number of its row. Each element
+  between a parent and its child in number order descends from that parent.
+- A `root` region has a null `key`. An `instance` or a `slot` region has a
+  string `key`. A map has at most one `root` region.
+- The placement of each region equals the number of earlier regions in the
+  table with the same kind and key.
+- Each source path follows the path rules of the
+  [invocation source](./mokly-instances.md#optional-invocation-source).
+
+The viewer also checks the region table against the view's
+[usage records](./mokly-component-usage-records.md). The table holds one
+region for each range `r-n`, at index `n`, with the kind and the key of that
+range. Only the viewer checks this rule, because the map reader of a host has
+no usage records. The canonical form of the format, with its key order and
+each string once in the order of its first use, is a rule for the writer, and
+no reader checks it. One corpus of invalid maps and of maps that the core
+writes tests every reader against these rules. A host that aligns two maps
+follows no reference across a pair with an invalid map, under the
+[element references contract](./mokly-element-references.md#implementation).
+
+Decision: every reader checks each map of a supported version. Without the
+check, an invalid map could loop a walk up its parents, show wrong element
+details, or give a certain match from an invalid row. No check, and a
+tolerant read that shows an invalid value as no value, were rejected. One
+rule list and one shared corpus keep the readers from drifting apart.
 
 ## Related Docs
 
 - [Frame elements](./mokly-frame-elements.md)
 - [Element selection](./mokly-viewer-element-selection.md)
 - [Element references](./mokly-element-references.md)
+- [Element map routes](./mokly-element-map-routes.md)
 - [Format versions](./mokly-format-versions.md)
 - [Component usage records](./mokly-component-usage-records.md)

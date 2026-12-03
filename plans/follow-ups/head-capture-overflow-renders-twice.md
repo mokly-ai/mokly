@@ -120,6 +120,13 @@
     `CapturedGeneration::comparison_document`, the read that option B here
     turns into a restore from disk for a dropped view. Neither item waits for
     the other.
+  - `plans/follow-ups/equal-key-base-views-render.md`: it removes base renders
+    of equal-key views. The head re-renders of this item stay under its options
+    B to E. Its option A reads them back from the render store in `build` and
+    `publish`, an approach that this item leaves out under
+    `docs/protocol/mokly-render-store.md:29-31`. The open branch
+    `calummoore/remote-cache-feature-jkjb` replaces that rule under Cal's
+    decision of 2026-12-01.
   - [default-sidecar-count.md](./default-sidecar-count.md): a shared cost, the
     second renders of the JavaScript views that neither the head capture nor
     the render cache holds. Since #639, the number of sidecars that the pool

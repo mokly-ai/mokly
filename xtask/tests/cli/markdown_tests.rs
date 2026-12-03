@@ -14,12 +14,7 @@ fn prepare(fixture: &dyn Fixture) {
     fixture.write("docs/protocol/target.md", "# Target\n");
     fixture.write("apps/site/src/pages/index.astro", "");
     fixture.write("apps/site/src/content/docs/start/fixture.md", "[site](/)\n");
-    for number in 0..101 {
-        fixture.write(
-            &format!("docs/coverage-{number}.md"),
-            "[target](protocol/target.md)\n",
-        );
-    }
+    fixture.write("docs/coverage.md", "[target](protocol/target.md)\n");
     fixture.write(
         "plans/coverage.md",
         "[target](../docs/protocol/target.md)\n",

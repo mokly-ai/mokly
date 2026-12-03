@@ -14,6 +14,8 @@ pub mod detail_context;
 mod detail_validation;
 pub mod diagnostic;
 pub mod element_map;
+mod element_map_encoding;
+mod element_map_validation;
 pub mod error;
 pub mod evidence;
 pub mod inference;

@@ -177,13 +177,17 @@ must reset them. The upload exchange is unchanged.
 ## Upgrade to frame wire version 6
 
 Frame wire version 6 lets Mokly inspect individual HTML elements in previews
-hosted on a separate origin. The viewer still opens version 5 previews with
-component inspection and canvas scrolling.
+hosted on a separate origin. The viewer still opens a preview that serves a
+version 5 probe with component inspection and canvas scrolling.
 
-- To inspect elements in a hosted catalogue, rebuild and publish it with a
-  version of Mokly that writes frame wire version 6. On Mokly Cloud, publish
-  a new commit if the old commit already has a publication. Existing
-  publication links keep opening the previous build.
+- Mokly Cloud serves the new probe to existing publications when it deploys.
+  A desktop app with a version 5 adapter shows a frame error until it updates.
+  Reload an open browser tab to get the viewer for the new probe.
+- To inspect elements in a Mokly Cloud catalogue, publish a build with
+  element maps. Publish a new commit if the old commit already has a
+  publication. Existing publication links keep opening the previous build.
+- On another host, rebuild and publish the catalogue with a Mokly CLI that
+  writes element maps and a version 6 probe.
 - If you wrote a custom adapter that sends messages directly to the frame
   probe, use version 6 for the new previews.
 
