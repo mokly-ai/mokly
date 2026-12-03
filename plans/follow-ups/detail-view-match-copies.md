@@ -9,7 +9,7 @@
   Updated again on 2026-12-02, when round 2 of the review of that branch
   replaced the seventh copy with a match by route, so six copies remain.
 - **Location:** `crates/mokly-static/src/assembly_views.rs:137`,
-  `crates/mokly-compare/src/projection_removed.rs:97`,
+  `crates/mokly-compare/src/projection_removed.rs:99-101`,
   `crates/mokly-compare/src/projection_detail.rs:59`,
   `crates/mokly-compare/src/projection_inputs.rs:37`,
   `crates/mokly-server/src/evidence.rs:130`,
@@ -89,7 +89,7 @@
   the evidence.
 - **Related:**
   - `plans/follow-ups/removed-detail-usage-restore.md`: it changes
-    `projection_removed::details`, which holds the match at line 97.
+    `projection_removed::details`, which holds the match at lines 99-101.
   - `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: option C adds a view-axes type in `mokly-model` beside the contract types that item replaces.
   - `plans/follow-ups/contract-view-pairs-type.md`: it builds on the contract `ViewAxes` type, beside the type of option C.
   - `plans/follow-ups/capture-restores-skip-cancel-check.md`: its option A adds a cancellation check before the reads of `projection_removed::details` and `projection_inputs::append`, beside the matches of those loops. Neither item waits for the other.

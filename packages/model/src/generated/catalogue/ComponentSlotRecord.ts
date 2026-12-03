@@ -13,7 +13,8 @@ key: string,
  */
 instanceKey: string,
 /**
- * Declared slot name.
+ * Name of a declared slot or an implicit slot of a story component use.
+ * See docs/protocol/mokly-component-usage-records.md.
  */
 name: string,
 /**

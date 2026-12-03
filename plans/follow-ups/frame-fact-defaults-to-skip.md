@@ -6,7 +6,7 @@
   `calummoore/conductive-snapshot-capture-5knn`, finding 2 of review round 1.
 - **Location:** `crates/mokly-compare/src/comparison_types.rs:44-48` (the two
   facts of `DocumentComparison`),
-  `crates/mokly-compare/src/comparison_consumer.rs:182-199` (where
+  `crates/mokly-compare/src/comparison_consumer.rs:185-202` (where
   `Consumer::consume` sets them),
   `crates/mokly-static/src/comparison_facts.rs` (the index of the facts), and
   `crates/mokly-static/src/comparison_files.rs:60` (the Skip decision of

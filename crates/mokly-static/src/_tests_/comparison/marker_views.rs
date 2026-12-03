@@ -30,6 +30,7 @@ const SHARED: [View; 17] = [
             "<iframe src='../../bridge.shtml'></iframe>",
             "<iframe src='../../frameset.htm'></iframe>",
             "<link rel='stylesheet' href='../../quoted.css'>",
+            "<img src='../../picture.pjp'>",
             "<a href='../page/index.html'>Page</a>",
         ),
     ),

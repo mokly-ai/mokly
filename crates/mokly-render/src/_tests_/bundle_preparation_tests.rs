@@ -18,7 +18,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::bundle::BundleState;
 use crate::input_stamp::InputStamp;
-use crate::leases::BundleLease;
+use crate::leases::{BundleEpoch, BundleLease};
 use crate::physical_inputs::PhysicalInputsMock;
 use crate::runtime::Runtime;
 use crate::{bundle_inputs, render_environment, stylesheets};
@@ -78,6 +78,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
                                 path: "renderer.ts".into(),
                                 imports: vec!["theme.module.css".into()],
                                 digest: None,
+                                imported_asset: None,
                             }]
                             .into();
                             MethodResult::Bundle(Box::new(reply))
@@ -141,6 +142,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
                     path: "theme.module.css".into(),
                     stylesheets: vec!["theme.module.css".into()],
                     excluded: Default::default(),
+                    vite_folder: None,
                     local_css: true,
                 })
                 .unwrap();
@@ -158,15 +160,20 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
                 runtime.dependency_tree.as_ref(),
             )
             .unwrap(),
-            lease: Arc::new(BundleLease {
-                id: "old".into(),
-                epoch: 1,
-                pool: runtime.pool.clone(),
+            storybook_entries: Default::default(),
+            lease: runtime.bundle_leases.remember(BundleLease {
+                epoch: BundleEpoch {
+                    id: "old".into(),
+                    number: 1,
+                    pool: runtime.pool.clone(),
+                },
+                class_maps_digest: "previous maps".into(),
             }),
-            class_maps_digest: "previous maps".into(),
             definitions: definitions(),
             modules: BTreeMap::from([("renderer.ts".into(), vec!["theme.module.css".into()])]),
+            folder_graphs: Default::default(),
             module_digests: BTreeMap::new(),
+            imported_assets: Default::default(),
             render: render_environment::RenderEnvironment::default(),
             stamp: InputStamp {
                 files: if css_before_bundle {

@@ -1,0 +1,192 @@
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+import type {
+  DevEnvironment,
+  EnvironmentModuleGraph,
+  ViteDevServer,
+} from "vite";
+
+import type { ViteFetchResult } from "../generated/sidecar/ViteFetchResult.js";
+
+import { bareSpecifier } from "./specifier.js";
+import { viteFailure } from "./vite-errors.js";
+import { externalType, viteExternalFile } from "./vite-external.js";
+import { recordViteInput } from "./vite-inputs.js";
+import {
+  resolveViteJsxSource,
+  resolveViteLibrary,
+} from "./vite-module-resolve.js";
+import type { VitePluginReports } from "./vite-plugin-inputs.js";
+import type { ViteInputs } from "./vite-plugin.js";
+import type { ViteLookup } from "./vite-resolution.js";
+import {
+  viteEntry,
+  viteFile,
+  viteId,
+  viteImporter,
+  viteUrl,
+} from "./vite-urls.js";
+
+export type ViteFetch = (
+  url: string,
+  importer?: string,
+) => Promise<ViteFetchResult>;
+
+export interface ViteImports {
+  deps: string[];
+  renderer?: { url: string; importer: string };
+}
+
+/** Runner bare imports must use the same resolved file as plugin imports. */
+async function fetchViteImport(
+  lookup: ViteLookup,
+  fetch: DevEnvironment["fetchModule"],
+  ...args: Parameters<DevEnvironment["fetchModule"]>
+) {
+  const [source, importer, options] = args;
+  if (!bareSpecifier(source)) return fetch(...args);
+  const result = await lookup.resolve(source, importer);
+  if (!result) return fetch(...args);
+  return fetch(result.resolved.id, result.importer, options);
+}
+
+/** The only server fetch boundary; a future router can select a server here. */
+export function createViteFetch(
+  server: ViteDevServer,
+  input: ViteInputs,
+  imports: Map<string, ViteImports>,
+  version: string,
+  reports: VitePluginReports,
+  retainedFiles: ReadonlyMap<string, Uint8Array> = new Map(),
+  deferredRenderer?: string,
+): ViteFetch {
+  const environment = server.environments.ssr!;
+  return async (url, importer) => {
+    try {
+      const id = viteId(url);
+      if (id.startsWith(input.runtimeKey))
+        return { externalize: id, type: "module" };
+      const library =
+        (await resolveViteLibrary(input, id, importer)) ??
+        (await resolveViteJsxSource(input, id, importer));
+      const external = viteExternalFile(library ?? id);
+      if (external) {
+        const file = await input.paths.resolve(external);
+        await recordViteInput(input, file);
+        return {
+          externalize: pathToFileURL(file).href,
+          type: await externalType(file),
+        };
+      }
+      let requested = viteUrl(library ?? url);
+      const original = input.styles.original(id, importer);
+      if (original) {
+        const file = await input.paths.resolve(original.id);
+        if (original.external && !input.paths.repositoryOwned(file)) {
+          await recordViteInput(input, file);
+          return {
+            externalize: pathToFileURL(file).href,
+            type: await externalType(file),
+          };
+        }
+        requested = viteUrl(file);
+      }
+      const native =
+        requested === viteUrl(url) && importer !== viteEntry
+          ? await input.external(id, importer)
+          : undefined;
+      let result = native
+        ? {
+            externalize: pathToFileURL(native).href,
+            type: await externalType(native),
+          }
+        : await fetchViteImport(
+            input.lookup,
+            environment.fetchModule.bind(environment),
+            requested,
+            importer,
+            {
+              cached: false,
+            },
+          );
+      if ("cache" in result)
+        throw new Error("uncached Vite fetch returned no code");
+      if ("externalize" in result) {
+        const file = viteFile(result.externalize);
+        if (file) {
+          const confined = await input.paths.resolve(file);
+          if (input.paths.repositoryOwned(confined)) {
+            result = await environment.fetchModule(
+              viteUrl(confined),
+              importer,
+              { cached: false },
+            );
+            if ("cache" in result)
+              throw new Error("uncached Vite fetch returned no code");
+          } else {
+            result.externalize = pathToFileURL(confined).href;
+            await recordViteInput(input, confined);
+          }
+        }
+      }
+      if ("code" in result) {
+        const physical = viteFile(result.id);
+        const file = physical && (await input.paths.resolve(physical));
+        if (file && !input.files.has(file)) {
+          const bytes = retainedFiles.get(file);
+          if (!bytes)
+            throw new Error("Vite transform has no consumed source bytes");
+          input.files.set(file, bytes);
+        }
+        const graph = environment.moduleGraph;
+        const { deps = [], dynamicDeps = [] } =
+          graph.getModuleById(result.id)?.transformResult ?? {};
+        const renderer =
+          result.id === viteEntry && deferredRenderer
+            ? await rendererUrl(
+                graph,
+                input.entryImports.get(deferredRenderer),
+                dynamicDeps,
+              )
+            : undefined;
+        imports.set(result.id, {
+          deps: [...deps, ...dynamicDeps.filter((url) => url !== renderer)],
+          ...(renderer && {
+            renderer: { url: renderer, importer: viteImporter(result) },
+          }),
+        });
+        for (const [file, digest] of reports.forModule(environment, result.id))
+          if (!input.pluginInputs.has(file))
+            input.pluginInputs.set(file, digest);
+        if (
+          file &&
+          physical &&
+          result.id.startsWith(physical) &&
+          file !== physical
+        ) {
+          const edges = imports.get(result.id)!;
+          result.id = file + result.id.slice(physical.length);
+          imports.set(result.id, edges);
+        }
+      }
+      return result;
+    } catch (error) {
+      throw viteFailure(error, input.paths, importer ?? url, version);
+    }
+  };
+}
+
+/** Use the file that the protected entry lookup selected before Vite rewrote the request URL. */
+async function rendererUrl(
+  graph: EnvironmentModuleGraph,
+  id: string | undefined,
+  urls: readonly string[],
+): Promise<string | undefined> {
+  if (id === undefined) return;
+  const file = path.normalize(id);
+  for (const url of urls) {
+    const resolved = (await graph.getModuleByUrl(viteId(url)))?.id;
+    if (resolved && path.normalize(resolved) === file) return url;
+  }
+}

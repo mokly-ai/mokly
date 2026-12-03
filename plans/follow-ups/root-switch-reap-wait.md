@@ -6,7 +6,7 @@
   sidecars plan, branch `calummoore/mokly-first-edit-warm-sidecars-8npz`. The
   recycle part comes from the failed-reap options check of the same plan, on
   the same day.
-- **Location:** `crates/mokly-sidecar/src/pool_sources.rs:46` and line 52,
+- **Location:** `crates/mokly-sidecar/src/pool_sources.rs:48` and line 54,
   `crates/mokly-sidecar/src/pool_exchange.rs:82`,
   `crates/mokly-sidecar/src/pool_recycle.rs:70-83`,
   `crates/mokly-sidecar/src/process_control.rs:61` and line 68, and
@@ -40,8 +40,8 @@
     Root Workers of `docs/protocol/mokly-sidecar-modules.md` says that all
     roots share the configured pool bound.
   - At a root switch, `Pool::isolate` sends the kill through
-    `Reason::RootSwitch.kill`, at `pool_sources.rs:46`. It empties the slot at
-    line 52. The request then starts the new process, at
+    `Reason::RootSwitch.kill`, at `pool_sources.rs:48`. It empties the slot at
+    line 54. The request then starts the new process, at
     `pool_exchange.rs:82`.
   - `ProcessControl::kill`, at `process_control.rs:61`, only sends SIGKILL to
     the process group on Unix. It does not wait for the exit. `finish`, at
@@ -124,6 +124,10 @@
   - [serve-pause-warm-head.md](./serve-pause-warm-head.md), the same code:
     its option B cancels one worker and starts a replacement in that slot. A
     fix here sets the exit rule of that replacement.
+  - [sidecar-shutdown-keeps-esbuild.md](./sidecar-shutdown-keeps-esbuild.md),
+    the same kill path: a sidecar that stays alive after its `shutdown` reply
+    reaches the forced kill at the two-second deadline at each recycle. Its
+    option B makes that path rare again.
   - [sidecar-limit-named-core-count.md](./sidecar-limit-named-core-count.md):
     the same class. That item corrects the name of the default slot count,
     which the **Terms** entry "Slot" here calls "the core count".

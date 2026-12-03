@@ -9,7 +9,7 @@
   `calummoore/comparison-copies-by-reference-nvrk`, and its finding check.
 - **Location:** `crates/mokly-compare/src/capture_generation.rs:173-186`
   (`render` and `comparison_document`),
-  `crates/mokly-compare/src/projection_removed.rs:90-91` (the read loop of
+  `crates/mokly-compare/src/projection_removed.rs:93-94` (the read loop of
   `details`), `crates/mokly-compare/src/projection_inputs.rs:47`,
   `crates/mokly-static/src/comparison_output.rs:32` and `:50` (`append`), and
   `docs/protocol/mokly-terminal-errors.md:68-69`.
@@ -47,10 +47,10 @@
   - `append` builds the details of removed entries at
     `crates/mokly-static/src/comparison_output.rs:32`, before the comparison
     writer `write_before` at line 35. `projection_removed::details`, at
-    `crates/mokly-compare/src/projection_removed.rs:58-105`, reads the base
+    `crates/mokly-compare/src/projection_removed.rs:61-108`, reads the base
     document of each plan of each removed entry through
-    `result.before.render`, at lines 90-91. It copies only the usage of the
-    document into the matching detail view, at lines 96-100. Removed pages
+    `result.before.render`, at lines 93-94. It copies only the usage of the
+    document into the matching detail view, at lines 99-103. Removed pages
     and Markdown documents have plans without a viewport and details without
     views, so their reads copy nothing.
   - Neither `append` nor `details` checks cancellation before or between
@@ -117,7 +117,7 @@
 - **Options:**
   - **A.** Check cancellation directly before each read of the two loops. Call
     `result.before.check_cancelled()` before the read at
-    `projection_removed.rs:91` and before the read at
+    `projection_removed.rs:94` and before the read at
     `projection_inputs.rs:47`.
     - The check at `projection_inputs.rs:47` also runs in each static
       projection task of `comparison_details::current`, which
@@ -272,7 +272,7 @@
     options B and C remove or skip that read, and the check of A here goes
     with it. Neither item waits for the other.
   - [detail-view-match-copies.md](./detail-view-match-copies.md): it changes
-    the view matches of the same two loops, at `projection_removed.rs:96-98`
+    the view matches of the same two loops, at `projection_removed.rs:99-101`
     and `projection_inputs.rs:36-40`, beside the reads that A here checks.
     Neither item waits for the other.
   - [unchanged-uncaptured-views-render-base.md](./unchanged-uncaptured-views-render-base.md):
@@ -286,6 +286,11 @@
     D here, its stream goes through the forward of `BaseReader`, at
     `crates/mokly-compare/src/base_reader.rs:220-230`. Neither item waits for
     the other.
+  - [preparation-passes-skip-cancel-check.md](./preparation-passes-skip-cancel-check.md):
+    the same class of cause, work that starts after a stop signal. There, two
+    passes of graph preparation run on the preparing thread with no check.
+    Its option F, a test for the class, covers graph preparation only, not
+    the reads here. Neither item waits for the other.
 - **Recommendation:** D. It stops both live loops on every base with the check
   that Serve already uses, and each new reader of the base gets the check
   too.

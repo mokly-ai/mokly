@@ -92,7 +92,13 @@ async function installedVersion(name) {
  * root, and those imports and links resolve as they do here.
  */
 async function install(consumer, packages) {
-  for (const directory of ["examples", "packages/ui/src", "docs", "plans"])
+  for (const directory of [
+    "examples",
+    "packages/ui/src",
+    "packages/model/src",
+    "docs",
+    "plans",
+  ])
     await fs.cp(
       path.join(repositoryRoot, directory),
       path.join(consumer, directory),

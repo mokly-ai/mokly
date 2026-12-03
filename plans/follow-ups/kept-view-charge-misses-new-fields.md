@@ -9,7 +9,7 @@
   `crates/mokly-compare/src/rule_weight.rs`,
   `crates/mokly-compare/src/owned_styles.rs:89-103`,
   `crates/mokly-compare/src/owned_style_instances.rs:117`,
-  `crates/mokly-compare/src/comparison_views.rs:86-95`, and
+  `crates/mokly-compare/src/comparison_views.rs:88-97`, and
   `crates/mokly-compare/src/comparison_types.rs:31-49`.
 - **Reason:** Each option that closes the class adds a compile-time guard, a
   test for the class, or a derive that fails the build for an uncharged
@@ -41,10 +41,10 @@
     charge are in `crates/mokly-compare/src/_tests_/reuse/weight_tests.rs`.
   - `ViewEvidence.rules` (`crates/mokly-model/src/evidence.rs:59`) has no
     charge, because `Consumer::consume` leaves it empty on the kept copy
-    (`crates/mokly-compare/src/comparison_consumer.rs:194-197`).
+    (`crates/mokly-compare/src/comparison_consumer.rs:197-200`).
   - `ImmutableView` holds a `DocumentComparison`, a `PageObservation`, four
     flags, the proofs, and the owned-style changes
-    (`crates/mokly-compare/src/comparison_views.rs:86-95`).
+    (`crates/mokly-compare/src/comparison_views.rs:88-97`).
     `DocumentComparison` is at
     `crates/mokly-compare/src/comparison_types.rs:31-49`.
 - **Problem:** A new field of a kept type adds heap that the charge does not
@@ -106,6 +106,10 @@
     `crates/mokly-compare/src/comparison_types.rs:44-48`. Under B here, the
     destructure changes with that work. Under D here, its new enum needs the
     trait. Neither item waits for the other.
+  - `plans/follow-ups/capture-own-stylesheet-charge-untested.md`: the same
+    class, a hand-written charge that a later change can shrink with no
+    failing test, there in the comparison capture. Neither item waits for the
+    other.
   - `plans/follow-ups/capture-summary-charge-skips-block-rounding.md` and
     `plans/follow-ups/capture-route-store-order-and-charge.md`: hand-written
     charges of the comparison capture's bound, which option D could also

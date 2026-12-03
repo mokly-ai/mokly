@@ -23,13 +23,14 @@ and `["mokly-slot-v1", instanceKey, name]`. Those domain strings are permanent
 protocol identifiers. Readers recompute keys and reject mismatches or
 conflicting duplicates. Keys are not entry paths, selectors, or file names.
 
-`id` is the instance id of the [instance contract](./mokly-instances.md),
-which an HTML screen declares with `mokly-instance` and a React render with
-`moklyInstance`. `props` holds the instance's data props and `propsKey` their
-canonical digest. `source` is the optional invocation location: the component
-element's file, line, and column for an HTML screen, or the location the
-sidecar reports for a React render. It is secondary metadata and never enters
-keys, props digests, or Changes.
+`id` is the local instance id under the
+[instance id rules](./mokly-instance-ids.md#ids). `props` holds the
+instance's data props, or the
+[recorded props](./mokly-story-component-uses.md#recorded-props) of a story
+component use, and `propsKey` their canonical digest. `source` is the optional
+invocation location: the component element's file, line, and column for an
+HTML screen, or the location the sidecar reports for a React render. It is
+secondary metadata and never enters keys, props digests, or Changes.
 
 ## Ownership And Ordering
 
@@ -103,6 +104,11 @@ is `ready`, `pending`, or `unavailable` and never omitted.
 A receiver's [upload check](./mokly-upload-validation.md#catalogue-content)
 rejects invalid hashes, missing references, cycles, incorrect ordering,
 duplicate records, invalid source locations, and owners absent from the view.
-It ignores unknown fields, under the
-[serialization contract](./mokly-catalogue-serialization.md#versions). The
+It also rejects a slot whose receiving component does not declare its name.
+An instance of a stories entry accepts every slot name, because its
+[implicit slots](./mokly-story-component-uses.md#content) take their names from
+its content. The
+[`story` field](./mokly-storybook-links.md#the-story-field) of the component's
+catalogue record marks a stories entry. The check ignores unknown fields, under
+the [serialization contract](./mokly-catalogue-serialization.md#versions). The
 viewer trusts the usage records of a detail of its version.

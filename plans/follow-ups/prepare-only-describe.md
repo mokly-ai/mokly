@@ -6,11 +6,11 @@
   as its deferred Part B. Completed on 2026-11-21 by review finding 1 of that
   branch.
 - **Location:** `restore` in `crates/mokly-sidecar/src/pool_preparation.rs:204`,
-  `Step::Prepare` in `crates/mokly-sidecar/src/pool_warmup.rs:39`,
-  `Response::decode_result` in `crates/mokly-sidecar/src/wire.rs:118`,
-  `Call::Describe` in `crates/mokly-sidecar/src/methods.rs:254`, the binary's own
-  `describe` in `crates/mokly-render/src/bundle.rs:178`, the `describe` case in
-  `packages/mokly/src/sidecar/session.ts:116`, `collect` in
+  `Step::Prepare` in `crates/mokly-sidecar/src/pool_warmup.rs:40`,
+  `Response::decode_result` in `crates/mokly-sidecar/src/wire.rs:167`,
+  `Call::Describe` in `crates/mokly-sidecar/src/methods.rs:264`, the binary's own
+  `describe`, `describe_generation` in `crates/mokly-render/src/bundle.rs:240`,
+  the `describe` case in `packages/mokly/src/sidecar/session.ts:175`, `collect` in
   `packages/mokly/src/sidecar/describe.ts`, the `describe` row of
   `docs/protocol/mokly-sidecar.md`, and
   `docs/protocol/mokly-sidecar-definitions.md`.
@@ -30,9 +30,10 @@
     `wire.rs`, which turns each `describe` result into
     `MethodResult::Definitions` and fails on a bad reply.
 - **Background:**
-  - After a Serve edit, the binary asks the bundling sidecar for `describe` in
-    `bundle.rs:178` and keeps that result. Each other sidecar that renders the
-    generation gets a preparation describe first.
+  - After a Serve edit, the binary asks the bundling sidecar for `describe`
+    through `describe_generation` in `bundle.rs` and keeps that result. Each
+    other sidecar that renders the generation gets a preparation describe
+    first.
   - A preparation describe evaluates the generation, registers its
     definitions, and builds, encodes, and sends every definition record. The
     binary decodes the records in `wire.rs` and drops them.
@@ -90,11 +91,12 @@
 - **Options:**
   - **A.** Change nothing. This withdraws the work that the user approved.
     Effort: Small.
-  - **B.** Add an optional `prepareOnly` flag to a new `DescribeParams` in
-    `methods.rs`, with `generation`. A prepare-only call returns
-    `result: null`, and `wire.rs` selects an empty result for it. `dispose`
-    keeps `GenerationParams`. A null reply skips the Node encoding and
-    frame-limit failures and the definitions check. Effort: Medium.
+  - **B.** Add an optional `prepareOnly` flag to the `Describe` request at
+    `methods.rs:41-48`, which TypeScript names `DescribeParams`. A
+    prepare-only call returns `result: null`, and `wire.rs` selects an empty
+    result for it. `dispose` keeps `GenerationParams`. A null reply skips the
+    Node encoding and frame-limit failures and the definitions check.
+    Effort: Medium.
   - **C.** Add a new method, such as `prepareGeneration`, with the same
     evaluation and no result. Cost: a new method row, a dispatch case, and a
     timeout rule. It loses the same failures as B. Effort: Medium.
@@ -114,8 +116,9 @@
     with the same code and message. It leaves the same handles,
     registrations, saved slots, and stories. A later full call equals a fresh
     call.
-  - Add the wire shape in `methods.rs`, and move every `Call::Describe` use to
-    it. Regenerate the TypeScript modules with the `shared-types` skill.
+  - Add the flag to the `Describe` request in `methods.rs`, and set it in each
+    `Describe` value that Rust builds. Regenerate the TypeScript modules with
+    the `shared-types` skill.
   - Select the empty result in `wire.rs`, send prepare-only calls from
     `restore` and the warm-up, and return `null` in `session.ts` after the
     same collection.
@@ -127,7 +130,20 @@
     Node tests, and `cargo xtask check --suite repository`.
 - **Wider fix:** None. This is one call path.
 - **Previous examples:** None found.
-- **Related:** None.
+- **Related:**
+  - `plans/follow-ups/bundle-reply-resends-preparation.md`: the same
+    preparation `describe` in `restore`. That item keeps the preparation
+    records of a process across a `bundle` reply that returns a held
+    generation, so the pool sends fewer preparation describes. Options B to
+    F here make each of them cheaper. Neither waits for the other.
+  - [storybook-setup-before-describe.md](./storybook-setup-before-describe.md):
+    the same code, for its option E only. Both change the preparation
+    `describe` that a new process runs before its first render, at
+    `pool_preparation.rs:204-214`. Its option E adds a field to the
+    `Describe` request that marks the `describe` whose reply the catalogue
+    keeps, and only that `describe` runs the `beforeAll` setup. B and D here
+    add a `prepareOnly` flag to the same request. When both are built, make
+    one change of the `Describe` request.
 - **Recommendation:** A. Each other option drops a failure check or changes
   the contract, and the measured gain is about 3 ms per warm edit. Measure
   again when the reply grows.

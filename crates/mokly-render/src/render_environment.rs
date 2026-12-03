@@ -3,11 +3,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use mokly_graph::render_inputs::PREVIEWS;
+use mokly_graph::render_inputs::preview_candidates;
 use mokly_model::material::digest;
 use mokly_sidecar::methods::{Bundle, ModuleResolution};
 use mokly_sidecar::results;
 use serde::Serialize;
+
+use crate::bundle_attempt::selected_previews;
 
 /// The reserved logical prefix of installation metadata outside a side's source root.
 const INSTALLED: &str = "node_modules/.mokly-roots/installed/";
@@ -22,7 +24,10 @@ pub(crate) struct RenderEnvironment {
     pub(crate) environment: String,
     /// Present resolution files by logical name without the installed-input prefix.
     pub(crate) resolution_digests: BTreeMap<String, String>,
-    /// Stylesheet path to the digest of its class map.
+    pub(crate) storybook_previews: BTreeMap<String, Option<String>>,
+    /// Digests of Vite stylesheet inputs by preview module.
+    pub(crate) preview_stylesheet_digests: BTreeMap<String, String>,
+    /// Stylesheet path to the digest of its CSS Module bindings.
     pub(crate) class_map_digests: BTreeMap<String, String>,
     /// Package names of the resolved runtime packages.
     pub(crate) runtime_packages: BTreeSet<String>,
@@ -32,11 +37,15 @@ pub(crate) struct RenderEnvironment {
 #[derive(Serialize)]
 struct Settings {
     renderer: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    instance_name_props: Option<Vec<String>>,
     module_resolution: ModuleResolution,
     configuration_directory: String,
     repository_roots: Vec<String>,
     dependency_roots: Vec<String>,
     peers: BTreeMap<String, Option<String>>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    storybook_react: BTreeMap<String, String>,
 }
 
 /// Convert physical settings to names that are stable across equivalent checkouts.
@@ -96,6 +105,7 @@ pub(crate) fn derive(
     params: &Bundle,
     result: &results::Bundle,
     maps: &ClassMaps,
+    named_exports: &ClassMaps,
     working_root: &Path,
     cache_namespace: Option<&Path>,
 ) -> RenderEnvironment {
@@ -103,25 +113,59 @@ pub(crate) fn derive(
     let mut paths = PathMapper::new(working_root, cache_namespace);
     let settings = settings(params, result, &mut paths);
     paths.report_external();
-    let previewed = result
-        .modules
-        .iter()
-        .any(|module| PREVIEWS.contains(&module.path.as_str()));
-    let resolution_digests = resolution(&compiled.metadata_inputs, previewed);
-    let mut class_map_digests = BTreeMap::new();
-    for (path, map) in maps {
-        let bytes = serde_json::to_vec(map)
-            .expect("a CSS Modules class map contains only strings and string keys");
-        class_map_digests.insert(path.clone(), digest(&bytes));
+    let storybook_previews = selected_previews(result);
+    let mut resolution_digests = resolution(
+        &compiled.metadata_inputs,
+        &result.modules,
+        &storybook_previews,
+    );
+    if let Some(env) = compiled
+        .vite
+        .as_ref()
+        .and_then(|vite| vite.env_inputs.as_ref())
+    {
+        resolution_digests.extend(env.iter().filter(|input| input.render).filter_map(|input| {
+            let name = input.name.strip_prefix(INSTALLED).unwrap_or(&input.name);
+            input
+                .digest
+                .as_ref()
+                .map(|digest| (name.into(), digest.clone()))
+        }));
     }
-    let settings = serde_json::to_vec(&settings)
-        .expect("render environment settings contain only strings and string-keyed maps");
+    let class_map_digests = class_digests(maps, named_exports);
+    let setup_digest = compiled
+        .vite
+        .as_ref()
+        .and_then(|vite| vite.setup_digest.as_deref());
+    let settings = match setup_digest {
+        Some(digest) => serde_json::to_vec(&(&settings, digest)),
+        None => serde_json::to_vec(&settings),
+    }
+    .expect("render environment settings contain only strings and string-keyed maps");
     RenderEnvironment {
         environment: digest(&settings),
         resolution_digests,
+        storybook_previews,
+        preview_stylesheet_digests: BTreeMap::new(),
         class_map_digests,
         runtime_packages: compiled.peers.keys().map(|peer| package(peer)).collect(),
     }
+}
+
+pub(crate) fn class_digests(
+    maps: &ClassMaps,
+    named_exports: &ClassMaps,
+) -> BTreeMap<String, String> {
+    maps.iter()
+        .map(|(path, map)| {
+            let bytes = match named_exports.get(path) {
+                Some(named) => serde_json::to_vec(&(map, named)),
+                None => serde_json::to_vec(map),
+            }
+            .expect("CSS Module bindings contain only strings and string keys");
+            (path.clone(), digest(&bytes))
+        })
+        .collect()
 }
 
 fn settings(params: &Bundle, result: &results::Bundle, paths: &mut PathMapper<'_>) -> Settings {
@@ -142,6 +186,7 @@ fn settings(params: &Bundle, result: &results::Bundle, paths: &mut PathMapper<'_
         .collect();
     Settings {
         renderer: params.renderer.as_deref().map(|path| paths.map(path)),
+        instance_name_props: params.instance_name_props.clone(),
         module_resolution,
         configuration_directory: paths.map(&params.configuration_directory),
         repository_roots: params
@@ -161,6 +206,12 @@ fn settings(params: &Bundle, result: &results::Bundle, paths: &mut PathMapper<'_
             .iter()
             .map(|(name, path)| (name.clone(), path.as_deref().map(|path| paths.map(path))))
             .collect(),
+        storybook_react: result
+            .compiled
+            .storybook_react
+            .iter()
+            .map(|(folder, file)| (folder.clone(), paths.map(file)))
+            .collect(),
     }
 }
 
@@ -177,16 +228,22 @@ fn package(specifier: &str) -> String {
 
 /// Keep present resolution files under the names that both sides give them.
 ///
-/// The preview candidates leave only when the module graph names the preview, because
-/// story keys then cover it through its closure. A preview that the graph does not
-/// name stays, so that story keys fall back to the whole bundle.
+/// Omit a folder's candidates when its selected preview has a module closure.
 pub(crate) fn resolution(
     inputs: &BTreeMap<String, Option<String>>,
-    previewed: bool,
+    modules: &[results::Module],
+    previews: &BTreeMap<String, Option<String>>,
 ) -> BTreeMap<String, String> {
+    let graph: BTreeSet<_> = modules.iter().map(|module| module.path.as_str()).collect();
+    let mut named = BTreeSet::new();
+    for (folder, module) in previews {
+        if module.as_deref().is_some_and(|file| graph.contains(file)) {
+            named.extend(preview_candidates(folder));
+        }
+    }
     inputs
         .iter()
-        .filter(|(name, _)| !previewed || !PREVIEWS.contains(&name.as_str()))
+        .filter(|(name, _)| !named.contains(*name))
         .filter_map(|(name, value)| {
             let name = name.strip_prefix(INSTALLED).unwrap_or(name);
             value.as_ref().map(|value| (name.to_owned(), value.clone()))

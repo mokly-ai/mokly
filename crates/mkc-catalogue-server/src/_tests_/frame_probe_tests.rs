@@ -83,7 +83,7 @@ async fn the_probe_path_serves_the_cloud_probe_with_its_own_etag_and_length() {
     let (status, body, framing, content_type, cache, etag) = file(&service, &format!("/{PATH}"));
     assert_eq!(status, 200);
     assert_eq!(framing, FileFraming::Full(CLOUD.len() as u64));
-    assert_eq!(content_type, "text/javascript");
+    assert_eq!(content_type, "text/javascript; charset=utf-8");
     assert_eq!(cache, "no-cache");
     assert_eq!(etag, cloud_etag());
     assert_eq!(ready(body).await, CLOUD);

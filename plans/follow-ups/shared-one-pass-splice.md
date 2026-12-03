@@ -5,8 +5,8 @@
 - **Added:** 2026-12-02, from option G of decision 1 of the plan of branch
   `calummoore/conductive-cheaper-sidecar-renders-63nf`, the wider fix of its
   one-pass splice.
-- **Location:** `packages/mokly/src/sidecar/postcss-context.ts:90` to line
-  94, the loop that applies the rewrites of a PostCSS module source.
+- **Location:** `packages/mokly/src/sidecar/postcss-context.ts:107` to line
+  111, the loop that applies the rewrites of a PostCSS module source.
   `packages/mokly/src/sidecar/splice.ts`, the one-pass `splice` helper.
 - **Reason:** The rewrite is not on the render path and gave no measured
   gain, so the branch that added the one-pass splice did not change it.

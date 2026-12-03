@@ -33,6 +33,7 @@
 - **Wider fix:** D. The reader writes its own trusted entry, so a later change of the CI runner, image, or work path cannot split the cache again.
 - **Previous examples:** None found.
 - **Related:**
+  - [shared-target-folder-stale-paths.md](./shared-target-folder-stale-paths.md): a weak link. Its option D moves the intermediate build output of each checkout into a build folder that `build.build-dir` names, with a hash of the workspace path in its name. The restore step of this item must then still find that folder. Neither item waits for the other.
   - [rust-test-cache-writer-job.md](./rust-test-cache-writer-job.md): the same code, the `mokly-tests` cache key. The CI job of that item saves the key to GitHub's store, not to the Blacksmith store that Testboxes read.
   - `plans/follow-ups/remote-testbox-timeout.md`, same code. A cold Rust build uses part of the 30-minute guard of the Testbox job that it covers.
   - [testbox-npm-cache-rule-mismatch.md](./testbox-npm-cache-rule-mismatch.md): the same code, the cache steps of the Testbox job in `.github/workflows/blacksmith-testbox.yml`. Option D here changes the rule that Testboxes never save, not the `main`-only save rule of that item.

@@ -12,7 +12,7 @@
   `crates/mokly-static/src/comparison_deferred.rs:73-92` (the loop of
   `write_embedded`), `crates/mokly-static/src/assembly_views.rs:24-50` (the
   page writes on the ordered stream), `crates/mokly-graph/src/types.rs:215`
-  (`schedule_comparison_stream`), and `docs/protocol/mokly-export.md:131-146`.
+  (`schedule_comparison_stream`), and `docs/protocol/mokly-export.md:133-148`.
 - **Reason:** On Conductive pull request #709, the case that the branch
   measured, the writer now renders no document, so the gain of this work
   shows only on pull requests whose views change.
@@ -86,7 +86,7 @@
     kept view restores, and each other view renders through the source of
     the capture, on the calling thread. A base without a capture renders each
     document on one worker of the pool, through `pool.install` at
-    `crates/mokly-graph/src/workers.rs:230-234`, while the calling thread
+    `crates/mokly-graph/src/workers.rs:234-238`, while the calling thread
     waits.
   - Since #639, commit `d2155653a` of 2026-12-01, the page writes of static
     assembly read through the ordered stream, in
@@ -99,11 +99,11 @@
     `assembly_views.rs:123-126`. The writer maps a graph error through
     `graph`, at `comparison_files.rs:20-28`. `InputsChanged` stays
     `InputsChanged`, and every other graph error is a render error.
-  - `docs/protocol/mokly-export.md:131-146` is the memory rule of output
+  - `docs/protocol/mokly-export.md:133-148` is the memory rule of output
     assembly. Assembly holds at most twice the worker count of rendered
-    views, which wait for their turn in route order, at lines 133-134. The
+    views, which wait for their turn in route order, at lines 135-136. The
     comparison output holds at most 16 MiB of before documents that repeat a
-    current document, at lines 134-136.
+    current document, at lines 136-139.
   - On Conductive pull request #709, each side has 6,868 documents, and the
     base capture keeps 986. A build of #709 at commit `88c63463a`, without
     timings, wrote a comparison generation of 638 files and no before
@@ -197,7 +197,7 @@
     - Fail a stream that ends before it supplies every document with
       `IncompleteDocuments`.
     - Hold at most twice the worker count of rendered documents, under
-      `docs/protocol/mokly-export.md:133-134`. A deferred Skip route keeps
+      `docs/protocol/mokly-export.md:135-136`. A deferred Skip route keeps
       its name, not its bytes.
     - Keep the before resources, the public files, the viewer faces, the
       removed previews, and the details on the calling thread, in their
@@ -271,14 +271,14 @@
     worker count, at `crates/mokly-graph/src/comparison_stream.rs:48`.
   - `schedule_comparison_tasks` with one result slot for each route. It holds
     each result until the last task ends, so memory grows with the number of
-    documents, against `docs/protocol/mokly-export.md:131-146`.
+    documents, against `docs/protocol/mokly-export.md:133-148`.
   - A larger base capture bound. Memory then grows with the catalogue.
     Keeping every Conductive view needs about 256 MiB × 6,868 / 986, about
     1.75 GiB.
   - Render the before documents during the view comparison, and write them
     then. The comparison runs before any output write, and with `--strict` a
     warning fails the build before any write, under
-    `docs/protocol/mokly-export.md:128-129`.
+    `docs/protocol/mokly-export.md:130-131`.
 - **Wider fix:** None. The ordered stream is already the shared way to read
   in parallel and consume in order.
   [ordered-results-helper.md](./ordered-results-helper.md) holds the shared

@@ -41,6 +41,9 @@ impl Transaction for Interrupting {
     fn protect(&mut self, paths: Vec<PathBuf>) -> Result<()> {
         self.inner.protect(paths)
     }
+    fn protect_roots(&mut self, roots: Vec<PathBuf>, inputs: Vec<PathBuf>) -> Result<()> {
+        self.inner.protect_roots(roots, inputs)
+    }
     fn open_stage(&self, cancellation: Arc<dyn transaction::Cancellation>) -> Result<StageWriter> {
         self.inner.open_stage(cancellation)
     }

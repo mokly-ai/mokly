@@ -5,9 +5,9 @@
 - **Added:** 2026-12-01, from branch `calummoore/cpu-performance-issue-59gf`,
   the wider fixes that its review split off finding 1 (a cancel check) and
   finding 7 (a stop after a failed write).
-- **Location:** `crates/mokly-cli/src/cancelled_work.rs:156`,
+- **Location:** `crates/mokly-cli/src/cancelled_work.rs:156-183`,
   `crates/mokly-graph/src/workers.rs:26-28`,
-  `crates/mokly-graph/src/workers.rs:141-142`,
+  `crates/mokly-graph/src/workers.rs:141-152`,
   `crates/mokly-graph/src/comparison_stream.rs:38`,
   `crates/mokly-graph/workers.md:26-27`.
 - **Reason:** The fix changes shared schedulers in `mokly-graph` and
@@ -30,7 +30,7 @@
     `comparison_stream` methods pass the task on with no check (lines 156 to
     183). The same wrapper runs in Serve
     (`crates/mokly-cli/src/serve_eager_native.rs:166`,
-    `crates/mokly-cli/src/serve_changes_native.rs:158`), where the signal is
+    `crates/mokly-cli/src/serve_changes_native.rs:159`), where the signal is
     a base lifetime, not Ctrl+C.
 - **Background:** The contract of the task schedulers leaves the checks to
   each task: `crates/mokly-graph/src/workers.rs:141-142` and
@@ -95,7 +95,7 @@
     scheduler test, because it drives `Projections::run` through a mock
     schedule and fails once the task check is gone. Cost: a skipped render-key
     job leaves its module on the whole-bundle key
-    (`crates/mokly-graph/src/render_inputs.rs:146-148`), so show that no later
+    (`crates/mokly-graph/src/render_inputs.rs:152-154`), so show that no later
     work uses that key after a cancel. Test the cancel skip in
     `crates/mokly-cli/src/_tests_/comparison_cancellation_tests.rs` and the
     stop skip beside `crates/mokly-graph/src/_tests_/stream_workers_tests.rs`.
@@ -152,6 +152,10 @@
     `comparison_stream::parallel` and `Reads::run`, the same code.
   - `plans/follow-ups/input-changes-from-view-comparison.md`: it changes the
     projection code in `comparison_details.rs` that C adapts.
+  - `plans/follow-ups/preparation-passes-skip-cancel-check.md`: the same class
+    of cause, work that starts after a stop signal. Its two passes of graph
+    preparation run on the preparing thread, not as scheduler jobs, so C here
+    does not cover them. Neither item waits for the other.
 - **Recommendation:** C. The checks then live once in the schedulers, and a
   new task cannot forget them.
 - **Action:** fix after merge, apply C, because it changes shared schedulers
