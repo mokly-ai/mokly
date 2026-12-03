@@ -264,7 +264,10 @@ retention disabled.
   its module graph edges and stylesheet inputs, which `mokly-compare` checks
   for the `ignored-module` warning. `RenderGeneration::kept_stylesheet` gives
   the comparison capture the `KeptStylesheet` of a generated stylesheet route.
-  Its default gives none, and a prepared generation gives its kept text.
+  Its default gives none, and a prepared generation gives its kept text. A
+  wrapper generation that a comparison capture reads through must forward this
+  method. Otherwise the capture reads, compresses, and hashes each stylesheet
+  again. `FrozenResources` in `mokly-server` forwards it.
 - [`src/graph.rs`](./src/graph.rs) defines `Graph`, which prepares one
   immutable render generation from the injected services.
 - [`src/delivery_inputs.rs`](./src/delivery_inputs.rs) defines
