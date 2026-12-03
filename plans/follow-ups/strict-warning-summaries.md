@@ -37,7 +37,7 @@
     `docs/protocol/mokly-export.md:33`, `:124`, and `:223`.
   - `docs/protocol/mokly-runtime.md:99`, `docs/protocol/mokly-package.md:86`,
     and `docs/protocol/mokly-terminal-help.md:84` and `:120`.
-  - `examples/basic/specs/design/library/README.md:204`.
+  - `examples/basic/specs/design/library/README.md:222`.
   - The CLI help in `grammar.rs`. The `publish` help says "Fail on every
     build warning before uploading.".
 - **Impact if no action:** A user can expect a failed exit when only a

@@ -2419,11 +2419,19 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
       of 2026-12-03 in "How the frame stops links in Inspect").
 - [ ] Add the frame's Inspect state of decision 20's A to
       `docs/protocol/mokly-frame-adapter.md` and to the wire messages of
-      `docs/protocol/mokly-frame-elements.md`, in wire version 6.
+      `docs/protocol/mokly-frame-elements.md`, in wire version 6. In
+      `docs/protocol/mokly-frame-canvas-input.md`, section "Scroll And Press",
+      line 109 of commit `55cc59b57`, write the press rule of decision 20's A.
+      While the Inspect state is on, the frame stops the default action of
+      each unmodified primary press. A mount without the method keeps today's
+      rule.
 - [ ] Update `docs/protocol/mokly-shell-canvas-inventory.md`,
       `docs/protocol/mokly-design-component-library-canvas.md`, the artboard
       table of the inspector design, and the cloud page
-      `docs/protocol/cloud/product-mockups-viewer.md`.
+      `docs/protocol/cloud/product-mockups-viewer.md`. In the Canvas
+      inventory of commit `55cc59b57`, the stage rows at lines 33-35 gain
+      `stage/component-set/toolbar-secondary-browse`, and the count of
+      screens and saved variants at lines 88-89 follows the new states.
 - [ ] Correct the statements about the Canvas artboards, their tabs, and their
       design links that the Milestone 16 mockups made false. The line numbers
       are those of commit `55cc59b57`. The pages:
@@ -2431,7 +2439,9 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
         Panel", lines 8-9 and 37-38: the Layers tree stands above Props.
         Variants sits in Browse, on `stage/component-set/default`, which the
         Browse tab of `props/editing` opens. Section "Owning Catalogue", lines
-        105 and 109: the Disabled row names
+        91, 105, and 109: the folder holds thirteen saved variants, with the
+        Browse states `props/read-only/browse` and
+        `props/read-only/disabled-browse`. The Disabled row names
         `stage/component-set/disabled-inspect`. The `loading/entry` row goes,
         because that artboard shows Browse, and `props/loading` draws those
         Props states.
@@ -2445,8 +2455,9 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
   - [ ] `docs/protocol/mokly-component-design-inventory.md`, section "Owning
         Catalogue", lines 18-52: the table gains the saved states
         `components/usage/browse`, `components/inspection/browse`,
-        `components/inspection/unavailable-browse`, and
-        `components/removed/browse`.
+        `components/inspection/unavailable-browse`,
+        `components/removed/browse`, `props/read-only/browse`, and
+        `props/read-only/disabled-browse`.
   - [ ] `docs/protocol/mokly-component-workspace-design.md`, section "Nested
         Components", lines 63-69: `stage/component-set/toolbar` shows Browse.
         The Layers tree of `stage/component-set/toolbar-inspect` shows the
@@ -2464,18 +2475,25 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
         Comparison, And Tag States", lines 30-33: a Changes artboard's Browse
         tab opens `overview` for Welcome and `components/usage/browse` for the
         Default variant. Welcome's Inspect tab opens `layers/default`. Lines
-        52, 67-69, and 100 name Browse, not Inspect. These lines hold the
-        ignored-only Welcome's evidence, the title of `evidence/unchanged`,
-        the changed page's tab and state, and the Tags chips.
+        45-47: the tour's step frames follow their links on Browse, and stay
+        inert on Changes. Lines 52, 67-69, and 100 name Browse, not Inspect.
+        These lines hold the ignored-only Welcome's evidence, the title of
+        `evidence/unchanged`, the changed page's tab and state, and the Tags
+        chips.
   - [ ] `docs/protocol/mokly-design-links-navigation.md`, section "Navigation
-        Controls", lines 20, 22, 23, 27, 29, and 58-61: the "on Inspect" rows
-        open the same Browse artboards from Browse and Inspect. The tab row
-        adds Browse, which opens `overview` for Welcome, and
-        Welcome's Inspect tab opens `layers/default`. A Layers row replaces
-        the component tree, and Browse shows the subject's path, tags, and
-        description. Section "Screen Variants", lines 70-78 and 84-86:
+        Controls", lines 20, 22, 23, 27, 29, 33, and 58-61: the "on Inspect"
+        rows open the same Browse artboards from Browse and Inspect. The tab
+        row adds Browse, which opens `overview` for Welcome, and Welcome's
+        Inspect tab opens `layers/default`. The row also names the pairs that
+        keep their subject across the tabs: the two variant sets, each chosen
+        Action variant, and each Toolbar Action. A Layers row replaces the
+        component tree, and Browse shows the subject's path, tags, and
+        description. Line 33 adds the sketches' Action links, and the sketch
+        links follow on Browse artboards only, not on Inspect, on Changes, or
+        in library samples. Section "Screen Variants", lines 70-78 and 84-86:
         Variants sits in Browse, and Default opens
-        `stage/component-set/default`.
+        `stage/component-set/default`. In a static build, Default and Disabled
+        open `props/read-only/browse` and `props/read-only/disabled-browse`.
   - [ ] `docs/protocol/mokly-shell-canvas-inventory-states.md`, section
         "Inventory", lines 34, 35, 37, and 38: these rows show Browse, also in
         the phone sheet. Section "Loading And Recovery", lines 47-50 and
