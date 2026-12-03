@@ -7,7 +7,7 @@
   design call.
 - **Location:** `crates/mokly-static/src/assembly_views.rs:44`,
   `crates/mokly-graph/src/comparison_stream.rs:48`,
-  `docs/protocol/mokly-export.md:133`, and
+  `docs/protocol/mokly-export.md:133-134`, and
   `docs/protocol/mokly-comparison-capture.md:72`.
 - **Reason:** Every option that removes the block changes the window rule of
   two protocol docs, and the measured gain is small.
@@ -34,7 +34,7 @@
     render ends, up to the smaller of the worker count and the sidecar
     capacity (`crates/mokly-cli/src/capture_workers.rs:64-69`), and its caller
     decides when a finished view leaves.
-- **Background:** `docs/protocol/mokly-export.md:133` holds at most twice the
+- **Background:** `docs/protocol/mokly-export.md:133-134` holds at most twice the
   worker count of rendered views in assembly.
   `docs/protocol/mokly-comparison-capture.md:72-78` makes the output read
   the head views through a window of twice the worker count and write them in
@@ -63,10 +63,10 @@
     a failure, admission stops and the lowest failed index returns. No
     finished view waits, so assembly holds fewer views than today. Its window
     is the smaller of the worker count and the sidecar capacity, which the
-    replay with no window limit does not model. It changes the two protocol
-    sentences, the route-order rule at
-    `docs/protocol/mokly-comparison-capture.md:74-76`, and the decision at
-    line 76. Effort: Medium.
+    replay with no window limit does not model. B changes the window rules of
+    `docs/protocol/mokly-export.md:133-134` and
+    `docs/protocol/mokly-comparison-capture.md:72-76`. It also changes the
+    decision at lines 76-78 of the capture page. Effort: Medium.
   - **C.** Keep route order in assembly, and let finished views wait for their
     turn within a fixed byte bound on waiting documents, as the head capture
     does. The option chooses the bound, and the protocol states it. It changes
@@ -95,13 +95,13 @@
     that bounds these renders.
   - `plans/follow-ups/asset-copies-retain-payloads.md`: it copies the
     `mokly-export.md` bound that B and C change.
-  - `plans/follow-ups/marker-reads-head-twice.md`: the same function,
-    `Writes::document` in `crates/mokly-static/src/assembly_views.rs`. Its
-    options C and E record the digest of each head view there, and B here
-    writes each view as soon as its render ends. The second fix rebases on
-    the first. Neither item waits for the other.
   - `plans/follow-ups/stream-forwarders-untested.md`: B leaves the ordered
     stream chain that it tests.
+  - `plans/follow-ups/parallel-snapshot-renders.md`: its option B reads the
+    before documents of the comparison writer through the same ordered
+    window, so one slow document stops new reads there too. It consumes in
+    route order, for the first error and the deferral of the writer. Neither
+    item waits for the other.
 - **Recommendation:** B. It removes the block for the output with fewer held
   views and no byte budget. D also needs a view comparison measurement first.
 - **Action:** ask the user, because each option that removes the block

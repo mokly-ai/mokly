@@ -7,7 +7,7 @@ use futures_util::{poll, stream};
 use mkc_build_interface::error::Error;
 use mkc_build_interface::log::{BuildLogSink, BuildLogSinkMock};
 use mkc_build_interface::outcome::{BuildBudget, BuildOutcome, BuildStep};
-use mkc_build_interface::runner::BuildRunner;
+use mkc_build_interface::runner::{BuildRunControlMock, BuildRunner};
 use sandbox_interface::{Error as SandboxError, SandboxFilesMock, SandboxLifecycleMock};
 use tokio::runtime::Handle;
 use tokio::task::yield_now;
@@ -19,10 +19,10 @@ use crate::clock::{BuildClock, BuildClockMock};
 use crate::command::REPO;
 use crate::runner::SandboxBuildRunner;
 
-use super::fixtures::{INSTALLATION, UPLOAD, create, now, provider, request, sandbox};
+use super::fixtures::{INSTALLATION, UPLOAD, create, now, provider, request, run_first, sandbox};
 use super::logging::Warnings;
 use super::script::{Call, checkout, complete, locks};
-use super::support::{Harness, capabilities};
+use super::support::{Harness, accept_sandbox, capabilities};
 
 fn clock() -> Arc<dyn BuildClock> {
     Arc::new(Unimock::new(
@@ -80,7 +80,7 @@ async fn unavailable_create_recovers_the_same_request_without_a_second_create() 
         };
         let runner: &dyn BuildRunner =
             &SandboxBuildRunner::new(capabilities(backend), clock(), "test-builds".into()).unwrap();
-        let outcome = runner.run(request, sink()).await;
+        let outcome = run_first(runner, request, sink()).await;
         assert!(matches!(outcome, BuildOutcome::Infrastructure(_)));
         assert!(!format!("{outcome:?}").contains(INSTALLATION));
         assert_eq!(destroyed.load(Ordering::SeqCst), usize::from(recovered));
@@ -96,7 +96,7 @@ async fn definitive_create_failure_does_not_recover_or_write() {
     ));
     let runner: &dyn BuildRunner =
         &SandboxBuildRunner::new(capabilities(backend), clock(), "test-builds".into()).unwrap();
-    let outcome = runner.run(request(), sink()).await;
+    let outcome = run_first(runner, request(), sink()).await;
     assert!(matches!(outcome, BuildOutcome::Infrastructure(_)));
     assert!(!format!("{outcome:?}").contains(UPLOAD));
 }
@@ -144,7 +144,7 @@ async fn an_already_expired_attempt_allocates_no_sandbox() {
     let mut request = request();
     request.deadline_at = now();
     assert!(matches!(
-        runner.run(request, sink()).await,
+        run_first(runner, request, sink()).await,
         BuildOutcome::TimedOut {
             budget: BuildBudget::Deadline,
             ..
@@ -155,6 +155,7 @@ async fn an_already_expired_attempt_allocates_no_sandbox() {
 #[tokio::test]
 async fn sink_write_failure_destroys_the_sandbox_and_does_not_echo_its_error() {
     let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new((
+        accept_sandbox(),
         BuildLogSinkMock::step_started
             .each_call(matching!(_, _))
             .answers_arc(Arc::new(|_, _, _| Ok(()))),
@@ -171,11 +172,12 @@ async fn sink_write_failure_destroys_the_sandbox_and_does_not_echo_its_error() {
 
 #[tokio::test]
 async fn sink_step_failure_destroys_the_sandbox_before_any_process() {
-    let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new(
+    let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new((
+        accept_sandbox(),
         BuildLogSinkMock::step_started
             .next_call(matching!(_, _))
             .returns(Err(Error::internal_message(INSTALLATION))),
-    ));
+    )));
     let harness = Harness::with_sink(request(), vec![], Some(sink));
     assert!(matches!(
         harness.run().await,
@@ -185,13 +187,20 @@ async fn sink_step_failure_destroys_the_sandbox_before_any_process() {
 
 #[tokio::test]
 async fn dropping_the_run_drops_the_stream_and_destroys_its_sandbox() {
+    for retained in [false, true] {
+        assert_drop_cleanup(retained).await;
+    }
+}
+
+async fn assert_drop_cleanup(retained: bool) {
     let mut call = checkout().remove(0);
     call.stream = Some(Box::pin(stream::pending()));
-    let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new(
+    let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new((
+        accept_sandbox(),
         BuildLogSinkMock::step_started
             .next_call(matching!(_, _))
             .returns(Ok(())),
-    ));
+    )));
     let harness = Harness::with_sink(request(), vec![call], Some(sink));
     let runner: &dyn BuildRunner = &SandboxBuildRunner::new(
         capabilities(harness.backend.clone()),
@@ -199,11 +208,27 @@ async fn dropping_the_run_drops_the_stream_and_destroys_its_sandbox() {
         "test-builds".into(),
     )
     .unwrap();
+    let control = Arc::new(Unimock::new(
+        BuildRunControlMock::retain_sandbox_on_drop
+            .some_call(matching!())
+            .returns(retained),
+    ));
     {
-        let mut future = Box::pin(runner.run(harness.request.clone(), harness.sink.clone()));
+        let future = runner.run_detachable(harness.request.clone(), harness.sink.clone(), control);
+        tokio::pin!(future);
         assert!(poll!(future.as_mut()).is_pending());
     }
     yield_now().await;
+    if retained {
+        assert_eq!(harness.destroys.load(Ordering::SeqCst), 0);
+        runner
+            .destroy_retained_sandbox(
+                harness.request.build_id,
+                harness.request.attempt_operation_id,
+                provider().as_str().into(),
+            )
+            .await;
+    }
     assert_eq!(harness.destroys.load(Ordering::SeqCst), 1);
 }
 
@@ -229,7 +254,8 @@ async fn dropping_during_an_ambiguous_create_recovers_then_destroys() {
             })),
     )));
     {
-        let _guard = Cleanup::new(backend, Handle::current(), original);
+        let control = Unimock::new(());
+        let _guard = Cleanup::new(backend, Handle::current(), original, &control);
     }
     yield_now().await;
     assert_eq!(destroyed.load(Ordering::SeqCst), 1);

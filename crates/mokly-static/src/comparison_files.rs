@@ -12,6 +12,7 @@ use mokly_model::review_affected::ReviewSide;
 use mokly_model::routes;
 
 use crate::comparison_embeds::EmbeddedDocuments;
+use crate::comparison_facts::DocumentFacts;
 use crate::error::{Error, InternalError, Result};
 use crate::resource_bytes;
 use crate::stage_writer::PendingComparison;
@@ -27,9 +28,16 @@ pub(crate) fn graph<T>(result: std::result::Result<T, GraphError>) -> Result<T> 
 }
 
 /// Write before resources and the documents that differ or have a before-side reader.
+/// The comparison's facts decide which documents are equal, so the writer reads no head
+/// document. It reads an equal document in the first pass only when the document holds
+/// an element that loads another document or a `base` element, the markup that the scan
+/// reads. It leaves the other equal documents unread until the public files are written,
+/// then renders one when another before document or a copied public file embeds it, or
+/// when the scan requires keeping all before documents.
 pub(crate) fn write_before(
     generation: &dyn RenderGeneration,
     head: &dyn RenderGeneration,
+    facts: &DocumentFacts<'_>,
     details: &mut BTreeMap<String, EntryDetailV4>,
     removed: &BTreeMap<String, EntryDetailV4>,
     writer: &mut PendingComparison<'_>,
@@ -39,16 +47,25 @@ pub(crate) fn write_before(
     let mut deferred = writer.deferred_documents();
     for plan in plans.values() {
         writer.checkpoint()?;
+        let entry = &generation.catalogue().model.entries[plan.entry];
+        let fact = facts.of(&plan.route);
+        let equal = !removed.contains_key(&entry.metadata.path)
+            && same_document(
+                head,
+                entry,
+                details.get_mut(&entry.metadata.path),
+                plan,
+                fact.same_document,
+            );
+        if equal && !fact.before_embed_markup {
+            deferred.defer(&plan.route);
+            continue;
+        }
         let artifact = graph(generation.render(&plan.route))?;
         if let Some(document) = &artifact.document {
             embedded.collect(&namespace::generated(&plan.route), &document.tree);
         }
-        let entry = &generation.catalogue().model.entries[plan.entry];
-        let detail = details.get_mut(&entry.metadata.path);
-        if !removed.contains_key(&entry.metadata.path)
-            && same_document(head, entry, detail, plan, &artifact.bytes)?
-            && !embedded.contains(&plan.route)
-        {
+        if equal && !embedded.contains(&plan.route) {
             deferred.save(&plan.route, &artifact.bytes)?;
         } else {
             writer.write(&generated_snapshot_path(&plan.route), &artifact.bytes)?;
@@ -77,7 +94,7 @@ pub(crate) fn write_before(
         )?;
     }
     embedded.check_resources(&resources);
-    deferred.write_embedded(&embedded, writer)
+    deferred.write_embedded(generation, &embedded, writer)
 }
 
 pub(crate) fn generated_snapshot_path(route: &str) -> String {
@@ -87,24 +104,27 @@ pub(crate) fn generated_snapshot_path(route: &str) -> String {
     )
 }
 
+/// Whether the before document of `plan` repeats its current page under the
+/// generation's rules, with the byte equality that the comparison proved. A
+/// current view that repeats its page gets the `sameDocument` marker.
 fn same_document(
     head: &dyn RenderGeneration,
     entry: &ModelEntry,
     detail: Option<&mut EntryDetailV4>,
     plan: &DocumentPlan,
-    before_bytes: &[u8],
-) -> Result<bool> {
+    equal_bytes: bool,
+) -> bool {
     if plan.viewport.is_none() {
         let Some(current) = head.plans().get(&plan.route) else {
-            return Ok(false);
+            return false;
         };
         let current = &head.catalogue().model.entries[current.entry];
-        return Ok(current.metadata.path == entry.metadata.path
+        return current.metadata.path == entry.metadata.path
             && current.content.kind() == entry.content.kind()
-            && graph(head.render(&plan.route))?.bytes == before_bytes);
+            && equal_bytes;
     }
     let Some(detail) = detail else {
-        return Ok(false);
+        return false;
     };
     if detail.entry.kind != entry.content.kind()
         || !detail
@@ -112,17 +132,17 @@ fn same_document(
             .as_ref()
             .is_some_and(|before| before.path == detail.entry.path)
     {
-        return Ok(false);
+        return false;
     }
     if let Some(view) = detail.views.iter_mut().find(|view| {
         routes::view(&entry.metadata.path, view.viewport, view.color_scheme) == plan.route
     }) && head.plans().contains_key(&plan.route)
-        && graph(head.render(&plan.route))?.bytes == before_bytes
+        && equal_bytes
     {
         view.same_document = Some(True);
-        return Ok(true);
+        return true;
     }
-    Ok(false)
+    false
 }
 
 pub(crate) fn compare<T>(result: mokly_compare::error::Result<T>) -> Result<T> {

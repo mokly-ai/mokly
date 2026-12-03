@@ -11,9 +11,10 @@
   keeps unused iframe fallback copies", and the CSS evidence also skips the
   document of an `object` or an `embed` that has a `srcdoc` attribute.
 - **Location:** `crates/mokly-compare/src/css_documents.rs:51` and `:54-67`,
-  `crates/mokly-compare/src/comparison_resources.rs:179-204`,
-  `crates/mokly-static/src/comparison_embeds.rs:64-95` (`collect_tree` of
-  `EmbeddedDocuments`) and `:140-156` (`html_elements`),
+  `crates/mokly-compare/src/comparison_resources.rs:186-211`,
+  `crates/mokly-html/src/embeds.rs:9-15` (`source_attribute`),
+  `crates/mokly-static/src/comparison_embeds.rs:64-92` (`collect_tree` of
+  `EmbeddedDocuments`) and `:137-153` (`html_elements`),
   `crates/mokly-css/src/match_tree.rs:27`,
   `crates/mokly-compare/tests/resource_engine_tests.rs:88`, and
   `docs/protocol/mokly-css-attribution.md:5-10` and `:34-37`.
@@ -49,7 +50,7 @@
     `MatchTree` values, and `MatchElement`, at
     `crates/mokly-css/src/match_tree.rs:27`, keeps the namespace of each
     element.
-  - `evidence` in `crates/mokly-compare/src/comparison_resources.rs:179-204`
+  - `evidence` in `crates/mokly-compare/src/comparison_resources.rs:186-211`
     matches a changed stylesheet only against the collected documents that
     link it. A changed stylesheet that no collected document links gets no
     rule record and no file-level evidence.
@@ -59,19 +60,23 @@
     stylesheet of that page is a changed resource of the view.
   - Since the review fixes of 2026-12-02, the static embed scan follows the
     load rule of a browser, in `collect_tree` of `EmbeddedDocuments`, at
-    `crates/mokly-static/src/comparison_embeds.rs:64-95`:
+    `crates/mokly-static/src/comparison_embeds.rs:64-92`:
     - An HTML `iframe` loads its `srcdoc` document, or else its `src`.
     - A `frame` or an `embed` loads its `src`, and an `object` loads its
-      `data`.
+      `data`. The comparison's fact `before_embed_markup` counts the
+      `iframe`, `frame`, `embed`, and `object` elements and the `base`
+      element. The fact and the scan share the `source_attribute` list in
+      `crates/mokly-html/src/embeds.rs`. The scan calls it at
+      `comparison_embeds.rs:74`.
     - Only an HTML `iframe` reads `srcdoc`.
     - The scan visits only elements in the HTML namespace, and it skips the
       contents of `template` elements, through `html_elements` in the same
-      file, at `:140-156`.
+      file, at `:137-153`.
     - For an XML file, `mokly_html::delivered_document::read` gives each
       element its namespace and its local name, so `<h:iframe>` in the
       XHTML namespace counts as an HTML `iframe`.
   - The scan's fixture at
-    `crates/mokly-static/src/_tests_/comparison/marker_support.rs:35-36` is a
+    `crates/mokly-static/src/_tests_/comparison/marker_support.rs:42-43` is a
     public frameset wrapper whose frame loads a catalogue page, and the build
     keeps the before snapshot of that page.
   - The CSS evidence reads `srcdoc` on each element of its list, at
@@ -124,9 +129,9 @@
     `object` that has a `srcdoc` attribute and a `data` page. Do not reuse
     the static fixture, whose frame loads a catalogue page. The static embed
     scan keeps its own rule. Effort: Small.
-  - **C.** Add one function to `mokly-html` that gives, for an element, the
-    document that a browser loads in a nested frame. It takes the
-    namespace, the local name, and the attributes of the element, so that
+  - **C.** Build on `source_attribute` in `mokly-html` with a shared
+    function that gives the document that a browser loads in a nested
+    frame. It takes the namespace, the local name, and the attributes, so
     both tree types can call it:
     - For an HTML `iframe`, its `srcdoc` document, or else its `src`.
     - For a `frame` or an `embed`, its `src`, and for an `object`, its
@@ -177,14 +182,20 @@
     item waits for the other.
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): it
     names the static embed scan, `EmbeddedDocuments` in
-    `crates/mokly-static/src/comparison_embeds.rs`, which every option there
-    keeps. C here replaces the element rule of that scan with the shared
-    function. Neither item waits for the other.
+    `crates/mokly-static/src/comparison_embeds.rs:14`, which every option
+    there keeps. C here extends the shared element list that the scan uses
+    into a rule for the active source. Neither item waits for the other.
   - [mixed-case-public-html.md](./mixed-case-public-html.md): the same
     function, `collect` of `css_documents.rs`. That item changes its
     lowercase HTML test at line 74 and its UTF-8 decoding at line 80, and
     this item changes its element rule at lines 51-67. Both can use
     `mokly-html`. Neither item waits for the other.
+  - [base-only-fallback-copies.md](./base-only-fallback-copies.md): both
+    items change `collect_tree` of `EmbeddedDocuments`, at
+    `crates/mokly-static/src/comparison_embeds.rs:64-92`, and build on the
+    element list in `crates/mokly-html/src/embeds.rs`. Its option B resolves
+    the base at the first embed element, and `before_embed_markup` then
+    counts the elements of that list only. Neither item waits for the other.
 - **Recommendation:** C. It leaves one rule for both readers, so the CSS
   evidence and the static embed scan cannot disagree on an element again. B
   fixes the evidence alone at a smaller cost.

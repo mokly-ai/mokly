@@ -63,3 +63,33 @@ impl fmt::Debug for BuildRequest {
             .finish_non_exhaustive()
     }
 }
+
+/// Inputs for continuing a supervised publish in the same sandbox.
+#[derive(Clone)]
+pub struct BuildResumeRequest {
+    /// Stable build UUID.
+    pub build_id: Uuid,
+    /// Operation UUID of the attempt that launched the supervisor.
+    pub attempt_operation_id: Uuid,
+    /// Original absolute UTC attempt deadline.
+    pub deadline_at: DateTime<Utc>,
+    /// Opaque reference to the running attempt's sandbox.
+    pub sandbox_provider_ref: String,
+    /// Durable raw stdout file offset.
+    pub stdout_offset: u64,
+    /// Durable raw stderr file offset.
+    pub stderr_offset: u64,
+}
+
+impl fmt::Debug for BuildResumeRequest {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("BuildResumeRequest")
+            .field("build_id", &self.build_id)
+            .field("attempt_operation_id", &self.attempt_operation_id)
+            .field("deadline_at", &self.deadline_at)
+            .field("stdout_offset", &self.stdout_offset)
+            .field("stderr_offset", &self.stderr_offset)
+            .finish_non_exhaustive()
+    }
+}

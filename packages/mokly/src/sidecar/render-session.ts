@@ -20,6 +20,7 @@ export function renderSession(
     context,
     sourceRoot: generation.params.sourceRoot,
     dependencyRoots: generation.dependencyRoots,
+    sourcePaths: new Map(),
     location,
     inputOrders: new Map(),
     instances: [],

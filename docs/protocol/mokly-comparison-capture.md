@@ -7,8 +7,7 @@ the render cache. A later read of a kept view restores it without a render.
 Serve, `build`, and `publish` capture each base that they prepare. Serve can
 reuse a kept base without another capture. `build` and `publish` capture the
 head once during the build check. Changes and the output read the head capture.
-The comparison output reads the base capture and reads the head capture for
-each view that it compares byte for byte.
+The comparison output reads only the base capture.
 Decision: the head has its own capture, so a later read restores each kept
 head view without a render. A larger render cache, bounded render batches, and
 a reordered build were rejected. A cache that the head exceeds still thrashes,
