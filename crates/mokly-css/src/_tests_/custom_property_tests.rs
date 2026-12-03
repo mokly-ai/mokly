@@ -23,12 +23,15 @@ type Case<'a> = (
     &'a [(ReviewSide, usize)],
 );
 
-fn tree(name: &str, namespace: &str, attribute: (&str, &str)) -> MatchTree {
+fn tree(name: &str, namespace: &str, attributes: &[(&str, &str)]) -> MatchTree {
     MatchTree {
         elements: vec![MatchElement {
             name: name.into(),
             namespace: namespace.into(),
-            attributes: BTreeMap::from([(attribute.0.into(), attribute.1.into())]),
+            attributes: attributes
+                .iter()
+                .map(|(name, value)| ((*name).into(), (*value).into()))
+                .collect::<BTreeMap<_, _>>(),
             parent: None,
             children: Vec::new(),
             text: false,
@@ -41,12 +44,16 @@ fn tree(name: &str, namespace: &str, attribute: (&str, &str)) -> MatchTree {
 
 #[test]
 fn changed_custom_properties_are_kept_only_where_a_side_matches() {
-    let matching = tree("main", HTML, ("class", "match"));
-    let other = tree("main", HTML, ("class", "other"));
-    let svg_link = tree("a", SVG, ("xlink:href", "#target"));
-    let html_link = tree("a", HTML, ("xlink:href", "#target"));
+    let matching = tree("main", HTML, &[("class", "match")]);
+    let other = tree("main", HTML, &[("class", "other")]);
+    let svg_link = tree("a", SVG, &[("xlink:href", "#target")]);
+    let html_link = tree("a", HTML, &[("xlink:href", "#target")]);
+    let svg_icon = tree("svg", SVG, &[("class", "icon"), ("xml:lang", "en")]);
+    let html_icon = tree("main", HTML, &[("class", "icon"), ("xml:lang", "en")]);
+    let svg_root = tree("svg", SVG, &[("xmlns", "http://www.w3.org/2000/svg")]);
+    let svg_written = tree("svg", SVG, &[(":xmlns", "http://www.w3.org/2000/svg")]);
     let both = [(ReviewSide::Before, 0), (ReviewSide::After, 0)];
-    let cases: [Case<'_>; 9] = [
+    let cases: [Case<'_>; 13] = [
         (
             ".match{--x:1;color:red}",
             ".match{--x:1;color:blue}",
@@ -119,26 +126,64 @@ fn changed_custom_properties_are_kept_only_where_a_side_matches() {
             false,
             &[],
         ),
+        (
+            ".icon:not([xml\\:lang]){--x:1}",
+            ".icon:not([xml\\:lang]){--x:2}",
+            &svg_icon,
+            &svg_icon,
+            true,
+            &[],
+        ),
+        (
+            ".icon:not([xml\\:lang]){--x:1}",
+            ".icon:not([xml\\:lang]){--x:2}",
+            &html_icon,
+            &html_icon,
+            false,
+            &[],
+        ),
+        (
+            "svg:not([xmlns]){--x:1}",
+            "svg:not([xmlns]){--x:2}",
+            &svg_root,
+            &svg_root,
+            true,
+            &[],
+        ),
+        (
+            "svg[*|xmlns]{--x:1}",
+            "svg[*|xmlns]{--x:2}",
+            &svg_written,
+            &svg_written,
+            true,
+            &[],
+        ),
     ];
-    for (before, after, before_tree, after_tree, unresolved, elements) in cases {
-        let DocumentMatching::Resolved(rules) = match_document(
-            &diff(&collect(before.as_bytes()), &collect(after.as_bytes())),
-            Some(before_tree),
-            Some(after_tree),
-        ) else {
-            panic!()
-        };
-        let selector = &rules[0].selectors[0];
-        let found: Vec<_> = selector
-            .elements
-            .iter()
-            .map(|element| (element.side, element.element))
-            .collect();
-        assert_eq!(
-            (selector.unresolved, found.as_slice()),
-            (unresolved, elements),
-            "{before} -> {after}"
-        );
+    // Each case also runs with its documents swapped. Every expected element list holds
+    // both sides or none, so it holds in either order, and a one-sided match then
+    // appears on each side.
+    for (before, after, first, second, unresolved, elements) in cases {
+        for (run, before_tree, after_tree) in [("given", first, second), ("swapped", second, first)]
+        {
+            let DocumentMatching::Resolved(rules) = match_document(
+                &diff(&collect(before.as_bytes()), &collect(after.as_bytes())),
+                Some(before_tree),
+                Some(after_tree),
+            ) else {
+                panic!()
+            };
+            let selector = &rules[0].selectors[0];
+            let found: Vec<_> = selector
+                .elements
+                .iter()
+                .map(|element| (element.side, element.element))
+                .collect();
+            assert_eq!(
+                (selector.unresolved, found.as_slice()),
+                (unresolved, elements),
+                "{before} -> {after}, {run} documents"
+            );
+        }
     }
 }
 

@@ -14,19 +14,22 @@ pub(crate) struct Cursor<'a> {
     pub(crate) index: usize,
 }
 
-/// The attributes that the HTML parser puts in a namespace on SVG and MathML elements.
-/// The match tree keeps them under their prefixed names, such as `xlink:href`.
-const FOREIGN_ATTRIBUTES: [(&str, &str); 10] = [
-    ("xlink", "actuate"),
-    ("xlink", "arcrole"),
-    ("xlink", "href"),
-    ("xlink", "role"),
-    ("xlink", "show"),
-    ("xlink", "title"),
-    ("xlink", "type"),
-    ("xml", "lang"),
-    ("xml", "space"),
-    ("xmlns", "xlink"),
+/// The attributes that the HTML parser puts in a namespace on SVG and MathML elements,
+/// each as the match tree stores it and with its local name. `xmlns` has both spellings,
+/// because the HTML tree can write it as `:xmlns`.
+const FOREIGN_ATTRIBUTES: [(&str, &str); 12] = [
+    ("xlink:actuate", "actuate"),
+    ("xlink:arcrole", "arcrole"),
+    ("xlink:href", "href"),
+    ("xlink:role", "role"),
+    ("xlink:show", "show"),
+    ("xlink:title", "title"),
+    ("xlink:type", "type"),
+    ("xml:lang", "lang"),
+    ("xml:space", "space"),
+    ("xmlns", "xmlns"),
+    ("xmlns:xlink", "xlink"),
+    (":xmlns", "xmlns"),
 ];
 
 impl Cursor<'_> {
@@ -102,18 +105,24 @@ impl Element for Cursor<'_> {
             return false;
         }
         let attributes = &self.node().attributes;
-        let matches = |qualified: &str| {
+        let matches = |stored: &str| {
             attributes
-                .get(qualified)
+                .get(stored)
                 .is_some_and(|value| operation.eval_str(value))
         };
-        matches(&name.0)
+        let foreign = self.is_foreign();
+        let namespaced = foreign
+            && FOREIGN_ATTRIBUTES
+                .iter()
+                .any(|(stored, _)| *stored == name.0);
+        let plain = !namespaced && matches(&name.0);
+        plain
             || (matches!(namespace, NamespaceConstraint::Any)
-                && self.is_foreign()
+                && foreign
                 && FOREIGN_ATTRIBUTES
                     .iter()
                     .filter(|(_, local)| *local == name.0)
-                    .any(|(prefix, local)| matches(&format!("{prefix}:{local}"))))
+                    .any(|(stored, _)| matches(stored)))
     }
     fn match_non_ts_pseudo_class(
         &self,

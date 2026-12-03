@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from the branch `calummoore/high-component-usage-fgsr`, the wider fix of review finding 2.
-- **Location:** `crates/mokly-html/src/html_sink.rs:159-167`, `crates/mokly-html/src/tree.rs:12-19`, `crates/mokly-css/src/match_tree.rs:29`, `crates/mokly-compare/src/matching_tree.rs:159-163`, and `crates/mokly-css/src/selector_element.rs:17-30` and `:95-117`.
+- **Location:** `crates/mokly-html/src/html_sink.rs:159-167`, `crates/mokly-html/src/tree.rs:12-19`, `crates/mokly-css/src/match_tree.rs:29`, `crates/mokly-compare/src/matching_tree.rs:159-163`, and `crates/mokly-css/src/selector_element.rs:17-33` and `:98-126`.
 - **Reason:** The fix changes how the HTML tree carries attribute names across several consumers, and that branch fixed the known case with a local lookup.
 
 - **Terms:**
@@ -14,8 +14,8 @@
   - The HTML parser, html5ever 0.39.0, puts some attributes of SVG and MathML elements in a namespace. Its table is in `src/tree_builder/mod.rs:1830-1840` of that crate and has 11 entries, such as `xlink:href` (prefix `xlink`, local name `href`).
   - `attribute` in `crates/mokly-html/src/html_sink.rs:159-167` keeps only a qualified string in `tree::Attribute` (`crates/mokly-html/src/tree.rs:12-19`). The match tree builder (`crates/mokly-compare/src/matching_tree.rs:159-163`) copies that string as the attribute key.
   - Before 2026-12-03, `a[*|href]` missed `xlink:href` on an SVG link, so Mokly excluded a rule that the browser applies there.
-  - On 2026-12-03 the branch `calummoore/high-component-usage-fgsr` fixed that case. `attr_matches` in `crates/mokly-css/src/selector_element.rs:95-117` also looks up the prefixed foreign attributes for a namespace wildcard on an SVG or MathML element. Its table at `selector_element.rs:17-30` copies 10 of the parser's 11 entries. It leaves out `xmlns`, because the parser gives `xmlns` an empty prefix and the plain lookup then covers it, once `plans/follow-ups/svg-xmlns-gets-empty-prefix.md` stops `attribute` from writing `:xmlns`.
-- **Problem:** CSS matching knows each attribute only by its qualified string. So a namespace wildcard needs a copied table of the parser's foreign names.
+  - On 2026-12-03 the branch `calummoore/high-component-usage-fgsr` fixed two errors of these keys with a copied table at `crates/mokly-css/src/selector_element.rs:17-33`. First, `a[*|href]` missed `xlink:href` on an SVG link. Second, `.icon:not([xml\:lang])` failed on an SVG element with `xml:lang`, because a selector with no namespace found the stored key, while the browser sees the local name `lang`. On SVG and MathML elements, `attr_matches` now skips the stored names of the table for a selector with no namespace and accepts them by local name for `*|`. The table holds the parser's 11 names, with `xmlns` in both spellings, `xmlns` and `:xmlns`, because `attribute` writes `:xmlns` until `plans/follow-ups/svg-xmlns-gets-empty-prefix.md` is fixed.
+- **Problem:** CSS matching knows each attribute only by its stored qualified string. So every attribute lookup on SVG and MathML needs a copied table of the parser's foreign names and their spellings.
 - **Impact if no action:** The copied table can drift from a later parser version, and a wildcard selector on an attribute outside it is excluded where the browser applies it. The risk is low while html5ever's table stays the same.
 - **Root question:** How should CSS matching know the namespace and local name of each attribute?
 - **Options:**

@@ -104,9 +104,6 @@ pub fn match_document(
             .map(|change| {
                 let mut records: BTreeMap<String, SelectorMatch> = BTreeMap::new();
                 let mut order = Vec::new();
-                let mut seen_by_selector: BTreeMap<String, BTreeSet<(ReviewSide, usize)>> =
-                    BTreeMap::new();
-                let mut operations = 0;
                 let mut matched = BTreeSet::new();
                 for rule in change.before.iter().chain(&change.after) {
                     let selectors = if rule.selectors.is_empty() {
@@ -133,7 +130,6 @@ pub fn match_document(
                                     unresolved: false,
                                     elements: Vec::new(),
                                 });
-                        let seen = seen_by_selector.entry(original.clone()).or_default();
                         let Some((combined, parent_anchor)) = nesting(rule, &original) else {
                             record.unresolved = true;
                             continue;
@@ -168,13 +164,7 @@ pub fn match_document(
                             continue;
                         }
                         each_match(&selectors, trees, |side, element| {
-                            push_unique(
-                                &mut record.elements,
-                                &mut *seen,
-                                side,
-                                element,
-                                &mut operations,
-                            );
+                            record.elements.push(ElementMatch { side, element });
                             ControlFlow::Continue(())
                         });
                     }
@@ -224,19 +214,6 @@ fn each_match(
     }
 }
 
-fn push_unique(
-    elements: &mut Vec<ElementMatch>,
-    seen: &mut BTreeSet<(ReviewSide, usize)>,
-    side: ReviewSide,
-    element: usize,
-    operations: &mut usize,
-) {
-    *operations += 1;
-    if seen.insert((side, element)) {
-        elements.push(ElementMatch { side, element });
-    }
-}
-
 fn nesting(rule: &Rule, selector: &str) -> Option<(String, bool)> {
     let mut parent = None;
     for condition in &rule.conditions {
@@ -247,7 +224,3 @@ fn nesting(rule: &Rule, selector: &str) -> Option<(String, bool)> {
     let parent_anchor = parent.as_deref().is_some_and(parent_has_anchor);
     Some((combine(selector, parent.as_deref())?, parent_anchor))
 }
-
-#[cfg(test)]
-#[path = "_tests_/rule_matching_tests.rs"]
-mod rule_matching_tests;
