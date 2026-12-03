@@ -711,7 +711,19 @@ the work still exists, and the capture spans leave Changes builds.
       with the identity of both reads, as the captures did. On #709 the pass
       admitted 4,140 views, against 6,651 with captures.
 - [ ] Measure the time split of the pass on #709 on E2B again, and find any
-      other place where the pass leaves the sidecars idle.
+      other place where the pass leaves the sidecars idle. The orchestrator
+      set three rules on 2026-12-03:
+  - Build the baseline core from `main` at `68a6f6904` or later, so that both
+    cores have #687, which turns huge pages off. #687 alone gave −2.0 % time
+    and about +800 MiB of lowest MemAvailable in its six pairs.
+  - Report the sidecar concurrency of the pass from the `render.fragment`
+    spans: the mean and its profile over time. The first measurement gave
+    about 1.75 of 4 sidecars busy. The pass should keep close to 4 busy.
+  - Report one untimed run of each core too, because the official bar uses
+    untimed builds.
+  - The official check later compares against the `main` of that moment,
+    likely with workspace 512's change of about −21 s, so the pass must gain
+    its 10 % on top of it.
 - [x] After the draft is committed, merge `main` at `68a6f6904` or later.
       #687 moved the memory section of `docs/architecture/rust-core.md` into
       `docs/architecture/memory-bounds.md`, so the merge conflicts in
