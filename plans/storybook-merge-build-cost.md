@@ -71,12 +71,28 @@ The performance orchestrator, for Cal, chose each option on 2026-12-03.
    CPU profiles of `main` and the branch, run at the same time, gave 0.26 s
    for the expression scan and 0.27 s for the `indexOf` loop, of about 47 s of
    busy CPU each. The expression already scans as fast, so A only added risk.
-   The performance orchestrator gets this call with the SHA.
+   The performance orchestrator confirmed B on 2026-12-03.
 4. **Registration lookups.** Chosen: A. `RegistryBridge.get` looks the value
    up in the local map before it builds the component chain. Rejected: no
    change.
 5. **Small costs.** Chosen: one follow-up item records the measured small
    costs that this plan leaves.
+6. **A closure root on serial paths.** Review round 1 found that a cold head
+   attempt that falls back to serial preparation compiles the renderer or
+   preview root twice: once in `closure_bundle`, once in the serial pass. The
+   performance orchestrator, for Cal, chose D on 2026-12-03. `closure_bundle`
+   keeps its compilation by root key and compiles inside the `css.bundle`
+   span. `CachedStylesheets::bundle` commits a kept compilation on a miss, and
+   `commit` drops it when the batch compiles the root itself. Rejected: A and
+   B, more routing conditions or a second batch choice beside the
+   `ClassMapPath` of workspace 499, because both must know why the batch
+   fell back. C, one dependency-aware queue for both preparation stages,
+   because it is Large. E, a batch that also commits the kept compilation,
+   which the follow-up item
+   [`closure-root-compiles-twice-in-batch.md`](./follow-ups/closure-root-compiles-twice-in-batch.md)
+   records, because it changes the batch loop of workspace 499 and the path
+   that the official E2B check measured. The orchestrator asked for evidence
+   from the final head instead of a new official check.
 
 ## Milestone 1: Head class maps four at a time
 
@@ -112,12 +128,25 @@ Evidence: `.context/storybook-cost/logs/tests-node1.log`,
 Depends on: 1, 2
 
 - [x] Record the small costs in one follow-up item.
-- [ ] Compare the full Conductive output and `examples/basic` byte for byte
+- [x] Compare the full Conductive output and `examples/basic` byte for byte
       against `main`. Check the head span concurrency in a timed pair.
 - [ ] Run the targeted tests, the repository suite, and the complete gate
       named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch. Send the SHA to
+- [x] Commit with Conventional Commits and push the branch. Send the SHA to
       the performance orchestrator.
+- [ ] Apply review round 1: finding 1 with option D (decision 6), findings 2
+      and 3 in their follow-up items, and the follow-up item of option E.
+- [ ] On the final head, run one local timed #709 build. Report the peak
+      `css.bundle` concurrency of the head batch, the `css.bundle` count of the
+      head validation against `main` `68a6f6904`, and a byte comparison
+      against `main`.
+
+Evidence of the first proofs, on `0b8de6e33`:
+`.context/storybook-cost/logs/compare-bytes-main-bytes-fix.txt`,
+`compare-basic-main-basic-fix.txt`, and `fix-timed.err`. The official E2B
+check of `0b8de6e33` passed: the whole build 21 s (6.7%) shorter on the mean
+of three pairs, every pair shorter, the output equal.
+
 - [ ] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record

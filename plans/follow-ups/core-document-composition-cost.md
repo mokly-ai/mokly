@@ -61,6 +61,11 @@
     `render.document` spans includes render cache hits, so the per-document
     cost here divides by more reads than compositions. Neither item waits for
     the other.
+  - `plans/follow-ups/storybook-merge-small-costs.md`: the same core work for
+    each document. It records two core costs that #664 added after the
+    profile here ran: a second UTF-8 check of each sidecar reply, and the
+    asset token search of each composed document. Neither item waits for the
+    other.
 - **Recommendation:** A. A profile with call stacks is cheap and shows
   whether a change of the core pays.
 - **Action:** ask the user, because the work is outside the task of the

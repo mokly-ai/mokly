@@ -153,6 +153,13 @@
     items of B: moved code pointers, more wrong protocol pointers, missing
     links, and stale facts. Their option C points to the protocol rules in
     the form of B here. One pass over these items can apply both.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    the same page. Its option C adds a rule for copied claims to "Writing an
+    item" of `skills/plans/references/follow-up-items.md`, and fields to the
+    placeholders of `skills/plans/templates/follow-up.md`. The **Location**
+    here names that section and the **Location** slot of that template as
+    the places of the rule of D. One pull request to the skills repository
+    can carry both. Neither item waits for the other.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more

@@ -21,7 +21,7 @@
   - The places that wrap the error in `RenderError::Css`:
     - `crates/mokly-render/src/bundle_styles.rs:131-197`, `prepare`, in the
       describe step.
-    - `crates/mokly-render/src/bundle_style_roots.rs:78-86`,
+    - `crates/mokly-render/src/bundle_style_roots.rs:79-87`,
       `stylesheet_closure`, which the describe step and the graph step call.
     - `crates/mokly-render/src/bundle_styles.rs:116-129`,
       `local_input_digest`, in the graph step.

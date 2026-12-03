@@ -87,6 +87,11 @@
     Option D there changes its **Location** slot, which asks for "Each file
     path and line". One pull request to the skills repository can carry both
     changes. Neither item waits for the other.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    the same template. Its option C adds fields to the placeholders of
+    `skills/plans/templates/follow-up.md`, where B here states the rule of the
+    effort grade. One pull request to the skills repository can carry both
+    changes. Neither item waits for the other.
 - **Recommendation:** B. It fixes the 14 open items and prevents new cases
   with one sentence. C best protects the scores, but it changes a shared
   script.

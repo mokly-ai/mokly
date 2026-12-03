@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-26, from the wider fix, option B, of finding 3 of round 1 of the review of branch `calummoore/mokly-source-package-override-jkum`.
-- **Location:** `attempt` at `crates/mokly-render/src/stylesheets.rs:43`, which builds the key at line 50, `CachedStylesheets::lookup` at `crates/mokly-render/src/stylesheet_cache.rs:76`, `ContextLease` at `crates/mokly-render/src/leases.rs:73`, `source_package_maps` at `crates/mokly-render/src/side.rs:61`, and the stylesheet record key paragraph at `crates/mokly-render/README.md:244`.
+- **Location:** `attempt` at `crates/mokly-render/src/stylesheets.rs:43`, which builds the key at line 50, `CachedStylesheets::lookup` at `crates/mokly-render/src/stylesheet_cache.rs:79`, `ContextLease` at `crates/mokly-render/src/leases.rs:73`, `source_package_maps` at `crates/mokly-render/src/side.rs:61`, and the stylesheet record key paragraph at `crates/mokly-render/README.md:244`.
 - **Reason:** A typed key needs a review of each stylesheet and PostCSS setting that the compiler reads, beyond the layout fix that the branch needed.
 
 - **Source:** Review.
