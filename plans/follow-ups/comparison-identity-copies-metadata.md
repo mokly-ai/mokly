@@ -31,7 +31,7 @@
 - **Related:**
   - `plans/follow-ups/retained-evidence-decodes-closure-twice.md`: the same code at `comparison_preparation.rs:126-136`, and the same wait for the same branch. Do both in one change.
   - `plans/follow-ups/unchanged-uncaptured-views-render-base.md`: its option B calls `comparison_identity` for each head view that a capture did not keep, so it adds more of these copies.
-  - `plans/follow-ups/compact-tier-packed-facts.md`: its option A changes the encoder that also copies the metadata at `document_codec.rs:58`. Do that item first, or keep this change to `comparison_identity`.
+  - `plans/follow-ups/compact-tier-packed-facts.md`: its option B changes the encoder that also copies the metadata at `document_codec.rs:58`. Do that item first, or keep this change to `comparison_identity`.
   - `plans/follow-ups/equal-key-base-views-render.md` and `plans/follow-ups/head-capture-overflow-renders-twice.md`: they change other lines of `comparison_preparation.rs:122-160`.
 - **Recommendation:** A. It removes the copies and the hash for most pairs with one read, and B can follow for the rest.
 - **Action:** fix after merge, apply A, because the branch that found it did not change this code, and its caller belongs to another open branch.

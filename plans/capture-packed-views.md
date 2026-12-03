@@ -272,10 +272,14 @@ Depends on: 2
 
 Depends on: 1, 2, 3
 
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch. Send the SHA to
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+      The gate ran once on `b4db15536`: the repository, viewer, native, and
+      browser suites passed, and the cloud phase could not start, because
+      this machine has no Terraform. The targeted tests ran again after
+      each fix round.
+- [x] Commit with Conventional Commits and push the branch. Send the SHA to
       the performance orchestrator.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review

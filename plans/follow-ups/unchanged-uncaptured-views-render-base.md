@@ -27,5 +27,7 @@
   - `plans/follow-ups/equal-key-base-views-render.md`: a key proof for the same base renders. Its key options also remove the first base render of each equal-key view, but they cover no moved-key view. Neither item waits for the other.
   - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same `crates/mokly-compare/src/capture_generation.rs`. Its options B and D add a cancellation check to the read methods of the capture, beside the retained fact that option B here adds. Neither item waits for the other.
   - `plans/follow-ups/input-changes-from-view-comparison.md`: the same cause, a base capture that drops views, in the workspace projection after the page writes. Neither item waits for the other.
+  - `plans/follow-ups/capture-route-store-order-and-charge.md`: it rewrites the collector that this item cites at `capture_collection.rs:71`, and its store charges the slots of the same bound that option B here charges for the identities of dropped views. Neither item waits for the other.
+  - `plans/follow-ups/capture-encode-span-omits-packing.md`: its option B changes the return type of `ComparisonEncoder`, and it must keep the `ContentIdentity` that option B here reuses.
 - **Recommendation:** B. It removes half of the sidecar renders of the phase for unchanged views at a cost of 32 bytes for each dropped view.
 - **Action:** fix after merge, apply B, because it needs a `mokly-graph` method and a new retained fact in the base capture, which need their own review.

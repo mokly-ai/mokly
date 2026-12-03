@@ -229,9 +229,10 @@
   - **D.** Hand off the capture's encoded result instead of the render. The
     early job runs the render, the closure walk, and the encoding of its view.
     Effort: Large.
-    - The flight keeps the `EncodedComparisonDocument`, which uses the codec of
-      the compact tier, at `crates/mokly-graph/src/collection_input.rs:43` to
-      line 49. No full artifact must survive.
+    - The flight keeps the `EncodedComparisonDocument`, a packed view, its
+      identity, and a packed closure, at
+      `crates/mokly-graph/src/collection_input.rs:41` to line 48. No full
+      artifact must survive.
     - Waiting encoded results share the room of the capture bound, which is
       known only when the capture starts. So D needs a new bound before the
       capture, and that bound needs a user decision.
@@ -289,6 +290,9 @@
     same kind, so choose the two rules together.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its option C wraps `prefetch_tasks`, which this item changes.
   - `plans/follow-ups/equal-key-base-views-render.md`: its option B starts no early render for a view whose base key equals its head key, so fewer early results can leave the cache. Neither item waits for the other.
+  - `plans/follow-ups/capture-encode-span-omits-packing.md`: its options B and C
+    change `EncodedComparisonDocument::encode` and the `ComparisonEncoder`
+    trait, the path that option D here hands off.
 - **Recommendation:** A. It bounds the lead with no memory outside the cache
   charge, keeps every protocol rule, and keeps the compact restore as its
   fallback. D best protects the codebase, at a Large cost and with a new bound.

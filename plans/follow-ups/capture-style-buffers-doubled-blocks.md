@@ -31,5 +31,7 @@
   - `plans/follow-ups/compact-payload-doubled-blocks.md`: the same cause, `into_boxed_slice` after zlib under mimalloc.
   - `plans/follow-ups/parsed-tree-memory.md`: the same cause. A shrink to the length keeps the old block under mimalloc.
   - `plans/follow-ups/mimalloc-v3-7-upgrade.md`: the upgrade replaces mimalloc v3.3.2, whose `realloc` rule and size classes this item uses.
+  - `plans/follow-ups/capture-summary-charge-skips-block-rounding.md`: the same class in the same capture bound, the summary warnings that the charge counts by capacity. Its option B can share the helper module of option C here.
+  - `plans/follow-ups/exact-bytes-unused-is-empty.md`: it narrows `ExactBytes`. If option C here uses `ExactBytes` from `crates/mokly-compare`, that item must keep the type public.
 - **Recommendation:** C, after the stylesheet-compilations branch lands. It removes the pattern for every retained buffer, and it best protects the codebase.
 - **Action:** fix after merge, apply C, because another open branch owns `capture_styles.rs` and changes how the capture keeps these buffers.

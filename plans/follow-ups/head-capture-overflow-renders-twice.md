@@ -138,6 +138,10 @@
     the same cause on the base side. The workspace projection composes a
     base view that the base capture dropped again. A disk store from option B
     here could serve those reads too. Neither item waits for the other.
+  - `plans/follow-ups/capture-route-store-order-and-charge.md`: it rewrites the
+    collector that this item cites at `capture_collection.rs:78-82`. Option B
+    here changes where dropped views live, beside that store. Neither item
+    waits for the other.
 - **Recommendation:** B. It removes the second render for every catalogue
   size and keeps the build check before any output write.
 - **Action:** ask the user, because each fix changes requirements in a

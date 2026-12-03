@@ -35,7 +35,7 @@
   - `plans/follow-ups/restore-decoder-charge.md`: the same class, memory of the compact tier that its bound does not count. Neither fix replaces the other.
   - `plans/follow-ups/parsed-tree-memory.md`: the same cause. A shrink to the length keeps the old block under mimalloc, so its gain needs a new measurement.
   - `plans/follow-ups/mimalloc-v3-7-upgrade.md`: the upgrade replaces mimalloc v3.3.2, whose `realloc` rule and size classes this item uses. Check both again after it.
-  - `plans/follow-ups/compact-tier-packed-facts.md`: it packs the plain metadata of the same compact entries. Each of its options also copies the payload exactly and charges its block, so it closes this item when it lands first. Since commit `f76884cf6` the capture packs each view at once, so the compact tier is the only long-lived holder of a `from_payload` buffer.
+  - `plans/follow-ups/compact-tier-packed-facts.md`: it packs the plain metadata of the same compact entries. Its options B and C also copy the payload exactly and charge its block, so either closes this item when it lands first. Its option A changes only the capture. Since commit `f76884cf6` the capture packs each view at once, so the compact tier is the only long-lived holder of a `from_payload` buffer.
   - `plans/follow-ups/capture-style-buffers-doubled-blocks.md`: the same cause in the style buffers of the comparison capture.
 - **Recommendation:** C. It removes the doubled blocks and makes the compact charge an honest bound for one copy and one pure function.
 - **Action:** fix after merge, apply C, because the render cache is outside the branch that found the gap.
