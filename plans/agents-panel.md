@@ -506,6 +506,45 @@ never show at once. Not chosen: **A**, keep the 360px side panel and zoom in
 to pick. **B**, the viewer closes its right panel while a host side panel
 is open. **D**, a host side panel collapses the catalogue.
 
+### 70. A click on a frame while the Agent tab shows: B
+
+Decided 2026-12-03, Cal: **B**. While a host tab is current, a click on a
+frame selects the element, as in Inspect, and the host tab stays current.
+Inspect shows the selection when the reader opens it. Not chosen: **A**,
+select nothing, as in Changes. **C**, select and switch to Inspect. **D**,
+the host tab option chooses the rule.
+
+### 71. Click-to-reference in the first plan: removed for now
+
+Decided 2026-12-03, Cal, in his words: "don't worry about the picking for
+now with the agent, as we probably need to wait for [frame html elements]
+for that - so just remove that functionality for now". The agents panel
+has no Pick control, no element chip, and no picked element in a message in
+this plan. Click-to-reference comes later, after the element inspection work
+of the workspace "frame html elements" (branch
+`calummoore/json-data-views-mm0d`), and is listed under "Later work". The
+question that item 71 asked, how the frame marks a picked element, goes with
+it. Its options were: **A**, a highlight through `highlightInstance`. **B**,
+no mark. **C**, a pick ends as a real selection.
+
+### 72. The Agent control while its tab shows: B
+
+Decided 2026-12-03, Cal, in his words: "right panel should always be
+visible". The Agent control only opens: it selects the Agent tab and never
+hides the right panel. On a phone it opens the right panel's sheet on the
+Agent tab, and the sheet keeps its own close control. Not chosen: **A**, a
+toggle that goes back to the earlier tab. **C**, a toggle on a phone only.
+My call of 2026-12-03: the control reports `aria-pressed` true while the
+Agent tab shows, in place of `aria-expanded`, because it no longer expands
+or collapses anything.
+
+### 74. A flow from Agent to the reply: B
+
+Decided 2026-12-03, Cal: **B**. The catalogue gains the flow
+`flows/product-agent`, which goes from the ready viewer through the Agent
+control to a finished turn. Since decision 71, it has no pick step. Not
+chosen: **A**, no flow.
+
 ### 16. Private projects on Free: B
 
 Decided 2026-12-02, Cal: **B**. A private project of a Free workspace cannot
@@ -626,8 +665,8 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
 **Cloud sessions**
 
 - A session belongs to one project, one branch, and the member who starts
-  it. It starts at the commit of the publication on screen, so that picked
-  source lines match the code.
+  it. It starts at the commit of the publication on screen, so that the
+  screens and the source match.
 - Only the starter sends messages and publishes. Other members with access
   can read the session.
 - Owners, admins and members start sessions. Reviewers cannot, because they
@@ -788,8 +827,8 @@ My calls of 2026-12-02, from the mockups of Milestone 23:
   tabs, so that the Agent control opens it. The option names no cloud, so
   Mokly still never depends on the cloud. The `sidePanel` slot stays for
   other hosts.
-- Click-to-reference uses the viewer's `startPick` and `onPickEnd`, and the
-  instance record's source location.
+- No click-to-reference in this plan (decision 71). It comes later, as
+  "Later work" says.
 - Publish commits as the App's bot and names the member in the commit. When
   the branch moved, Publish refuses, and the panel offers to update the
   session to the new head first.
@@ -822,9 +861,8 @@ My calls of 2026-12-02, from the mockups of Milestone 1:
 - While the panel shows a session, the pill says Session in place of the
   publication's state, and the stage shows the session's screens. Reason:
   the pill says what the stage shows.
-- A pick ends as a selection, as the viewer's `PickEnd` reason `selected`
-  says. The frame and Inspect select the element, and the composer holds its
-  chip. The sent message keeps the chip.
+- A pick ended as a selection, before decision 71 removed the pick from
+  this plan.
 - The log shows a turn as the runner reports it: the message, the steps, a
   diff for each changed file, and the reply. The newest entries stay at the
   log's foot.
@@ -857,12 +895,8 @@ My calls of 2026-12-03, from the mockups of Milestone 24:
   the Milestone 1 calls give the panel's sheet. While the sheet is closed,
   the dock names the Agent tab, as it names the package's shown tab.
   `product/viewer/standalone/agent/ready/closed` draws it.
-- A pick from the Agent tab keeps the tab current, and the composer holds
-  the picked element's chip. While the pick runs, the composer shows "Pick
-  an element on a frame" with Cancel in Pick's place, and the desktop canvas
-  zooms in on the frame, as it does for the picked element. Reason: the
-  reader is writing to the agent, and the tab holds the composer.
-  `product/viewer/standalone/agent/ready/picking` draws the running pick.
+- A pick from the Agent tab kept the tab current, before decision 71
+  removed the pick from this plan.
 - The host tab's body holds the host's content in a host slot of the right
   panel, as the Changes tab's `changesStart` slot holds the cloud's check.
   The drawings name the slot `hostTab`. Reason: content in a host slot keeps
@@ -936,15 +970,12 @@ Depends on: 1
       the logins that each kind of machine uses (decision 15). Add the same
       kinds to the member's Agents pane in `settings-dialog.md`.
 - [x] Add Contents write and the commit rules to `github-app.md`.
-- [ ] Add the three rules of the Agent tab that wait for Cal, to
-      `viewer-chrome.md`, `viewer-chrome-agent.md` and the host tab rules of
-      `mokly-viewer-api.md` as each answer needs: what a click on a frame does
-      while a host tab is current and no pick runs (item 70), how the frame
-      marks the element that a pick named (item 71), and what a press of the
-      Agent control does while its tab shows, with its `aria-expanded`
-      (item 72). The rest of this TODO is done: both pages use the Agent tab
-      of decision 30 C, and the viewer pages hold the host tab option with a
-      status line.
+- [ ] Add decisions 70 B and 72 B to `viewer-chrome.md`,
+      `viewer-chrome-agent.md`, `mokly-viewer-api.md` and
+      `mokly-viewer-selection-canvas.md`, and remove the pick from them and
+      from `agent-sessions.md` (decision 71). The rest of this TODO is done:
+      both pages use the Agent tab of decision 30 C, and the viewer pages
+      hold the host tab option with a status line.
 - [ ] List the Connect drawings of the member's Agents pane in
       `product-mockups-settings.md`, with the kinds of login that decision 15
       keeps. The rest of this TODO is done.
@@ -1098,8 +1129,7 @@ Depends on: 4, 9
 
 Depends on: 8, 10, 19
 
-- [ ] Send a turn with its picked element, steer it with a later message,
-      and stop it.
+- [ ] Send a turn, steer it with a later message, and stop it.
 - [ ] Pick the login of each turn by decision 14, and stop a turn when the
       pool and its overage limit are spent.
 - [ ] Store the runner's file reports, so that the panel shows the changed
@@ -1125,8 +1155,8 @@ Depends on: 1, 11, 12, 23, 24, 25
 
 - [ ] Add the panel parts to `@mokly/ui`, and build the connect screens
       that `mokly-connect` Milestone 1 draws.
-- [ ] Add the app container that reads the session, the notices and the
-      picked element, and fills the Agent tab of Milestone 25. It polls
+- [ ] Add the app container that reads the session and the notices, and
+      fills the Agent tab of Milestone 25. It polls
       every 3 seconds until Milestone 5 lands.
 - [ ] Add the credit notices.
 - [ ] Add the Agent control to the app's bar, as the drawings draw it.
@@ -1190,7 +1220,7 @@ The live proof also needs the first live cloud build of
 agent-runner follow-up `live-sidecar-turns-unverified`, because no turn has
 gone through the gateway with a real login yet.
 
-- [ ] Run a session on a preview with E2B: pick, ask, see the screens, and
+- [ ] Run a session on a preview with E2B: ask, see the screens, and
       publish to a test branch, with Claude and with Codex.
 - [ ] Prove that a turn on Mokly credits charges the pool, and that a turn on
       an own login does not.
@@ -1313,7 +1343,7 @@ The check logs and the smoke-test screenshots are in
 
 Tags: ui
 
-Depends on: 2, 24
+Depends on: 2, 24, 26
 
 The MIT `@mokly/viewer` and `@mokly/ui` packages gain the host tab option of
 decision 30 C. No cloud code changes in this milestone.
@@ -1321,9 +1351,34 @@ decision 30 C. No cloud code changes in this milestone.
 - [ ] Add the host tab to the right panel's tabs and to the compact dock in
       `@mokly/ui`, with props and callbacks only.
 - [ ] Add the host tab option, the selected tab, and the tab change
-      callback to `@mokly/viewer`, with tests.
+      callback to `@mokly/viewer`, with tests. A click on a frame selects the
+      element while a host tab is current, and the host tab stays current
+      (decision 70 B).
 - [ ] Add the option to the example catalogue's design mockups under
       `examples/basic/specs/design` if the viewer draws something new.
+
+## Milestone 26: Mockups without the pick, and the agent flow
+
+Tags: mockup
+
+Depends on: 24
+
+Decision 71 removes the pick from this plan, decision 72 B makes the Agent
+control open only, and decision 74 B adds a flow.
+
+- [ ] Remove the Pick control, the element chip, the picked and picking
+      drawings, and the pick hint of the composer from every agents panel
+      drawing, and from their tests and allowances.
+- [ ] Draw the Agent control as a control that only opens the Agent tab,
+      with `aria-pressed` while the tab shows.
+- [ ] Add the flow `flows/product-agent`: the ready viewer, the Agent tab
+      with no session, a ready session, a working turn, and the finished
+      turn. List it in `product-mockups.md`.
+- [ ] Update `product-mockups-viewer-agent.md` and the catalogue README.
+- [ ] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test
+      the changed pages.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
 
 ## Milestone 22: Verification, commit, review, and pull request
 
@@ -1347,6 +1402,11 @@ Depends on: every other milestone
 
 ## Later work
 
+- **Click-to-reference.** The member clicks an element on a frame and it
+  enters the message, with its instance and its source location. It waits
+  for the element inspection work of the workspace "frame html elements"
+  (decision 71), and it needs the decision that item 71 asked: how the frame
+  marks a picked element.
 - **Desktop agent sessions.** The desktop shell starts `agent-runner` over
   the stdio transport, on macOS or Linux, keeps the record on the computer,
   and copies it to Postgres after a sign-in (decision 7 B). The shell needs
