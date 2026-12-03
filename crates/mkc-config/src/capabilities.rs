@@ -14,6 +14,8 @@ pub(super) struct Capabilities {
     pub(super) log_mail: bool,
     pub(super) http_loopback: bool,
     pub(super) preview_sign_in: bool,
+    /// The catalogue server refuses to start without its own frame probe.
+    pub(super) required_frame_probe: bool,
 }
 
 impl DeploymentEnvironment {
@@ -32,16 +34,19 @@ impl DeploymentEnvironment {
                 log_mail: false,
                 http_loopback: false,
                 preview_sign_in: false,
+                required_frame_probe: true,
             },
             Self::Preview => Capabilities {
                 log_mail: true,
                 http_loopback: false,
                 preview_sign_in: true,
+                required_frame_probe: true,
             },
             Self::Development => Capabilities {
                 log_mail: true,
                 http_loopback: true,
                 preview_sign_in: true,
+                required_frame_probe: false,
             },
         }
     }

@@ -44,7 +44,7 @@ every subsequent network request checks current visibility and membership.
 No CDN may bypass that check. ETags identify exact bytes; private responses
 never become unauthenticated 304 responses.
 
-Every indexed file response identifies its stored bytes with weak
+Every indexed file response identifies its served bytes with weak
 `ETag: W/"<lowercase SHA-256>"`. Weak validators are required because one
 stored identity can have identity, gzip and Brotli representations. For a GET
 or HEAD whose otherwise successful response is a public `no-cache` or immutable
@@ -57,6 +57,13 @@ security, CORS and isolation headers still apply. Malformed conditionals are ign
 `no-store` responses ignore `If-None-Match`: this includes private catalogues,
 comparison resources, errors, the 404 fallback, grant exchange, aliases and
 any response that clears a cookie.
+
+A full body hashes its uncompressed bytes as they flow and never completes
+when their SHA-256 differs from its ETag: a client may receive a prefix, never
+a complete corrupt body. This holds for every source of the body. Decision: a
+ranged read is not re-hashed, because a range cannot recompute the whole
+digest; it relies on the authenticated provider transport and the hash-named
+immutable object.
 
 ### Byte Ranges
 
@@ -92,12 +99,12 @@ coding, the origin sends identity rather than 406. This RFC 9110-permitted
 fallback keeps negotiation from changing the status or semantics of files,
 redirects, errors and `/_access`.
 
-Coding is eligible only for the full public representation whose stored length
+Coding is eligible only for the full public representation whose served length
 is greater than 1,024 bytes, cache class is not `no-store` and MIME matches the
 predicate below. The one negotiation result frames GET, HEAD and 304. A coded
 GET streams through the origin encoder and carries `Content-Encoding` without
 `Content-Length`; its HEAD carries the same fields and no body. An identity 200
-or HEAD carries the stored length. A 206 always carries its selected range
+or HEAD carries the served length. A 206 always carries its selected range
 length and `Content-Range` and is identity. A 304 carries its selected
 `Content-Encoding` when coded, plus `ETag`, `Cache-Control` and `Vary`, but no
 `Content-Length`. The server never infers framing from an empty HEAD or 304
@@ -112,8 +119,8 @@ Ignoring MIME parameters and ASCII case, the exact compressible predicate is:
 
 Everything else, including archive, image other than SVG, audio, video and font
 types, stays identity encoded. A coded body streams through the origin
-encoder with backpressure to storage; the origin never buffers the whole
-representation. Decision: the encoders use Brotli quality 4 and gzip level 4
+encoder with backpressure to its source; the encoder never holds a whole
+coded body. Decision: the encoders use Brotli quality 4 and gzip level 4
 rather than the dependency defaults, so that a dependency update cannot
 change origin cost.
 

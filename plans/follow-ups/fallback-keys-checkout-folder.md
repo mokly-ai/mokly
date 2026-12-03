@@ -180,6 +180,13 @@
     the PostCSS module, one resolved form. That fix removed the renderer
     trigger of this fallback. It covers neither the linked preview nor the
     folder in the fallback key, so this item stays open.
+  - `plans/follow-ups/side-specific-render-store-identity.md`: the same class,
+    an identity that holds physical paths, in the same compilation identity
+    code of `packages/mokly/src/sidecar/bundle-recipe.ts`. Neither item waits
+    for the other.
+  - `plans/follow-ups/equal-key-base-views-render.md`: a view on the fallback
+    key never matches across sides, so its key options never substitute such a
+    view. Its option E does not use keys.
 - **Recommendation:** A, with the three conditions. It is the only Medium
   option that removes the folder from the fallback key for every trigger. B
   is wider but Large, and C leaves any later unnamed case folder-dependent.

@@ -101,7 +101,7 @@ versions. The cloud uses them together.
 | Entry detail                           | 4                              | The receiver's content check and the app's viewer                     |
 | Static deployment file                 | 1                              | Served unchanged; the receiver parses none                            |
 | Element map                            | 1                              | Served unchanged; the receiver parses none; the app's viewer reads it |
-| Frame probe wire envelope              | 6                              | Packaged frame adapter and probe with element inspection              |
+| Frame probe wire envelope              | 6                              | Packaged frame adapter and the served probe with element inspection   |
 | Removed page/document preview metadata | 3                              | Packaged removed-preview reader                                       |
 | Historical snapshot identity domain    | `mokly-historical-snapshot-v3` | Package-generated 64 lowercase hex identity                           |
 
@@ -142,7 +142,7 @@ the comparison paths per
 
 ## Stored And Served Paths
 
-Exports use these paths; the cloud stores and serves them unchanged.
+Exports use these paths; the cloud stores them unchanged and serves them unchanged, except the [frame probe](./catalogue-hosting.md#frame-probe).
 
 | Export-relative path                                                        | Purpose                                                                           |
 | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -200,13 +200,13 @@ viewer's documented exports. See
 
 ## Frame Boundary
 
-New publications use `mokly-viewer/client/frame-probe.js` on channel
-`mokly-frame-probe` at the [listed](../mokly-format-versions.md#version-inventory)
-wire version. A published page needs wire version 6 and an element map for
-element inspection. Supported earlier pages keep component inspection under
-the [earlier probe rules](../mokly-frame-probe-wire.md#earlier-probes).
-For a rejected page, the viewer asks the reader to update Mokly and publish again.
-Republish such catalogues after the matching app deploys. Stored publications are not converted.
+Published pages load `mokly-viewer/client/frame-probe.js` on channel
+`mokly-frame-probe`. The catalogue server answers that path with the probe of
+its own deploy, as [catalogue hosting](./catalogue-hosting.md#frame-probe) says,
+so the probe speaks the [listed](../mokly-format-versions.md#version-inventory)
+wire version. Element inspection needs that version and an element map. The
+page data that the probe reads has no version of its own. A change to it
+raises a catalogue format version. Stored publications keep their original format.
 
 The public index and detail readers gate versions and return copies.
 They do not validate content. The receiver checks the content, as

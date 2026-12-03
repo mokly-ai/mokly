@@ -943,9 +943,9 @@ docs say "the Browse tab", so that they do not mean the whole shell.
   keeps template content outside the tree, and it removes a template that it
   attaches as a shadow root. Review item 48 of the core maps branch changed
   this rule on 2026-12-02; before, a template counted.
-- A `noscript` element counts, but its content does not. A scripting-enabled
-  frame parses that content as text, and a script-free frame parses it as
-  elements, so the numbers must not depend on it.
+- An HTML `noscript` element counts, but its content does not. A
+  scripting-enabled frame parses that content as text, and a script-free
+  frame parses it as elements, so the numbers must not depend on it.
 - The numbers do not depend on the head, so the probe's script and map in
   the head of a static page change nothing.
 - Design call (2026-11-30): body-only numbers, because the head holds no
@@ -988,8 +988,11 @@ docs say "the Browse tab", so that they do not mean the whole shell.
   renders the view on request as it does for documents. It answers an
   unknown key with 404. The static build writes the map of each current view
   that has one, and `publish` uploads it with the other files.
-- A control preview of Serve carries the map of its temporary document
-  beside its usage, so element inspection works on edited props too.
+- A control preview of Serve keeps the map of its temporary document as a
+  file of its preview bundle, so element inspection works on edited props
+  too. The viewer reads that file under the load rule of the next item.
+  The design call on review item 80 of the core maps branch set this on
+  2026-12-02.
 - The viewer loads a frame's map, and runs the runtime check, when the frame
   first shows in Inspect, before the first element click. In another tab, it
   loads the map on the frame's first element interaction: an element pick,
@@ -1049,14 +1052,13 @@ docs say "the Browse tab", so that they do not mean the whole shell.
   the probe has no room for SHA-256 and the frame is not trusted anyway.
 - The probe still sends only numbers, keys, and boxes. The viewer reads the
   tag, the classes, and the source from the map.
-- Wire version 5 carries the element messages. Each peer accepts only its own
-  version, as the wire contract requires, and a version 4 page shows the
-  existing note that an earlier Mokly built it. Design call (2026-11-30):
-  no version 4 session in the new viewer. The wire contract and the format
-  rule allow one version, and the decision of 2026-11-27 applied that rule to
-  version 3. Mokly Cloud then shows the publications of every earlier
-  release, 0.24.0 included, with that note. The note goes when a release
-  writes version 5 and the catalogue is published again.
+- The [frame probe milestone](#milestone-6-frame-probe-element-messages)
+  supersedes the design call of 2026-11-30. That call put the element
+  messages in version 5 and planned to reject version 4 sessions, as the
+  decision of 2026-11-27 did for version 3. The adapter now runs version 6
+  sessions with element inspection and keeps version 5 and 4 sessions for
+  catalogues that serve those probes. The Cloud section gives the probe
+  that Mokly Cloud serves.
 - Before 1.0.0, a format takes at most one new number between two releases.
   When the live presence plan lands first in the same release window, this
   change adds its messages to that version 5, and the reverse. Cal's answer
@@ -1536,8 +1538,13 @@ call, or raises it as a decision.
 - The contract fixtures that hold the export and the probe change, and
   `cargo xtask mokly-fixtures` regenerates them. The export archive must stay
   under 640 KiB, and it is about 513 KiB now.
-- The runbook `docs/ops/mokly-release-cutover.md` covers the frame upgrade
-  from version 4 to 5.
+- The runbook `docs/ops/mokly-release-cutover.md` covers the frame upgrade.
+- Since #677, the catalogue server serves the probe of its own deploy. After
+  this branch merges into `main`, every cloud publication gets its version 6
+  probe. Desktop releases with a version 5 adapter show the frame error
+  until they update under [Screen Frames](../docs/protocol/cloud/desktop-app.md#screen-frames).
+  The [previous wire version follow-up](./follow-ups/frame-probe-answers-previous-wire-version.md)
+  holds the later fix.
 - Private catalogues read their maps, comparisons, and previous versions
   through the host transport, so the private artifact limit of
   `docs/protocol/cloud/viewer.md:29-55` narrows to the web fonts of
@@ -1547,8 +1554,10 @@ call, or raises it as a decision.
   says:
   - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`
     narrows to its blocked-cookie question;
-  - `plans/follow-ups/private-comparison-overlay-blocks-current.md` goes
-    with the overlay;
+  - the item on the private comparison overlay went with the overlay.
+    Milestone 11 deleted it, and
+    [its last version](https://github.com/mokly-ai/mokly/blob/fc2dd0a5399209c30a87c42177d38bd1e3659115/plans/follow-ups/private-comparison-overlay-blocks-current.md)
+    holds its facts;
   - `plans/follow-ups/private-frames-break-after-cookie-expiry.md` keeps
     its frames question and links the transport;
   - `plans/follow-ups/viewer-credential-rule.md` keeps its rule for a
@@ -2629,6 +2638,8 @@ Evidence for the comparison copies and 0.25.0 merge is in
 `.context/element-inspection/merge-main-2026-12-02c.md`.
 Evidence for the 0.25.1, sidecar, and cloud build takeover merge is in
 `.context/element-inspection/merge-main-2026-12-03.md`.
+Evidence for the cloud frame probe merge is in
+`.context/element-inspection/merge-main-2026-12-03b.md`.
 
 ## Post-merge follow-up (non-blocking)
 
