@@ -1,0 +1,42 @@
+# Ready pill relies on its dot's color
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-03, from the branch `calummoore/branch-status-indicator-c8mj`, review findings 1 and 7.
+- **Location:** `packages/app/src/viewer/pill.tsx:22-56` and `:236-252`, `packages/app/src/components/controls.tsx:24-31`, `docs/mockups/src/screens/product/viewer/pill.tsx:20-55` and `:175-195`, `docs/protocol/cloud/folio-viewer.md:92-117`, `docs/protocol/cloud/viewer-chrome.md:30-45`.
+- **Reason:** Each option changes the pill's indicator or words, which `folio-viewer.md` specifies, and the user chose a ready pill with no state word on 2026-12-03.
+
+- **Terms:**
+  - **Publication pill:** The control in the centre of the viewer's top bar that names the open branch or pull request and opens the switcher.
+  - **State dot:** The small filled circle in the pill whose color gives the publication's state: green for ready, amber for publishing, red for failed, grey for none.
+  - **Stage:** The main area of the viewer, which shows the catalogue or a card in words.
+  - **Forced colors:** A browser mode that replaces page colors with a few system colors, for readers who need high contrast.
+- **Background:**
+  - On 2026-12-03 the user asked to drop the word Ready from the full pill, to save room. A ready pill now shows its dot, its short SHA and, for a pull request, its author, and no state word. Every other state keeps its words, such as Publishing now or Unable to publish.
+  - The pill's accessible name and tooltip still say Ready, so a screen reader hears it.
+  - `folio-viewer.md` records the choice: "Ready is the dot alone, which keeps the bar's room".
+  - Before this change, the compact pill and the full bar below its narrowing width already showed only the dot for every state (`viewer-chrome.md`).
+- **Problem:**
+  - The dot is a circle of one shape for every state, so only its color says Ready. Forced colors erase the dot's fill, because `@firna/ui` StatusDot draws it as a background color.
+  - The stage of a ready publication can still show an error card in words, for example a version error (`packages/app/src/_tests_/viewer/version-failure.spec.ts`), a blocked comparison or a refused catalogue. Then the pill's color is the only visible sign that the publication itself is ready.
+  - `docs/protocol/cloud/design-tokens-color.md` forbids color alone for selection, error or approval, and the `StateDot` comment in `controls.tsx` says that the control states the status in words, in its text or in its name.
+- **Screenshot:** None, because forced colors need an emulated browser mode that the catalogue tests do not set. The state to draw is the desktop version-error screen in forced colors, with the pill's state dot boxed.
+- **Impact if no action:** A reader who cannot tell the dot's colors apart, and does not hover for the tooltip, cannot tell a ready publication with a catalogue error from a failed one.
+- **Root question:** How can a reader see, without color, that the open publication is ready while a card replaces its catalogue?
+- **Options:**
+  - **A.** Show the word Ready in the full pill only while the stage shows an error card. The pill then needs a new input from the stage's view, which `packages/app/src/viewer/stage-view.tsx` decides. Cost: the word appears only on a wide full bar, and the pill and the stage get a new link. Effort: Small.
+  - **B.** Show the pill's tooltip on keyboard focus as well as on hover, and draw that state. `@firna/ui` `Popover` accepts `role="tooltip"`, and its focus-ring module tracks keyboard focus. Cost: the reader must focus the pill, and the bar gets a floating layer. Effort: Medium.
+  - **C.** Give Ready a check-mark glyph in place of the round dot, in the full and compact pills and the mockups, so that forced colors keep its shape. Neither icon set has a check glyph today (`packages/app/src/components/icons.tsx` and `docs/mockups/src/screens/product/icons.tsx` have only `problem: CircleAlert`), so the change adds one. Update `folio-viewer.md` and the mockups. Cost: Ready looks unlike the other states' dots. Effort: Medium.
+  - **D.** Give each publication state its own glyph mark, for example a check for Ready and an alert for Unable to publish, in both pills and the mockups. This also fixes the wordless states of the compact pill and the narrow full bar. Cost: new glyphs for four states, and every pill drawing changes. Effort: Medium.
+- **Left out:**
+  - Keeping the green fill in forced colors: readers who cannot tell the colors apart still get no cue.
+  - The word Ready in every ready pill: it reverses the user's request of 2026-12-03.
+  - The word only while forced colors are active: readers with color-vision deficiency who do not use forced colors still get no cue.
+- **Wider fix:** D. Every state stays readable without color wherever a layout drops its words.
+- **Previous examples:** `packages/ui/src/compare-modes/compare-modes.css:152` gives a fill that forced colors erase a system-color border.
+- **Related:**
+  - `plans/follow-ups/older-publication-date-hard-to-find.md`: the same pill change caused both. Decide the pill's name, tooltip and mark rules together.
+  - `plans/follow-ups/mockup-pill-input-in-route-props.md`: both change the mockup pill in `docs/mockups/src/screens/product/viewer/pill.tsx`.
+  - `plans/follow-ups/compact-viewer-hides-pull-request-context.md` and `plans/follow-ups/compact-viewer-hides-latest-publication-offer.md`: both name `PublicationMeta` in `packages/app/src/viewer/pill.tsx`, which options C and D change.
+- **Recommendation:** C. It gives Ready a cue without color at every bar width, keeps the pill wordless as the user asked, and needs no focus.
+- **Action:** ask the user, because every option changes the pill's indicator or words that `folio-viewer.md` specifies, and the user chose the ready pill with no state word.

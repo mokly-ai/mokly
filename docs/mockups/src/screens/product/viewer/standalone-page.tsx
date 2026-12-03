@@ -113,8 +113,7 @@ export function StandalonePage({
         comparisonBlocked={comparisonBlocked}
         publishedSubject={{
           label: name,
-          detail: current.detail,
-          sha: current.sha,
+          meta: current,
           kind: "branch",
           latest,
         }}

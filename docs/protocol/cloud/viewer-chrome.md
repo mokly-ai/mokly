@@ -168,16 +168,16 @@ every resolved alias name a publication and no reference, so only the
 publication can say which review produced it. An alias with nothing published
 has no publication to read, and keeps the name its own reference list supplied.
 An observation with no retained author login draws no author. The publication's
-head SHA and publication time stay secondary to the branch or pull request that
-produced them. Switching a branch or pull request resolves its newest ready
-publication. A branch's publication state — ready, publishing, failed or none —
-shows in the switcher rows and in history; there is no list page. History lists
-newest first with Ready and Failed labels and immutable links, and a failed row
-offers its details rather than loading an absent catalogue. For readers with
-member access, switcher rows and history also carry
-[cloud builds](./viewer-build-navigation.md#history-and-switcher) as Publishing or
-Failed, and history reads `listHistory`, which joins the reference's builds to
-its publications.
+head SHA stays secondary to the branch or pull request that produced it, and the
+chrome shows no publication time. Switching a branch or pull request resolves
+its newest ready publication. A branch's publication state — ready, publishing,
+failed or none — shows in the switcher rows and in history; there is no list
+page. History lists newest first with Ready and Failed labels and immutable
+links, and a failed row offers its details rather than loading an absent
+catalogue. For readers with member access, switcher rows and history also carry
+[cloud builds](./viewer-build-navigation.md#history-and-switcher) as Publishing
+or Failed, and history reads `listHistory`, which joins the reference's builds
+to its publications.
 
 The package's catalogue is not cloud navigation. The switchers, history, share
 and the account sit in the package's three top-bar slots around its own mark and

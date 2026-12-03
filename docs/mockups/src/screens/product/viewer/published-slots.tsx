@@ -6,7 +6,7 @@ import { AccountTrigger } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
 import { HistoryTrigger, MoreTrigger, ShareTrigger } from "./bar-actions";
 import type { CheckedPullRequest } from "./check-panel";
-import type { ReferenceKind } from "./pill";
+import type { PillMeta, ReferenceKind } from "./pill";
 import { ProjectTrigger } from "./project-trigger";
 import { slotBars, slotClass } from "./published-bar";
 import type { SlotBar } from "./published-bar";
@@ -16,10 +16,8 @@ import { StageAccessBlocked } from "./stage-access";
 /** The publication facts the cloud-owned package slots render. */
 export interface PublishedSubject {
   label: string;
-  detail: string;
-  sha?: string;
-  /** A pull request's author, who leads the state's phrase. */
-  author?: string;
+  /** What the pill says of the publication: Ready, with its SHA and author. */
+  meta: PillMeta;
   /** The kind of reference the label names, which the pill's glyph shows. */
   kind: ReferenceKind;
   changes?: boolean;
@@ -114,12 +112,7 @@ export function PublishedSlotCenter({
           bar={bar}
           kind={subject.kind}
           reference={subject.label}
-          meta={{
-            state: "ready",
-            detail: subject.detail,
-            sha: subject.sha,
-            author: subject.author,
-          }}
+          meta={subject.meta}
         />
         {!bar.compact && subject.changes && (
           <span className="fo-top-badge">

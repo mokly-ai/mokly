@@ -49,6 +49,8 @@ export function PullRequestPage({
   account?: AccountLabel;
 }) {
   const title = pull.number + " " + pull.title;
+  // A pull request's publication is also somebody's, so its author leads.
+  const status = { ...current, author: pull.author };
   const body = stage ?? stageBody(state, <StageUnpublishedPullRequest />);
   const shared = {
     id: "product/viewer/pull-request",
@@ -66,9 +68,7 @@ export function PullRequestPage({
         view="changes"
         publishedSubject={{
           label: title,
-          detail: current.detail,
-          author: pull.author,
-          sha: current.sha,
+          meta: status,
           kind: "pullRequest",
           changes: true,
           github: true,
@@ -80,7 +80,7 @@ export function PullRequestPage({
     <ViewerScreen
       {...shared}
       publication={
-        <PullRequestSlot viewport={viewport} pull={pull} meta={current} />
+        <PullRequestSlot viewport={viewport} pull={pull} meta={status} />
       }
     >
       {body}

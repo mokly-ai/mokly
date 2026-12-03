@@ -44,8 +44,7 @@ const closedCatalogue: FloatingPanelSheet = {
 
 const defaultSubject: PublishedSubject = {
   label: publication.branch,
-  detail: "Ready",
-  sha: publication.sha,
+  meta: { state: "ready", detail: "Ready", sha: publication.sha },
   kind: "branch",
 };
 

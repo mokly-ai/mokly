@@ -115,16 +115,28 @@ test("the full pill is one Button, named and titled by every word it shows", asy
   assert.ok(inside.includes('class="fo-canvas-pill-chevron"'));
 });
 
+/** The state's decorative dot, which the full pill draws after its divider. */
+const stateDot =
+  /<span class="fo-top-state"[^>]*><span class="fo-canvas-pill-rule"><\/span><div aria-hidden="true"/;
+
 test("a ready pill shows its dot and SHA with no words, and its name says Ready", async () => {
-  const ready: Pill = {
-    ...branch,
-    status: { state: "ready", detail: "Ready", sha: "72d6047" },
-  };
-  const { name, inside } = control(await drawn(ready, false));
-  assert.equal(name, "calummoore/sydney-v1, Ready, 72d6047");
-  assert.doesNotMatch(inside, /fo-top-state-detail/);
-  assert.match(inside, /data-mkc-publication-state="ready"/);
-  assert.equal(textOf(inside, "mono-value"), "72d6047");
+  // The dot alone stands for Ready, for a publication with its short SHA and
+  // for a published build, which has none.
+  for (const [sha, name] of [
+    ["72d6047", "calummoore/sydney-v1, Ready, 72d6047"],
+    [undefined, "calummoore/sydney-v1, Ready"],
+  ] as const) {
+    const ready: Pill = {
+      ...branch,
+      status: { state: "ready", detail: "Ready", sha },
+    };
+    const drawnReady = control(await drawn(ready, false));
+    assert.equal(drawnReady.name, name);
+    assert.match(drawnReady.inside, stateDot, name);
+    assert.doesNotMatch(drawnReady.inside, /fo-top-state-detail/, name);
+    assert.match(drawnReady.inside, /data-mkc-publication-state="ready"/);
+    assert.equal(drawnReady.inside.includes("mono-value"), sha !== undefined);
+  }
 });
 
 test("the compact pill shows the branch's last segment and keeps the whole name", async () => {

@@ -23,6 +23,7 @@
 - **Previous examples:** Commit `048b6efb` fixed "Share loses screens after the first page" in the dependency upgrade. The switcher states its cap, as `plans/follow-ups/switcher-truncated-list-lacks-mockup.md` describes.
 - **Related:** The list below gives the links.
   - `plans/follow-ups/reference-search-stops-at-the-cap.md`, same class for references.
+  - `plans/follow-ups/older-publication-date-hard-to-find.md`, same cause: History reads only the first page of `listHistory`, so an older open publication has no row. A change of that read here changes its options.
 - **Recommendation:** B. The review recommended the envelope as the wider fix of finding 10.
 - **Action:** ask the user, because condition 3 holds: B is Large.
 

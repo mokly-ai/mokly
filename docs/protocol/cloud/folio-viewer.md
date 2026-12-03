@@ -101,20 +101,20 @@ reference's glyph, branch or pull request, the reference, a short divider, the
 decorative status dot, the state's phrase in secondary ink at the 13px `ui`
 size, the short SHA in muted mono and a trailing chevron in muted ink; a pull
 request's phrase starts with its author, whom a ready pill shows alone. No pill
-shows a date, and Ready is the dot alone, as only a ready publication fills the
-stage. The compact pill draws the status dot, the glyph, the reference's compact
-name, a pull request's number or the last segment of a branch, and the chevron.
-A branch reads in regular mono at the `ui` size, as a reference does; a pull
-request keeps its number in semibold before its title in sans. The Button's
-accessible name and the pill's tooltip are the whole reference, the state's
-phrase and the short SHA, separated by commas, in both compositions, so the name
-holds every word that the pill shows. While a read decides the reference, the
-pill holds no control: a placeholder in the reference's own frame beside the
-state, and the pill takes the bar's surface. A name that stands in for a
-reference that no read has reached, such as This build, draws no glyph and reads
-in sans. Decision: the whole pill is one Button (decision 39, option B), so it
-has no dead area and can draw the branch in mono; a second control for the
-branch was rejected, because one action would then have two tab stops.
+shows a date, and Ready is the dot alone, which keeps the bar's room. The
+compact pill draws the status dot, the glyph, the reference's compact name, a
+pull request's number or the last segment of a branch, and the chevron. A branch
+reads in regular mono at the `ui` size, as a reference does; a pull request
+keeps its number in semibold before its title in sans. The Button's accessible
+name and the pill's tooltip are the whole reference, the state's phrase and the
+short SHA, separated by commas, in both compositions, so the name holds every
+word that the pill shows. While a read decides the reference, the pill holds no
+control: a placeholder in the reference's own frame beside the state, and the
+pill takes the bar's surface. A name that stands in for a reference that no read
+has reached, such as This build, draws no glyph and reads in sans. Decision: the
+whole pill is one Button (decision 39, option B), so it has no dead area and can
+draw the branch in mono; a second control for the branch was rejected, because
+one action would then have two tab stops.
 
 **Account menu**. The account trigger is a quiet registered Button named by
 the reader, 34px wide, with the avatar laid over its middle as a decorative

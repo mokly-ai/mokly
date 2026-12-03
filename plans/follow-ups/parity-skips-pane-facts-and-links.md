@@ -26,6 +26,7 @@
 - **Previous examples:** `plans/follow-ups/workspace-pane-mockup-lacks-role.md`.
 - **Related:**
   - `plans/follow-ups/workspace-pane-mockup-lacks-role.md`, same cause.
+  - `plans/follow-ups/app-parity-unused-interpolated-values.md`, the same file: it deletes `interpolated` values that match no compared label. If B widens the comparison, a deleted value can be needed again.
   - `plans/follow-ups/access-drawing-shows-grantee-addresses.md`, same class. The parity suite does not compare the detail line of a row either, so it did not report the drawn addresses on the Access pane.
   - Row links, the same class. Until 2026-11-27 the Access drawing's grant row linked to the Members pane, but the app's row was plain, and the parity suite did not report it. B can also compare the row links of each drawing with the app's rows.
 - **Recommendation:** B. Fact rows are part of what a pane says.

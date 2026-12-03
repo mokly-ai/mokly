@@ -1,0 +1,45 @@
+# Older publications show their date nowhere
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-03, from the branch `calummoore/branch-status-indicator-c8mj`, review finding 6.
+- **Location:** `packages/app/src/screens/viewer/slots.tsx:48-64`, `packages/app/src/viewer/panels/history.tsx:130-150`, `packages/app/src/data/builds.ts:29-42`, `packages/app/src/viewer/panels/switcher.tsx:55-70`, `packages/app/src/viewer/resolution.ts:50-70`, `docs/protocol/cloud/folio-viewer.md:92-117`.
+- **Reason:** Each option changes what the viewer shows or the History contract, and the user decided on 2026-12-03 that the publication pill shows no date.
+
+- **Terms:**
+  - **Publication pill:** The control in the centre of the viewer's top bar that names the open branch or pull request and opens the switcher.
+  - **Switcher:** The viewer panel that lists branches and pull requests, each with the state and day of its newest attempt.
+  - **History:** The viewer panel that lists the publications and builds of the open branch or pull request, newest first, with the minute of each.
+  - **View latest:** The full bar's control that offers a newer ready publication of the open reference without moving the reader.
+- **Background:**
+  - Until 2026-12-03 the full publication pill said `Ready · {day}` beside its green dot, and its accessible name and tooltip held the same day.
+  - On 2026-12-03 the user asked to drop the word Ready and the date from the pill, to save room. The user's reason was that a reader can open the switcher to see the date.
+  - Now a ready pill shows its dot, its short SHA and, for a pull request, its author, and no date. The name and tooltip say `Ready` with no day. `docs/protocol/cloud/folio-viewer.md` says "No pill shows a date".
+  - Every ready publication is kept until its project or workspace is deleted (`docs/protocol/cloud/retention.md`), so an old publication address keeps working.
+- **Problem:**
+  - The switcher row of a reference gives the day of the newest attempt (`switcher.tsx:55-70`), not of the open publication. So when the address opens an older publication, or a newer attempt is running or failed, the switcher shows another day, or no day.
+  - History reads one page of the API's history list: `listHistory` in `builds.ts:29-42` sends no cursor, the API's page holds `defaultPageSize`, 50, entries (`packages/app/src/data/publications.ts:41`), and `docs/protocol/cloud/viewer-address-state.md` says "History reads one page". When 50 newer entries exist, the open publication's row is not on the page.
+  - Then the viewer shows the open publication's date nowhere.
+- **Screenshot:** None, because the state needs an older publication with 50 newer entries on its branch, which no fixture or drawing has.
+- **Impact if no action:** A reader with an older link cannot find when that publication was made, and the switcher can show a newer date beside the reference.
+- **Root question:** Where can a reader find the date of the publication that they opened?
+- **Options:**
+  - **A.** Put the day back in the pill's accessible name and tooltip only, after Ready. Change `docs/mockups/src/screens/product/viewer/pill.tsx`, `packages/app/src/viewer/pill.tsx` and `folio-viewer.md`. Cost: only pointer and screen-reader users get it; touch users do not. Effort: Small.
+  - **B.** When History's page does not hold the open publication, add a row for it at the top of History. A publication address already reads the publication (`packages/app/src/viewer/entry.ts:183-186`). A build page has only the `publicationId` (`packages/app/src/screens/viewer/viewer-build.ts:61-73`), so it needs one more read. Change the History rules (`viewer-address-state.md:47`, `folio-viewer.md:158-175`) and the History mockup (`docs/mockups/src/entries/product/viewer/history.mockup.tsx`, `docs/mockups/src/screens/product/viewer/history-screen.tsx`). Cost: History shows one row out of order, which its layout must mark. Effort: Medium.
+  - **C.** Option B, and give that added row the year when it is not from the current year, because an old link can open a publication from an earlier year. Cost: one more date format, its test, and a mockup date with an earlier year. Effort: Medium.
+  - **D.** Show the open publication's day beside View latest in the full bar, only while a newer ready publication exists. Cost: View latest shows only after the first poll, up to 60 seconds after the page opens; the compact bar never shows View latest; the day takes room from the bar. Effort: Medium.
+  - **E.** Let the history API return the page that holds a given publication, with cursors to newer and older entries, and open History at that row. Cost: a new query parameter, a two-way cursor, a new store query, and OpenAPI and protocol changes. Effort: Large.
+- **Left out:**
+  - The newest attempt's date as the open publication's date: a reference can have many publications, so it can be wrong.
+  - `Ready · {day}` in the visible pill again: it reverses the user's request of 2026-12-03.
+  - A larger History page: it fails after that many newer entries.
+  - Following the cursor until History finds the open publication: it fails past any read cap, and with no cap an old link waits for many reads.
+- **Wider fix:** C. The open publication gets a dated row whatever the order or the size of the History page.
+- **Previous examples:** `plans/follow-ups/reference-search-stops-at-the-cap.md` records another viewer list whose read cap hides references that the reader can still open.
+- **Related:**
+  - `plans/follow-ups/ready-pill-relies-on-dot-color.md`: the same pill change caused both. Decide the pill's name and tooltip rules together.
+  - `plans/follow-ups/viewer-dates-omit-year.md`: option C gives one row a year; that item asks about every History and switcher date.
+  - `plans/follow-ups/app-list-reads-drop-later-pages.md`: the same cause, the first-page read of `listHistory`. A change of that read changes options B, C and E.
+  - `plans/follow-ups/view-latest-first-check-waits-a-minute.md` and `plans/follow-ups/compact-viewer-hides-latest-publication-offer.md`: option D depends on View latest, and those items are its 60-second wait and its absence from the compact bar.
+- **Recommendation:** C. It gives the exact date where readers look for a publication's past, keeps the pill as the user asked, and handles links from an earlier year.
+- **Action:** ask the user, because every option changes what the viewer shows beyond the 2026-12-03 decision, and B, C and E change the History contract.

@@ -151,7 +151,8 @@ export function PullRequestSlot({
 }: {
   viewport: Viewport;
   pull: SlotPullRequest;
-  meta: SlotMeta;
+  /** What the pill says, with the pull request's author. */
+  meta: PillMeta;
 }) {
   return (
     <>
@@ -159,7 +160,7 @@ export function PullRequestSlot({
         viewport={viewport}
         kind="pullRequest"
         reference={pull.number + " " + pull.title}
-        meta={{ ...meta, author: pull.author }}
+        meta={meta}
       />
       {viewport === "desktop" && (
         <span className="fo-canvas-pill-extra fo-full-bar-only">
