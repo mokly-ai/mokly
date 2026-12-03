@@ -14,6 +14,7 @@
 @import "./icon-control/icon-control.css";
 @import "./change-status/change-status.css";
 @import "./metadata-row/metadata-row.css";
+@import "./external-link/external-link.css";
 @import "./inspect-panel/inspect-panel.css";
 @import "./inspect-selection/inspect-selection.css";
 @import "./frames-filter/frames-filter.css";

@@ -47,5 +47,9 @@
 - **Done when:** Build, Serve, Changes, and the three watched edits complete
   on the Bookfolio catalogue. Each failure has a fix or its own follow-up
   item, and the user has the result.
+- **Related:**
+  [storybook-release-new-project-smoke.md](./storybook-release-new-project-smoke.md):
+  the same kind of post-merge run, on a new Storybook project. Both can run
+  on one release.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L5422).

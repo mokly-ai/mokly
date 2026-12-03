@@ -112,6 +112,7 @@ fn describe_base(postcss: bool) -> Arc<Description> {
                         ]
                         .into_iter()
                         .map(|(path, stylesheet)| Module {
+                            imported_asset: None,
                             package_import: None,
                             path: path.into(),
                             imports: stylesheet.into_iter().map(str::to_owned).collect(),

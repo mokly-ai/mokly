@@ -9,7 +9,7 @@
   encoder faster with the same bytes.
 - **Location:** `packages/mokly/src/sidecar/export-name-cache.ts:1`,
   `packages/mokly/src/sidecar/pnp-json.ts:3`,
-  `packages/mokly/src/sidecar/bundle-recipe.ts:6` to line 7, and
+  `packages/mokly/src/sidecar/bundle-runtime-requires.ts:3` to line 4, and
   `packages/mokly/src/sidecar/postcss-context.ts:1` to line 2.
 - **Reason:** The user set this finding aside on 2026-10-27, and its gain
   after the later performance work is not measured.
@@ -29,18 +29,20 @@
     traverse took 168 ms of that.
   - Until 2026-11-27, the sidecar process loaded only `@babel/parser` before
     `hello`. Two static imports loaded it:
-    - `export-name-cache.ts:1`, which `describe.ts` imports. `export-order.ts`
+    - `export-name-cache.ts:1`, which `describe.ts:11` imports. `export-order.ts`
       and `stories.ts` import only its type.
     - `pnp-json.ts:3`, through `sidecar.ts:16`, `session.ts:9`,
-      `bundle.ts:32`, `resolution-evidence.ts:22`, `pnp-inputs.ts:16`, and
+      `bundle.ts:35`, `resolution-evidence.ts:21`, `pnp-inputs.ts:16`, and
       `pnp-locations.ts:9`. `pnp-json.ts:13` to line 19 already loads
       `@babel/traverse` lazily, only for a JavaScript-form PnP state.
   - On 2026-11-27, #596 added a third static import chain.
-    `bundle-recipe.ts:6` and line 7 import `@babel/parser` and
-    `@babel/traverse` for `usesRuntimeRequire`. The chain runs through
-    `sidecar.ts:16`, `session.ts:9`, and `bundle.ts:20`. `sidecar.ts:16`
-    imports `session.js` with a top-level `await import` before `hello`. So
-    the sidecar now also loads `@babel/traverse` before `hello`.
+    [`bundle-recipe.ts` at #596](https://github.com/mokly-ai/mokly/blob/c345aa04ad76c0dcfd15e3fe437ff1a3b28c9796/packages/mokly/src/sidecar/bundle-recipe.ts#L6-L7)
+    imported `@babel/parser` and `@babel/traverse` for `usesRuntimeRequire`.
+    The chain runs through `sidecar.ts:16`, `session.ts:9`, `bundle.ts:23`,
+    and `bundle-recipe.ts:14` to the imports in
+    `bundle-runtime-requires.ts:3` and line 4. `sidecar.ts:16` loads
+    `session.js` with a top-level `await import` before `hello`. So the
+    sidecar still loads `@babel/traverse` before `hello`.
   - `postcss-context.ts:1` and line 2 load the parser and traverse only for
     PostCSS work. The forked PostCSS worker reaches them through
     `postcss-worker.ts`, `postcss-loader.ts`, and `postcss-module.ts`. The
@@ -74,10 +76,11 @@
   - **A.** Change nothing. Effort: Small.
   - **B.** Load Babel lazily where the sidecar uses it, and start that load
     in the background after `hello`, so it overlaps the first compile.
-    `usesRuntimeRequire`, at `bundle-recipe.ts:48`, runs synchronously in
-    `measurements.runSync`, at line 120 to line 127. A lazy load there must
-    then be synchronous, like `traversal` at `pnp-json.ts:13`, which uses
-    `createRequire`. Effort: Small (estimate).
+    `usesRuntimeRequire`, at `bundle-runtime-requires.ts:11`, runs
+    synchronously in `measurements.runSync` at `bundle-recipe.ts:68-75`.
+    A lazy load there must be synchronous. The `traversal` function at
+    `pnp-json.ts:13` uses `createRequire` for a synchronous lazy load.
+    Effort: Small (estimate).
 - **Left out:**
   - A faster response encoder, because the encoder of 2026-11-21 already
     gives the same bytes faster. The profile's `JSON.stringify` with a

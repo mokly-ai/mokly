@@ -1,6 +1,7 @@
 //! Private captures keep bytes and trusted metadata, including deeply nested trees.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_catalogue::html_input::DeliveredHtml;
@@ -11,11 +12,15 @@ use mokly_html::parse;
 use mokly_html::tree::{Node, Region, RegionKind};
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::data::DataValue;
+use mokly_model::limits::MAX_DEPTH;
 use mokly_model::usage::ComponentInstanceRecord;
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner};
 use mokly_model::{wire_decode, wire_props};
 
 use crate::cache::Artifact;
+use crate::closure::Closure;
+use crate::collection_input::{DocumentEncoder, EncodedComparisonDocument};
+use crate::types::ComparisonDocument;
 
 use super::EncodedView;
 
@@ -171,7 +176,7 @@ fn capture_and_restore_are_iterative_and_keep_authored_owner_attributes_untruste
 fn capture_preserves_valid_props_at_the_64_level_limit() {
     for array in [false, true] {
         let mut value = DataValue::Null;
-        for _ in 0..63 {
+        for _ in 0..MAX_DEPTH - 1 {
             value = if array {
                 DataValue::Array(vec![value])
             } else {
@@ -197,13 +202,26 @@ fn capture_preserves_valid_props_at_the_64_level_limit() {
             slots: vec![],
             ranges: vec![],
         };
+        let usage = &input.document.as_ref().unwrap().usage;
         let encoded = EncodedView::encode(&input).unwrap();
         let output = encoded.restore().unwrap();
         assert_eq!(output.bytes, input.bytes);
-        assert_eq!(
-            output.document.unwrap().usage,
-            input.document.unwrap().usage
-        );
+        assert_eq!(&output.document.unwrap().usage, usage);
         assert!(encoded.retained_bytes() > encoded.bytes());
+
+        let captured = EncodedComparisonDocument::encode(
+            "deep/index.html",
+            ComparisonDocument {
+                artifact: Arc::new(input.clone()),
+                closure: Closure::default(),
+            },
+            &DocumentEncoder,
+        )
+        .unwrap();
+        let document = captured.document;
+        assert_eq!(document.usage().unwrap().as_ref(), Some(usage));
+        let restored = document.restore().unwrap();
+        assert_eq!(restored.bytes, input.bytes);
+        assert_eq!(&restored.document.unwrap().usage, usage);
     }
 }

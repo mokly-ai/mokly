@@ -25,6 +25,10 @@
 - **Left out:** A longer hand-off limit only moves the deadline. A final in-process stop check before `COMMIT` still leaves the window after `COMMIT` is sent; it is part of D.
 - **Wider fix:** D for work inside the process. G covers work that must outlive the process; do it only if measurements show the remaining window matters.
 - **Previous examples:** `plans/follow-ups/serve-file-delivery-shutdown.md` records runtime shutdown abandoning blocking work in Serve. `plans/follow-ups/build-warning-lost-when-attempt-task-stops.md` has the same `JoinSet` drop cause.
-- **Related:** `plans/follow-ups/restarted-build-card-mixes-run-output.md`: each requeue that this item saves shows that display problem. `plans/follow-ups/build-worker-shares-api-process.md`: a separate worker deployment would have its own grace period and the same exit problem.
+- **Related:**
+  - `plans/follow-ups/restarted-build-card-mixes-run-output.md`: each requeue that this item saves shows that display problem.
+  - `plans/follow-ups/build-worker-shares-api-process.md`: a separate worker deployment would have its own grace period and the same exit problem.
+  - [transaction-callbacks-keep-outer-state.md](./transaction-callbacks-keep-outer-state.md) and [flaky-mkc-api-build-request-refusals.md](./flaky-mkc-api-build-request-refusals.md): their claim changes share the claim task that option D tracks.
+  - [build-warning-lost-when-attempt-task-stops.md](./build-warning-lost-when-attempt-task-stops.md): the same hand-off deadline can drop an attempt before it logs its final warning.
 - **Recommendation:** D. One tracker fixes both findings with the existing 30-second grace period and keeps the 15-second hand-off.
 - **Action:** fix after merge, apply D, because Cal asked that the findings of this review become follow-up items. If the timeouts leave a claim that commits in the last instant before exit, ask the user before the lifecycle page says that such a claim counts like a crash.

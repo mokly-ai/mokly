@@ -4,8 +4,8 @@
 
 Every screen and component is a render over props:
 
-- A render: an HTML body, a React function of props, or a Storybook
-  component.
+- A render: an HTML body, a React function of props, or a
+  [Storybook story](./mokly-storybook.md#the-entry-and-its-variants).
 - `propSchema`: a JSON Schema object under the
   [profile](#prop-schema-profile) below. It is required for a component,
   optional for a screen, where [inference](#schema-inference) supplies it,
@@ -13,9 +13,13 @@ Every screen and component is a render over props:
 - `props`: the entry's own prop values. They default to the empty map and
   must satisfy the schema, so a component whose schema requires a prop
   declares `props`.
-- `variants`: optional. Each declares `slug`, `title`, and `props` that
-  replace top-level keys of the entry's props and never deep merge, plus the
-  metadata overrides of the variants contract.
+- `variants`: optional. Each declares `slug`, `title`, and `props`, plus the
+  metadata overrides of the variants contract. The entry's complete props are
+  its own props. The complete props of a variant in this list are the entry's
+  props with the top-level keys of the variant's `props` replaced, never deep
+  merged. The complete props of a story variant are only the data args of its
+  own story, under the
+  [Storybook stories contract](./mokly-storybook.md#the-entry-and-its-variants).
 - Controls: derived from the schema. A text control for `string` with
   `maxLength`; a toggle for `boolean`; a number control for `number` and
   `integer` with `minimum` and `maximum` as its bounds and a step that offers
@@ -30,9 +34,12 @@ Every screen and component is a render over props:
 The entry's own view renders `props`. Each variant is an entry of the
 parent's kind at the parent's path plus its slug, with `variantOf`, its own
 views, its own Changes row, and its own comparison, and it renders the
-parent's render with the merged props. A component needs no variant, and a
-component page shows the entry's own props first, then each variant. Light and
-dark and the viewports stay view axes, never variants.
+parent's render with its complete props. A story variant renders its own story
+under the
+[Storybook stories contract](./mokly-storybook.md#the-entry-and-its-variants).
+A component needs no variant, and a component page shows the entry's own props
+first, then each variant. Light and dark and the viewports stay view axes,
+never variants.
 
 ## Prop Schema Profile
 
@@ -76,13 +83,14 @@ rule. Each affected saved entry or component invocation emits a
 The core and viewer use that same rounded value. Safe integers and negative zero
 keep their values. Rounding with a warning keeps recoverable inputs usable and
 visible, instead of rejecting them or rounding silently.
-Saved props are the entry's own props or a variant's merged props. A warning
+Saved props are the complete props of an entry or a variant. A warning
 for saved props names that entry or variant. Its message is
 `prop <JSON-quoted-pointer> is outside the JavaScript safe integer range and uses the nearest binary64 value`,
 with a JSON pointer relative to those props, such as `"/count"` or
 `"/user/count"`.
-A component invocation is a component element in HTML or a component wrapper
-in React. A warning for an invocation names the rendered entry, including a
+A component invocation is a component element in HTML, a component wrapper
+in React, or a [story component use](./mokly-story-component-uses.md). A
+warning for an invocation names the rendered entry, including a
 variant. Its message is
 `component <JSON-quoted-path> instance <JSON-quoted-id> prop <JSON-quoted-pointer> is outside the JavaScript safe integer range and uses the nearest binary64 value`,
 with the invoked component's resolved path, the instance id under the
@@ -104,28 +112,31 @@ message records merge under the [warning contract](./mokly-build-warnings.md#rec
 `--strict` treats control warnings like the other unsafe-integer warnings.
 
 When an entry declares no `propSchema`, the schema is inferred, in the
-profile, from the entry's own props and every variant's merged props. Each key
-seen is a property. At the top level the keys of the entry's own props are
-`required`, and a key that only a variant adds is optional; inside an object,
-a key present in every object value of that key is `required`. A value's
+profile, from the complete props of the entry and of every variant. Each key
+seen is a property. At the top level, a key is `required` when the complete
+props of the entry and of every variant contain it, and every other key is
+optional. Inside an object, a key present in every object value of that key is
+`required`. A value's
 `type` comes from the value: `string`, `number`, `boolean`, `null`, `object`
 with inferred properties and `additionalProperties: false`, or `array` whose
 `items` is inferred from every element across the sets. Kinds that differ across sets or across elements form a `type`
 list, and an array that is empty in every set has no `items`. A function, a
 React element, or any other non-data value is not a prop: it is excluded from
 the schema and from the props, with the `props-not-data` warning naming the
-entry and the key. A declared `propSchema` is the schema, and props it rejects
-fail.
+entry and the key. The
+[Storybook stories contract](./mokly-storybook.md#args-and-props) says which
+args of a story are excluded without this warning. A declared `propSchema` is
+the schema, and props it rejects fail.
 
 ## Kinds
 
-| Kind                   | Render                                                                                                                                                        | Props                                                                                                                                                                                     |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| React screen           | `render(props, context)` in `defineScreen`                                                                                                                    | `propSchema`, `props`, `variants`, and `controls` in the input                                                                                                                            |
-| React component        | `render(props, context)` in `defineComponent`                                                                                                                 | `propSchema` under the profile, and optional `slots`, `controls`, `props`, and `variants`                                                                                                 |
-| HTML screen            | the body, in the [template language](./mokly-html-screens.md#screen-body) of the HTML screens contract                                                        | front matter `propSchema`, `props`, and `variants`                                                                                                                                        |
-| HTML component         | the body, in the same template language and component element rules, with slot placeholders, under the [HTML components contract](./mokly-html-components.md) | front matter `propSchema`, `props`, and `variants`                                                                                                                                        |
-| Storybook stories file | the meta's component, through the [render sidecar](./mokly-sidecar.md#storybook)                                                                              | the meta's `args` are the props, the schema is inferred, `argTypes` enrich the derived controls, and each story is a variant whose slug is its export name and whose props are its `args` |
+| Kind                   | Render                                                                                                                                                        | Props                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| React screen           | `render(props, context)` in `defineScreen`                                                                                                                    | `propSchema`, `props`, `variants`, and `controls` in the input                                           |
+| React component        | `render(props, context)` in `defineComponent`                                                                                                                 | `propSchema` under the profile, and optional `slots`, `controls`, `props`, and `variants`                |
+| HTML screen            | the body, in the [template language](./mokly-html-screens.md#screen-body) of the HTML screens contract                                                        | front matter `propSchema`, `props`, and `variants`                                                       |
+| HTML component         | the body, in the same template language and component element rules, with slot placeholders, under the [HTML components contract](./mokly-html-components.md) | front matter `propSchema`, `props`, and `variants`                                                       |
+| Storybook stories file | a story, under the [Storybook stories contract](./mokly-storybook.md#the-entry-and-its-variants)                                                              | story `args` and `argTypes`, under the [Storybook stories contract](./mokly-storybook.md#args-and-props) |
 
 A screen without `props` and without `variants` renders once per view with
 the empty map. A React screen variant has no `mobile` or `desktop` of its
@@ -136,20 +147,21 @@ variant that needs another tree is a separate file.
 
 ## Titles And Defaults
 
-A variant's `title` is its own. A story variant's title is its `name`
-annotation or its export name. A stories file entry is titled from the last
-segment of the meta `title`, else from the component's display name, else
-from its derived slug. A variant's description, tags, related docs, colour schemes, and declared
-slots default to the parent's; its supplied slots default to empty.
+A variant's `title` is its own. The
+[Storybook stories contract](./mokly-storybook.md#names-tags-and-the-description)
+gives the titles of a stories file entry and its variants. A variant's
+description, tags, related docs, colour schemes, and declared slots default to
+the parent's; its supplied slots default to empty. A story variant takes its
+tags from its own story under the
+[Storybook stories contract](./mokly-storybook.md#names-tags-and-the-description).
 
 ## Validation
 
-- The entry's props and every variant's merged props must satisfy the
-  schema; a variant's own map may omit keys the entry's props supply. For HTML
-  kinds a rejected value fails with `html-attribute` naming the variant slug,
-  when any, and the property path; for React kinds the component diagnostics of the
-  [components contract](./mokly-components.md) apply; for a stories file the
-  story is named.
+- The complete props of the entry and of every variant must satisfy the
+  schema. For HTML kinds a rejected value fails with `html-attribute` naming
+  the variant slug, when any, and the property path; for React kinds the
+  component diagnostics of the [components contract](./mokly-components.md)
+  apply; for a stories file the story is named.
 - A slug outside the segment grammar, two variants with one slug, a nested
   `variants`, and an unknown key keep the diagnostics of the variants
   contract.
@@ -162,8 +174,8 @@ slots default to the parent's; its supplied slots default to empty.
 ## Read Model
 
 The [public catalogue read model](./mokly-catalogue.md) gives every screen
-and component the same prop fields: `propSchema`, `props`, which holds the
-entry's own props or a variant's merged props, and `controls`. A component
+and component the same prop fields: `propSchema`, `props`, which holds its
+complete props, and `controls`. A component
 parent has its own `views`, rendered from its own props without caller slot
 content, and an empty `suppliedSlots`; only a variant's `slots` and a
 composing caller fill slots. `variantOf` is present exactly on the variants of

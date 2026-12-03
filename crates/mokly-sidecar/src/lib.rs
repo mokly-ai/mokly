@@ -4,6 +4,7 @@
 
 pub mod bindings;
 pub mod bundle_outcomes;
+pub mod bundle_params;
 pub mod bundle_reply;
 mod bundle_reply_decode;
 pub mod bundle_store;
@@ -75,12 +76,18 @@ mod process_transport;
 mod process_worker;
 pub mod render_records;
 mod request_display;
+mod request_timeout;
 pub mod resolution_plan;
 pub mod results;
 pub mod reusable_recipe;
 pub mod source_digests;
+pub mod storybook;
 pub mod typescript;
 pub mod usage;
+pub mod vite_css;
+pub mod vite_env;
+pub mod vite_folder_graph;
+mod vite_recipe;
 pub mod wire;
 mod wire_decode;
 pub mod workers;

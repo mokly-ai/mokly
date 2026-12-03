@@ -6,7 +6,7 @@
   of branch `calummoore/conductive-projection-skips-proven-base-am13`.
 - **Location:** `docs/protocol/mokly-timings.md:48`,
   `crates/mokly-graph/src/session_render.rs:46-57`,
-  `crates/mokly-graph/src/session_lookup.rs:27-43`,
+  `crates/mokly-graph/src/session_lookup.rs:27-49`,
   `crates/mokly-cli/src/serve_trace.rs:72-74`, and
   `crates/mokly-cli/src/serve_trace_fields.rs:146`.
 - **Reason:** The branch that found it changes no timing record and no
@@ -31,7 +31,7 @@
     `crates/mokly-graph/src/session_lookup.rs:27-29`). The span records
     `cache_hit` for such a hit. In Serve, a render store hit also returns
     without a composition, and it does not set `cache_hit`
-    (`session_lookup.rs:31-43`).
+    (`session_lookup.rs:31-49`).
   - No `render.document` record of any command prints `cache_hit`
     (`crates/mokly-cli/src/serve_trace.rs:72-74` prints only the listed
     values, and `serve_trace_fields.rs:146` keeps `cache_hit` apart). Serve

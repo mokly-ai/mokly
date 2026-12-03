@@ -32,5 +32,9 @@
   - Only two options remain, because the patterns either take the npm name rule by hand or come from one grammar.
 - **Wider fix:** B. One grammar keeps the name rule of `sourcePackages` keys and of alias specifiers equal.
 - **Previous examples:** The `sourcePackages` key fix of 2026-11-26, which gave those keys the npm name rule in place of the alias pattern.
+- **Related:**
+  - [storybook-url-schema-host-rule.md](./storybook-url-schema-host-rule.md):
+    the same class and the same schema check in `config_validation.rs`. Option E
+    of that item gives every pattern field a readable message.
 - **Recommendation:** A. It accepts each name that npm accepts, with the rule that `sourcePackages` keys already use. B best protects the codebase.
 - **Action:** fix after merge, apply A, because the narrow rule is on `origin/main` and needs its own change of the shipped schema.

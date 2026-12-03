@@ -14,7 +14,7 @@
 
 - **Terms:**
   - **Document key:** the input hash of one view, computed before any render
-    in `crates/mokly-graph/src/planning.rs:127-185`.
+    in `crates/mokly-graph/src/planning.rs:146-202`.
   - **Routing key:** the part of a document key that covers the catalogue
     routes that a view's links can reach, from
     `crates/mokly-graph/src/routing_inputs.rs`.
@@ -22,7 +22,7 @@
     render, because a sidecar renders a definition of it.
   - **Composition:** what the core keeps for one rendered view, including its
     logical link records, the links that the render named
-    (`crates/mokly-html/src/composition.rs:41-54` and `:53`).
+    (`crates/mokly-html/src/composition.rs:42-55` and `:54`).
   - **Substitution:** a pull request build takes the head composition for a
     base view instead of rendering the base view, as option B of
     `plans/follow-ups/equal-key-base-views-render.md` proposes.
@@ -42,10 +42,10 @@
     Conductive repository, a large Mokly catalogue, 26 add, delete, or
     rename an entry file under `docs/mockups/src/entries`.
   - The link markers of a sidecar fragment carry only the `MockLink asChild`
-    targets (`crates/mokly-render/src/fragments.rs:120`). Plain `mock:` links
+    targets (`crates/mokly-render/src/fragments.rs:141`). Plain `mock:` links
     stay in the HTML until the composition records them.
   - A one-shot build starts the base runtime with its own empty stores
-    (`crates/mokly-render/src/runtime.rs:161-186`), so a fact that a head
+    (`crates/mokly-render/src/runtime.rs:168-193`), so a fact that a head
     render records does not reach the base keys today.
 - **Problem:** Every skip of base renders that depends on the document key,
   options A, B, C, and E of `plans/follow-ups/equal-key-base-views-render.md`,
@@ -76,7 +76,7 @@
     only from the `MockLink asChild` markers. A one-shot build hands the head
     records to the base. The base key adds a target record only when it
     differs from the head's record, as
-    `crates/mokly-graph/src/planning.rs:174-184` does for observed files. It
+    `crates/mokly-graph/src/planning.rs:191-201` does for observed files. It
     changes the key contract in `docs/protocol/mokly-watch.md` and
     `docs/protocol/mokly-rendering.md`, and the watch behaviour of Serve.
     Effort: Large.
@@ -91,7 +91,7 @@
 - **Wider fix:** C. It keeps one key that covers what the render read, in
   every command.
 - **Previous examples:** The observed-file part of the document key
-  (`crates/mokly-graph/src/planning.rs:174-184`) already keys a view on what
+  (`crates/mokly-graph/src/planning.rs:191-201`) already keys a view on what
   an earlier render of the same recipe read.
   `plans/follow-ups/stylesheet-key-unread-settings.md` records the same class:
   a key that holds inputs its producer does not read.

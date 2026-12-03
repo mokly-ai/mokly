@@ -116,6 +116,10 @@
       "types": "./dist/entry-bar/entry-bar.d.ts",
       "import": "./dist/entry-bar/entry-bar.js"
     },
+    "./external-link": {
+      "types": "./dist/external-link/external-link.d.ts",
+      "import": "./dist/external-link/external-link.js"
+    },
     "./floating-panel": {
       "types": "./dist/floating-panel/floating-panel.d.ts",
       "import": "./dist/floating-panel/floating-panel.js"

@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::collection::ComparisonCollector;
@@ -9,7 +10,7 @@ use crate::collection_input::{
     ComparisonEncoder, ComparisonEncoderMock, DocumentEncoder, EncodedComparisonDocument,
 };
 use crate::error::Result;
-use crate::types::RenderGeneration;
+use crate::types::{ComparisonDocument, RenderGeneration};
 use crate::workers::RenderWorkersMock;
 
 use super::collection_support;
@@ -84,7 +85,7 @@ fn an_input_rejected_at_its_turn_releases_only_its_held_slot() {
             (2, true),
             (0, true)
         ],
-        "route 1 must release in route 0's pass while 600 KiB waits behind route 2"
+        "route 1 must release in route 0's pass while two inputs wait behind route 2"
     );
 }
 
@@ -100,21 +101,26 @@ impl ComparisonCollector for Collector {
             ComparisonEncoderMock::encode
                 .each_call(matching!(_, _))
                 .answers(&|_, route, input| {
-                    let units = match route {
-                        "page-000/index.html" => 500,
-                        "page-001/index.html" => 700,
-                        "page-002/index.html" => 200,
-                        "page-003/index.html" | "page-004/index.html" => 300,
+                    let warning_kib = match route {
+                        "page-000/index.html" => 448,
+                        "page-001/index.html" => 768,
+                        "page-002/index.html" => 192,
+                        "page-003/index.html" | "page-004/index.html" => 320,
                         _ => panic!("unexpected route {route}"),
                     };
-                    let (document, identity) = DocumentEncoder.encode(route, input)?;
-                    let mut encoded = EncodedComparisonDocument {
-                        document,
-                        identity,
-                        closure: input.closure.clone(),
-                    };
-                    encoded.document.metadata_bytes += units * KIB - encoded.retained_bytes(route);
-                    Ok((encoded.document, encoded.identity))
+                    let mut artifact = input.artifact.as_ref().clone();
+                    artifact.document.as_mut().unwrap().warnings.push(Warning {
+                        code: "capture-slot-test",
+                        subject: WarningSubject::Route(route.into()),
+                        message: "x".repeat(warning_kib * KIB),
+                    });
+                    DocumentEncoder.encode(
+                        route,
+                        &ComparisonDocument {
+                            artifact: Arc::new(artifact),
+                            closure: input.closure.clone(),
+                        },
+                    )
                 }),
         ))
     }

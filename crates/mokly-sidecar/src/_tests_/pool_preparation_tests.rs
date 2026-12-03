@@ -19,10 +19,14 @@ fn fixture() -> (State, Slot) {
     state.bundles.insert(
         "g".into(),
         Bundle {
+            vite: false,
+            vite_inputs: None,
             evaluation: Some("evaluation".into()),
             entry_files: vec!["entry.ts".into()],
             renderer: None,
             stories_files: Vec::new(),
+            instance_name_props: None,
+            storybook_folders: Default::default(),
             module_resolution: ModuleResolution::default(),
             source_root: "/repo".into(),
             configuration_directory: ".".into(),
@@ -34,6 +38,7 @@ fn fixture() -> (State, Slot) {
         vec![Module {
             package_import: None,
             digest: Some("digest".into()),
+            imported_asset: None,
             path: "entry.ts".into(),
             imports: vec!["shared.ts".into()],
         }]
@@ -53,11 +58,14 @@ fn fixture() -> (State, Slot) {
             unmapped_dependency_directories: None,
             identity: "compiled".into(),
             code: "code".into(),
+            vite: None,
             runtime_key: "runtime".into(),
             dependency_roots: Vec::new(),
             css_modules: vec!["entry.module.css".into()],
             sources: BTreeMap::from([("entry.ts".into(), "source".into())]),
             peers: BTreeMap::new(),
+            storybook_react: Default::default(),
+            storybook_previews: Default::default(),
             inputs: BTreeMap::new(),
             metadata_inputs: BTreeMap::new(),
             input_directories: BTreeMap::new(),
@@ -68,6 +76,8 @@ fn fixture() -> (State, Slot) {
         "g".into(),
         CssModules {
             generation: "g".into(),
+            named_exports: None,
+            folder_graphs: Default::default(),
             class_maps: BTreeMap::from([(
                 "entry.module.css".into(),
                 BTreeMap::from([("class".into(), "scoped".into())]),

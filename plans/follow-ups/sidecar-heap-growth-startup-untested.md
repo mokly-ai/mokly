@@ -81,7 +81,7 @@
   - **B.** Use the native one-shot launcher and the built sidecar in one
     regression test. Observe `--heap-growing-percent=50` at the V8 call with
     a preload module that checks `isMainThread`, as in A.
-    `crates/mokly-sidecar/tests/smoke_tests.rs:39-63` already starts the
+    `crates/mokly-sidecar/tests/smoke_tests.rs:40-64` already starts the
     built sidecar through `NodeFactory`, so the test can reuse that setup.
     It also covers the variable name across Rust and TypeScript. Effort:
     Medium.

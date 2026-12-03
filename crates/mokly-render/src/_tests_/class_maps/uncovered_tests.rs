@@ -7,10 +7,9 @@ use mokly_css::types::{Bundle, StylesheetBundlerMock};
 use mokly_sidecar::methods;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::bundle_class_maps::ClassMapPath;
 use crate::render_environment::ClassMaps;
 use crate::stylesheet_class_maps::ClassMapsMock;
-
-use super::ClassMapPath;
 
 #[test]
 fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root() {
@@ -50,6 +49,7 @@ fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root()
                     route: String::new(),
                     css: String::new(),
                     assets: Default::default(),
+                    css_module_named_exports: Default::default(),
                     css_modules: uncovered.clone(),
                     inputs: Default::default(),
                     imported_by: Default::default(),
@@ -65,10 +65,14 @@ fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root()
         entry_files: vec!["entry.ts".into()],
         renderer: None,
         stories_files: vec![],
+        instance_name_props: None,
+        storybook_folders: Default::default(),
         source_root: "/repo".into(),
         configuration_directory: ".".into(),
         repository_roots: vec![],
         module_resolution: Default::default(),
+        vite: false,
+        vite_inputs: None,
     };
     let modules = BTreeMap::from([
         ("entry.ts".into(), vec!["covered.module.css".into()]),
@@ -76,7 +80,16 @@ fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root()
         ("orphan.module.css".into(), vec![]),
     ]);
     assert_eq!(
-        super::class_maps(&compiler, &modules, &params, ClassMapPath::Head).unwrap(),
+        super::prepare(
+            &compiler,
+            &modules,
+            &[],
+            &params,
+            &BTreeMap::new(),
+            ClassMapPath::Head,
+        )
+        .unwrap()
+        .maps,
         expected
     );
 }

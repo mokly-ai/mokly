@@ -38,6 +38,7 @@ fn base_class_maps_use_one_worker_pass_and_merge_in_root_order() {
                     assert!(bundle.resolution_files.is_empty());
                     assert!(bundle.resolution_roots.is_empty());
                     assert!(bundle.assets.is_empty());
+                    assert!(bundle.css_module_named_exports.is_empty());
                     assert!(bundle.imported_by.is_empty());
                     assert!(bundle.repository_aliases.is_empty());
                     assert!(bundle.dependency_digests.is_empty());
@@ -54,7 +55,11 @@ fn base_class_maps_use_one_worker_pass_and_merge_in_root_order() {
     let compiler = Unimock::new(
         StylesheetBundlerMock::bundle
             .each_call(matching!(_))
-            .answers(&|_, root| Ok(compiled(root).bundle))
+            .answers(&|_, root| {
+                let mut bundle = compiled(root).bundle;
+                bundle.css_module_named_exports = bundle.css_modules.clone();
+                Ok(bundle)
+            })
             .at_least_times(0),
     );
     let result =

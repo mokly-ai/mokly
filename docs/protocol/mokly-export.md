@@ -1,5 +1,7 @@
 # Static Build
 
+Status: A build checks the output against the roots from `main.*` only after it reserves the output and resolves Git. The [reservation order item](../../plans/follow-ups/output-reservation-before-storybook-roots.md) moves that check before both.
+
 ## Scope
 
 `mokly build` validates the catalogue, renders every view in memory, and
@@ -182,9 +184,8 @@ file content is exposed:
 [mokly/export-invalid] The output path "<path>" is not portable. Rename that file or folder, then build again.
 ```
 
-JSON permits DEL and the C1 controls as literal characters, so any category
-Cc character still present in that string is written as lowercase `\uXXXX`
-before it reaches the terminal.
+A category Cc character that the JSON string still holds, such as DEL or a
+C1 control, is written as lowercase `\uXXXX` before it reaches the terminal.
 
 ## Publish
 
@@ -200,6 +201,5 @@ cleanup follow the [upload cleanup rule](./mokly-upload.md#cli).
 
 Output confinement and ownership reservations follow the separate
 [safety contract](./mokly-export-safety.md). The output inventory and the
-imported CSS capture continue in
-[Static Build Public Files And Package Boundary](./mokly-export-public-files.md);
+imported CSS capture continue in the [public files contract](./mokly-export-public-files.md);
 the [ownership marker](./mokly-export-ownership.md) records exact file bytes.

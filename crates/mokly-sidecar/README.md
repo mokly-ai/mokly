@@ -114,8 +114,8 @@ Independent requests prefer an idle worker in the same source root, then an
 unspawned slot, then the oldest idle slot. Among the idle workers of one root,
 a call that names a generation prefers a worker that holds its current epoch
 and each input that the call needs, then another worker with that epoch.
-A head bundle prefers the idle head worker that compiled last, then older
-compilers, under the
+A `bundle` or `transformViteCss` call on the head root prefers the idle head
+worker that compiled last, then older compilers, under the
 [head bundle rank](../../docs/protocol/mokly-sidecar-root-scheduling.md#head-bundle-affinity).
 A successful head bundle counts as a compile unless its `cache` field is
 `memory` or `hit`. A new process starts without a compile. Ties and other
@@ -155,8 +155,9 @@ remains, as in a one-slot pool, the pool stops. The
 owns these rules.
 
 The pool keeps the last 30 successful render requests of the newest head
-generation, and no replay. `SidecarPool::record_served_render` also adds a
-store-served request without a call, when its source root is the launch
+generation. Replays and failed stories stay out of the window.
+`SidecarPool::record_served_render` also adds a request for a stored successful
+render without a call, when its source root is the launch
 repository and its generation is the newest head generation. An equal
 store-origin request already in the window adds no copy, and normal renders
 keep their order and their duplicates. The window and every warm-up share each
@@ -167,7 +168,9 @@ render or replay of the newest generation's epoch, with one attempt for each
 epoch. A warm-up sends the
 missing `restoreGeneration`, `cssModules`, `describe`, and `bindings` calls,
 then replays the recorded renders, one call at a time, and discards each
-result. Each warm-up call sets `Request::quiet`, so the sidecar drops the
+result. A failed story replay leaves the process available and the warm-up
+continues. Only a replay that returns markup can prove the worker warm.
+Each warm-up call sets `Request::quiet`, so the sidecar drops the
 console and output writes of the code that the call runs, and its timing
 records still appear. `Request::quiet` has no default, so each request builder
 chooses it. A request takes the worker after the call in flight, and the warm-up
@@ -269,7 +272,7 @@ before the request. The pool reads the store at most
 once for each call, also when the call runs again after a crash or a timeout.
 A failed restore invalidates that publication, and the result reports
 `damaged`, or `unavailable` when that removal finds the store unusable. A
-worker records the count of `esbuild` operation events of each `bundle`
+worker records the count of `esbuild` and `vite` events of each `bundle`
 request in a result field that never crosses the wire. After a successful
 `bundle` call, the pool uses that count to set the `cache` field of the
 result, which also never crosses the wire. A count of zero gives `hit` when
@@ -296,13 +299,16 @@ lifetimes. CSS source text belongs to stylesheet nodes. JavaScript bundle
 identity includes its module edges, loader inputs, and evaluation digest.
 PostCSS contexts have explicit source and resolution inputs and independent
 disposal. A timeout or crash kills the process and retries once under the
-[timeout rules](../../docs/protocol/mokly-sidecar-lifecycle.md). Debug
-builds also have `Pool::with_test_render_deadline`, which replaces the
+[timeout rules](../../docs/protocol/mokly-sidecar-lifecycle.md). The internal
+`fresh-worker-required` outcome uses the same replacement and retry path.
+Vite sends it before reloading a changed setup or evaluating a generation
+whose native dependency inputs conflict with those of the worker. The pool
+restores live generations on demand. Debug builds also have
+`Pool::with_test_render_deadline`, which replaces the
 deadline of render calls for process tests of a hanging render. Release builds
 do not compile it, so only the protocol defaults and `PoolOptions::timeout_ms`
-apply there. Other
-transport failures replace the process without a fallback render. A process
-recycles under the rules of the
+apply there. Other transport failures replace the process without a fallback
+render. A process recycles under the rules of the
 [memory sampling contract](../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling).
 `Pool::with_recycling` selects the rules of a pool. The default,
 `Recycling::RenderCountAndMemory`, recycles a process after 500 renders or
@@ -487,10 +493,11 @@ spawn the built sidecar and render a component, screen, story, and page. The
   that slot in `Pool::eager_claim` and hands it over in `Pool::take_eager`.
   [`src/pool_affinity.rs`](./src/pool_affinity.rs) chooses the slot that a
   request takes, and its `bind_context` binds the context of a call to the
-  selected slot for both `acquire` and `Pool::take_eager`. Its pure rank orders the idle slots of one root by the
-  generation state that a call needs. For a `bundle` call, it then prefers the
-  newest `Slot::last_compilation`, the epoch that `Pool::execute` records
-  after a head compile. Growth reuses a free slot before it adds a new one.
+  selected slot for both `acquire` and `Pool::take_eager`. Its pure rank
+  orders the idle slots of one root by the generation state that a call needs.
+  For a head `bundle` or `transformViteCss` call, it then prefers the newest
+  `Slot::last_compilation`, the epoch that `Pool::execute` records after a
+  head compile. Growth reuses a free slot before it adds a new one.
 - [`src/pool_root_bound.rs`](./src/pool_root_bound.rs) installs scoped root
   bounds and admits each exchange before `Pool::acquire`.
   `RootCallBound` in [`src/pool.rs`](./src/pool.rs) owns the bound's lifetime.
@@ -563,8 +570,8 @@ spawn the built sidecar and render a component, screen, story, and page. The
   seed, sets the `cache` outcome of its result, and offers the served recipe
   of each `Full` call to the store. The provenance keeps the loaded recipe of
   a restored stored compilation, with its runtime key and plan. A result with
-  that runtime key carries that plan. It reports `hit` when its count of
-  `esbuild` events is zero. `BundleAttempt` also holds the request pins of the
+  that runtime key carries that plan. It reports `hit` when the compile event
+  count is zero. `BundleAttempt` also holds the request pins of the
   live slot generations and the restored seeds. `install_live` and `install_released`
   pin each live or released seed before they restore it in the slot.
 - [`src/bundle_store.rs`](./src/bundle_store.rs) defines `BundleStore` with
@@ -613,6 +620,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
 - [`src/workers.rs`](./src/workers.rs) defines the injected `WorkerFactory`,
   `Worker`, `Clock`, and `Diagnostics` traits. It also defines `SpawnFailure`,
   the factory error that says whether a child process started.
+  `Diagnostics::operation` receives each `Operation` of
+  [`src/operations.rs`](./src/operations.rs): a catalogue esbuild call, a Vite
+  compile, or a PostCSS worker start or stop.
   `Diagnostics::for_source_root` lets the caller route the diagnostic text of
   one source root. `NodeFactory` asks for it with the source root of each
   process that it starts. A routed reporter still forwards timing lines and
@@ -635,7 +645,11 @@ spawn the built sidecar and render a component, screen, story, and page. The
   16 KiB of buffer capacity.
 - [`src/methods.rs`](./src/methods.rs), [`src/results.rs`](./src/results.rs),
   and [`src/wire.rs`](./src/wire.rs) define the request payloads, the result
-  payloads, and the envelopes of the wire protocol.
+  payloads, and the envelopes of the wire protocol. `StoryRender` carries
+  the rendered fragment or the story's export ID, display name, and failure
+  reason.
+  `Describe::storybook_entries` supplies each loaded folder's normalized
+  entries for published story IDs.
   `ModuleResolution.source_packages` carries the `sourcePackages` maps in
   layout order, typed in
   [`src/methods/source_packages.rs`](./src/methods/source_packages.rs).
@@ -650,8 +664,13 @@ spawn the built sidecar and render a component, screen, story, and page. The
   `bundle` request. `Call::postcss_context` gives the PostCSS context of a
   `processCss` call, a `prepareContext` call, or a prepared `bundle` call.
   The pool uses that context for its slot affinity and its release.
-  `results::Bundle` carries the optional `plan` beside `compiled`. Pool state, store calls, and restore requests take
-  only the `Bundle` settings. A successful `Response`
+  `results::Bundle` carries the optional `plan` beside `compiled`. Pool state,
+  store calls, and restore requests take only the `Bundle` settings.
+  [`src/pool_requests.rs`](./src/pool_requests.rs) assigns the returned
+  bundle's new epoch and records whether the replying worker already
+  described that generation. The epoch and description flag stay in Rust.
+  `Bundle::vite` selects the Vite compile path. It is omitted when false, so
+  the settings of an esbuild compile keep their bytes. A successful `Response`
   keeps its result as owned raw JSON until `decode_result` decodes the type of
   the pending request. A `bundle` result decodes as a `BundleReply`, and the
   restore origins of the `Client` resolve a short reply. A failed
@@ -665,9 +684,70 @@ spawn the built sidecar and render a component, screen, story, and page. The
   replies share them instead of copying them.
   `ReuseEvidence` can carry the `UncapturedEvidence` marker of a deliberate
   Serve edit omission. Its `captured`, `serve_edit`, and `reusable` methods
-  decide which candidates a call admits.
+  decide which candidates a call admits. A Vite compilation keeps its
+  `ViteRecipe` in `CompiledGeneration::vite`. The private
+  [`src/vite_recipe.rs`](./src/vite_recipe.rs) defines it, and
+  `compiled` re-exports it with its fetch types. The recipe holds the Vite
+  version, the entry URL, and one `ViteModuleFetch` for each module fetch.
+  Each `ViteFetchResult` is transformed code or an external module with its
+  `ViteExternalType`. The recipe also keeps the Node built-ins of the side,
+  the `storybook_setups` probes, and, for one graph, the declaring exports of
+  its modules. Each probe gives the directory that a candidate Storybook
+  folder selects, or `None` when the folder is absent. With several Storybook
+  folders, its `folder_graphs` hold one `ViteFolderGraph` of
+  [`src/vite_folder_graph.rs`](./src/vite_folder_graph.rs) for each folder:
+  its entry modules and stories files, its `ViteRendererState`, its fetches,
+  its declaring exports, its `ViteImportResolution` records, its module graph,
+  its setup digest, and its metadata inputs. The renderer state is absent,
+  ready, or failed with its diagnostic. When it is ready, the fetches of the
+  graph hold the renderer and its imports. Replay loads a ready renderer
+  through the virtual entry when the graph needs it. A `ViteImportResolution`
+  holds an importer, its written specifier, the module that the specifier
+  selects, and the file of that module. A replay restores each graph from
+  these fetches.
+- [`src/bundle_params.rs`](./src/bundle_params.rs) defines `Bundle`, the
+  settings of one bundle, which the generated types name `BundleParams`.
+  `Bundle::storybook_folders` maps stories files to their folders. Under
+  the Vite adapter, its `ViteSetupInputs` carry the files of `rebuild` watch
+  rules, the Storybook folders in root configuration order, and the folder of
+  the root of each discovered JavaScript entry. For the base, `ViteBaseEnv`
+  also carries the working-tree root, index membership, and the pinned tree
+  entries for dotenv selection.
+- [`src/vite_env.rs`](./src/vite_env.rs) defines `ViteEnvInput`, the shared
+  bundle and stylesheet record for a logical dotenv name, its consumed digest,
+  and its physical read route.
+- [`src/vite_css.rs`](./src/vite_css.rs) defines `TransformViteCss`, the
+  params of a `transformViteCss` call: the side's `Bundle` settings without
+  entries, the logical stylesheet path, and the selected physical file. For a
+  stylesheet that JavaScript imports, it also names the Storybook folder of
+  its graph. For another stylesheet under several Storybook folders,
+  `root_storybook_folder` can name the Storybook folder of the deepest root
+  that holds it. Its result is `results::ViteCss`: the CSS, the class map of a
+  CSS Module, and the digests of the inputs. When the request names no graph
+  folder and two or more Storybook folders are candidates, its
+  `storybook_setups` holds each candidate folder with the directory that it
+  selects, or `None` when the folder is absent. The generated types name them
+  `TransformViteCssParams` and `ViteCssResult`. The `imported_by` field,
+  `ViteCssResult.importedBy` on the wire, maps each input that the stylesheet
+  resolver resolved without a plugin report to the logical path of its direct
+  importer. `ViteCssModuleMaps` holds the class maps and the named bindings of
+  one graph, and the `folder_graphs` of `CssModules` install them for each
+  folder.
+- [`src/storybook.rs`](./src/storybook.rs) defines `ReadStorybookParams` and
+  `ReadStorybookResult`, the params and the result of a `readStorybook` call,
+  which reads the `stories` entries of one folder before discovery.
+  `ReadStorybookResult` holds the normalized entries, the dependency
+  directories, and the repository-relative read evidence. The evidence
+  includes each whole-file digest and the absent and unreadable candidates.
+  `PreviewSelection` keeps the selected candidate and absent candidates.
+  `PreviewModule` gives the selected candidate's real file and graph name.
+  `CompiledGeneration::storybook_previews` keeps one selection
+  for each compiled folder, on the esbuild path and under the Vite adapter.
+  [`src/request_timeout.rs`](./src/request_timeout.rs) gives
+  `Call::timeout_ms`, the default deadline of each request.
 - [`src/definitions.rs`](./src/definitions.rs) defines `Definitions`, the
-  inventory that `describe` returns.
+  inventory that `describe` returns. It lists each included story, including
+  the story that supplies the component parent.
 - [`src/error.rs`](./src/error.rs) defines `Error`, the fail-closed error
   categories.
 - [`src/typescript.rs`](./src/typescript.rs) provides `generate`, which

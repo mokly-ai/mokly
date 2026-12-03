@@ -17,7 +17,7 @@ use mokly_source_interface::tree::SourceTree;
 use crate::cache::{Artifact, RenderCache};
 use crate::comparison_input;
 use crate::delivery_inputs::DeliveryInputs;
-use crate::error::{GraphError, Result};
+use crate::error::Result;
 use crate::key::{NodeKind, key};
 use crate::policy::{FilePolicy, PublicPolicy};
 use crate::route_inventory::RouteInventory;
@@ -25,8 +25,8 @@ use crate::session::{Session, SessionInput};
 use crate::types::{RenderGeneration, RenderGraph, ResourcePlan};
 use crate::workers::{RenderWorkers, check_cancelled};
 use crate::{
-    config_key, dependency_inputs, error, markdown_assets, markdown_sources, planning, styles,
-    stylesheet_jobs, stylesheet_keys, watch_rules,
+    config_key, dependency_inputs, error, imported_assets, markdown_assets, markdown_sources,
+    planning, styles, stylesheet_jobs, stylesheet_keys, watch_rules,
 };
 
 /// Render graph composition root, reused for working-tree and base-side generations.
@@ -107,7 +107,7 @@ impl Graph {
         let mut stylesheet_resolution_files = BTreeSet::new();
         let mut stylesheet_resolution_roots = BTreeMap::new();
         let roots = styles::roots(&config, &self.inputs);
-        let configured: Vec<_> = styles::roots(&config, &DeliveryInputs::default())
+        let configured: Vec<_> = styles::local_roots(&config, &BTreeMap::new())
             .into_keys()
             .collect();
         let private_before: BTreeSet<_> = catalogue
@@ -118,11 +118,10 @@ impl Graph {
             .cloned()
             .collect();
         let local_roots: Vec<_> = roots
-            .values()
+            .iter()
             .filter(|root| root.local_css)
             .map(|root| root.path.clone())
             .collect();
-        let roots: Vec<_> = roots.into_values().collect();
         let bundles = self.workers.stylesheets(&roots, self)?;
         for (root, bundle) in roots.into_iter().zip(bundles) {
             comparison_input::stylesheet_imports(&mut stylesheet_imports, &root, &bundle);
@@ -133,9 +132,7 @@ impl Graph {
                     .iter()
                     .map(|(path, root)| (path.clone(), root.clone())),
             );
-            if let Err(source) = module_names.register(&bundle.css_modules) {
-                return Err(GraphError::Css { source });
-            }
+            styles::register_modules(&config, &mut module_names, &bundle)?;
             names.insert(&bundle.route, false)?;
             let stylesheet_key = stylesheet_keys::input(&config_key, &root, &bundle);
             let document_key = stylesheet_keys::output(&bundle);
@@ -180,13 +177,19 @@ impl Graph {
                     .inputs
                     .into_keys()
                     .chain(asset_inputs)
-                    .chain(bundle.dependency_digests.into_keys())
+                    .chain(bundle.dependency_digests.keys().cloned())
                     .filter(|path| {
-                        (!path.split('/').any(|part| part == "node_modules")
-                            || bundle.repository_aliases.contains(path)
-                            || bundle.plugin_inputs.contains_key(path))
+                        let reported = bundle.plugin_inputs.contains_key(path);
+                        let vite_dependency =
+                            config.vite() && bundle.dependency_digests.contains_key(path);
+                        let protected = reported || bundle.imported_by.contains_key(path);
+                        (!vite_dependency || protected)
+                            && (!path.split('/').any(|part| part == "node_modules")
+                                || bundle.repository_aliases.contains(path)
+                                || reported)
                             && (!markdown_assets.files.contains(path)
-                                || original_sources.contains(path))
+                                || original_sources.contains(path)
+                                || (vite_dependency && protected))
                     }),
             );
             imported_by.extend(
@@ -198,6 +201,14 @@ impl Graph {
             plugin_inputs.extend(bundle.plugin_inputs);
             directories.extend(bundle.directories);
         }
+        imported_assets::register_imports(
+            &self.inputs.imported_assets,
+            &self.inputs.dependency_aliases,
+            &mut catalogue,
+            &mut names,
+            &mut resources,
+            &mut imported_by,
+        )?;
         catalogue
             .model
             .sources

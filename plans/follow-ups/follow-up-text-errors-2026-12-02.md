@@ -9,7 +9,7 @@
   - Items that a status line links, with no **Done when** slot, and each
     status line that links them:
     - `plans/follow-ups/dependency-security-wrangler-claim.md`:
-      `docs/protocol/dependency-security.md:3`.
+      `docs/protocol/dependency-maintenance-choices.md:3`.
     - `plans/follow-ups/fallback-keys-checkout-folder.md`:
       `docs/protocol/mokly-shell-delivery.md:3`.
     - `plans/follow-ups/host-content-cleanup-errors.md`:

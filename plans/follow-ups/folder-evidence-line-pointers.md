@@ -34,9 +34,8 @@
   `plans/follow-ups/release-cleanup-replace-helper.md:7`,
   `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and
   70, `plans/follow-ups/esbuild-memory-after-bundle.md:11` and line 35,
-  `plans/follow-ups/large-benchmark-sampling-cleanup.md:35` and line 36,
-  `plans/follow-ups/capture-totals-use-extra-handoff.md:6`, and
-  `plans/follow-ups/package-report-parent-watchdog.md:6`.
+  `plans/follow-ups/large-benchmark-sampling-cleanup.md:35` and line 36, and
+  `plans/follow-ups/capture-totals-use-extra-handoff.md:6`.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
   fix adds a scope round of about thirty minutes before the final gate.
@@ -212,9 +211,9 @@
       `capture_reporting(workers, phases)` is now at line 150, the `counts`
       field of the returned `Services` at line 156, and
       `fn capture_reporting` at lines 161 to 175.
-    - `package-report-parent-watchdog.md:6` cites
+    - `package-report-parent-watchdog.md:6` cited
       `scripts/release/package_reports.mjs:34` for `validateCliReport`. The
-      function now starts at line 61.
+      function now starts at line 61, and the item points there.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
     so that one later change updates the line references together. A fix in
     the folder evidence branch was rejected, because it adds a scope round
@@ -225,19 +224,23 @@
     `docs/`, `plans/`, and every `README.md` for it. No rule covers a cited
     line that only moved, as `follow-up-pointers-anchor-on-symbols.md`
     records.
-- **Problem:** 54 line pointers in 19 follow-up items cite wrong source lines,
-  mostly because the code moved. 35 of them remain of the 52 pointers that
-  this item recorded by 2026-11-22: 41 at its start, 7 from #465, and 4 from
-  the warm edit change. The perf follow-up refresh of 2026-12-01 found 13
-  more, and the heap growth follow-up of #662 found the other 6.
+- **Problem:** This inventory recorded 57 pointers in 20 follow-up items
+  that cited wrong source lines, mostly because the code moved. Of the first
+  52 pointers, 41 came from the original inventory, 7 from #465, and 4 from
+  the warm edit change. Of those 52, 38 remained before the fallback repair.
+  The perf follow-up refresh of 2026-12-01 found 13 more, and the heap growth
+  follow-up of #662 found the other 6. The repairs in
+  `fallback-keys-checkout-folder.md` and `package-report-parent-watchdog.md`
+  leave 53 pointers in 18 items.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 19 items get true source pointers again
+- **Root question:** How do these 18 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 54 pointers at that branch's
-    commit. Cost: the next move can break them again. Effort: Small.
+  - **A.** In a later branch, re-anchor the 53 pointers that are still wrong
+    at that branch's commit. Cost: the next move can break them again.
+    Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
     reader then finds a moved target by its name, and a search for the name
     finds the pointer. Cost: the lines can still drift. Effort: Small.
@@ -289,7 +292,20 @@
     the same class for protocol pages. Its option B lists the items that cite
     a changed line range of a protocol page, such as the pointers of
     `esbuild-memory-after-bundle.md` into `docs/protocol/mokly-sidecar-memory.md`.
-- **Recommendation:** B. It fixes the 54 recorded pointers and keeps them
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
+    the same class, for line pointers into protocol pages. That item asks the
+    user for a rule of the shared skills. Under it, an item points to each
+    protocol rule with a section link and the opening words of the rule.
+    `follow-up-pointers-anchor-on-symbols.md` holds the rule proposal for
+    code pointers. One branch can fix the code pointers here and
+    the protocol pointers of the same items under that answer. Neither item
+    waits for the other.
+  - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
+    [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
+    the same class and the same fix, for 16 other items and more. Their
+    recommended option also re-anchors each moved code pointer with a symbol
+    beside it. One branch can fix all three items.
+- **Recommendation:** B. It fixes the 53 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the

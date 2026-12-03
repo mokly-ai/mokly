@@ -3,7 +3,11 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from options C and D of decision 1 of the plan of branch `calummoore/conductive-cheaper-sidecar-renders-63nf`. Rewritten on 2026-12-02 by branch `calummoore/conductive-sidecar-render-later-gains-2xfa`, which applied the other parts of this item.
-- **Location:** `packages/mokly/src/sidecar/styles.ts:124`, where `collectStyles` gives each instance and slot its `Scope` element, and `packages/mokly/src/authoring/components.ts:127` and `packages/mokly/src/authoring/components.ts:184`, which call it.
+- **Location:** `packages/mokly/src/sidecar/styles.ts:134-135`, where
+  `collectStyles` adds the `Scope` element.
+  `packages/mokly/src/authoring/usage.ts:95` and
+  `packages/mokly/src/authoring/supplied-slots.ts:98` call this wrapper for
+  instance and slot output.
 - **Reason:** Without the element, a server-action form inside a Mokly component of some catalogue can get another `$ACTION_KEY`, and a speed change keeps every output byte unless Cal decides otherwise.
 
 - **Source:** Design.

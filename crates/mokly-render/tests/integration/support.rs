@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
 use mokly_catalogue::config_types::ResolvedConfig;
@@ -16,39 +16,44 @@ use mokly_platform::processes::SystemProcessGroups;
 use mokly_render::physical_inputs::SystemPhysicalInputs;
 use mokly_render::runtime::Runtime;
 use mokly_sidecar::methods::Call;
-use mokly_sidecar::operations::Operation;
 use mokly_sidecar::pool::{Pool, RootCallBound, SidecarPool};
 use mokly_sidecar::pool_options::{Launch, PoolOptions};
 use mokly_sidecar::process_clock::SystemClock;
 use mokly_sidecar::process_factory::NodeFactory;
 use mokly_sidecar::process_memory::SystemMemory;
 use mokly_sidecar::wire::MethodResult;
-use mokly_sidecar::workers::Diagnostics;
 use tempfile::TempDir;
 
-use super::process_counts::{CountedFactory, ProcessCounts};
+use super::process_counts::{CountedFactory, ProcessCounts, Reporter};
 
 #[path = "../../../../tests/rust/package_version.rs"]
 pub(super) mod package_version;
 
-struct Reporter {
-    messages: Mutex<Vec<String>>,
-    counts: Arc<ProcessCounts>,
-}
-impl Diagnostics for Reporter {
-    fn operation(&self, operation: Operation, pid: u32) {
-        self.counts.record(operation, pid);
-    }
-
-    fn emit(&self, message: &str) {
-        eprintln!("{message}");
-        self.messages.lock().unwrap().push(message.into());
-    }
-}
+type GenerationRelease = (mpsc::Sender<String>, mpsc::Receiver<()>);
 
 pub(super) struct CapturedPool {
-    pub(super) inner: Arc<dyn SidecarPool>,
+    inner: Arc<dyn SidecarPool>,
     pub(super) calls: Mutex<Vec<Call>>,
+    release: Mutex<Option<GenerationRelease>>,
+}
+
+impl CapturedPool {
+    pub(super) fn new(inner: Arc<dyn SidecarPool>) -> Self {
+        Self {
+            inner,
+            calls: Mutex::default(),
+            release: Mutex::default(),
+        }
+    }
+
+    pub(super) fn hold_next_generation_release(
+        &self,
+    ) -> (mpsc::Receiver<String>, mpsc::Sender<()>) {
+        let (entered, releasing) = mpsc::channel();
+        let (finish, waiting) = mpsc::channel();
+        *self.release.lock().unwrap() = Some((entered, waiting));
+        (releasing, finish)
+    }
 }
 
 impl SidecarPool for CapturedPool {
@@ -59,6 +64,11 @@ impl SidecarPool for CapturedPool {
         self.inner.served_generation(generation, epoch);
     }
     fn release_generation(&self, generation: &str, epoch: u64) {
+        let release = self.release.lock().unwrap().take();
+        if let Some((entered, waiting)) = release {
+            entered.send(generation.into()).unwrap();
+            let _ = waiting.recv();
+        }
         self.calls
             .lock()
             .unwrap()
@@ -122,35 +132,30 @@ impl Consumer {
         );
         let clock = Arc::new(SystemClock::new());
         let processes = Arc::new(ProcessCounts::default());
-        let pool = Arc::new(CapturedPool {
-            calls: Mutex::new(Vec::new()),
-            inner: Arc::new(Pool::new(
-                Arc::new(CountedFactory {
-                    inner: Arc::new(NodeFactory::new(
-                        Arc::new(SystemProcessGroups),
-                        clock.clone(),
-                        Arc::new(Reporter {
-                            messages: Mutex::default(),
-                            counts: processes.clone(),
-                        }),
-                        Arc::new(SystemMemory),
-                    )),
-                    counts: processes.clone(),
-                }),
-                clock,
-                Launch {
-                    capture_durability: false,
-                    node: "node".into(),
-                    entry: workspace.join("packages/mokly/dist/sidecar.js"),
-                    repository: directory.path().into(),
-                    version: package_version::read(),
-                },
-                PoolOptions {
-                    size: sidecars.try_into().unwrap(),
-                    timeout_ms: None,
-                },
-            )),
-        });
+        let sidecar = Pool::new(
+            Arc::new(CountedFactory {
+                inner: Arc::new(NodeFactory::new(
+                    Arc::new(SystemProcessGroups),
+                    clock.clone(),
+                    Arc::new(Reporter::new(processes.clone())),
+                    Arc::new(SystemMemory),
+                )),
+                counts: processes.clone(),
+            }),
+            clock,
+            Launch {
+                capture_durability: false,
+                node: "node".into(),
+                entry: workspace.join("packages/mokly/dist/sidecar.js"),
+                repository: directory.path().into(),
+                version: package_version::read(),
+            },
+            PoolOptions {
+                size: sidecars.try_into().unwrap(),
+                timeout_ms: None,
+            },
+        );
+        let pool = Arc::new(CapturedPool::new(Arc::new(sidecar)));
         let runtime = Arc::new(Runtime::new(
             Arc::new(WorkingTree),
             Arc::new(WorkingTree),

@@ -46,7 +46,7 @@
       pressure, at `crates/mokly-sidecar/src/pool_recycle.rs:28`.
     - Its process crashed or timed out.
     - Its process served the base commit. `Pool::isolate` at
-      `crates/mokly-sidecar/src/pool_sources.rs:34` ends that process first.
+      `crates/mokly-sidecar/src/pool_sources.rs:36` ends that process first.
   - On `examples/basic`, the first wave of the pass waited 0.75 to 0.85 s
     while the pool spawned five more sidecars and replayed the generation on
     each. The pass took 4.9 to 5.3 s against a 4 s target.
