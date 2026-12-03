@@ -65,28 +65,26 @@ function Move-DirectoryToLocalDisk([string]$source, [string]$destination, [switc
     Write-Output "Moved $source to $destination."
 }
 
-try {
-    $npmCache = @(npm config get cache)
-    if ($LASTEXITCODE -ne 0 -or $npmCache.Count -ne 1 -or [string]::IsNullOrWhiteSpace($npmCache[0])) {
-        throw "npm did not return a cache path. Exit code $LASTEXITCODE."
-    }
-} catch {
-    $npmCache = @()
-    Write-Output "::warning::Could not read the npm cache path. $_"
-}
-
 $localRoot = Join-Path $env:RUNNER_TEMP 'local-disk'
-Move-DirectoryToLocalDisk (Join-Path $env:USERPROFILE '.cargo') (Join-Path $localRoot 'cargo-home')
-Move-DirectoryToLocalDisk 'C:\npm' (Join-Path $localRoot 'npm') -KeepNpmPrefix
-
-if ($npmCache.Count -eq 1) {
+if ([string]::IsNullOrEmpty($env:npm_config_prefix)) {
+    Write-Output '::warning::The runner image sets no npm prefix. Keeping its npm setup.'
+} else {
     try {
         $npmGlobal = Join-Path $localRoot 'npm-global'
-        New-Item -ItemType Directory -Path $npmGlobal -Force | Out-Null
-        Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8 -Value @("npm_config_cache=$($npmCache[0])", "npm_config_prefix=$npmGlobal")
+        $npmGlobalEtc = Join-Path $npmGlobal 'etc'
+        New-Item -ItemType Directory -Path $npmGlobalEtc -Force | Out-Null
+        $imageConfig = Join-Path $env:npm_config_prefix 'etc\npmrc'
+        if (Test-Path -LiteralPath $imageConfig -PathType Leaf) {
+            # npm reads global config from its prefix. This copy keeps the image's download cache path.
+            Copy-Item -LiteralPath $imageConfig -Destination (Join-Path $npmGlobalEtc 'npmrc')
+        }
+        Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8 -Value "npm_config_prefix=$npmGlobal"
         Write-Output "Set the global npm prefix to $npmGlobal."
     } catch {
         Write-Output "::warning::Could not move the global npm prefix. $_"
     }
 }
+
+Move-DirectoryToLocalDisk (Join-Path $env:USERPROFILE '.cargo') (Join-Path $localRoot 'cargo-home')
+Move-DirectoryToLocalDisk 'C:\npm' (Join-Path $localRoot 'npm') -KeepNpmPrefix
 exit 0

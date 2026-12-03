@@ -168,10 +168,10 @@ has no separate local disk, the job keeps all three folders on the system disk.
 
 Decision: keep these folders on the local disk, because the system disk writes
 small files three to five times slower: 20,000 small files took 13 to 19
-seconds there and 4 seconds on the local disk. The move takes about 1.5 seconds
-and saves about 14 seconds in the install of the pinned npm, 6 seconds in the
-Rust build cache restore, and 5 seconds in each of the three Cargo phases that
-unpack crate sources.
+seconds there and 4 seconds on the local disk. The move takes about 2 seconds
+and saves 11 to 14 seconds in the install of the pinned npm, about 6 seconds in
+the Rust build cache restore, and about 5 seconds in each of the three Cargo
+phases that unpack crate sources.
 
 Rejected: a Dev Drive, a ReFS developer volume in a virtual disk on the local
 disk, for the checkout and the same folders. It made `npm ci` 33 to 79 seconds
