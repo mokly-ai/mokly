@@ -1,0 +1,605 @@
+# Build And Publish Send Each View Through All Stages In One Pass
+
+Status: Active. On branch `calummoore/screen-capture-optimization-dtjg`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says.
+
+`mokly build` and `mokly publish` run stage by stage. With Changes, the build
+renders every head view into a head capture. Then it prepares the base,
+renders every base view into a base capture, compares the two captures, and
+writes the output. Each capture holds at most 256 MiB. A view that does not fit
+renders again when a later stage reads it. An equal-key base view renders
+again, because its head render left the render cache long before the base
+reads it. A head-only build also renders into the head capture before it
+writes. On Conductive pull request #709, with the packed captures of #681, each
+capture keeps 6,651 of 6,868 views, and the build renders 14,371 times. A timed
+build on a slow E2B host took 337.5 s, with about 61 s of CPU that sits idle
+between the stages.
+
+This change gives `build` and `publish` with Changes one pass over the views.
+The build prepares the head, then the base. Then each view goes through its
+head render, its base render, its comparison, and its writes in a sliding
+window. The work that needs every view runs after the pass. An equal-key base
+view takes the head render and does not render again. No stage holds a whole
+side. Decision 4 asks whether head-only builds use the same pass. The change
+does not touch Serve, which keeps its flow and its kept base. It adds no
+render store use of its own, no cross-build cache, and no larger template.
+
+Contract owners:
+
+- [Base and head capture](../docs/protocol/mokly-comparison-capture.md) and
+  [comparison serving](../docs/protocol/mokly-comparison-serving.md).
+- [Static export](../docs/protocol/mokly-export.md),
+  [build warnings](../docs/protocol/mokly-build-warnings.md), and
+  [publication](../docs/protocol/mokly-publication.md).
+- [Runtime](../docs/protocol/mokly-runtime.md),
+  [on-demand rendering](../docs/protocol/mokly-on-demand.md),
+  [catalogue Changes](../docs/protocol/mokly-catalogue-changes.md), and
+  [shell delivery](../docs/protocol/mokly-shell-delivery.md).
+- [Base preparation](../docs/protocol/mokly-base-preparation.md) and
+  [eager base preparation](../docs/protocol/mokly-eager-base-preparation.md).
+- [Sidecar source root scheduling](../docs/protocol/mokly-sidecar-root-scheduling.md).
+- [Terminal progress](../docs/protocol/mokly-terminal-progress.md),
+  [terminal steps](../docs/protocol/mokly-terminal-steps.md),
+  [terminal output](../docs/protocol/mokly-terminal-output.md), and
+  [terminal cache line](../docs/protocol/mokly-terminal-cache.md).
+- [Timings](../docs/protocol/mokly-timings.md) and
+  [review timing records](../docs/protocol/mokly-review-timings.md).
+- The [Rust core architecture](../docs/architecture/rust-core.md).
+- The READMEs of [`mokly-cli`](../crates/mokly-cli/README.md),
+  [`mokly-compare`](../crates/mokly-compare/README.md),
+  [`mokly-graph`](../crates/mokly-graph/README.md),
+  [`mokly-static`](../crates/mokly-static/README.md),
+  [`mokly-sidecar`](../crates/mokly-sidecar/README.md), and the
+  [cloud mockups](../docs/mockups/README.md).
+
+Replaced ways:
+
+- The stage order of `build` and `publish` → the per-view pass. Moved in
+  Milestones 5 and 6. Consumers:
+  - `crates/mokly-cli/src/build_prepare.rs`, `build_changes.rs`,
+    `static_build.rs`, and `render_counts.rs`.
+  - The build path of `crates/mokly-compare/src/base_classification.rs` and
+    `comparison.rs`.
+  - `crates/mokly-static/src/assembly.rs`, `assembly_views.rs`,
+    `comparison_output.rs`, and `comparison_files.rs`.
+  - The base reads of `crates/mokly-compare/src/projection_inputs.rs` and
+    `projection_removed.rs`.
+  - The tests and the docs that the research under
+    `.context/per-view-build-pass/` lists.
+- The head capture → the pass window. Deleted in Milestone 6 when Decision 4
+  chooses B. Under its option A, the head capture stays for head-only builds.
+  Consumers:
+  - `capture_head` of `ChangesService`, `PhasedChanges`, `Comparison`, and
+    `CountedComparison`.
+  - `CaptureSide::Head` and `DEFAULT_HEAD_CAPTURE_BYTES`.
+  - The tests that refer to them.
+- The base capture and the early base renders of `build` and `publish` → the
+  pass. The base capture code stays for Serve. Deleted from the build path in
+  Milestone 6, with each build-only part that no consumer then uses, such as
+  the worker preparation of uncaptured views and its read limit.
+
+## Coordination
+
+Open branches of the performance orchestrator change the same code.
+
+- Workspace 504, `calummoore/conductive-stylesheet-compilations-once-3nk2`,
+  owns `crates/mokly-compare/src/capture_styles.rs`, the kept stylesheet text,
+  and `Session::resource`.
+- Workspace 499, `calummoore/conductive-serial-work-in-base-prepare-m8mn`,
+  owns `comparison_read_limit.rs`, `comparison_preparation.rs`,
+  `base_classification.rs`, `crates/mokly-cli/src/changes_base.rs`, and the
+  root bound of the sidecar pool.
+- Workspace 449, `calummoore/remote-cache-feature-jkjb`, adds the render
+  store to `build` and `publish` in its stage 1. It reads the store after a
+  render cache miss and offers each rendered document to the store writer,
+  through the captures. It changes `session_render.rs`,
+  `session_persistence.rs`, and `collection_jobs.rs` of `mokly-graph`,
+  `comparison_capture.rs`, `static_setup.rs`, and `one_shot/phases.rs`. The
+  pass keeps those reads and offers for each view. The branch that lands
+  second moves them.
+- Milestones 3 to 6 start after workspaces 504 and 499 are on `main`.
+  Milestones 1 and 2 can start before. The orchestrator sets the merge order.
+
+## Decisions
+
+### 1. Running each screen through all stages
+
+- **Severity:** Medium. **Effort:** Large.
+- **Source:** Design. Cal's question of 2026-12-03 in workspace 507. The performance orchestrator recorded it first as its item 26.
+- **Category:** Performance.
+- **Location:** `crates/mokly-cli/src/build_prepare.rs:57-90`, `crates/mokly-compare/src/base_classification.rs:72-149`, `crates/mokly-compare/src/comparison.rs:119-234`, `docs/protocol/mokly-comparison-capture.md:11-15`, and `docs/protocol/mokly-export.md:128-129`.
+- **Terms:**
+  - **Capture:** the in-memory store of one side's rendered views, at most 256 MiB. A view that does not fit renders again when a later stage reads it.
+  - **Render cache:** the 256 MiB in-memory cache of rendered views, keyed by a hash of each view's inputs. Both sides share it.
+  - **Equal-key view:** a view with the same input hash on both sides. The base takes the head's render from the render cache while the cache still holds it.
+  - **Base preparation:** the work before the first base render: Git extraction, the dependency choice and install, discovery, and the base JavaScript bundle.
+- **Background:**
+  - The protocol rejected this flow because "a reorder changes the build's stage order". Workspace 497 left out "reading each base view directly after its head view".
+  - The base dependency choice uses the dependency folders of the head preparation, which ends before the first head render.
+  - On #709, 4,140 of 6,868 views have equal keys, and all of them give the same bytes on both sides.
+  - The orchestrator's stage split of `main` at `406de1f5f`, timed on a slow host: head check 20.7 s, head capture 113.2 s, base preparation 36.3 s, base capture 110.7 s, comparison 31.5 s, page writes 24.7 s. About 61 s of CPU sits idle across the stages.
+  - Shared assumptions:
+    - The output stays byte-identical.
+    - Each sidecar serves one side.
+    - The template stays at 4 vCPU and 8 GiB, by Cal's decision of 2026-12-02.
+    - Serve keeps its flow.
+  - The options check found one more shared assumption: `build` and `publish` use no render store. Its reason is gone. Cal chose the render store for `build` and `publish` on 2026-12-01, and on 2026-12-02 chose that they keep each entry that they write until they end. Stage 1 of workspace 449 builds it. Option H drops the assumption.
+- **Problem:** Each stage waits until the previous stage has finished every view. So each side keeps its views until a later stage reads them, or renders them again.
+- **Impact if no action:** About 4,775 renders of #709, a third of the total, stay in each build, unless item 25 B of the orchestrator removes the equal-key part. Each view that Conductive adds beyond the capture bound renders again.
+- **Root question:** How should a pull request build hold each view in memory only briefly, and still render each view at most once? The options check gave a better question, after the decision: how should a pull request build give its shortest wall time on the fixed template, with no repeated render and memory that does not grow with the catalogue?
+- **Options:**
+  - **A.** Keep today's order. Let item 25 B of the orchestrator remove the equal-key base renders. Effort: Small.
+  - **B.** Start the base preparation during the head capture. Workspace 499 measured about 4 to 5 s. Effort: Large.
+  - **C.** Capture the head, then compare and write each view when its base render ends, with no base capture. Guess: 10 to 20 s. Effort: Large.
+  - **D.** One pass per view: prepare the head, then the base, then send each view through head render, base render, comparison, and page write in a sliding window. Guess: 70 to 85 s faster on a slow host, timed, and about 0.4 GB less memory. Effort: Large.
+  - **E.** Keep today's order, and write views that do not fit a capture to a private disk store. About 4 s on #709. Effort: Large.
+  - **F.** Capture the base first, then one head pass renders, compares, and writes each view. Guess: 10 to 20 s. Effort: Large.
+  - **G.** Added by the options check after the decision. Keep one side's capture. Stream the other side through all stages, and give it each equal-key composition from that capture. Sidecars serve one root at a time. Cost: a 256 MiB capture of a whole side stays, its views render again past about 6,650 Conductive views, and one wait between the sides stays. Effort: Large.
+  - **H.** Added by the options check after the decision. Keep today's order, and use the render store of workspace 449's stage 1 with the side identity fix of `plans/follow-ups/side-specific-render-store-identity.md`. A dropped view and an equal-key base view then come from the store. Cost: each skipped render becomes a disk read and a decode, an offer that the store writer drops still renders, and the idle CPU between the stages and the capture memory stay. Effort: Medium for this plan, because stage 1 is its own branch.
+- **Left out:**
+  - Batches of views through all stages: they need every rule change of D and add a pause at each stage end.
+  - Per-view renders before the base is prepared: no base render can start before base preparation ends. Head renders can start earlier, but that is the overlap of B, and a longer head lead holds a whole side.
+  - A larger capture or template: Cal fixed the template on 2026-12-02, and memory would grow with the catalogue.
+  - The same flow in Serve: Serve reuses a kept base across edits, and a per-view flow keeps no base.
+- **Wider fix:** D. No stage waits for a whole side, so no view drops out of memory and renders again, at any catalogue size.
+- **Previous examples:**
+  - The rejected "reordered build" in `docs/protocol/mokly-comparison-capture.md:11-15`.
+  - The left-out approach of `plans/follow-ups/equal-key-base-views-render.md`.
+  - Option C of `plans/follow-ups/head-capture-overflow-renders-twice.md`.
+  - Commit `a9dd1e815` (#220), which added the bounded head capture.
+- **Recommendation:** D. It keeps no whole side in memory or on disk, and it removes the equal-key base renders under the sharing rule in force. The options check kept D: G keeps a whole-side capture, and H keeps the idle CPU between the stages. H comes anyway with stage 1 of workspace 449, so D's gain over that `main` can be smaller than its guess.
+- **Decision:** D, by Cal, on 2026-12-03: "D - make sure to test with E2B on the conductive repo." So Milestone 7 and the last milestone test the change with E2B builds of Conductive. The decision covers the costs that option D named: the change of the stage-order decision, the rule that all renders and Changes end before the first write, the rule that `build` prepares no base early, the progress phases that merge into one pass, both sides' sidecars at once with a split that follows the work, the deletion of comparison files after a base failure part way, a head error that shows after base work starts, and two flows for `build` and Serve.
+
+### 2. Progress lines of the pass
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design.
+- **Category:** UX wording.
+- **Location:** `crates/mokly-cli/src/phase_format.rs:10-50`, `crates/mokly-cli/src/one_shot/phases.rs:19-113`, `crates/mokly-cli/src/render_counts.rs:13-98`, `docs/protocol/mokly-terminal-progress.md:17-75`, `docs/protocol/mokly-terminal-steps.md:16-22`, `docs/mockups/src/fixtures/build-publish-output.ts:55-110`, and `infra/scripts/catalogue_recording_streams.py:20-62`.
+- **Terms:**
+  - **Phase:** one line group of the terminal progress, such as `Rendering catalogue`, with a start line, count lines, and one end line.
+  - **Step:** the words after the phase label, such as `Comparing with origin/main · reading base catalogue`.
+- **Background:**
+  - Today a Changes build prints `Rendering catalogue` with a count of head documents. Then it prints `Comparing with origin/main` with the steps `reading base catalogue`, `extracting base sources`, `installing base dependencies`, `rendering base catalogue` with a count of base documents, and `finding changes`. The Changes line, such as `Changes ready · 1 change · 1 moved · 2 ignored-only (1m 03s)`, ends that phase. Then `Writing static output` runs.
+  - In the pass, the base preparation runs before any view renders. Both sides render together, and the writes happen during the pass.
+  - The cloud build log mockup copies these lines. The parser of the catalogue recordings matches the phase labels, the step words, and both count forms.
+  - Head-only builds keep `Rendering catalogue` with a count, and `Writing static output`.
+  - Serve shares the comparison steps and keeps its flow. So a new or moved step applies only to `build` and `publish`.
+  - Every option follows three rules:
+    - The count totals the head and base documents of the pass. A base document that takes the head render counts when its base read ends.
+    - In a Changes build, the cache line waits until the head preparation ends. A cache that opens later writes the line at once. This replaces the rule that the line waits while the head renders, because the base caches now open before the head renders.
+    - After a base failure, the line `Changes unavailable · reason (time)` replaces the Changes line, and the head-only pass follows.
+- **Problem:** The old phases no longer match the work. `Rendering catalogue` would end only after the base work, and a base count has no pass of its own.
+- **Impact if no action:** Users see phases in an order that does not match what runs, and durations that measure the wrong work.
+- **Root question:** Which phases, steps, counts, and end lines does a Changes build print, so that users see what runs, how far it is, and where the time went?
+- **Options:**
+  - **A.** Keep the phase labels and the end lines. `Rendering catalogue` covers the head preparation, the base preparation, and the pass. Its lines show the base steps and one count of the documents of both sides. `Comparing with origin/main` covers only `finding changes` and ends with the Changes line. After a base failure, `Changes unavailable` follows `Rendering catalogue (…)`. Cost: the base steps appear under `Rendering catalogue`, and the Changes line's time measures only the last seconds. Effort: Medium.
+  - **B.** One `Comparing with origin/main` phase covers everything after the configuration. Its steps are `reading catalogue`, `reading base catalogue`, `extracting base sources`, `installing base dependencies`, `rendering both catalogues` with one count of the documents of both sides, and `finding changes`. The Changes line ends it, and its time covers the whole comparison. After a base failure, `Changes unavailable` ends the phase, and a second phase, `Rendering catalogue`, runs the head-only pass. Cost: Changes builds no longer print `Rendering catalogue (…)`, a head preparation failure shows under `Comparing with origin/main`, and the mockup and the parser change more. Effort: Medium.
+  - **C.** Four phases: `Preparing catalogues` with the base steps, `Rendering catalogue` with one count of both sides, `Comparing with origin/main · finding changes` with the Changes line, and `Writing static output`. After a base failure in the preparation, `Changes unavailable` ends `Preparing catalogues`. After a base failure in the pass, it follows `Rendering catalogue (…)`. Cost: a new phase label, and the Changes line's time measures only the last seconds. Effort: Medium.
+- **Left out:**
+  - A count for each side on two lines at once: the progress shows one phase line at a time.
+  - One line with a count for each side: the window keeps both sides within a few views of each other, so a second count adds length and no information.
+  - Today's labels and step words, with the head preparation under `Rendering catalogue` and the pass under `rendering base catalogue`: the words would name the wrong work.
+- **Wider fix:** None. The choice is about the words of one output, and no class of problem repeats.
+- **Previous examples:** the comparison steps of `docs/protocol/mokly-terminal-steps.md`, which added the step words.
+- **Recommendation:** C. Each end line of C measures the work that it names, and Changes builds keep the `Rendering catalogue` line of head-only builds. The first draft recommended B. The options check found that B times the whole pass under `Comparing with origin/main`, shows head preparation failures under that phase, and needs a second phase after a base failure.
+- **Action:** ask the user, because each option changes the progress lines that users see, and no requirement covers lines for the pass.
+
+### 3. Timing records of the pass
+
+- **Severity:** Low. **Effort:** Medium.
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-review-timings.md:8-25,76-80`, `docs/protocol/mokly-timings.md:59-65,116-119,167-172`, `crates/mokly-cli/src/serve_trace_cache.rs:7-16`, and `tests/static_capture_timing.test.ts:8-170`.
+- **Terms:**
+  - **Span:** one timed record pair of `--debug-timings`, with a stage name, a parent, and fields.
+- **Background:**
+  - Today a Changes build emits the head `review.capture-side` under `output.write`, then `changes.classify` with `review.base-tree`, which holds the base capture, and `review.compare-views`. Then `output.stage` runs.
+  - The performance checks read these spans to split a build into stages.
+  - The pass has no head capture, no base capture, and no separate page writes.
+  - `admittedViews` of `review.compare-views` counts views that capture evidence proved equal. The pass has no capture, so the chosen option gives it a new meaning.
+  - Every option also states the records of a base failure, the span that holds the closing writes, and the `render.cache` counts record of the pass span.
+- **Problem:** The capture spans and the stage split describe work that the pass no longer does.
+- **Impact if no action:** The timing records keep spans that describe no work, and the performance checks lose their stage split.
+- **Root question:** How do the timing records of `build` and `publish` split a build's time into its parts, idle time included, when head work, base work, comparisons, and writes overlap?
+- **Options:**
+  - **A.** One pass span, `output.views`, directly under `output.write`, in every build. It carries the counts of views, of head and base documents, of shared base documents, and of rendered documents for each side, and the summed milliseconds of head reads, base reads, comparisons, and writes. `review.base-tree` covers the base preparation and moves under `output.write`. `changes.classify` covers the work after the pass and keeps the `review.compare-views` counts record. `review.capture-side` leaves `build` and `publish`. Effort: Medium.
+  - **B.** `changes.classify` stays the parent of all Changes work: `review.base-tree`, a pass span `review.view-pass`, and `review.compare-views`. Head-only builds emit `output.views` for their pass. Cost: two names for one pass. Effort: Medium.
+  - **C.** A span for each kind of work of each view inside the pass. Cost: about 55,000 more records on #709, a start and an end for each span. Effort: Medium.
+  - **D.** Added by the options check. A, plus three fields on `output.views`: the root limits H and B, the summed sidecar time of each root, and the time that the window stayed full. Milestone 7 can then see whether one root's sidecars sat idle. Cost: three fields, their rule in `docs/protocol/mokly-review-timings.md`, and one test. Effort: Medium.
+- **Left out:** No pass span: the records would then not show the largest part of a build.
+- **Wider fix:** None. No class of problem repeats.
+- **Previous examples:** the summed milliseconds of Serve's `review.compare-views` record in `docs/protocol/mokly-review-timings.md:49-63`.
+- **Recommendation:** D. One span name holds the pass of every build, its sums give the stage split that the performance checks use, and its root fields give the evidence that the fixed root split of the design waits for. The first draft recommended A, which has no record of idle sidecars.
+- **Action:** ask the user, because each option adds timing records that no requirement covers.
+
+### 4. Head-only builds and the pass
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design. The options check of 2026-12-03 found that a design call of the first draft went beyond Decision 1.
+- **Category:** Performance.
+- **Location:** `crates/mokly-cli/src/build_prepare.rs:57-76`, `crates/mokly-static/src/assembly_views.rs:31-146`, `docs/protocol/mokly-comparison-capture.md:5-18`, `docs/protocol/mokly-export.md:128-129`, and `plans/follow-ups/head-capture-overflow-renders-twice.md`.
+- **Terms:**
+  - **Head-only build:** a `build` or `publish` without a comparison: `--no-changes`, a configuration with Changes off, or a default-branch build of Mokly Cloud.
+- **Background:**
+  - A head-only build also renders every view into the head capture before it writes. A view that does not fit renders again when the page writes read it. On #709 that is 217 views.
+  - Decision 1 names the pass for pull request builds. Its text does not name head-only builds.
+  - The open user item `plans/follow-ups/head-capture-overflow-renders-twice.md` asks how `build` and `publish` render each head view once. Its option C writes each head view during the capture. Its recommendation is B, a private disk store.
+  - Mokly Cloud builds a project's default branch without Changes.
+- **Problem:** After Decision 1, Changes builds and head-only builds run two flows, unless head-only builds join the pass.
+- **Impact if no action:** Head-only builds keep the head capture, its code, and the second renders of the views that it drops. The build code keeps two flows.
+- **Root question:** How do head-only builds render and write each view once, with memory that does not grow with the catalogue?
+- **Options:**
+  - **A.** Keep today's order for head-only builds. The head capture and its code stay, and Milestone 5 drops out. Effort: Small.
+  - **B.** Head-only builds use the pass with no base side: they render, validate, and write each view at its turn. The head capture goes. The strict check of these builds also moves to before installation, as for Changes builds. It settles the overflow item with its option C. Effort: Medium.
+  - **C.** Keep today's order for head-only builds, and write each view that the head capture cannot keep to a private disk store, as option B of the overflow item says. Cost: a disk store with its own cleanup rule, and the capture code stays. Effort: Large.
+- **Left out:** A larger head capture: memory would grow with the catalogue.
+- **Wider fix:** B. One flow serves every build, and no view of any build renders twice.
+- **Previous examples:** option C of `plans/follow-ups/head-capture-overflow-renders-twice.md`, and Decision 1 of this plan.
+- **Recommendation:** B. It reuses the pass of Decision 1, deletes the head capture, and gives the default-branch builds of Mokly Cloud the same gain.
+- **Action:** ask the user, because B applies Decision 1 to builds that its text does not name, and it settles an open user item against that item's recommendation.
+
+## Design
+
+### Order
+
+A Changes build of `build` or `publish` runs in this order:
+
+1. Configuration, output admission, the base pin, and the input capture, as
+   today.
+2. Head preparation: discovery, validation, the bundle, the description, the
+   class maps, the stylesheets, and the graph.
+3. Base preparation: the sources, the extraction, the dependency choice with
+   the head evidence, the install, the base validation, and the base graph.
+   It starts no early base renders and fills no base capture. A base that the
+   current validation rejects makes Changes unavailable, and the build runs the
+   head-only pass.
+4. Move pairing over the move candidates, and the other work that must end
+   before the first view: the paths, the shared resource memo, and the plans.
+5. The pass over every view.
+6. The views of removed base entries that pairing does not compare, because a
+   new entry of another kind uses their path.
+7. The closing work: the closing head validation, the post-pass of the
+   comparison, the strict check, the remaining writes, the input check, and
+   installation.
+
+Under option B of Decision 4, a head-only build runs steps 1, 2, 5, and 7,
+with no base side.
+
+### The pass
+
+- A Changes build walks the views in the order of the comparison stream:
+  pairing order, then view-key order. A head-only build walks route order.
+  The comparison's memo calls and the attribution indexes keep their order.
+  Write order does not change bytes, because the digests and the marker sort
+  their paths.
+- Head reads run in a sliding window. Each head read renders the view, keeps
+  its validation facts, and holds its composition until the base side of the
+  view has read it.
+- A base read starts when the head read of its view ends. When both sides have
+  the same document key, the base read takes the held head composition and
+  calls no sidecar. The base still walks its own closure, reads its own
+  resources, and keeps its own warnings and link facts. Other base reads render
+  on the base root.
+- An ordered consumer runs the comparison of each view, then the writes of
+  that view, and then drops both compositions. It keeps only compact facts:
+  the comparison record, the usage links, the page observation, the warnings,
+  the closure records, and the validation facts.
+- The writes of a view are its head page with its usage in its detail, and,
+  in a Changes build, its before document when the bytes differ. A before
+  document that repeats the current document goes through the existing
+  deferred store: up to 16 MiB in memory, the rest in the private stage, until
+  the embed scan ends after the pass.
+- The pass holds at most twice the worker count of views at once, and at most
+  64 MiB of held compositions. It always admits one view, because a single
+  document of more than 64 MiB already fails the export. The head reads wait
+  when the base side falls behind.
+
+### Sidecar roots
+
+- The pass holds one limit for each source root: H for the head root and B for
+  the base root, with H plus B at most the live pool capacity N.
+- Before the pass, the build compares the document keys of both sides. With h
+  head views to render and m base views to render, B is N × m / (h + m),
+  rounded, and at least one. H is N − B. On #709 with four sidecars this gives
+  three for the head and one for the base.
+- A request waits for the limit of its own root. It does not take an idle
+  process of the other root while the pass runs.
+- Risk: the split comes from counts of the whole catalogue, and the window is
+  small. A run of moved-key views, or of equal-key views, in walk order can
+  leave one root idle. Nobody has measured how these views spread in walk
+  order. Milestone 4 measures it, and the root fields of Decision 3's option D
+  show the idle time.
+
+### Closing work
+
+- The closing head validation aggregates the failures of every view in route
+  order, and runs the cross-view anchor check and the closure name check, as
+  the capture does today.
+- The post-pass of the comparison runs CSS attribution, the impact and
+  use-case propagation, the affected consumers, the entry classification, the
+  review result, and the snapshot, from the compact facts.
+- The strict check runs after the post-pass and before installation. A failure
+  abandons the private stage, so the output directory and the published
+  catalogue stay unchanged.
+- The remaining writes are the public files of both sides, the head workspaces,
+  the current and removed details, the embed scan close and the deferred
+  documents, the comparison generation's finish, the removed stubs, the index,
+  `deployment.json`, the publish manifest, and the marker.
+
+### Failures
+
+- A head failure stops the base reads, the comparisons, and the writes. The
+  pass still reads and validates every other head view, so the build reports
+  every head failure in route order, as today.
+- A base failure stops the comparisons and the comparison writes, and the
+  build drops the pending comparison generation from the private stage. The
+  pass still reads the other base views, so today's policy decides between
+  Changes unavailable and a failed build from the full set of base failures.
+  When Changes becomes unavailable, the head pages stay, and the output has no
+  comparison generation.
+- Cancellation, the input recheck, and a cleanup failure keep today's rules.
+
+### Design calls
+
+These are my calls, made on 2026-12-03 under Decision 1:
+
+- The pass writes the base outputs of each view at its turn and keeps compact
+  facts. Rejected: a base capture filled during the pass, because it keeps a
+  whole side, and reads through the render cache after the pass, because they
+  render views again.
+- An equal-key base read takes the held head composition. Rejected: a lookup
+  in the render cache alone, because the cache cannot pin an entry. The
+  hand-off gives the sharing of the rule in force without a dependence on
+  eviction.
+- The split between the roots is fixed for the pass and comes from the key
+  counts. Rejected: a split that follows demand while the pass runs, because it
+  needs a time-based hysteresis. A follow-up item adds it if Milestone 7 shows
+  idle sidecars.
+- The base preparation starts after the head preparation, not beside it. The
+  head check is 89% busy, so the overlap saves at most a few seconds, as
+  workspace 499 found for a similar overlap.
+- Head renders do not start during the base preparation. The window fills in
+  seconds, and a larger window holds a whole side again.
+- Move pairing reads its candidates through the render cache, as today. A
+  candidate that left the cache before its turn in the pass renders again.
+  Milestone 7 counts these renders.
+- The rules of the pass go on a new protocol page, because the runtime, root
+  scheduling, timings, and base preparation pages are at or near 250 lines.
+- Proposed bars for Milestone 7, fixed before any data:
+  - The static output of #709 and of `examples/basic` is byte-identical to
+    `main`. Normalized stdout is identical except for the lines that
+    Decision 2 changes.
+  - The mean wall time of three untimed E2B pairs is at least 10% shorter, and
+    every pair is shorter.
+  - The mean peak use is not higher, and the lowest free memory of each pair
+    is not more than 200 MiB lower.
+  - A `--debug-timings` build of #709 renders at most 10,500 times.
+
+### Follow-up items that the pass changes
+
+The pass fixes or changes these open items. Milestone 6 checks each one again
+and updates or deletes it, as the `plans` skill says.
+
+- `plans/follow-ups/equal-key-base-views-render.md`, which waits for Cal as
+  the orchestrator's item 25. The hand-off removes its base renders in `build`
+  and `publish`.
+- `plans/follow-ups/head-capture-overflow-renders-twice.md`, which waits for
+  Cal. The pass removes the head capture, as Decision 4 settles for head-only
+  builds.
+- `plans/follow-ups/input-changes-from-view-comparison.md`, because the pass
+  reads the base usage at each view's turn.
+- `plans/follow-ups/unchanged-uncaptured-views-render-base.md`, because the
+  pass has no uncaptured views.
+- `plans/follow-ups/early-base-capture-evicted-results.md`, because `build`
+  and `publish` start no early base renders.
+- `plans/follow-ups/parallel-snapshot-renders.md`, because the pass writes
+  each before document at its view's turn.
+
+## Milestone 1: Mockups
+
+Tags: mockup
+
+Depends on: none
+
+The cloud build log mockup shows the publish progress lines of a Changes
+build. It changes to the lines that Decision 2 chooses. This milestone starts
+after Cal answers Decision 2.
+
+- [ ] Read the `mockups` skill.
+- [ ] Update `publishingOutput`, `publishStoppedOutput`, and `publishedOutput`
+      in `docs/mockups/src/fixtures/build-publish-output.ts` to the lines of
+      Decision 2. Search `docs/mockups/src` for each phase label and step word
+      of a Changes build, and update every other copy.
+- [ ] Run the mockup check that `docs/mockups/README.md` gives. Smoke-test the
+      build log screens.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
+
+## Milestone 2: Documentation and protocol
+
+Depends on: 1
+
+The protocol states the requirements of the pass and the decisions in force
+before the code changes. Each changed page gets a status line that links the
+milestone that builds its behaviour.
+
+- [ ] Read the `documentation` skill.
+- [ ] Add `docs/protocol/mokly-build-pass.md`, and add it to the protocol
+      index. It states the order of the pass, one render for each view and
+      side, the sharing of equal-key views, the window and its memory bound,
+      the root limits, the per-view writes to the private stage, the strict
+      check before installation, the failure outcomes, and head-only builds.
+      It records Decision 1 in force, with the rejected stage order.
+- [ ] Update the capture contract: captures are Serve's base capture, the head
+      capture and the output window go, and the stage-order decision gives way
+      to the pass.
+- [ ] Update the strict rule and the write rules: `mokly-export.md`,
+      `mokly-terminal-output.md`, `mokly-runtime.md`, `mokly-on-demand.md`,
+      `mokly-catalogue-changes.md`, `mokly-publication.md`,
+      `mokly-comparison-serving.md`, and `mokly-shell-delivery.md`. Check
+      `docs/guides/authoring/links.md` and the help text of `--strict`.
+- [ ] Update `mokly-eager-base-preparation.md` and `mokly-base-preparation.md`:
+      `build` and `publish` prepare their base before the pass and start no
+      early base renders.
+- [ ] Update `mokly-sidecar-root-scheduling.md`: the root limits of the pass
+      override the warm head rule while the pass runs.
+- [ ] Update the progress pages with the lines of Decision 2, and the timing
+      pages with the records of Decision 3.
+- [ ] Update `docs/architecture/rust-core.md`, and split it, because it passes
+      250 lines.
+- [ ] Keep each protocol page within 250 lines. Run
+      `npm test -- tests/markdown_links.test.ts` and `npm run format:check`.
+
+## Milestone 3: Engine, graph, and stage seams
+
+Depends on: 2
+
+The comparison engine, the graph, and the stage writer get the seams that the
+pass needs. Behaviour does not change, and Serve and `build` keep their flows.
+
+- [ ] Move move pairing into a pre-pass method that returns the memo, the
+      plans, the pairing, and the paths.
+- [ ] Give the per-view step a sink that receives both compositions of a view
+      before its comparison drops them.
+- [ ] Move the post-pass into its own method and file, because `comparison.rs`
+      is near 300 lines. Let `compare_reusing` call the pre-pass, the view
+      step, and the post-pass in turn.
+- [ ] Split the base preparation into a prepare part and a capture-and-keep
+      part, and keep the failure handling for both.
+- [ ] Expose per-view validation in `mokly-graph`: the validated view, the
+      closing summary, and the render store offer, so that a caller validates
+      views one at a time.
+- [ ] Let head documents and a pending comparison generation share the stage
+      writer.
+- [ ] Write unit tests for each seam first. Run
+      `cargo nextest run -p mokly-compare -p mokly-graph -p mokly-static -p mokly-server`.
+
+## Milestone 4: Root limits for the pass
+
+Depends on: 3
+
+The sidecar pool holds one limit for each source root while a pass runs.
+
+- [ ] Extend the root bound of the pool to one limit for each root, held for
+      the whole pass. Serve installs none.
+- [ ] Add the split of the design: B from the key counts, at least one, and H
+      from the rest of the live capacity.
+- [ ] Measure how the moved-key views of #709 spread in walk order, from the
+      key dump on workspace 497's research branch
+      `calummoore/research-key-dump-u6oz`. Size the view bound of the window
+      so that a run of moved-key views does not leave the head root idle.
+      Save the result under `.context/per-view-build-pass/`. When a fixed
+      split cannot keep both roots busy, raise a decision before Milestone 6.
+- [ ] Write pool tests with a probe pool: each root stays within its limit, a
+      request never takes a process of the other root, and a failed call
+      releases its limit.
+- [ ] Run `cargo nextest run -p mokly-sidecar -p mokly-cli`.
+
+## Milestone 5: The pass for head-only builds
+
+Depends on: 3
+
+`build --no-changes` and builds with Changes off render, validate, and write
+each view in one pass. Changes builds keep the old flow until Milestone 6.
+This milestone runs only when Decision 4 chooses B. Under its option A, it
+drops out, and Milestone 6 keeps the head capture for head-only builds.
+
+- [ ] Write the failing tests first: the event order with stage writes during
+      the pass, the strict failure that abandons the stage, the report of every
+      head failure in route order, and the protection of the output before the
+      first stage write.
+- [ ] Run the head-only pass: the head window, the per-view validation and
+      writes, the closing validation, the strict check, and the remaining
+      writes.
+- [ ] Move the output protection before the first stage write. Keep the
+      publication timestamp late.
+- [ ] Keep the progress lines of head-only builds.
+- [ ] Move the tests that assert the old head-only order, with every
+      assertion.
+- [ ] Update the READMEs whose entry points change.
+- [ ] Remove or narrow the status lines that link this milestone.
+- [ ] Run the targeted tests of `mokly-cli`, `mokly-static`, and the Node
+      tests of the static build.
+
+## Milestone 6: The pass for Changes builds
+
+Depends on: 4, 5
+
+`build --base` and `publish --base` run the order of the design. The head
+capture, the base capture of the build path, and their build-only code go.
+
+- [ ] Write the failing tests first: the equal-key hand-off with no base
+      render, the base failure part way with Changes unavailable and no
+      comparison generation, the base failure set that fails the build, the
+      head failure after base work, and the removed entries that pairing does
+      not compare.
+- [ ] Run the order of the design: the head preparation, the base preparation
+      without early renders, move pairing, the pass with both sides and the
+      root limits, the removed base views, and the closing work.
+- [ ] Write the per-view outputs at each view's turn, and the outputs that
+      need every view after the pass.
+- [ ] Apply the failure rules of the design.
+- [ ] Print the progress lines of Decision 2. Update
+      `infra/scripts/catalogue_recording_streams.py` and its test.
+- [ ] Emit the timing records of Decision 3.
+- [ ] Delete the base capture of the build path, the early base renders of
+      the build, and each build-only part that no consumer then uses. When
+      Decision 4 chooses B, also delete the head capture and the capture
+      observers of `render_counts.rs`. Run the deletion audit of the
+      `git-commit` skill.
+- [ ] Move the tests that assert the old order, with every assertion.
+- [ ] Update the READMEs whose entry points change.
+- [ ] Remove the status lines that link this milestone.
+- [ ] Check each item under "Follow-up items that the pass changes" again,
+      with the fresh item check of the `plans` skill. Delete each item that
+      the pass fixes, and update the others.
+- [ ] Run the targeted tests of `mokly-cli`, `mokly-compare`, `mokly-static`,
+      and `mokly-graph`, the Node tests of the static build, and the infra
+      test of the recording parser.
+
+## Milestone 7: Proof on Conductive with E2B
+
+Depends on: 6
+
+Cal asked for E2B tests on the Conductive repository. This milestone proves
+the change against the bars of the design before the branch goes on.
+
+- [ ] Build `main` and the branch in separate worktrees and target folders.
+- [ ] Compare a cold Conductive #709 build of both, at head `fa86dd8b1` with
+      `--base 9d94cdcc`: the whole static output tree, normalized stdout, and
+      stderr. Do the same for `examples/basic` with `--strict`.
+- [ ] Count the renders of each side, the shared base documents, and the
+      candidate renders again, from a `--debug-timings` build.
+- [ ] Get the E2B check kit of the orchestrator, or write one with its method
+      under `.context/per-view-build-pass/e2b/`.
+- [ ] Run three interleaved untimed pairs of `main` and the branch in
+      `mokly-build-v11` sandboxes on Conductive #709. Record wall time, peak
+      use, lowest free memory, and the output manifests.
+- [ ] Run one timed build of the branch for the stage split.
+- [ ] When a bar fails, stop, and report to Cal and the orchestrator. The
+      next milestone waits for their answer.
+
+## Milestone 8: Verification, commit, review, and pull request
+
+Depends on: 1, 2, 3, 4, 5, 6, 7
+
+- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [ ] Commit with Conventional Commits and push the branch.
+- [ ] Ask the orchestrator for its official E2B check of the final commit on
+      Conductive #709, with the bars that it fixes before the data.
+- [ ] Review the complete local diff against `origin/main` with the
+      `implementation-review` skill after the push. Report the findings,
+      then apply the fix rule: fix the `fix now` findings, record
+      follow-up items under `plans/follow-ups/` for the rest, re-review
+      once, and report.
+- [ ] Delete this plan when the `plans` skill says, under "Deleting the
+      plan".
+- [ ] Open the pull request. Its description gives the decisions and the
+      design calls of this plan with their dates, a permalink to this plan,
+      and the follow-up items that the change adds.
+
+## Post-merge follow-up (non-blocking)
+
+- [ ] Measure a managed Mokly Cloud build of Conductive after a release with
+      the pass and a pin bump in Conductive, as the orchestrator's item 15
+      plans.
