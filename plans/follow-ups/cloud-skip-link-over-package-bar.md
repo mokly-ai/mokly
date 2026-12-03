@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from branch `calummoore/dragging-behavior-5j9f`, review finding 1.
-- **Location:** `packages/app/src/screens/viewer/body.tsx` (the cloud's `.skip-link` before the viewer host), `docs/mockups/styles/product/shared.css` (the `.skip-link` rules), `packages/ui/src/top-bar/top-bar.css` (the package bar's drag rule), `packages/app/src/_tests_/mac-window/covered.spec.ts` and `docs/protocol/cloud/desktop-bundle.md` (section Mac Window).
+- **Location:** `packages/app/src/screens/viewer/body.tsx` (the cloud's `.skip-link` before the viewer host), `docs/mockups/styles/product/shared.css` (the `.skip-link` rules), `packages/ui/src/top-bar/top-bar.css` (the package bar's drag rule), `packages/app/src/_tests_/mac-window/covered.spec.ts`, `docs/protocol/cloud/desktop-bundle.md` (section Mac Window, and its status line) and `packages/app/README.md` (the `src/_tests_/mac-window/` entry, whose last sentence says that no test covers this case yet).
 - **Reason:** The fix rule defers a Medium product bug with the likelihood Rare, and the fix adds new markup and a new browser check to the cloud app.
 
 - **Terms:**
@@ -25,3 +25,4 @@
 - **Related:** `plans/follow-ups/viewer-skip-link-under-mac-buttons.md`, the same kind of problem for the viewer's own skip link. Option D here depends on it.
 - **Recommendation:** B. It keeps the link in place and restores the rule of `docs/protocol/cloud/desktop-bundle.md` that every control over the top area stays clickable, with no product or API decision.
 - **Action:** fix after merge, apply B, because the bug needs a pointer press on a link that shows only with keyboard focus.
+- **Done when:** The focused cloud skip link takes presses over its whole visible area on the loaded viewer, a Mac window test checks it, the status line of `docs/protocol/cloud/desktop-bundle.md` is gone, and the `src/_tests_/mac-window/` entry of `packages/app/README.md` names the new check.

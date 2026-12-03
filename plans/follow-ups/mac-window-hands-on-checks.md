@@ -16,7 +16,7 @@
   2. In a right-to-left locale the buttons sit at the end of the bar, and each bar ends its content before them. At a high page zoom, with the viewer's compact search open in the narrowest window, the bar still clears the buttons.
   3. The window still moves from a bar while a dialog or a menu is open. Tooltips show inside a drag region. A press on the focused skip link works, also on the focused cloud skip link where it lies over the viewer package's mark and the room after it. The Linux window ignores the drag regions.
   4. A double click on a drag region follows the macOS title bar setting, "Double-click a window's title bar to", in Desktop & Dock.
-  5. The open compact search and the focused skip link take presses where they cover a top bar. The bar moves the window again when each one closes.
+  5. The open compact search and the focused skip link take presses where they cover a top bar. The open compact search's own room moves the window, also the gap beside Close search (see `plans/follow-ups/compact-search-gap-loses-window-drag.md`). The bar moves the window again when each one closes.
   6. Each control of the viewer package's bar takes its press and moves no window: the Mokly mark, the search field with its key hint and tag picker, and, in a narrow window, the Search catalogue and Close search buttons.
 - **Impact if no action:** A fault that only the real macOS window layer shows, such as a drag region that eats a click or buttons off centre, reaches users of the Mac app.
 - **Needs:** A Mac and the packaged app of a commit that holds the viewer bar's drag region of 2026-12-02.
