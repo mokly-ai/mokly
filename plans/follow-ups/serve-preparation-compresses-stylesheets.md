@@ -18,7 +18,7 @@
   `crates/mokly-cli/src/serve_rebuild_action.rs:65` and `:95`,
   `crates/mokly-cli/src/build_prepare.rs:57` (the only caller of
   `capture_head`), `crates/mokly-cli/src/serial_stylesheets.rs`,
-  `crates/mokly-compare/src/capture_styles.rs:96` (the reader of the kept
+  `crates/mokly-compare/src/capture_styles.rs:98` (the reader of the kept
   digest) and its tests, and `docs/protocol/mokly-imported-styles.md:122-138`
   (the rules of the kept text).
 - **Reason:** The cost is an estimate that nobody measured in Serve, and the
@@ -88,7 +88,7 @@
     `SerialStylesheets` in `crates/mokly-cli/src/serial_stylesheets.rs`.
   - In the Serve head, nothing reads the kept digest today. The only product
     reader of `KeptStylesheet::digest` is the comparison capture, at
-    `crates/mokly-compare/src/capture_styles.rs:96`.
+    `crates/mokly-compare/src/capture_styles.rs:98`.
   - The design call of 2026-12-03 estimates about 0.3 s per side on
     Conductive #709, which has 632 head stylesheet roots. The review check of
     the same day estimates about 0.5 ms of compression and hashing for each
@@ -125,11 +125,11 @@
     So the hash moves into the parallel capture tasks, with one more
     decompression per stylesheet. Admission still charges the digest.
     `KeptStylesheet::digest` becomes a value that its first read fills. That
-    changes its reader at `crates/mokly-compare/src/capture_styles.rs:96`,
+    changes its reader at `crates/mokly-compare/src/capture_styles.rs:98`,
     the sharing test in
     `crates/mokly-compare/src/_tests_/capture_styles_tests.rs`, and the graph
     tests at `crates/mokly-graph/tests/stylesheet_text_tests.rs:113` and
-    `crates/mokly-graph/src/_tests_/stylesheet_text_tests.rs:35`. The
+    `crates/mokly-graph/src/_tests_/stylesheet_text_tests.rs:36`. The
     Bundling sentence "compressed and with their digests" may then need to
     say when the digest exists. Effort: Small.
   - **C.** Keep no stylesheet text in the Serve head. Graph preparation takes
@@ -243,7 +243,7 @@
     that item. Neither item waits for the other.
   - `plans/follow-ups/capture-own-stylesheet-charge-untested.md`: the same
     file and test. B here changes `KeptStylesheet::digest`, its reader at
-    `crates/mokly-compare/src/capture_styles.rs:96`, and the sharing test.
+    `crates/mokly-compare/src/capture_styles.rs:98`, and the sharing test.
     Option A there adds a case to the same test file. Neither item waits for
     the other.
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its
@@ -262,6 +262,16 @@
     lines, `crates/mokly-cli/src/serve_preparation.rs:51-61` and
     `crates/mokly-cli/src/serve_rebuild_action.rs:86-101`, where Serve
     prepares a rechecked candidate a second time. Neither item waits for the
+    other.
+  - `plans/follow-ups/preparation-passes-skip-cancel-check.md`: the same loop
+    and the same compression. Its option D is option E here. Its option A
+    checks cancellation at the top of each pass of the loop. F here moves the
+    compression into one ordered job, which then needs its own check before
+    each root. Neither item waits for the other.
+  - `plans/follow-ups/stylesheet-rebuild-cache-insert-untested.md`: C here
+    keeps no stylesheet text in the Serve head. Every render cache miss of a
+    Serve head stylesheet then reaches the bundler and the render cache
+    insert that the test of that item checks. Neither item waits for the
     other.
 - **Recommendation:** D. No option is clearly best until a Serve measurement
   shows the cost, and D shows it with no product change. E best protects the

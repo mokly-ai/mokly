@@ -284,6 +284,11 @@ Depends on: every other milestone
 - [ ] After the serial-work branch merges, merge `main` and record decision
       3 in `plans/follow-ups/stylesheet-cache-thrash.md`: the second
       compilation, its measurements, and options B, D, and E of item 3.
+- [ ] After the packed-capture branch merges, merge `main` again. Add to
+      `plans/follow-ups/compact-payload-doubled-blocks.md` each fact of
+      review finding 6 that the item lacks, and name the source: the
+      doubling of the capped writer, the shrink rule of mimalloc, and the
+      exact-size copies of the kept stylesheets.
 
 - [ ] Run the targeted tests, `cargo xtask check --suite repository`, and
       `cargo xtask check`.

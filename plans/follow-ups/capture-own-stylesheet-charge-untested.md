@@ -6,10 +6,10 @@
   `calummoore/conductive-stylesheet-compilations-once-3nk2`, review round 1:
   outside the scope, from the check of finding 4, "Tests miss the shared
   stylesheet charge".
-- **Location:** `crates/mokly-compare/src/capture_styles.rs:33-46`
-  (`EncodedResource::style`), `:58-62` (`EncodedResource::retained_bytes`,
-  which adds the compressed length at line 61), `:100` (the read of a
-  stylesheet that has no kept text), and `:154` (the charge),
+- **Location:** `crates/mokly-compare/src/capture_styles.rs:33-48`
+  (`EncodedResource::style`), `:60-64` (`EncodedResource::retained_bytes`,
+  which adds the compressed length at line 63), `:102` (the read of a
+  stylesheet that has no kept text), and `:156` (the charge),
   `crates/mokly-compare/src/_tests_/capture_styles_tests.rs`, and
   `docs/protocol/mokly-comparison-capture.md:27-29`.
 - **Reason:** The same gap exists on `origin/main`, so it is older than the
@@ -38,14 +38,14 @@
     `Changes::classify` and `capture_base` at
     `crates/mokly-compare/src/base_classification.rs:149`.
   - Since 2026-12-03 the step first asks the generation for the kept text,
-    through `RenderGeneration::kept_stylesheet` at line 94, and keeps that
-    shared buffer and digest. When the generation gives none, line 100 reads
+    through `RenderGeneration::kept_stylesheet` at line 96, and keeps that
+    shared buffer and digest. When the generation gives none, line 102 reads
     the CSS, and `EncodedResource::style` compresses and hashes it. That
     happens for each stylesheet past the 64 MiB bound of the kept text. It
     also happens for each stylesheet of a generation that gives no kept text.
   - Both kinds charge `256 + route.capacity() + resource.retained_bytes()`
-    at line 154. `EncodedResource::retained_bytes` adds the struct size, the
-    digest capacity, and the compressed length, at lines 58-62.
+    at line 156. `EncodedResource::retained_bytes` adds the struct size, the
+    digest capacity, and the compressed length, at lines 60-64.
   - The tests of the step are in
     `crates/mokly-compare/src/_tests_/capture_styles_tests.rs`. Two of them
     use a fake generation that keeps no text:
@@ -130,9 +130,17 @@
     the other.
   - `plans/follow-ups/serve-preparation-compresses-stylesheets.md`: the same
     file and test. Its option B changes `KeptStylesheet::digest`, its reader
-    at `crates/mokly-compare/src/capture_styles.rs:96`, and the sharing test.
+    at `crates/mokly-compare/src/capture_styles.rs:98`, and the sharing test.
     A here adds a case to the same test file. Neither item waits for the
     other.
+  - `plans/follow-ups/stylesheet-rebuild-cache-insert-untested.md`: the same
+    class, a step that two sources share and that a test checks only through
+    the kept text. There the step is the render cache insert of
+    `Session::resource`. Neither item waits for the other.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: a wrapper
+    that drops the `kept_stylesheet` forward sends every stylesheet of the
+    capture to the self-compressed path whose charge A here tests. Its option
+    B makes that forward required. Neither item waits for the other.
 - **Recommendation:** A. One small case in the existing test file checks the
   charge of the path that a catalogue past the 64 MiB bound uses.
 - **Action:** fix after merge, apply A, because the gap is the same on

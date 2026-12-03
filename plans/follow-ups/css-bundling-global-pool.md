@@ -52,7 +52,7 @@
   - `ThreadWorkers::new` gives the render pool an explicit thread count. So
     `RAYON_NUM_THREADS` changes only the global Rayon pool.
   - Graph preparation bundles stylesheet roots through
-    `RenderWorkers::stylesheets`, at `crates/mokly-graph/src/graph.rs:126`
+    `RenderWorkers::stylesheets`, at `crates/mokly-graph/src/graph.rs:128`
     (`prepare_generation`).
     `ThreadWorkers::stylesheets` runs each root inside the render pool. So the
     parallel import loads of `lightningcss` stay on that pool.
@@ -192,3 +192,7 @@
   - `plans/follow-ups/serve-preparation-compresses-stylesheets.md`: the same
     code, `SerialStylesheets`, the stylesheet root jobs, and the compile in
     `Session::resource`. Neither item waits for the other.
+  - `plans/follow-ups/stylesheet-rebuild-cache-insert-untested.md`: the same
+    call, the compile of `Session::resource` at
+    `crates/mokly-graph/src/evaluation.rs:36`. That item tests the render
+    cache insert after it. Neither item waits for the other.

@@ -152,6 +152,10 @@
     `comparison_stream::parallel` and `Reads::run`, the same code.
   - `plans/follow-ups/input-changes-from-view-comparison.md`: it changes the
     projection code in `comparison_details.rs` that C adapts.
+  - `plans/follow-ups/preparation-passes-skip-cancel-check.md`: the same class
+    of cause, work that starts after a stop signal. Its two passes of graph
+    preparation run on the preparing thread, not as scheduler jobs, so C here
+    does not cover them. Neither item waits for the other.
 - **Recommendation:** C. The checks then live once in the schedulers, and a
   new task cannot forget them.
 - **Action:** fix after merge, apply C, because it changes shared schedulers

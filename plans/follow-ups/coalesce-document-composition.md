@@ -25,8 +25,8 @@
   - Those repeated operations cost about 0.2 s per example pass in total.
   - PR #227 later changed document-key construction. PR #228 bundled stylesheet roots in parallel during graph preparation. Both merged on 2026-10-28.
   - PR #242 shared module evidence across bundles on 2026-10-29. No later repeat count was recorded for either cache.
-  - Graph preparation already bundles every stylesheet root into the render cache, at `crates/mokly-graph/src/graph.rs:123-139`.
-  - The pass bundles a root again only after both caches miss, at `crates/mokly-graph/src/evaluation.rs:30-33`.
+  - Graph preparation already bundles every stylesheet root into the render cache, at `crates/mokly-graph/src/graph.rs:129-203`.
+  - After a render cache miss, the pass reads the kept stylesheet text of the generation, at `crates/mokly-graph/src/evaluation.rs:33`. It bundles a root again only when that text has no entry for the root and both caches miss, through the bundler call at line 36.
   - Stylesheet `deliver`, at `stylesheet_cache.rs:141`, replays a record's read evidence into each attempt. Sharing a bundle must preserve that replay.
 - **Problem:** Concurrent misses can compose one document key or bundle one stylesheet root more than once.
 - **Impact if no action:** Parallel passes can repeat document composition and PostCSS work. The recorded cost was small and predates later cache changes.
@@ -39,7 +39,9 @@
 - **Left out:** Rendering all documents before the pass restores the serial work that PR #225 replaced. Bundling all roots before the pass already happens since PR #228.
 - **Wider fix:** C. One helper removes both repeated-work paths. It can reuse the pending-cell ownership pattern that ModuleDigests already uses.
 - **Previous examples:** `GraphDocuments` coalesces document-route requests. `ModuleDigests` in `postcss_read_inventory.rs:19` shares a pending module digest and releases waiters if its owner fails.
-- **Related:** [serve-sidecar-prestart.md](./serve-sidecar-prestart.md) removes the sidecar-start wait from the same pass. It has a different cause and fix.
+- **Related:**
+  - [serve-sidecar-prestart.md](./serve-sidecar-prestart.md) removes the sidecar-start wait from the same pass. It has a different cause and fix.
+  - [stylesheet-rebuild-cache-insert-untested.md](./stylesheet-rebuild-cache-insert-untested.md): the same miss path, a stylesheet rebuild after the render cache misses in `Session::resource`. That item tests the render cache insert after the rebuild, which options C and D here keep. Neither item waits for the other.
 - **Recommendation:** C. It removes both repeated-work paths through one owner while preserving output and evidence. The current measurement establishes its before value.
 - **Action:** fix after merge, apply C, because PR #225 deferred the cache work outside its pass scheduler. Start with current repeat counts, then apply the shared fix in this one branch.
 

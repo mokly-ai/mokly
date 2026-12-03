@@ -82,6 +82,10 @@
     `crates/mokly-compare/src/projection_inputs.rs:47` that option A here
     names, and its option D skips them for removed views. Neither item waits
     for the other.
+  - `plans/follow-ups/preparation-passes-skip-cancel-check.md`: the same
+    interrupt rule. Two passes of graph preparation run on after the first
+    interrupt, although the rule says that it cancels graph preparation. No
+    option here changes those words. Neither item waits for the other.
 - **Recommendation:** A, after
   `plans/follow-ups/capture-restores-skip-cancel-check.md`. It names the
   restores that the code stops once that fix checks the reads of

@@ -215,6 +215,10 @@
   - `plans/follow-ups/same-route-waits-hold-workers.md`: the same kind of
     wait. Under D here, a worker waits for the read of another worker for
     the same key. Neither item waits for the other.
+  - `plans/follow-ups/stylesheet-rebuild-cache-insert-untested.md`: the same
+    rebuild call, at `crates/mokly-graph/src/evaluation.rs:36`, which a
+    worker here can run while it holds the `inputs` lock. That item tests the
+    render cache insert after the call. Neither item waits for the other.
 - **Recommendation:** B. It is the smallest change that ends the waits
   between keys and the reentry on the `inputs` lock. Any nested route job can
   reach that reentry. F best protects the codebase, because it holds no arena

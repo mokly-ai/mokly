@@ -22,8 +22,9 @@
   `crates/mokly-graph/src/graph.rs:144-163` and
   `crates/mokly-graph/src/stylesheet_jobs.rs:48-58` (where preparation keeps
   the text and builds each `ResourcePlan`),
-  `crates/mokly-graph/src/_tests_/stylesheet_text_tests.rs:104` (the one test
-  that builds a `ResourcePlan`),
+  `crates/mokly-graph/src/_tests_/stylesheet_text_tests.rs:185` (the test
+  helper `stylesheet_session`, the one place in the tests that builds a
+  `ResourcePlan`),
   `crates/mokly-server/src/comparison_collector.rs:56`,
   `crates/mokly-server/src/comparison_graph.rs:38`, `:162`, and `:224-247`
   (the frozen digests, the read in the current proof mode, and the checked
@@ -220,10 +221,11 @@
     only with deterministic plugins, which the Bundling section makes the
     consumer's responsibility. G changes five graph files, `types.rs`,
     `graph.rs`, `stylesheet_jobs.rs`, `stylesheet_text.rs`, and
-    `resource_access.rs`, the one test that builds a `ResourcePlan`, at
-    `crates/mokly-graph/src/_tests_/stylesheet_text_tests.rs:104`, and the
-    graph README. G is also the stylesheet half of the graph change that B
-    needs, as the bullet on generated assets above says. Effort: Small.
+    `resource_access.rs`, the one `ResourcePlan` literal of the tests, at
+    `crates/mokly-graph/src/_tests_/stylesheet_text_tests.rs:185` inside the
+    test helper `stylesheet_session`, and the graph README. G is also the
+    stylesheet half of the graph change that B needs, as the bullet on
+    generated assets above says. Effort: Small.
 - **Shared assumptions:**
   - A changed resource never gets a 304 for its old tag. Source: the strong
     `ETag` rule of `docs/protocol/mokly-runtime.md` and the test
@@ -269,7 +271,7 @@
   2026-11-22, generated assets take their tags from the recorded digest of
   the graph. Since 2026-12-03, the comparison capture takes the kept digest
   of each kept stylesheet in place of a second hash, at
-  `crates/mokly-compare/src/capture_styles.rs:94`.
+  `crates/mokly-compare/src/capture_styles.rs:98`.
 - **Related:**
   - `plans/follow-ups/authored-requests-need-temporary-space.md`, the same
     authored record. When B or D keeps the authored records across a rebuild,
@@ -303,6 +305,16 @@
     describes the checked digest read of each closure edge in
     `FrozenResources::closure`, one of the digest-only reads here. Neither
     item waits for the other.
+  - `plans/follow-ups/preparation-passes-skip-cancel-check.md`: the same
+    loop, `crates/mokly-graph/src/graph.rs:129-203`. G here adds a hash of
+    every root to that loop. Option A there checks cancellation at the top of
+    each pass, so it also stops that hash. Neither item waits for the other.
+  - `plans/follow-ups/stylesheet-rebuild-cache-insert-untested.md`: the same
+    code, `Session::resource`. G here answers the digest-only read of every
+    generated stylesheet from a recorded digest, so a digest read of a
+    stylesheet outside the kept text stops reaching `Session::resource`. F
+    here covers kept stylesheets only. The test of that item reads bytes, so
+    it works under both. Neither item waits for the other.
 - **Recommendation:** B. It gives Serve, build, and comparison one source of
   the bytes and the digest of each stylesheet version, and it keeps each tag
   across a rebuild, so each tag is computed once for each version. D is the
