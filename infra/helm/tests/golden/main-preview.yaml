@@ -100,6 +100,7 @@ metadata:
 spec:
   revisionHistoryLimit: 3
   progressDeadlineSeconds: 600
+  minReadySeconds: 35
   selector:
     matchLabels: { app.kubernetes.io/name: api }
   strategy:
@@ -328,6 +329,7 @@ metadata:
 spec:
   revisionHistoryLimit: 3
   progressDeadlineSeconds: 600
+  minReadySeconds: 35
   selector:
     matchLabels: { app.kubernetes.io/name: catalogue }
   strategy:

@@ -77,6 +77,14 @@ def check(update=False):
             rendered = run(["helm", "template", "mokly-cloud", *options]).rstrip() + "\n"
             renders[environment] = rendered
             documents = chart_support.parse_yaml(rendered)
+            for workload in ("api", "app", "catalogue"):
+                spec = chart_support.resource(documents, "Deployment", workload)["spec"]
+                min_ready = spec.get("minReadySeconds", 0)
+                grace = spec["template"]["spec"]["terminationGracePeriodSeconds"]
+                uses_cloud_sql = environment != "preview-pr" and workload != "app"
+                assert (min_ready > grace if uses_cloud_sql else min_ready == 0), (
+                    environment, workload, min_ready, grace
+                )
             check_preview_seed(documents, environment)
             marker = ROLLOUT_MARKER if environment == "preview-pr" else None
             check_preview_sign_in_rollout_marker(documents, marker)

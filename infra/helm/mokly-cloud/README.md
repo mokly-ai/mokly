@@ -187,6 +187,13 @@ bash infra/scripts/preview-destroy.sh preview-pr-123
 Set the required inputs in [Script interfaces](../../../docs/protocol/cloud/preview-scripts.md)
 first. Stable rollout continues through `rollout.sh ENVIRONMENT`. Direct Helm
 calls do not substitute for readiness, credential creation, DNS/IAM and smoke.
+
+Stable API and catalogue Deployments count a new pod as available after
+35 seconds of continuous readiness. This gives the previous outgoing pod
+time to finish its 30-second termination grace period before the next rollout
+step. Evictions and autoscaler changes can add outgoing pods during this
+wait.
+
 For a stable release, `RESET_RELEASE=true` deletes the current `mokly` database
 contents through the dedicated reset identity, reapplies migrations and
 catalogue grants, then starts and smokes fresh workloads. The Cloud SQL instance,
