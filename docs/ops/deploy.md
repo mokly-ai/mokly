@@ -801,8 +801,9 @@ A Mokly change that changes the upload or catalogue formats needs an ordered
 cutover after its merge: deploy the receiver first, reset the stable
 environments, republish the dogfood catalogue and recreate the labelled PR
 previews. [Mokly release cutover](./mokly-release-cutover.md) covers the
-frame upgrade and the earlier format cutover. The frame upgrade needs
-republication without a database reset.
+frame upgrade and the earlier format cutover. A frame wire change needs no
+database reset or republication, because the catalogue server serves the
+probe of its own deploy.
 
 The dated proofs above remain historical evidence. Record a new credentialed
 proof after the cutover; local Markdown checks do not supply it.
