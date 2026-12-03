@@ -46,9 +46,6 @@
   `plans/follow-ups/light-sidecar-entry.md` name workspace numbers in their
   bodies.
 - **Related:**
-  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
-    another rule for the shared `plans` skill from the same reviews. The two
-    can change the skill in one pull request.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
     the same template, `skills/plans/templates/follow-up.md`. Its option C
     adds fields to the placeholders that B here edits, so one pull request

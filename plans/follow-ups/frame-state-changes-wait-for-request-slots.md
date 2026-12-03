@@ -1,10 +1,10 @@
 # Frame state changes wait for request slots
 
-- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, round 4 of the review of Milestone 6, finding 99. The first pass recommended B. The finding check of the same day added D, E, F, and G, recommended E, and named G the wider fix.
 - **Location:** `updateUsage` in `packages/frame/src/adapters/post_message_adapter.ts`, `request` in `packages/frame/src/adapters/message_transport.ts` (the `limit` check of 16 pending requests), `stop` and `pickElements` in `packages/frame/src/adapters/message_elements.ts`, `docs/protocol/mokly-frame-probe-wire.md:49`, `docs/protocol/mokly-frame-elements.md:126`, `docs/protocol/mokly-frame-usage.md:16-28`
-- **Reason:** The best option, E, changes the wire's limit of 16 pending requests, and F depends on the answer of `frame-wire-version-names-two-request-sets.md`.
+- **Reason:** The work waits for Milestone 22, "Frame answers of 2026-12-03", of `plans/element-inspection.md`, which applies option G and deletes this item.
 
 - **Terms:**
   - **Request window:** the requests of one cross-origin mount that wait for a reply. The transport rejects a new request with `limit` while 16 wait (`docs/protocol/mokly-frame-probe-wire.md:49`).
@@ -28,7 +28,9 @@
   - When an update rejects, the viewer marks the frame `error` (`packages/viewer/src/shell/frame_session_usage.ts:93`). The frame shows "This preview could not be loaded." with **Try again** (`packages/ui/src/canvas-frame/canvas-frame.tsx:99`). **Try again** mounts a new document, which has no pick (`packages/viewer/src/shell/frame_mount_hook.ts:254`).
   - For each frame, the viewer runs one boundary list and one box-model read at a time. So 14 pending requests need a busy frame, a burst of highlights, and a usage update together. The viewer starts no element pick at commit `8c43e0565`. The status line of `docs/protocol/mokly-viewer-element-selection.md` names the work that adds it.
   - The same refusal also meets the viewer's own `highlight([], "off")` calls for other frames, which drop the error. `viewer-drops-failed-highlight-clears.md` records that case.
-  - Commit `8c43e0565` used wire version 5 for the element messages. The tag `v0.25.0` of 2026-12-02 holds version 5 without them, so the element messages now use version 6. A change to them after the merge, in the same release window, meets the class of `frame-wire-version-names-two-request-sets.md`.
+  - Commit `8c43e0565` used wire version 5 for the element messages. The tag `v0.25.0` of 2026-12-02 holds version 5 without them, so the element messages now use version 6. On 2026-12-03 Cal chose a frame wire rule, which `docs/protocol/mokly-format-versions.md` states: once `main` holds the release window's new wire number, a later change of the frame messages waits for the next release window. So a change to the element messages after the merge waits for the next release window.
+  - Cal chose option G on 2026-12-03. Its slot rule is the design call of Milestone 22, "Frame answers of 2026-12-03", of `plans/element-inspection.md`. A channel request waits for the next free slot and takes it before any new read.
+  - That rule is option G as the message to Cal of 2026-12-02 described it: "it sends only the newest wanted state when a slot frees up". So the channel keeps the limit of 16 pending requests. It uses neither the reserved slots of D nor the extra slots of E, which the text of G below names.
 - **Problem:** While 15 or more requests wait, a usage update sends only part of its requests, or none, and it rejects with `limit`. During an element pick, it already fails at 14. The probe then keeps its old pick, highlight, or subscription. In the scratch test with 16 pending requests, the old pick still stopped a link click after all 16 replies arrived.
 - **Screenshot:** None, because this docs task ran no build and no browser. The review named the state: in the cross-origin fixture of `tests/browser/frame_adapter_elements.spec.ts`, the **Open Action** link stays on screen after a saturated usage update and a click.
 - **Impact if no action:** A frame that works shows "This preview could not be loaded." The probe can keep its old pick and subscription, so a link click does nothing while the host discards the click event.
@@ -50,10 +52,9 @@
 - **Wider fix:** G. It covers every path that changes the probe's state, the viewer's ignored clears included, and it drops replaced states, so a burst cannot fill its slots.
 - **Previous examples:** Commit `24b238ca4` kept capacity for current renders when earlier comparison work could occupy every worker.
 - **Related:**
-  - [frame-wire-version-names-two-request-sets.md](./frame-wire-version-names-two-request-sets.md): work that waits for the answer. F changes the wire of the element messages, and C sends a new request that an older probe drops. Decide the wire step there first.
   - [viewer-drops-failed-highlight-clears.md](./viewer-drops-failed-highlight-clears.md): a shared fix. G here also sends the viewer's clears of other frames. E here covers them only when its extra slots also take `highlight([], "off")`.
   - [frame-element-lists-exceed-message-cap.md](./frame-element-lists-exceed-message-cap.md) and [frame-instance-lists-exceed-message-cap.md](./frame-instance-lists-exceed-message-cap.md): the same code. Their bounded delivery options, C and E, let several messages answer one request in the transport, and B, D, E, and G here change how the transport admits requests. When both are chosen, make one transport change.
   - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same pick rule. Its background leaves a usage update under a full request window to this item. Its option B does not help here, because the probe keeps its old subscription, `click` included.
   - [frame-element-event-checks-its-document.md](./frame-element-event-checks-its-document.md): the same wire. Its options B and E add fields to the element messages, and C and F here change them. When both are chosen, make one change with one probe budget step and one fixture regeneration.
-- **Recommendation:** E. It sends the update's requests and the explicit stop at once at any read load, with one changed count and one wire sentence that every probe version already meets. B is the choice if the wire rule must not change, and G best protects the codebase.
-- **Action:** ask the user, because E changes the wire's limit of 16 pending requests, and F depends on the open answer of `frame-wire-version-names-two-request-sets.md`.
+- **Recommendation:** G, which Cal chose on 2026-12-03. It covers every path that changes the probe's state and drops replaced states, so a burst cannot fill the slots. The first recommendation was E, extra slots above the 16 for the update's requests and the explicit stop.
+- **Action:** fix after merge, apply G, because Cal chose G on 2026-12-03, and Milestone 22, "Frame answers of 2026-12-03", of `plans/element-inspection.md` holds the work. Use the slot rule of its design call, which **Background** gives.

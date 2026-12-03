@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, the finding check of finding 99 of round 4 of the review of Milestone 6, outside the scope.
 - **Location:** `packages/viewer/src/shell/frame_inspection_controller.ts:151-154` (in `highlightInstances`), `:222-225` (in `startPick`), `:256-268` (`clearPresentation`), and `:287-295` (`ignoreFrameOperation`), `packages/viewer/src/shell/workspace_inspection_runtime.ts:135-138` (in `presentWorkspaceInspection`) and `:192-200` (its own `ignoreFrameOperation`), `request` in `packages/frame/src/adapters/message_transport.ts`, `docs/protocol/mokly-frame-probe-wire.md:49`
-- **Reason:** The viewer has cleared other frames without reading the result since commit `d7b0ac356` of 2026-09-16, and commit `b5c9f07dc` of 2026-09-21 moved that code to these files, so the gap is older than the branch that found it.
+- **Reason:** The work waits for Milestone 22, "Frame answers of 2026-12-03", of `plans/element-inspection.md`, which applies option D and deletes this item.
 
 - **Terms:**
   - **Clear:** the call `highlight([], "off")` on a mounted frame. It sets the frame's instance mode `off`, so the frame stops its highlight or its instance pick.
@@ -18,6 +18,7 @@
   - The probe then keeps its old mode with the old keys. So a link inside one of those instances does not navigate, and hover reports only those instances, while the viewer shows no highlight in that frame. Escape in the frame or the next `highlight` call to that frame ends the old mode (`runtime.ts:209-216`).
   - For each frame, the viewer runs one boundary list and one box-model read at a time. So a full window needs a busy frame and a burst of highlights or other requests together.
   - The finding check of 2026-12-02 found this case from the code. Nobody reproduced it in a browser.
+  - The viewer has cleared other frames without reading the result since commit `d7b0ac356` of 2026-09-16. Commit `b5c9f07dc` of 2026-09-21 moved that code to these files. So the gap is older than the branch that found it, and the review put it outside its scope.
 - **Problem:** The viewer drops the rejection of each clear of another frame. When that frame's request window is full, the clear rejects with `limit`, and the frame keeps its old highlight or instance pick while the viewer believes that the frame is off.
 - **Screenshot:** None, because this docs task ran no build and no browser. The state needs a second cross-origin frame whose request window is full while the viewer highlights another frame.
 - **Impact if no action:** In that frame, the links of the formerly highlighted instances do nothing, and hover reports only those instances, with no highlight on screen to explain it. The state lasts until the next highlight of that frame, Escape in the frame, or a reload.
@@ -34,7 +35,7 @@
 - **Wider fix:** D. It covers every host of the public adapter and every change of the probe's state, also the usage update of `frame-state-changes-wait-for-request-slots.md`.
 - **Previous examples:** A usage update of a full request window leaves the probe's pick, highlight, and subscription in place. `frame-state-changes-wait-for-request-slots.md` records it.
 - **Related:**
-  - [frame-state-changes-wait-for-request-slots.md](./frame-state-changes-wait-for-request-slots.md): a shared fix and work that waits for the answer. D here is its option G, and B here extends its option E. Choose this item's option after that answer.
+  - [frame-state-changes-wait-for-request-slots.md](./frame-state-changes-wait-for-request-slots.md): a shared fix. D here is its option G, which Cal chose on 2026-12-03, and B here extends its option E.
   - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same stop of clicks in the runtime. Its option B makes the frame stop a click only while the subscription holds `click`, which does not help here, because a ready frame subscribes `click`.
-- **Recommendation:** D. Only an adapter that keeps the wanted state sends every clear in order, also in a burst, for every host. B is the smaller step that matches option E of `frame-state-changes-wait-for-request-slots.md`.
-- **Action:** ask the user, because D changes the public settle rule of `highlight`, and the choice depends on the open answer of `frame-state-changes-wait-for-request-slots.md`.
+- **Recommendation:** D. Only an adapter that keeps the wanted state sends every clear in order, also in a burst, for every host. Cal chose D on 2026-12-03, as option G of `frame-state-changes-wait-for-request-slots.md`.
+- **Action:** fix after merge, apply D, because Cal chose option G of `frame-state-changes-wait-for-request-slots.md` on 2026-12-03, and that option is D here.

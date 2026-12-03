@@ -60,9 +60,6 @@
   - `plans/follow-ups/follow-up-effort-grade-mismatch.md`: another rule for the
     shared `plans` skill from the same review. The two can change the skill in
     one pull request.
-  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
-    another rule for "Keeping an item current", for the fields, causes, and
-    links of an item when a change adds facts to it.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
     the same class, item text that a later change makes stale. One pull
     request can change "Keeping an item current" for both items.

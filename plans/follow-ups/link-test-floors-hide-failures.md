@@ -1,10 +1,10 @@
 # Link test floors depend on size and hide failures
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from round 2 of the review of the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the blocked wider fix of its finding 2, and a problem outside the scope that the check of that finding found.
 - **Location:** `tests/markdown_links.test.ts:197-203`, the floors and the failure list of the test "local links and site routes resolve and anchors match GitHub headings", and `:219-220`, those of the test "follow-up paths in Related and Previous examples fields resolve". `xtask/tests/cli/markdown_tests.rs:17-22`, the 101 protocol coverage files of the fixture `prepare`.
-- **Reason:** The fix lowers the floor `protocolLinks > 100`, which weakens a check of the gate, so the user decides.
+- **Reason:** The work waits for Milestone 23, "Link test helper", of `plans/element-inspection.md`, which applies option C and deletes this item.
 
 - **Source:** Review.
 - **Category:** Test.
@@ -35,4 +35,4 @@
   - `plans/follow-ups/markdown-check-lacks-pr-39-rules.md`: the same file. It proposes more rules in `tests/markdown_links.test.ts`, whose coverage assertions the helper of option C would serve.
   - `plans/follow-ups/key-code-names-have-no-existence-check.md`: the same file. Its option B adds a check beside the Markdown link test, which the helper of option C could serve too.
 - **Recommendation:** C. It reports every failure of a run in any repository size, and it keeps the guard against a pass that checks nothing.
-- **Action:** ask the user, because option C is blocked: it weakens a test of the gate, the floor `protocolLinks > 100`. Option B is not blocked, but C replaces the same assertions, so B waits for the answer on C.
+- **Action:** fix after merge, apply C, because Cal chose C on 2026-12-03 and so approved the floor of one in place of `protocolLinks > 100`.

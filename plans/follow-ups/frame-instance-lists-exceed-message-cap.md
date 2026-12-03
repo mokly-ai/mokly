@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, the finding check of finding 100 of round 4 of the review of Milestone 6, outside the scope.
 - **Location:** `docs/protocol/mokly-frame-probe-wire.md:53` (the message cap) and `:90-97` (the limits of an instance list), `packages/frame/src/probe/index.ts:19-31` (`send`), `packages/frame/src/probe/inspection.ts:38-53` (`measure`), `packages/frame/src/probe/box_budget.ts:5-11` (`boxListBudget`), `packages/frame/src/probe/frame_messages.ts:75` (the host's check of the total), `packages/frame/src/adapters/same_origin_adapter.ts:59` (`list`)
-- **Reason:** Both limits are on `main` since commit `d7b0ac356` of 2026-09-16, which is older than the branch that found the mismatch.
+- **Reason:** The work waits for Milestone 22, "Frame answers of 2026-12-03", of `plans/element-inspection.md`, which applies option E and deletes this item.
 
 - **Terms:**
   - **Instance list:** the result of `listInstanceBoundaries()`: for each component instance key, its ranges, each with an id and the boxes of that range.
@@ -14,6 +14,7 @@
 - **Background:**
   - The wire allows 1,024 instance keys, 4,096 ranges, and 8,192 boxes in one list, with at most 64 boxes for each range. It says: "Never silently truncate lists or boxes; limit overflow reports unavailable inspection via `limit`" (`mokly-frame-probe-wire.md:90-97`).
   - The shared runtime enforces both box limits in `measure` (`inspection.ts:41-48`, with `box_budget.ts`). The host also rejects a `boundaries` reply with more than 8,192 boxes (`frame_messages.ts:75`).
+  - Both limits are on `main` since commit `d7b0ac356` of 2026-09-16, which is older than the branch that found the mismatch. So the review put this problem outside its scope.
   - The same-origin adapter returns the runtime's list directly (`same_origin_adapter.ts:59`). The probe sends it as one JSON message, and `send` (`index.ts:19-31`) replaces a message over 262,144 bytes with `error` `limit` and the request ID.
   - The viewer lists instance boundaries to draw the highlight mask and the package labels and to place host markers (`mokly-frame-probe-wire.md:133-134`).
   - `measure` names each range `r-` and its index, and the metadata holds at most 4,096 ranges, so a range id holds at most six characters.
@@ -42,10 +43,9 @@
 - **Wider fix:** E. One delivery path then carries every complete measured list, of instances and of elements.
 - **Previous examples:** The element messages of commit `4ac47c7d0` of 2026-12-02 copied the same 8,192-box total under the same cap. `frame-element-lists-exceed-message-cap.md` records that case.
 - **Related:**
-  - [frame-element-lists-exceed-message-cap.md](./frame-element-lists-exceed-message-cap.md): the same cause and a shared wider fix. E here is its option C. Decide both items together.
-  - [frame-wire-version-names-two-request-sets.md](./frame-wire-version-names-two-request-sets.md): work that waits for the answer. E here needs a new wire number, and B here changes a rule of every wire version. That item decides how a host learns which messages a stored probe answers.
+  - [frame-element-lists-exceed-message-cap.md](./frame-element-lists-exceed-message-cap.md): the same cause and a shared wider fix. E here is its option C, which Cal chose on 2026-12-03.
   - [instance-list-box-total-untested.md](./instance-list-box-total-untested.md): the same total. B and C here change the 8,192-box total that its boundary pair pins, and D and E keep it.
   - [frame-state-changes-wait-for-request-slots.md](./frame-state-changes-wait-for-request-slots.md): the same code. E here changes how the transport matches replies to requests, and its options B, D, E, and G change how the transport admits requests. When both are chosen, make one transport change.
   - [probe-error-withholds-geometry.md](./probe-error-withholds-geometry.md) and [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): the same code. Their **Background** cites the 8,192-box total of `box_budget.ts:1-11`, which B and C here change. When one of those options lands, update those citations.
-- **Recommendation:** E. A total that every reply fits is about 500 boxes, so B refuses lists that inspect today, and D makes the host parse more than 1,250,000 bytes of a message that a page script can forge. When `frame-element-lists-exceed-message-cap.md` does not take its option C, A is the cheaper honest step here.
-- **Action:** ask the user, because every option changes a rule of the wire page, and the choice should match the answer of `frame-element-lists-exceed-message-cap.md`.
+- **Recommendation:** E. A total that every reply fits is about 500 boxes, so B refuses lists that inspect today, and D makes the host parse more than 1,250,000 bytes of a message that a page script can forge. Cal chose E on 2026-12-03, as option C of `frame-element-lists-exceed-message-cap.md`.
+- **Action:** fix after merge, apply E, because Cal chose option C of `frame-element-lists-exceed-message-cap.md` on 2026-12-03, and that option is E here.
