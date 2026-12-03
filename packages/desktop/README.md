@@ -24,6 +24,8 @@ preload, renderer bridge or viewer implementation. Electron is pinned to
 [`package.json`](./package.json). The builder and the updater use the public
 `mokly-ai/mokly-desktop` GitHub feed. The updater follows its latest release
 and takes no pre-release or draft.
+**Back** and **Forward** end the View menu, with ⌘[ and ⌘] on macOS and
+Alt+Left and Alt+Right on Linux, because the window has no browser controls.
 The **Check for updates** item is in the Help menu. Electron's default menu
 has no Help menu, so the shell adds one. Only release builds turn the updater
 on. Development, local builds and pull-request packages keep it off, and their
@@ -77,7 +79,8 @@ requesting tab keeps the verifier that the landing needs to exchange the grant.
 
 Each accepted handoff loads `about:blank` before the bundled callback. This
 starts a fresh document after a used or expired grant, so the app entry captures
-the new grant before the router starts. A received address stays ignored
+the new grant before the router starts. Once the callback loads, the handoff
+clears the window's history, so Back cannot reach the blank page. A received address stays ignored
 for the rest of the run. One guard covers the reset and exchange. It watches
 the POST to `/v1/auth/desktop/callback` by Electron request ID and ignores older
 request and load failures. The matching request's completion or failure
@@ -268,7 +271,8 @@ The fallback needs the deployed app's public metadata, but no API or secret.
   `createWindow` hides the Mac title bar and lets the overlay follow the native
   button position. Linux keeps its native frame and default zoom roles.
   `startDesktop` owns startup, Dock activation and second-instance delivery.
-  `installMenu` builds the menu again with the update item in Help and sets
+  `installMenu` builds the menu again with Back and Forward in View and the
+  update item in Help, and sets
   it on both platforms, because Electron ignores items added to a menu after
   it is set.
 - [Mac window buttons](./src/window-buttons.ts): `windowButtonPosition` owns

@@ -56,6 +56,35 @@ export interface CanvasPoint {
   y: number;
 }
 
+/** Whether two axes hold the same tracks, length for length. */
+function sameTracks(
+  first: readonly CanvasTrack[],
+  second: readonly CanvasTrack[],
+): boolean {
+  return (
+    first.length === second.length &&
+    first.every((track, index) => {
+      const other = second[index];
+      return "fixed" in track
+        ? other !== undefined && "fixed" in other && other.fixed === track.fixed
+        : other !== undefined &&
+            "scaled" in other &&
+            other.scaled === track.scaled;
+    })
+  );
+}
+
+/**
+ * Whether two sections have the same layout: the same tracks on each axis,
+ * so a view places each of their frames in the same place.
+ */
+export function sameExtent(first: CanvasExtent, second: CanvasExtent): boolean {
+  return (
+    sameTracks(first.columns, second.columns) &&
+    sameTracks(first.rows, second.rows)
+  );
+}
+
 /** Keep a zoom between 8% and 400%. */
 function clampZoom(zoom: number): number {
   if (Number.isNaN(zoom)) return ZOOM_MIN;
