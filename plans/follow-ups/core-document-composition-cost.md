@@ -56,6 +56,11 @@
   re-parsed browser tree by requirement, so the parse stays.
 - **Wider fix:** None. This is a cost, not a defect class.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/render-document-span-counts-cache-hits.md`: a count of
+    `render.document` spans includes render cache hits, so the per-document
+    cost here divides by more reads than compositions. Neither item waits for
+    the other.
 - **Recommendation:** A. A profile with call stacks is cheap and shows
   whether a change of the core pays.
 - **Action:** ask the user, because the work is outside the task of the
