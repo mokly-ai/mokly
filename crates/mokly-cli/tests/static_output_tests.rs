@@ -1,4 +1,4 @@
-//! The real CLI writes deterministic, complete static output without Node or Git.
+//! The real CLI writes deterministic static output with complete public fences.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -6,11 +6,20 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use mokly_model::detail_context;
+use mokly_model::namespace;
 use mokly_model::output::ownership::Ownership;
 use mokly_model::output::validation::digest;
 use mokly_model::readers;
 use mokly_model::usage::CatalogueUsage;
+use serde_json::Value;
 use tempfile::TempDir;
+
+mod diagnostic_support;
+#[path = "process_support/progress.rs"]
+mod progress;
+
+use diagnostic_support::fixture::{fixture, write};
+use progress::{RENDERING, masked_stdout};
 
 fn copy(source: &Path, destination: &Path) {
     fs::create_dir_all(destination).unwrap();
@@ -46,6 +55,7 @@ fn build(root: &Path, output: &str) {
         .args(["build", "--no-changes", "--strict", "--out", output])
         .env("PATH", "")
         .env("MOKLY_OUTPUT", "plain")
+        .env_remove("MOKLY_PROGRESS")
         .env_remove("MOKLY_NODE_EXECUTABLE")
         .current_dir(root)
         .output()
@@ -56,8 +66,14 @@ fn build(root: &Path, output: &str) {
         String::from_utf8_lossy(&result.stderr)
     );
     assert!(result.stderr.is_empty());
-    assert!(
-        String::from_utf8_lossy(&result.stdout).starts_with(&format!("Built Mokly to {output} ("))
+    let files = inventory(&root.join(output)).len();
+    assert_eq!(
+        masked_stdout(&result.stdout),
+        format!(
+            "{RENDERING}Rendering catalogue (<duration>)\nWriting static output…\n\
+             Built Mokly to {output} ({files} files).\n\
+             Deploy this directory at your site's root with your hosting provider.\n"
+        )
     );
 }
 
@@ -127,6 +143,68 @@ fn builds_twice_with_identical_bytes_and_complete_public_fences() {
 }
 
 #[test]
+fn reads_a_built_stories_entry_with_an_implicit_slot_using_the_story_marker() {
+    let root = fixture();
+    write(
+        root.path(),
+        "specs/badge.tsx",
+        "export function Badge({children}) { return <b>{children}</b>; }",
+    );
+    write(
+        root.path(),
+        "specs/badge.stories.tsx",
+        r#"import { Badge } from "./badge.js";
+export default { title: "Badge", component: Badge };
+export const Main = { render: () => <Badge /> };"#,
+    );
+    write(
+        root.path(),
+        "specs/composite.stories.tsx",
+        r#"import { Badge } from "./badge.js";
+export default { title: "Composite" };
+export const Main = { render: () => <Badge><span>Label</span></Badge> };"#,
+    );
+    let result = root
+        .command()
+        .args(["build", "--no-changes", "--strict", "--out", "site"])
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+
+    let output = root.path().join("site");
+    let index = fs::read_to_string(output.join(namespace::viewer("index.json"))).unwrap();
+    let mut index: Value = serde_json::from_str(&index).unwrap();
+    let badge = index["components"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|component| component["path"] == "badge")
+        .unwrap();
+    assert_eq!(badge["story"]["name"], "Main");
+    assert_eq!(badge["slots"], serde_json::json!([]));
+
+    let index = readers::index(&index.to_string()).unwrap();
+    let text =
+        fs::read_to_string(output.join(namespace::viewer("entries/composite.json"))).unwrap();
+    let detail = detail_context::read(&text, &index).unwrap();
+    let CatalogueUsage::Ready {
+        instances, slots, ..
+    } = &detail.views[0].usage
+    else {
+        panic!("expected ready usage");
+    };
+    assert_eq!(instances.len(), 1);
+    assert_eq!(instances[0].component_id, "badge");
+    assert_eq!(slots.len(), 1);
+    assert_eq!(slots[0].name, "children-0");
+    assert_eq!(slots[0].instance_key, instances[0].key);
+}
+
+#[test]
 fn output_is_config_relative_and_unowned_destination_is_preserved() {
     let root = TempDir::new().unwrap();
     fs::create_dir_all(root.path().join("tools/specs")).unwrap();
@@ -151,6 +229,7 @@ fn output_is_config_relative_and_unowned_destination_is_preserved() {
                 out,
             ])
             .env("MOKLY_OUTPUT", "plain")
+            .env_remove("MOKLY_PROGRESS")
             .current_dir(root.path())
             .output()
             .unwrap()

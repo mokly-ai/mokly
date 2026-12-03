@@ -154,9 +154,8 @@ closed panel out. `renderChip` draws each chip through the host's own
 component, so that the design catalogue records each chip.
 
 `CatalogueNavigation` renders the column around `CatalogueTree`, which draws
-plain records that the host builds: sections, folders, entries, and the
-variants and members of an entry's list, each with its keys, label, depth,
-address, and open, hidden, and changed states. Each disclosure choice reaches
+plain records that the host builds: sections, folders, and entry rows, each
+with its keys, label, depth, address, and open, hidden, and changed states. Each disclosure choice reaches
 `onDisclosure` with its key and its new open state, and the resize separator
 reports widths through `onWidth` and `onWidthCommit`. A double click restores
 `startingWidth`, 252px by default, or asks a host that passes `onWidthReset`
@@ -183,6 +182,16 @@ a toggle. `ChangeStatus` shows an entry's change status beside its title.
 `MetadataRow` draws one labelled value, as a row of the metadata column or,
 in its `props` presentation, as a `dt` and `dd` pair, and `MetadataCode`,
 `MetadataLink`, `MetadataChips`, and `EntryChip` draw the values of a row.
+`ExternalLink` draws a link that leaves the catalogue, such as the Storybook
+link of a stories entry's Details, in the accent of a metadata value's link:
+its words, then the external-link glyph of `CanvasIcon`, then the label
+`(opens in a new tab)`, which only assistive technology reads. It opens its
+`address` in a new tab with `rel="noreferrer"`, so the reader keeps the
+catalogue and their prop edits. The address is a `WebAddress`, which only
+`webAddress` makes: from an absolute `http:` or `https:` URL with a host and
+without user info. For any other string, such as a `mailto:` address from a
+published index, `webAddress` gives `undefined`, and the caller draws no
+link.
 `PropField` draws one field of Inspect's Props with the native control of its
 kind; its help and its error take the ids `{id}-help` and `{id}-error`.
 `ControlsPanel` and `SavedPropsPanel` draw the edit form and the saved props,
@@ -236,15 +245,16 @@ holds one section, with the zoom pill at the bottom centre of its stage. The
 canvas keeps its view, the zoom and the position of the section, itself, so a
 pan or a zoom renders the canvas alone and not the host's tree. The host
 reaches the view through the `CanvasStageHandle` that `ref` receives: `fit`,
-`zoomIn`, `zoomOut`, `zoomTo`, `zoomAt`, and `run`, which runs the command
-that `canvasKeyCommand` gives for a key. `zoomAt` multiplies the zoom by a
-factor about a point of the page, which keeps its place, for a wheel or a
-pinch that a frame's document forwards. The host listens for the keys where
+`zoomIn`, `zoomOut`, `zoomTo`, `zoomAt`, `panBy`, and `run`, which runs the
+command that `canvasKeyCommand` gives for a key. `zoomAt` multiplies the zoom
+by a factor about a point of the page, which keeps its place, for a wheel or a
+pinch that a frame's document forwards. `panBy` moves the section by a
+distance, as a drag does, for the plain wheel that a frame forwards. The host listens for the keys where
 they belong, such as on a whole document or on one root, and a later control,
 such as a dock's Fit, uses the same handle. `wheelZoom` gives the zoom after a
 wheel distance, at the canvas's own rate, and `wheelPixels` counts a wheel's
 lines and pages in pixels as the canvas's own wheel does, for a host that
-zooms the canvas from input that it receives elsewhere. The host passes the
+zooms or pans the canvas from input that it receives elsewhere. The host passes the
 section as
 `section`, a `CanvasSection` without its reading size, and names it with
 `fitKey`: a new name fits the canvas again, a fitted canvas refits when its
@@ -414,6 +424,11 @@ names open.
 A static mockup sets `interactive={false}` on `EmptyState`, which draws an
 action without an `href` as a picture of itself.
 
+A static mockup gives `ExternalLink` no `address`, because a design link opens
+a design entry. The link is then an anchor without an address, with the same
+words, glyph, and label: a picture of itself that opens nothing and adds no
+keyboard stop.
+
 A static mockup cannot measure its preview, so it gives `HighlightMask` its
 width, its height, and its boxes as SVG lengths, such as `100%` or
 `calc(100% - 48px)`, which the drawing resolves against its area, and it gives
@@ -582,8 +597,8 @@ override the desktop layout rules.
   line, the foot of the comparison base, and the resize separator with its
   drag and keys
 - [`src/catalogue-tree/catalogue-tree.tsx`](./src/catalogue-tree/catalogue-tree.tsx)
-  — `CatalogueTree`: the sections, folders, entry rows with their changed
-  mark, and entry lists, drawn from the records of `tree-records.ts`
+  — `CatalogueTree`: the sections, folders, and entry rows with their changed
+  mark, drawn from the records of `tree-records.ts`
 - [`src/tag-picker/tag-picker.tsx`](./src/tag-picker/tag-picker.tsx) —
   `TagPicker`: the tag button of the search field and its picker, with the
   roving focus of the chips, Escape, and the focus return
@@ -599,6 +614,10 @@ override the desktop layout rules.
 - [`src/metadata-row/metadata-row.tsx`](./src/metadata-row/metadata-row.tsx)
   — `MetadataRow` in its metadata and props presentations, and the code
   chips, paths, links, chip groups, and entry chips of a value
+- [`src/external-link/external-link.tsx`](./src/external-link/external-link.tsx)
+  — `ExternalLink`: a link that leaves the catalogue in a new tab, with its
+  glyph and its new-tab label, or the picture of a static depiction, and
+  `webAddress`, the check that makes the `WebAddress` that the link opens
 - [`src/panel-tabs/panel-tabs.tsx`](./src/panel-tabs/panel-tabs.tsx) —
   `PanelTabs` and `PanelTabBody`: the right panel's tab list with its keys,
   or the pictures of its tabs in a static depiction, and the body of one tab
@@ -719,8 +738,8 @@ override the desktop layout rules.
   its head, and its bottom sheet, with the grabber of `sheet-grab.tsx` and
   the close control, or their pictures in a static depiction
 - [`src/icons/canvas-icons.tsx`](./src/icons/canvas-icons.tsx) — `CanvasIcon`,
-  the glyphs of the frames' kinds, the zoom pill, the dock, the sheet, and
-  the frame picker
+  the glyphs of the frames' kinds, the zoom pill, the dock, the sheet, the
+  frame picker, and the external link
 - [`src/preview-frame/preview-frame.tsx`](./src/preview-frame/preview-frame.tsx)
   — `FrameUnavailable`, `FrameFailure`, and `PreviewIframe`: the lines of an
   unavailable or a failed preview, and the `<iframe>` element

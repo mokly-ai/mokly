@@ -9,8 +9,6 @@ fn deep_navigation_clones_formats_and_drops_on_an_ordinary_thread() {
     thread::spawn(|| {
         let mut node = CatalogueNode::Entry {
             path: "leaf".into(),
-            hidden: None,
-            order: None,
             children: None,
         };
         for _ in 0..100_000 {

@@ -9,7 +9,7 @@ import { DESKTOP_ORIGIN } from "../origin.js";
 
 import { screenshot } from "./shell";
 
-/** Prove the current package limit, separately from CORS and framing admission. */
+/** Prove that screen frames mount, then prove CORS and framing admission. */
 export async function viewerProof(page: Page): Promise<string> {
   const project = await createProject(page, "Desktop Org", DESKTOP_ORIGIN);
   await makePrivate(page, project);
@@ -29,19 +29,13 @@ export async function viewerProof(page: Page): Promise<string> {
   );
   await expect(page.getByTestId("viewer-project")).toBeVisible();
   await expect(page.getByTestId("viewer-share")).toBeVisible();
-  // This assertion must change after the upstream pin bump fixes desktop hosts.
-  // The failed line also offers Try again, so it is found by its role.
-  await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "This preview could not be loaded." })
-      .filter({ visible: true })
-      .first(),
-  ).toBeVisible();
-  await expect(
-    page.locator('iframe[data-mokly-frame-state="error"]:visible').first(),
-  ).toBeVisible();
-  await screenshot(page, "viewer-current-limit");
+  // The frame probe of each published frame answers the desktop host. The
+  // start screen has a desktop frame and a mobile frame.
+  const frames = page.locator("iframe[data-mokly-frame-state]:visible");
+  await expect(frames).toHaveCount(2);
+  for (const frame of await frames.all())
+    await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
+  await screenshot(page, "viewer-frames");
 
   const documentUrl =
     origin + "/static/mokly-generated/start/index.desktop.html";

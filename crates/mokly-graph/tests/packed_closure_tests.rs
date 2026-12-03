@@ -1,0 +1,80 @@
+//! Comparison capture preserves every closure record and list order.
+
+use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use mokly_graph::closure::Closure;
+use mokly_graph::packed_closure::PackedClosure;
+use mokly_graph::resource_reach::ResourceReach;
+use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+
+#[test]
+fn packed_closures_restore_exact_resources_and_evidence_order() {
+    let component = EvidenceOwner::Component {
+        path: "components/card".into(),
+    };
+    let before = Closure {
+        warnings: vec![Warning {
+            code: "capture-test-closure",
+            subject: WarningSubject::Route("home/index.html".into()),
+            message: "closure diagnostic".into(),
+        }],
+        files: ["assets/image.svg".into(), "assets/main.css".into()].into(),
+        edges: [
+            (
+                "assets/main.css".into(),
+                vec!["assets/image.svg".into(), "assets/font.woff2".into()],
+            ),
+            ("assets/image.svg".into(), vec![]),
+        ]
+        .into(),
+        evidence: vec![
+            ResourceEvidence {
+                path: "assets/main.css".into(),
+                owner: EvidenceOwner::Entry,
+            },
+            ResourceEvidence {
+                path: "assets/image.svg".into(),
+                owner: component.clone(),
+            },
+        ],
+        references: vec![
+            ResourceReach {
+                path: "assets/main.css".into(),
+                owner: EvidenceOwner::Entry,
+                instance_key: None,
+                source: "home/index.html".into(),
+                url: "../assets/main.css".into(),
+            },
+            ResourceReach {
+                path: "assets/image.svg".into(),
+                owner: component,
+                instance_key: Some("card-1".into()),
+                source: "assets/main.css".into(),
+                url: "./image.svg".into(),
+            },
+        ],
+    };
+    let packed = PackedClosure::pack(before.clone()).unwrap();
+    let after = packed.unpack().unwrap();
+
+    assert_eq!(after.files, before.files);
+    assert_eq!(after.edges, before.edges);
+    assert_eq!(after.evidence, before.evidence);
+    assert_eq!(reference_fields(&after), reference_fields(&before));
+    assert_eq!(after.warnings, before.warnings);
+}
+
+fn reference_fields(closure: &Closure) -> Vec<(&str, &EvidenceOwner, Option<&str>, &str, &str)> {
+    closure
+        .references
+        .iter()
+        .map(|record| {
+            (
+                record.path.as_str(),
+                &record.owner,
+                record.instance_key.as_deref(),
+                record.source.as_str(),
+                record.url.as_str(),
+            )
+        })
+        .collect()
+}

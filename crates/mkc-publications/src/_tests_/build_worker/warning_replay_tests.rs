@@ -11,7 +11,7 @@ use mkc_store_interface::build_state::BuildState;
 use tracing::instrument::WithSubscriber;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::build_worker::service::BuildClaim;
+use crate::build_worker::service::{BuildClaim, BuildShutdown};
 use crate::error::Result;
 use crate::tests::build_fixtures::*;
 use crate::transaction::{QueryWork, TransactionsMock};
@@ -89,7 +89,7 @@ async fn finalization_replay_that_finds_the_attempt_settled_does_not_warn() {
     };
     let (warnings, dispatch) = capture();
     worker
-        .execute(*attempt)
+        .execute(*attempt, BuildShutdown::default())
         .with_subscriber(dispatch)
         .await
         .unwrap();

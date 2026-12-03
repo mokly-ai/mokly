@@ -31,6 +31,12 @@ pub enum Error {
         /// Rejected field; its value is never included.
         field: RequestField,
     },
+    /// The publish range starts at a different offset from the stored cursor.
+    #[error("[mkc-build-interface/error] publish output offset changed to {current_offset}")]
+    PublishOffsetMismatch {
+        /// Durable raw file offset for the chunk's stream.
+        current_offset: u64,
+    },
     /// Unhandled sink or implementation failure.
     #[error("[mkc-build-interface/error] internal failure")]
     Internal(#[from] InternalError),

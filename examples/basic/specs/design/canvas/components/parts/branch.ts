@@ -93,7 +93,6 @@ const ACTION_ROWS: readonly NavNode[] = [
     depth: 2,
     kind: "component",
     label: ACTION.title,
-    variants: "open",
   },
 ];
 
@@ -105,7 +104,6 @@ function variantRow(slug: string, label: string, changed: boolean): NavNode {
     depth: 3,
     kind: "variant",
     label,
-    variantParentKind: "component",
   };
 }
 
@@ -204,19 +202,20 @@ export const DIRECT_CHANGES: CatalogueView = {
 
 /**
  * The artboards of the removal branch's two changes, by the right panel's
- * tab: on Inspect, the removed Compact on its parent's variant set and
+ * tab: on Inspect, the Action's variant set with its removed Compact, and
  * Farewell's previous version; on the Changes tab, their Changes artboards.
+ * The catalogue lists no variants, so the Action's row stands for Compact.
  */
 const REMOVAL_TARGETS: Readonly<
   Record<PanelTab, Readonly<Record<string, CanvasDestination>>>
 > = {
   inspect: {
     [EXPLORER_KEYS.farewell]: E.explorerConsumer,
-    [EXPLORER_KEYS.compact]: E.explorerRemoved,
+    [COMPONENT_NAVIGATION.action.id]: E.explorerRemoved,
   },
   changes: {
     [EXPLORER_KEYS.farewell]: E.explorerConsumerChanges,
-    [EXPLORER_KEYS.compact]: E.explorerRemovedChanges,
+    [COMPONENT_NAVIGATION.action.id]: E.explorerRemovedChanges,
   },
 };
 

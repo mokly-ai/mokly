@@ -70,7 +70,7 @@ It publishes through the
    the eight-worker writes and enforces the eight-connection application pool
    plus the separate one-connection health bound.
 6. Exchanges one-use grants; fetches index HTML, a real screen fragment,
-   `404.html`, unknown routes and HEAD metadata; verifies expired grants,
+   the catalogue's own frame probe, `404.html`, unknown routes and HEAD metadata; verifies expired grants,
    tampering and removed membership fail.
 7. Verifies public immutable blob URLs, control-file denial, branch aliases,
    stale-cookie clearing, and cascading project cleanup. After a newer
@@ -113,9 +113,10 @@ It publishes through the
    `--base HEAD~1` compares the two clean committed revisions, and the CLI
    renders the base side from the first commit's sources. The
    smoke requires a stored upload envelope 3 with the installed version and a
-   catalogue index 9 whose Changes count includes the changed screen.
+   catalogue index 10 whose Changes count includes the changed screen.
    It compares the served files byte for byte with a strict
-   build of the same commit and base. The second run
+   build of the same commit and base. The frame probe path serves the
+   catalogue's own probe instead. The second run
    reports `Mokly catalogue already published for this commit.` and leaves
    one ready
    publication. The explicit canonical repository identity keeps the smoke
@@ -150,26 +151,67 @@ owned by concurrent suites.
 
 ## Gzip Blob rollout
 
-Phase 1 deploys the receiver decoder with `api.uploadBlobGzip: false` in every
-environment. The Plan response stays raw-only. After the rollout, send a
-known gzip Blob through the public preview API origin. Compare its
-`Content-Encoding`, encoded `Content-Length` and raw body bytes with a direct
-receiver or a temporary edge echo target. The API must accept the unchanged
-encoded request and store the expected decoded digest. Keep the evidence in
-`.context/gzip-blob-uploads-receiver/edge-phase-1.md`.
+Every receiver decodes gzip Blob bodies. The chart value
+`api.uploadBlobGzip` in `infra/helm/mokly-cloud/values.yaml` is `true`, so the
+Plan response lists `["gzip"]` in PR previews, main-preview and production.
+The Mokly CLI, from 0.17.0, then sends a Blob as gzip when gzip makes it
+smaller. An earlier CLI ignores the field and sends raw Blobs.
 
 The repository has no local Cloudflare, GCE, or ingress-nginx edge. Do not add
 a simulated edge test. Keep the API and loopback receiver tests automated and
-keep this provider check as a preview operation.
+keep the provider check as a preview operation.
 
-The Mokly CLI, from 0.19.0, sends a gzip Blob body when the Plan lists gzip
-and gzip is smaller. After phase 1 passes with that CLI, set the
-switch to true in one preview environment. Run the published CLI smoke and
-check that the Plan lists `["gzip"]`, a smaller Blob carries
-`Content-Encoding: gzip`, an unhelpful compression stays raw, and completion
-and catalogue reads succeed.
-Enable stable environments only after this check. Rollback turns the switch
-off first and keeps the decoder for the full sixty-minute upload lifetime.
+To watch real uploads, read the load balancer request logs of the API
+backend service, for example:
+
+```sh
+gcloud logging read 'resource.type="http_load_balancer" AND
+  resource.labels.backend_service_name:"mkc-production-api" AND
+  httpRequest.requestMethod="PUT" AND
+  httpRequest.requestUrl:"/publication-uploads/"' \
+  --limit=200 --format='value(timestamp,httpRequest.status,httpRequest.requestSize)'
+```
+
+A healthy gzip upload answers 204 with a request size well below the file
+size. A run of 400 answers means that the edge changes gzip bodies. Roll back
+then. Rollback sets `api.uploadBlobGzip` to `false` and deploys. Keep the
+decoder for the full sixty-minute upload lifetime, because a Plan issued
+before the rollback still lists gzip.
+
+The labelled PR preview deploy reads the chart and its values from `main`. A
+PR that changes `preview-pr.yaml` therefore does not change its own preview.
+To test a switch value before it merges, run
+`kubectl -n mkc-preview-pr-N set env deploy/api MKC_UPLOAD_BLOB_GZIP=false`.
+That command makes `kubectl-set` the owner of the field. Helm then cannot
+apply the next deploy of that PR, and the deploy and its rollback fail with a
+field conflict. After the test, run
+`kubectl -n mkc-preview-pr-N set env deploy/api MKC_UPLOAD_BLOB_GZIP-`. It
+removes the variable and its owner, and the next deploy sets the variable
+again.
+
+### Edge probe record, 2026-11-30
+
+The probe ran on the PR 620 preview at revision `1ca0b0ef`, with one API
+replica and the listing on. Its public path is Cloudflare, a TCP pass-through
+load balancer and ingress-nginx.
+
+- A scripted exchange of the released fixture got a Plan with
+  `["gzip"]`. It sent 12 Blobs through the public origin and 12 directly
+  to the API Service. All 24 answered 204: 20 gzip and 4 raw, because gzip
+  was not smaller for those 4. A corrupted gzip body answered 400
+  `upload-invalid-bundle` on both paths, and the completion answered 201.
+- For each public Blob, the ingress-nginx request length was the sent
+  encoded body plus 220 to 440 header bytes. No request carried the decoded
+  size. For example, a 140,629-byte file arrived as 30,097 bytes.
+- The workspace CLI 0.23.0 published `examples/basic` with `--no-changes`
+  through the public origin and exited 0. Its 1,000 Blob PUTs all answered
+  204 with 6,013,301 request bytes, headers included. The project stored
+  1,003 files with 38,000,148 decoded bytes.
+
+Main-preview and production use the GCE external HTTPS load balancer instead
+of the pass-through load balancer and ingress-nginx. No probe covered that load
+balancer before the listing turned on there. The load balancer logs above
+watch it with real uploads instead.
 
 The contract-fixture path always runs. The published-CLI path is also required
 and fails with its actual exit/error output if the package, network, config or

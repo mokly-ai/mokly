@@ -45,6 +45,12 @@ pub(super) struct HistoryBuildRow {
     lease_expires_at: Option<DateTime<Utc>>,
     #[diesel(sql_type = Nullable<Timestamptz>, column_name = history_build_deadline_at)]
     deadline_at: Option<DateTime<Utc>>,
+    #[diesel(sql_type = Nullable<Text>, column_name = history_build_sandbox_provider_ref)]
+    sandbox_provider_ref: Option<String>,
+    #[diesel(sql_type = Nullable<BigInt>, column_name = history_build_publish_stdout_offset)]
+    publish_stdout_offset: Option<i64>,
+    #[diesel(sql_type = Nullable<BigInt>, column_name = history_build_publish_stderr_offset)]
+    publish_stderr_offset: Option<i64>,
     #[diesel(sql_type = Nullable<Text>, column_name = history_build_failure_cause)]
     failure_cause: Option<String>,
     #[diesel(sql_type = Nullable<Integer>, column_name = history_build_exit_code)]
@@ -91,6 +97,9 @@ impl HistoryBuildRow {
             lease_token: self.lease_token,
             lease_expires_at: self.lease_expires_at,
             deadline_at: self.deadline_at,
+            sandbox_provider_ref: self.sandbox_provider_ref,
+            publish_stdout_offset: self.publish_stdout_offset,
+            publish_stderr_offset: self.publish_stderr_offset,
             failure_cause: self.failure_cause,
             exit_code: self.exit_code,
             publication_id: self.publication_id,

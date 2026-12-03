@@ -114,22 +114,35 @@ remain `Internal`; services decide eligibility, retry delays and runner
 outcomes. `BuildFailure` contains the failure causes of the 0.18.0 runner.
 Unrecognized CLI codes use `Exit`.
 `Builds::claim_build` locks an organization and one due or expired
-candidate. Start, reject or recover it before the same transaction commits.
-`Builds::claim_build`, `Builds::renew_build` and grant consumption take the
-same `dyn BuildClock` guard. They sample it after their ownership locks and
+candidate. Every running build counts towards the organization's limit of
+two. Start, reject, recover or take over the candidate before the transaction
+commits. `Builds::take_over_build` replaces the expired lease of a running
+publish attempt with recorded launch intent. It returns the same attempt with
+its sandbox reference, original deadline and both stream offsets. The worker
+can record the sandbox and launch intent and release a matching live lease through `Builds`.
+`Builds::requeue_stopped_build` restores a dropped attempt under its live
+lease before launch intent. The transaction clears attempt state, removes
+the unused grant, and makes the build and its check due immediately.
+
+Claims, lease writes and grant consumption take the same `dyn BuildClock`
+guard. They sample it after their ownership locks and
 after each transaction retry. A claim rechecks its locked candidate. Renewal
 extends from that reading only while the stored expiry is strictly later.
-Attempt starts take fresh times under the claim locks. An expired owner cannot
-restore a lease after another start fills the organization's capacity.
-Every attempt write uses its lease; log writes use its operation ID and a
-permanent sequence counter. State changes bump checks without ending an active
+Attempt starts take fresh times under the claim locks. Log writes use the
+attempt operation ID and a permanent sequence counter.
+`BuildLogs::append_publish_log` also checks the range against the stream's
+stored offset and advances it with the append. A range conflict returns the
+current offset so the caller can read from that position.
+State changes bump checks without ending an active
 delivery claim. `BuildReads::build_history` pages both kinds in one statement;
 its caller supplies member access. Ready and expired publications keep history
 when terminal build pruning clears their nullable build link.
 `Builds::build_by_id` is a trusted outbox read; HTTP callers use the scoped
 `build` operation. PR observations retain nullable head/base repository IDs
 for query-only fork eligibility. Ingest resolves grants by digest and consumes
-them with their ready publication in one transaction. Completion calls
+them with their ready publication in one transaction. The build must be
+running on the grant's attempt and both deadlines must be in the future.
+Uploads can continue during a lease gap. Completion calls
 `BuildUploadGrants::lock_build_grant` before authorization or publication writes.
 The query locks the project, build, grant and completion publications in the
 [persistence order](../../docs/protocol/cloud/persistence-publication-storage.md#build-and-publication-lock-order).
@@ -188,11 +201,11 @@ service.
 - [project.rs](./src/project.rs), [member.rs](./src/member.rs), [grant.rs](./src/grant.rs) and [token.rs](./src/token.rs) — `Projects` with `ProjectLookup`, `Members`, `Grants` and `Tokens`, the project, membership, direct-grant and publishing-token records that the platform service in `mkc-api` owns.
 - [integration.rs](./src/integration.rs) and [github_installation.rs](./src/github_installation.rs) — `Integrations`, the persisted provider account of a user or organization, and `GitHubInstallations` with `InstallationState`.
 - [github_repository.rs](./src/github_repository.rs), [github_refs.rs](./src/github_refs.rs), [github_check.rs](./src/github_check.rs), [github_identity.rs](./src/github_identity.rs) and [github_delivery.rs](./src/github_delivery.rs) — `GitHubRepositories`, `GitHubRefs`, `GitHubChecks`, `GitHubIdentities` and `GitHubDeliveries`: the repository bindings, branch and pull request observations, check identities, OAuth flows and the leased webhook delivery queue; [github_state.rs](./src/github_state.rs) holds their finite persisted states.
-- [blob.rs](./src/blob.rs) — `Blob`, `PublicationFile` and the `Blobs` queries: the project-scoped `blob` lookup, the exact `blob_by_key` lookup by hash and incarnation, the idempotent incarnation-fenced `mark_blob_stored` confirmation and the `pending_publication_blobs` read of non-durable hashes.
+- [blob.rs](./src/blob.rs) — `Blob`, `PublicationFile` and the `Blobs` queries: the batch reservation calls `project_blobs`, `reserve_blobs` and `insert_publication_files`, the exact `blob_by_key` lookup by hash and incarnation, the idempotent incarnation-fenced `mark_blob_stored` confirmation and the `pending_publication_blobs` read of non-durable hashes.
 - [publication.rs](./src/publication.rs) — `Publications`, the lifecycle queries including `ready_publication`, `delete_failed_publication`, the bounded `publication_candidates` read of unfinished and failed attempts, and `expire_publication`, the historical `ready` to `expired` transition that no scheduled cleanup calls; `Publication` and `PublicationState`; and `PublicationFailure`, whose `delivers_failure_check` names the failure kinds that post a failing Changes check.
 - [github_retention.rs](./src/github_retention.rs) — `GitHubRetention`, the bounded deletes of expired OAuth flows and terminal webhook deliveries, each taking an explicit cutoff and limit and returning its delete count.
 - [publication_event.rs](./src/publication_event.rs) and [publication_changes.rs](./src/publication_changes.rs) — `PublicationEvents`, the check-delivery outbox with `dead_letter_count` and the one-use `CatalogueGrant` queries, and `Changes`, the immutable counts or no-comparison observation.
-- [publication_screens.rs](./src/publication_screens.rs) — `PublicationScreens`, `ScreenView`, whose `screen_path` is a validated `EntryPath`, and `Selection`, whose `screen_path` is a raw string the caller validates first: the stored share selections and the exact membership check.
+- [publication_screens.rs](./src/publication_screens.rs) — `PublicationScreens` writes distinct view pairs grouped under one validated path in each `ScreenViews`. The exact membership query takes a `Selection` whose path the caller validates first.
 - [viewer.rs](./src/viewer.rs) — `ViewerReads` and its `ViewerBranch`, `ViewerPullRequest`, `ViewerPublication`, `PublicationSummary` and `PublicationPullRequest` rows, with the `BranchKey`, `PullRequestKey` and `PublicationKey` cursor keys and `HistoryFilter`.
 - [build.rs](./src/build.rs), [build_log.rs](./src/build_log.rs) and [build_check.rs](./src/build_check.rs) — `Builds`, `BuildLogs` and `BuildChecks`: the build scheduling, lease and outcome queries, the bounded log chunks and the versioned build check outbox; [build_history.rs](./src/build_history.rs) and [build_grant.rs](./src/build_grant.rs) hold `BuildReads` and `BuildUploadGrants`.
 - [billing_subscription.rs](./src/billing_subscription.rs) — `BillingSubscriptions`, `BillingSubscription` and `BillingSubscriptionItem`, the subscription and seat-item rows with their separate lifecycle and payment clocks.

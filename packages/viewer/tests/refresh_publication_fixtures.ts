@@ -20,7 +20,7 @@ import { defaultSelection } from "../src/shell/selection.js";
 import { createInitialShellState } from "../src/shell/store_initial.js";
 import type { ShellState } from "../src/shell/store_state.js";
 
-import { detailFixture, indexFixture } from "./catalogue_v9_fixture.js";
+import { detailFixture, indexFixture } from "./catalogue_v10_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 
 export const ORIGIN = "https://catalogue.test";

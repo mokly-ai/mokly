@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 pub(super) fn index() -> Value {
     let mut value: Value = serde_json::from_str(include_str!(
-        "../../../../docs/protocol/fixtures/catalogue-v9.json"
+        "../../../../docs/protocol/fixtures/catalogue-v10.json"
     ))
     .unwrap();
     value["live"] = json!({"generation":"f6".repeat(32)});

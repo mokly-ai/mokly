@@ -1,4 +1,5 @@
-"""Run the exact published package against live local publication services."""
+"""Run the exact published package, or the workspace CLI while npm `latest` is
+below the cloud's CLI floor, against live local publication services."""
 
 import json
 from pathlib import Path
@@ -10,7 +11,7 @@ from publication_smoke_fixture import (
     _build_fixture, _prepare_isolated_checkout, _require_clean_checkout,
     cli_result, fixture_environment, require_dependencies,
 )
-from publication_smoke_consumer import install_published_cli
+from publication_smoke_consumer import install_published_cli, minimum_cli_version, workspace_cli
 from publication_exchange import INDEX
 from publication_smoke_support import project_and_token
 
@@ -73,7 +74,7 @@ def _checkout_refusals(api, project, checkout, command, env, root):
 
 def _require_changed_index(index):
     """Count the changed screen using the published index's Changes membership."""
-    assert index["schemaVersion"] == 9
+    assert index["schemaVersion"] == 10
     assert index["changesStatus"] == "ready"
     screens = [row for row in index["screens"] if row.get("changes", {}).get("included")]
     assert [(row["path"], row["changes"]["kind"]) for row in screens] == [("publication-smoke", "changed")], "Published index must count the changed screen"
@@ -97,7 +98,7 @@ def _served_build(api, catalogue, owner, project, publication, destination):
     for entry in marker["files"]:
         path = entry["path"]
         body, _ = catalogue.fetch(publication, "/" + path, cookie=cookie)
-        assert body == (destination / path).read_bytes(), path
+        assert body == catalogue.served(path, (destination / path).read_bytes()), path
     body, _ = catalogue.fetch(publication, "/missing", cookie=cookie, expected=404)
     assert body == (destination / "404.html").read_bytes()
     body, _ = catalogue.fetch(publication, "/view/publication-smoke/", cookie=cookie)
@@ -117,7 +118,11 @@ def cli_smoke(api, catalogue, owner):
     workspace, project, token = project_and_token(api, owner, "Published CLI")
     try:
         with tempfile.TemporaryDirectory(prefix="publication-smoke-", dir=temporary_root) as scratch:
-            published_cli = install_published_cli(Path(scratch))
+            # Until the first release at the cloud's floor ships, npm `latest`
+            # writes a format that the cloud refuses, so the workspace CLI
+            # stands in for it.
+            published_cli = install_published_cli(
+                Path(scratch), floor=minimum_cli_version(root)) or workspace_cli(root)
             checkout = _prepare_isolated_checkout(root, Path(scratch), published_cli)
             destination = _build_fixture(checkout, published_cli, checkout / ".context/export", "HEAD~1")
             index = json.loads((destination / INDEX).read_bytes())
@@ -144,7 +149,7 @@ def cli_smoke(api, catalogue, owner):
             assert api.sql("SELECT count(*) FROM publications WHERE project_id='" + project["id"] + "' AND state='ready'") == "1", cli_result(repeated)
             _checkout_refusals(api, project, checkout, command, env, root)
             print("PASS " + " ".join(command))
-            print("PASS every served build file matches a strict build of the same checkout and base")
+            print("PASS every served build file matches a strict build of the same checkout and base, except the frame probe path, which serves the catalogue's own probe")
             print("PASS changed screen listing and repeated publication identity")
     finally:
         api.call("DELETE", "/v1/workspaces/" + workspace["id"], {"confirmationName": workspace["name"], "version": 1}, owner, 204)

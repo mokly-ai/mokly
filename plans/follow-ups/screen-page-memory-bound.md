@@ -1,0 +1,74 @@
+# Screen replies outlive their memory bound
+
+- **Severity:** High. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-11-28, from the branch `calummoore/build-capacity-raise-upload-limits-aern`, round 1 review, finding 3, "Screen replies outlive their memory bound".
+- **Location:**
+  - The screens API: `crates/mkc-api/src/viewer/service.rs:92-110`, `:123-140` and `:141`, `crates/mkc-api/src/viewer/projection.rs:111-127`, `crates/mkc-api/src/viewer/cursor.rs:89-106`, `crates/mkc-api/src/viewer/views.rs:86-92` and `crates/mkc-api/src/response.rs:43-57`.
+  - The shared projection: `crates/mkc-publications/src/screens.rs:13-49`.
+  - The title rules: `crates/mkc-mokly-contract/src/index_validation.rs:63-68`, `crates/mkc-publications/src/check_summary.rs:14` and `:73-79`, `docs/protocol/cloud/changes-check.md:69-71` and `docs/protocol/cloud/viewer-read-model.md:178-184`.
+  - The waits and budgets: `crates/mkc-api/src/dispatch.rs:65-70`, `crates/mkc-api/src/preview_dispatch.rs:82` and `crates/mkc-api/src/upload_blob.rs:16`, `:97` and `:122-125`.
+  - The sizing: `docs/ops/environment.md`, section "API Upload Memory Sizing".
+- **Reason:** The recommended option changes the listed title that users see, and the user has not chosen between that change and a memory reservation that keeps exact titles.
+
+- **Source:** Review.
+- **Category:** Security.
+- **Terms:**
+  - **Screens API:** the paged operation `listScreens`, `GET /v1/projects/{projectId}/publications/{publicationId}/screens`, which lists the current screens of a publication with their titles.
+  - **Read slot:** one of the two places in each API process where the stored catalogue index of a publication can be loaded and parsed, held until the caller drops the parsed index.
+  - **Receiver:** the upload validation of Mokly Cloud in `crates/mkc-mokly-contract`, which checks each upload against its quotas.
+  - **Changes check:** the GitHub check run that Mokly Cloud posts for each ready publication, under `docs/protocol/cloud/changes-check.md`.
+  - **Blocking pool:** the Tokio thread pool of an API process that runs synchronous request work, the screens API included.
+- **Background:**
+  - On 2026-11-28 the user approved higher upload limits. The receiver quota for the catalogue index rose from 8 MiB to 64 MiB.
+  - The receiver requires a nonempty title for each record and sets no length limit, in `entry` at `crates/mkc-mokly-contract/src/index_validation.rs:63-68`, with the check at line 65. A title can also hold control characters, which `crates/mkc-mokly-contract/src/_tests_/index/fields_tests.rs:128` accepts. The old 8 MiB index quota bounded titles only as a side effect.
+  - The Screens arm of `ViewerService::execute` at `crates/mkc-api/src/viewer/service.rs:92-110` loads the stored catalogue index through the shared `StoredIndexReader` at lines 95-99, which takes a read slot. `projection::screens` at `crates/mkc-api/src/viewer/projection.rs:111-127` then copies the path and the title of every current screen, the title with `to_owned()` at line 116.
+  - `cursor::page` at `crates/mkc-api/src/viewer/cursor.rs:89-106` cuts that list to one page of at most 100 screens with `truncate` at line 96. That drops the other screens but keeps the buffer of the whole list. Each `views::Screen` of `crates/mkc-api/src/viewer/views.rs:86-92` takes 72 bytes of the buffer.
+  - The parsed index and its read slot drop at the end of the arm, at line 110. The access recheck at lines 123-140 and the reply at line 141 run after that.
+  - `success` in `crates/mkc-api/src/response.rs:43-57` answers with `Json(reply.payload)` at line 48. The locked axum 0.8.9 serializes the whole JSON reply into one buffer before it sends it.
+  - The Changes check caps each title at 160 Unicode characters, including an ellipsis, before Markdown escaping, under `docs/protocol/cloud/changes-check.md:69-71`. The private `markdown` function in `crates/mkc-publications/src/check_summary.rs:73-79` cuts the title, with `TITLE_CHARACTERS` at line 14.
+  - `screens::current` at `crates/mkc-publications/src/screens.rs:23-49` is the projection that the last upload request and the screens API share. It lends each title as a `&str`, in the type at lines 13-20. Commit `4c94c4d61` made it keep each distinct viewport and colour-scheme pair once, at lines 29-34. Before that commit, one crafted screen could list about 838,000 repeated views, about 36 MiB of JSON, in one reply.
+  - The section "Screens — `listScreens`" of `docs/protocol/cloud/viewer-read-model.md:178-184` returns `Screen { path, title, views }` and states no bound for the title. An entry path holds at most 1,024 ASCII bytes, under `crates/mkc-mokly-contract/src/limits.rs:45` and `crates/mkc-domain/src/entry_path.rs:15-27`.
+  - The API waits between blocking phases through `DispatchOutcome` in `crates/mkc-api/src/dispatch.rs:65-70`. `AdmittedPreview::finish` in `crates/mkc-api/src/preview_dispatch.rs:82` waits that way before it takes a blocking worker. The upload memory budget, `UploadMemoryReservation` at `crates/mkc-api/src/upload_blob.rs:16` and `:97`, refuses at once and does not wait.
+  - The section "API Upload Memory Sizing" of `docs/ops/environment.md` gives a sizing estimate of about 1.4 GiB under the 1.5 GiB API limit, from measured workloads, and says that it is not a bound. It has no row for screen pages or their reply bodies, and one sentence there links this item.
+- **Problem:**
+  - At the 64 MiB index quota, one title can make one page and its buffered reply tens of MiB.
+  - While it holds the read slot, the projection also copies the title of every current screen, up to the size of the index, on top of the parse.
+  - The page keeps the 72-byte slot of every current screen. A minimal screen costs 16 JSON nodes, so the node quota of 4,194,304 allows about 262,000 screens, and a page then keeps about 18 MiB. These figures come from the code and were not measured.
+  - The screens API gives back its read slot before the access recheck and the serialization. A page and its reply that outlive the slot are outside every enforced memory bound, the two read slots and the 512 MiB upload memory budget, and outside the sizing estimate of the ops doc. Later readers can take both read slots while earlier pages and reply bodies still hold memory.
+- **Impact if no action:** Slow delivery of replies can keep many large bodies alive in one API process. That can exhaust the container while the process honours the two-slot limit.
+- **Root question:** How can each screen page stay inside a known memory bound from the index read to its last sent byte?
+- **Options:**
+  - **A.** Carry the read permit into the response body, and release it when the body is sent or dropped. Slow readers can then hold the same two read slots that the last upload request and check rendering need. Effort: Medium.
+  - **B.** Reserve process-wide memory for the page construction and the reply body. Take the reservation before the titles are copied, keep it with the body until the body is released, and size it within the pod limit. It needs a new budget that waits, because `UploadMemoryReservation` refuses at once, and the wait must run off the blocking pool through `DispatchOutcome`. The page must serialize from the borrowed index, so the Medium grade is optimistic. Effort: Medium.
+  - **C.** Stream the page from a memory-bounded source with bounded output buffers. Keep the access recheck before the first response byte. It changes the response pipeline. Effort: Large.
+  - **D.** Refuse an index title above a new quota, such as 1,024 bytes, with HTTP 413 in the first upload request. It is a new rejection, which needs the user. Effort: Small.
+  - **E.** Cut each listed title to 160 characters, including an ellipsis, and build only the screens of the requested page. Effort: Small.
+    - Split the cut out of the `markdown` function of `crates/mkc-publications/src/check_summary.rs` into one helper that both callers use.
+    - Cut the owned title where `crates/mkc-api/src/viewer/projection.rs:116` copies it, because `screens::current` lends a `&str` and the last upload request stores no title.
+    - Drop the screens up to the cursor and stop after one page before any title is copied, so the page holds at most 100 screens.
+    - State the title bound in the section "Screens — `listScreens`" of `docs/protocol/cloud/viewer-read-model.md`.
+    - A reply of 100 screens then stays near 220 KB: each screen has a path of at most 1,024 bytes, a title of at most about 960 bytes of escaped JSON and at most four views. These figures come from the code and were not measured.
+    - It changes the listed title that users see.
+  - **F.** Charge each reply to a nonblocking reply budget until hyper drops the body, and answer 503 `operation-unavailable` when the budget is full. It is a new refusal, which needs the user. Effort: Medium.
+- **Left out:**
+  - A smaller page size. One title still fills a page.
+  - Build only the requested page, without a title bound. It keeps each reply the same and drops the buffer of every other screen, but one title still fills a page, so option E includes it.
+  - Leave screens with long titles out of the list. E keeps every screen, so it is better on every point.
+- **Wider fix:** B. A reservation that follows the response owns the memory across projection, serialization and delivery.
+- **Previous examples:**
+  - The upload route already attaches its byte reservation to the body that it stores, so storage holds the charge through the write: `ReservedBody` in `crates/mkc-api/src/upload_blob.rs:122-125`.
+  - The repeated views above grew a page until commit `4c94c4d61`.
+- **Related:**
+  - `plans/follow-ups/screens-api-reparses-index.md`: the same code, and the options interact. Its option C serves the screens list from the database. The stored titles then still need a bound, which options D and E here give, and options B and F bound the reply memory from either source.
+  - `plans/follow-ups/current-only-screen-list-unavailable.md`: the same code. Its option B lists the screens of more publications through the same Screens arm and projection, so those pages need the same bound.
+  - `plans/follow-ups/index-room-under-file-ceiling.md`: the same cause. Its option B raises the file ceiling to 128 MiB, which doubles the title that one page can carry.
+  - `plans/follow-ups/contract-view-pairs-type.md`: the same projection. Its option B makes the limit of four views for each screen hold by type, and the reply estimate of option E here relies on that limit.
+  - `plans/follow-ups/stored-index-blocking-adapter.md`: the same code. Its option D awaits a read slot before the blocking work, and option B here awaits a reservation off the blocking pool, so one change can build both waits.
+  - `plans/follow-ups/api-operations-share-one-blocking-pool.md`: the same pool. Options A and B here change how long a screens request holds or waits for capacity while it runs on the blocking pool.
+  - `plans/follow-ups/serving-memory-limits-not-tuned.md`: the same sizing. That task records API memory under real traffic in `docs/ops/environment.md`, whose sizing estimate leaves out screen replies until this item lands.
+  - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: the same lines. Its doc fix for `docs/protocol/cloud/viewer-read-model.md:201-206` checks `crates/mkc-publications/src/screens.rs:28-40`, and option E here edits that page.
+  - `plans/follow-ups/index-parse-copies-titles.md`: the same cause, no title limit under the 64 MiB index quota. Option D here is the same choice as option A there, so the user can answer both together.
+- **Recommendation:** E. It bounds each reply with a Small change and the 160-character cap that the Changes check already applies, while B needs a new waiting budget and a page that serializes from the borrowed index. B best protects the codebase, because its reservation follows the reply to the last sent byte, and it is the option to apply if the user keeps exact titles.
+- **Action:** ask the user, because option E changes the listed title that users see, and the section "Screens — `listScreens`" of `docs/protocol/cloud/viewer-read-model.md` returns the full title with no bound, so no recorded decision covers the change.
+- **Done when:** Each screen page stays inside a stated memory bound, and the section "API Upload Memory Sizing" of `docs/ops/environment.md` no longer says that screen replies are outside its estimate.

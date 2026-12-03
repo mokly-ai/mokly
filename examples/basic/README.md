@@ -289,8 +289,8 @@ npm run package:smoke
 
 It packs the UI, model, and frame packages, the viewer, the CLI, and the host's
 native package and installs them into a copy of this example outside the
-repository. The copy also holds the UI package sources that the design
-mockups import by repository path.
+repository. The copy also holds the UI and model package sources that the
+design mockups import by repository path.
 It starts the installed `mokly serve` in a directory below `mokly.config.json`
 and opens a React, a design, and an HTML screen and a Markdown document in
 headless Chrome. It builds the copy with `--strict` and opens the same entries

@@ -45,6 +45,7 @@ impl MoveEvidence for RenderedMoves<'_> {
             let mut projection = Projection {
                 ignored: ignores,
                 instances,
+                transparent: self.transparent_on(side).for_usage(&document.usage),
                 paths: paths.clone(),
                 route,
                 resources,
@@ -165,6 +166,7 @@ impl MoveEvidence for RenderedMoves<'_> {
                 Some(&left_plan.route),
                 Some(&right_plan.route),
                 None,
+                None,
             )?;
             resources.aliases = aliases(&resources.before, &resources.after, self.memo.as_ref())?;
             let comparison = view_material::compare(
@@ -174,6 +176,7 @@ impl MoveEvidence for RenderedMoves<'_> {
                 &format!("static/mokly-generated/{}", right_plan.route),
                 paths,
                 &resources.aliases,
+                &self.transparent,
             );
             let owned = owned_styles::compare(
                 [&left_document.tree, &right_document.tree],

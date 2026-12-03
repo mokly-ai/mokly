@@ -4,6 +4,7 @@ import test from "node:test";
 
 import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
 
+import { maskDurations } from "./helpers/one_shot_stdout.js";
 import { upload } from "./helpers/receiver/upload.js";
 import { git, write } from "./helpers/static_changes.js";
 import { cleanupAll } from "./helpers/static_cleanup.js";
@@ -95,11 +96,27 @@ test(
             result.stderr,
             /^base [a-f0-9]+: \[mokly\/config-invalid\] .*historical\.json/mu,
           );
-          assert.doesNotMatch(
-            result.stdout,
-            /Changes ready|Changes unavailable|Comparing with/u,
+          assert.equal(
+            maskDurations(result.stdout),
+            [
+              "Mokly publish build: " + output,
+              "Loading configuration…",
+              "Loading configuration (<duration>)",
+              "Rendering catalogue…",
+              "Rendering catalogue (<duration>)",
+              "Comparing with broken-base…",
+              "Comparing with broken-base · reading base catalogue",
+              "Changes unavailable · base validation failed (<duration>)",
+              "Writing static output…",
+              "Writing static output (<duration>)",
+              "Preparing upload…",
+              "Preparing upload (<duration>)",
+              "Uploading catalogue…",
+              "Mokly catalogue already published for this commit.",
+              new URL("/catalogue", server.endpoint).href,
+              "",
+            ].join("\n"),
           );
-          assert.match(result.stdout, /already published for this commit/u);
         }
       }
       assert.equal(server.completed, 2);

@@ -3,7 +3,7 @@
 use std::fs;
 
 use mokly_model::data::Props;
-use mokly_sidecar::methods::{Call, Generation, ProcessCss};
+use mokly_sidecar::methods::{Call, Describe, ProcessCss};
 use mokly_sidecar::operations::Operation;
 use mokly_sidecar::pool::SidecarPool;
 
@@ -87,7 +87,10 @@ fn a_new_worker_restores_old_compiled_code_after_sources_change() {
     consumer.processes.recycle_next();
     consumer
         .pool
-        .request(Call::Describe(Generation { generation }))
+        .request(Call::Describe(Describe {
+            generation,
+            storybook_entries: Default::default(),
+        }))
         .unwrap();
     consumer.replace("specs/screen.mockup.tsx", "Original:", "Replacement:");
     let changed = consumer.generation(consumer.prepare().unwrap());

@@ -180,6 +180,7 @@
     from which esbuild selected each module, and it keeps the marked
     exception. This item concerns an observation that no check makes, not a
     timing window. Each item can merge alone.
+  - [marked-scope-read-reuse.md](./marked-scope-read-reuse.md): the same live inputs. A reuse of scope reads across edits must also keep the entry folders of this fix current.
 - **Recommendation:** D. It observes the earlier entry folders with the
   existing list format and keeps marked reuse for directory packages. First,
   a probe of the captured owners decides whether B joins it. E best protects

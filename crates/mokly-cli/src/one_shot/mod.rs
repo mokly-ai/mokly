@@ -6,14 +6,22 @@ use std::thread;
 
 use mokly_cli::output::Style;
 use mokly_cli::redaction::Redactor;
+use mokly_cli::static_build::RenderCount;
 use mokly_compare::comparison_steps::Step;
+use mokly_publish::accounting::Progress;
 use mokly_sidecar::workers::Clock;
 
 use crate::terminal::Terminal;
 
+mod counts;
+mod mode;
 mod output;
 mod phases;
 mod progress;
+mod redraw;
+
+use mode::ProgressMode;
+pub(super) use mode::command_output;
 
 pub(super) struct Lines {
     clock: Arc<dyn Clock>,
@@ -24,16 +32,30 @@ pub(super) struct Lines {
     state: Arc<Mutex<State>>,
     stop: mpsc::Sender<()>,
     timer: Mutex<Option<thread::JoinHandle<()>>>,
-    animate: bool,
+    mode: ProgressMode,
 }
+
 #[derive(Default)]
 struct State {
     label: Option<String>,
     step: Option<Step>,
+    count: Option<Count>,
+    schedule: Option<Schedule>,
     started: Option<u64>,
     frame: usize,
     note: Option<String>,
     holding: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Count {
+    Render(RenderCount),
+    Upload(Progress),
+}
+
+struct Schedule {
+    next_at: u64,
+    written: Option<Count>,
 }
 
 #[cfg(test)]
@@ -51,3 +73,15 @@ mod comparison_duration_tests;
 #[cfg(test)]
 #[path = "../_tests_/publication_progress_tests.rs"]
 mod publication_progress_tests;
+
+#[cfg(test)]
+#[path = "../_tests_/one_shot_progress_support.rs"]
+mod progress_support;
+
+#[cfg(test)]
+#[path = "../_tests_/one_shot_progress_tests.rs"]
+mod progress_tests;
+
+#[cfg(test)]
+#[path = "../_tests_/one_shot_redraw_tests.rs"]
+mod redraw_tests;

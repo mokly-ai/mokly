@@ -20,20 +20,25 @@ pub struct ChangeDiagnostic {
     pub catalogue_code: Option<diagnostic::Code>,
 }
 
-/// Rich completion line. Plain commands emit no phase lines.
+/// Serve's ready line in rich output.
 pub fn ready(style: &Style, counts: ComparisonCounts) -> String {
     ready_timed(style, counts, None)
 }
 
 fn ready_timed(style: &Style, counts: ComparisonCounts, elapsed: Option<&str>) -> String {
-    if style.mode == Mode::Plain {
+    if style.mode == Mode::Plain && elapsed.is_none() {
         return String::new();
     }
-    let mut parts = vec![
+    let heading = if style.mode == Mode::Plain {
+        "Changes ready".into()
+    } else {
         format!(
             "  {} Changes ready",
             glyph(style, if style.ascii { "+" } else { "✔" }, 32)
-        ),
+        )
+    };
+    let mut parts = vec![
+        heading,
         format!(
             "{} change{}",
             counts.changes,
@@ -46,13 +51,12 @@ fn ready_timed(style: &Style, counts: ComparisonCounts, elapsed: Option<&str>) -
     if counts.ignored_only > 0 {
         parts.push(format!("{} ignored-only", counts.ignored_only));
     }
-    format!(
-        "{}\n",
-        bounded(
-            &format!("{}{}", parts.join(" · "), suffix(elapsed)),
-            style.columns
-        )
-    )
+    let text = format!("{}{}", parts.join(" · "), suffix(elapsed));
+    if style.mode == Mode::Plain {
+        format!("{text}\n")
+    } else {
+        format!("{}\n", bounded(&text, style.columns))
+    }
 }
 
 /// Success and move diagnostics are retained with the accepted comparison only.
@@ -60,7 +64,7 @@ pub fn summary(style: &Style, changes: &BuildChanges, redactor: &Redactor) -> St
     summary_with_duration(style, changes, redactor, None)
 }
 
-/// Complete a comparison with the phase owner's formatted duration; plain output omits it.
+/// Complete a comparison with the one-shot phase owner's formatted duration.
 pub fn summary_with_duration(
     style: &Style,
     changes: &BuildChanges,
@@ -78,7 +82,12 @@ pub fn summary_with_duration(
             ),
             true,
         ),
-        BuildChanges::Unavailable { .. } => String::new(),
+        BuildChanges::Unavailable { reason, .. } => elapsed.map_or_else(String::new, |elapsed| {
+            format!(
+                "Changes unavailable · {} ({elapsed})\n",
+                redactor.safe(reason)
+            )
+        }),
         BuildChanges::Ready(result) => {
             let mut output = String::new();
             for diagnostic in &result.pairing.diagnostics {

@@ -115,7 +115,7 @@ impl BuildUploadGrants for PgQueries<'_> {
             FROM builds b, publications p
             WHERE g.id = $1 AND g.consumed_at IS NULL AND g.expires_at > $3
               AND b.id = g.build_id AND b.state = 'running' AND b.attempt = g.attempt
-              AND b.lease_expires_at > $3 AND b.deadline_at > $3
+              AND b.deadline_at > $3
               AND p.id = $2 AND p.state = 'ready' AND p.expired_at IS NULL
               AND p.project_id = b.project_id AND p.head_sha = b.head_sha AND p.config_path = b.config_path
               AND (b.publication_id IS NULL OR b.publication_id = p.id)

@@ -5,6 +5,7 @@ mod affected_detail_tests;
 mod affected_reference_tests;
 mod detail_tests;
 mod index_tests;
+mod inputs_tests;
 mod lookup_tests;
 mod removed_tests;
 pub(crate) mod support;

@@ -4,7 +4,7 @@
 - **Kind:** Post-merge task.
 - **Added:** 2026-11-22, from branch `calummoore/mokly-core-allocator-purge-zlcf`.
 - **Location:** `PURGE_DELAY_MS` and `MimallocPurgeDelay` in
-  `crates/mokly-cli/src/allocator.rs:22` and line 40, the call in
+  `crates/mokly-cli/src/allocator.rs:22` and line 59, the call in
   `Source::finished` in `crates/mokly-cli/src/serve_changes.rs:179`, and the
   expected delays in `crates/mokly-cli/tests/allocator_tests.rs:28` and line 41.
 - **Reason:** The change had only a Linux machine for its measurements, and CI
@@ -207,3 +207,7 @@
     defines which ready Changes starts the 30 ms when Serve replaces a
     comparison right after its publication. Its fix edits the definition of
     the first ready Changes in this item.
+  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md)
+    holds options that change the same files, `crates/mokly-cli/src/allocator.rs`
+    and `crates/mokly-cli/tests/allocator_tests.rs`, and one of them sets a
+    short purge delay in `build` and `publish`.

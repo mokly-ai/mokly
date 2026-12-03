@@ -5,17 +5,19 @@ import type { ShellCatalogueRoutedEntry } from "../catalogue/scoped_types.js";
 import {
   filterHierarchy,
   type CatalogueHierarchy,
+  type HierarchyLeaf,
   type HierarchyNode,
 } from "./hierarchy.js";
 
+type RoutedLeaf = HierarchyLeaf<ShellCatalogueRoutedEntry>;
+
 /**
- * Retain the validated public tree's titles, order and hidden-folder flags,
- * with the folder `order` lists each section applies again.
+ * Retain the validated public tree's titles, order and hidden-folder flags.
+ * An entry node holds only its variants, which share the entry's ancestry.
  */
 export function catalogueHierarchy(
   entries: readonly ShellCatalogueRoutedEntry[],
   nodes: readonly CatalogueNode[],
-  order?: readonly string[],
 ): CatalogueHierarchy<ShellCatalogueRoutedEntry> {
   const byPath = new Map(entries.map((entry) => [entry.path, entry]));
   const variantsByPath = new Map<string, ShellCatalogueRoutedEntry[]>();
@@ -30,6 +32,19 @@ export function catalogueHierarchy(
     variantParentByPath.set(entry.path, parent);
   }
   const ancestors = new Map<string, readonly string[]>();
+  const leaf = (node: CatalogueNode, titles: readonly string[]): RoutedLeaf => {
+    const entry = byPath.get(node.path)!;
+    ancestors.set(entry.path, titles);
+    return {
+      kind: "entry",
+      entry,
+      key: entry.path,
+      label: entry.title,
+      ...(node.children
+        ? { children: node.children.map((child) => leaf(child, titles)) }
+        : {}),
+    };
+  };
   const convert = (
     node: CatalogueNode,
     titles: readonly string[],
@@ -43,7 +58,6 @@ export function catalogueHierarchy(
         label: node.title,
         // A folder's own page is a current entry of the same catalogue.
         ...(node.index ? { index: byPath.get(node.index)! } : {}),
-        ...(node.order ? { order: node.order } : {}),
         children: node.children.map((child) =>
           convert(
             child,
@@ -52,28 +66,7 @@ export function catalogueHierarchy(
         ),
       };
     }
-    const entry = byPath.get(node.path)!;
-    ancestors.set(entry.path, titles);
-    return {
-      kind: "entry",
-      ...(node.hidden ? { hidden: true } : {}),
-      entry,
-      key: entry.path,
-      label: entry.title,
-      ...(node.order ? { order: node.order } : {}),
-      ...(node.children
-        ? {
-            children: node.children.map((child) =>
-              convert(
-                child,
-                variantParentByPath.get(child.path)?.path === entry.path
-                  ? titles
-                  : [...titles, entry.title],
-              ),
-            ),
-          }
-        : {}),
-    };
+    return leaf(node, titles);
   };
   const tree = nodes.map((node) => convert(node, []));
   return {
@@ -82,10 +75,9 @@ export function catalogueHierarchy(
     variantParentByPath,
     ancestorsByPath: ancestors,
     tree,
-    ...(order ? { order } : {}),
     roots: {
-      specs: filterHierarchy(tree, false, order),
-      components: filterHierarchy(tree, true, order),
+      specs: filterHierarchy(tree, false),
+      components: filterHierarchy(tree, true),
     },
   };
 }

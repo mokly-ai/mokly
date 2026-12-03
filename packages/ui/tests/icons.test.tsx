@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { render } from "@testing-library/react";
 import type { ComponentType } from "react";
 
+import { CanvasIcon } from "../src/icons/canvas-icons.js";
 import {
   BrandIcon,
   ChevronDownIcon,
@@ -47,6 +48,17 @@ const WORKSPACE_ICONS: readonly WorkspaceIconName[] = [
   "highlight",
   "scheme",
 ];
+
+/**
+ * The approved drawing of the external-link glyph, as the Canvas design of
+ * the Storybook link drew it on the 16-unit grid: the arrow, whose head
+ * points out of the top-right corner, then the box that it leaves, open at
+ * that corner.
+ */
+const EXTERNAL_GLYPH = {
+  arrow: "M9.5 2.5h4v4M13.5 2.5 7.8 8.2",
+  box: "M12 9.5v3a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 2 12.5v-7A1.5 1.5 0 0 1 3.5 4h3",
+};
 
 /** The one svg a render draws. */
 function drawn(container: HTMLElement): SVGSVGElement {
@@ -143,6 +155,42 @@ test("each workspace icon draws its own shape in the 18px frame", () => {
   assert.equal(shapes.size, WORKSPACE_ICONS.length);
   const { container } = render(<WorkspaceIcon name="scheme" size={12} />);
   assert.equal(drawn(container).getAttribute("width"), "12");
+});
+
+test("the external-link glyph draws an arrow out of the corner of an open box", () => {
+  const svg = drawn(render(<CanvasIcon name="external" size={12} />).container);
+  assert.deepEqual(
+    Object.fromEntries(
+      [
+        "aria-hidden",
+        "fill",
+        "height",
+        "stroke",
+        "stroke-width",
+        "viewBox",
+        "width",
+      ].map((name) => [name, svg.getAttribute(name)]),
+    ),
+    {
+      "aria-hidden": "true",
+      fill: "none",
+      height: "12",
+      stroke: "currentColor",
+      "stroke-width": "1.5",
+      viewBox: "0 0 16 16",
+      width: "12",
+    },
+  );
+  assert.deepEqual(
+    [...svg.children].map((stroke) => [
+      stroke.tagName.toLowerCase(),
+      stroke.getAttribute("d"),
+    ]),
+    [
+      ["path", EXTERNAL_GLYPH.arrow],
+      ["path", EXTERNAL_GLYPH.box],
+    ],
+  );
 });
 
 test("the down chevron points down and the disclosure chevron points right", () => {

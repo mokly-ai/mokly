@@ -26,11 +26,11 @@ test("each failure cause has its sentence", () => {
     "upload-rejected": "Mokly couldn’t accept this catalogue.",
     "unsupported-lockfile": "Mokly installs with npm, pnpm or Yarn.",
     "unsupported-mokly-version":
-      "Update `@mokly/mokly` to 0.18.0 or later to publish.",
+      "Update `@mokly/mokly` to 0.25.0 or later to publish.",
     "uncommitted-changes":
       "The build left files that Git doesn’t ignore; add them to .gitignore.",
     "output-limit": "The build printed too much output; print less to publish.",
-    deadline: "The build stopped at its 15-minute limit.",
+    deadline: "The build stopped at its 30-minute limit.",
     idle: "The build stopped after going quiet.",
     infrastructure: "Mokly couldn’t run this build.",
     "repository-unavailable":

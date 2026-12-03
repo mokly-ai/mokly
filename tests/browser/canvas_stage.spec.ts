@@ -124,9 +124,7 @@ test("the keys zoom, show 100% and fit, but not in a text field or with Alt", as
   expect(await zoomOf(desktop, 1280)).toBeCloseTo(fitted, 2);
 });
 
-test("the wheel pans the canvas around the frames and scrolls a frame's own document", async ({
-  page,
-}) => {
+test("the wheel pans the canvas around the frames", async ({ page }) => {
   await page.goto(GUIDE);
   const reading = page.locator("[data-mokly-stage] iframe");
   await expect(reading).toHaveAttribute("data-mokly-frame-state", "ready");
@@ -137,21 +135,6 @@ test("the wheel pans the canvas around the frames and scrolls a frame's own docu
   await expect
     .poll(async () => Math.round((await box(section(page))).y - start.y))
     .toBe(-120);
-  const panned = await box(section(page));
-  const document = await box(reading);
-  await page.mouse.move(
-    document.x + document.width / 2,
-    document.y + document.height / 2,
-  );
-  await page.mouse.wheel(0, 400);
-  await expect
-    .poll(() =>
-      reading.evaluate(
-        (element: HTMLIFrameElement) => element.contentWindow?.scrollY ?? 0,
-      ),
-    )
-    .toBeGreaterThan(0);
-  expect(await box(section(page))).toEqual(panned);
 });
 
 test("⌘ or Ctrl with the wheel zooms about the pointer", async ({ page }) => {

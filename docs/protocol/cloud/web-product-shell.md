@@ -191,15 +191,15 @@ uses `screenPath`, but its package type adds no host URL writer.
 `catalogueScreen` carries that path with the grammar and existing 2048-byte limit in
 [Viewer address state](./viewer-address-state.md). The stable source reads
 `mokly-viewer/index.json` and the entry details, which the package validates
-as index 9 and detail 4. Typed version failures use the
+as index 10 and detail 4. Typed version failures use the
 existing stage failure surface, the upstream headline and a secondary Details
 disclosure per [Viewer host](./viewer-host.md#version-failure).
 
 The desktop shell of [Desktop application](./desktop-app.md) serves this web
 route from its bundled export at the desktop origin, which the API and the
 catalogue hosts admit, so the catalogue frames and the access-grant cookie
-work as in a browser. Managed screen frames remain subject to the
-[current viewer limit](./desktop-app.md#current-viewer-limit). iOS and Android host
+work as in a browser. Managed screen frames mount as
+[screen frames](./desktop-app.md#screen-frames) says. iOS and Android host
 the web viewer route in a web view with native chrome around it, and receive
 the catalogue access-grant cookie rather than the app session. No mobile build
 ships in this scope; the web route is what a native header drives.

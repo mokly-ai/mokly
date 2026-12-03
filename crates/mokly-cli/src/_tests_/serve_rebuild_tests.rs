@@ -30,7 +30,7 @@ use crate::serve_warnings::{ServeWarnings, WarningScopes};
 
 pub(crate) fn initial() -> Arc<Snapshot> {
     let mut index = readers::index(include_str!(
-        "../../../../docs/protocol/fixtures/catalogue-v9.json"
+        "../../../../docs/protocol/fixtures/catalogue-v10.json"
     ))
     .unwrap();
     index.revision = 1;

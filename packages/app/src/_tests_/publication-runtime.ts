@@ -47,6 +47,11 @@ export function publicationEnvironment(): Record<string, string> {
     MKC_CATALOGUE_SIGNING_KEY: catalogueSigningKey,
     MKC_FILE_STORE: "local",
     MKC_FILE_STORE_ROOT: blobRoot,
+    // The deployed server sends its own frame probe, so the suites do too.
+    MKC_FRAME_PROBE_FILE: join(
+      repositoryRoot,
+      "packages/frame/dist/browser/frame-probe.js",
+    ),
     MKC_PREVIEW_SIGN_IN_EMAIL: previewSignInEmail,
     MKC_PREVIEW_SIGN_IN_VERIFIER: previewSignInVerifier,
   };

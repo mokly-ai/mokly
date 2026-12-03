@@ -9,7 +9,10 @@ import type { RefObject } from "react";
 
 import { PreviewIframe } from "@mokly/ui/preview-frame";
 
-import { forwardCanvasInput } from "../previews/canvas_input.js";
+import {
+  forwardCanvasInput,
+  type FrameCanvasInput,
+} from "../previews/canvas_input.js";
 import type { SnapshotPresentation } from "../previews/presentation.js";
 import { enforcePreviewReadOnly } from "../previews/read_only.js";
 
@@ -26,22 +29,36 @@ export interface ComparisonFrameOptions {
 /**
  * Forward the canvas input of the frame's presented documents while a
  * listener is given, to the latest listener, with the frame element, so a
- * zoom keeps its point in the frame.
+ * zoom keeps its point in the frame. While `forwardScroll` is true, the
+ * documents forward their plain wheel too.
  */
 function useCanvasInput(
   frame: RefObject<HTMLIFrameElement | null>,
   listener: CanvasInputListener | undefined,
+  forwardScroll: boolean,
 ): void {
   const latest = useRef(listener);
   latest.current = listener;
   const forwards = listener !== undefined;
+  const input = useRef<FrameCanvasInput | undefined>(undefined);
+  const scroll = useRef(forwardScroll);
+  scroll.current = forwardScroll;
   useEffect(() => {
     const element = frame.current;
     if (!element || !forwards) return;
-    return forwardCanvasInput(element, (event) =>
+    const forwarding = forwardCanvasInput(element, (event) =>
       latest.current?.(event, element),
     );
+    forwarding.scroll(scroll.current);
+    input.current = forwarding;
+    return () => {
+      input.current = undefined;
+      forwarding.dispose();
+    };
   }, [forwards, frame]);
+  useEffect(() => {
+    input.current?.scroll(forwardScroll);
+  }, [forwardScroll]);
 }
 
 /**
@@ -57,6 +74,11 @@ export function SnapshotFrame(props: {
    */
   canvasInput?: CanvasInputListener | undefined;
   comparison?: ComparisonFrameOptions;
+  /**
+   * Whether the document forwards its plain wheel to the canvas, in place of
+   * its own scroll, because the frame is not the canvas's active frame.
+   */
+  forwardScroll?: boolean | undefined;
   presentation: SnapshotPresentation;
   title: string;
 }) {
@@ -74,14 +96,14 @@ export function SnapshotFrame(props: {
         : undefined,
     [frame, props.presentation, reveal],
   );
-  useCanvasInput(frame, props.canvasInput);
+  useCanvasInput(frame, props.canvasInput, props.forwardScroll ?? false);
   const comparison = props.comparison !== undefined;
   return (
     <PreviewIframe
       data={{
         "data-mokly-comparison-frame": comparison ? "" : undefined,
         "data-mokly-preview-frame": comparison ? undefined : "",
-        "data-mokly-preview-source": props.presentation.snapshotAddress,
+        "data-mokly-preview-source": props.presentation.sourceAddress,
       }}
       ref={frame}
       scrollable={!comparison}

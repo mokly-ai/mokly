@@ -50,7 +50,7 @@ fn retained_publication_warning_clears_active_progress_before_printing() {
         })),
         stop,
         timer: Mutex::new(None),
-        animate: true,
+        mode: super::ProgressMode::Spinner,
     };
     output.retained_directory(Path::new("/private/site"));
     let recorded = events.lock().unwrap().clone();
@@ -111,7 +111,7 @@ fn an_empty_replan_restores_the_base_label_and_viewer_urls_are_redacted() {
         state: Arc::new(Mutex::new(super::State::default())),
         stop,
         timer: Mutex::new(None),
-        animate: true,
+        mode: super::ProgressMode::Spinner,
     };
     output.progress(&Progress {
         round: 0,
@@ -174,7 +174,7 @@ fn rich_publication_receipts_style_zero_one_two_counts_and_leave_urls_unstyled()
         state: Arc::new(Mutex::new(super::State::default())),
         stop,
         timer: Mutex::new(None),
-        animate: false,
+        mode: super::ProgressMode::RichPipe,
     };
     for count in 0..=2 {
         output.published(
@@ -234,7 +234,7 @@ fn an_animated_cache_note_erases_under_the_reporter_lock_and_keeps_the_phase() {
         state: state.clone(),
         stop,
         timer: Mutex::new(None),
-        animate: true,
+        mode: super::ProgressMode::Spinner,
     };
     mokly_cli::static_build::Phases::note(&output, "  cache /cache/repository\n");
     assert_eq!(

@@ -6,6 +6,11 @@ mod diagnostic_support;
 
 use diagnostic_support::fixture::{Fixture, fixture, write};
 
+#[path = "process_support/progress.rs"]
+mod progress;
+
+use progress::{RENDERING, masked_stdout};
+
 fn command(root: &Fixture) -> Command {
     let mut command = root.command();
     command
@@ -14,14 +19,14 @@ fn command(root: &Fixture) -> Command {
         .env_remove("MOKLY_SIDECAR_TIMEOUT_MS");
     command
 }
-fn failure(output: Output, expected: &str) {
+fn failure(output: Output, expected_stdout: &str, expected: &str) {
     assert_eq!(
         output.status.code(),
         Some(1),
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    assert!(output.stdout.is_empty());
+    assert_eq!(masked_stdout(&output.stdout), expected_stdout);
     assert_eq!(String::from_utf8(output.stderr).unwrap(), expected);
 }
 
@@ -55,7 +60,11 @@ fn invalid_postcss_configuration_never_starts_node() {
     ] {
         write(root.path(), "mokly.config.json", &serde_json::json!({"postcss":value,"stylesheets":[{"match":"**","stylesheets":["style.css"]}]}).to_string());
         let output = command(&root).env("PATH", "").output().unwrap();
-        failure(output, &format!("[mokly/config-invalid] {expected}\n"));
+        failure(
+            output,
+            "Loading configuration…\n",
+            &format!("[mokly/config-invalid] {expected}\n"),
+        );
     }
 }
 
@@ -80,6 +89,7 @@ fn a_configured_renderer_requires_a_function_default_export() {
         write(root.path(), "renderer.mjs", module);
         failure(
             command(&root).output().unwrap(),
+            RENDERING,
             "[mokly/build-invalid] specs/item.mockup.ts export default (desktop, light): renderer default export must be a function\n[mokly/build-invalid] specs/item.mockup.ts export default (mobile, light): renderer default export must be a function\n",
         );
     }
@@ -103,6 +113,7 @@ fn native_and_sidecar_component_props_errors_put_location_before_code() {
         );
         failure(
             command(&root).output().unwrap(),
+            RENDERING,
             &format!(
                 "[mokly/build-invalid] specs/item.mockup.ts export default: [mokly/component-props] {expected}\n"
             ),
@@ -120,6 +131,7 @@ fn hashes_in_module_names_stay_intact_in_screen_and_page_failures() {
     );
     failure(
         command(&root).output().unwrap(),
+        RENDERING,
         "[mokly/build-invalid] specs/item#tag.mockup.ts export default (desktop, light): render exploded\n[mokly/build-invalid] specs/item#tag.mockup.ts export default (mobile, light): render exploded\n",
     );
     write(
@@ -129,6 +141,7 @@ fn hashes_in_module_names_stay_intact_in_screen_and_page_failures() {
     );
     failure(
         command(&root).output().unwrap(),
+        RENDERING,
         "[mokly/build-invalid] specs/item#tag.mockup.ts export default: page exploded\n",
     );
 }
@@ -143,6 +156,7 @@ fn bundle_syntax_errors_keep_the_source_and_reason_without_tool_framing() {
     );
     failure(
         command(&root).output().unwrap(),
+        RENDERING,
         "[mokly/build-invalid] specs/item.mockup.ts:1:23: Unexpected \";\"\n",
     );
 }

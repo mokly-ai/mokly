@@ -1,0 +1,37 @@
+# Capture style buffers keep doubled allocator blocks
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, a problem that its charge measurement found outside its files.
+- **Location:** `crates/mokly-compare/src/capture_styles.rs:33-46`, `EncodedResource::style`, which keeps `encoder.finish()` through `into_boxed_slice` at `:44`. `:58-62`, `EncodedResource::retained_bytes`, which charges `encoded_bytes`, the buffer length. `:148`, which charges each resource `256 + route.capacity() + retained_bytes()`.
+- **Reason:** On 2026-12-03 the performance orchestrator, for Cal, gave `capture_styles.rs` to the branch `calummoore/conductive-stylesheet-compilations-once-3nk2`, which shares each generation's compressed stylesheet text with the capture, and decided that the packed-capture branch leaves the style charge as it is.
+
+- **Source:** Implementation.
+- **Category:** Performance.
+- **Terms:**
+  - **Capture:** the bounded in-memory store of one side's rendered views, generated stylesheets, and asset digests, 256 MiB for each side, as `docs/protocol/mokly-comparison-capture.md` says.
+  - **Allocator block:** the block that the allocator holds for one allocation. The `mokly` binary uses mimalloc v3.3.2, which `libmimalloc-sys` 0.1.49 builds. `mokly_graph::allocation::block_bytes` bounds it for one request, and the test `crates/mokly-cli/src/_tests_/allocator_tests.rs` compares that bound with `mi_usable_size`.
+  - **Packed view:** `PackedView` in `crates/mokly-graph/src/packed_view.rs`, the form in which the capture keeps each rendered view since commit `f76884cf6`. It copies each buffer into an exact allocation and charges its block.
+- **Background:**
+  - The capture compresses each generated stylesheet with zlib into a `Vec<u8>` that grows while it writes, and keeps it as a `Box<[u8]>` through `into_boxed_slice`.
+  - `into_boxed_slice` calls `realloc` to the length. mimalloc v3.3.2 keeps the old block when the new size is at least half of the block, in `libmimalloc-sys-0.1.49/c_src/mimalloc/v3/src/alloc.c:374-385` of the Cargo registry.
+  - `EncodedView::from_payload` in `crates/mokly-graph/src/document_codec.rs:139` used the same pattern for the document payloads of the capture. A probe build of `main` 45518b4f1 on Conductive pull request #709 (head `fa86dd8b1`, `mokly build --config mokly.config.json --base 9d94cdcc`) measured their blocks with a counting allocator around mimalloc that sums `mi_usable_size`. The 986 payloads that each side kept held 47% more than their charged length.
+  - On #709 each side's capture kept 632 generated stylesheets and 4 generated asset digests. Their charge was 12,597,272 bytes, of which 12,313,740 were compressed stylesheet bytes. Nobody measured the blocks of the style buffers.
+- **Problem:** A style buffer of the capture can hold a block up to twice its charged length, because `capture_styles.rs:44` keeps the shrunk vector. The style part of each capture can then hold more real memory than its charge.
+- **Impact if no action:** Each side's capture can exceed its 256 MiB bound by up to the size of its compressed stylesheets, about 12 MB on Conductive, and the charge is not an honest bound.
+- **Root question:** How does each retained stylesheet of a capture hold no more memory than the capture charges for it?
+- **Options:**
+  - **A.** Charge each style buffer by `block_bytes` of the capacity that it had before the shrink, with no copy. The charge then covers a doubled block, and also an exact one. Effort: Small.
+  - **B.** After the stylesheet-compilations branch lands, copy each retained style buffer into an exact allocation, and charge `block_bytes` of its length. If that branch shares one buffer between the generation and the capture, a copy holds each stylesheet twice, so the capture then charges the shared buffer's block once instead. Effort: Small.
+  - **C.** Add one helper beside `block_bytes` that turns a grown vector into an exact boxed slice and returns its block charge, and use it for the style buffers and for every other retained compressed buffer. Effort: Small.
+- **Left out:** Measure the style blocks first: the probe method and the payload numbers already show the cause, and each option is Small.
+- **Wider fix:** C. One helper for exact buffers and their block charge removes the shrink pattern wherever a retained buffer is built.
+- **Previous examples:** The document payloads of the capture, fixed in commit `f76884cf6`. `plans/follow-ups/compact-payload-doubled-blocks.md` records the same cause in the render cache's compact tier.
+- **Related:**
+  - `plans/follow-ups/compact-payload-doubled-blocks.md`: the same cause, `into_boxed_slice` after zlib under mimalloc.
+  - `plans/follow-ups/parsed-tree-memory.md`: the same cause. A shrink to the length keeps the old block under mimalloc.
+  - `plans/follow-ups/mimalloc-v3-7-upgrade.md`: the upgrade replaces mimalloc v3.3.2, whose `realloc` rule and size classes this item uses.
+  - `plans/follow-ups/capture-summary-charge-skips-block-rounding.md`: the same class in the same capture bound, the summary warnings that the charge counts by capacity. Its option B can share the helper module of option C here.
+  - `plans/follow-ups/exact-bytes-unused-is-empty.md`: it narrows `ExactBytes`. If option C here uses `ExactBytes` from `crates/mokly-compare`, that item must keep the type public.
+- **Recommendation:** C, after the stylesheet-compilations branch lands. It removes the pattern for every retained buffer, and it best protects the codebase.
+- **Action:** fix after merge, apply C, because another open branch owns `capture_styles.rs` and changes how the capture keeps these buffers.

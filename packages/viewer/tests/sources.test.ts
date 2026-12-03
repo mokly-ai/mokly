@@ -22,7 +22,7 @@ import {
   indexFixture,
   rawDetailFixtures,
   rawIndexFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_v10_fixture.js";
 
 const ORIGIN = "https://catalogue.test";
 
@@ -157,7 +157,7 @@ test("an object index needs its base address and a URL index refuses one", async
     signal,
   );
   assert.equal(loaded.root.href, `${ORIGIN}/`);
-  assert.equal(loaded.index.schemaVersion, 9);
+  assert.equal(loaded.index.schemaVersion, 10);
   await assert.rejects(
     loadIndexSource(rawIndexFixture(), undefined, signal),
     DeliveryFetchError,

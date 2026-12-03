@@ -4,6 +4,7 @@ import type { ShellCatalogueRoutedEntry } from "../catalogue/scoped_types.js";
 import { viewHref } from "../navigation/routes.js";
 import type {
   CatalogueHierarchy,
+  HierarchyFolder,
   HierarchyNode,
 } from "../registry/hierarchy.js";
 
@@ -51,9 +52,14 @@ export function structuredCrumbTrail(
   let hidden = false;
   return titles.map((label, index) => {
     const path = segments.slice(0, index + 1).join("/");
-    const node = nodes.find((candidate) => candidate.key === path)!;
+    // Every title above an entry names a folder, because an entry node holds
+    // only its own variants.
+    const node = nodes.find(
+      (candidate): candidate is HierarchyFolder<ShellCatalogueRoutedEntry> =>
+        candidate.kind === "folder" && candidate.key === path,
+    )!;
     hidden ||= node.hidden === true;
-    nodes = node.children ?? [];
+    nodes = node.children;
     if (hierarchy.byPath.has(path)) return { href: viewHref(path), label };
     if (hidden) return { label };
     return { folder: { path, section }, label };

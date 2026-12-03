@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-26, from the branch `calummoore/ci-speed-product-hot-spots-found-by-slow-o47c`, review finding 7 and its check.
-- **Location:** `crates/mokly-source-interface/src/tree.rs:89` (`SourceTree::hint_projections`), `crates/mokly-graph/src/source_snapshot.rs:117`, `crates/mokly-cli/src/cancelled_work.rs:47`, `crates/mokly-render/src/sources.rs:141`.
+- **Location:** `crates/mokly-source-interface/src/tree.rs:89` (`SourceTree::hint_projections`), `crates/mokly-graph/src/source_snapshot.rs:117`, `crates/mokly-cli/src/cancelled_work.rs:86`, `crates/mokly-render/src/sources.rs:141`.
 - **Reason:** The branch had ended its fix rounds, and the strongest option adds a build error, which needs the user's approval.
 
 - **Terms:**
@@ -19,5 +19,11 @@
   - **C.** Remove the default body of `hint_projections`, so that a wrapper that does not forward it fails the build. Effort: Small (estimate). It adds a build error, so it needs the user's approval.
 - **Left out:** Extending the historical PostCSS integration test with a Git command count, because another workspace owns that test file now and A catches the same defect without Node or Git.
 - **Wider fix:** C, because it stops the class at compile time for each new wrapper.
+- **Related:**
+  - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: the same file, `cancelled_work.rs`, and the same class, a wrapper duty that fails with no sign.
+  - `plans/follow-ups/stream-forwarders-untested.md`: the same class of untested forwarder.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: the same
+    class, and the same kind of fix, a default body removed with the user's
+    approval.
 - **Recommendation:** A and B (estimate), without a new build error.
 - **Action:** fix after merge, with options A and B. Ask the user before C.
