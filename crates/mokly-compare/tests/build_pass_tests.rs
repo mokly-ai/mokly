@@ -17,6 +17,8 @@ use mokly_graph::error::GraphError;
 use mokly_graph::session::Session;
 use mokly_graph::types::RenderGeneration;
 use mokly_graph::workers::ThreadWorkers;
+use mokly_html::composition::{ComposeRequest, Composed, Composer};
+use mokly_model::review_affected::ReviewSide;
 use mokly_source_interface::tree::SourceTree;
 use mokly_test_support::capture::Trace;
 
@@ -86,22 +88,46 @@ impl PassSink for Writes {
     }
 }
 
+struct RenderProbe {
+    composer: Arc<dyn Composer>,
+    side: ReviewSide,
+    renders: Arc<Mutex<Vec<ReviewSide>>>,
+}
+
+impl Composer for RenderProbe {
+    fn compose(&self, request: &ComposeRequest<'_>) -> mokly_html::error::Result<Composed> {
+        self.renders.lock().unwrap().push(self.side);
+        self.composer.compose(request)
+    }
+}
+
 fn prepare(fixture: &Fixture) -> [Session; 2] {
+    prepare_with_composers(fixture, |_, composer| composer)
+}
+
+fn prepare_with_composers(
+    fixture: &Fixture,
+    wrap: impl Fn(ReviewSide, Arc<dyn Composer>) -> Arc<dyn Composer>,
+) -> [Session; 2] {
     let cache = Arc::new(MemoryCache::new(4 * 1024 * 1024, 0));
     let workers = Arc::new(ThreadWorkers::new(1).unwrap());
-    let prepare = |tree: Arc<dyn SourceTree>| {
-        let (graph, config, catalogue) = prepared_graph(
+    let prepare = |side, tree: Arc<dyn SourceTree>| {
+        let (mut graph, config, catalogue) = prepared_graph(
             fixture.directory.path(),
             tree,
             cache.clone(),
             workers.clone(),
         )
         .unwrap();
+        graph.composer = wrap(side, graph.composer);
         graph.prepare_session(config, catalogue, None).unwrap()
     };
     [
-        prepare(fixture.base_tree(runner(), 48 * 1024 * 1024)),
-        prepare(Arc::new(WorkingTree)),
+        prepare(
+            ReviewSide::Before,
+            fixture.base_tree(runner(), 48 * 1024 * 1024),
+        ),
+        prepare(ReviewSide::After, Arc::new(WorkingTree)),
     ]
 }
 
@@ -196,6 +222,33 @@ fn an_equal_key_pair_uses_the_same_composition_in_both_sides() {
     assert_eq!(pass.head.documents, 1);
     assert_eq!(pass.comparison.unwrap().counts.changes, 0);
     assert_eq!(sink.shared.get(), 1);
+}
+
+#[test]
+fn an_equal_key_pair_renders_the_head_and_reads_the_base_from_cache() {
+    let fixture = Fixture::new(&[("specs/a.page.html", BEFORE)]);
+    let renders = Arc::new(Mutex::new(Vec::new()));
+    let sides = prepare_with_composers(&fixture, |side, composer| {
+        Arc::new(RenderProbe {
+            composer,
+            side,
+            renders: renders.clone(),
+        })
+    });
+    let route = "a/index.html";
+    assert_eq!(sides[0].plans()[route].key, sides[1].plans()[route].key);
+
+    let sink = Writes::default();
+    let trace = Trace::default();
+    let pass = trace.in_scope(|| run_prepared(&fixture, &sides, &sink, &Progress::default()));
+    assert_eq!(pass.unwrap().comparison.unwrap().counts.changes, 0);
+    assert_eq!(*renders.lock().unwrap(), [ReviewSide::After]);
+    let reads = trace.closed("render.document");
+    let cache_hits: Vec<_> = reads
+        .iter()
+        .map(|read| read.fields["cache_hit"].as_str())
+        .collect();
+    assert_eq!(cache_hits, ["false", "true"]);
 }
 
 #[test]

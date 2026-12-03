@@ -273,8 +273,9 @@ Open branches of the performance orchestrator change the same code.
   - With `--sidecars 2`, today's build took 449.2 s, timed, with 4 root changes. With `--sidecars 1`, it took 983.6 s, with 90 root changes. 75 of the 89 changed processes rendered one view before the next change, and the comparison stage took 297.5 s instead of 45.8 s. So today's comparison already changes roots for single views at a capacity of one, and those changes cost about 4 minutes.
   - A capacity of one comes from `--sidecars 1`, `MOKLY_SIDECARS=1`, a one-core host, a container with a quota of one CPU, or low free memory. The E2B template runs four.
   - The Milestone 6 pass, which has no root limits yet, made no root change on #709 with four sidecars on E2B on 2026-12-03. The comparison then left the sidecars partly idle for another reason, the second walk of each view's resource graph.
-  - At higher capacities the fixed split has the same kind of gap: a run of moved-key views, a split rounded to whole processes, or a capacity that grows during the pass leaves the processes of one root waiting. With the base read first, a run of equal-key views, which only the base renders, leaves the head root idle.
+  - At higher capacities the fixed split has the same kind of gap: a run of moved-key views, a split rounded to whole processes, or a capacity that grows during the pass leaves the processes of one root waiting. With the head read first, a run of equal-key views, which only the head renders, leaves the base root idle.
   - The design call of a fixed split rejected a moving split because it needs a time-based hysteresis. A buffer's fill level gives a hysteresis without a timer, and a one-way move at the end of a side needs none.
+  - Measured on 2026-12-03 on #709 with the base read first: the two base processes spent about 222 s of sidecar time on 6,868 renders, and the two head processes about 166 s on 2,728 renders. The moved-key views are the heavy screens, about 52 ms for each render against a 12 ms median for base renders. So the split by render counts of the design, three and one, misjudges the work, and two and two fitted better. The orchestrator asked on 2026-12-03 to keep this fact in this decision.
 - **Problem:** At a live capacity of one, the pass has no process for one of its two roots. At higher capacities, a fixed split can leave the processes of one root idle.
 - **Impact if no action:** A one-process build cannot run the pass, or it changes roots for most views and takes several times longer than today. A larger build can lose part of the gain of the pass to idle processes.
 - **Root question:** How does the pass keep each allowed sidecar busy with work of its own root, at any live capacity, when a root change restarts the process?
@@ -331,14 +332,14 @@ with no base side.
   Write order does not change bytes, because the digests and the marker sort
   their paths.
 - The pass reuses the comparison stream. Each slot of its window reads the
-  base view, then the head view, as the stream already does for a side
-  without a capture. Each read validates its view and keeps the facts that
-  the closing validation needs.
-- When both sides have the same document key, the head read finds the base
+  head view, then the base view. Each read validates its view and keeps the
+  facts that the closing validation needs.
+- When both sides have the same document key, the base read finds the head
   composition in the render cache, which the slot filled moments before, and
-  calls no sidecar. The head still walks its own closure, reads its own
+  calls no sidecar. The base still walks its own closure, reads its own
   resources, and keeps its own warnings and link facts. Other reads render on
-  their own root.
+  their own root. So the published head page always comes from a head
+  render, as in a head-only build.
 - An ordered consumer runs the comparison of each view, then the writes of
   that view, and then drops both compositions. It keeps only compact facts:
   the comparison record, the usage links, the page observation, the warnings,
@@ -357,10 +358,16 @@ with no base side.
   the base root, with H plus B at most the live pool capacity N.
 - Before the pass, the build compares the document keys of both sides. With h
   head views to render and m base views to render, B is N × m / (h + m),
-  rounded, and at least one. H is N − B. Each slot reads the base first, so
-  the base renders every base view, and the head renders only its moved-key
-  and added views. On #709 with four sidecars this gives three for the base
-  and one for the head.
+  rounded, and at least one. H is N − B. Each slot reads the head first, so
+  the head renders every head view, and the base renders only its moved-key
+  and removed views.
+- Risk found on 2026-12-03: counts misjudge the work. On #709 the 2,728
+  moved-key views are the heavy screens, about 52 ms for each render against
+  12 ms for the median base render. With the base read first, the base root
+  spent about 222 s of sidecar time and the head root about 166 s, so two
+  processes for each root fit better than the three and one of the counts.
+  Milestone 4 weighs the split by render time, or Decision 5 moves processes
+  to the work.
 - A request waits for the limit of its own root. It replaces an idle process
   of the other root only while that root holds more processes than its limit.
   So the pass moves the processes that the base preparation left on the base
@@ -422,6 +429,15 @@ These are my calls, made on 2026-12-03 under Decision 1:
   The cache cannot pin an entry, so Milestone 7 counts the renders. When the
   count shows misses, a hold of the slot's documents in the render cache
   follows, in `mokly-graph`.
+- Each slot reads the head first, then the base. My earlier call read the
+  base first. I changed it on 2026-12-03, after a fresh check of the
+  follow-up items: with the base first, the published head page of an
+  equal-key view came from the base render, so an input that no key covers
+  could reach the published page. With the head first, a key gap can hide a
+  difference only in the comparison, as a head-only build shows. The order
+  sits in `SlotReads::run`, a file of this branch, so it needs no edit of the
+  files of workspace 499. The E2B data of #709 shows no balance cost, because
+  the heavy moved-key views render on both roots in either order.
 - The window has no byte bound beyond its view count. My first call was a
   64 MiB bound. On 2026-12-03 I dropped it, because the comparison stream and
   today's output assembly bound their windows by a view count only, and a
@@ -434,6 +450,13 @@ These are my calls, made on 2026-12-03 under Decision 1:
 - The base preparation starts after the head preparation, not beside it. The
   head check is 89% busy, so the overlap saves at most a few seconds, as
   workspace 499 found for a similar overlap.
+- The pass keeps at most 8 MiB of serialized base usage of its changed views
+  in memory, and spills the rest to the private stage. My call of
+  2026-12-03, with the implementor's choice of the value: it is half of the
+  16 MiB allowance of repeated before documents, so the two retained
+  payloads stay within 24 MiB. The rule only applies the existing
+  requirement that the memory of assembly does not grow with the bytes of
+  the output.
 - Head renders do not start during the base preparation. The window fills in
   seconds, and a larger window holds a whole side again.
 - Move pairing reads its candidates through the render cache, as today. A
@@ -703,13 +726,43 @@ the work still exists, and the capture spans leave Changes builds.
     for each base view and each moved-key head view. The build was only 8.7 s
     shorter, timed. The summary is in
     `.context/per-view-build-pass/e2b/proof-results/summary.md`.
-- [ ] Let the comparison reuse each view's closure from its validation at the
+- [x] Let the comparison reuse each view's closure from its validation at the
       read, as the captures did, so that the pass walks each view's resource
       graph once. On #709 the pass spent 125.6 s in `review.resource-graph`,
       against 15.3 s with captures.
-- [ ] Let the comparison admit a view whose two documents have equal bytes
+- [x] Let the comparison admit a view whose two documents have equal bytes
       with the identity of both reads, as the captures did. On #709 the pass
       admitted 4,140 views, against 6,651 with captures.
+  - Done in `b37b5e2b0`. On a local #709 build, `review.resource-graph` took
+    1.7 s, and the comparison admitted all 6,868 views. About two sidecars
+    still stay busy, because the comparison's side read limit admits two
+    reads per side with four sidecars. Workspace 499 removes that limit.
+- [x] Send every build with a ready comparison through the pass, and delete
+      the old comparison writer of static output that only tests still reach:
+      the free function `comparison_output::append`, its `write_before` path,
+      and the helpers that nothing else uses. Move their tests to the pass
+      path, with every assertion.
+  - The dead-code searches are in
+    `.context/per-view-build-pass/milestone-6/dead-code-searches.txt`, and
+    the moved tests in
+    `.context/per-view-build-pass/milestone-6/dead-writer-and-usage/test-ports.md`.
+    No test was deleted. No cloud crate uses `mokly-static`.
+- [ ] Update the follow-up items that describe the deleted writer, among them `unread-comparison-snapshots.md`,
+      `frame-fact-defaults-to-skip.md`, `base-only-fallback-copies.md`,
+      `embedded-document-closures.md`, `stage-entries-before-install.md`,
+      `asset-copies-retain-payloads.md`, `snapshot-resource-copies.md`,
+      `ordered-results-helper.md`, `ordered-stream-jobs-skip-cancel-check.md`,
+      `detail-view-match-copies.md`, `generation-layout-requirement.md`, and
+      `serve-edit-salted-identities.md`.
+- [x] Keep the base usage of the changed views of the pass in a bounded
+      store, as the deferred before documents do: up to a fixed amount in
+      memory, and the rest in the private stage until the closing work.
+      Today `BeforeFiles.usage` keeps the whole base usage of each changed
+      view until the closing work, so memory grows with the number of changed
+      views, against the memory rule of `docs/protocol/mokly-export.md`.
+  - The bound is 8 MiB of serialized base usage, and the rest spills to the
+    private stage. `docs/protocol/mokly-export.md` states it beside the
+    16 MiB rule of repeated before documents.
 - [ ] Measure the time split of the pass on #709 on E2B again, and find any
       other place where the pass leaves the sidecars idle. The orchestrator
       set three rules on 2026-12-03:
@@ -724,6 +777,67 @@ the work still exists, and the capture spans leave Changes builds.
   - The official check later compares against the `main` of that moment,
     likely with workspace 512's change of about −21 s, so the pass must gain
     its 10 % on top of it.
+  - Measured on 2026-12-03 with `b37b5e2b0` against `68a6f6904`, in one
+    sandbox: −12.3 % untimed and −12.3 % timed, byte-identical trees, 9,596
+    renders, and about 1.92 of 4 sidecars busy in the pass. The lowest
+    MemAvailable was 231 MiB and 274 MiB lower, so the memory bar failed.
+    The summary is in `.context/per-view-build-pass/e2b/proof3-results/`.
+  - Diagnosis of the memory gap: the lowest point comes at the start of
+    `output.stage`. The core peaks there while the four idle sidecars still
+    hold about 2.6 GiB. No render runs after the pass.
+  - Diagnosis of the idle sidecars: the four render workers sleep about 79 %
+    of the time. Each slot holds a read permit, two for each side, through the
+    whole read, the core's work included. The four workers and the two
+    permits for each side each cap the pass at about two busy sidecars. My
+    earlier note that the read limit is not the cap was wrong: that
+    experiment turned off only the limit of the preparation, not the limit of
+    the slot reads.
+  - Twice the workers and a window of four times the workers gave about
+    −11 % pass time in one sandbox, with the read limits still on. A larger
+    window alone gave about −2 %.
+- [x] Read the head first in each slot, as the design call says. Prove it
+      with a test that the head side renders an equal-key view, and with the
+      byte proof of `examples/basic`.
+  - Done on 2026-12-03. The new test failed with `[Before]` before the
+    change. `examples/basic` matched `main` at `68a6f6904` in all 1,358
+    files. The orchestrator agreed with the call on 2026-12-03. The logs are
+    in `.context/per-view-build-pass/milestone-6/head-first/`.
+- [ ] End the idle sidecars of a build when the pass returns, so that the
+      closing work runs without them. Serve keeps its sidecars. The end must
+      not race with a request in flight, and a later request, such as PostCSS
+      during closing, must still get a process.
+  - Decided by the performance orchestrator, for Cal, on 2026-12-03: option
+    A of its item 1, `Pool::release_idle` in a new
+    `crates/mokly-sidecar/src/pool_idle.rs`. Approved touches: that file, one
+    module line in the crate's `lib.rs`, `static_runtime.rs:266-290`, and
+    `static_build.rs:70-77` with the call after line 188. Conditions: reuse
+    the existing exit grace and kill path of `Pool::shutdown` and the drain
+    of the recycle path, with no new duration constant. Serve and head-only
+    builds never call it. A test shows that a request after the release gets
+    a new process.
+  - Measured with a test core that shut the pool down after the pass: the
+    lowest MemAvailable moved into the pass, 312 MiB higher than the
+    reference in the same sandbox.
+- [ ] Raise the sidecar concurrency of the pass, and measure the memory of
+      the larger window, as the orchestrator asked on 2026-12-03.
+  - With both read limits off and twice the workers, the pool changed roots
+    985 times in 17 minutes on #709 and finished half of the renders. So the
+    slot permits stay until a bound for each root at the sidecar call
+    replaces them, the root bound of workspace 499.
+  - Decided by the performance orchestrator, for Cal, on 2026-12-03: option
+    C of its item 2. Now, option A: the pass of a build with Changes runs its
+    slots on twice the worker count, with a window of four times that count,
+    under the window's memory bound. `docs/protocol/mokly-build-pass.md`
+    states it. The general worker count of
+    `docs/protocol/mokly-on-demand-background.md` stays, and head-only builds
+    keep their threads and window. Send the orchestrator the lines of
+    `Slots::new` and `comparison_stream.rs` before the commit.
+  - Later, option B: after the root bound of workspace 499 lands, or a
+    per-root bound built from `main` if Cal does not approve #690, Milestone
+    4 gives each side its own workers and drops the slot permits. Its split
+    follows Decision 5.
+  - The lowest MemAvailable inside the pass did not change with twice the
+    workers and the larger window: 2,796 MiB against 2,794 MiB.
 - [x] After the draft is committed, merge `main` at `68a6f6904` or later.
       #687 moved the memory section of `docs/architecture/rust-core.md` into
       `docs/architecture/memory-bounds.md`, so the merge conflicts in

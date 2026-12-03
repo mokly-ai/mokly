@@ -90,7 +90,7 @@ impl ViewPassReads for SlotReads {
     fn run(&self, index: usize, task: &dyn ComparisonTask) {
         let routes = self.routes[index].each_ref().map(Option::as_deref);
         let limit = routes[0].map(|_| &self.limit);
-        let [_base, _head] = [ReviewSide::Before, ReviewSide::After].map(|side| {
+        let [_head_slot, _base_slot] = [ReviewSide::After, ReviewSide::Before].map(|side| {
             let position = usize::from(side == ReviewSide::After);
             let generation = &self.sides[position];
             routes[position].and_then(|route| {

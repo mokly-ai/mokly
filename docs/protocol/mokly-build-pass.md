@@ -5,7 +5,7 @@ Status: The view pass still uses the shared sidecar pool without per-root limits
 This page defines the view pass of a build with Changes. A build with Changes
 is a `mokly build` or a `mokly publish` that includes Changes under the
 [publication option](./mokly-publication.md#publication-option). In the view
-pass, each view goes through its base read, its head read, its comparison,
+pass, each view goes through its head read, its base read, its comparison,
 and its writes. Several views are in the view pass at once, each at its own
 step. An equal-key view is a view whose
 [document key](./mokly-shell-delivery.md#catalogue-index) is the same on both
@@ -57,10 +57,11 @@ they would also render the base side of each equal-key view.
 
 ## Renders
 
-The view pass reads the base and then the head in the same slot. For an
-equal-key view, the base read fills the render cache and the head read uses
-that composition. Each side resolves its resource closure from its own
-sources and keeps its own warnings and link facts. Move pairing can render
+The view pass reads the head and then the base in the same slot. For an
+equal-key view, the head read fills the render cache and the base read uses
+that composition. With this order, the published head page always comes from
+a head render. Each side resolves its resource closure from its own sources
+and keeps its own warnings and link facts. Move pairing can render
 a move candidate before the view pass. The pass renders that candidate again
 only when the [render cache](./mokly-runtime.md#render-graph-and-cache) no
 longer holds it.
@@ -79,8 +80,8 @@ While the view pass runs, the sidecar pool holds one limit for each source
 root: the head limit and the base limit. The two limits together are at most
 N, the [sidecar capacity](./mokly-sidecar-memory.md#capacity) when the view
 pass starts. Each limit is at least one. Before the view pass, the build
-counts m, all base views, and h, the head views that are outside equal-key
-pairs. The base limit is N × m / (h + m), rounded to the nearest whole
+counts all head views as h and all base views outside equal-key pairs as m.
+The base limit is N × m / (h + m), rounded to the nearest whole
 number and kept within these bounds. The head limit is N minus the base
 limit. The limits do not change while the view pass runs. The
 [root scheduling rules](./mokly-sidecar-root-scheduling.md#view-pass-limits)

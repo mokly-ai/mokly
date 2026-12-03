@@ -279,8 +279,8 @@ the recorded proof reads, and the memo calls stay as in a full comparison.
 Without equal evidence, the task restores the retained base input.
 
 Build and publish use worker preparation for both uncaptured generations.
-Each slot reads and validates the base view, then the head view. The head
-read of an equal-key view finds the composition in the shared render cache.
+Each slot reads and validates the head view, then the base view. For an
+equal-key view, the base read uses the head composition from the shared render cache.
 Each side computes its own closure. Each side permits at most half of
 `before.capture_parallelism()` such reads at once, with a minimum of one. Each
 sidecar serves one source root: the base checkout or the working tree. A full
