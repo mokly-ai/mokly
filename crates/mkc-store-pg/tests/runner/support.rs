@@ -106,8 +106,12 @@ impl Fixture {
         Arc::new(PgRunnerStore::connect(self.schema.scoped_url(), Arc::new(SystemRuntime)).unwrap())
     }
 
+    pub(super) fn connection(&self) -> PgConnection {
+        PgConnection::establish(self.schema.scoped_url()).unwrap()
+    }
+
     pub(super) fn receipts(&self, stream: &StreamId) -> Vec<StoredReceipt> {
-        let mut db = PgConnection::establish(self.schema.scoped_url()).unwrap();
+        let mut db = self.connection();
         diesel::sql_query("SELECT receipt::text AS data FROM agent_runner_receipts WHERE runner_id = $1 AND stream_id = $2 ORDER BY event_number")
             .bind::<Bytea, _>(self.runner.as_str().as_bytes())
             .bind::<Bytea, _>(stream.as_str().as_bytes())
@@ -122,7 +126,7 @@ impl Fixture {
             count: i64,
         }
 
-        let mut db = PgConnection::establish(self.schema.scoped_url()).unwrap();
+        let mut db = self.connection();
         diesel::sql_query("SELECT count(*) FROM agent_runner_states")
             .get_result::<CountRow>(&mut db)
             .unwrap()
@@ -130,7 +134,7 @@ impl Fixture {
     }
 
     pub(super) fn conflict_on_first_receipt_commit(&self) {
-        let mut db = PgConnection::establish(self.schema.scoped_url()).unwrap();
+        let mut db = self.connection();
         db.batch_execute(
             "CREATE SEQUENCE receipt_commit_attempts;
              CREATE FUNCTION conflict_first_commit() RETURNS trigger LANGUAGE plpgsql AS $$

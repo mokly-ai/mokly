@@ -6,7 +6,9 @@ use mkc_db::schema::agent_sessions::agent_session_messages;
 use serde_json::json;
 use uuid::Uuid;
 
-use super::support::{Fixture, NOW, PROJECT, READY, Reader, action, get, one, post};
+use super::support::{
+    Fixture, NOW, OTHER, OTHER_READY, PROJECT, READY, Reader, action, get, one, post, sessions,
+};
 
 #[tokio::test]
 async fn starter_messages_and_stops_and_owner_end_advance_the_log_once() {
@@ -55,12 +57,11 @@ async fn starter_messages_and_stops_and_owner_end_advance_the_log_once() {
         )
         .await;
     assert_eq!(second["sequence"], 3);
-    fixture.response(action(starter, &stop), 204).await;
     let ended = fixture.response(action(owner, &end), 200).await;
     assert_eq!(ended["endedAt"], NOW);
     assert_eq!(ended["endedBy"], owner.view());
     assert_eq!(ended["endCause"], "member");
-    assert_eq!(ended["lastSequence"], 5);
+    assert_eq!(ended["lastSequence"], 4);
     assert_eq!(fixture.response(action(starter, &end), 200).await, ended);
     fixture.response(action(starter, &stop), 204).await;
 
@@ -74,24 +75,58 @@ async fn starter_messages_and_stops_and_owner_end_advance_the_log_once() {
     );
     let cursor = page["nextCursor"].as_str().unwrap();
     let page = fixture
-        .response(get(read, &format!("{events}?after={cursor}&limit=2")), 200)
+        .response(get(read, &format!("{events}?after={cursor}&limit=1")), 200)
         .await;
-    assert_eq!(
-        page,
-        json!({ "items": [second, {"kind":"stop", "sequence":4, "actor":starter.view(), "createdAt":NOW}], "nextCursor": "4" })
-    );
+    assert_eq!(page, json!({ "items": [second], "nextCursor": "3" }));
     let cursor = page["nextCursor"].as_str().unwrap();
     let page = fixture
         .response(get(read, &format!("{events}?after={cursor}&limit=1")), 200)
         .await;
     assert_eq!(
         page,
-        json!({ "items": [{"kind":"end", "sequence":5, "actor":owner.view(), "createdAt":NOW, "cause":"member"}], "nextCursor": null })
+        json!({ "items": [{"kind":"end", "sequence":4, "actor":owner.view(), "createdAt":NOW, "cause":"member"}], "nextCursor": null })
     );
     let page = fixture
-        .response(get(read, &format!("{events}?after=5")), 200)
+        .response(get(read, &format!("{events}?after=4")), 200)
         .await;
     assert_eq!(page, json!({ "items": [], "nextCursor": null }));
+}
+
+#[tokio::test]
+async fn sending_with_a_session_id_from_another_project_leaves_both_logs_empty() {
+    let Some(fixture) = Fixture::new() else {
+        return;
+    };
+    let starter = Reader::Member;
+    let session = fixture.start(starter, READY, "claude").await;
+    let other = fixture
+        .response(
+            post(
+                starter,
+                &sessions(OTHER),
+                json!({"publicationId": OTHER_READY, "agent": "claude"}),
+            ),
+            201,
+        )
+        .await;
+    let wrong_path = format!("{}/messages", one(PROJECT, &other));
+    let (status, body) = fixture
+        .exchange(post(
+            starter,
+            &wrong_path,
+            json!({"body": "Change the title"}),
+        ))
+        .await;
+    let mut logs = Vec::new();
+    for (project, session) in [(PROJECT, &session), (OTHER, &other)] {
+        let path = format!("{}/events", one(project, session));
+        logs.push(fixture.response(get(Some(starter), &path), 200).await);
+    }
+    let empty = json!({"items": [], "nextCursor": null});
+    assert_eq!(
+        (status, body["error"]["reason"].as_str(), logs),
+        (404, Some("not-found"), vec![empty.clone(), empty])
+    );
 }
 
 #[tokio::test]

@@ -18,6 +18,8 @@ use runner_receiver::{
 };
 use tokio::sync::Barrier;
 
+#[path = "runner/receipt_rollback_tests.rs"]
+mod receipt_rollback_tests;
 #[path = "runner/support.rs"]
 mod support;
 

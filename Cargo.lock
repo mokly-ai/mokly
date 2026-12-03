@@ -3073,6 +3073,7 @@ dependencies = [
  "mkc-domain",
  "mkc-store-interface",
  "mkc-test-pg",
+ "mokly-test-support",
  "runner-receiver",
  "scheduled-thread-pool",
  "serde_json",

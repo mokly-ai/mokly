@@ -95,7 +95,7 @@ pub struct RunningSessions {
 pub struct SessionPublication {
     /// Publication lifecycle state.
     pub state: PublicationState,
-    /// Observed PR head branch or the publication's branch.
+    /// Branch stored on the publication, if present.
     pub branch: Option<String>,
     /// Full head commit of the publication, if present.
     pub head_commit: Option<String>,

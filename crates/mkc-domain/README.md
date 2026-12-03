@@ -22,7 +22,8 @@ distinguishes a cloud build from its publication and repository. `values`
 holds the platform's finite values. `SeatKind::of_role` derives the Editor and
 Collaborator seat kinds from a role
 instead of storing them on users. `Plan::allows_publication` is the shared
-public/private publication gate for project capabilities, uploads and builds.
+public/private gate for project capabilities, uploads, builds and agent
+session starts.
 `billing::CATALOGUE` is the typed plan catalogue with the Stripe product and
 lookup-key identity, prices, nicknames, tax behavior, trial, recurrence and
 API version that the billing services consume, and

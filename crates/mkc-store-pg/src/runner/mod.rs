@@ -176,8 +176,8 @@ async fn blocking<T: Send + 'static>(
         .await
         .context("join runner store worker")
         .and_then(|result| result);
-    if outcome.is_err() {
-        tracing::error!(operation, "runner store operation failed");
+    if let Err(error) = &outcome {
+        tracing::error!(operation, error = ?error, "runner store operation failed");
     }
     outcome.or(Err(StoreError))
 }

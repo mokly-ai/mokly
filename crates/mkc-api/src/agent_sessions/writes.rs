@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::{ProjectId, UserId};
-use mkc_domain::values::{Plan, Role, Visibility};
+use mkc_domain::values::{Plan, Role};
 use mkc_store_interface::agent_sessions::{
     AgentSession, SessionActor, SessionEnd, SessionEventKind, SessionStart,
 };
@@ -46,7 +46,7 @@ impl ProjectMember {
             .lock_agent_session_plan(project.organization_id)
             .context("read workspace session plan")?
             .ok_or(ApiError::NotFound)?;
-        if project.visibility == Visibility::Private && plan == Plan::Free {
+        if !plan.allows_publication(project.visibility) {
             return Err(ApiError::PlanRequired(PlanRequired {
                 required_plan: Plan::Team,
                 feature: "private-projects".to_owned(),

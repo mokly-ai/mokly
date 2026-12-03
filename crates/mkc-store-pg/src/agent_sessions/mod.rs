@@ -61,28 +61,11 @@ impl AgentSessions for PgQueries<'_> {
     }
 
     fn agent_session(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentSession>> {
-        agent_sessions::table
-            .find(id)
-            .filter(agent_sessions::project_id.eq(project.0))
-            .select(Row::as_select())
-            .first::<Row>(self.connection)
-            .optional()
-            .context("read project agent session")?
-            .map(Row::dto)
-            .transpose()
+        project_session(self.connection, project, id, false)
     }
 
     fn lock_agent_session(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentSession>> {
-        agent_sessions::table
-            .find(id)
-            .filter(agent_sessions::project_id.eq(project.0))
-            .select(Row::as_select())
-            .for_update()
-            .first::<Row>(self.connection)
-            .optional()
-            .context("lock project agent session")?
-            .map(Row::dto)
-            .transpose()
+        project_session(self.connection, project, id, true)
     }
 
     fn agent_sessions(
@@ -156,4 +139,25 @@ impl AgentSessions for PgQueries<'_> {
         .context("finish agent session")?;
         Ok(())
     }
+}
+
+fn project_session(
+    connection: &mut PgConnection,
+    project: ProjectId,
+    id: Uuid,
+    lock: bool,
+) -> Result<Option<AgentSession>> {
+    let query = agent_sessions::table
+        .find(id)
+        .filter(agent_sessions::project_id.eq(project.0))
+        .select(Row::as_select());
+    let (row, operation) = if lock {
+        (
+            query.for_update().first::<Row>(connection),
+            "lock project agent session",
+        )
+    } else {
+        (query.first::<Row>(connection), "read project agent session")
+    };
+    row.optional().context(operation)?.map(Row::dto).transpose()
 }

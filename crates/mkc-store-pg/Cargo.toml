@@ -28,6 +28,7 @@ workspace = true
 
 [dev-dependencies]
 mkc-test-pg = { workspace = true }
+mokly-test-support = { workspace = true }
 scheduled-thread-pool = "0.2.7"
 tokio = { version = "1.53.1", features = ["macros", "rt-multi-thread"] }
 uuid = { version = "1.26.1", features = ["v7"] }

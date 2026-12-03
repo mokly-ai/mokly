@@ -19,7 +19,7 @@ mod support;
 use self::support::{run, time};
 
 #[test]
-fn start_uses_the_publication_commit_and_the_associated_pull_head_and_fork_flag() {
+fn start_uses_the_publication_branch_and_commit_and_the_associated_pull_fork_flag() {
     run(&mut |queries, fixture| {
         queries.link_github_project(fixture.project, fixture.repository.id)?;
         let mut pull = PullRequest {
@@ -44,7 +44,7 @@ fn start_uses_the_publication_commit_and_the_associated_pull_head_and_fork_flag(
             .agent_session_publication(fixture.project, publication.id)?
             .unwrap();
         assert_eq!(start.state, PublicationState::Ready);
-        assert_eq!(start.branch.as_deref(), Some("review/head"));
+        assert_eq!(start.branch.as_deref(), Some("uploaded/branch"));
         assert_eq!(start.head_commit, Some(format!("{:040x}", 60)));
         assert!(start.fork);
 

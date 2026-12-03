@@ -2,7 +2,7 @@
 
 use axum::body::Body;
 use axum::http::{Method, header};
-use mkc_domain::values::Visibility;
+use mkc_domain::values::{Plan, Visibility};
 use mkc_store_interface::store::Callback;
 use serde_json::json;
 use uuid::Uuid;
@@ -118,6 +118,7 @@ async fn start_checks_auth_csrf_body_publication_and_plan_in_order() {
         return;
     };
     let path = sessions(PROJECT);
+    let command = json!({"publicationId": READY, "agent": "claude"}).to_string();
     for (reader, csrf, content_type, bytes, status, reason) in [
         (None, false, "text/plain", "{", 401, "unauthenticated"),
         (
@@ -132,7 +133,7 @@ async fn start_checks_auth_csrf_body_publication_and_plan_in_order() {
             Some(Reader::Owner),
             true,
             "text/plain",
-            "{",
+            command.as_str(),
             400,
             "validation-failed",
         ),
@@ -147,7 +148,7 @@ async fn start_checks_auth_csrf_body_publication_and_plan_in_order() {
     ] {
         let input = request(Method::POST, reader, &path, csrf)
             .header(header::CONTENT_TYPE, content_type)
-            .body(Body::from(bytes))
+            .body(Body::from(bytes.to_owned()))
             .unwrap();
         assert_eq!(
             fixture.response(input, status).await["error"]["reason"],
@@ -213,6 +214,27 @@ async fn start_checks_auth_csrf_body_publication_and_plan_in_order() {
         plan["error"]["data"],
         json!({"requiredPlan": "team", "feature": "private-projects"})
     );
+}
+
+#[tokio::test]
+async fn starts_a_session_on_a_private_team_project() {
+    let Some(fixture) = Fixture::new() else {
+        return;
+    };
+    fixture
+        .store
+        .transaction(&mut Callback(&mut |queries| {
+            let mut project = queries.project(PROJECT)?.unwrap();
+            let mut workspace = queries.organization(project.organization_id)?.unwrap();
+            workspace.plan = Plan::Team;
+            queries.save_organization(&workspace)?;
+            project.visibility = Visibility::Private;
+            queries.save_project(&project)
+        }))
+        .unwrap();
+
+    let session = fixture.start(Reader::Member, READY, "claude").await;
+    assert_eq!(session["projectId"], json!(PROJECT));
 }
 
 #[tokio::test]

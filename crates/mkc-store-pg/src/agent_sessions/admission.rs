@@ -59,7 +59,7 @@ pub(super) fn publication(
     publication: PublicationId,
 ) -> Result<Option<SessionPublication>> {
     diesel::sql_query(
-        "SELECT p.state, COALESCE(pr.head_ref, p.branch) AS branch, p.head_sha,
+        "SELECT p.state, p.branch, p.head_sha,
                 CASE WHEN pr.number IS NOT NULL THEN r.github_id END AS bound_repository,
                 pr.head_repository_id, pr.base_repository_id
          FROM publications p
