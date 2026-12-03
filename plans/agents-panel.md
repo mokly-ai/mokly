@@ -803,8 +803,9 @@ My calls of 2026-12-03, for Milestone 4:
   session events is Milestone 11's work, because the receipts are the durable
   source for that processing.
 - Send a message stores the message and its `message` event. It reaches no
-  runner before Milestone 11. Stop adds a `stop` event when a message came
-  after the last stop, and else changes nothing. Milestone 11 sends the
+  runner before Milestone 11. Stop adds a `stop` event when the session has
+  not ended and a message came after the last stop, and else changes
+  nothing. Milestone 11 sends the
   runner's commands from these events. Reason: the events are a durable
   record that any replica can act on, and the log can then say "You stopped
   this turn".
@@ -823,6 +824,10 @@ My calls of 2026-12-03, for Milestone 4:
   transaction that locks the workspace row. Reason: two starts at once must
   not both pass the limit, and a plan change must not race the start, as
   `billing-plan-gates.md` requires.
+- The start checks, in order: sign-in, CSRF, the body, member access, the
+  role, the publication, the Free rule, the fork, and last the limit.
+  Reason: an end of a session cures only the limit, so the reader first
+  hears each refusal that an end does not cure.
 - The list of a branch returns every session of that branch, newest first,
   with its end fields. Reason: the answer to item 120 then changes only the
   panel.
