@@ -9,6 +9,7 @@ use mkc_billing::seats::worker::SeatReconciler;
 use mkc_billing::worker::worker::BillingDeliveryWorker;
 use mkc_config::settings::Settings;
 use mkc_domain::client_origins::AdmittedOrigins;
+use mkc_live::connection::ClientEventKind;
 use mkc_live_interface::relay::LiveRelay;
 use mkc_publications::build_reconciliation::BuildReconciler;
 use mkc_publications::build_worker::service::BuildWorker;
@@ -67,6 +68,8 @@ pub struct ConfiguredApplicationFactory {
     pub builds: Arc<dyn BuildProviderFactory>,
     /// Override the Postgres relay when embedding the API.
     pub live_relay: Option<Arc<dyn LiveRelay + Send + Sync>>,
+    /// Client event kinds accepted by the live hub.
+    pub live_event_kinds: &'static [ClientEventKind],
     /// Monotonic clock for live socket deadlines.
     pub live_clock: Arc<dyn LiveClock>,
     /// Worker loop pauses; production uses the defaults.
@@ -103,6 +106,7 @@ impl Default for ConfiguredApplicationFactory {
             runtime: Arc::new(SystemRuntime),
             builds: Arc::new(SystemBuildProviderFactory),
             live_relay: None,
+            live_event_kinds: &[],
             live_clock: Arc::new(TokioLiveClock),
             intervals: WorkerIntervals::default(),
         }

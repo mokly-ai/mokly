@@ -4,12 +4,11 @@ use mkc_db::migration::{DieselMigrations, MigrationRunner};
 use mkc_domain::ids::ProjectId;
 use mkc_live_interface::messages::Notice;
 use mkc_live_interface::relay::{InboundEvent, LiveRelay};
-use mkc_live_pg::relay::PostgresRelay;
 use mkc_test_pg::scratch_schema::ScratchSchema;
 use tokio_postgres::Client;
 use uuid::Uuid;
 
-use super::{Database, notice, receive_project};
+use super::{Database, notice, ready_relay, receive_project};
 
 #[tokio::test]
 async fn committed_visible_build_changes_and_log_chunks_send_notices() {
@@ -17,7 +16,7 @@ async fn committed_visible_build_changes_and_log_chunks_send_notices() {
         return;
     };
     DieselMigrations.migrate(schema.scoped_url()).unwrap();
-    let relay = PostgresRelay::connect(schema.scoped_url()).await.unwrap();
+    let relay = ready_relay(schema.scoped_url()).await;
     let mut inbound = relay.subscribe();
     let mut database = Database::connect(schema.scoped_url()).await;
     let project = ProjectId(Uuid::now_v7());

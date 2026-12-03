@@ -11,6 +11,7 @@ use mkc_domain::ids::ProjectId;
 use mkc_live::connection::{ClientEventKind, Connection};
 use mkc_live::hub::{LiveHub, ReplicaHub};
 use mkc_live::outbound::Outbound;
+use mkc_live_interface::error::Error;
 use mkc_live_interface::messages::{ClientEvent, Notice, ServerMessage, ServerSignal};
 use mkc_live_interface::relay::{
     InboundEvent, LiveRelay, ProjectNotice, RelayMessage, ReplicaId, TickBatch,
@@ -58,7 +59,8 @@ async fn two_hubs_receive_committed_notices_and_every_split_event() {
     assert_eq!(receive(&mut remote).await, expected);
 
     let repeated = json!({"type": TEST_KIND, "value": "é".repeat(1_990)});
-    let last = json!({"type": TEST_KIND, "value": "b".repeat(3_990)});
+    let last = json!({"type": TEST_KIND, "value": "b".repeat(4_064)});
+    assert_eq!(last.to_string().len(), 4_096);
     for value in [&repeated, &repeated, &last] {
         source.submit_text(&value.to_string()).unwrap();
     }
@@ -79,7 +81,7 @@ async fn a_listener_reconnect_reports_a_gap_and_restores_both_subscriptions() {
     let mut database = Database::connect(schema.scoped_url()).await;
     let application = schema.name();
     let scoped = format!("{}&application_name={application}", schema.scoped_url());
-    let relay = PostgresRelay::connect(&scoped).await.unwrap();
+    let relay = ready_relay(&scoped).await;
     let mut inbound = relay.subscribe();
     let row = database.client.query_one(
         "SELECT pid FROM pg_stat_activity WHERE application_name = $1 AND query LIKE 'LISTEN %'",
@@ -130,12 +132,82 @@ async fn a_listener_reconnect_reports_a_gap_and_restores_both_subscriptions() {
             replica,
             project,
             events: vec![event],
+            gap: false,
         }),
     );
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_full_relay_queue_marks_the_dropped_project_for_resync() {
+    let Some(schema) = ScratchSchema::create("live_relay_gap") else {
+        return;
+    };
+    let relay = Arc::new(ready_relay(schema.scoped_url()).await);
+    let mut incoming = relay.subscribe();
+    let remote = ReplicaHub::start(
+        ReplicaId(Uuid::now_v7()),
+        relay.clone(),
+        &[],
+        NonZeroUsize::new(8).unwrap(),
+    )
+    .unwrap();
+    let project = ProjectId(Uuid::now_v7());
+    let other_project = ProjectId(Uuid::now_v7());
+    let user = Uuid::now_v7().into();
+    let mut first = remote.register(project, user).unwrap();
+    let mut second = remote.register(project, user).unwrap();
+    let mut other = remote.register(other_project, user).unwrap();
+
+    let replica = ReplicaId(Uuid::now_v7());
+    let event: ClientEvent =
+        serde_json::from_value(json!({"type": TEST_KIND, "value": 15})).unwrap();
+    let dropped = serde_json::from_value(json!({"type": TEST_KIND, "value": 16})).unwrap();
+    relay
+        .publish(TickBatch {
+            replica,
+            projects: BTreeMap::from([
+                (project, vec![event.clone()]),
+                (other_project, vec![event.clone()]),
+            ]),
+        })
+        .unwrap();
+    let result = relay.publish(TickBatch {
+        replica,
+        projects: BTreeMap::from([(project, vec![dropped])]),
+    });
+    assert!(
+        matches!(result, Err(Error::Internal(_))),
+        "the pending tick fills the queue: {result:?}"
+    );
+
+    assert_eq!(
+        receive_project(&mut incoming, project).await,
+        InboundEvent::Relay(RelayMessage {
+            replica,
+            project,
+            events: vec![],
+            gap: true,
+        }),
+    );
+    let resync = ServerMessage::Signal(ServerSignal::Resync);
+    assert_eq!(receive(&mut first).await, resync);
+    assert_eq!(receive(&mut second).await, resync);
+    let delivered = ServerMessage::ClientEvent(event.clone());
+    assert_eq!(receive(&mut first).await, delivered);
+    assert_eq!(receive(&mut second).await, delivered);
+    assert_eq!(receive(&mut other).await, delivered);
+
+    relay
+        .publish(TickBatch {
+            replica,
+            projects: BTreeMap::from([(project, vec![event])]),
+        })
+        .unwrap();
+    assert_eq!(receive(&mut first).await, delivered);
+}
+
 async fn hub(url: &str) -> ReplicaHub {
-    let relay = Arc::new(PostgresRelay::connect(url).await.unwrap());
+    let relay = Arc::new(ready_relay(url).await);
     ReplicaHub::start(
         ReplicaId(Uuid::now_v7()),
         relay,
@@ -146,6 +218,12 @@ async fn hub(url: &str) -> ReplicaHub {
         NonZeroUsize::new(8).unwrap(),
     )
     .unwrap()
+}
+
+async fn ready_relay(url: &str) -> PostgresRelay {
+    let relay = PostgresRelay::start(url);
+    relay.readiness().wait_for(|ready| *ready).await.unwrap();
+    relay
 }
 
 async fn notice(transaction: &Transaction<'_>, project: ProjectId, id: Uuid, sequence: i64) {

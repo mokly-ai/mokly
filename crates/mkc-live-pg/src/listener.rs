@@ -4,7 +4,7 @@ use std::future::poll_fn;
 
 use mkc_live_interface::error::{Error, ErrorResultExt, Result};
 use mkc_live_interface::relay::InboundEvent;
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, watch};
 use tokio::time::sleep;
 use tokio_postgres::{AsyncMessage, Client, Config, NoTls};
 
@@ -21,10 +21,7 @@ pub(super) struct Listener {
 }
 
 impl Listener {
-    pub(super) async fn connect(
-        config: &Config,
-        inbound: &broadcast::Sender<InboundEvent>,
-    ) -> Result<Self> {
+    async fn connect(config: &Config, inbound: &broadcast::Sender<InboundEvent>) -> Result<Self> {
         let (client, mut connection) = config
             .connect(NoTls)
             .await
@@ -49,12 +46,25 @@ impl Listener {
         })
     }
 
-    pub(super) async fn run(mut self, config: Config, inbound: broadcast::Sender<InboundEvent>) {
+    pub(super) async fn run(
+        config: Config,
+        inbound: broadcast::Sender<InboundEvent>,
+        ready: watch::Sender<bool>,
+    ) {
+        let mut backoff = Backoff::default();
         loop {
-            let error = self.listen(&inbound).await;
-            tracing::warn!(%error, "live listener lost its connection");
-            self = reconnect(&config, &inbound).await;
-            let _ = inbound.send(InboundEvent::Gap);
+            match Self::connect(&config, &inbound).await {
+                Ok(listener) => {
+                    if ready.send_replace(true) {
+                        let _ = inbound.send(InboundEvent::Gap);
+                    }
+                    backoff = Backoff::default();
+                    let error = listener.listen(&inbound).await;
+                    tracing::warn!(%error, "live listener lost its connection");
+                }
+                Err(error) => tracing::warn!(%error, "live listener could not subscribe"),
+            }
+            sleep(backoff.next_delay()).await;
         }
     }
 
@@ -64,17 +74,6 @@ impl Listener {
                 Ok(message) => forward(inbound, message),
                 Err(error) => return error,
             }
-        }
-    }
-}
-
-async fn reconnect(config: &Config, inbound: &broadcast::Sender<InboundEvent>) -> Listener {
-    let mut backoff = Backoff::default();
-    loop {
-        sleep(backoff.next_delay()).await;
-        match Listener::connect(config, inbound).await {
-            Ok(listener) => return listener,
-            Err(error) => tracing::warn!(%error, "live listener could not reconnect"),
         }
     }
 }

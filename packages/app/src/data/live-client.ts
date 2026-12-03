@@ -10,10 +10,12 @@ export interface LiveSubscription {
   onNotice?: (notice: LiveNotice) => void;
   onResync?: () => void;
   onState?: (state: LiveState) => void;
+  /** Keep the project connected while the tab is hidden. */
+  background?: boolean;
 }
 
 export interface LiveClient {
-  /** Join a project socket and return the function that leaves it. */
+  /** Follow a project and return the function that leaves it. */
   subscribe: (projectId: string, subscription: LiveSubscription) => () => void;
 }
 
@@ -24,7 +26,9 @@ interface Socket extends EventTarget {
 interface LiveClientOptions {
   apiOrigin: string;
   openSocket: (url: URL) => Socket;
-  schedule: (delayMs: number, retry: () => void) => () => void;
+  schedule: (delayMs: number, run: () => void) => () => void;
+  visible: () => boolean;
+  onVisibilityChange: (update: () => void) => () => void;
   random: () => number;
 }
 
@@ -34,10 +38,13 @@ interface ProjectSocket {
   retryDelay: number;
   closeSocket?: () => void;
   cancelRetry?: () => void;
+  cancelHiddenClose?: () => void;
 }
 
 const firstRetryMs = 500;
 const maxRetryMs = 15_000;
+// A short tab switch keeps the socket and avoids another upgrade and catch-up read.
+const hiddenCloseMs = 30_000;
 
 /** The project's WebSocket endpoint on the API origin. */
 export function liveProjectUrl(origin: string, projectId: string): URL {
@@ -87,12 +94,52 @@ function resync(project: ProjectSocket) {
 /** Share one socket per subscribed project. The caller owns member admission. */
 export function createLiveClient(options: LiveClientOptions): LiveClient {
   const projects = new Map<string, ProjectSocket>();
+  let cancelVisibility: (() => void) | undefined;
+
+  function canConnect(project: ProjectSocket): boolean {
+    return (
+      project.subscribers.size > 0 &&
+      (options.visible() ||
+        [...project.subscribers].some((subscriber) => subscriber.background))
+    );
+  }
+
+  function close(project: ProjectSocket) {
+    project.closeSocket?.();
+    project.closeSocket = undefined;
+    setState(project, "down");
+  }
+
+  function updateConnection(projectId: string, project: ProjectSocket) {
+    if (canConnect(project)) {
+      project.cancelHiddenClose?.();
+      project.cancelHiddenClose = undefined;
+      if (!project.closeSocket && !project.cancelRetry)
+        connect(projectId, project);
+      return;
+    }
+
+    project.cancelRetry?.();
+    project.cancelRetry = undefined;
+    if (project.closeSocket && !project.cancelHiddenClose) {
+      project.cancelHiddenClose = options.schedule(hiddenCloseMs, () => {
+        project.cancelHiddenClose = undefined;
+        if (!canConnect(project)) close(project);
+      });
+    }
+  }
+
+  function updateVisibility() {
+    for (const [projectId, project] of projects)
+      updateConnection(projectId, project);
+  }
 
   function connect(projectId: string, project: ProjectSocket) {
     project.cancelRetry = undefined;
-    if (project.subscribers.size === 0) return;
+    if (!canConnect(project)) return;
 
     const retry = () => {
+      if (!canConnect(project)) return;
       const delay = project.retryDelay;
       const jitter = Math.floor(delay * options.random() * 0.2);
       project.retryDelay = Math.min(delay * 2, maxRetryMs);
@@ -159,6 +206,14 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
 
   return {
     subscribe(projectId, subscription) {
+      if (
+        !subscription.kinds?.length &&
+        !subscription.onNotice &&
+        !subscription.onResync &&
+        !subscription.onState
+      )
+        return () => undefined;
+
       const existing = projects.get(projectId);
       const project: ProjectSocket = existing ?? {
         subscribers: new Set<LiveSubscription>(),
@@ -168,14 +223,23 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
       const subscriber = { ...subscription };
       project.subscribers.add(subscriber);
       if (!existing) projects.set(projectId, project);
+      cancelVisibility ??= options.onVisibilityChange(updateVisibility);
       subscriber.onState?.(project.state);
-      if (!existing) connect(projectId, project);
+      updateConnection(projectId, project);
       return () => {
-        if (!project.subscribers.delete(subscriber) || project.subscribers.size)
+        if (!project.subscribers.delete(subscriber)) return;
+        if (project.subscribers.size) {
+          updateConnection(projectId, project);
           return;
+        }
         projects.delete(projectId);
+        if (projects.size === 0) {
+          cancelVisibility?.();
+          cancelVisibility = undefined;
+        }
+        project.cancelHiddenClose?.();
         project.cancelRetry?.();
-        project.closeSocket?.();
+        close(project);
       };
     },
   };
@@ -185,9 +249,16 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
 export const liveClient = createLiveClient({
   apiOrigin,
   openSocket: (url) => new WebSocket(url),
-  schedule: (delay, retry) => {
-    const timer = setTimeout(retry, delay);
+  schedule: (delay, run) => {
+    const timer = setTimeout(run, delay);
     return () => clearTimeout(timer);
+  },
+  visible: () =>
+    typeof document === "undefined" || document.visibilityState === "visible",
+  onVisibilityChange: (update) => {
+    if (typeof document === "undefined") return () => undefined;
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
   },
   random: Math.random,
 });

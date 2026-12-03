@@ -204,6 +204,7 @@ impl ConfiguredApplicationFactory {
                 }),
                 clock: self.live_clock.clone(),
                 relay: self.live_relay.clone(),
+                event_kinds: self.live_event_kinds,
             },
         })
     }

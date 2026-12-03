@@ -41,8 +41,15 @@ function fixture(t: TestContext, apiOrigin: string, failFirst = false) {
   const sockets: Socket[] = [];
   const attempts: string[] = [];
   const delays: number[] = [];
+  const tab = new EventTarget();
+  let visible = true;
   const client = createLiveClient({
     apiOrigin,
+    visible: () => visible,
+    onVisibilityChange: (wake) => {
+      tab.addEventListener("visibilitychange", wake);
+      return () => tab.removeEventListener("visibilitychange", wake);
+    },
     openSocket: (url) => {
       attempts.push(url.href);
       if (failFirst && attempts.length === 1) throw new Error("open failed");
@@ -57,7 +64,16 @@ function fixture(t: TestContext, apiOrigin: string, failFirst = false) {
     },
     random: () => 0.5,
   });
-  return { client, sockets, attempts, delays };
+  return {
+    client,
+    sockets,
+    attempts,
+    delays,
+    show(next: boolean) {
+      visible = next;
+      tab.dispatchEvent(new Event("visibilitychange"));
+    },
+  };
 }
 
 test("project subscribers share a socket and receive their notice kinds and resync", (t) => {
@@ -181,4 +197,84 @@ test("leaving a project cancels its retry and ignores events from its old socket
   assert.deepEqual(signals, ["other"]);
   assert.equal(attempts.length, 2);
   leaveOther();
+});
+
+test("a project with only empty subscriptions opens no socket", (t) => {
+  const { client, sockets } = fixture(t, "https://api.example");
+  const leaveEmpty = client.subscribe("project", {});
+  const leaveWithoutDemand = client.subscribe("project", {
+    kinds: [],
+    background: true,
+  });
+  assert.equal(sockets.length, 0);
+
+  const leaveActive = client.subscribe("project", { onResync: () => {} });
+  assert.equal(sockets.length, 1);
+  leaveActive();
+  assert.equal(sockets[0].closes, 1);
+  leaveEmpty();
+  leaveWithoutDemand();
+});
+
+test("a hidden tab closes after 30 seconds and resyncs when its socket reopens", (t) => {
+  const { client, sockets, show } = fixture(t, "https://api.example");
+  const states: LiveState[] = [];
+  let resyncs = 0;
+  const leave = client.subscribe("project", {
+    onState: (state) => states.push(state),
+    onResync: () => {
+      resyncs += 1;
+    },
+  });
+  sockets[0].open();
+  show(false);
+  t.mock.timers.tick(29_999);
+  assert.equal(sockets[0].closes, 0);
+  t.mock.timers.tick(1);
+  assert.equal(sockets[0].closes, 1);
+  t.mock.timers.tick(15_000);
+  assert.equal(sockets.length, 1);
+  assert.deepEqual(states, ["down", "up", "down"]);
+  assert.equal(resyncs, 1);
+
+  show(true);
+  assert.equal(sockets.length, 2);
+  sockets[1].open();
+  assert.deepEqual(states, ["down", "up", "down", "up"]);
+  assert.equal(resyncs, 2);
+  leave();
+});
+
+test("showing a tab during the close delay keeps its socket", (t) => {
+  const { client, sockets, delays, show } = fixture(t, "https://api.example");
+  const leave = client.subscribe("project", { onResync: () => {} });
+  sockets[0].open();
+  show(false);
+  assert.deepEqual(delays, [30_000]);
+  t.mock.timers.tick(1_000);
+  show(true);
+  t.mock.timers.tick(30_000);
+  assert.equal(sockets[0].closes, 0);
+  assert.equal(sockets.length, 1);
+  leave();
+});
+
+test("a background subscription keeps the shared socket open in a hidden tab", (t) => {
+  const { client, sockets, show } = fixture(t, "https://api.example");
+  show(false);
+  const leaveForeground = client.subscribe("project", { onResync: () => {} });
+  assert.equal(sockets.length, 0);
+  const leaveBackground = client.subscribe("project", {
+    background: true,
+    onResync: () => {},
+  });
+  assert.equal(sockets.length, 1);
+  sockets[0].open();
+  t.mock.timers.tick(30_000);
+  assert.equal(sockets[0].closes, 0);
+
+  leaveBackground();
+  t.mock.timers.tick(30_000);
+  assert.equal(sockets[0].closes, 1);
+  leaveForeground();
 });

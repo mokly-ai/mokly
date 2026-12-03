@@ -12,18 +12,28 @@ function fixture(
   read = () => Promise.resolve(),
 ) {
   t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
-  const socket = Object.assign(new EventTarget(), { close: () => undefined });
+  const tab = new EventTarget();
+  let visible = true;
+  const onVisibilityChange = (wake: () => void) => {
+    tab.addEventListener("visibilitychange", wake);
+    return () => tab.removeEventListener("visibilitychange", wake);
+  };
+  let socket: EventTarget;
   const live = createLiveClient({
     apiOrigin: "http://localhost:8080",
-    openSocket: () => socket,
+    openSocket: () => {
+      const next = Object.assign(new EventTarget(), { close: () => undefined });
+      socket = next;
+      return next;
+    },
     schedule: (delay, retry) => {
       const timer = setTimeout(retry, delay);
       return () => clearTimeout(timer);
     },
+    visible: () => visible,
+    onVisibilityChange,
     random: () => 0,
   });
-  const tab = new EventTarget();
-  let visible = true;
   let polls = 0;
   const polling = watchBuildPolls({
     buildId: "watched",
@@ -39,10 +49,7 @@ function fixture(
       const timer = setInterval(poll, interval);
       return () => clearInterval(timer);
     },
-    onVisibilityChange: (wake) => {
-      tab.addEventListener("visibilitychange", wake);
-      return () => tab.removeEventListener("visibilitychange", wake);
-    },
+    onVisibilityChange,
   });
   const unsubscribe = live.subscribe("project", polling.subscription);
   t.after(() => {
@@ -54,7 +61,9 @@ function fixture(
   }
   return {
     polls: () => polls,
-    socket,
+    get socket() {
+      return socket;
+    },
     notice(kind: LiveNotice["kind"], id = "watched") {
       const notice: LiveNotice = { type: "notice", kind, id, sequence: 3 };
       message(JSON.stringify(notice));
@@ -98,21 +107,26 @@ test("the card polls at the socket's cadence and reads immediately on its notice
   assert.equal(card.polls(), 6);
   await Promise.resolve();
 
+  const firstSocket = card.socket;
   card.show(false);
   card.notice("build");
   card.resync();
   t.mock.timers.tick(30_000);
   assert.equal(card.polls(), 6, "a hidden tab pauses reads");
   card.show(true);
+  assert.notEqual(card.socket, firstSocket, "a visible tab reopens the socket");
   assert.equal(card.polls(), 7, "a visible tab reads again");
+  await Promise.resolve();
+  card.socket.dispatchEvent(new Event("open"));
+  assert.equal(card.polls(), 8, "a reopened socket reads again");
   await Promise.resolve();
   card.socket.dispatchEvent(new Event("close"));
   t.mock.timers.tick(2_999);
-  assert.equal(card.polls(), 7);
+  assert.equal(card.polls(), 8);
   t.mock.timers.tick(1);
   assert.equal(
     card.polls(),
-    8,
+    9,
     "a closed socket restores the three-second poll",
   );
 });

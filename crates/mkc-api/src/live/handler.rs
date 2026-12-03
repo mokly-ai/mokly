@@ -10,10 +10,12 @@ use axum::extract::ws::WebSocketUpgrade;
 use axum::extract::{FromRequestParts, Request};
 use axum::response::Response;
 use mkc_domain::ids::ProjectId;
+use mkc_live::connection::ClientEventKind;
 use mkc_live::hub::{LiveHub, ReplicaHub};
 use mkc_live::limits::MAX_CLIENT_MESSAGE_BYTES;
 use mkc_live_interface::relay::{LiveRelay, ReplicaId};
 use mkc_live_pg::relay::PostgresRelay;
+use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 use uuid::Uuid;
@@ -40,26 +42,25 @@ pub(crate) struct LiveComposition {
     pub(crate) access: Arc<dyn SocketAccess>,
     pub(crate) clock: Arc<dyn LiveClock>,
     pub(crate) relay: Option<Arc<dyn LiveRelay + Send + Sync>>,
+    pub(crate) event_kinds: &'static [ClientEventKind],
 }
 
 impl LiveComposition {
-    pub(crate) async fn start(&self, database_url: &str) -> Result<Arc<LiveServer>> {
+    pub(crate) fn start(&self, database_url: &str) -> Result<Arc<LiveServer>> {
         let capacity = NonZeroUsize::new(OUTBOUND_CAPACITY)
             .ok_or_else(|| ApiError::internal_message("live outbound queue capacity is zero"))?;
         let relay: Arc<dyn LiveRelay + Send + Sync> = match &self.relay {
             Some(relay) => relay.clone(),
-            None => Arc::new(
-                PostgresRelay::connect(database_url)
-                    .await
-                    .context("connect live relay")?,
-            ),
+            None => Arc::new(PostgresRelay::start(database_url)),
         };
-        let hub = ReplicaHub::start(ReplicaId(Uuid::now_v7()), relay, &[], capacity)
+        let relay_ready = relay.readiness();
+        let hub = ReplicaHub::start(ReplicaId(Uuid::now_v7()), relay, self.event_kinds, capacity)
             .context("start live hub")?;
         Ok(Arc::new(LiveServer {
             access: self.access.clone(),
             clock: self.clock.clone(),
             hub: Arc::new(hub),
+            relay_ready,
             stopping: CancellationToken::new(),
             sockets: TaskTracker::new(),
         }))
@@ -70,6 +71,7 @@ pub(crate) struct LiveServer {
     access: Arc<dyn SocketAccess>,
     clock: Arc<dyn LiveClock>,
     hub: Arc<dyn LiveHub>,
+    relay_ready: watch::Receiver<bool>,
     stopping: CancellationToken,
     sockets: TaskTracker,
 }
@@ -104,6 +106,9 @@ impl LiveServer {
         })
         .await
         .context("authorize live socket")??;
+        if !*self.relay_ready.borrow() {
+            return Err(ApiError::OperationUnavailable);
+        }
         let token = self.sockets.token();
         let connection = self
             .hub

@@ -7,7 +7,8 @@ crate to register authorized project sockets and connect them to a relay.
 
 - Deliver notices and client events to the sockets of their project.
 - Coalesce and publish client events on the live channel tick.
-- Enforce message limits and signal resync after an outbound queue overflow.
+- Enforce message limits on input and on the events sent to peers.
+- Signal resync after a relay gap or an outbound queue overflow.
 - Close registered sockets when the replica shuts down.
 
 ## What This Crate Does

@@ -16,7 +16,9 @@ socket of the project. `ClientEvent` carries a kind and its fields in one JSON
 object. The `openapi` feature exposes schemas for both socket message types.
 
 `LiveRelay` accepts batches grouped by project. Its subscription delivers
-notices, relayed events and gaps as they occur.
+notices, relayed events and gaps as they occur. Its readiness signal becomes
+true after the first subscription. A relay message can mark lost events for
+its project.
 
 ## Quick Start
 

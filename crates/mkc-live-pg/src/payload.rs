@@ -1,8 +1,12 @@
 //! Pack each project's events into valid Postgres notification payloads.
 
+use std::collections::BTreeSet;
+
 use mkc_domain::ids::ProjectId;
 use mkc_live_interface::error::{ErrorResultExt, Result};
 use mkc_live_interface::relay::{InboundEvent, RelayMessage, TickBatch};
+
+use crate::pending_gaps::ProjectGap;
 
 pub(super) const NOTICE_CHANNEL: &str = "mkc_live_notice";
 pub(super) const RELAY_CHANNEL: &str = "mkc_live_relay";
@@ -14,6 +18,8 @@ pub(super) struct EncodedTick {
     pub(super) payloads: Vec<String>,
     /// The project and serialized byte length of the largest dropped event.
     pub(super) largest_dropped_event: Option<(ProjectId, usize)>,
+    /// The replica and project of each dropped event.
+    pub(super) dropped_projects: BTreeSet<ProjectGap>,
 }
 
 pub(super) fn decode(channel: &str, payload: &str) -> serde_json::Result<Option<InboundEvent>> {
@@ -27,11 +33,13 @@ pub(super) fn decode(channel: &str, payload: &str) -> serde_json::Result<Option<
 pub(super) fn encode(batch: TickBatch) -> Result<EncodedTick> {
     let mut payloads = Vec::new();
     let mut largest_dropped_event = None;
+    let mut dropped_projects = BTreeSet::new();
     for (project, events) in batch.projects {
         let mut message = RelayMessage {
             replica: batch.replica,
             project,
             events: Vec::new(),
+            gap: false,
         };
         let envelope = serde_json::to_vec(&message)
             .context("measure live relay envelope")?
@@ -48,6 +56,7 @@ pub(super) fn encode(batch: TickBatch) -> Result<EncodedTick> {
                 let next_suffix = position_suffix(payloads.len() + usize::from(has_events));
                 next_bytes = envelope + event_bytes;
                 if next_bytes + next_suffix.len() >= PAYLOAD_LIMIT {
+                    dropped_projects.insert((batch.replica, project));
                     if largest_dropped_event
                         .is_none_or(|(_, largest_bytes)| event_bytes > largest_bytes)
                     {
@@ -69,7 +78,22 @@ pub(super) fn encode(batch: TickBatch) -> Result<EncodedTick> {
     Ok(EncodedTick {
         payloads,
         largest_dropped_event,
+        dropped_projects,
     })
+}
+
+pub(super) fn encode_gaps(gaps: &BTreeSet<ProjectGap>) -> Result<Vec<String>> {
+    gaps.iter()
+        .map(|&(replica, project)| {
+            serde_json::to_string(&RelayMessage {
+                replica,
+                project,
+                events: Vec::new(),
+                gap: true,
+            })
+            .context("encode live relay gap")
+        })
+        .collect()
 }
 
 fn append(payloads: &mut Vec<String>, message: &RelayMessage, suffix: &str) -> Result<()> {

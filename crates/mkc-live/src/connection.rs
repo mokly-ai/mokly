@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use mkc_domain::ids::{ProjectId, UserId};
-use mkc_live_interface::error::Result;
+use mkc_live_interface::error::{ErrorResultExt, Result};
 use mkc_live_interface::messages::ClientEvent;
 use parking_lot::Mutex;
 use tokio::time::Instant;
@@ -71,8 +71,8 @@ impl Connection {
 
     /// Accept text from the client, subject to the frame and rate limits.
     ///
-    /// Unknown, malformed and excess messages are ignored. Oversize frames
-    /// return an error that the route can use to close the socket.
+    /// Unknown, malformed and excess messages are ignored. An oversized
+    /// input frame or serialized event returns an error to close the socket.
     pub fn submit_text(&mut self, text: &str) -> Result<()> {
         check_frame_size(text.len())?;
         self.submit(Some(text))
@@ -98,6 +98,10 @@ impl Connection {
                 .iter()
                 .find(|kind| kind.name == event.kind())
         {
+            let bytes = serde_json::to_vec(&event)
+                .context("measure live client event")?
+                .len();
+            check_frame_size(bytes)?;
             return self.state.lock().queue(
                 PendingEvent {
                     connection: self.id,

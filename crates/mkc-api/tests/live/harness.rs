@@ -7,6 +7,7 @@ use futures_util::{Stream, StreamExt};
 use mkc_api::application::{ApplicationFactory, ConfiguredApplicationFactory};
 use mkc_auth::runtime::Runtime;
 use mkc_domain::ids::ProjectId;
+use mkc_live::connection::ClientEventKind;
 use mkc_live::memory::MemoryRelay;
 use mkc_live_interface::messages::Notice;
 use mkc_live_interface::relay::ProjectNotice;
@@ -31,6 +32,8 @@ use crate::test_server::{BoundListener, ServerThread};
 use super::clock::Clock;
 use super::fixtures::{ORIGIN, seed, settings};
 
+pub(super) const TEST_EVENT_KIND: &str = "emit";
+
 pub(super) struct Harness {
     _server: ServerThread,
     pub(super) address: SocketAddr,
@@ -45,15 +48,22 @@ pub(super) struct Harness {
 
 impl Harness {
     pub(super) fn start() -> Option<Self> {
+        Self::start_with_relay(Arc::new(MemoryRelay::default()))
+    }
+
+    pub(super) fn start_with_relay(relay: Arc<MemoryRelay>) -> Option<Self> {
         let schema = ScratchSchema::create("live_api")?;
         let listener = BoundListener::bind();
         let address = listener.address;
         let files = tempfile::tempdir().unwrap();
-        let relay = Arc::new(MemoryRelay::default());
         let clock = Arc::new(Clock::new());
         let app = ConfiguredApplicationFactory {
             runtime: clock.clone(),
             live_relay: Some(relay.clone()),
+            live_event_kinds: &[ClientEventKind {
+                name: TEST_EVENT_KIND,
+                coalesce_key: None,
+            }],
             live_clock: clock.clone(),
             ..Default::default()
         }

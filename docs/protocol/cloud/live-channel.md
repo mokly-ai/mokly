@@ -1,11 +1,11 @@
 # Live Channel
 
-The live channel pushes changes to the app. The live client of the app, the
-client below, holds one WebSocket for each project that the app shows, on the
-API origin. A socket carries two kinds of traffic. A notice tells the socket
-that a stored record of its project changed, and it carries no content. A
-client event comes from one socket and goes to the other sockets of its
-project. Postgres stays the record of every stored change.
+The live channel pushes changes to the app. Each tab shares one WebSocket on
+the API origin per project with active subscribers. A socket carries two
+kinds of traffic. A notice tells the socket that a stored record of its
+project changed. A notice carries no content. A client event comes from one
+socket and goes to the other sockets of its project. Postgres stays the
+record of every stored change.
 
 Decision: one WebSocket, not long polling or Server-Sent Events, because the
 channel must carry frequent client events as well as server messages.
@@ -47,13 +47,16 @@ The server checks an upgrade in the order below. The first check that fails
 answers with the `rpc-error` envelope of [REST transport](./rest-transport.md),
 and no socket opens.
 
-| Check                                                               | Refusal                 |
-| ------------------------------------------------------------------- | ----------------------- |
-| The request asks for a WebSocket upgrade, and `projectId` is a UUID | 400 `validation-failed` |
-| The `Origin` header is an admitted Origin                           | 403 `csrf-rejected`     |
-| The cookie names an existing session                                | 401 `unauthenticated`   |
-| The session has not reached its absolute or idle deadline           | 401 `session-expired`   |
-| The reader has member access to the project                         | 404 `not-found`         |
+| Check                                                               | Refusal                     |
+| ------------------------------------------------------------------- | --------------------------- |
+| The request asks for a WebSocket upgrade, and `projectId` is a UUID | 400 `validation-failed`     |
+| The `Origin` header is an admitted Origin                           | 403 `csrf-rejected`         |
+| The cookie names an existing session                                | 401 `unauthenticated`       |
+| The session has not reached its absolute or idle deadline           | 401 `session-expired`       |
+| The reader has member access to the project                         | 404 `not-found`             |
+| The replica's relay has subscribed at least once                    | 503 `operation-unavailable` |
+
+REST continues to serve while the relay waits for its first subscription.
 
 Each refusal uses an existing reason of the
 [REST catalogue](./rest-api.md#reason-catalogue), so the channel adds no
@@ -76,10 +79,10 @@ socket loses access when one of these is true:
   sign-out, a session rotation or an expiry.
 - Its reader no longer has member access to the project.
 
-The server then closes the socket with code 4403. A check records no session
-activity, so an open socket does not extend the idle deadline of its session.
-A check that cannot read the database keeps the socket open, and the next
-check runs 30 seconds later.
+The server then closes the socket with code 4403. The upgrade and periodic
+checks record no session activity. Socket traffic leaves the idle deadline
+unchanged. A check that cannot read the database keeps the socket open. The
+next check runs 30 seconds later.
 
 ## Keepalive
 
@@ -139,19 +142,26 @@ The protocol doc of each kind defines the writes that send it, its `id`, its
 
 - `build` and `build-log`: [Cloud build API](./cloud-build-api.md#live-notices).
 
+Only the writes that the doc of a kind names send its notices. The read of a
+kind can take a field from another record. Unless the doc of the kind names
+the write to that record, a reader sees the change only on its next read. The
+doc of each kind lists these fields. Decision: such a field waits for the next
+read. A notice from each write to the other record was rejected, because one
+such write can change the reads of many records.
+
 While the client has no open socket, as for a reader without member access,
 it polls each kind that the app shows by the poll rule of that kind.
 
 ## Client Events
 
-A client event comes from one socket and goes to every other socket of its
-project, on every replica. A client event kind can name a coalesce key. The
-server collects client events in ticks of 50 ms. In each tick, it keeps only
-the last event of each socket and coalesce key, and every event of a kind
-without a key. At the end of the tick, it sends the kept events to its own
-sockets of the project, except the socket that sent each event, and to the
-relay. The server stores no client event, so a socket that is not open when a
-tick goes out never gets the events of that tick.
+A client event comes from one socket. The server sends it to other sockets
+of its project on a best-effort basis. A client event kind can name a
+coalesce key. The server collects client events in ticks of 50 ms. In each
+tick, it keeps only the last event of each socket and coalesce key, and every
+event of a kind without a key. At the end of the tick, it sends the kept
+events to its own sockets of the project, except the socket that sent each
+event, and to the relay. The server stores no client event, so a socket that
+is not open when a tick goes out never gets the events of that tick.
 
 The replicas relay client events through the Postgres channel
 `mkc_live_relay`. A relay message holds the ID of the sending replica, the
@@ -162,6 +172,12 @@ notifying commit takes a lock that serializes every notifying commit of the
 database. A replica ignores the relay messages with its own ID, because it
 already sent those events to its own sockets.
 
+The relay drops events if the send queue is full, a send fails, the sender
+is waiting to reconnect, or an event cannot fit in a relay payload. The
+sender records the project of each dropped event. The next relay transaction
+includes a gap mark for each recorded project. The optional `gap` field is
+`true` when a relay message carries a mark.
+
 ## Resync
 
 A replica that loses its subscription to the two channels can miss notices
@@ -171,24 +187,36 @@ each kind that the app shows. The client does the same each time its socket
 opens, the first open included, because a change can commit between its last
 read and the open.
 
+A replica sends `resync` to the sockets of a project after it receives a
+relay gap mark for that project.
+
 ## Limits
 
-A client message holds at most 4 KiB, 4,096 bytes. The server closes a socket
-that sends a larger message with code 1009. A socket that sends more than 120
-messages a second loses the extra messages, and the server logs one warning
-for that socket.
+A client message holds at most 4 KiB, or 4,096 bytes. The same limit applies
+to the event as the server writes it for delivery. The server closes the
+socket with code 1009 if either size exceeds the limit. A socket that sends
+more than 120 messages a second loses the extra messages, and the server
+logs one warning for that socket.
 
 ## Shutdown And Reconnect
 
 On SIGTERM, a replica closes each of its sockets with code 1001 before it
 stops, so that their readers reconnect to another replica at once.
 
-The client opens one socket for each project that the app shows to a reader
-with member access, as the app infers that access for
-[build cards](./viewer-builds.md). After every close and every failed open,
-the client opens the socket again. The first wait is 0.5 seconds. Each later
-wait doubles, up to 15 seconds, and each wait has a random jitter. The wait
-goes back to 0.5 seconds after a socket opens.
+The client opens a socket only for a project with member access and an active
+subscriber. See [build cards](./viewer-builds.md) for how the app infers
+member access. An active subscriber requests notice kinds or registers a
+callback. The client closes the socket when the last active subscriber leaves.
+
+The client closes a socket after 30 seconds with the tab hidden and no active
+subscriber requesting background delivery. It reopens the socket when the tab
+becomes visible again and active subscribers remain. The reopen triggers
+[resync](#resync).
+
+After a failed open or an unexpected close, the client retries while the tab
+is visible or an active subscriber requests background delivery. The first
+wait is 0.5 seconds. Each later wait doubles, up to 15 seconds, and each wait
+has a random jitter. The wait goes back to 0.5 seconds after a socket opens.
 
 ## Close Codes
 

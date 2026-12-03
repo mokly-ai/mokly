@@ -4,14 +4,14 @@ use std::collections::BTreeMap;
 
 use mkc_domain::ids::ProjectId;
 use serde::{Deserialize, Serialize};
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, watch};
 use uuid::Uuid;
 
 use crate::error::Result;
 use crate::messages::{ClientEvent, Notice};
 
 /// The identity of a running hub. Each replica uses its own value.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
 pub struct ReplicaId(
     /// The identity assigned by the replica's composition root.
@@ -37,6 +37,9 @@ pub struct RelayMessage {
     pub project: ProjectId,
     /// The events to send to the project's sockets.
     pub events: Vec<ClientEvent>,
+    /// The sender dropped client events of this project.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub gap: bool,
 }
 
 /// The client events from one tick, grouped by project.
@@ -62,6 +65,12 @@ pub enum InboundEvent {
 /// The transport for project notices and client events between replicas.
 #[unimock::unimock(api = LiveRelayMock)]
 pub trait LiveRelay: Send + Sync {
+    /// Report whether the relay has subscribed at least once.
+    ///
+    /// The value starts true for a relay that is already ready. Once true,
+    /// it stays true across listener reconnects.
+    fn readiness(&self) -> watch::Receiver<bool>;
+
     /// Submit all events from one tick as a single publication.
     ///
     /// Return without waiting for transport I/O. The adapter can split the

@@ -97,6 +97,9 @@ impl State {
                 if message.replica != replica
                     && let Some(sockets) = self.projects.get(&message.project)
                 {
+                    if message.gap {
+                        send(sockets, None, ServerMessage::Signal(ServerSignal::Resync));
+                    }
                     for event in message.events {
                         send(sockets, None, ServerMessage::ClientEvent(event));
                     }

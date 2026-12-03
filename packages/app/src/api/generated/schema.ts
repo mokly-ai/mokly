@@ -3983,6 +3983,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The live relay has yet to subscribe. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];
         };

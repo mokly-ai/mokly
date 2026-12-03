@@ -1,13 +1,16 @@
 //! Connect a live hub to two dedicated Postgres sessions.
 
-use mkc_live_interface::error::{Error, ErrorResultExt, Result};
+use std::sync::Arc;
+
+use mkc_live_interface::error::{Error, Result};
 use mkc_live_interface::relay::{InboundEvent, LiveRelay, TickBatch};
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, watch};
 use tokio::task::JoinHandle;
 use tokio_postgres::tls::NoTlsStream;
 use tokio_postgres::{Config, Connection, Socket};
 
 use crate::listener::Listener;
+use crate::pending_gaps::{PendingGaps, tick_projects};
 use crate::sender::Sender;
 
 pub(super) type PgConnection = Connection<Socket, NoTlsStream>;
@@ -21,6 +24,12 @@ const PENDING_TICKS: usize = 1;
 pub struct PostgresRelay {
     inbound: broadcast::Sender<InboundEvent>,
     outbound: mpsc::Sender<TickBatch>,
+    ready: watch::Receiver<bool>,
+    gaps: Arc<PendingGaps>,
+    workers: Option<Workers>,
+}
+
+struct Workers {
     listener: JoinHandle<()>,
     sender: JoinHandle<()>,
 }
@@ -38,38 +47,51 @@ pub(super) enum Failure {
 }
 
 impl PostgresRelay {
-    /// Open the two connections and subscribe before returning the relay.
+    /// Start the relay without waiting for either connection.
     ///
     /// Call this on the serving Tokio runtime. Use the same database URL as
     /// the API. The connection uses plain TCP through the local database
     /// endpoint or Cloud SQL proxy.
-    pub async fn connect(database_url: &str) -> Result<Self> {
-        let config: Config = database_url
-            .parse()
-            .context("parse live relay database URL")?;
+    pub fn start(database_url: &str) -> Self {
         let inbound = broadcast::Sender::new(INBOUND_CAPACITY);
-        let listener = Listener::connect(&config, &inbound).await?;
-        let sender = Sender::connect(&config).await?;
         let (outbound, batches) = mpsc::channel(PENDING_TICKS);
-        let listener = tokio::spawn(listener.run(config.clone(), inbound.clone()));
-        let sender = tokio::spawn(sender.run(config, batches));
-        Ok(Self {
+        let (subscribed, ready) = watch::channel(false);
+        let gaps = Arc::new(PendingGaps::default());
+        let workers = match database_url.parse::<Config>() {
+            Ok(config) => Some(Workers {
+                listener: tokio::spawn(Listener::run(config.clone(), inbound.clone(), subscribed)),
+                sender: tokio::spawn(Sender::run(config, batches, gaps.clone())),
+            }),
+            Err(error) => {
+                tracing::warn!(?error, "invalid live relay database URL");
+                None
+            }
+        };
+        Self {
             inbound,
             outbound,
-            listener,
-            sender,
-        })
+            ready,
+            gaps,
+            workers,
+        }
     }
 }
 
 impl LiveRelay for PostgresRelay {
+    fn readiness(&self) -> watch::Receiver<bool> {
+        self.ready.clone()
+    }
+
     fn publish(&self, batch: TickBatch) -> Result<()> {
         if batch.projects.values().all(Vec::is_empty) {
             return Ok(());
         }
         match self.outbound.try_send(batch) {
             Ok(()) => Ok(()),
-            Err(mpsc::error::TrySendError::Full(_)) => Err(Error::internal(Failure::QueueFull)),
+            Err(mpsc::error::TrySendError::Full(batch)) => {
+                self.gaps.extend(tick_projects(&batch));
+                Err(Error::internal(Failure::QueueFull))
+            }
             Err(mpsc::error::TrySendError::Closed(_)) => {
                 Err(Error::internal(Failure::SenderStopped))
             }
@@ -83,8 +105,10 @@ impl LiveRelay for PostgresRelay {
 
 impl Drop for PostgresRelay {
     fn drop(&mut self) {
-        self.listener.abort();
-        self.sender.abort();
+        if let Some(workers) = &self.workers {
+            workers.listener.abort();
+            workers.sender.abort();
+        }
     }
 }
 

@@ -8,10 +8,10 @@ use thiserror::Error;
 /// A live channel operation failed.
 #[derive(Debug, Error, internal_error::ErrorContract)]
 pub enum Error {
-    /// The client sent more bytes than a frame can hold.
+    /// A client frame or its serialized event exceeds the size limit.
     #[error("[mkc-live] client frame exceeds the size limit: {bytes} bytes")]
     FrameTooLarge {
-        /// The length of the frame in bytes.
+        /// The measured length in bytes.
         bytes: usize,
     },
     /// The hub has started shutdown.

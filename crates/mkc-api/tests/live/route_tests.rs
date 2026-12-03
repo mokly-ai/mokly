@@ -1,11 +1,18 @@
 //! Admission and close frames checked through the registered route.
 
+use std::sync::Arc;
+use std::time::Duration;
+
 use futures_util::SinkExt;
 use mkc_domain::values::Role;
+use mkc_live::memory::MemoryRelay;
+use mkc_live_interface::messages::ClientEvent;
 use mkc_store_interface::grant::Grant;
 use mkc_store_interface::store::Callback;
 use reqwest::{Client, Method};
 use serde_json::{Value, json};
+use tokio::sync::watch;
+use tokio::time::timeout;
 use tokio_tungstenite::connect_async;
 use tungstenite::Message;
 use uuid::Uuid;
@@ -16,7 +23,7 @@ use super::fixtures::{
     CSRF, EXPIRED_TOKEN, MEMBER_TOKEN, MEMBERSHIP, ORIGIN, PRIVATE, PUBLIC, ROTATE_TOKEN, VISITOR,
     VISITOR_TOKEN,
 };
-use super::harness::{Harness, assert_notice, receive};
+use super::harness::{Harness, TEST_EVENT_KIND, assert_notice, receive};
 
 #[tokio::test]
 async fn project_members_receive_notices_resync_and_shutdown() {
@@ -56,6 +63,41 @@ async fn project_members_receive_notices_resync_and_shutdown() {
     assert_eq!(close_code(receive(&mut member).await), 1001);
     assert_eq!(close_code(receive(&mut direct_grant).await), 1001);
     (&mut app.finished).await.unwrap();
+}
+
+#[tokio::test(start_paused = true)]
+async fn rest_serves_before_the_relay_subscribes_and_live_opens_afterward() {
+    let (subscribed, ready) = watch::channel(false);
+    let Some(app) = Harness::start_with_relay(Arc::new(MemoryRelay::with_readiness(ready))) else {
+        return;
+    };
+    let session = Client::new()
+        .get(format!("http://{}/v1/session", app.address))
+        .header("cookie", format!("mkc_session={MEMBER_TOKEN}"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(session.status().as_u16(), 200);
+
+    let request = app.request(&PUBLIC.to_string(), ORIGIN, Some(MEMBER_TOKEN));
+    let path = request.uri().path().to_owned();
+    let result = connect_async(request).await;
+    let Err(tungstenite::Error::Http(response)) = result else {
+        panic!(
+            "expected 503 before subscription, got {:?}",
+            result.map(|(_, r)| r.status())
+        );
+    };
+    assert_refusal(
+        &path,
+        response.status().as_u16(),
+        response.body().as_deref().unwrap(),
+        503,
+        "operation-unavailable",
+    );
+
+    subscribed.send_replace(true);
+    let _socket = app.open(PUBLIC, MEMBER_TOKEN).await;
 }
 
 #[tokio::test]
@@ -193,6 +235,33 @@ async fn oversized_text_and_binary_close_with_1009() {
         socket.send(message).await.unwrap();
         assert_eq!(close_code(receive(&mut socket).await), 1009);
     }
+}
+
+#[tokio::test]
+async fn a_client_event_that_grows_past_the_limit_closes_with_1009() {
+    let Some(app) = Harness::start() else {
+        return;
+    };
+    let mut socket = app.open(PUBLIC, MEMBER_TOKEN).await;
+    let mut peer = app.open(PUBLIC, MEMBER_TOKEN).await;
+    let coordinates = ["1e14"; 800].join(",");
+    let frame = format!(r#"{{"type":"{TEST_EVENT_KIND}","coordinates":[{coordinates}]}}"#);
+    assert_eq!(frame.len(), 4_031);
+    let event: ClientEvent = serde_json::from_str(&frame).unwrap();
+    assert_eq!(serde_json::to_vec(&event).unwrap().len(), 14_431);
+    socket.send(Message::Text(frame.into())).await.unwrap();
+
+    let close = timeout(Duration::from_secs(10), async {
+        tokio::select! {
+            frame = receive(&mut socket) => frame,
+            frame = receive(&mut peer) => {
+                panic!("expected close code 1009, but a peer received {} bytes", frame.len());
+            }
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(close_code(close), 1009);
 }
 
 fn assert_refusal(path: &str, status: u16, body: &[u8], expected_status: u16, reason: &str) {

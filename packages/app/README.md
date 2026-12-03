@@ -118,21 +118,12 @@ and the typed client, and `cargo xtask openapi --check` and the
 | `MKC_STRIPE_PORT`               | The suite's billing provider double off `MKC_APP_PORT + 2` |
 | `MKC_GITHUB_PORT`               | The suite's recorded GitHub off `MKC_APP_PORT + 3`         |
 
-The browser suite runs each test once, with no retry, so a flaky test fails
-its job. `MKC_APP_SHARD=<n>/<total>` runs only shard `n` of the suite. Without
-it, or with an empty value, the suite runs every test. A malformed value fails
-the run. CI runs the suite as seven shards, each in its own job with its own
-API and database, as
-[App shards](../../docs/protocol/cloud/repository-verification.md#app-shards)
-defines. A shard holds whole spec files, balanced by the measured seconds in
-`src/_tests_/browser-shard-weights.json`. After a large change to the suite's
-durations, run `npm run ci:refresh-shard-weights` from the repository root and
-commit the new weights, as the
-[shard weights guide](../../docs/development/shard-weights.md) says. To
-repeat one shard, run
-`cargo xtask check --suite cloud-app --shard 2/7` from the repository root.
-It builds the web app before the shard runs.
-`cargo xtask check --suite cloud-app` without `--shard` runs the whole suite.
+The browser suite runs each test once. [App shards](../../docs/protocol/cloud/repository-verification.md#app-shards)
+defines `MKC_APP_SHARD` and the seven CI jobs. From the repository root,
+`cargo xtask check --suite cloud-app --shard 2/7` builds the web app and runs one shard.
+After a large change to test durations, run `npm run ci:refresh-shard-weights`
+from the repository root and commit the new weights. See the
+[shard weights guide](../../docs/development/shard-weights.md).
 
 ## Development
 
@@ -194,13 +185,7 @@ It builds the web app before the shard runs.
 
 ### Cloud Builds
 
-The app shares one WebSocket per open project with member access. Build
-cards read on notices for their build and when the socket opens or recovers
-from a gap. The card polls every three seconds with the socket down and
-every 30 seconds with it up.
-
-See the [cloud builds guide](./cloud-builds.md) for how the viewer draws and
-follows cloud builds in its stage, and how the tests cover them.
+The [cloud builds guide](./cloud-builds.md) covers the build card, its live subscription and its tests.
 
 ### Key Code
 
@@ -252,7 +237,6 @@ follows cloud builds in its stage, and how the tests cover them.
 - `src/settings/panes/project-builds.tsx` and `src/components/toggle.tsx` — the Automatic builds switch and the registered switch it is drawn with. While its write runs, the switch shows the value asked for, disabled, with its working word in its own row; `ToggleWait` is the setting while its value is read.
 - `src/data/workspaces.ts`, `src/data/projects.ts`, `src/data/installations.ts`, `src/data/billing.ts`, `src/data/tokens.ts` and `src/data/auth.ts` — the workspace and member, project, installation and repository, slug, billing, token, account, configuration and sign-in reads and writes, each one API operation.
 - `src/data/publications.ts` — `everyBranch`, `everyPullRequest` and `followPages`, which walk a cursor under `referencePageLimit` and report `truncated` when the cap stopped them. `readReferenceRow` walks the same pages of the branch or pull request list for one reference's row, and stops at the page that holds it, at the last page or at the cap. Alias resolution and the latest-publication poll share it. `ReferenceReads` is the pair of page reads it takes.
-- `src/data/builds.ts` — the five build operations: `listHistory`, `getBuild`, `listBuildLog`, `requestBuild` and `cancelBuild`.
 - `src/data/use-resource.ts` — the one loading hook with loading, ready and typed error states. Its state belongs to its request key: `resourceForKey` in `resource-key.ts` answers loading for a state that another key holds, so a new key starts from loading on its first render. A reload or an invalidation of the same key keeps the ready value, marked `refreshing`, so a settings write never unmounts the page beneath the dialog. `reloadOnEnable: false` lets a read whose answer cannot change keep its settled state when the caller enables it again with the same key. A reload or an invalidation still starts a new read. `resource-invalidation.tsx` holds the scopes a Team read bumps so every pane shows Team without a reload, and `use-settled.ts` waits for a read in flight, a refresh included.
 - `src/components/page-parts.tsx` — `StateMessage` with the `ErrorStateCopy` union, `Pending`, and the shared empty, loading and error states. `Pending` is the waiting region: it draws the layout a read waits for, sets `aria-busy` and names the operation once, in a text place of that layout or for screen readers only. It has no form without a layout. A section's heading that a read decides waits as a bar after its known words.
 - `src/components/placeholders.tsx` and `src/components/placeholder-rows.tsx` — the placeholder forms of the Wait composition, the same forms the catalogue draws: a text bar, a control, a fact, a select, the State card, and the member, note and content-list rows, each in its part's own frame. `WaitRegion` is the region that `Pending` draws. `field.tsx` is `Field` with its waiting form and its `password` type, which is masked, asks for the current password and turns off automatic capitalization, correction and spellcheck, `brand.tsx` holds the identity's placeholder, and `pending-name.tsx` is the operation's one name, which the waiting region and a busy `Action` both draw.
@@ -282,21 +266,11 @@ follows cloud builds in its stage, and how the tests cover them.
 - `src/viewer/check-card.tsx` — `changesCheck`, the check card that the package's Changes tab shows for a pull request's publication with a comparison: the Mokly check's success, its totals line from the publication's counts, and a link to the pull request's checks on GitHub. A branch's publication and one without a comparison get no card. The card's rules are the catalogue's `viewer-canvas-check.css`, which `viewer.css` imports.
 - `src/viewer/stage.tsx`, `src/viewer/stage-view.tsx` and `src/viewer/version-failure.tsx` — the cloud stage cards, the one operation card a state draws, including the index read's failed card, and the version-failure card with Details and Reload, which passes the viewer's plain diagnostic to `ErrorDetails`.
 - `src/viewer/stage-card.tsx` — `StageCard`, the one card a fallback state draws, and `StageWait`, the stage's waiting card that every stage read draws: the State card in its placeholder form, titled with the read.
-- `src/viewer/build-card.tsx`, `src/viewer/build-stage.tsx` and `src/viewer/publish-card.tsx` — the build card and its one action, the owner's action as a placeholder while a plan refusal's workspace read runs (`awaitsOwnerAction`), the build address's read, unknown and unreadable states, and the publishing card; `build-copy.ts` holds every sentence they say.
-- `src/viewer/build-action.ts` and `src/viewer/build-state.ts` — the pure choice of the build card's one action, and the pure step and row rules.
-- `src/viewer/reference-stage.ts` — the stage order of a reference with nothing ready; `stage-view-decision.ts` gives a plan-refused open pull request the Team card a branch gets.
-- `src/data/live-client.ts` shares a socket by project and delivers notices, connection state and resync to subscribers.
-- `src/viewer/build-log.ts` keeps the log windows. `src/viewer/build-follow.ts` orders reads and writes. `src/viewer/build-watch.ts` attaches the card to the project live client. `src/viewer/build-poll.ts` owns the poll intervals and schedules reads from timers, tab visibility, notices and resync.
-- `src/viewer/build-request.ts` and `src/viewer/build-target.ts` — the request that opens the build it starts, and where its answer leads.
-- `src/viewer/request-controls.ts` — every control that sends a build request, with its label after a refusal.
 - `src/viewer/switcher-row.ts` — where a switcher row leads.
-- `src/viewer/control-guide.tsx` and `src/viewer/fork-card.tsx` — the shared control with its guide, and the fork card.
-- `src/viewer/workspace-role.ts` — the one workspace-role rule that the empty stage's plan card and a build card's plan refusal both read: nothing owner-specific while the read runs, `not-found` as not an owner, and any other failure as the workspace's own Try again.
 - `src/viewer/panels/` — the projects, switcher, history and share overlays. While its read runs, each panel draws its own groups with one placeholder row in each list, from the same group component as the loaded panel: `ref-group.tsx` is the switcher's group, and `share-link.tsx` the share panel's link, who can open it and Copy link. `panel-rows.tsx` is their Canvas list, as the catalogue's `PanelList` draws it: no hairlines, a branch in mono, a column of one width for each row's end, and the signal-soft fill on the row the reader is on, which the switcher, the projects panel and Share mark Current or Selected. `switcher-search.tsx` is the search that leads the switcher in the panel's bar.
 - `src/_tests_/harness.ts` — the browser fixture: sign-in through the real magic link, `signIn` through the API and `walkSignIn` through the sign-up page for the account entry specs, the admission check and the shared page actions, among them `openSignIn`, which waits until sign in has read the configuration answer; `sign-in-links.ts` reopens the API's link admission window of the suite's peer address before each link request and reads the mailed link, and `issueSession` exchanges it as the callback screen does, `database-fixture.ts` writes provider observations and moves the recorded installation between the states GitHub alone puts it in — suspended, removed, or handed on to the next account — `members.ts` adds a second person through the API and returns that person's saved session, which `switchSession` restores without a second sign-in, `setup-walks.ts` holds the onboarding walks the connect, role, CLI form and two-account specs share, and `publish.ts` publishes the pinned fixture for the repository the project was created for. `writes.ts` holds `pressWrite`, which presses a write control and waits for the write's ok answer before a test reads stored state. The browser defers every read of a page whose navigation is pending, so a spec that checks a write that leaves the page answers the trip with 204 No Content, which keeps the page as it was while it left; `write-in-progress.spec.ts` does this. `setup-walks.ts` also holds `expectCompletedSteps`, which waits for the setup strip and its credited steps.
 - `src/_tests_/desktop-sign-in.ts` — the desktop sign-in specs' support: a verifier and its challenge, the connect page's grant requests, scheme navigations, controls and confirmation, and the verifier a window keeps. `server-render.ts` renders a screen in Node for a logic test, with `press-doubles.ts` and `resource-doubles.ts` in place of the package Button, Expo Router and the resource hook, so the test can answer or fail the screen's reads and take its presses.
 - `src/_tests_/stripe-double.ts` — serves the loopback Stripe provider for browser tests. `stripe-state.ts` owns its objects, and `stripe-routes.ts` answers HTTP requests. `billing.ts` reports status changes while the real seat worker owns subscription items.
-- `src/_tests_/build-api.spec.ts` — the one spec that follows a real build. `replaceApi` in `api-server.ts` swaps the ordinary API for the `fake-build-api` example and back, with the run's settings that `api-environment.ts` saved.
 - `src/_tests_/settings/undoable-writes.ts` and `src/_tests_/settings/refusals.ts` — the undoable writes and the refusable controls that `writes.spec.ts` walks, one table each, with the steps their rows share in `write-steps.ts`; `covered-writes.ts` holds the rule for leaving a row out of a walk and names the test that covers each undoable write a walk leaves out; `busy-writes.ts` gives each walked write's working word and the operation a screen reader hears, which `writes.spec.ts` reads while each write is held.
 - `src/_tests_/document-policy.ts` — the runtime state-copy checks both suites run on every rendered error alert.
 - `src/_tests_/screen-policy.ts` — the landmark, heading, skip-link and title rules every registered screen meets; logic tests stand in for a page with `page-window.ts`.

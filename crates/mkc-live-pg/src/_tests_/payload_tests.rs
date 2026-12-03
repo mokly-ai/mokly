@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mkc_domain::ids::ProjectId;
 use mkc_live_interface::messages::{ClientEvent, Notice};
@@ -46,16 +46,19 @@ fn a_tick_splits_by_project_and_byte_length_in_receive_order() {
                 replica: REPLICA,
                 project: PROJECT,
                 events: vec![first],
+                gap: false,
             },
             RelayMessage {
                 replica: REPLICA,
                 project: PROJECT,
                 events: vec![second, third],
+                gap: false,
             },
             RelayMessage {
                 replica: REPLICA,
                 project: OTHER,
                 events: vec![other],
+                gap: false,
             },
         ]
     );
@@ -91,6 +94,7 @@ fn channel_payloads_decode_into_the_relay_contract() {
             replica: REPLICA,
             project: OTHER,
             events: vec![event("hello".into())],
+            gap: false,
         }))
     );
 }
@@ -113,6 +117,10 @@ fn oversized_events_leave_other_events_in_receive_order() {
 
     let encoded = encode(batch).unwrap();
     assert_eq!(encoded.largest_dropped_event, Some((PROJECT, 7_932)));
+    assert_eq!(
+        encoded.dropped_projects,
+        BTreeSet::from([(REPLICA, PROJECT), (REPLICA, OTHER)])
+    );
     let payloads = encoded.payloads;
     assert!(payloads.iter().all(|payload| payload.len() < 7_900));
     let messages = payloads
@@ -126,11 +134,13 @@ fn oversized_events_leave_other_events_in_receive_order() {
                 replica: REPLICA,
                 project: PROJECT,
                 events: vec![first, last],
+                gap: false,
             },
             RelayMessage {
                 replica: REPLICA,
                 project: OTHER,
                 events: vec![other],
+                gap: false,
             },
         ]
     );

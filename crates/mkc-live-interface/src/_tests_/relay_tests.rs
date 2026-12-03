@@ -38,6 +38,7 @@ fn a_relay_message_carries_the_replica_project_and_events() {
         replica: ReplicaId(Uuid::from_u128(1)),
         project: ProjectId(Uuid::from_u128(2)),
         events: vec![event],
+        gap: false,
     };
     let wire = json!({
         "replica": "00000000-0000-0000-0000-000000000001",

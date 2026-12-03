@@ -70,7 +70,8 @@ services as trait objects. A service never names an adapter.
 ### The live channel
 
 The API also serves the live channel: one WebSocket for each project that a
-member has open in the app. Each API replica runs a hub that holds its own
+member follows in the app, open only while a part of the app subscribes to it.
+Each API replica runs a hub that holds its own
 sockets and checks their access again while they stay open. The hubs share no
 state. Postgres joins them through `LISTEN` and `NOTIFY` on two channels:
 

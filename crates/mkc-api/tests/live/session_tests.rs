@@ -1,4 +1,4 @@
-//! Periodic socket access checks through a live connection and Postgres.
+//! Socket session access checks through the live route and Postgres.
 
 use chrono::{DateTime, TimeDelta, Utc};
 use futures_util::SinkExt;
@@ -9,6 +9,23 @@ use tungstenite::Message;
 use super::fixtures::{MEMBER_TOKEN, PUBLIC};
 use super::harness::{Harness, assert_notice, receive};
 use super::route_tests::close_code;
+
+#[tokio::test]
+async fn reopening_a_socket_does_not_record_session_activity() {
+    let Some(app) = Harness::start() else {
+        return;
+    };
+    let _first = app.open(PUBLIC, MEMBER_TOKEN).await;
+    let last_seen = last_seen_at(&app);
+    app.clock.hold_wall_time(last_seen + TimeDelta::minutes(6));
+
+    let _second = app.open(PUBLIC, MEMBER_TOKEN).await;
+    assert_eq!(
+        last_seen_at(&app),
+        last_seen,
+        "socket upgrade changed session activity"
+    );
+}
 
 #[tokio::test]
 async fn session_recheck_does_not_record_activity() {

@@ -8,6 +8,7 @@
 use mkc_live_interface::messages::ServerMessage;
 use utoipa::OpenApi;
 
+use super::error::Error;
 use super::parameters::Origin;
 use super::reasons;
 use super::responses::ErrorResponse;
@@ -27,11 +28,13 @@ pub(super) struct Doc;
         (status = 101, description = "Switching Protocols. The WebSocket sends ServerMessage objects in text frames."),
         (status = "4XX", response = ErrorResponse),
         (status = "5XX", response = ErrorResponse),
+        (status = 503, description = "The live relay has yet to subscribe.", body = Error, content_type = "application/json"),
     ),
     extensions(("x-reasons" = json!([
         reasons::CSRF_REJECTED,
         reasons::INTERNAL_ERROR,
         reasons::NOT_FOUND,
+        reasons::OPERATION_UNAVAILABLE,
         reasons::SESSION_EXPIRED,
         reasons::UNAUTHENTICATED,
         reasons::VALIDATION_FAILED,

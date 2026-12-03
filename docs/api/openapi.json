@@ -3632,6 +3632,16 @@
           "4XX": {
             "$ref": "#/components/responses/ErrorResponse"
           },
+          "503": {
+            "description": "The live relay has yet to subscribe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "5XX": {
             "$ref": "#/components/responses/ErrorResponse"
           }
@@ -3640,6 +3650,7 @@
           "csrf-rejected",
           "internal-error",
           "not-found",
+          "operation-unavailable",
           "session-expired",
           "unauthenticated",
           "validation-failed"
