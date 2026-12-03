@@ -1,13 +1,14 @@
 //! Lossless stylesheet storage admits only text that fits the remaining budget.
 
 use std::collections::BTreeMap;
+use std::io::{self, Read};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use mokly_css::types::{Bundle, StylesheetBundlerMock, StylesheetRoot};
+use mokly_css::types::{Bundle, StylesheetBundler, StylesheetBundlerMock, StylesheetRoot};
 use unimock::{MockFn, Unimock, matching};
 
-use crate::cache::MemoryCache;
+use crate::cache::{MemoryCache, RenderCache};
 use crate::closure::GeneratedResources;
 use crate::graph::Graph;
 use crate::key::NodeKey;
@@ -16,7 +17,7 @@ use crate::style_memo_tests::{catalogue, config};
 use crate::styles::Matchers;
 use crate::types::ResourcePlan;
 
-use super::StylesheetTexts;
+use super::{StylesheetTexts, compress_within};
 
 const ROUTE: &str = "styles/a.css";
 
@@ -53,6 +54,44 @@ fn keeps_a_stylesheet_at_the_exact_limit_and_rejects_one_byte_below() {
 }
 
 #[test]
+fn oversized_compressed_stylesheet_stops_reading_early() {
+    let total = 4 * 1024 * 1024;
+    let mut input = CountingNoise {
+        state: 1,
+        total,
+        bytes_read: 0,
+    };
+
+    assert_eq!(compress_within(&mut input, 4 * 1024), None);
+    // The encoder buffers tens of KiB before it writes. One eighth leaves ample room.
+    assert!(
+        input.bytes_read <= total / 8,
+        "encoder read {} bytes with a 4 KiB output limit",
+        input.bytes_read
+    );
+}
+
+struct CountingNoise {
+    state: u32,
+    total: usize,
+    bytes_read: usize,
+}
+
+impl Read for CountingNoise {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        let length = buffer.len().min(self.total - self.bytes_read);
+        for byte in &mut buffer[..length] {
+            self.state ^= self.state << 13;
+            self.state ^= self.state >> 17;
+            self.state ^= self.state << 5;
+            *byte = self.state.to_le_bytes()[0];
+        }
+        self.bytes_read += length;
+        Ok(length)
+    }
+}
+
+#[test]
 fn rebuilds_an_uncached_stylesheet_through_the_bundler() {
     let calls = Arc::new(AtomicUsize::new(0));
     let recorded_calls = calls.clone();
@@ -78,14 +117,56 @@ fn rebuilds_an_uncached_stylesheet_through_the_bundler() {
                 })
             })),
     ));
+    let generation = stylesheet_session(
+        mock,
+        Arc::new(MemoryCache::new(0, 0)),
+        StylesheetTexts::default(),
+    );
+
+    for expected in [1, 2] {
+        let bytes = generation.resource(ROUTE).unwrap();
+        assert_eq!(
+            bytes.as_deref(),
+            Some(b"p { color: red; }\n".as_slice()),
+            "read {expected}"
+        );
+        assert_eq!(calls.load(Ordering::Relaxed), expected, "read {expected}");
+    }
+}
+
+#[test]
+fn reading_a_kept_stylesheet_refills_the_render_cache() {
+    let cache = Arc::new(MemoryCache::new(1024 * 1024, 0));
+    let mut stylesheet_text = StylesheetTexts::default();
+    stylesheet_text.keep(ROUTE, "p { color: red; }\n");
+    let generation = stylesheet_session(Arc::new(Unimock::new(())), cache.clone(), stylesheet_text);
+
+    for read in [1, 2] {
+        let bytes = generation.resource(ROUTE).unwrap();
+        assert_eq!(
+            bytes.as_deref(),
+            Some(b"p { color: red; }\n".as_slice()),
+            "read {read}"
+        );
+    }
+    let stats = cache.stats();
+    assert_eq!((stats.misses, stats.hits), (1, 1));
+}
+
+fn stylesheet_session(
+    stylesheets: Arc<dyn StylesheetBundler>,
+    cache: Arc<dyn RenderCache>,
+    stylesheet_text: StylesheetTexts,
+) -> Session {
+    let mock = Arc::new(Unimock::new(()));
     let config = config();
-    let generation = Session::new(
+    Session::new(
         &Graph {
             inputs: Default::default(),
             tree: mock.clone(),
             composer: mock.clone(),
-            stylesheets: mock.clone(),
-            cache: Arc::new(MemoryCache::new(0, 0)),
+            stylesheets,
+            cache,
             workers: mock.clone(),
             version: "test".into(),
         },
@@ -93,7 +174,7 @@ fn rebuilds_an_uncached_stylesheet_through_the_bundler() {
             stylesheet_imports: Default::default(),
             stylesheet_resolution_files: Default::default(),
             stylesheet_resolution_roots: Default::default(),
-            stylesheet_text: StylesheetTexts::default(),
+            stylesheet_text,
             directories: Vec::new(),
             matchers: Matchers::new(&config).unwrap(),
             config,
@@ -117,17 +198,7 @@ fn rebuilds_an_uncached_stylesheet_through_the_bundler() {
             policy: mock,
             generation_key: "generation".into(),
         },
-    );
-
-    for expected in [1, 2] {
-        let bytes = generation.resource(ROUTE).unwrap();
-        assert_eq!(
-            bytes.as_deref(),
-            Some(b"p { color: red; }\n".as_slice()),
-            "read {expected}"
-        );
-        assert_eq!(calls.load(Ordering::Relaxed), expected, "read {expected}");
-    }
+    )
 }
 
 #[test]

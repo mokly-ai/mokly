@@ -65,21 +65,15 @@ impl StylesheetTexts {
         let Entry::Vacant(entry) = self.texts.entry(route.to_owned()) else {
             return;
         };
-        let writer = CappedWriter {
-            bytes: Vec::new(),
-            limit,
-        };
-        let mut encoder = ZlibEncoder::new(writer, Compression::fast());
-        if encoder.write_all(css.as_bytes()).is_err() {
-            return;
-        }
-        let Ok(writer) = encoder.finish() else {
+        let Some(encoded) = compress_within(css.as_bytes(), limit) else {
             return;
         };
-        let charge = fixed + writer.bytes.len();
+        let charge = fixed + encoded.len();
         entry.insert(KeptStylesheet {
             digest: material::digest(css.as_bytes()),
-            encoded: writer.bytes.into(),
+            // This copies into an exact-size buffer and frees the encoder's spare
+            // capacity so the kept memory matches the charge.
+            encoded: encoded.into(),
         });
         self.bytes += charge;
     }
@@ -98,6 +92,18 @@ impl StylesheetTexts {
             .ok()?;
         Some(bytes)
     }
+}
+
+/// Compress the input with zlib into at most `limit` bytes. Stop reading and
+/// return `None` once the compressed text passes the limit.
+fn compress_within(mut input: impl Read, limit: usize) -> Option<Vec<u8>> {
+    let writer = CappedWriter {
+        bytes: Vec::new(),
+        limit,
+    };
+    let mut encoder = ZlibEncoder::new(writer, Compression::fast());
+    io::copy(&mut input, &mut encoder).ok()?;
+    encoder.finish().ok().map(|writer| writer.bytes)
 }
 
 struct CappedWriter {

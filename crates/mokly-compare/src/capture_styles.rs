@@ -41,6 +41,8 @@ impl EncodedResource {
         encoder.write_all(&bytes).capture()?;
         Ok(Self {
             digest: Some(material::digest(&bytes)),
+            // This copies into an exact-size buffer and frees the encoder's spare
+            // capacity so the kept memory matches the charge.
             content: Content::Style(Some(encoder.finish().capture()?.into())),
         })
     }
