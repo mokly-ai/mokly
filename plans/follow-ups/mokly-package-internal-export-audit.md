@@ -115,6 +115,9 @@
     the cloud mockup root `docs/mockups/src`. Option C here moves the list to
     a shared module, where the cloud mockup root stays in the audit only. Neither
     item waits for the other.
+  - [rust-unused-public-items-check.md](./rust-unused-public-items-check.md):
+    its option B models a Rust check on `internal-exports.mjs`. Neither item
+    waits for the other.
 - **Recommendation:** C. It restores the documented roots in both
   ratchets and keeps them in one place.
 - **Action:** ask the user, because C restores the roots that

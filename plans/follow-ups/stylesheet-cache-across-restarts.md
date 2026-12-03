@@ -146,6 +146,10 @@
   - [postcss-inventory-hashes-esbuild-binary.md](./postcss-inventory-hashes-esbuild-binary.md):
     its fix drops the 11 MB esbuild binary from the read inventory, which a
     stored record would digest again at each restart.
+  - [timings-table-omits-capture-stages.md](./timings-table-omits-capture-stages.md):
+    it adds one row to the core span table of `docs/protocol/mokly-timings.md`.
+    The page has four lines left before its cap, so the two items share that
+    room.
 - **Recommendation:** B, before any store code. Only a proven boundary can
   admit a PostCSS record, and the study is the smallest step that shows
   whether one exists.

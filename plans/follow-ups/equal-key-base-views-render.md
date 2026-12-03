@@ -140,6 +140,11 @@
       `crates/mokly-compare/src/projection_inputs.rs`.
     - Totals: 14,856 head renders, 7,848 equal-key base renders, and 6,750
       moved-key base renders. Each capture keeps 986 views and drops 5,882.
+  - Since the captures keep packed views (`PackedView` in
+    `crates/mokly-graph/src/packed_view.rs`), a cold build with the same
+    command on 2026-12-03 kept 6,651 views per side and dropped 217. It
+    rendered 14,371 times: 6,868 in the head capture, 7,115 in the base
+    capture, 236 in `review.compare-views`, and 152 in `output.stage`.
   - Render time: the `render.fragment` spans of run 2 sum to 1,117 s of
     waits. The 6,269 renders that option B removes hold about 237 s of them,
     by the means of run 2: 45.4 ms per early render, 30.8 ms per base capture

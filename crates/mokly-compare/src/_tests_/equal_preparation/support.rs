@@ -7,9 +7,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_graph::cache::Artifact;
 use mokly_graph::closure::Closure;
-use mokly_graph::document_codec::EncodedView;
 use mokly_graph::document_error::Result;
 use mokly_graph::key::{NodeKind, key};
+use mokly_graph::packed_closure::PackedClosure;
+use mokly_graph::packed_view::PackedView;
 use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock, RenderSummary};
 use mokly_html::composition::Composed;
 use mokly_html::parse;
@@ -20,6 +21,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::capture_generation::CapturedGeneration;
 use crate::capture_restore::DocumentRestorer;
+use crate::captured_views::CapturedViews;
 use crate::comparison_capture::CapturedView;
 use crate::comparison_preparation::{Preparation, PreparedView, ViewInput, ViewPreparation};
 
@@ -32,9 +34,17 @@ impl DocumentRestorer for CountedRestorer {
         true
     }
 
-    fn restore(&self, view: &EncodedView) -> Result<Artifact> {
+    fn restore(&self, view: &PackedView) -> Result<Artifact> {
         self.0.fetch_add(1, Ordering::SeqCst);
         view.restore()
+    }
+
+    fn usage(&self, view: &PackedView) -> Result<Option<CatalogueUsage>> {
+        view.usage()
+    }
+
+    fn closure(&self, closure: &PackedClosure) -> Result<Closure> {
+        closure.unpack()
     }
 }
 
@@ -101,7 +111,7 @@ pub(super) fn prepare_options(
                 .each_call(matching!())
                 .returns(plans()),
         )),
-        views: BTreeMap::from([(
+        views: CapturedViews::from_iter([(
             ROUTE.into(),
             CapturedView::encode(&before, Closure::default()).unwrap(),
         )]),

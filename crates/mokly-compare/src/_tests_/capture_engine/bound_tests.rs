@@ -29,6 +29,7 @@ fn exact_byte_bound_is_never_exceeded() {
 
 #[test]
 fn zero_and_partial_captures_fall_back_with_identical_review_bytes() {
+    const PARTIAL_BOUND: usize = 38 * 1024;
     let fixed = mem::size_of::<CapturedGeneration>()
         + capture_weight::summary(&RenderSummary {
             documents: 4,
@@ -52,7 +53,7 @@ fn zero_and_partial_captures_fall_back_with_identical_review_bytes() {
             let retained = before.comparison_capture().unwrap();
             assert!(retained.retained_bytes <= bound);
             assert!(retained.encoded_bytes <= retained.retained_bytes);
-            if bound == 96 * 1024 {
+            if bound == PARTIAL_BOUND {
                 assert_eq!(retained.views, 1);
             }
         }
@@ -80,7 +81,7 @@ fn zero_and_partial_captures_fall_back_with_identical_review_bytes() {
     };
     let fitting = run(DEFAULT_BASE_CAPTURE_BYTES);
     assert_eq!(fitting.2, 0);
-    for bound in [0, 1, 32 * 1024, 96 * 1024] {
+    for bound in [0, 1, 32 * 1024, PARTIAL_BOUND] {
         let fallback = run(bound);
         assert!(
             fallback.2 > 0,
