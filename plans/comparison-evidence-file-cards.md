@@ -1,0 +1,157 @@
+# Comparison evidence file cards
+
+Status: Active. On branch `calummoore/expandable-file-cards-in-comparison-ngb7`,
+no pull request yet. The pull request that completes the work deletes this
+plan, as the `plans` skill says.
+
+The comparison details of the viewer's right panel list the files that may
+affect an entry. `@mokly/ui` draws each file as a bullet with its full path,
+then each outcome sentence, then a nested bullet list of selector chips. In
+the 312px panel the path wraps inside folder names, two indents take about
+70px, and the chip's `word-break: break-all` breaks selectors inside words.
+
+This change draws each file as a card. A file with outcomes is a card that
+opens and closes: its header names the file and counts its changed styles,
+and its body holds the outcome sentences and the selectors. An excluded file,
+and a file without outcomes, is a static card. The copy, the data types, and
+the viewer containers do not change. The Canvas mockups render the shipped
+`ComparisonEvidence`, so the mockup milestone changes the package component
+and its stylesheet.
+
+## Decisions
+
+Cal chose these on 2026-12-03, after the study in `mokly-ai/mokly-site-redesign`
+pull request #2, folder `claude/evidence-details/`, row "Chosen · Expandable
+file cards".
+
+1. **Design:** file cards that open and close. Rejected: today's nested
+   bullets, sections with hairlines, static file cards, a tree, an editor
+   block, and collapsible rows without cards.
+2. **Open state:** when only one stylesheet is listed, its card starts open.
+   When several are listed, every card starts closed. Cal approved that the
+   evidence of several files stays hidden until the reader opens a card.
+3. **Count:** the card header shows the number of selectors across the file's
+   outcomes. A file without selectors shows no count.
+
+## Design
+
+- The lead sentence stays above the cards. Every sentence keeps its copy.
+- Each card has a full 1px `--chrome-border` border, a 10px radius and a
+  `--chrome-bg` fill. Cards stand 10px apart. No card has an accent edge.
+- The whole header is the toggle, a native `details` and `summary`. It holds
+  a chevron that turns 90° when open, the file name in 600 weight over its
+  folder in 11px mono, and the count in a `--chrome-count-bg` pill with
+  tabular numbers. The header has a `--chrome-hover` fill and the inset focus
+  glow of the package.
+- The body holds each outcome sentence in 12.5px `--chrome-muted` below a
+  hairline, then one code block with one selector on each line, in 11.5px
+  mono with a hanging indent.
+- A folder wraps only after a `/`. A selector wraps only before `.`, `:`,
+  `[`, `>`, `~` or `+`, or after `(` or a space.
+- The excluded list keeps its sentence and its "Examined and excluded:"
+  paragraph. Each excluded file is a static card with a file icon, the name
+  and the folder.
+
+Design calls, each mine, on 2026-12-03:
+
+- **Count words:** the pill shows the number to the eye and hides it from
+  assistive technology. A visually hidden text, "N changed style" or "N
+  changed styles", names it. Reason: Chromium ignores `aria-label` on a plain
+  `span`, so the study's markup reads only the number. The probe is in
+  `.context/comparison-evidence-file-cards/aria-probe-output.txt`.
+- **Long parts:** each part of a folder or a selector is an inline block that
+  wraps only where it alone is wider than the line. Reason: a nowrap part
+  wider than the card would be cut off by the card's rounded edge.
+- **Whole tokens:** an escaped character, an attribute selector with its
+  value, and the `::` of a pseudo-element stay in one part. Reason: a break
+  there splits one name, which the design forbids.
+- **Files without outcomes:** a changed font or image has no evidence to
+  open, so it is a static card like an excluded file. The open rule counts
+  the stylesheets with outcomes. Reason: Cal's rule names stylesheets, and a
+  toggle that opens nothing is a broken control.
+- **Code block fill:** `--cv-surface-muted`, the product role with the
+  study's light code fill. The brief names no fill.
+- **Icons:** the Canvas `chevron` and `document` glyphs, as `InspectFold`
+  draws its chevron. Reason: the right panel draws the Canvas family.
+- **Open state over time:** each card takes the open rule when it renders.
+  When the list changes between one stylesheet and several, the rule applies
+  again. Otherwise a reader's toggle holds while the card stays mounted. The
+  viewer remounts the evidence for each entry.
+- **Host rules:** the evidence rules of the package, of the Changes tab and of
+  the design sheets reach only the direct paragraphs and lists of the
+  evidence, so the cards keep their own spacing and type. Reason: the old
+  descendant rules set the card's sentences to the panel's paragraph margin.
+- **Design sheets:** `design-canvas-changes.css` imports the package
+  stylesheet of the evidence, as `AGENTS.md` asks for a package component.
+  `design-canvas-evidence.css` held only the bullet rules, so it goes.
+
+Contract owners:
+
+- [CSS evidence in the shell](../docs/protocol/mokly-css-evidence-shell.md).
+- [CSS evidence presentation](../docs/protocol/mokly-css-evidence-presentation.md).
+- [Canvas loading, search and evidence inventory](../docs/protocol/mokly-shell-canvas-inventory-states.md).
+- The [`@mokly/ui` README](../packages/ui/README.md) and the
+  [design library stylesheets README](../examples/basic/design-library/README.md).
+
+## Milestone 1: File cards in the package and the Canvas mockups
+
+Tags: mockup
+
+Depends on: none
+
+The `@mokly/ui` evidence draws the cards, and the Canvas evidence mockups show
+them.
+
+- [ ] Draw the changed files and the excluded files as cards in
+      `packages/ui/src/comparison-evidence/`.
+- [ ] Style the cards in `comparison-evidence.css`, and scope the host rules
+      of `changes-panel.css` to the direct paragraphs and lists.
+- [ ] Update `packages/ui/tests/comparison-evidence.test.tsx`, with a test of
+      the open rule and a test of the count's accessible name.
+- [ ] Import the package stylesheet in `design-canvas-changes.css`, scope its
+      evidence rules, and delete `design-canvas-evidence.css` with its
+      references.
+- [ ] Update the descriptions of the Canvas evidence mockups.
+- [ ] Run the mockup check named in `AGENTS.md`. Smoke-test the evidence pages
+      in light and dark at the panel width.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
+
+## Milestone 2: Documentation and protocol
+
+Depends on: 1
+
+- [ ] State the cards, the open rule with Cal's decision, the count, the
+      wrapping and the card spacing in the shell presentation contract.
+- [ ] Align the presentation contract and the Canvas inventory with the cards.
+- [ ] Update the `@mokly/ui` README and the design library stylesheets README.
+
+## Milestone 3: Tests outside the UI package
+
+Depends on: 1
+
+- [ ] Move the viewer and tooling tests that assert the old markup to the
+      cards, with every assertion kept.
+- [ ] Open the card first in each browser spec that checks a selector of a
+      case with several files.
+- [ ] Run each changed browser spec 10 times.
+
+## Milestone 4: Verification, commit, review, and pull request
+
+Depends on: 1, 2, 3
+
+- [ ] Regenerate the cloud contract fixtures with `cargo xtask mokly-fixtures`.
+- [ ] Check the Details panel in a browser in light and dark at 320px. Save
+      the screenshots under `.context/comparison-evidence-file-cards/`.
+- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [ ] Commit with Conventional Commits and push the branch.
+- [ ] Review the complete local diff against `origin/main` with the
+      `implementation-review` skill after the push. Report the findings,
+      then apply the fix rule: fix the `fix now` findings, record follow-up
+      items under `plans/follow-ups/` for the rest, re-review once, and
+      report.
+- [ ] Delete this plan when the `plans` skill says, under "Deleting the
+      plan".
+- [ ] Open the pull request. Its description gives the decisions and the
+      design calls of this plan with their dates, a permalink to this plan,
+      and the follow-up items that the change adds.
