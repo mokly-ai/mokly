@@ -1,6 +1,6 @@
 # Viewer Chrome
 
-Status: The bar has no Agent control, and `sidePanel` stays empty. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds both.
+Status: The bar has no Agent control, and the right panel has no Agent tab. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds both.
 
 This is the slot and publication-chrome sub-contract of [Viewer](./viewer.md).
 The slots are those of the workspace `@mokly/viewer` of
@@ -8,13 +8,13 @@ The slots are those of the workspace `@mokly/viewer` of
 Theme choice are in
 [Viewer chrome: account menu](./viewer-chrome-account.md), the check in the
 Changes tab in [Viewer chrome: check slot](./viewer-chrome-check.md), and the
-Agent control and the agents panel in
+Agent control and the Agent tab of the right panel in
 [Viewer chrome: agents panel](./viewer-chrome-agent.md).
 
 ## Slot Inventory
 
 The package exposes `topBarStart`, `topBarCenter`, `topBarEnd`, `railStart`,
-`railEnd`, `changesStart`, `sidePanel`, `stageOverlay` and `emptyState`.
+`railEnd`, `changesStart`, `hostTab`, `sidePanel`, `stageOverlay` and `emptyState`.
 `changesStart` is the one host slot of its Changes tab, which holds a check.
 Cloud composes its six actions into the three top-bar slots: the workspace and
 project switcher, the publication, Agent, History, Share and the account. The
@@ -60,14 +60,14 @@ package loader, the ready package shell and a change between the two layouts.
 Restoration is bounded: it ends when the reader focuses another control,
 interacts again, opens another overlay or leaves the route. The package keeps
 its own top bar and catalogue. Cloud also fills the
-Changes tab's [check slot](./viewer-chrome-check.md), `sidePanel` with the
-[agents panel](./viewer-chrome-agent.md#the-panel) while Agent holds it open,
+Changes tab's [check slot](./viewer-chrome-check.md), `hostTab` with the
+[Agent tab](./viewer-chrome-agent.md#the-agent-tab) of the right panel,
 and, for a private
 comparison, `stageOverlay`, as the [private artifact
 limit](./viewer.md#private-artifact-limit) defines. It leaves `railStart`,
-`railEnd` and `emptyState` empty. Each panel trigger opens one
-cloud overlay, Agent opens and closes the agents panel, the account trigger
-and **More** open a menu, and only one overlay is open at a time.
+`railEnd`, `sidePanel` and `emptyState` empty. Each panel trigger opens one
+cloud overlay, Agent opens the right panel on the Agent tab, the account
+trigger and **More** open a menu, and only one overlay is open at a time.
 
 In the Mac desktop app, the cloud gives the package bar its window insets, so
 the package's mark starts after the window buttons that [Desktop bundle and
@@ -92,7 +92,7 @@ fallback again.
 | ------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `project`     | Workspace and project                                      | The workspaces the user can access, their projects, Create project, and Workspace settings for administrators   |
 | `publication` | The publication pill: the branch or pull request and state | Branches with the default first, then pull requests, each row showing its publication state, time and short SHA |
-| `agent`       | Agent                                                      | The agents panel beside the stage, or its bottom sheet on a phone                                               |
+| `agent`       | Agent                                                      | The right panel on the Agent tab, in the panel's sheet on a phone                                               |
 | `history`     | History                                                    | This branch's publications and, for members, its builds, newest first, each an immutable link                   |
 | `share`       | Share                                                      | The canonical publication link with the API-supported screen/view projection and Copy link                      |
 | `account`     | The reader's avatar                                        | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                               |
@@ -104,8 +104,8 @@ unavailable.
 Every panel trigger says what it opens and whether it is open with
 `aria-haspopup="dialog"` and `aria-expanded`. The account trigger and, on
 compact widths, **More** use `aria-haspopup="menu"` and report the menu itself
-as expanded; More's rows open the same dialogs as the desktop triggers. Agent
-uses `aria-expanded` alone, because its panel is no dialog. One
+as expanded;
+More's rows open the same dialogs as the desktop triggers. One
 cloud overlay is open at a time. While an overlay is open the whole chrome
 beneath it is `aria-hidden`, which is what makes the overlay the only thing on
 the page: the expanded value is recorded rather than announced, and what the

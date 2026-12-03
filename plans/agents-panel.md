@@ -936,11 +936,15 @@ Depends on: 1
       the logins that each kind of machine uses (decision 15). Add the same
       kinds to the member's Agents pane in `settings-dialog.md`.
 - [x] Add Contents write and the commit rules to `github-app.md`.
-- [ ] Change `viewer-chrome.md` and `viewer-chrome-agent.md` from the
-      `sidePanel` use to the Agent tab of the right panel (decision 30 C).
-      Add the host tab option to `mokly-viewer-api.md` and `mokly-viewer.md`,
-      with a status line. The login panes are in `settings-dialog.md`, and
-      the compact bar keeps the agent glyph before More.
+- [ ] Add the three rules of the Agent tab that wait for Cal, to
+      `viewer-chrome.md`, `viewer-chrome-agent.md` and the host tab rules of
+      `mokly-viewer-api.md` as each answer needs: what a click on a frame does
+      while a host tab is current and no pick runs (item 70), how the frame
+      marks the element that a pick named (item 71), and what a press of the
+      Agent control does while its tab shows, with its `aria-expanded`
+      (item 72). The rest of this TODO is done: both pages use the Agent tab
+      of decision 30 C, and the viewer pages hold the host tab option with a
+      status line.
 - [ ] List the Connect drawings of the member's Agents pane in
       `product-mockups-settings.md`, with the kinds of login that decision 15
       keeps. The rest of this TODO is done.

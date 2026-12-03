@@ -1,6 +1,6 @@
 # Embeddable Mokly Viewer
 
-Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix.
+Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. The right panel has no host tab yet. The [host tab milestone](../../plans/agents-panel.md#milestone-25-a-host-tab-in-the-viewers-right-panel) adds it.
 
 ## Package And Props
 
@@ -158,7 +158,8 @@ Slots are optional React-owned content containers. The top bar places
 [shell design](./mokly-shell-design.md#layout); `railStart` and `railEnd`
 adjoin the catalogue. `changesStart` adds host content to the Changes tab of
 the right panel, after the change stepper and before Compared, as the
-[Changes tab](./mokly-changes-controls.md#changes-tab) defines. `sidePanel`
+[Changes tab](./mokly-changes-controls.md#changes-tab) defines. `hostTab` adds a
+host tab to the right panel, as the [host tab rules](./mokly-viewer-api.md#host-tab) define. `sidePanel`
 adds a host-owned panel beside the stage with host-specified width; the host
 owns its responsive content and accessible controls. `stageOverlay` covers
 only the stage; the host explicitly chooses pointer events, using `none` for

@@ -1,18 +1,16 @@
 # Viewer Chrome: Agents Panel
 
-Status: The bar has no Agent control, `sidePanel` stays empty, and the stage shows no session. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the session on the stage, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the control and the panel.
+Status: The bar has no Agent control, the right panel has no Agent tab, and the stage shows no session. The [host tab milestone](../../../plans/agents-panel.md#milestone-25-a-host-tab-in-the-viewers-right-panel) gives the viewer's right panel a host tab, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the session on the stage, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the control and the Agent tab.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md): the
-Agent control in the bar, the panel's place beside the stage, and the session on
-the stage. [Agent sessions](./agent-sessions.md) owns what the panel shows and
-does.
+Agent control in the bar, the Agent tab of the viewer's right panel, and the
+session on the stage. [Agent sessions](./agent-sessions.md) owns what the panel
+shows and does.
 
 ## Agent Control
 
 - Agent is a quiet bar control with the agent glyph. Its label, its accessible
-  name and its tooltip are "Agent". It opens and closes the agents panel, and
-  it reports its state as [Viewer chrome](./viewer-chrome.md#slot-inventory)
-  says for each trigger.
+  name and its tooltip are "Agent". It opens the right panel on the Agent tab.
 - Agent leads `topBarEnd` of the ready viewer, before History. It shows only to
   a reader with [member access](./agent-sessions.md#roles), because only such
   a reader can read a session.
@@ -23,22 +21,30 @@ does.
 - The compact bar draws Agent's glyph alone before **More**. Agent is no row of
   More, because the panel is a control of its own, not a choice of the menu.
 - The cloud's fallback bar, which shows before the package mounts, draws no
-  Agent, because the panel needs the package's `sidePanel` slot.
+  Agent, because the Agent tab needs the package's right panel.
 
-## The Panel
+## The Agent Tab
 
-- On desktop, the agents panel fills `sidePanel` beside the stage, 360px wide
-  and ruled off at its start. Its head names the session's agent, or Agent
-  with no session open, and the session's state. Its own **Close** has the
-  accessible name "Close agent panel".
-- On a phone, the panel opens as the package's bottom sheet, whose grabber
-  and close control the package draws. It opens at its compact
-  height, so that a strip of the stage stays visible for a pick. Where a
-  notice or a refusal stands under the log, it opens at its expanded height.
-- The panel's body scrolls between its head and what stays under the body:
-  the credit line, the composer, and Publish.
-- The panel is a region named by its heading. Its log is a region named
+- The agents panel is the Agent tab of the viewer's right panel. It is the
+  package's [host tab](../mokly-viewer-api.md#host-tab), which the strip lists
+  last, after Inspect and Changes. Every reader with member access has the
+  tab, as the Agent control does.
+- Decision: a tab of the right panel, rather than a 360px panel beside the
+  stage, a right panel that closes while a panel beside the stage is open, or
+  a panel that collapses the catalogue. The canvas then keeps its room, and
+  Inspect and the agent never show at once.
+- The tab's head names the session's agent, or Agent with no session open, and
+  the session's state. The tab has no close control of its own: the reader
+  leaves it through the strip, as for Inspect, and on a phone the sheet's own
+  close control closes the sheet.
+- On a phone, the tab opens in the right panel's sheet. The sheet opens at its
+  compact height, so that a strip of the stage stays visible for a pick. Where
+  a notice or a refusal stands under the log, it opens at its expanded height.
+  While the sheet is closed on the Agent tab, the compact dock names the tab.
+- The tab's body scrolls between its head and what stays under the body: the
+  credit line, the composer, and Publish. Its log is a region named
   "Conversation" that a keyboard reader can scroll.
+- A pick from the Agent tab keeps the tab current.
 
 ## Session On The Stage
 
