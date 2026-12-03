@@ -272,6 +272,7 @@ Open branches of the performance orchestrator change the same code.
     - No bundle compile: the core restores the compiled bundle.
   - With `--sidecars 2`, today's build took 449.2 s, timed, with 4 root changes. With `--sidecars 1`, it took 983.6 s, with 90 root changes. 75 of the 89 changed processes rendered one view before the next change, and the comparison stage took 297.5 s instead of 45.8 s. So today's comparison already changes roots for single views at a capacity of one, and those changes cost about 4 minutes.
   - A capacity of one comes from `--sidecars 1`, `MOKLY_SIDECARS=1`, a one-core host, a container with a quota of one CPU, or low free memory. The E2B template runs four.
+  - The Milestone 6 pass, which has no root limits yet, made no root change on #709 with four sidecars on E2B on 2026-12-03. The comparison then left the sidecars partly idle for another reason, the second walk of each view's resource graph.
   - At higher capacities the fixed split has the same kind of gap: a run of moved-key views, a split rounded to whole processes, or a capacity that grows during the pass leaves the processes of one root waiting. With the base read first, a run of equal-key views, which only the base renders, leaves the head root idle.
   - The design call of a fixed split rejected a moving split because it needs a time-based hysteresis. A buffer's fill level gives a hysteresis without a timer, and a one-way move at the end of a side needs none.
 - **Problem:** At a live capacity of one, the pass has no process for one of its two roots. At higher capacities, a fixed split can leave the processes of one root idle.
@@ -692,11 +693,25 @@ the work still exists, and the capture spans leave Changes builds.
 - [ ] Check each item under "Follow-up items that the pass changes" again,
       with the fresh item check of the `plans` skill. Delete each item that
       the pass fixes, and update the others.
-- [ ] Prove the output of `examples/basic` with `--strict` and of Conductive
+- [x] Prove the output of `examples/basic` with `--strict` and of Conductive
       #709 byte-identical to `main`, and count the renders of #709.
   - `examples/basic` matched the `main` baseline in all 1,358 files on
     2026-12-03. The local #709 baseline ran out of memory, so #709 runs on
     E2B.
+  - On E2B on 2026-12-03, #709 at `3dea0cd2c` matched the `main` baseline in
+    all 11,645 files, with 9,596 sidecar renders against 14,315: one render
+    for each base view and each moved-key head view. The build was only 8.7 s
+    shorter, timed. The summary is in
+    `.context/per-view-build-pass/e2b/proof-results/summary.md`.
+- [ ] Let the comparison reuse each view's closure from its validation at the
+      read, as the captures did, so that the pass walks each view's resource
+      graph once. On #709 the pass spent 125.6 s in `review.resource-graph`,
+      against 15.3 s with captures.
+- [ ] Let the comparison admit a view whose two documents have equal bytes
+      with the identity of both reads, as the captures did. On #709 the pass
+      admitted 4,140 views, against 6,651 with captures.
+- [ ] Measure the time split of the pass on #709 on E2B again, and find any
+      other place where the pass leaves the sidecars idle.
 - [x] After the draft is committed, merge `main` at `68a6f6904` or later.
       #687 moved the memory section of `docs/architecture/rust-core.md` into
       `docs/architecture/memory-bounds.md`, so the merge conflicts in
