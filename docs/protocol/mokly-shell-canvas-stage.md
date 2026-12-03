@@ -133,20 +133,21 @@ meaning, the preview scheme.
 - Opening another entry fits it, unless its section has the same layout as
   the section that the reader panned or zoomed: the same frame sizes in the
   same rows and columns. That entry keeps the zoom and the position, also
-  while it loads first. This holds for every way that opens an entry, such
-  as a link in a frame, the catalogue, and Back.
+  when it loads first. This holds for every way that opens an entry, such as
+  a link in a frame, the catalogue, and Back. A component's frames take their
+  sizes from their documents after they load, so another component opens
+  fitted.
 - Changing the Frames filter refits the stage, also when the frames keep
   their layout. While the stage stays fitted, it refits when the stage changes
   size. After the reader pans or zooms, the stage keeps its zoom and its
   position until the next Fit.
+- The zoom scales each frame with its document. A frame's document lays out at
+  the frame's nominal size at every zoom.
 
 Decision: an entry of the same layout keeps the view, not Fit, because a
 reader who follows a link between screens of a mockup expects each frame to
 stay in its place. An entry of another layout fits, because the old view
 would not place its frames.
-
-- The zoom scales each frame with its document. A frame's document lays out at
-  the frame's nominal size at every zoom.
 
 ## Active Frame
 

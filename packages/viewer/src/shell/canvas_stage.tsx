@@ -3,16 +3,23 @@
  * `@mokly/ui/canvas-stage` the entry's section and the path chip's copy,
  * binds the canvas's keys, registers the canvas for the dock's Fit while it
  * shows, keeps its view for the next entry, and measures the frames again
- * after each pan and zoom, which fire no scroll or resize event. The canvas clips each frame and its highlights,
- * and the stage, the canvas between the floating panels and above the zoom
- * pill, clips its markers. A frame that forwards the canvas input of its own
+ * after each pan and zoom, which fire no scroll or resize event. The canvas
+ * clips each frame and its highlights, and the stage, the canvas between the
+ * floating panels and above the zoom pill, clips its markers. A frame that forwards the canvas input of its own
  * document reaches the canvas through `CanvasControlContext`, and the active
  * frame, the one frame whose document takes the plain wheel, through
  * `CanvasActiveFrameContext`. In the compact layout the section takes its
  * compact form.
  */
 
-import { createContext, useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import type { RefObject } from "react";
 
 import type {
@@ -176,6 +183,15 @@ export function CanvasEntryStage({
   const keptView = useCallback(() => {
     const left = last?.current;
     return left?.path === path ? undefined : left;
+  }, [last, path]);
+  // Another entry on the same section, such as another variant of a set,
+  // takes over the view. A section that opens with it has read the view
+  // already, because the canvas's effects run first.
+  const shownPath = useRef(path);
+  useLayoutEffect(() => {
+    if (shownPath.current === path) return;
+    shownPath.current = path;
+    if (last?.current) last.current = { ...last.current, path };
   }, [last, path]);
   const show = shownCanvas?.show;
   useEffect(() => {

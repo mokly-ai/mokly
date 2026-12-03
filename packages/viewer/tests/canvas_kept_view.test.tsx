@@ -47,17 +47,20 @@ function frames(mobileOnly = false) {
 }
 
 /**
- * The routed screen's canvas, or none while the next screen loads. The
+ * The routed entry's canvas, or none while the next entry loads. The
  * scheme names the shown frames, as the Frames filter does, and keeps their
- * sizes.
+ * sizes. The owner names the section, such as a variant set that shows each
+ * of its variants, and is the entry itself by default.
  */
 function Shell({
   mobileOnly = false,
+  owner,
   path,
   scheme = "light",
   seen,
 }: {
   mobileOnly?: boolean;
+  owner?: string;
   path: string | undefined;
   scheme?: "dark" | "light";
   seen: { handle?: CanvasStageHandle | undefined };
@@ -66,7 +69,7 @@ function Shell({
   if (path === undefined) return null;
   return (
     <CanvasEntryStage
-      fitKey={`${path}:${mobileOnly ? "mobile" : "both"}:${scheme}`}
+      fitKey={`${owner ?? path}:${mobileOnly ? "mobile" : "both"}:${scheme}`}
       frames={frames(mobileOnly)}
       kind="screen"
       path={path}
@@ -112,6 +115,28 @@ test("another screen of the same frames keeps the view, and the same screen's fr
   // A screen of other frames fits.
   act(() => seen.handle?.zoomTo(1));
   view.rerender(<Shell path="screens/welcome" seen={seen} />);
+  assert.deepEqual(shownView(view.container), fitted);
+  view.unmount();
+});
+
+test("an entry that opens on the same section takes over the view, so its Frames filter refits", (t) => {
+  registerDom(t);
+  layOutStages(t);
+  const seen: { handle?: CanvasStageHandle | undefined } = {};
+  const set = "components/action";
+  const view = renderInShell(
+    fakeAdapter().adapter,
+    set,
+    <Shell owner={set} path={set} seen={seen} />,
+  );
+  const fitted = shownView(view.container);
+  act(() => seen.handle?.panBy(30, -20));
+  const moved = shownView(view.container);
+  // Another variant of the set keeps the section, so nothing refits.
+  const variant = `${set}/disabled`;
+  view.rerender(<Shell owner={set} path={variant} seen={seen} />);
+  assert.deepEqual(shownView(view.container), moved);
+  view.rerender(<Shell owner={set} path={variant} scheme="dark" seen={seen} />);
   assert.deepEqual(shownView(view.container), fitted);
   view.unmount();
 });

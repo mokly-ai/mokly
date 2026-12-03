@@ -92,7 +92,7 @@ and Fit. Outside a text field, `+` and `-` step the zoom, Shift+0 shows 100%
 and Shift+1 fits again. After you pan or zoom, the canvas stays where you put
 it until you fit it again or change the frames. Another entry with the same
 frames, such as the screen that a link in a frame opens, keeps the zoom and the
-position. An entry with other frames opens fitted.
+position. An entry with other frames, or another component, opens fitted.
 
 ## Components, flows and documents
 
