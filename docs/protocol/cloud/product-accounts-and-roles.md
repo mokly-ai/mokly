@@ -1,10 +1,5 @@
 # Product Accounts And Roles
 
-Status: The repository step and the CLI form do not draw **Visibility** or
-keep the reader's answers yet.
-[Milestone 4: App](../../../plans/project-visibility-on-create.md#milestone-4-app)
-builds both.
-
 Account entry and onboarding, the workspace and project roles, the slug
 rules, and the states every owning screen has. The routes these screens live
 on, their resolution and fallbacks, and the navigation shell are in

@@ -1,10 +1,5 @@
 # Product Navigation
 
-Status: A Checkout landing does not return to the page beneath the Billing
-pane yet.
-[Milestone 4: App](../../../plans/project-visibility-on-create.md#milestone-4-app)
-builds the return.
-
 The product's routes, their resolution and fallbacks, and the navigation shell
 around the hosted viewer. Accounts, onboarding, roles and settings are in
 [Product accounts and roles](./product-accounts-and-roles.md). See

@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 
-import { publicOnFree } from "../../api/labels";
-
 import { AccountShell } from "./account-shell";
 import type { ShellWait, WaitingIdentity } from "./account-shell";
 import { completedSteps } from "./setup-progress";
@@ -44,23 +42,21 @@ export function RepositoryStep({
 
 /**
  * The step's form, loaded or waiting: the repository, the config path, the
- * project's address, what a free workspace's project will be, and Create
- * project. The screen passes its live parts, and its wait passes their
- * waiting forms, so the wait cannot drift from the form. A free workspace's
- * projects are created public, so the step that creates one says what it
- * will be.
+ * project's address, who can open the project, and Create project. The screen
+ * passes its live parts, and its wait passes their waiting forms, so the wait
+ * cannot drift from the form.
  */
 export function RepositoryForm({
   repository,
   configPath,
   address,
-  free,
+  visibility,
   submit,
 }: {
   repository: ReactNode;
   configPath: ReactNode;
   address: ReactNode;
-  free: boolean;
+  visibility: ReactNode;
   submit: ReactNode;
 }) {
   return (
@@ -68,7 +64,7 @@ export function RepositoryForm({
       {repository}
       {configPath}
       {address}
-      {free && <p className="fo-copy">{publicOnFree}</p>}
+      {visibility}
       {submit}
     </>
   );

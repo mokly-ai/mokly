@@ -4,30 +4,24 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PaneError } from "../components/resource-state";
 import { useCompact } from "../layout/viewport";
 import {
-  replaceAddress,
   useAddressPathname,
   useAddressSearch,
   undoAddress,
   writeAddress,
 } from "../navigation/address";
-import { settingsPath } from "../navigation/paths";
 import { readQuery } from "../navigation/query";
 import { useSession } from "../session/context";
 
 import { useBackGuard } from "./back-guard";
 import { SettingsProvider } from "./context";
+import { useDialogOpening } from "./dialog-opening";
 import { useDirtyState } from "./dirty";
 import { DiscardConfirmation } from "./discard";
 import { PaneView, paneTitle } from "./pane-view";
 import { availablePanes, resolvePane } from "./panes";
 import type { SurfaceId } from "./panes";
-import {
-  pageBeneath,
-  paneQuery,
-  paneRoute,
-  queryWithoutSettings,
-} from "./routes";
-import { scopeSlugs, useSettingsScope } from "./scope";
+import { pageBeneath, paneQuery } from "./routes";
+import { useSettingsScope } from "./scope";
 import { ScopeWait, scopePanes } from "./scope-wait";
 import { SettingsDialog } from "./surface";
 
@@ -192,27 +186,14 @@ export function SettingsDialogHost() {
   useEffect(() => setPaneView(undefined), [requested]);
 
   const scopeState = scope.state;
-
-  // Below the breakpoint the pane is a full-screen route, so the query form
-  // hands over to it rather than rendering nothing.
-  useEffect(() => {
-    if (!open || !compact || scopeState.status !== "ready") return;
-    const pane = resolvePane(
-      requested,
-      availablePanes({
-        workspace: Boolean(scopeState.value.workspace),
-        project: Boolean(scopeState.value.project),
-        role: scopeState.value.workspace?.role,
-      }),
-    );
-    // The pane is one that the scope gives, so it has an address; the index
-    // stands in for one without, as the full-screen layer's own redirect does.
-    const route =
-      paneRoute(pane, scopeSlugs(scopeState.value)) ??
-      settingsPath({ pane: "sections" });
-    const rest = queryWithoutSettings(search);
-    replaceAddress(router, rest.length > 0 ? `${route}?${rest}` : route);
-  }, [open, compact, scopeState, requested, router, search]);
+  useDialogOpening({
+    open,
+    compact,
+    requested,
+    scope: scopeState,
+    pathname,
+    search,
+  });
 
   if (!drawn) return null;
   const session = state.status === "signed-in" ? state.session : undefined;

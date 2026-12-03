@@ -1,10 +1,5 @@
 # Billing Subscriptions
 
-Status: A Checkout landing does not return to the page beneath the Billing
-pane yet.
-[Milestone 4: App](../../../plans/project-visibility-on-create.md#milestone-4-app)
-builds the return.
-
 This document owns the Stripe subscription shape, how the plan derives from
 the subscription, the trial, the Checkout and Portal flows, and the billing
 configuration. The plan catalogue, seat counting, roles, and copy are in

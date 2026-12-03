@@ -1,10 +1,5 @@
 # Billing Plan Gates
 
-Status: The repository step and the CLI form do not offer Private yet, so no
-form shows the plan's consequence before a create.
-[Milestone 4: App](../../../plans/project-visibility-on-create.md#milestone-4-app)
-adds the choice to both forms.
-
 This document owns the writes that a workspace's plan gates and what
 happens when a Team workspace returns to `free`. The plan catalogue, seat
 counting, roles, and copy are in [Billing](./billing.md); the subscription

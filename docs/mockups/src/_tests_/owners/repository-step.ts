@@ -3,26 +3,39 @@ import type { Owner } from "../app-regions";
 /**
  * The repository step and the CLI form beside it, the two forms of setup's
  * third step. Each drawing is the form's own, so the form's module answers for
- * it, beside the shared parts it draws.
+ * it, beside the shared parts it draws. Every drawing with the form's fields
+ * draws the Visibility choice, the part both forms share.
  */
 export const repositoryStepOwners = {
   "product/account/choose-repository": {
     region: "panelled",
-    files: ["screens/account/choose-repository-screen.tsx"],
+    files: [
+      "screens/account/choose-repository-screen.tsx",
+      "screens/account/visibility-choice.tsx",
+    ],
   },
   // The select open over its sections, and the flat select of a workspace
   // with one account: the step's own drawings, so its own module answers.
   "product/account/choose-repository/open": {
     region: "panelled",
-    files: ["screens/account/choose-repository-screen.tsx"],
+    files: [
+      "screens/account/choose-repository-screen.tsx",
+      "screens/account/visibility-choice.tsx",
+    ],
   },
   "product/account/choose-repository/one-account": {
     region: "panelled",
-    files: ["screens/account/choose-repository-screen.tsx"],
+    files: [
+      "screens/account/choose-repository-screen.tsx",
+      "screens/account/visibility-choice.tsx",
+    ],
   },
   "product/account/choose-repository/creating": {
     region: "panelled",
-    files: ["screens/account/choose-repository-screen.tsx"],
+    files: [
+      "screens/account/choose-repository-screen.tsx",
+      "screens/account/visibility-choice.tsx",
+    ],
   },
   // Private chosen on the free plan and the step on Team: the step's own
   // drawings. The owner's Open billing is the plan consequence's, which every
@@ -31,30 +44,44 @@ export const repositoryStepOwners = {
     region: "panelled",
     files: [
       "screens/account/choose-repository-screen.tsx",
+      "screens/account/visibility-choice.tsx",
       "components/plan-consequence.tsx",
     ],
   },
   "product/account/choose-repository/private/member": {
     region: "panelled",
-    files: ["screens/account/choose-repository-screen.tsx"],
+    files: [
+      "screens/account/choose-repository-screen.tsx",
+      "screens/account/visibility-choice.tsx",
+    ],
   },
   "product/account/choose-repository/private/team": {
     region: "panelled",
-    files: ["screens/account/choose-repository-screen.tsx"],
+    files: [
+      "screens/account/choose-repository-screen.tsx",
+      "screens/account/visibility-choice.tsx",
+    ],
   },
   // The CLI form is a route of its own, `/:workspace/-/new/cli`.
   "product/account/choose-repository/cli": {
     region: "panelled",
-    files: ["screens/account/cli-form-screen.tsx"],
+    files: [
+      "screens/account/cli-form-screen.tsx",
+      "screens/account/visibility-choice.tsx",
+    ],
   },
   "product/account/choose-repository/cli/workspace-loading": {
     region: "panelled",
-    files: ["screens/account/cli-form-screen.tsx"],
+    files: [
+      "screens/account/cli-form-screen.tsx",
+      "screens/account/visibility-choice.tsx",
+    ],
   },
   "product/account/choose-repository/cli/private": {
     region: "panelled",
     files: [
       "screens/account/cli-form-screen.tsx",
+      "screens/account/visibility-choice.tsx",
       "components/plan-consequence.tsx",
     ],
   },
@@ -65,6 +92,7 @@ export const repositoryStepOwners = {
     files: [
       "screens/account/choose-repository-screen.tsx",
       "screens/account/project-address.tsx",
+      "screens/account/visibility-choice.tsx",
     ],
   },
   "product/account/choose-repository/suggestion-loading": {
@@ -72,6 +100,7 @@ export const repositoryStepOwners = {
     files: [
       "screens/account/choose-repository-screen.tsx",
       "screens/account/project-address.tsx",
+      "screens/account/visibility-choice.tsx",
     ],
   },
 } as const satisfies Record<string, Owner>;

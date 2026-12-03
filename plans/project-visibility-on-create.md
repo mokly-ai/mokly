@@ -393,22 +393,25 @@ Tags: ui
 
 Depends on: 1, 2, 3
 
-- [ ] Add the visibility choice to `RepositoryForm` and its wait.
-- [ ] Send `visibility` from `useRepositoryProject`.
-- [ ] Add the plan consequence of decision 3 through `PlanConsequence`:
+- [x] Add the visibility choice to `RepositoryForm` and its wait.
+- [x] Send `visibility` from `useRepositoryProject`.
+- [x] Add the plan consequence of decision 3 through `PlanConsequence`:
       **Open billing** for an owner, which opens the Billing pane over the
       step, and "Ask an owner to upgrade to Team." for everyone else.
-- [ ] Add the same choice and flow to the CLI form.
-- [ ] Keep the step's answers in session storage, and restore them.
-- [ ] Record the page beneath the Billing pane, and return the Checkout
+- [x] Add the same choice and flow to the CLI form.
+- [x] Keep the step's answers in session storage, and restore them.
+- [x] Record the page beneath the Billing pane, and return the Checkout
       landing to it, as the design of decision 1 E says.
-- [ ] Add logic tests and Playwright specs for each state above.
-- [ ] Smoke-test the step in the browser on Free and on Team.
-- [ ] Remove the status lines that link this milestone, in
+- [x] Add logic tests and Playwright specs for each state above.
+- [x] Smoke-test the step in the browser on Free and on Team.
+- [x] Remove the status lines that link this milestone, in
       `billing-plan-gates.md`, `product-accounts-and-roles.md`,
       `billing-subscriptions.md`, `settings-dialog.md`,
       `web-product-shell.md`, `product-navigation.md` and
       `packages/app/account-entry.md`.
+- The phone's way back from the full-screen Billing route waits for
+  decision 4. The report is in
+  `.context/project-visibility-on-create/report-m4-app.md`.
 
 ## Milestone 5: Verification, commit, review, and pull request
 

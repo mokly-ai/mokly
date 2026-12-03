@@ -12,6 +12,12 @@ export interface FormFailure {
 }
 
 /**
+ * What `plan-required` says. A setup form says it too, before any write, when
+ * the reader chooses Private on the free plan.
+ */
+export const privateProjectsOnTeam = "Private projects are on Team.";
+
+/**
  * The copy each catalogued reason carries in a form. It names what failed and
  * what the reader can do, so no form invents its own generic sentence, and no
  * failure lands on a field that had nothing to do with it.
@@ -27,7 +33,7 @@ const copy: Partial<Record<ApiReason, string>> = {
   "last-owner": "A workspace keeps at least one owner.",
   "already-member": "That address already has access.",
   "duplicate-project": "This repository already has a project.",
-  "plan-required": "Private projects are on Team.",
+  "plan-required": privateProjectsOnTeam,
   "builds-unavailable": publishesFromCi,
   "subscription-active": "Your subscription is still being confirmed.",
   "invitation-expired": "That invitation has expired. Send another.",

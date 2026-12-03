@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
-import type { User, Workspace } from "../../api/types";
+import type { User, Visibility, Workspace } from "../../api/types";
 import { Action } from "../../components/action";
 import { AppLink } from "../../components/app-link";
 import { ErrorDetails } from "../../components/error-details";
@@ -24,6 +24,8 @@ import { chosenRepository, loadRepositoryChoices } from "./repository-choices";
 import { RepositoryField } from "./repository-field";
 import { RepositoryForm, RepositoryStep } from "./repository-form";
 import { useRepositoryProject } from "./repository-project";
+import { useKeptSetupDraft, useSetupAnswers } from "./setup-answers";
+import { planGates, VisibilityChoice } from "./visibility-choice";
 
 /** The config path field, named once for the form and for its wait. */
 const configPathField = {
@@ -56,18 +58,21 @@ function cliLine(workspace?: Workspace) {
 /**
  * The step while the session, the workspace or its repositories are read: its
  * own form, with the Repository field holding the read's name, every other
- * field in its waiting form, and Create project, whose label is known,
- * disabled. What the workspace decides draws as the workspace says once it is
- * known, and as a new workspace's until then: a connected install step, the
- * free plan's line and the line to the CLI form, which a reviewer is not
- * offered.
+ * field in its waiting form, and the Visibility choice and Create project,
+ * whose labels are known, disabled. What the workspace decides draws as the
+ * workspace says once it is known, and as a new workspace's until then: a
+ * connected install step, the choice at the free plan's Public and the line
+ * to the CLI form, which a reviewer is not offered.
  */
 export function ChooseRepositoryWait({
   identity,
   workspace,
+  visibility = "public",
 }: {
   identity: WaitingIdentity;
   workspace?: Workspace;
+  /** The visibility the step holds, once its workspace is read. */
+  visibility?: Visibility;
 }) {
   return (
     <RepositoryStep
@@ -84,7 +89,7 @@ export function ChooseRepositoryWait({
           repository={<RepositoryField waiting hold={name} />}
           configPath={<Field {...configPathField} waiting />}
           address={<ProjectAddress waiting />}
-          free={workspace === undefined || workspace.plan === "free"}
+          visibility={<VisibilityChoice waiting value={visibility} />}
           submit={
             <div className="fo-account-actions">
               <Action label="Create project" tone="primary" block disabled />
@@ -106,12 +111,13 @@ type Stage = "loading" | "failed" | "empty" | "listed";
 /**
  * The third setup step: one field over the repositories the workspace's
  * connected accounts return, whatever their count, then the config path, the
- * project's address and the one action that creates the project. The select
- * offers only repositories the App can read, so a workspace with nothing
- * connected is handed back to the install step rather than shown a field
- * with nothing in it; a repository the App cannot read publishes with the
- * CLI, which the line under the panel offers every reader who can create a
- * project.
+ * project's address, its visibility and the one action that creates the
+ * project. The select offers only repositories the App can read, so a
+ * workspace with nothing connected is handed back to the install step rather
+ * than shown a field with nothing in it; a repository the App cannot read
+ * publishes with the CLI, which the line under the panel offers every reader
+ * who can create a project. The step opens with the answers the reader left
+ * in this tab, and Private on the free plan waits for Team.
  */
 export function ChooseRepositoryScreen({
   user,
@@ -129,8 +135,8 @@ export function ChooseRepositoryScreen({
     bound,
     [workspaceResourceScope(workspace.id)],
   );
-  const [repositoryId, setRepositoryId] = useState("");
-  const [configPath, setConfigPath] = useState("mokly.config.json");
+  const answers = useSetupAnswers("repository", workspace);
+  const { configPath, visibility } = answers;
   const state = choices.state;
   // A settings write can change the accounts while the reader answers, so the
   // list is read again with the answers kept, and nothing is sent until it
@@ -138,13 +144,21 @@ export function ChooseRepositoryScreen({
   const refreshing = isRefreshing(state);
   const chosen =
     state.status === "ready"
-      ? chosenRepository(state.value.accounts, repositoryId)
+      ? chosenRepository(state.value.accounts, answers.repository)
       : undefined;
-  const { suggestion, write, submit } = useRepositoryProject(
-    workspace.id,
+  const { suggestion, write, submit } = useRepositoryProject({
+    workspaceId: workspace.id,
     chosen,
-    configPath.trim(),
-  );
+    configPath: configPath.trim(),
+    visibility,
+    restoredSlug: answers.restoredSlug,
+  });
+  useKeptSetupDraft("repository", workspace.id, {
+    repository: answers.repository,
+    configPath,
+    slug: suggestion.edited ? suggestion.value : undefined,
+    visibility: answers.chosenVisibility,
+  });
 
   // An open settings dialog goes along, so a pane that took the last account
   // away stays open over the install step to say what is left.
@@ -184,7 +198,13 @@ export function ChooseRepositoryScreen({
   });
   const identity = { kind: "signed-in", user } as const;
   if (stage === "loading")
-    return <ChooseRepositoryWait identity={identity} workspace={workspace} />;
+    return (
+      <ChooseRepositoryWait
+        identity={identity}
+        workspace={workspace}
+        visibility={visibility}
+      />
+    );
   return (
     <RepositoryStep
       identity={identity}
@@ -218,8 +238,8 @@ export function ChooseRepositoryScreen({
           repository={
             <RepositoryField
               choices={state.value}
-              value={repositoryId}
-              onChange={setRepositoryId}
+              value={answers.repository}
+              onChange={answers.setRepository}
               readOnly={write.working}
             />
           }
@@ -227,7 +247,7 @@ export function ChooseRepositoryScreen({
             <Field
               {...configPathField}
               value={configPath}
-              onChange={setConfigPath}
+              onChange={answers.setConfigPath}
               disabled={write.working}
             />
           }
@@ -239,7 +259,14 @@ export function ChooseRepositoryScreen({
               error={failure.on("slug")}
             />
           }
-          free={workspace.plan === "free"}
+          visibility={
+            <VisibilityChoice
+              value={visibility}
+              onChange={answers.chooseVisibility}
+              workspace={workspace}
+              disabled={write.working}
+            />
+          }
           submit={
             <>
               <ExistingProject error={write.error} />
@@ -255,7 +282,9 @@ export function ChooseRepositoryScreen({
                     block
                     write={write}
                     operation="Creating project"
-                    disabled={refreshing}
+                    disabled={
+                      refreshing || planGates(workspace.plan, visibility)
+                    }
                     onPress={() => void submit()}
                     testID="create-project"
                   />

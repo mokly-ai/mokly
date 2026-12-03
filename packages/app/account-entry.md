@@ -1,11 +1,5 @@
 # Account Entry
 
-Status: The repository step and the CLI form do not offer the Public and
-Private choice or keep the reader's answers yet, and a Checkout landing does
-not return to the page beneath the Billing pane.
-[Milestone 4: App](../../plans/project-visibility-on-create.md#milestone-4-app)
-builds them.
-
 This is the account entry guide for the [App package](./README.md).
 
 Sign-in is one magic-link process for new and returning readers; GitHub

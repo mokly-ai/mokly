@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { publicOnFree } from "../../api/labels";
 import { BackLink } from "../../components/page-parts";
 
 import { AccountShell } from "./account-shell";
@@ -51,22 +50,22 @@ export function CliFormStep({
 
 /**
  * The form, loaded or waiting: the repository, the config path, the
- * project's address, what a free workspace's project will be, Create project
- * and the way back. The screen passes its live parts, and its wait passes
- * their waiting forms, so the wait cannot drift from the form.
+ * project's address, who can open the project, Create project and the way
+ * back. The screen passes its live parts, and its wait passes their waiting
+ * forms, so the wait cannot drift from the form.
  */
 export function CliForm({
   repository,
   configPath,
   address,
-  free,
+  visibility,
   submit,
   back,
 }: {
   repository: ReactNode;
   configPath: ReactNode;
   address: ReactNode;
-  free: boolean;
+  visibility: ReactNode;
   submit: ReactNode;
   back: string;
 }) {
@@ -75,7 +74,7 @@ export function CliForm({
       {repository}
       {configPath}
       {address}
-      {free && <p className="fo-copy">{publicOnFree}</p>}
+      {visibility}
       {submit}
       <BackLink href={back} />
     </>

@@ -1,10 +1,5 @@
 # Settings Dialog
 
-Status: The tab does not record the page beneath the Billing pane yet, so a
-Checkout landing does not return to it.
-[Milestone 4: App](../../../plans/project-visibility-on-create.md#milestone-4-app)
-builds the record and the return.
-
 Settings for the account, the workspace and the project are panes of one
 dialog layered over the viewer the user is in, in the `settings` slot of the
 [package host](./viewer-host.md#package-host). Opening settings never

@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import type { ReactNode } from "react";
 
+import { visibilityLines } from "../../api/labels";
 import type { Project } from "../../api/types";
 import { Action } from "../../components/action";
 import { PlanConsequence } from "../../components/plan-consequence";
@@ -96,11 +97,7 @@ export function ChangeVisibility({
       dismissible={!publish.working}
       testID="visibility-modal"
     >
-      <span className="fo-note-detail">
-        {next === "public"
-          ? "Anyone with the link will be able to open this project’s publications."
-          : "Only project members will be able to open this project’s publications."}
-      </span>
+      <span className="fo-note-detail">{visibilityLines[next]}</span>
       {publish.around(
         planRefused ? (
           <PlanConsequence

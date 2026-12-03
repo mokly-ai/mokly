@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import type { User, Workspace } from "../../api/types";
 import { Action } from "../../components/action";
@@ -26,6 +26,9 @@ import { ExistingProject } from "./existing-project";
 import { ProjectAddress } from "./project-address";
 import type { SuggestedSlug } from "./project-address";
 import { projectName } from "./project-name";
+import { useKeptSetupDraft, useSetupAnswers } from "./setup-answers";
+import { forgetSetupDraft } from "./setup-draft";
+import { planGates, VisibilityChoice } from "./visibility-choice";
 
 /**
  * A suggestion for a repository the reader is still typing. The API decides
@@ -43,12 +46,13 @@ function whileTyping(suggestion: SuggestedSlug): SuggestedSlug {
 /**
  * The form while the session or its workspace is read. The workspace decides
  * the project's address, so the address line names the read; every field
- * draws its waiting form, and Create project, whose label is known, is
- * disabled. The rest draws as the form's most common way in, the repository
- * step of a workspace with a connected account on the free plan: the strip
- * credits the install step, and Back returns to the repository step of the
- * workspace the address names, which hands a workspace with nothing connected
- * on to the install step.
+ * draws its waiting form, and the Visibility choice and Create project, whose
+ * labels are known, are disabled. The rest draws as the form's most common
+ * way in, the repository step of a workspace with a connected account on the
+ * free plan: the choice at the free plan's Public, the strip crediting the
+ * install step, and Back to the repository step of the workspace the address
+ * names, which hands a workspace with nothing connected on to the install
+ * step.
  */
 export function CliFormWait({
   identity,
@@ -70,7 +74,7 @@ export function CliFormWait({
           repository={<Field {...repositoryField} waiting />}
           configPath={<Field {...configPathField} waiting />}
           address={<ProjectAddress waiting hold={name} />}
-          free
+          visibility={<VisibilityChoice waiting value="public" />}
           submit={
             <div className="fo-account-actions">
               <Action label="Create project" tone="primary" block disabled />
@@ -96,7 +100,9 @@ export function CliFormWait({
  * refused with the way to that project, and Create project keeps its own
  * label, because sending the same repository again would be refused the same
  * way. While the project is created, the control is busy with its working
- * word and names the operation to assistive technology alone.
+ * word and names the operation to assistive technology alone. The visibility
+ * is chosen as on the repository step, the form opens with the answers the
+ * reader left in this tab, and Private on the free plan waits for Team.
  */
 export function CliFormScreen({
   user,
@@ -107,8 +113,8 @@ export function CliFormScreen({
 }) {
   const router = useRouter();
   const connected = workspace.githubInstallationState === "connected";
-  const [repository, setRepository] = useState("");
-  const [configPath, setConfigPath] = useState("mokly.config.json");
+  const answers = useSetupAnswers("cli", workspace);
+  const { repository, configPath, visibility } = answers;
   const trimmedRepository = repository.trim();
   const trimmedConfigPath = configPath.trim();
   const loadSuggestion = useCallback(
@@ -125,9 +131,16 @@ export function CliFormScreen({
         ? `${workspace.id}\n${trimmedRepository}\n${trimmedConfigPath}`
         : "",
       loadSuggestion,
+      answers.restoredSlug,
     ),
   );
   const slug = suggestion.value;
+  useKeptSetupDraft("cli", workspace.id, {
+    repository,
+    configPath,
+    slug: suggestion.edited ? slug : undefined,
+    visibility: answers.chosenVisibility,
+  });
   // The project the setup step is addressed by, which only the answer knows.
   const created = useRef("");
   const attempted = useRef("");
@@ -156,10 +169,20 @@ export function CliFormScreen({
           slug,
           configPath: trimmedConfigPath,
           repository: trimmedRepository,
+          visibility,
         });
+        forgetSetupDraft("cli", workspace.id);
         created.current = projectSetupPath(project.workspaceSlug, project.slug);
       }),
-    [write, workspace.id, sent, trimmedRepository, trimmedConfigPath, slug],
+    [
+      write,
+      workspace.id,
+      sent,
+      trimmedRepository,
+      trimmedConfigPath,
+      slug,
+      visibility,
+    ],
   );
 
   // The repository is a cause this form's own field owns, so the control
@@ -177,7 +200,7 @@ export function CliFormScreen({
           <Field
             {...repositoryField}
             value={repository}
-            onChange={setRepository}
+            onChange={answers.setRepository}
             placeholder="host/owner/name"
             disabled={write.working}
           />
@@ -186,7 +209,7 @@ export function CliFormScreen({
           <Field
             {...configPathField}
             value={configPath}
-            onChange={setConfigPath}
+            onChange={answers.setConfigPath}
             disabled={write.working}
           />
         }
@@ -198,7 +221,14 @@ export function CliFormScreen({
             error={failure.on("slug")}
           />
         }
-        free={workspace.plan === "free"}
+        visibility={
+          <VisibilityChoice
+            value={visibility}
+            onChange={answers.chooseVisibility}
+            workspace={workspace}
+            disabled={write.working}
+          />
+        }
         submit={
           <>
             <ExistingProject error={write.error} />
@@ -214,6 +244,7 @@ export function CliFormScreen({
                   block
                   write={write}
                   operation="Creating project"
+                  disabled={planGates(workspace.plan, visibility)}
                   onPress={() => void submit()}
                   testID="create-cli-project"
                 />

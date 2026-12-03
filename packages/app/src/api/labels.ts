@@ -18,6 +18,19 @@ export function visibilityLabel(visibility: Visibility): string {
   return visibility === "public" ? "Public" : "Private";
 }
 
+/**
+ * Who can open a project's publications with each visibility. The setup
+ * forms say it under their choice and the Project pane's visibility modal
+ * says it before a change, so the two cannot describe one visibility in two
+ * ways.
+ */
+export const visibilityLines = {
+  public:
+    "Anyone with the link will be able to open this project’s publications.",
+  private:
+    "Only project members will be able to open this project’s publications.",
+} as const satisfies Record<Visibility, string>;
+
 /** How a role reads in the product's own words. */
 export function roleLabel(role: string): string {
   return role.charAt(0).toUpperCase() + role.slice(1);
@@ -63,12 +76,9 @@ export function githubAccountsLabel(
 }
 
 /**
- * What a free workspace's next project will be, said where the project is
- * about to be made and where the workspace's own projects are listed.
- *
- * One sentence in one place, because two screens say it: the repository step
- * and the Workspace pane. A copy in each would let one drift away from the
- * plan the other describes.
+ * What a free workspace's projects are, said where the workspace's own
+ * projects are listed. The setup forms say it through their visibility
+ * choice instead, whose Private is on Team.
  */
 export const publicOnFree = "Projects are public on the free plan.";
 

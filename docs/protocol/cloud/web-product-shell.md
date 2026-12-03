@@ -1,10 +1,5 @@
 # Web Product Shell
 
-Status: A compact Checkout landing does not return to the page beneath the
-Billing pane yet.
-[Milestone 4: App](../../../plans/project-visibility-on-create.md#milestone-4-app)
-builds the return.
-
 The signed-in web application composes the settings surfaces and the published
 viewer into one browser-history contract. Read [Web application](./web-app.md)
 for routes, sessions and API access, [Settings dialog](./settings-dialog.md) for
