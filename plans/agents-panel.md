@@ -669,6 +669,50 @@ Decided 2026-12-03, Cal: **A**. The viewer keeps its behaviour, and the host
 keeps the tab's state, such as a draft and the log's position, in its own
 app. Not chosen: **B**, the viewer keeps the content mounted.
 
+### 150. Reason codes of the refused session writes: open
+
+Asked 2026-12-03 for Milestone 4 (item 40 A). A start on a fork pull
+request, a start past the limit of two running sessions, and a message to an
+ended session have no reason code. A private project on Free keeps
+`plan-required`. Options: **A.** `agent-session-fork`, `agent-session-limit`
+with `{runningSessions: [{id, projectId, branch}]}` and
+`agent-session-ended`, all `failed-precondition` 400. **B.** A, but reuse
+`build-ineligible` for the fork. **C.** One `agent-session-refused` with a
+`cause`. **D.** A, with each limit row as the session object of the read
+routes, only for the sessions that the caller can read, from the counting
+transaction. **E.** Rename `build-ineligible` to a neutral
+`pull-request-ineligible` for builds and sessions. **F.** D, with
+`agent-session-ineligible` and a `cause` for the fork. Recommended: D.
+
+### 151. A lost session's place in the limit: open
+
+Asked 2026-12-03. The docs do not say whether a session whose sandbox is
+lost ends. Options: **A.** A loss ends the session with the cause `lost`.
+**B.** It stays running until an end. **C.** A separate state that frees
+the place, with its own message refusal. Recommended: A.
+
+### 152. A start on a project with no repository access: open
+
+Asked 2026-12-03. Options: **A.** No check, and the clone fails in
+Milestone 9. **B.** Refuse with `builds-unavailable`. **C.** Refuse with a
+new `agent-session-unavailable`. Recommended: C.
+
+### 153. A start on a closed pull request: open
+
+Asked 2026-12-03. Options: **A.** Allow it. **B.** Refuse it with a cause
+`closed-pull-request`, under option E or F of decision 150. **C.** Allow it
+only while the branch exists on GitHub. Recommended: A.
+
+### 154. The limit notice when the caller can read no running session: open
+
+Asked 2026-12-03. Under 150 D a project-only guest can get an empty list.
+Options: **A.** Keep the notice and hide the empty list. **B.** A second
+line, such as "Ask a workspace member to end one.", and no list. **C.** List
+every running session for everyone. Recommended: B.
+
+The message text rule of review finding 158 is open too, in
+`plans/follow-ups/agent-session-message-text-rule.md`.
+
 ### Decisions in Firna-AI/agent-runner
 
 Cal answered these items of the agent-runner reviews on 2026-12-03. Milestone
@@ -815,8 +859,11 @@ My calls of 2026-12-03, for Milestone 4:
 - The 30-minute end waits for a worker in Milestone 9, because it needs the
   turn ends of Milestone 11 and the panel presence of Milestone 13. The cause
   `inactive` exists in the schema from Milestone 4.
-- A start names a ready publication of the project with a head commit. Any
-  other publication gets `validation-failed`. The branch is the publication's
+- A start names a ready publication of the project with a head commit. An
+  absent publication, or one of another project, gets `not-found`, as every
+  other body ID does. A publication that is not ready, or has no branch or
+  head commit, gets `validation-failed`. Changed on 2026-12-03 by review
+  finding 155. The branch is the publication's
   branch, or the head branch of its pull request. The start accepts `claude`
   and `codex`, because `agent-sessions.md` lets the start choose. Milestone 16
   adds the Codex logins and the panel's choice.
