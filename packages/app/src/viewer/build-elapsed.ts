@@ -6,25 +6,37 @@ import { buildActive } from "./build-state";
 type ElapsedSource = Pick<Build, "state" | "startedAt" | "finishedAt">;
 
 /**
- * How long a build ran, in milliseconds, as the card's reference line says
- * it: from `startedAt` to `now` while the build is queued or running, and to
- * `finishedAt` once it ends. A build no worker started has no time, and nor
- * has an ended build with no `finishedAt`. A server clock ahead of the
- * reader's never makes the time negative.
+ * What the card's reference line says of how long a build ran: no time, a
+ * time that counts from an instant while the build works, or a final time in
+ * milliseconds once it ends. The card ticks only for a live time.
  */
-export function buildElapsed(
-  build: ElapsedSource,
-  now: number,
-): number | undefined {
-  if (build.startedAt === null) return undefined;
+export type BuildElapsed =
+  | { kind: "none" }
+  | { kind: "live"; since: number }
+  | { kind: "final"; elapsed: number };
+
+/**
+ * A build's time: live from `startedAt` while it is queued or running, and
+ * final from `startedAt` to `finishedAt` once it ends. A build no worker
+ * started has no time, and nor has an ended build with no `finishedAt`.
+ */
+export function buildElapsed(build: ElapsedSource): BuildElapsed {
+  if (build.startedAt === null) return { kind: "none" };
   const started = Date.parse(build.startedAt);
-  const ended = buildActive(build.state)
-    ? now
-    : build.finishedAt === null
-      ? NaN
-      : Date.parse(build.finishedAt);
-  if (Number.isNaN(started) || Number.isNaN(ended)) return undefined;
-  return Math.max(0, ended - started);
+  if (Number.isNaN(started)) return { kind: "none" };
+  if (buildActive(build.state)) return { kind: "live", since: started };
+  if (build.finishedAt === null) return { kind: "none" };
+  const finished = Date.parse(build.finishedAt);
+  if (Number.isNaN(finished)) return { kind: "none" };
+  return { kind: "final", elapsed: Math.max(0, finished - started) };
+}
+
+/**
+ * A live time at `now`. A server clock ahead of the reader's never makes the
+ * time negative.
+ */
+export function liveElapsed(since: number, now: number): number {
+  return Math.max(0, now - since);
 }
 
 /** Whole seconds in an elapsed time, rounded down. */

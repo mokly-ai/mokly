@@ -4,7 +4,11 @@ import { test } from "node:test";
 
 import { parse } from "parse5";
 
-import { causeSentence, elisionText } from "../fixtures/build-copy";
+import {
+  causeSentence,
+  elapsedText,
+  elisionText,
+} from "../fixtures/build-copy";
 import { builds, shortSha } from "../fixtures/builds";
 
 import { drawings } from "./build-drawings";
@@ -60,31 +64,6 @@ test("each build failure selects its recovery sentence", () => {
   assert.equal(causeSentence(builds.running), undefined);
 });
 
-test("only the builds no worker started have no time", () => {
-  // The queued build waits for a worker, and the plan refusal ended when a
-  // worker claimed it, before it started.
-  assert.deepEqual(
-    Object.entries(builds)
-      .filter(([, build]) => build.elapsed === null)
-      .map(([name]) => name)
-      .sort(),
-    ["plan", "queued"],
-  );
-});
-
-test("a running build's card draws its time as a duration", () => {
-  const page = parse(
-    readFileSync(
-      screenFile("product/viewer/standalone/build", "desktop", "light"),
-      "utf8",
-    ),
-  );
-  const [time, ...others] = byClass(page, "fo-build-elapsed");
-  assert.ok(time && others.length === 0, "one time");
-  assert.equal(label(time), "1:42");
-  assert.equal(attribute(time, "datetime"), "PT102S");
-});
-
 test("each build drawing draws its state's title, line, steps and one action", () => {
   for (const drawing of drawings)
     for (const viewport of ["mobile", "desktop"] as const)
@@ -108,7 +87,9 @@ test("each build drawing draws its state's title, line, steps and one action", (
               " " +
               drawing.build.reference.title) +
             shortSha(drawing.build) +
-            (drawing.build.elapsed ? "·" + drawing.build.elapsed : ""),
+            (drawing.build.elapsed === null
+              ? ""
+              : "·" + elapsedText(drawing.build.elapsed)),
           where,
         );
         const line = byClass(card, "fo-build-line")[0];

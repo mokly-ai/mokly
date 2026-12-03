@@ -5,6 +5,7 @@ import {
   buildElapsed,
   elapsedDuration,
   elapsedText,
+  liveElapsed,
 } from "../../viewer/build-elapsed";
 
 import { build } from "./build-fixtures";
@@ -12,52 +13,48 @@ import { build } from "./build-fixtures";
 /** The fixture build's `startedAt`, as a clock reading. */
 const started = Date.parse("2026-09-15T16:30:05Z");
 
-test("a running build's time counts from its start to now", () => {
-  assert.equal(
-    buildElapsed(build({ state: "running" }), started + 102_400),
-    102_400,
-  );
+test("a running build's time is live from its start", () => {
+  assert.deepEqual(buildElapsed(build({ state: "running" })), {
+    kind: "live",
+    since: started,
+  });
+  assert.equal(liveElapsed(started, started + 102_400), 102_400);
 });
 
 test("a server clock ahead of the reader's never makes the time negative", () => {
-  assert.equal(buildElapsed(build({ state: "running" }), started - 5_000), 0);
+  assert.equal(liveElapsed(started, started - 5_000), 0);
 });
 
 test("a queued build that no worker started has no time", () => {
-  assert.equal(
-    buildElapsed(build({ state: "queued", startedAt: null }), started),
-    undefined,
-  );
-});
-
-test("a queued build after a retry keeps counting from its start", () => {
-  assert.equal(
-    buildElapsed(build({ state: "queued" }), started + 9_000),
-    9_000,
-  );
-});
-
-test("an ended build keeps its final time, whatever the clock says", () => {
-  const ended = build({
-    state: "published",
-    finishedAt: "2026-09-15T16:32:19Z",
+  assert.deepEqual(buildElapsed(build({ state: "queued", startedAt: null })), {
+    kind: "none",
   });
-  assert.equal(buildElapsed(ended, started + 3_600_000), 134_000);
-  assert.equal(buildElapsed(ended, started), 134_000);
 });
 
-test("an ended build with no start or no finish has no time", () => {
-  assert.equal(
+test("a queued build after a retry keeps a live time from its start", () => {
+  assert.deepEqual(buildElapsed(build({ state: "queued" })), {
+    kind: "live",
+    since: started,
+  });
+});
+
+test("an ended build has its final time", () => {
+  assert.deepEqual(
     buildElapsed(
-      build({ state: "failed", startedAt: null, finishedAt: null }),
-      started,
+      build({ state: "published", finishedAt: "2026-09-15T16:32:19Z" }),
     ),
-    undefined,
+    { kind: "final", elapsed: 134_000 },
   );
-  assert.equal(
-    buildElapsed(build({ state: "cancelled", finishedAt: null }), started),
-    undefined,
-  );
+});
+
+test("an ended build with no start, no finish or an unreadable time has none", () => {
+  for (const over of [
+    { state: "failed", startedAt: null, finishedAt: null },
+    { state: "cancelled", finishedAt: null },
+    { state: "running", startedAt: "not a time" },
+    { state: "published", finishedAt: "not a time" },
+  ] as const)
+    assert.deepEqual(buildElapsed(build(over)), { kind: "none" }, over.state);
 });
 
 test("the time reads m:ss, and h:mm:ss from one hour", () => {

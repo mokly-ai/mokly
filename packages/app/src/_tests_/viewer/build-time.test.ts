@@ -60,7 +60,10 @@ test("a working build's time ticks, and stops once the build ends", (t) => {
   assert.equal(shown()?.getAttribute("datetime"), "PT102S");
   assert.equal(intervals(), 1);
 
-  act(() => t.mock.timers.tick(2_000));
+  // The time moves on each second, not every other one.
+  act(() => t.mock.timers.tick(1_000));
+  assert.equal(shown()?.textContent, "1:43");
+  act(() => t.mock.timers.tick(1_000));
   assert.equal(shown()?.textContent, "1:44");
 
   view.rerender(
@@ -85,6 +88,10 @@ test("a build no worker started shows no time and starts no timer", (t) => {
   const view = render(time(build({ state: "queued", startedAt: null })));
   assert.equal(view.container.querySelector("time"), null);
   assert.equal(view.container.textContent, "");
-  // A queued build still ticks, so its time appears once a worker starts it.
+  assert.equal(intervals(), 0);
+
+  // A read that names the start shows the time at once and starts the timer.
+  view.rerender(time(build({ state: "running" })));
+  assert.equal(view.container.querySelector("time")?.textContent, "1:42");
   assert.equal(intervals(), 1);
 });

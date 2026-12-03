@@ -1,0 +1,29 @@
+# Hour-long build times overflow narrow cards
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from branch `calummoore/running-timer-d5qi`, review finding 5.
+- **Location:** `docs/mockups/styles/product/builds.css:65`, `packages/app/src/viewer/build-card.tsx:267`, `packages/app/src/viewer/build-time.tsx`, `docs/mockups/src/screens/product/viewer/build-card.tsx:244`, `docs/protocol/cloud/folio-viewer.md:193`.
+- **Reason:** The overflow needs a time of one hour or more on a 320px window with 200% text, which only builds that Mokly retried after an infrastructure failure, or reads that fail for that long, reach.
+
+- **Terms:**
+  - **Build card:** The card in the Mokly Cloud viewer's stage that shows one cloud build: its title, its reference line, its steps and its output. `packages/app/src/viewer/build-card.tsx` draws it in the app, and `docs/mockups/src/screens/product/viewer/build-card.tsx` draws it in the mockup catalogue.
+  - **Reference line:** The line under the card title. It shows the branch or pull request, the short SHA (seven characters of the head commit), and then a dot and how long the build ran, such as `5d2e9a1 · 1:42`.
+  - **`.fo-build-commit`:** The span that groups the short SHA, the dot and the time. The app and the mockups share its rule in `docs/mockups/styles/product/builds.css`.
+- **Background:** The time reads `m:ss`, or `h:mm:ss` from one hour, as the Build Card section of `docs/protocol/cloud/viewer-builds.md` says. While a build is queued or running the time counts each second from `startedAt` by the reader's clock, also while reads fail. One attempt stops at 30 minutes, but an infrastructure failure on attempts 1 to 4 puts the build back to `queued` and keeps `startedAt` (`crates/mkc-publications/src/build_worker/outcome.rs:59-76`, `crates/mkc-store-pg/src/build/lifecycle.rs:48-55`). The time then also counts the earlier attempt, the 60 to 480 second retry wait and any wait for one of the workspace's two build slots, so it can pass one hour. A cancel of that queued build keeps `startedAt` and sets `finishedAt` (`lifecycle.rs:86-92`), so a final time can pass one hour too. The group has `display: inline-flex` and `white-space: nowrap`, so the dot never ends a line on its own. `docs/protocol/cloud/folio-viewer.md:193` requires that nothing in the card head passes the card's edge at 320px with 200% text.
+- **Problem:** The group cannot wrap inside itself. The review measured `e5a9b20 · 1:00:00` from the font widths and the stylesheet: 238px of text and gaps, with 231px to the card edge in a 320px window at 200% text, so the last digits pass the edge. The checks that measure parts past the card edge at that size, `refusalLayout` in `docs/mockups/src/_tests_/viewer-measures.ts:167` (used at `docs/mockups/src/_tests_/viewer-builds.spec.ts:206-209`) and in `packages/app/src/_tests_/build-refusals.ts:103` (used at `packages/app/src/_tests_/build-refusals-mobile.spec.ts:38-40`), and the 320px sweep of `docs/mockups/src/_tests_/responsive.spec.ts:44-60`, never meet an hour-long time: no mockup fixture is longer than `30:00`, and the app specs open no build with such a time.
+- **Impact if no action:** On a phone with large text, a build card that counts past one hour cuts off the last digits of its time.
+- **Root question:** How does the reader see the whole commit and time on a narrow card with large text?
+- **Options:**
+  - **A.** Let the short SHA break across lines when the group runs out of room. This makes the commit harder to read. Effort: Small.
+  - **B.** Remove the group, so the short SHA and the time wrap apart. Keep the dot with the time in its own span. This undoes the grouping that stops the dot from ending a line where the group fits today. Effort: Small.
+  - **C.** Move the time to its own row on narrow cards. This adds a row where the line fits today. Effort: Medium.
+  - **D.** Keep the group, and let it wrap inside. Add `flex-wrap: wrap` and a row gap to `.fo-build-commit`. Put the dot and the time in one span that cannot wrap, in the mockup card and in `BuildTime` in `packages/app/src/viewer/build-time.tsx`. The group still moves to a new line as one piece. Only a group wider than a full line puts the time under the SHA. Give one mockup fixture and one app spec build a time of one hour or more, and check with `refusalLayout` over `.fo-build-head *` that nothing passes the card edge in a 320px window at 200% text. Effort: Small.
+- **Left out:** A smaller font takes away the reader's text size. A shorter hour form, such as `1h 02m`, only moves the break to longer times and changes the format rule in `viewer-builds.md`. Truncating the time hides part of the value. Moving the time off the reference line goes against Cal's choice of 2026-12-03 to show it after the short SHA.
+- **Wider fix:** D. The group wraps by its own content, so a longer time, such as `10:00:00`, also stays inside the card.
+- **Previous examples:** `plans/follow-ups/site-desktop-layouts-at-200-percent-text.md` records another overflow at 320px with 200% text.
+- **Related:**
+  - `plans/follow-ups/site-desktop-layouts-at-200-percent-text.md`: the same class of overflow at enlarged text, on the marketing site. The fixes are separate.
+  - `plans/follow-ups/site-defect-classes-lack-site-wide-checks.md`: the same gap, checks at 320px with 200% text that miss content past an edge, on the marketing site. The fixes are separate.
+- **Recommendation:** D. It keeps the short SHA, the dot and the time together wherever they fit today, and wraps only when the group is wider than a line.
+- **Action:** fix after merge, apply D, because the overflow needs an hour-long time in a 320px window with 200% text, which only retried builds or long read failures reach.

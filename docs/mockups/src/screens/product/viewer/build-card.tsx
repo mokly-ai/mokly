@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
 
 import { StatusDot } from "../../../entries/design/status-dot.mockup";
-import { causeSentence, elisionText } from "../../../fixtures/build-copy";
+import {
+  causeSentence,
+  elapsedDuration,
+  elapsedText,
+  elisionText,
+} from "../../../fixtures/build-copy";
 import type { BuildStep, FixtureBuild } from "../../../fixtures/build-types";
 import { buildSteps, shortSha } from "../../../fixtures/builds";
 import { billing } from "../../../fixtures/product-states";
@@ -94,17 +99,6 @@ function buildTitle(build: FixtureBuild): string {
     case "cancelled":
       return "Publishing was cancelled";
   }
-}
-
-/**
- * The machine form of a time such as `1:42` or `1:02:05`: its whole seconds as
- * a duration, such as `PT102S`, so a `time` element says how long it is.
- */
-function durationAttribute(elapsed: string): string {
-  const seconds = elapsed
-    .split(":")
-    .reduce((total, part) => total * 60 + Number(part), 0);
-  return "PT" + seconds + "S";
 }
 
 /** A sentence whose backticked words are code, as the contract writes them. */
@@ -249,14 +243,14 @@ export function BuildCard({
             </span>
             <span className="fo-build-commit">
               <code className="mono-value">{shortSha(build)}</code>
-              {build.elapsed && (
+              {build.elapsed !== null && (
                 <>
                   <span aria-hidden="true">·</span>
                   <time
                     className="fo-build-elapsed"
-                    dateTime={durationAttribute(build.elapsed)}
+                    dateTime={elapsedDuration(build.elapsed)}
                   >
-                    {build.elapsed}
+                    {elapsedText(build.elapsed)}
                   </time>
                 </>
               )}

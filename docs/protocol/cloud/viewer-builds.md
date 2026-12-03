@@ -164,8 +164,8 @@ reading further windows at once, up to eight, while a window
 comes back full; a hidden tab pauses, and a tab that becomes visible reads at
 once. A window is full when it holds 100 chunks or more than 192 KiB of text,
 the most a window holds before its next chunk might not fit. A poll of the build
-or the log that fails keeps the card and the output as they are and tries again
-at the next interval; the card changes only when a read succeeds. A first read
+or the log that fails keeps the build's state and output and tries again at the
+next interval; they change only when a read succeeds. A first read
 that failed is not polled; only its Try again reads again. A chunk from a newer
 attempt replaces the output shown for the older one, and a late chunk of an
 older attempt is not shown. The reader keeps what Mokly keeps: once `elision`
