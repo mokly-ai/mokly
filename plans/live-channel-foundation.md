@@ -59,6 +59,85 @@ sessions build on this channel in their own plans.
   - Keep the desktop CSP without the WebSocket origin, so the desktop polls
     every 3 seconds, and let the contract test allow the difference. Left
     out: it breaks the rule that the desktop serves the app server's CSP.
+- **Relay connection budget, 2026-12-03, Cal: raise `max_connections` to 178
+  and set `minReadySeconds: 35`.** These are options A and D of review
+  finding 1. The two relay sessions of each API pod took the rollout case past
+  the limit of 160. The `api` and `catalogue` Deployments in Cloud SQL mode now
+  wait 35 seconds, so a rollout step leaves one outgoing pod of each. Option C
+  stays the wider fix in
+  [database-connection-budget](./follow-ups/database-connection-budget.md).
+  Alternatives:
+  - B, two relay slots from each API pool. Left out: fewer REST queries.
+  - C, one budget for every session. Left out: Large, so it waits.
+  - E, one relay session for both directions. Left out: slow sends delay notices.
+  - F, `maxReplicas` 5. Left out: one sixth less peak capacity.
+  - G, PgBouncer. Left out: a new component in each stable environment.
+- **Relay startup, 2026-12-03, Cal: REST serves while the relay cannot
+  connect.** This is option D of review finding 2. A database URL that the
+  relay could not use stopped the whole API. The relay now connects in the
+  background, and a live upgrade answers 503 `operation-unavailable` until the
+  relay has subscribed once. Option B stays the wider fix in
+  [live-relay-ignores-tls-and-libpq-url-settings](./follow-ups/live-relay-ignores-tls-and-libpq-url-settings.md).
+  Alternatives:
+  - A, a TLS relay connector. Left out: no documented deployment needs it.
+  - B, the relay on libpq workers. Left out: Large, so it waits.
+  - C, one connection configuration for both drivers. Left out: Large.
+  - E, the plain local leg as the contract. Left out: it removes direct TLS.
+- **Client event size, 2026-12-03, Cal: the 4 KiB limit also applies to the
+  event as the server writes it.** This is option B of review finding 4. An
+  event could pass the limit as the client sent it, grow when the server wrote
+  it again, and reach only the local sockets. The server now measures the
+  written event at admission. The close code is my design call below. Option D
+  with E stays the wider fix in
+  [client-event-bytes-have-no-single-owner](./follow-ups/client-event-bytes-have-no-single-owner.md).
+  Alternatives:
+  - A, keep the text of the client in the event. Left out: a type change.
+  - C, split a large event across relay messages. Left out: a new relay format.
+  - D, one server-written text for every path. Left out: Medium, so it waits.
+  - E, one owner for the byte limit. Left out: it waits with D.
+- **Relay drops, 2026-12-03, Cal: a gap mark makes the other replicas send
+  `resync`.** This is option D of review finding 5. A busy or failing relay
+  dropped the client events of a tick, and the readers on other replicas did
+  not learn of it. Client events now go to other sockets on a best-effort
+  basis. The sender records each project with dropped events, and its next
+  relay transaction marks that project. Alternatives:
+  - A, document best-effort delivery only. Left out: no reader learns of a drop.
+  - B, wait for relay capacity. Left out: the hub would hold events.
+  - C, a latest-value buffer for replaceable kinds. Left out: Large.
+  - E, merge waiting ticks. Left out: a drop at the byte cap still needs a mark.
+- **Notice fields from other records, 2026-12-03, Cal: one notice rule for
+  every kind.** This is option D of review finding 9. The `build` rule
+  promised a notice for a pull request title edit and for a role change, and
+  neither write sends one. A kind's notices now come only from the writes that its
+  doc names. A field from another record changes on the next read, and the doc
+  of the kind lists it, as `pullRequest` and `canCancel` for `build`.
+  Alternatives:
+  - A, narrow only the `build` rule. Left out: D adds the rule for later kinds.
+  - B, `build` notices on pull request writes. Left out: work for each build.
+  - C, a notice kind for pull request details. Left out: a new kind.
+- **Socket session activity, 2026-12-03, Cal: the upgrade records no session
+  activity.** This is option D of review finding 10. Each automatic reconnect
+  of an open tab extended its idle session. The upgrade and the 30-second
+  check now share one read-only read of the session and the access, and
+  [Sessions](../docs/protocol/cloud/auth-sessions.md#sessions) names the
+  exception. Option C stays the wider fix in
+  [authentication-records-activity-for-every-caller](./follow-ups/authentication-records-activity-for-every-caller.md).
+  Alternatives:
+  - A, a read-only check at the upgrade. Left out: D is A with its place named.
+  - B, an activity policy for each caller. Left out: a shared signature change.
+  - C, read-only authentication by default. Left out: Large, so it waits.
+- **Live sockets on demand, 2026-12-03, Cal: a socket only for active
+  subscribers.** This is option C of review finding 14. A hidden member tab
+  held a socket that it did not use, at a database check every 30 seconds.
+  The client now opens a socket only while a subscriber asks for notice kinds
+  or a callback. It closes the socket 30 seconds after the tab hides, unless a
+  subscriber sets `background: true`. Alternatives:
+  - A, viewer subscriptions follow tab visibility. Left out: two hooks own it.
+  - B, a socket only while a build card follows. Left out: builds only.
+  - D, access-change notices in place of periodic checks. Left out: Large.
+- **Complete gate, 2026-12-03, Cal: the CI of the pull request is the complete
+  gate.** It replaces a local run of `cargo xtask check` before the pull
+  request.
 
 ### Design calls
 
@@ -177,6 +256,15 @@ My calls, 2026-11-25, after a check of the code:
   [viewer builds](../docs/protocol/cloud/viewer-builds.md) doc states the
   card's 3-second poll, and the [viewer](../docs/protocol/cloud/viewer.md) doc
   states the exact Content Security Policy. Both change with this work.
+
+My call, 2026-12-03, after Cal's answer to review finding 4:
+
+- **An event over the limit closes the socket with 1009.** Cal chose a size
+  limit on the event as the server writes it, and the answer left the reply
+  open. The limit rule already closes a socket with 1009 for a message over
+  4 KiB, so an event that grows past the limit gets the same close. Ignoring
+  the event with one warning was left out, because one limit would then have
+  two replies.
 
 Contract owners:
 
