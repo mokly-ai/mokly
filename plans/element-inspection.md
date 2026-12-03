@@ -228,6 +228,9 @@ minified, uncompressed bytes.
 - On 2026-12-02, Milestone 14 raised the budget to 15,616 bytes under the
   same rule. The element pick under a box limit made the probe 15,440
   bytes.
+- On 2026-12-03, Milestone 22 raised the budget from 17,664 to 18,432 bytes
+  under the same rule. The event check of finding 95 and the list parts of
+  finding 100 made the probe 18,220 bytes.
 - The live presence plan states the older 11,264-byte budget. Whichever change
   lands second raises the budget again, under the same rule.
 
@@ -2505,7 +2508,7 @@ answer A to finding 102 sets that rule in
       link. Update the tests that expect `element` before a check passes.
       Delete `plans/follow-ups/frame-element-event-checks-its-document.md`.
       Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
-- [ ] Finding 100, option C: one bounded delivery path sends a measured list
+- [x] Finding 100, option C: one bounded delivery path sends a measured list
       in parts, and the adapter checks the complete count and order before
       it returns the list. Element lists and instance lists use the same
       path, so both adapters return every list that the contract allows.
@@ -2517,6 +2520,7 @@ answer A to finding 102 sets that rule in
       parts, not a `limit`. Delete
       `plans/follow-ups/frame-element-lists-exceed-message-cap.md` and
       `plans/follow-ups/frame-instance-lists-exceed-message-cap.md`.
+      Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
 - [ ] Finding 99, option G: a state channel in `postMessageAdapter` keeps
       the wanted element pick, instance highlight, and subscription. It
       sends at most one request of each kind at a time, and it sends the

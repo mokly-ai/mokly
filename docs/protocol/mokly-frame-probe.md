@@ -74,7 +74,7 @@ the pointer by its number. On request the probe runs the runtime check,
 measures listed elements and the box model of one element, scrolls to an
 element, and picks an element, under the
 [frame elements contract](./mokly-frame-elements.md) and the
-[version 6 messages](./mokly-frame-probe-wire.md#wire-protocol-v6).
+[version 6 messages](./mokly-frame-probe-wire-v6.md).
 The content box follows the document's own layout, so a component that fills
 its block shows at full width. The shell draws the
 [Highlight components](./mokly-component-explorer.md#highlight-components)
@@ -96,7 +96,7 @@ negotiates a session. Local script-disabled frames keep the same-origin
 adapter's inspection even when published copies contain the inert script.
 No React, server module, cookie, network request, or host-specific integration is
 included in the IIFE. The built `client/frame-probe.js` stays within its
-script budget of **17,664 bytes, minified and uncompressed**. A change that
+script budget of **18,432 bytes, minified and uncompressed**. A change that
 needs more room raises the budget to the measured size of the built probe,
 rounded up to the next 256 bytes, and the unit stays minified, uncompressed
 bytes. Decision: the budget follows the probe's measured size, because the

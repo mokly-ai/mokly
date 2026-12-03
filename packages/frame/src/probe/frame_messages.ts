@@ -97,6 +97,17 @@ const messageFields = (
 ): boolean =>
   shape(value, 4 + count + +request) &&
   (!request || requestId(value.requestId));
+const listFields = (value: JsonObject, version: WireVersion): boolean => {
+  const more = Object.hasOwn(value, "more");
+  return (
+    messageFields(value, more ? 2 : 1, true) &&
+    (!more ||
+      (version === 6 &&
+        value.more === true &&
+        Array.isArray(value.boundaries) &&
+        value.boundaries.length > 0))
+  );
+};
 const deltaMode = (value: unknown): boolean =>
   value === 0 || value === 1 || value === 2;
 export const validFrameMessage = (
@@ -113,11 +124,11 @@ export const validFrameMessage = (
     case "ack":
       return messageFields(value, 0, true);
     case "boundaries":
-      return messageFields(value, 1, true) && validBoundaries(value.boundaries);
+      return listFields(value, version) && validBoundaries(value.boundaries);
     case "element-boundaries":
       return (
         version === 6 &&
-        messageFields(value, 1, true) &&
+        listFields(value, version) &&
         validElementBoundaries(value.boundaries)
       );
     case "box-model":

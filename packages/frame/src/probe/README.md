@@ -19,7 +19,10 @@ Requests and responses have separate validators, so the frame probe bundle
 includes only the host-message decoder. Exact field counts reject unknown
 fields. Outgoing fields are validated ASCII identities, control states, and
 numeric geometry and input values, so their serialized character count also
-bounds their UTF-8 bytes. Incoming messages and metadata receive the full
+bounds their UTF-8 bytes. A list reply that passes the message cap goes out in
+parts, under the
+[list parts rules](../../../../docs/protocol/mokly-frame-probe-wire-v6.md#list-parts).
+Incoming messages and metadata receive the full
 UTF-8 check before parsing. The
 [frame probe handshake and wire protocol](../../../../docs/protocol/mokly-frame-probe-wire.md)
 define the handshake, the messages, and their limits.
@@ -70,6 +73,9 @@ commands and the path of the built script.
 - [`index.ts`](./index.ts) is the IIFE entry, which installs only the bounded
   handshake listener and starts the runtime after the first valid `hello`.
   It wraps direct core calls with ordered requests, replies, and wire errors.
+- [`list_reply_parts.ts`](./list_reply_parts.ts) holds `sendListParts`,
+  which `index.ts` calls for a list reply that passes the message cap. It
+  splits the list into parts of whole boundaries and whole ranges.
 - [`runtime.ts`](./runtime.ts) holds `probeRuntime`, which owns the
   observers and input handling of one document. Its direct methods list,
   highlight, scroll, measure instance box models and the document's content

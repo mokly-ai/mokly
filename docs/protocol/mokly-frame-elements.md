@@ -131,6 +131,10 @@ count rejects with `missing-instance`, as an absent instance key does. The
 frame never cuts a list or a box short. The viewer measures again after a
 `geometry` event, as it lists instance boundaries again.
 
+Both adapters return every list within these bounds. A cross-origin reply that
+passes the message cap comes in parts, under the
+[list parts rules](./mokly-frame-probe-wire-v6.md#list-parts).
+
 ## Element Pick
 
 `pickElements(true)` starts an element pick in the frame, and
@@ -156,20 +160,23 @@ pick.
 
 ## Wire Messages
 
-Version 6 of the [frame probe wire](./mokly-frame-probe-wire.md#wire-protocol-v6)
-adds these element messages.
+Version 6 of the [frame probe wire](./mokly-frame-probe-wire-v6.md) adds these
+element messages.
 
-| Type                 | Direction | Additional fields                                   |
-| -------------------- | --------- | --------------------------------------------------- |
-| `check-elements`     | H → F     | `requestId`, `count: number`, `tagChecksum: number` |
-| `list-elements`      | H → F     | `requestId`, `elements: number[]`                   |
-| `element-boundaries` | F → H     | `requestId`, `boundaries: ElementBoundary[]`        |
-| `measure-element`    | H → F     | `requestId`, `element: number`                      |
-| `scroll-to-element`  | H → F     | `requestId`, `element: number`                      |
-| `pick-elements`      | H → F     | `requestId`, `active: boolean`                      |
+| Type                 | Direction | Additional fields                                           |
+| -------------------- | --------- | ----------------------------------------------------------- |
+| `check-elements`     | H → F     | `requestId`, `count: number`, `tagChecksum: number`         |
+| `list-elements`      | H → F     | `requestId`, `elements: number[]`                           |
+| `element-boundaries` | F → H     | `requestId`, `boundaries: ElementBoundary[]`, `more?: true` |
+| `measure-element`    | H → F     | `requestId`, `element: number`                              |
+| `scroll-to-element`  | H → F     | `requestId`, `element: number`                              |
+| `pick-elements`      | H → F     | `requestId`, `active: boolean`                              |
 
 `check-elements`, `scroll-to-element` and `pick-elements` return `ack` or
-`error`. `list-elements` returns `element-boundaries` or `error`.
+`error`. `list-elements` returns `element-boundaries` or `error`. A list
+whose reply passes the message cap comes as several `element-boundaries`
+messages with `more`, under the
+[list parts rules](./mokly-frame-probe-wire-v6.md#list-parts).
 `measure-element` returns the version 4 `box-model` reply or `error`.
 `ElementBoundary` has exactly the fields `element` and `boxes`. The
 boundaries hold each requested number once, sorted by number, and their boxes
@@ -196,3 +203,4 @@ tag, text, attribute, or selector.
 - [Element selection](./mokly-viewer-element-selection.md)
 - [Frame box model](./mokly-frame-box-model.md)
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
+- [Frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md)

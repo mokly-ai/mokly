@@ -201,12 +201,9 @@ sends a press message immediately.
 
 ## Wire Protocol v6
 
-Version 6 keeps the messages and rules of [version 5](#wire-protocol-v5).
-Its envelope carries `version: 6`. It adds requests and replies for element
-inspection. Hover and click can carry `element`. A click can carry
-`key: null` with empty boxes when it carries `element`. See
-[element messages](./mokly-frame-elements.md#wire-messages) and
-[element pick](./mokly-frame-elements.md#element-pick).
+Version 6 keeps the messages and rules of [version 5](#wire-protocol-v5). The
+[frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md) defines what it
+adds.
 
 ## Earlier Probes
 
@@ -226,7 +223,8 @@ nonce, from the exact frame and origin, counts.
 Every message after `ready` uses the version of that session. Versions 5 and 4
 keep component inspection and omit the five
 [element methods](./mokly-frame-elements.md#public-interface). Hover and click
-omit `element`. Each click has an instance key.
+omit `element`. Each click has an instance key. Each list reply is one message
+under the message cap. A list whose reply does not fit rejects with `limit`.
 
 The adapter runs earlier sessions to preserve component inspection. It rejects
 a version 3 page and names it as built by an earlier Mokly, because a version 3
@@ -239,5 +237,6 @@ inert metadata, presentation, and the size budget.
 
 ## Related Docs
 
+- [Frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md)
 - [Frame package](./mokly-frame-package.md)
 - [Frame link navigation](./mokly-frame-link-navigation.md)

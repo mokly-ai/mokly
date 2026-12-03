@@ -69,9 +69,11 @@ define the cross-origin session, and the
 [frame link navigation contract](../../docs/protocol/mokly-frame-link-navigation.md)
 defines the navigation events that the host resolves.
 
-Version 6 sessions offer the five element methods. Versions 5 and 4 keep
-component inspection under the
-[earlier probe rules](../../docs/protocol/mokly-frame-probe-wire.md#earlier-probes).
+Version 6 sessions offer the five element methods. In them, a list whose
+reply passes the message cap comes in parts under the
+[list parts rules](../../docs/protocol/mokly-frame-probe-wire-v6.md#list-parts).
+Versions 5 and 4 keep component inspection and one reply for each list, under
+the [earlier probe rules](../../docs/protocol/mokly-frame-probe-wire.md#earlier-probes).
 
 ### Usage updates
 
@@ -199,18 +201,22 @@ of spelling them in source.
   origin. It requests instance box models and document content boxes from
   the probe.
 - [`src/adapters/earlier_probe.ts`](./src/adapters/earlier_probe.ts) — the
-  version 4 and version 3 handshakes and the check of their replies. Through
-  them `postMessageAdapter` runs a version 4 session without the plain-wheel
-  forwarding or element inspection, and rejects a version 3 page with `version`.
+  version 5, 4, and 3 handshakes and the check of their replies. Through them
+  `postMessageAdapter` runs a version 5 or 4 session without element
+  inspection, runs a version 4 session also without the plain-wheel
+  forwarding, and rejects a version 3 page with `version`.
 - [`src/adapters/message_elements.ts`](./src/adapters/message_elements.ts) —
-  the element methods of a version 5 mount and the check that a boundary
+  the element methods of a version 6 mount and the check that a boundary
   reply matches its request.
 - [`src/adapters/probe_events.ts`](./src/adapters/probe_events.ts) —
   `probeFrameEvent`, which turns a validated probe event message into its
   frame event
 - [`src/adapters/message_transport.ts`](./src/adapters/message_transport.ts)
   — `messageTransport`, the bounded request and reply state of one
-  cross-origin session
+  cross-origin session. A list request stays pending until its last part.
+- [`src/adapters/list_reply_parts.ts`](./src/adapters/list_reply_parts.ts) —
+  `listReplyParts`, which joins the parts of a version 6 list reply and stops
+  at the first part that breaks the order or a bound of the list
 - [`src/adapters/frame_usage.ts`](./src/adapters/frame_usage.ts) —
   `frameUsage`, `frameEvents` and `wireEvents`, which turn validated usage
   into frame probe metadata and the allowed events of a wire version
@@ -241,6 +247,7 @@ of spelling them in source.
 - [Frame canvas input contract](../../docs/protocol/mokly-frame-canvas-input.md)
 - [Frame probe contract](../../docs/protocol/mokly-frame-probe.md)
 - [Frame probe wire protocol](../../docs/protocol/mokly-frame-probe-wire.md)
+- [Frame probe wire protocol v6](../../docs/protocol/mokly-frame-probe-wire-v6.md)
 - [Frame link navigation](../../docs/protocol/mokly-frame-link-navigation.md)
 - [Logical navigation](../../docs/protocol/mokly-navigation.md)
 - [Selection and events](../../docs/protocol/mokly-viewer-selection.md#selection-events-and-imperative-use)

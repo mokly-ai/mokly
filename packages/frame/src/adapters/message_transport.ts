@@ -16,6 +16,7 @@ import {
 } from "../probe/values.js";
 
 import { FrameError } from "./frame_error.js";
+import { listReplyParts } from "./list_reply_parts.js";
 
 interface Pending {
   requestType: Request["type"];
@@ -25,6 +26,7 @@ interface Pending {
   resolve(message: Message): void;
   reject(error: FrameError): void;
   timer: number;
+  parts?: ReturnType<typeof listReplyParts>;
 }
 export type Request =
   | ElementRequest
@@ -126,10 +128,23 @@ export function messageTransport(
       const raw = boundedJson(data);
       if (!envelope(raw, nonce, version)) return;
       const id = typeof raw.requestId === "number" ? raw.requestId : undefined;
-      const reply = validMessage(raw, nonce, version) ? raw : undefined;
+      let reply = validMessage(raw, nonce, version) ? raw : undefined;
       if (id === undefined) return reply;
       const item = pending.get(id);
       if (!item) return;
+      if (
+        reply?.type === item.expected &&
+        (reply.type === "boundaries" || reply.type === "element-boundaries") &&
+        (reply.more || item.parts)
+      ) {
+        try {
+          item.parts ??= listReplyParts(reply.type);
+          reply = item.parts(reply);
+          if (!reply) return;
+        } catch {
+          reply = undefined;
+        }
+      }
       observer.replied(item.requestType, id, reply);
       let code: FrameErrorCode | undefined;
       if (reply?.type === "error") {
