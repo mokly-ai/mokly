@@ -24,8 +24,6 @@
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
-  `plans/follow-ups/fallback-keys-checkout-folder.md:10`, line 72, and line
-  74,
   `plans/follow-ups/jsconfig-resolution-input.md:13`, lines 53, 59, and 70,
   `plans/follow-ups/marked-package-entry-targets.md:10`, lines 11, 78, 79,
   99, and 102,
@@ -41,9 +39,8 @@
   `plans/follow-ups/release-cleanup-replace-helper.md:7`,
   `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and
   70, `plans/follow-ups/esbuild-memory-after-bundle.md:11` and line 35,
-  `plans/follow-ups/large-benchmark-sampling-cleanup.md:35` and line 36,
-  `plans/follow-ups/capture-totals-use-extra-handoff.md:6`, and
-  `plans/follow-ups/package-report-parent-watchdog.md:6`.
+  `plans/follow-ups/large-benchmark-sampling-cleanup.md:35` and line 36, and
+  `plans/follow-ups/capture-totals-use-extra-handoff.md:6`.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
   fix adds a scope round of about thirty minutes before the final gate.
@@ -209,9 +206,9 @@
       `capture_reporting(workers, phases)` is now at line 150, the `counts`
       field of the returned `Services` at line 156, and
       `fn capture_reporting` at lines 161 to 175.
-    - `package-report-parent-watchdog.md:6` cites
+    - `package-report-parent-watchdog.md:6` cited
       `scripts/release/package_reports.mjs:34` for `validateCliReport`. The
-      function now starts at line 61.
+      function now starts at line 61, and the item points there.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
     so that one later change updates the line references together. A fix in
     the folder evidence branch was rejected, because it adds a scope round
@@ -221,19 +218,21 @@
     class: a doc that contradicts the changed code gets fixed, and a change
     that removes or renames a name searches `docs/`, `plans/`, and every
     `README.md` for it.
-- **Problem:** 57 line pointers in 20 follow-up items cite wrong source lines,
-  mostly because the code moved. 38 of them remain of the 52 pointers that
-  this item first recorded, as the Background says. The perf follow-up
-  refresh of 2026-12-01 found 13 more, and the heap growth follow-up of #662
-  found the other 6.
+- **Problem:** This inventory recorded 57 pointers in 20 follow-up items
+  that cited wrong source lines, mostly because the code moved. It keeps
+  38 of the 52 that this item first recorded. The perf follow-up refresh of
+  2026-12-01 found 13 more, and the heap growth follow-up of #662 found the
+  other 6. The pointer repairs in `fallback-keys-checkout-folder.md` and
+  `package-report-parent-watchdog.md` leave 53 pointers in 18 items.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 20 items get true source pointers again
+- **Root question:** How do these 18 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 57 pointers at that branch's
-    commit. Cost: the next move can break them again. Effort: Small.
+  - **A.** In a later branch, re-anchor the 53 pointers that are still wrong
+    at that branch's commit. Cost: the next move can break them again.
+    Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
     reader then finds a moved target by its name, and a search for the name
     finds the pointer. Cost: the lines can still drift. Effort: Small.
@@ -274,7 +273,20 @@
   - `plans/follow-ups/confined-inputs-line-references.md`, same kind of fix:
     it re-anchors the line pointers that later changes moved in another open
     item, the item of the confined PostCSS inputs.
-- **Recommendation:** B. It fixes the 57 recorded pointers and keeps them
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
+    the same class, for line pointers into protocol pages. That item asks the
+    user for a rule of the shared skills. Under it, an item points to each
+    protocol rule with a section link and the opening words of the rule. This
+    item proposes no rule for code pointers, because the `documentation`
+    skill holds the wider rule. One branch can fix the code pointers here and
+    the protocol pointers of the same items under that answer. Neither item
+    waits for the other.
+  - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
+    [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
+    the same class and the same fix, for 16 other items and more. Their
+    recommended option also re-anchors each moved code pointer with a symbol
+    beside it. One branch can fix all three items.
+- **Recommendation:** B. It fixes the 53 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the

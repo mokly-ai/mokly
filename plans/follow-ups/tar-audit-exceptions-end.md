@@ -6,9 +6,9 @@
   `dependency-audit/main`. Refreshed after #673 added two records.
 - **Location:** the records with `"package": "tar"` in
   `scripts/verification/dependency-audit-exceptions.json`, the `tar` entry at
-  `package.json:120`, `package-lock.json`, `electron-builder` at
+  `package.json:126`, `package-lock.json`, `electron-builder` at
   `packages/desktop/package.json:25`, the `tar` entry at
-  `docs/protocol/dependency-security.md:221-224`, the `tar` row at
+  `docs/protocol/dependency-maintenance-choices.md:40-43`, the `tar` row at
   `docs/protocol/cloud/repository-layout.md:65`, and the archives under
   `crates/mkc-mokly-contract/fixtures/`.
 - **Reason:** Only `tar` 8 fixes these advisories, and no release of the

@@ -13,15 +13,19 @@ use mokly_test_support::capture::Trace;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::bundle_attempt::{request, served};
-use crate::leases::BundleLease;
+use crate::leases::BundleEpoch;
 use crate::runtime::Runtime;
 
 fn params() -> Bundle {
     Bundle {
+        vite: false,
+        vite_inputs: None,
         evaluation: None,
         entry_files: vec![],
         renderer: None,
         stories_files: vec![],
+        instance_name_props: None,
+        storybook_folders: Default::default(),
         source_root: "/repo".into(),
         configuration_directory: ".".into(),
         repository_roots: vec![],
@@ -34,6 +38,7 @@ fn result(cache: CacheOutcome) -> MethodResult {
         plan: None,
         generation: "generation".into(),
         epoch: 7,
+        already_described: false,
         cache: Some(cache),
         compile_count: u64::from(!matches!(cache, CacheOutcome::Memory | CacheOutcome::Hit)),
         modules: Default::default(),
@@ -49,12 +54,15 @@ fn result(cache: CacheOutcome) -> MethodResult {
             }),
             identity: "identity".into(),
             code: String::new(),
+            vite: None,
             runtime_key: "runtime".into(),
             unmapped_dependency_directories: None,
             dependency_roots: vec![],
             css_modules: vec![],
             sources: Default::default(),
             peers: Default::default(),
+            storybook_react: Default::default(),
+            storybook_previews: Default::default(),
             inputs: Default::default(),
             metadata_inputs: Default::default(),
             input_directories: Default::default(),
@@ -97,9 +105,9 @@ fn actual_bundle_requests_record_the_cache_outcome_and_success_status() {
                 .returns(()),
         )));
         capture.in_scope(|| {
-            let (result, lease) = request(&runtime, &params(), None).unwrap();
+            let (result, epoch) = request(&runtime, &params(), None).unwrap();
             assert_eq!(result.generation, "generation");
-            assert_eq!(lease.epoch, 7);
+            assert_eq!(epoch.number, 7);
         });
         let spans = capture.spans();
         for span in &spans {
@@ -134,17 +142,17 @@ fn direct_serves_notify_only_for_full_capture_without_creating_bundle_request_sp
             .some_call(matching!("generation", 7))
             .returns(()),
     )));
-    let lease = BundleLease {
+    let epoch = BundleEpoch {
         id: "generation".into(),
-        epoch: 7,
+        number: 7,
         pool: runtime.pool.clone(),
     };
     capture.in_scope(|| {
         runtime.bundle_capture = BundleCapture::ServeEdit;
-        served(&runtime, &lease);
+        served(&runtime, &epoch);
         assert_eq!(*notices.lock().unwrap(), Vec::<(String, u64)>::new());
         runtime.bundle_capture = BundleCapture::Full;
-        served(&runtime, &lease);
+        served(&runtime, &epoch);
         assert_eq!(*notices.lock().unwrap(), [("generation".to_owned(), 7)]);
     });
     assert_eq!(capture.spans().len(), 0);

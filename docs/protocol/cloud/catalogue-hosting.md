@@ -113,8 +113,11 @@ once; reject invalid UTF-8/escapes, decoded slash/backslash, dot segments,
 controls and absolute-path tricks. Residual percent sequences are literal
 filename characters; lookup never decodes again or touches filesystem paths. Do not strip HTML
 extensions, implement a SPA fallback or interpret `_headers`/`_redirects`.
-MIME comes from the indexed path, with octet-stream as the unknown default;
-identical bytes at paths with different extensions keep distinct MIME types.
+A file response carries the MIME type that
+[ingest](./publication-ingest.md#state-and-atomic-visibility) recorded for its
+indexed path under the [Mokly content type rule](../mokly-content-types.md).
+A recorded `application/json` without parameters gets `; charset=utf-8`.
+Identical bytes at paths with different extensions keep distinct MIME types.
 Blob URLs also require publication access; hashes are never capabilities.
 
 ## Headers And Cache
@@ -199,16 +202,13 @@ grant exchange. Cookie failure shows a
 final message. There is no new-tab recovery and no query-token
 fallback.
 
-Only the app's `POST /_access` sets the catalogue cookie. The app sends it on
-its own index and detail reads, and the browser sends it on current screen
-frames. The app's host transport sends it on the embedded viewer's own reads:
-the element maps, the comparison documents and the previous versions. The
-documents of a comparison generation load their web fonts without the cookie,
-so those font reads return 401 for a private catalogue. The standalone shell
-sends same-origin cookies and needs an existing catalogue cookie in its own
-browser store, and the app offers no new-tab link. This makes no file public. The
-[private artifact limit](./mokly-artifact-compatibility.md#private-artifact-limit)
-gives the reads and the decision.
+Only the app's `POST /_access` sets the catalogue cookie. The app sends it on index
+and detail reads. The browser sends it on current frames. The app's host transport
+sends it on element map, comparison document, and previous version reads.
+Comparison web fonts load without it and return 401 on private catalogues.
+The standalone shell sends same-origin cookies and needs the cookie in its browser
+store. The app offers no new-tab link. Files stay private under the
+[private artifact limit](./mokly-artifact-compatibility.md#private-artifact-limit).
 
 ## Storage Boundary
 

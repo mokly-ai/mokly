@@ -4,8 +4,8 @@ use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config_types::ResolvedConfig;
-use mokly_catalogue::discovery::{Discovery, Inventory};
-use mokly_catalogue::preparation::{Builder, CatalogueBuilder};
+use mokly_catalogue::discovery::{Discoverer, Discovery, Inventory};
+use mokly_catalogue::preparation::Builder;
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::version::VERSION;
 use mokly_compare::base_freshness::Freshness;
@@ -13,6 +13,7 @@ use mokly_compare::base_render::{
     BasePreparationError, BasePreparationResult, BaseProvider, BaseRequest, PreparedBase,
 };
 use mokly_compare::base_sources::BaseSourcesRequest;
+use mokly_compare::base_vite_env;
 use mokly_compare::comparison_steps::Step;
 use mokly_compare::dependency_types::Tier;
 use mokly_compare::error::{Error, Result};
@@ -21,6 +22,7 @@ use mokly_git::repository::Repository;
 use mokly_git::source_key::CheckoutIdentity;
 use mokly_graph::types::GraphFactory;
 use mokly_render::runtime::Runtime;
+use mokly_static::modules::preview_calls_mock;
 
 use crate::base_dependencies::BaseDependencies;
 use crate::base_render_admission::BaseRenderAdmission;
@@ -109,7 +111,7 @@ impl NativeBase {
         }
         let NativeSources {
             tree,
-            config,
+            mut config,
             inventory,
             checkout,
             dependencies,
@@ -159,15 +161,32 @@ impl NativeBase {
             })?;
         }
         request.steps.step(Step::Rendering);
-        let runtime = Arc::new(
-            self.runtime
-                .for_base(tree.clone(), VERSION.into(), base.clone()),
-        );
-        let builder: &dyn CatalogueBuilder = &Builder {
-            tree,
-            discovery: Arc::new(Discovered(inventory)),
-            definitions: runtime.clone(),
+        let mut runtime = self
+            .runtime
+            .for_base(tree.clone(), VERSION.into(), base.clone());
+        if config.vite() && base.is_some() {
+            let index = request.sources.sources.index()?;
+            runtime = runtime.with_vite_base_env(base_vite_env::setup_sources(
+                &request.working_config.repo_root,
+                request.repository.as_ref(),
+                &index,
+            )?);
+        }
+        let runtime = Arc::new(runtime);
+        let discovery: Arc<dyn Discovery> = if let Some(inventory) = inventory {
+            Arc::new(Discovered(inventory))
+        } else {
+            runtime
+                .expand_storybook_roots(&mut config)
+                .map_err(|source| Error::Catalogue { source })?;
+            Arc::new(Discoverer { tree: tree.clone() })
         };
+        let builder = Builder {
+            tree,
+            discovery,
+            definitions: runtime.clone(),
+        }
+        .with_preview_mock_scan(preview_calls_mock);
         let mut catalogue = match builder.prepare(&config, None) {
             Ok(catalogue) => catalogue,
             Err(source) => return Err(Error::Catalogue { source }),
@@ -221,7 +240,10 @@ impl NativeBase {
                     roots.as_deref(),
                     generation.catalogue(),
                 ) {
-                    Ok(inputs) => inputs,
+                    Ok(inputs) => inputs.map(|mut inputs| {
+                        inputs.vite_env = runtime.vite_base_env_inputs();
+                        inputs
+                    }),
                     Err(Error::Cancelled) => return Err(Error::Cancelled),
                     Err(error) => {
                         tracing::debug!(%error, "base freshness evidence is unavailable");

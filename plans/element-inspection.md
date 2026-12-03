@@ -228,6 +228,9 @@ minified, uncompressed bytes.
 - On 2026-12-02, Milestone 14 raised the budget to 15,616 bytes under the
   same rule. The element pick under a box limit made the probe 15,440
   bytes.
+- On 2026-12-03, Milestone 22 raised the budget from 17,664 to 18,432 bytes
+  under the same rule. The event check of finding 95 and the list parts of
+  finding 100 made the probe 18,220 bytes.
 - The live presence plan states the older 11,264-byte budget. Whichever change
   lands second raises the budget again, under the same rule.
 
@@ -964,9 +967,12 @@ docs say "the Browse tab", so that they do not mean the whole shell.
   the parts where a scripting-enabled browser differs: `template` content,
   which the core keeps as children (`crates/mokly-html/src/html_sink.rs:67-69`),
   and `noscript` content.
-- The runtime check below covers what the build cannot see. A consumer
-  script can change the page in a frame that runs scripts. A browser can
-  parse some bytes differently.
+- The runtime check below covers part of what the build cannot see. A
+  consumer script can change the page in a frame that runs scripts. A browser
+  can parse some bytes differently. Under Cal's answer A of 2026-12-03 to
+  review finding 95, element requests and element events use a number only
+  while the document has the count and the tag checksum of a passed check. A
+  change that keeps both values is outside what the check can see.
 - A view with more than 1,000,000 elements gets no map. Design call
   (2026-11-30): the wire bounds each number, as it bounds coordinates.
 - Design call (2026-11-30): no build warning for a view without a map,
@@ -1036,12 +1042,14 @@ docs say "the Browse tab", so that they do not mean the whole shell.
 - Before the first element request, the host sends the map's element count
   and a checksum of its tag names in order. The runtime computes both for its
   document. When either differs, every element request fails with
-  `invalid-boundary`, and component inspection goes on. A consumer script or
-  a parser difference that changes the page therefore cannot point the viewer
-  at the wrong element. Design call (2026-11-30): a checksum beside the
-  count, because a moved element keeps the count but shifts the numbers. The
-  checksum is a short non-cryptographic hash, because the probe has no room
-  for SHA-256 and the frame is not trusted anyway.
+  `invalid-boundary`, and component inspection goes on. Under Cal's answer A
+  of 2026-12-03 to review finding 95, element requests and element events use
+  a number only while the document has the count and the tag checksum of a
+  passed check. A reorder of sibling elements with the same subtree tags keeps
+  both values, so the check cannot see it. Design call (2026-11-30): a
+  checksum beside the count, because a moved element keeps the count but
+  shifts the numbers. The checksum is a short non-cryptographic hash, because
+  the probe has no room for SHA-256 and the frame is not trusted anyway.
 - The probe still sends only numbers, keys, and boxes. The viewer reads the
   tag, the classes, and the source from the map.
 - The [frame probe milestone](#milestone-6-frame-probe-element-messages)
@@ -1703,6 +1711,45 @@ decisions above already state.
   its element inspection. Reason: the element messages need the wire
   version of the design call in Milestone 6, and the earlier wire versions
   need a key on each click.
+
+### Design calls of Milestone 22
+
+The orchestrator of Milestone 22 made these calls on 2026-12-03. Each applies
+an answer of Cal of 2026-12-03 and adds no rule beyond that answer.
+
+- Finding 95, A: an event uses the values that element requests use. These
+  are the count and the tag checksum of the mount's last runtime check, when
+  that check passed. A failed check clears them. Reason: events and requests
+  then follow one rule, and a host never gets a number that a request
+  rejects.
+- Finding 100, C: in wire version 6, `boundaries` and `element-boundaries`
+  accept the field `more: true`. Each part is one message under the message
+  cap. The parts of one list share its `requestId`, and each part except the
+  last carries `more`. A list that fits one message keeps one reply without
+  `more`. An instance boundary can continue in the next part, which then
+  starts with the same key. An element boundary never splits, because its 64
+  boxes always fit one message. Each part holds at least one boundary. The
+  host joins the parts in order and applies every list rule to the joined
+  list. Reason: one optional field keeps the usual reply as it is and costs
+  the fewest probe bytes. Parts of one JSON text were rejected, because the
+  host would then parse JSON from inside a string.
+- Finding 100, C: the reply limit of five seconds runs from the request to
+  its last part. Reason: the probe sends every part at once, so the rule
+  needs no second timer.
+- Finding 99, G: a call that a newer call of the same kind replaces before
+  its request goes out resolves at once, with no request. Reason: the newer
+  call holds the newest state and gets its outcome, and a rejection would
+  report an error for a valid call.
+- Finding 99, G: when a reply comes, the channel sends the waiting state of
+  that kind, also when it equals the state of that reply. Reason: each call
+  that no newer call replaces then gets the probe's own answer, and a burst
+  still sends at most two requests of one kind.
+- Finding 99, G: states that wait for a slot go out in the order of their
+  calls. The subscription sends the newest listeners and event set when its
+  request goes out. A waiting call rejects with the code of the pending
+  requests when the mount is disposed or times out. Reason: a usage update
+  then reaches the probe in its own order, the stop, the highlight, and then
+  the subscription, and no call waits after its mount ends.
 
 ### Size and cost
 
@@ -2707,21 +2754,22 @@ gave the element messages, in this branch, before the merge into `main`. Cal's
 answer A to finding 102 sets that rule in
 `docs/protocol/mokly-format-versions.md`.
 
-- [ ] Finding 95, option A, in the shared runtime: hover and click report
+- [x] Finding 95, option A, in the shared runtime: hover and click report
       `element` only when the page at the event still matches the last
       runtime check that passed. A mount with no passed check reports no
       `element`. A pick still stops a click on any numbered hit, as
       Milestone 14 requires. Change the rule "Element Under The Pointer" of
       `docs/protocol/mokly-frame-elements.md`. Correct the claims that a
       runtime check covers a consumer script that changes the page: at
-      `docs/protocol/mokly-element-map.md:47`, in the section "Runtime Check"
+      `docs/protocol/mokly-element-map.md:48-53`, in the section "Runtime Check"
       of the frame elements page, and in the design sections "The parse
       check" and "Frames" of this plan. Add the regression test of the banner case: a button's
       click handler removes a banner that stood before the button, so the
       click reports no `element`, and no request measures the neighbouring
       link. Update the tests that expect `element` before a check passes.
       Delete `plans/follow-ups/frame-element-event-checks-its-document.md`.
-- [ ] Finding 100, option C: one bounded delivery path sends a measured list
+      Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
+- [x] Finding 100, option C: one bounded delivery path sends a measured list
       in parts, and the adapter checks the complete count and order before
       it returns the list. Element lists and instance lists use the same
       path, so both adapters return every list that the contract allows.
@@ -2733,7 +2781,8 @@ answer A to finding 102 sets that rule in
       parts, not a `limit`. Delete
       `plans/follow-ups/frame-element-lists-exceed-message-cap.md` and
       `plans/follow-ups/frame-instance-lists-exceed-message-cap.md`.
-- [ ] Finding 99, option G: a state channel in `postMessageAdapter` keeps
+      Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
+- [x] Finding 99, option G: a state channel in `postMessageAdapter` keeps
       the wanted element pick, instance highlight, and subscription. It
       sends at most one request of each kind at a time, and it sends the
       newest wanted state when a reply comes. A call that a newer state
@@ -2744,7 +2793,8 @@ answer A to finding 102 sets that rule in
       which the viewer drops today. Delete
       `plans/follow-ups/frame-state-changes-wait-for-request-slots.md` and
       `plans/follow-ups/viewer-drops-failed-highlight-clears.md`.
-  - [ ] Design call (2026-12-03): while 16 requests wait, a request of the
+      Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
+  - [x] Design call (2026-12-03): while 16 requests wait, a request of the
         channel waits for the next reply that frees a slot, and it takes
         that slot before any new read. This holds for each kind, the
         Inspect state of Milestone 20 included, so no state change gets
@@ -2755,16 +2805,24 @@ answer A to finding 102 sets that rule in
         Reserved slots would reject reads earlier, and slots above the 16
         would change the wire's limit, so each of those would need Cal's
         answer. Add a test with 16 waiting reads and a state change.
-- [ ] Raise the probe budget under decision 4, regenerate the cloud contract
+        Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
+- [x] Raise the probe budget under decision 4, regenerate the cloud contract
       fixtures with `cargo xtask mokly-fixtures`, and add tests for each
       answer.
-- [ ] Keep each changed protocol page under the 250-line cap.
+      Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
+- [x] Keep each changed protocol page under the 250-line cap.
       `docs/protocol/mokly-frame-probe-wire.md` has 243 lines and
       `docs/protocol/mokly-frame-adapter.md` has 239, so split a page that
       passes the cap.
-- [ ] For each item that this milestone deletes, fix the links to it in
+      Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
+- [x] For each item that this milestone deletes, fix the links to it in
       `plans/`, `docs/`, and every `README.md`, and keep the **Related**
       lines of the other items true.
+      Branch: `calummoore/element-inspection-frame-answers-m22-apng`.
+
+Evidence: `.context/element-inspection/m22/` holds the ledger, the reports of
+each part under `part1/` to `part3/` and `docs-part1/` to `docs-part3/`, and
+the orchestrator's checks under `orchestrator/`.
 
 ## Milestone 23: Link test helper
 

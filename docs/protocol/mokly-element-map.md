@@ -11,11 +11,12 @@ gives the alignment of two maps.
 
 ## Scope
 
-The core writes one map for each view of a screen or a component that has
-usage records: each viewport and colour scheme of a screen, a component
-parent, or a variant. A use case step reuses the map of its screen view,
-because the step shows the same document. Pages, Markdown documents,
-comparison documents, and previous versions have no map.
+The core writes one map for each view of a screen, component parent, or
+variant with usage records. This includes each viewport and colour scheme of
+Storybook views, including [failed stories](./mokly-storybook-failures.md#the-error-document).
+A use case step shows the same document and reuses its screen view's map.
+Pages, Markdown documents, comparison documents, and previous versions have
+no map.
 
 Decision: a map beside each HTML view, not a JSON page tree that a Mokly
 script builds in each frame. The map gives element selection, element details,
@@ -45,10 +46,12 @@ elements count.
 The core numbers the tree that the HTML parser builds from the composed
 bytes, with scripting off, under the
 [comparison tree model](./mokly-comparison-tree.md). That tree is the parse of
-the served bytes, so the numbers are the parser's numbers. The
-[runtime check](./mokly-frame-elements.md#runtime-check) covers a browser
-that parses some bytes in another way, and a consumer script that changes the
-page.
+the served bytes, so the numbers are the parser's numbers. A frame's document
+can still differ from that tree. A browser can parse some bytes in another
+way, and a consumer script can change the page. The
+[runtime check](./mokly-frame-elements.md#runtime-check) finds a difference
+that changes the count or the tag checksum. A change that keeps both values is
+outside what the check can see.
 
 Decision: numbers from the body only, because the head holds no content that
 a reader selects, and the static build adds to the head. Decision: no second

@@ -1,14 +1,101 @@
 import path from "node:path";
 
+import type { ReactNode } from "react";
+
 import type { InputOwner } from "../generated/sidecar/InputOwner.js";
+import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
 import type { InvocationSource } from "../generated/sidecar/InvocationSource.js";
 
-import type { Owner } from "./runtime.js";
+import { digest, encodeProps } from "./data.js";
+import type {
+  AuthoringRuntime,
+  Owner,
+  RenderSession,
+  StyleCapture,
+} from "./runtime.js";
 
 export function inputOwner(owner: Owner): InputOwner {
   return owner.kind === "entry"
     ? { kind: "entry" }
     : { kind: "instance", instanceKey: owner.instanceKey! };
+}
+
+export function inputScope(owner: InputOwner, slotKey: string | undefined) {
+  return [
+    owner.kind,
+    owner.kind === "entry" ? null : owner.instanceKey,
+    slotKey ?? null,
+  ];
+}
+
+export function instancePlacement(
+  session: RenderSession,
+  parent: Owner,
+  id: string,
+) {
+  parent.seen.add(id);
+  const owner = inputOwner(parent);
+  const scope = inputScope(owner, parent.slotKey);
+  const scopeKey = JSON.stringify(scope);
+  let orders = session.inputOrders.get(scopeKey);
+  if (!orders) {
+    orders = new Map();
+    session.inputOrders.set(scopeKey, orders);
+  }
+  const order = orders.get(id) ?? orders.size;
+  orders.set(id, order);
+  return {
+    regionId: session.nextRegion(),
+    key: digest(["mokly-instance-v1", ...scope, id]),
+    id,
+    owner,
+    ...(parent.slotKey ? { slotKey: parent.slotKey } : {}),
+    order,
+  };
+}
+
+export function instanceProps(props: Record<string, unknown>) {
+  const encoded = encodeProps(props);
+  return { props: encoded.props, propsKey: encoded.key };
+}
+
+export function renderInstance(
+  runtime: AuthoringRuntime,
+  session: RenderSession,
+  draft: InstanceDraft,
+  output: ReactNode,
+  capture: StyleCapture | null,
+): ReactNode {
+  return instanceRegion(runtime, session, draft, capture)(output);
+}
+
+/** Keep one placement when React retries the same component body. */
+export function instanceRegion(
+  runtime: AuthoringRuntime,
+  session: RenderSession,
+  draft: InstanceDraft,
+  capture: StyleCapture | null,
+): (output: ReactNode) => ReactNode {
+  session.instances.push(draft);
+  const { key, regionId, componentPath, propsKey } = draft;
+  const React = runtime.react;
+  const owner: Owner = { kind: "instance", instanceKey: key, seen: new Set() };
+  const [start, end] = session.boundaries(
+    `mokly-instance:start id="${regionId}" path="${componentPath}" instance="${key}" props="${propsKey}"`,
+    `mokly-instance:end id="${regionId}"`,
+  );
+  return (output) =>
+    React.createElement(
+      React.Fragment,
+      null,
+      start,
+      React.createElement(
+        runtime.contexts.owner.Provider,
+        { value: owner },
+        capture?.wrap(componentPath, output) ?? output,
+      ),
+      end,
+    );
 }
 
 /**

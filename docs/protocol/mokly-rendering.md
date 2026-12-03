@@ -131,8 +131,28 @@ hrefs, in this order:
 2. That rule's scheme-specific list for the view's colour scheme, in the
    same form.
 3. The renderer module's bundled stylesheet, when the renderer imports CSS.
-4. The entry's bundled stylesheet, when the entry module or stories file
+   Under [folder graphs](./mokly-vite-adapter-folder-graphs.md#folder-graphs),
+   a screen or component document links instead the
+   [bundled renderer stylesheet of each graph of its React content](./mokly-vite-adapter-styles.md#folder-graphs),
+   and a story document links none.
+4. In a story document only, the bundled stylesheet of the story's
+   [preview file](./mokly-storybook.md#storybook-folders), when that preview
+   file imports CSS. Screens, other components, and pages link no preview
+   stylesheet.
+5. The entry's bundled stylesheet, when the entry module or stories file
    imports CSS.
+
+Decision: a story document links its preview file's bundled stylesheet,
+because the preview file is the stories' version of the renderer.
+Documentation alone was rejected, and so was `preview-head.html` in addition
+to the preview CSS. Outside folder graphs, a story document still links the
+renderer's stylesheet, because its removal would change existing catalogues.
+
+Decision: under folder graphs, a story document links no renderer stylesheet,
+as in its own Storybook, because the graphs can bundle the renderer's CSS
+differently. Rejected: the renderer stylesheet of the first graph or of one
+setup in every document, and a renderer stylesheet that the graph of the story
+bundles only for its CSS, whose compile can fail.
 
 A configured local stylesheet is bundled like an imported one, and bundled
 stylesheets exist without a configured rule. The

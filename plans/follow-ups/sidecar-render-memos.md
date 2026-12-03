@@ -6,9 +6,12 @@
   `calummoore/conductive-cheaper-sidecar-renders-63nf`. On 2026-12-02 Cal
   chose option B for that branch and asked to record H as a later gain that
   waits for a separate decision.
-- **Location:** `packages/mokly/src/authoring/components.ts:84`, the
+- **Location:** `packages/mokly/src/authoring/components.ts:73`, the
   `validatePropValues` call of each component instance, and
-  `packages/mokly/src/authoring/usage.ts:15`, `invocationSource`.
+  `packages/mokly/src/authoring/usage.ts:108-140`, `invocationSource`.
+  The component wrapper and the Storybook use at
+  `packages/mokly/src/sidecar/story-use-instance.ts:125-130` share the
+  `sourcePaths` map from `packages/mokly/src/sidecar/render-session.ts:73`.
 - **Reason:** A memo keeps state across renders, and the task of the branch
   above excluded a store or a cache of render results across views. Only the
   user can say whether such a memo falls under that exclusion.

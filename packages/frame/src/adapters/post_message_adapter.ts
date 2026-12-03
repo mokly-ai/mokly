@@ -13,10 +13,11 @@ import {
   frameEvents,
   frameUsage,
   knownKey,
-  validateBoundaryUsage,
   wireEvents,
 } from "./frame_usage.js";
 import { elementPickState, messageElements } from "./message_elements.js";
+import { messageInspection } from "./message_inspection.js";
+import { messageStateChannel } from "./message_state_channel.js";
 import { messageTransport } from "./message_transport.js";
 import { probeFrameEvent } from "./probe_events.js";
 
@@ -107,8 +108,15 @@ export function postMessageAdapter(options: {
         nonce,
         post,
         () => dispose("timeout"),
-        elementPick,
+        {
+          sent: elementPick.sent,
+          replied: elementPick.replied,
+          settled: (): void => channel.flush(),
+          disposed: (code): void => channel.dispose(code),
+        },
       );
+      const channel = messageStateChannel(transport);
+      const subscription = channel.kind();
       allowedEvents = permitted();
       const inspectionFailure = () => (disposed ? "disposed" : usage.error);
       const check = (keys: readonly string[]) => {
@@ -121,12 +129,15 @@ export function postMessageAdapter(options: {
         transport,
         inspectionFailure,
         elementPick,
+        channel,
       );
       const subscribeEvents = () =>
-        transport.request({
-          type: "subscribe",
-          events: listeners.size ? allowedEvents : [],
-        });
+        subscription(() => ({
+          body: {
+            type: "subscribe",
+            events: listeners.size ? allowedEvents : [],
+          },
+        }));
       const subscribed = () => {
         void subscribeEvents().catch((error: unknown) => {
           if (!disposed)
@@ -137,60 +148,32 @@ export function postMessageAdapter(options: {
         });
       };
       const mounted: MountedFrame = {
+        ...messageInspection(
+          transport,
+          channel,
+          check,
+          () => usage,
+          () => disposed,
+        ),
         async updateUsage(next) {
           if (disposed) throw new FrameError("disposed");
           usage = frameUsage(next);
           allowedEvents = permitted();
-          await Promise.all([
-            transport.version === 6 ? elements.stop() : undefined,
-            mounted.highlight([], "off"),
-            subscribeEvents(),
-          ]);
+          await Promise.all(
+            channel.group(() => [
+              elements.stop(),
+              mounted.highlight([], "off"),
+              subscribeEvents(),
+            ]),
+          );
           if (disposed) throw new FrameError("disposed");
-        },
-        async listInstanceBoundaries() {
-          check([]);
-          const response = await transport.request({ type: "list" });
-          check([]);
-          if (
-            response.type !== "boundaries" ||
-            !validateBoundaryUsage(response.boundaries, usage)
-          )
-            throw new FrameError("invalid-message");
-          return response.boundaries;
-        },
-        async highlight(keys, mode) {
-          if (mode !== "off") check(keys);
-          await transport.request({ type: "highlight", keys, mode });
-          if (disposed) throw new FrameError("disposed");
-        },
-        async scrollTo(key) {
-          check([key]);
-          await transport.request({ type: "scroll-to", key });
-          check([key]);
-        },
-        async boxModel(key) {
-          check([key]);
-          const response = await transport.request({ type: "measure", key });
-          check([key]);
-          if (response.type !== "box-model")
-            throw new FrameError("invalid-message");
-          return response.boxModel;
-        },
-        async contentBox() {
-          if (disposed) throw new FrameError("disposed");
-          const response = await transport.request({ type: "measure-content" });
-          if (disposed) throw new FrameError("disposed");
-          if (response.type !== "content-box")
-            throw new FrameError("invalid-message");
-          return response.contentBox;
         },
         async canvasScroll(forward) {
           if (disposed) throw new FrameError("disposed");
           canvasScroll = forward;
           allowedEvents = permitted();
-          if (listeners.size) await subscribeEvents();
-          if (disposed) throw new FrameError("disposed");
+          const response = listeners.size ? await subscribeEvents() : undefined;
+          if (response && disposed) throw new FrameError("disposed");
         },
         subscribe(listener) {
           if (disposed) throw new FrameError("disposed");

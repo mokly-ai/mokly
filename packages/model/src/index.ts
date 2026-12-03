@@ -6,6 +6,7 @@ export {
   RENDER_ID,
   RENDERS_PATH,
 } from "./catalogue/delivery_paths.js";
+export { showsStorybookLink } from "./catalogue/storybook_link.js";
 export { encodeUrlPath, isSafeCatalogueRoute } from "./data/paths.js";
 export {
   GENERATED_DIRECTORY,
@@ -34,6 +35,7 @@ export type { CatalogueChangeSnapshotV4 } from "./generated/catalogue/CatalogueC
 export type { CatalogueChanges } from "./generated/catalogue/CatalogueChanges.js";
 export type { CatalogueComponent } from "./generated/catalogue/CatalogueComponent.js";
 export type { CatalogueComponentKind } from "./generated/catalogue/CatalogueComponentKind.js";
+export type { CatalogueStory } from "./generated/catalogue/CatalogueStory.js";
 export type { CatalogueDetails } from "./generated/catalogue/CatalogueDetails.js";
 export type { CatalogueDocument } from "./generated/catalogue/CatalogueDocument.js";
 export type { CatalogueDocumentKind } from "./generated/catalogue/CatalogueDocumentKind.js";

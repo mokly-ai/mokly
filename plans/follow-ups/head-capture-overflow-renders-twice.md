@@ -8,7 +8,7 @@
   `crates/mokly-compare/src/comparison_capture.rs:44`,
   `crates/mokly-compare/src/capture_collection.rs:78`,
   `crates/mokly-static/src/assembly_views.rs:87`, and
-  `docs/protocol/mokly-comparison-capture.md:5-18`.
+  `docs/protocol/mokly-comparison-capture.md:5-17`, `:19-31`, and `:56-69`.
 - **Reason:** Each fix changes requirements of a protocol doc, and on
   2026-11-30 the user chose a parallel second render first and left this fix
   for later.
@@ -30,7 +30,7 @@
     in `docs/protocol/mokly-render-store.md`.
   - Private stage: the directory that assembly writes the output to before
     installation renames it into the output directory
-    (`crates/mokly-static/src/transaction.rs:215`).
+    (`crates/mokly-static/src/transaction.rs:221`).
   - Assembly: the step after the build check that writes every output file
     to the private stage, in `crates/mokly-static/src/assembly.rs`.
     `crates/mokly-static/src/assembly_views.rs` reads its views.
@@ -44,16 +44,21 @@
   twice the worker count, and assembly writes them in route order. With
   Changes on (`--base`, as Mokly Cloud pull request builds run), the
   comparison also reads dropped head views
-  (`crates/mokly-compare/src/comparison_preparation.rs:128` and `:229-236`), so a
-  dropped view can render a third time. The comparison output reads no head
-  view.
+  (`crates/mokly-compare/src/comparison_preparation.rs:125-132` and `:234-241`),
+  so a dropped view can render a third time. The comparison output reads no
+  head view. It uses the byte equality that the comparison supplies.
 - **Problem:** On a large catalogue most views render twice. For conductive
   at `3371d05f2`, the capture keeps 986 of 6,884 views, so 5,898 views render
   a second time. With `mokly build --no-changes` on a 4 vCPU, 7.7 GiB
   computer, assembly took 93 s and 110 s in two runs, out of 255 s and 272 s
   of build time. That assembly time also holds the file writes and the
   restore of the 986 kept views. Each second render took 43 to 49 ms, because
-  4 sidecars share 4 cores with the native process.
+  4 sidecars share 4 cores with the native process. Since the captures keep packed
+  views (`PackedView` in `crates/mokly-graph/src/packed_view.rs`), a cold
+  `mokly build --base 9d94cdcc` of Conductive pull request #709 on 2026-12-03
+  kept 6,651 of 6,868 head views, and the page writes rendered 152 views a
+  second time. A catalogue drops head views again when its packed views pass
+  the 256 MiB bound: at about 6,650 views of the size of Conductive's.
 - **Impact if no action:** Large builds and publishes spend most of their
   assembly time on renders that already ran. The cost grows with the number
   of views beyond the capture bound. Pull request builds with Changes can
@@ -73,16 +78,18 @@
     only the stage recursively. This store differs from the render store: it
     holds only the views of one build check and dies with the build, so it
     keeps no result across builds. The rules for the bound, skipped views,
-    and reads from source in `docs/protocol/mokly-comparison-capture.md:5-18`,
-    `:20-32`, and `:57-70` change. The capture keeps every view, in memory or
-    on disk. Effort: Large.
+    and reads from source change at
+    `docs/protocol/mokly-comparison-capture.md:5-17`, `:19-31`, and `:56-69`. The capture keeps every view in memory or on disk.
+    The capture page has a 250-line cap
+    (`scripts/verification/ratchets/length-policy.mjs:8`). The move to a
+    separate page leaves room for this change under that cap. Effort: Large.
   - **C.** Let assembly write each head view to the private stage during the
     capture, at its turn in route order, so that assembly does not read the
     views again. The stage writer and its checkpoints then run during the
-    build check. This breaks `docs/protocol/mokly-export.md:129-130`, where
+    build check. This breaks `docs/protocol/mokly-export.md:131-132`, where
     `--strict` fails the build on a warning before any write. It is the
     reordered build that the decision at
-    `docs/protocol/mokly-comparison-capture.md:12-16` rejected. Effort:
+    `docs/protocol/mokly-comparison-capture.md:11-15` rejected. Effort:
     Large.
 - **Left out:** A larger in-memory capture bound, because memory then grows
   with the catalogue, and the bound that fits conductive does not fit a larger
@@ -132,6 +139,14 @@
     the render cache holds. Since #639, the number of sidecars that the pool
     can run now limits how many of them render at once. That item decides the
     default sidecar limit, which bounds that number.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    the same cause on the base side. The workspace projection composes a
+    base view that the base capture dropped again. A disk store from option B
+    here could serve those reads too. Neither item waits for the other.
+  - `plans/follow-ups/capture-route-store-order-and-charge.md`: it rewrites the
+    collector that this item cites at `capture_collection.rs:78-82`. Option B
+    here changes where dropped views live, beside that store. Neither item
+    waits for the other.
 - **Recommendation:** B. It removes the second render for every catalogue
   size and keeps the build check before any output write.
 - **Action:** ask the user, because each fix changes requirements in a

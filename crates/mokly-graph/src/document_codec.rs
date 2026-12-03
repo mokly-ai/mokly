@@ -2,11 +2,12 @@
 
 use std::io::{self, BufWriter, Read, Write};
 use std::mem;
+use std::sync::Arc;
 
 use flate2::Compression;
 use flate2::bufread::ZlibDecoder;
 use flate2::write::ZlibEncoder;
-use mokly_model::usage::CatalogueUsage;
+use mokly_html::tree::Node;
 use serde::Serialize;
 
 use crate::cache::Artifact;
@@ -174,14 +175,6 @@ impl EncodedView {
         self.payload.len()
     }
 
-    /// Read retained usage without restoring document bytes or the tree.
-    pub fn usage(&self) -> Option<&CatalogueUsage> {
-        self.metadata
-            .document
-            .as_ref()
-            .map(|metadata| &metadata.usage)
-    }
-
     /// Conservative charge for payload, metadata, and container storage.
     pub fn retained_bytes(&self) -> usize {
         mem::size_of::<Self>()
@@ -192,39 +185,17 @@ impl EncodedView {
 
     /// Restore exact bytes and annotations without parsing authored HTML.
     pub fn restore(&self) -> Result<Artifact> {
-        let mut decoder = ZlibDecoder::new(self.payload.as_ref());
-        let mut bytes = vec![0; self.bytes_len];
-        decoder.read_exact(&mut bytes).codec()?;
-        let records = {
-            let mut tree = vec![0; self.tree_len];
-            decoder.read_exact(&mut tree).codec()?;
-            let (record_count, mut remaining) =
-                postcard::take_from_bytes::<usize>(&tree).codec()?;
-            if record_count != self.record_count {
-                return Err(CodecInternalError::InvalidLength.into());
-            }
-            let mut records = Vec::with_capacity(self.record_count);
-            for _ in 0..self.record_count {
-                let (record, rest) = postcard::take_from_bytes::<FlatNode>(remaining).codec()?;
-                records.push(record);
-                remaining = rest;
-            }
-            if !remaining.is_empty() {
-                return Err(CodecInternalError::InvalidLength.into());
-            }
-            records
-        };
-        let elements = if self.elements_len == 0 {
-            None
-        } else {
-            let mut map = vec![0; self.elements_len];
-            decoder.read_exact(&mut map).codec()?;
-            Some(map.into())
-        };
-        if decoder.read(&mut [0]).codec()? != 0 || !decoder.get_ref().is_empty() {
-            return Err(CodecInternalError::InvalidLength.into());
-        }
-        let tree = document_nodes::restore(records)?;
+        let RestoredPayload {
+            bytes,
+            tree,
+            elements,
+        } = restore_payload(
+            &self.payload,
+            self.bytes_len,
+            self.tree_len,
+            self.record_count,
+            self.elements_len,
+        )?;
         Ok(Artifact {
             bytes,
             elements,
@@ -233,6 +204,59 @@ impl EncodedView {
             document: self.metadata.restore(tree),
         })
     }
+}
+
+/// The decoded sections shared by both document restore paths.
+pub(crate) struct RestoredPayload {
+    pub(crate) bytes: Vec<u8>,
+    pub(crate) tree: Vec<Node>,
+    pub(crate) elements: Option<Arc<[u8]>>,
+}
+
+/// Restore document bytes, trusted flat tree records, and the optional map in one decode.
+pub(crate) fn restore_payload(
+    payload: &[u8],
+    bytes_len: usize,
+    tree_len: usize,
+    record_count: usize,
+    elements_len: usize,
+) -> Result<RestoredPayload> {
+    let mut decoder = ZlibDecoder::new(payload);
+    let mut bytes = vec![0; bytes_len];
+    decoder.read_exact(&mut bytes).codec()?;
+    let records = {
+        let mut tree = vec![0; tree_len];
+        decoder.read_exact(&mut tree).codec()?;
+        let (count, mut remaining) = postcard::take_from_bytes::<usize>(&tree).codec()?;
+        if count != record_count {
+            return Err(CodecInternalError::InvalidLength.into());
+        }
+        let mut records = Vec::with_capacity(record_count);
+        for _ in 0..record_count {
+            let (record, rest) = postcard::take_from_bytes::<FlatNode>(remaining).codec()?;
+            records.push(record);
+            remaining = rest;
+        }
+        if !remaining.is_empty() {
+            return Err(CodecInternalError::InvalidLength.into());
+        }
+        records
+    };
+    let elements = if elements_len == 0 {
+        None
+    } else {
+        let mut map = vec![0; elements_len];
+        decoder.read_exact(&mut map).codec()?;
+        Some(map.into())
+    };
+    if decoder.read(&mut [0]).codec()? != 0 || !decoder.get_ref().is_empty() {
+        return Err(CodecInternalError::InvalidLength.into());
+    }
+    Ok(RestoredPayload {
+        bytes,
+        tree: document_nodes::restore(records)?,
+        elements,
+    })
 }
 
 #[cfg(test)]

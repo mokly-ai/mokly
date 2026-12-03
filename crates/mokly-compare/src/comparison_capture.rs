@@ -1,16 +1,19 @@
 //! Bounded side inputs replay exact documents while uncaptured inputs use their source.
 
-use std::collections::BTreeMap;
 use std::mem;
 use std::sync::Arc;
 
 #[cfg(test)]
 use mokly_graph::cache::Artifact;
+#[cfg(test)]
 use mokly_graph::closure::Closure;
-use mokly_graph::collection_charge;
+use mokly_graph::collection_input;
 use mokly_graph::comparison_proof::ContentIdentity;
+#[cfg(test)]
 use mokly_graph::document_codec::EncodedView;
 use mokly_graph::error::Result;
+use mokly_graph::packed_closure::PackedClosure;
+use mokly_graph::packed_view::PackedView;
 use mokly_graph::types::RenderGeneration;
 
 use crate::capture_collection::Collector;
@@ -20,6 +23,7 @@ use crate::capture_generation::CapturedGeneration;
 use crate::capture_restore::LosslessRestorer;
 use crate::capture_styles::{self, EncodedResource};
 use crate::capture_weight::{self, Budget, DEFAULT_BASE_CAPTURE_BYTES, DEFAULT_HEAD_CAPTURE_BYTES};
+use crate::captured_views::CapturedViews;
 
 /// Which render-generation side a capture belongs to.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -47,9 +51,9 @@ impl CaptureSide {
 }
 
 pub(crate) struct CapturedView {
-    pub(crate) document: EncodedView,
+    pub(crate) document: PackedView,
     pub(crate) identity: ContentIdentity,
-    pub(crate) closure: Closure,
+    pub(crate) closure: PackedClosure,
 }
 
 impl CapturedView {
@@ -58,6 +62,8 @@ impl CapturedView {
     pub(crate) fn encode(artifact: &Artifact, closure: Closure) -> Result<Self> {
         let (document, identity) =
             capture_error::graph(EncodedView::encode_identified(artifact).capture())?;
+        let document = capture_error::graph(PackedView::pack(document).capture())?;
+        let closure = capture_error::graph(PackedClosure::pack(closure).capture())?;
         tracing::Span::current().record("status", "ok");
         Ok(Self {
             document,
@@ -67,10 +73,7 @@ impl CapturedView {
     }
 
     pub(crate) fn charge(&self, route: &str) -> usize {
-        256 + route.len()
-            + self.document.retained_bytes()
-            + mem::size_of::<ContentIdentity>()
-            + collection_charge::closure(&self.closure)
+        collection_input::charge(route, &self.document, &self.closure)
     }
 }
 
@@ -118,17 +121,22 @@ pub(crate) fn capture_with_bound(
     let styles = capture_styles::capture(source.as_ref(), &mut budget, &mut |remaining| {
         collector.trim(remaining)
     })?;
-    let mut views = BTreeMap::new();
     let mut encoded_bytes = styles
         .values()
         .map(EncodedResource::encoded_bytes)
         .sum::<usize>();
-    for (route, view) in collector.views {
-        if budget.retain(view.charge(&route)) {
-            encoded_bytes += view.document.bytes();
-            views.insert(route, view);
-        }
-    }
+    let views: CapturedViews = collector
+        .views
+        .into_iter()
+        .filter(|(route, view)| {
+            if budget.retain(view.charge(route)) {
+                encoded_bytes += view.document.bytes();
+                true
+            } else {
+                false
+            }
+        })
+        .collect();
     complete(
         views.len(),
         summary.documents,
@@ -170,6 +178,14 @@ mod capture_cancellation_tests;
 #[cfg(test)]
 #[path = "_tests_/capture_restore_tests.rs"]
 mod capture_restore_tests;
+
+#[cfg(test)]
+#[path = "_tests_/capture_decode_failure_tests.rs"]
+mod capture_decode_failure_tests;
+
+#[cfg(test)]
+#[path = "_tests_/capture_packed_retention_tests.rs"]
+mod capture_packed_retention_tests;
 
 #[cfg(test)]
 #[path = "_tests_/capture_usage/mod.rs"]

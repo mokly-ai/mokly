@@ -1,0 +1,48 @@
+# A replaced call breaks a usage update's order
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-03, from `calummoore/element-inspection-frame-answers-m22-apng`, review round 2, finding 1. The first pass recommended A. The finding check of the same day lowered the severity from Medium to Low, widened the problem, added D, E, and F, and recommended D.
+- **Location:** `packages/frame/src/adapters/message_state_channel.ts:31-36` (`remove`), `:45` (the check of a call's predecessor), `:92-116` (`kind`, which replaces a waiting call), and `:117-126` (`group`), `packages/frame/src/adapters/post_message_adapter.ts:158-170` (`updateUsage`), `docs/protocol/mokly-frame-adapter-cross-origin.md:16-46` (section "State Channel")
+- **Reason:** The best option adds a requirement for the order of a usage update's messages, which no protocol page states yet, and the defect changes no visible output today.
+
+- **Terms:**
+  - **State channel:** the part of `postMessageAdapter` that sends the frame's state changes: the element pick, the instance highlight, and the event subscription, each a kind of its own.
+  - **Usage update:** `updateUsage` on a mounted frame. It replaces the frame's inspection data, ends the element pick, sets the instance highlight `off`, and sends the new event subscription.
+  - **Call group:** `channel.group()` links the three calls of one usage update, so that each call waits until the call before it has gone out.
+  - **Frame probe:** the script in each published page that answers `postMessageAdapter`.
+- **Background:**
+  - On 2026-12-03 Cal chose the state channel for `postMessageAdapter`. Its rules are in the section "State Channel" of `docs/protocol/mokly-frame-adapter-cross-origin.md`. The channel sends at most one request of each kind at a time. A call that a newer call of the same kind replaces before its request goes out resolves at once, with no request. While 16 requests wait, a state request waits for the next free slot, and states that wait for a slot go out in the order of their calls.
+  - A design call of 2026-12-03, by the orchestrator of the branch that built the channel, gave the reason for that slot order: a usage update then reaches the probe in its own order, the stop, the highlight, and then the subscription. No protocol page states that order. Before the channel, an update sent its three requests at once, in that order.
+  - `updateUsage` (`post_message_adapter.ts:158-170`) calls `elements.stop()`, `highlight([], "off")`, and the subscription inside `channel.group()`. The group links each call to the call before it in `previous`. A call goes out only when the call before it has gone out (`message_state_channel.ts:45`).
+  - When a newer call replaces a waiting call, `remove` (`message_state_channel.ts:31-36`) marks the replaced call as sent. The newer call is an ordinary call at its own place, outside the group.
+  - The update's stop waits while a `pickElements(true)` request is out, because the channel sends at most one pick request at a time.
+  - The host filters every event by the event set that `updateUsage` sets before it queues its calls. The probe keeps the pick, the highlight, and the subscription as separate states. The waiting stop goes out in the same task as the reply to the pick request.
+  - A planned fourth kind of the channel, the frame's Inspect state, may later need an order across kinds.
+- **Problem:** While a `pickElements(true)` request is out, a usage update's stop waits. A newer call that replaces the update's highlight `off`, such as the viewer's clear of the frame, marks that call as sent, and the update's subscription goes out before the stop. The same happens when a newer `pickElements` call replaces the update's stop, or a `canvasScroll` call or a listener change replaces the update's subscription.
+- **Impact if no action:** Today no output changes, because the host filters the events and the stop follows in the same task as the pick reply. The order that the design call records does not hold, and a later kind that needs an order would inherit the gap.
+- **Root question:** When a newer call replaces the stop, the highlight, or the subscription of a usage update before that state goes out, must the stop still reach the page first, and where does the newer call go?
+- **Options:**
+  - **A.** Relink the waiting calls of a group to the predecessor of the replaced call. Keep the replaced call's promise resolving at once. Add a test through `postMessageAdapter` with a held pick reply and a replaced highlight. It keeps the order only when the replaced call sits between two others, which is only the highlight. Effort: Small.
+  - **B.** Give the group order its own barriers, so that a replaced call leaves its barrier in place. Each barrier must stay until its kind sends its newest state, and a newer call must take over the barrier of the call that it replaces. Effort: Medium.
+  - **C.** Move the order of a usage update into a scheduler of its own, and keep the replacement of ordinary calls in the channel. It adds a second owner of the order, and it has the gap of A unless it also holds ordinary calls of the three kinds while an update waits. Effort: Medium.
+  - **D.** A newer call that replaces a waiting call of a group takes over its place.
+    - The channel keeps the waiting call at its place, with its group link. It takes the newer call's state and settle functions, and it resolves the replaced call's promise at once. A replacement outside a group keeps its newer place.
+    - Add a sentence to the section "State Channel" of `docs/protocol/mokly-frame-adapter-cross-origin.md`: a usage update sends its stop, its highlight, and its subscription in that order, also while the stop waits for a pick request, and a newer call that replaces one of them takes over its place.
+    - Add one test through `postMessageAdapter` that holds a `pickElements(true)` reply and replaces the stop, the highlight, and the subscription in turn, from a table of cases. Check the order of the posted requests and the status of each call. Do not await a call that a regression can leave waiting, because a frame test has no time limit of its own.
+    - Cost: the newer call waits for the update's earlier states, at most one pick round trip. While all slots are full, the newer call goes before older waiting calls of other kinds, so the new sentence is an exception to the call order of slots. One `previous` link cannot hold two groups with different orders.
+    - Effort: Small.
+  - **E.** Drop the order across kinds.
+    - Remove `group()`, `previous`, and `sent` from the channel. `updateUsage` then queues its three calls as ordinary calls. Change the reason of the slot order to one that does not name the update's order.
+    - Cost: while a pick request is out, the highlight and the subscription go out before the stop. Today that changes no output. The test "a ready-to-ready usage update stops a pending element pick and accepts the stop's error reply" in `packages/frame/tests/post_message_elements.test.ts` changes, because it expects nothing to go out while the start is out. The Inspect state kind may need an order again later.
+    - Effort: Small.
+  - **F.** Add one version 6 wire message for a usage update. It carries the stop, the highlight `off`, and the event set, and the probe applies them in that order. The adapter sends it at once and resolves the waiting calls of the three kinds as replaced. Cost: it reverses the rule of `docs/protocol/mokly-frame-usage.md:27-28` that the wire has no message for `updateUsage`, adds probe bytes under the probe budget rule of `docs/protocol/mokly-frame-probe.md`, and needs new cloud contract fixtures. Under the frame wire rule of `docs/protocol/mokly-format-versions.md`, it must merge into `main` together with wire version 6, or wait for the next release window. Effort: Medium.
+- **Left out:**
+  - Change nothing. It keeps a group that claims an order that it does not hold. E is the honest form of that choice.
+  - Cancel the whole group when one of its calls is replaced. It can drop the stop, and a usage update ends the element pick (`docs/protocol/mokly-frame-elements.md`, section "Element Pick").
+  - Send the update's stop at once, as the adapter did before the channel. It breaks the channel's rule of one request of each kind at a time.
+  - Hold every state call behind each older waiting call of any kind. A newer stop that replaces the update's stop would still go out after the update's highlight and subscription, so it fails the goal, and it delays other kinds behind a busy kind.
+- **Wider fix:** D. It keeps the order at every place of the group and for a later kind, with a change of about the size of A. A works only when the replaced call sits between two others.
+- **Previous examples:** None found. Commit `e50f01f16` fixed a related defect: a usage update that did not end the element pick.
+- **Recommendation:** D. It keeps the stop first for each of the three states with a small change in one file. If Cal wants no order across kinds, E, because today the order has no visible effect.
+- **Action:** ask the user, because D adds a requirement for the order of a usage update's messages that no protocol page states, and E, which drops that order, is a real alternative with other costs.

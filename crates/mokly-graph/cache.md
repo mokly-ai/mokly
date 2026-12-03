@@ -137,21 +137,20 @@ route.
 ## Document codec
 
 `document_codec::EncodedView` is the lossless compact form of one document. The
-compact tier and the base and head captures of `mokly-compare` share it. It
-encodes trees with `postcard` and compresses trees and bytes with zlib through
-`flate2`.
-`EncodedView::restore` rebuilds the exact bytes, parsed tree, and trusted
-annotations without parsing authored HTML, or returns a
-`document_error::CodecError`. An encoded view also lends its retained usage
-records without a restore. An artifact without a composed document retains no
-usage.
+compact tier keeps it. The base and head captures of `mokly-compare` encode
+each view with it and keep a packed form of it, as the
+[`mokly-compare` README](../mokly-compare/README.md) says. It encodes trees with
+`postcard` and compresses the document bytes, tree, and optional element map
+with zlib through `flate2`. `EncodedView::restore` rebuilds the exact bytes,
+parsed tree, trusted annotations, and map without parsing authored HTML, or
+returns a `document_error::CodecError`.
 
 `EncodedView::encode_identified` also returns a `ContentIdentity`: a SHA-256
-digest of the exact bytes, the annotated tree records, and every retained
-metadata field. `EncodedView::comparison_identity` hashes a checked artifact
-through the same codec input without compression. Equal identities prove
-equal codec inputs. Only the caller keeps the identity. The render cache
-tiers keep none.
+digest of the exact bytes, the annotated tree records, the optional element
+map, and every retained metadata field. `EncodedView::comparison_identity`
+hashes a checked artifact through the same codec input without compression.
+Equal identities prove equal codec inputs. Only the caller keeps the
+identity. The render cache tiers keep none.
 
 ## Captures and retained inputs
 
@@ -166,7 +165,8 @@ Production callers supply fresh base generations.
 comparison document, or `None` when its artifact has no composed document. Its
 default reads `comparison_document`, so it has the checks and errors of that
 read. A comparison capture returns the retained usage of a kept view without a
-restore, and reads every other view from its source. A wrapper that adds no
+restore. It reads every other view, and a kept view whose usage it cannot
+read, from its source. A wrapper that adds no
 checks forwards this read, so that a capture below it still skips the restore.
 A wrapper that adds checks keeps the default, so that each source read runs
 those checks. It can forward the read only when the forwarded path still runs
@@ -185,9 +185,10 @@ that adds checks returns `None` when a forward would bypass those checks or
 need source IO.
 
 `retained_document_evidence` returns a `RetainedDocumentEvidence`: the codec
-identity and the kept closure of one retained view, without a decode. A
-generation returns it only when the restore of that view cannot fail. It reads
-no source and logs nothing. The default returns `None`. A wrapper that adds
+identity and the kept closure of one retained view, without a document
+restore. A generation returns it only when the restore of that view cannot
+fail, and declines when it cannot supply the closure. It reads no source and
+logs nothing. The default returns `None`. A wrapper that adds
 checks declines unless all of its checks still apply.
 
 ## Content proofs

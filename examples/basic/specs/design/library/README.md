@@ -2,9 +2,9 @@
 
 ## Scope
 
-These twenty-two components render both Mokly's design artboards and the
+These twenty-three components render both Mokly's design artboards and the
 independent pages under **Components → Design → Shared components**. This is
-the consumer's mockup library. Nine render the `@mokly/ui` component that the
+the consumer's mockup library. Ten render the `@mokly/ui` component that the
 shipped shell uses: each view imports its component, and each component sheet
 imports the package stylesheets of the component and of each package component
 that it renders, each by its repository path under `packages/ui/src`, so each
@@ -76,8 +76,7 @@ folder's README is its first row, a `document` row with the document icon. A
 row without a destination is a picture of the row that opens nothing. A
 `moved` row appends `· Moved` to its label and, like a Removed row, takes no
 changed mark. Each entry row names its kind in `data-entry-kind`, as the
-product's row does: a flow row is `use-case`, a variant row takes its parent's
-kind, and a folder row has none.
+product's row does: a flow row is `use-case` and a folder row has no entry kind.
 
 The top bar and the catalogue navigation are the shipped `@mokly/ui` components.
 A static artboard runs no script, so their links open the artboards that show
@@ -120,6 +119,12 @@ panel, the Usage lists and their loading states, the controls' form with its
 alerts, and the edit status over the preview. The panels' actions link to the
 artboards that show the outcome. Their stylesheets follow the shell's breakpoint, and a mobile
 render draws the narrow field column and status pill at every width.
+
+The external link is the shipped `@mokly/ui` link that leaves the catalogue,
+such as the Storybook link of a stories entry's Details: its words, its
+external-link glyph, and its new-tab label. A design link opens a design entry,
+so the sample and the Storybook artboards draw the link without an address: a
+picture of itself that opens nothing and adds no keyboard stop.
 
 The empty state is the shipped `@mokly/ui` component too. Its action links to
 the artboard of its outcome. On a Canvas startup page, the empty state stands

@@ -6,6 +6,7 @@ export const libraryStyleFiles = {
   "tag-picker": "design-library/controls/tag-picker.css",
   "tag-chip": "design-library/controls/tag-chip.css",
   "change-status": "design-library/controls/change-status.css",
+  "external-link": "design-library/controls/external-link.css",
   "metadata-row": "design-library/inspector/metadata-row.css",
   "prop-field": "design-library/inspector/prop-field.css",
   "empty-state": "design-library/preview/empty-state.css",

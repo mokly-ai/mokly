@@ -170,8 +170,8 @@ screen derives its states from real props instead.
 `specs/design/components/controls/parts/copy.ts` holds the settled copy of
 the controls in Inspect's Props section.
 
-`specs/design/canvas/` holds the Canvas viewer family: 56 screens and 83
-saved variants in fourteen folders, which the
+`specs/design/canvas/` holds the Canvas viewer family: 58 screens and 88
+saved variants in fifteen folders, which the
 [Canvas inventory](../../docs/protocol/mokly-shell-canvas-inventory.md)
 lists. A screen opens as four frames on a dot-grid canvas, between the
 floating catalogue and the right panel, whose tabs Browse, Inspect, and
@@ -296,8 +296,8 @@ npm run package:smoke
 
 It packs the UI, model, and frame packages, the viewer, the CLI, and the host's
 native package and installs them into a copy of this example outside the
-repository. The copy also holds the UI package sources that the design
-mockups import by repository path.
+repository. The copy also holds the UI and model package sources that the
+design mockups import by repository path.
 It starts the installed `mokly serve` in a directory below `mokly.config.json`
 and opens a React, a design, and an HTML screen and a Markdown document in
 headless Chrome. It builds the copy with `--strict` and opens the same entries

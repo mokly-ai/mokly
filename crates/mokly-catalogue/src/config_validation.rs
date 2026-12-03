@@ -7,11 +7,13 @@ use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::SourceLocation;
 use serde_json::Value;
 
+use crate::config_postcss;
 use crate::config_types::{Config, SourcePackage, SourcePackages};
 use crate::diagnostic::{Code, Issue};
 use crate::error::{CatalogueError, Result};
+use crate::globs::{self, GlobSyntax};
 use crate::locations::{at, json_positions};
-use crate::{config_postcss, globs};
+use crate::storybook_links;
 
 /// Exact schema shipped by the public package; no schema is fetched at runtime.
 pub const CONFIG_SCHEMA: &str = include_str!("../../../packages/mokly/config.schema.json");
@@ -39,6 +41,9 @@ pub fn parse(text: &str, path: &str) -> Result<Config> {
                     format!("unknown configuration field: {name}"),
                 )
             }
+            ValidationErrorKind::FalseSchema if pointer.ends_with("/files") => {
+                (pointer.into(), format!("{} requires dir", setting(pointer)))
+            }
             _ => (pointer.into(), format!("{}: {error}", setting(pointer))),
         };
         return Err(CatalogueError::Config(
@@ -56,14 +61,15 @@ pub fn parse(text: &str, path: &str) -> Result<Config> {
     if let Some(roots) = &config.roots {
         let mut directories = BTreeSet::new();
         for (index, root) in roots.iter().enumerate() {
-            if !directories.insert(&root.dir) {
+            storybook_links::validate(root, index)?;
+            if !root.dir.is_empty() && !directories.insert(&root.dir) {
                 return Err(invalid(format!(
                     "roots[{index}].dir: duplicate directory {}",
                     root.dir
                 )));
             }
             if let Some(files) = &root.files
-                && let Err(reason) = globs::compile(files)
+                && let Err(reason) = globs::compile(files, GlobSyntax::Posix)
             {
                 return Err(invalid(format!("roots[{index}].files: {reason}")));
             }
@@ -84,7 +90,7 @@ pub fn parse(text: &str, path: &str) -> Result<Config> {
         .iter()
         .flat_map(|watch| watch.rules.iter().flatten())
     {
-        if let Err(reason) = globs::compile(&rule.paths) {
+        if let Err(reason) = globs::compile(&rule.paths, GlobSyntax::Posix) {
             return Err(invalid(format!("watch.rules.paths: {reason}")));
         }
         for path in &rule.paths {
@@ -192,3 +198,7 @@ fn setting(pointer: &str) -> String {
 #[cfg(test)]
 #[path = "_tests_/config_tests.rs"]
 mod config_tests;
+
+#[cfg(test)]
+#[path = "_tests_/config_storybook_url_tests.rs"]
+mod config_storybook_url_tests;

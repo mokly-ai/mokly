@@ -159,6 +159,8 @@ pub(super) fn build(line: usize) -> (CatalogueReadModel, Ownership, Vec<File>) {
                         element: None,
                         slots: vec![],
                         supplied_slots: vec![],
+                        from_stories: false,
+                        story: None,
                     },
                 ),
                 Some(3),

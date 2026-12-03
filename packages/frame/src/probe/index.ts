@@ -1,6 +1,7 @@
 import { elementInspection } from "./elements.js";
 import { inspectionError } from "./inspection.js";
 import { probeNavigation } from "./links.js";
+import { sendListParts } from "./list_reply_parts.js";
 import { readMetadata, unavailableMetadata } from "./metadata.js";
 import { probeRuntime } from "./runtime.js";
 import { encodeMessage, validHostMessage, type MessageBody } from "./schema.js";
@@ -16,9 +17,15 @@ const host =
 let nonce: string | undefined;
 let runtime: ReturnType<typeof probeRuntime> | undefined;
 let lastRequest = 0;
+const post = (json: string) => parent.postMessage(json, host!);
 const send = (body: MessageBody): void => {
   const json = encodeMessage(nonce!, body);
-  parent.postMessage(
+  if (
+    json.length > BYTE_LIMIT &&
+    (body.type === "boundaries" || body.type === "element-boundaries")
+  )
+    return sendListParts(nonce!, body, post);
+  post(
     json.length <= BYTE_LIMIT
       ? json
       : encodeMessage(nonce!, {
@@ -26,7 +33,6 @@ const send = (body: MessageBody): void => {
           requestId: "requestId" in body ? body.requestId : null,
           code: "limit",
         }),
-    host!,
   );
 };
 const receive = (event: MessageEvent<unknown>): void => {

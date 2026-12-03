@@ -398,6 +398,10 @@
     (`crates/mokly-server/src/detail_encoding.rs:30`). So it changes the
     detail encodes, which took 37 to 46 ms of the first edit in the split of
     2026-11-22.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    its option B removes the base usage reads of the workspace projection,
+    which Serve's Changes publications also run. Neither item waits for the
+    other.
 - **Recommendation:** H with I, only if an allocator change removes the
   retained core RSS that the item
   [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md)

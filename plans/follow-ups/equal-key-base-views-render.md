@@ -7,12 +7,12 @@
   research report. The performance orchestrator brought it to Cal as his
   item 25, and its own recommendation names Cal's item 14, option E.
 - **Location:** `crates/mokly-graph/src/session.rs:150-159`,
-  `crates/mokly-compare/src/comparison_preparation.rs:122-160`,
+  `crates/mokly-compare/src/comparison_preparation.rs:125-164`,
   `crates/mokly-graph/src/session_render.rs:101-109`,
-  `crates/mokly-render/src/runtime.rs:161-186`,
-  `crates/mokly-compare/src/projection_inputs.rs:39`,
+  `crates/mokly-render/src/runtime.rs:168-193`,
+  `crates/mokly-compare/src/projection_inputs.rs:47`,
   `docs/protocol/mokly-runtime.md:65`, and
-  `docs/protocol/mokly-sidecar.md:95-104`.
+  `docs/protocol/mokly-sidecar.md:94-105`.
 - **Reason:** Each option changes a requirement of a protocol doc or waits for
   an open choice about the render store, so the user decides.
 
@@ -20,18 +20,18 @@
   - **Conductive:** the repository `Firna-AI/conductive`, a large Mokly
     catalogue that the team uses to measure build time.
   - **Document key:** the input hash of one view, computed before any render
-    in `crates/mokly-graph/src/planning.rs:127-185`. The render cache keys
+    in `crates/mokly-graph/src/planning.rs:146-202`. The render cache keys
     documents by it.
   - **Render input key:** the part of a document key that covers a
     JavaScript entry module, its import closure, the renderer closure, their
     `package.json` and `tsconfig.json` candidates, and the bundle settings
     (`crates/mokly-graph/src/render_closure.rs:106-128`,
-    `crates/mokly-graph/src/render_preparation.rs:25-91`).
+    `crates/mokly-graph/src/render_preparation.rs:44-142`).
   - **Equal-key view:** a view whose document key is the same on the base
     side and the head side. A **moved-key view** has different keys.
   - **Composition:** what the core keeps for one rendered view: its tree,
     usage, composition warnings, declared resources, components, and
-    logical links (`crates/mokly-html/src/composition.rs:41-54`).
+    logical links (`crates/mokly-html/src/composition.rs:42-55`).
   - **Capture:** the 256 MiB in-memory store of one side's rendered views in
     `build` and `publish`. A view that does not fit is dropped, and a later
     read of it renders again.
@@ -52,7 +52,7 @@
   - The render cache shares one composition between the sides when the keys
     are equal: "Both sides share equal keys with no side warning"
     (`docs/protocol/mokly-runtime.md:65`). The decision in force at
-    `docs/protocol/mokly-sidecar.md:95-104` says: "equal inputs share
+    `docs/protocol/mokly-sidecar.md:94-105` says: "equal inputs share
     entries across sides. A side marker in every key was rejected, because
     the base would render every unchanged view again." The cache holds
     256 MiB, so most head documents leave it before the base reads them.
@@ -60,9 +60,9 @@
     bytes, its closure warnings, and the link checks stay facts of each side
     (`crates/mokly-graph/src/session_render.rs:101-109`).
   - A one-shot build starts the base runtime with empty stores of observed
-    files (`crates/mokly-render/src/runtime.rs:161-186` and `:221-222`). So
+    files (`crates/mokly-render/src/runtime.rs:168-193` and `:228-229`). So
     the observed-file part of the document key
-    (`crates/mokly-graph/src/planning.rs:174-184`) is empty on both sides,
+    (`crates/mokly-graph/src/planning.rs:191-201`) is empty on both sides,
     and a file that a JavaScript render references, such as an image, is in
     neither key. The comparison reads its bytes on each side.
   - When base preparation knows its keys, early base renders start for the
@@ -70,14 +70,14 @@
     (`crates/mokly-graph/src/session.rs:150-159`). A captured base view
     whose bytes equal the head document takes the equal-identity path of
     the comparison, which reuses the head document
-    (`crates/mokly-compare/src/comparison_preparation.rs:122-160`).
+    (`crates/mokly-compare/src/comparison_preparation.rs:125-164`).
   - The contract calls these render inputs unsupported, and no key covers
-    them (`docs/protocol/mokly-watch.md:87-92`): another entry module's side
+    them (`docs/protocol/mokly-watch.md:123-128`): another entry module's side
     effect, a file read at render time, environment variables, the clock, and
     random values. State that earlier renders leave in one sidecar process
     is not named there, and it varies on one side too, because each sidecar
     evaluates the whole bundle once
-    (`packages/mokly/src/sidecar/evaluate.ts:14-66`).
+    (`packages/mokly/src/sidecar/evaluate.ts:16-75`).
   - The render input keys also leave out the compilation identity files of
     `docs/protocol/mokly-sidecar-recipes.md:12-17`: every `jsconfig.json`
     candidate, `extends` targets, workspace layout inputs, resolved peer
@@ -137,9 +137,14 @@
       of an equal-key view hit the render cache under the base's key.
     - `output.stage`: 5,882 head renders of the page writes, and 1,990
       equal-key and 2,106 moved-key base renders from the base usage read of
-      `crates/mokly-compare/src/projection_inputs.rs:39`.
+      `crates/mokly-compare/src/projection_inputs.rs`.
     - Totals: 14,856 head renders, 7,848 equal-key base renders, and 6,750
       moved-key base renders. Each capture keeps 986 views and drops 5,882.
+  - Since the captures keep packed views (`PackedView` in
+    `crates/mokly-graph/src/packed_view.rs`), a cold build with the same
+    command on 2026-12-03 kept 6,651 views per side and dropped 217. It
+    rendered 14,371 times: 6,868 in the head capture, 7,115 in the base
+    capture, 236 in `review.compare-views`, and 152 in `output.stage`.
   - Render time: the `render.fragment` spans of run 2 sum to 1,117 s of
     waits. The 6,269 renders that option B removes hold about 237 s of them,
     by the means of run 2: 45.4 ms per early render, 30.8 ms per base capture
@@ -182,11 +187,13 @@
     writer on core `08d1344de`, and it compared no keys. No key-related file
     changed between that core's base `41d89192c` and `56c586ed0`.
 - **Problem:** The build reuses an equal-key composition only while the
-  bounded render cache still holds it. So on #709 the base side renders its
-  4,140 equal-key views 7,848 times, in the base tree, the comparison, and
-  the projection.
-- **Impact if no action:** Each #709 build keeps about 7,800 base renders that
-  its own keys make unnecessary, about a quarter of all its renders.
+  bounded render cache still holds it. Before #680, the base side rendered
+  the 4,140 equal-key views of #709 a total of 7,848 times. #680 skips its
+  1,990 equal-key base reads in the projection. The base tree and comparison
+  still render equal-key views.
+- **Impact if no action:** Before #680, the equal-key base renders were
+  about a quarter of all renders on #709. The base tree and comparison
+  accounted for 5,858 of these base renders.
 - **Root question:** How should a pull request build avoid the base renders of
   views whose composition it can prove equal to the head?
 - **Options:**
@@ -210,10 +217,12 @@
     render on the base anyway. The comparison reads the head document
     anyway, so this base work moves there, as the equal-identity path does
     today. The projection reuses the head usage. Moved-key views render as
-    today, and Serve keeps its rules. On #709 it removes 4,279 base-tree
-    renders and 1,990 projection renders, and it moves 1,579 comparison
-    renders to the head side. A difference of an unsupported input stays
-    hidden, as the render cache already allows today. It changes
+    today, and Serve keeps its rules. In the #709 measurement before #680,
+    this would remove 4,279 base-tree renders and move 1,579 comparison
+    renders to the head side. #680 already skips the projection reads
+    that caused the other 1,990 equal-key renders. A difference of an
+    unsupported input stays hidden, as the render cache already allows
+    today. It changes
     `docs/protocol/mokly-comparison.md` (Sides),
     `docs/protocol/mokly-comparison-serving.md` (line 160, "renders both
     sides"), `docs/protocol/mokly-comparison-capture.md`,
@@ -286,9 +295,11 @@
     for the answer here. On a pull request that adds, removes, or renames an
     entry, options A, B, C, and E gain nothing, and D covers it by itself.
   - `plans/follow-ups/input-changes-from-view-comparison.md`: the same base
-    usage read of `crates/mokly-compare/src/projection_inputs.rs:39`. Its
-    option B removes every such read, also the 1,990 equal-key renders that
-    option B here counts. Neither item waits for the other.
+    usage read of `crates/mokly-compare/src/projection_inputs.rs:47`. Since
+    #680 this read skips same-document views, including the equal-key
+    views on #709. Its option B removes the remaining reads. This item's
+    count of 1,990 equal-key renders in `output.stage` predates #680.
+    Neither item waits for the other.
   - `plans/follow-ups/unchanged-uncaptured-views-render-base.md`: another
     proof for the base renders of the comparison. Its byte identity covers
     moved-key views with equal output, which no key proof covers, but it

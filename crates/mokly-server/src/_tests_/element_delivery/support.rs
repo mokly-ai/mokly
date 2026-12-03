@@ -88,6 +88,8 @@ pub(super) fn projected_origin(render: impl Clause) -> Arc<Snapshot> {
                 element: None,
                 slots: vec![],
                 supplied_slots: vec![],
+                from_stories: false,
+                story: None,
             },
             Some(Viewport::Mobile),
         ),

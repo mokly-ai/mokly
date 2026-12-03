@@ -6,8 +6,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use mokly_graph::cache::Artifact;
 use mokly_graph::closure::Closure;
-use mokly_graph::document_codec::EncodedView;
 use mokly_graph::document_error::Result;
+use mokly_graph::packed_closure::PackedClosure;
+use mokly_graph::packed_view::PackedView;
 use mokly_graph::types::{RenderGeneration, RenderSummary};
 use mokly_html::composition::Composed;
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
@@ -22,9 +23,17 @@ pub(super) const ROUTE: &str = "home/empty/index.desktop.html";
 struct CountedRestorer(Arc<AtomicUsize>);
 
 impl DocumentRestorer for CountedRestorer {
-    fn restore(&self, view: &EncodedView) -> Result<Artifact> {
+    fn restore(&self, view: &PackedView) -> Result<Artifact> {
         self.0.fetch_add(1, Ordering::SeqCst);
         view.restore()
+    }
+
+    fn usage(&self, view: &PackedView) -> Result<Option<CatalogueUsage>> {
+        view.usage()
+    }
+
+    fn closure(&self, closure: &PackedClosure) -> Result<Closure> {
+        closure.unpack()
     }
 }
 

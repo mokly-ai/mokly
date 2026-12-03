@@ -70,6 +70,7 @@ impl Fields {
             plan: self.plan.flatten(),
             unmapped_dependency_directories: self.unmapped.flatten(),
             epoch: 0,
+            already_described: false,
             cache: None,
             compile_count: 0,
         })))

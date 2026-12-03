@@ -42,6 +42,8 @@ export const PROPS_NAVIGATION_STATES = {
     browseOf(serve.default),
   ),
   [P.propsError]: fitted(P.propsError, browseOf(serve.default)),
+  [P.propsLaterEdit]: { canvas: { fit: P.propsLaterEdit } },
+  [P.propsLaterPending]: { canvas: { fit: P.propsLaterPending } },
   [P.propsExpired]: fitted(P.propsExpired, browseOf(serve.default)),
   [P.propsPreparing]: fitted(P.propsPreparing, browseOf(serve.default)),
   [P.propsPreparingFailed]: fitted(

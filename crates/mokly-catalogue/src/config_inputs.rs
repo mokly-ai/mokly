@@ -8,7 +8,7 @@ use crate::config::{invalid_path_text, relative};
 use crate::config_links;
 use crate::config_paths::confined_to_repository;
 use crate::config_postcss;
-use crate::config_types::{ResolvedConfig, ResolvedModules};
+use crate::config_types::{ResolvedConfig, ResolvedModules, ViteConfig};
 use crate::config_validation::invalid;
 use crate::error::Result;
 
@@ -57,6 +57,20 @@ pub(crate) fn validate_inputs(
             LinkDiagnostic::KeepExisting,
         )?;
         modules.renderer = Some(relative(&module.identity, &config.repo_root));
+        sources.extend(module.sources());
+    }
+    if let Some(ViteConfig::Options(options)) = &config.input.vite
+        && let Some(path) = &options.config
+    {
+        let module = confined(
+            tree,
+            config,
+            "vite.config",
+            path,
+            false,
+            LinkDiagnostic::KeepExisting,
+        )?;
+        modules.vite_config = Some(relative(&module.identity, &config.repo_root));
         sources.extend(module.sources());
     }
     for (index, rule) in config.input.stylesheets.iter().flatten().enumerate() {

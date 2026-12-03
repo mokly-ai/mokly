@@ -51,12 +51,14 @@ export type MessageBody =
       type: "boundaries";
       requestId: number;
       boundaries: readonly InstanceBoundary[];
+      more?: true;
     }
   | (ElementRequest & { requestId: number })
   | {
       type: "element-boundaries";
       requestId: number;
       boundaries: readonly ElementBoundary[];
+      more?: true;
     }
   | {
       type: "highlight";

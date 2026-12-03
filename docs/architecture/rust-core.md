@@ -27,10 +27,15 @@ npx mokly ...                  @mokly/mokly shim: Node version gate, binary look
   directory and the `.mokly-export-reservations/` directory beside it. The
   binary starts sidecars only when a catalogue needs JavaScript: a
   `.mockup.tsx` entry, a registered JavaScript component, a Storybook story, a
-  configured renderer, or a consumer PostCSS module.
+  configured renderer, a consumer PostCSS module, or a local stylesheet under the
+  [Vite adapter](../protocol/mokly-vite-adapter-styles.md#catalogues-without-javascript).
 - A sidecar renders what it is asked to render and returns text. It keeps no
   catalogue state beyond the loaded bundle generation. The
   [sidecar contract](../protocol/mokly-sidecar.md) owns the protocol.
+- A sidecar compiles with esbuild by default. When the configuration turns on
+  the [Vite adapter](../protocol/mokly-vite-adapter.md), it compiles with the
+  project's Vite setup. That setup also transforms the stylesheets in place
+  of consumer PostCSS.
 - The Browse shell renders only in the browser, from the data that Serve or
   `build` delivers.
 
@@ -40,16 +45,17 @@ npx mokly ...                  @mokly/mokly shim: Node version gate, binary look
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `mokly-source-interface` | Read-only access to a working tree or a Git tree, with projected identities and typed read failures.                  | nothing internal                                                                                                                                            |
 | `mokly-model`            | Every shared shape, the format versions, canonical JSON, the prop schema profile, and the generated TypeScript types. | nothing internal                                                                                                                                            |
+| `mokly-content-types`    | Media types for imported assets, stylesheet assets, and delivered files.                                              | nothing internal                                                                                                                                            |
 | `mokly-platform`         | Operating-system services: exclusive rename, process trees, file locks, and durable writes.                           | nothing internal                                                                                                                                            |
 | `mokly-git`              | Git commands: the merge base, changed paths, bounded tree reads, and archive extraction.                              | `platform`                                                                                                                                                  |
 | `mokly-sidecar`          | The sidecar pool: process lifetime, framing, requests, deadlines, and recycling.                                      | `model`, `platform`                                                                                                                                         |
 | `mokly-catalogue`        | Configuration, roots, discovery, front matter, paths, folders, variants, documents, and the catalogue model.          | `model`, `source-interface`                                                                                                                                 |
-| `mokly-html`             | HTML components and screens: parsing, substitution, slots, composition, markers, links, and document assembly.        | `model`, `catalogue`, `source-interface`                                                                                                                    |
-| `mokly-css`              | Stylesheet bundling, rule collection and diffing, selector matching, and attribution.                                 | `model`, `source-interface`                                                                                                                                 |
-| `mokly-graph`            | The content-addressed render graph, the render cache, the render store boundary, and the referenced asset closure.    | `model`, `catalogue`, `source-interface`, `html`, `css`                                                                                                     |
+| `mokly-html`             | HTML components and screens: parsing, substitution, slots, composition, markers, links, and document assembly.        | `model`, `catalogue`, `source-interface`, `content-types`                                                                                                   |
+| `mokly-css`              | Stylesheet bundling, rule collection and diffing, selector matching, and attribution.                                 | `model`, `source-interface`, `content-types`                                                                                                                |
+| `mokly-graph`            | The content-addressed render graph, the render cache, the render store boundary, and the referenced asset closure.    | `model`, `catalogue`, `source-interface`, `html`, `css`, `content-types`                                                                                    |
 | `mokly-render`           | JavaScript rendering through the sidecar: definitions, fragments, consumer PostCSS, and CSS Modules.                  | `catalogue`, `model`, `html`, `css`, `graph`, `sidecar`, `source-interface`, `compare`                                                                      |
 | `mokly-compare`          | Changes: base-side rendering, dependency tiers, tree comparison, materiality, moves, and affected consumers.          | `source-interface`, `model`, `catalogue`, `html`, `css`, `graph`, `git`, `platform`, `sidecar`                                                              |
-| `mokly-server`           | Serve over HTTP: the shell routes, documents and assets, live updates, on-demand comparison, and shutdown.            | `model`, `catalogue`, `graph`, `source-interface`, `compare`, `css`                                                                                         |
+| `mokly-server`           | Serve over HTTP: the shell routes, documents and assets, live updates, on-demand comparison, and shutdown.            | `model`, `catalogue`, `graph`, `source-interface`, `compare`, `css`, `content-types`                                                                        |
 | `mokly-watch`            | Watch rules, invalidation, and rebuild requests.                                                                      | `catalogue`, `css`, `source-interface`                                                                                                                      |
 | `mokly-static`           | The static output of `build` and its output transaction.                                                              | `model`, `compare`, `platform`, `catalogue`, `graph`, `html`, `source-interface`                                                                            |
 | `mokly-publish`          | The upload exchange with a catalogue service.                                                                         | `git`, `model`                                                                                                                                              |
@@ -191,13 +197,13 @@ processes while Serve is idle. `build` and `publish` render without the store.
 
 The Browse shell is a browser application. Serve and `build` deliver one
 identical stub page per shell route, the catalogue index, one entry detail
-per entry, and one element map per screen and component view. Serve adds the
+per entry, and element maps for screen and component views. Serve adds the
 live descriptor and the update event stream. The shell renders itself from the
 index and the route's details. A current component variant also reads its
 parent's detail. The shell fetches those details on navigation and reloads
 only the frames whose document key changed. It reads an element map only on
 the first element interaction of a frame. No process renders shell HTML, so a
-catalogue without JavaScript starts no sidecar. The
+catalogue that needs no JavaScript starts no sidecar. The
 [shell delivery contract](../protocol/mokly-shell-delivery.md) owns the
 routes, the shapes, and the fences.
 

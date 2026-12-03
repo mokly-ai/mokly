@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`: a problem that the check of finding 60 of review round 2 found outside the branch. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: **Related** names the item of the reference title rule.
-- **Location:** `docs/protocol/mokly-guides.md:130` and `:181` to `:184`, and `docs/protocol/mokly-package.md:19`.
+- **Location:** `docs/protocol/mokly-guides.md:130` and `:181` to `:184`, and `docs/protocol/mokly-package.md:18`.
 - **Reason:** The two sentences are older than the branch that found them, which does not change the guides contract.
 - **Category:** Docs or spec.
 
@@ -12,7 +12,7 @@
 - **Background:**
   - `docs/protocol/mokly-guides.md:130` says: "The package ships all protocol sources".
   - `docs/protocol/mokly-guides.md:181` to `:184` say that a packed `@mokly/mokly` package contains "all protocol documents".
-  - `docs/protocol/mokly-package.md:19` says that the package holds the Mokly protocol documents and that cloud protocols are excluded. `scripts/release/packed_docs.mjs` skips `docs/protocol/cloud` when it checks the packed docs.
+  - `docs/protocol/mokly-package.md:18` says that the package holds the Mokly protocol documents and that cloud protocols are excluded. `scripts/release/packed_docs.mjs` skips `docs/protocol/cloud` when it checks the packed docs.
 - **Problem:** The guides contract and the package contract disagree about the cloud protocol pages.
 - **Impact if no action:** A reader of the guides contract expects the cloud pages in the package, and an author can link to them from a shipped page.
 - **Root question:** Which protocol pages does the guides contract say the package ships?

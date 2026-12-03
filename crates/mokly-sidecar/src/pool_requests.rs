@@ -100,7 +100,7 @@ impl Pool {
                         .insert(result.generation.clone(), bundle.params.clone());
                     slot.generations.insert(result.generation.clone(), epoch);
                     slot.maps.remove(&result.generation);
-                    slot.described.remove(&result.generation);
+                    result.already_described = slot.described.remove(&result.generation);
                     slot.bindings.remove(&result.generation);
                 }
                 (Call::CssModules(maps), _) => {
@@ -171,7 +171,7 @@ impl Pool {
                 tracing::warn!(%error, "sidecar context preparation failed before its bundle");
                 Ok(())
             }
-            outcome => outcome,
+            outcome => outcome.map(|_| ()),
         }
     }
 }
@@ -186,9 +186,11 @@ pub(super) fn generation(call: &Call) -> Option<&str> {
         Call::RenderPage(value) => Some(&value.generation),
         Call::CssModules(value) => Some(&value.generation),
         Call::Hello(_)
+        | Call::ReadStorybook(_)
         | Call::Bundle(_)
         | Call::RestoreGeneration(_)
         | Call::ProcessCss(_)
+        | Call::TransformViteCss(_)
         | Call::Dispose(_)
         | Call::PrepareContext(_)
         | Call::DisposeContext(_)

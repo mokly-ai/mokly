@@ -69,9 +69,17 @@ define the cross-origin session, and the
 [frame link navigation contract](../../docs/protocol/mokly-frame-link-navigation.md)
 defines the navigation events that the host resolves.
 
-Version 6 sessions offer the five element methods. Versions 5 and 4 keep
-component inspection under the
-[earlier probe rules](../../docs/protocol/mokly-frame-probe-wire.md#earlier-probes).
+Version 6 sessions offer the five element methods. In them, a list whose
+reply passes the message cap comes in parts under the
+[list parts rules](../../docs/protocol/mokly-frame-probe-wire-v6.md#list-parts).
+Versions 5 and 4 keep component inspection and one reply for each list, under
+the [earlier probe rules](../../docs/protocol/mokly-frame-probe-wire.md#earlier-probes).
+
+`postMessageAdapter` sends the changes of the instance highlight, the element
+pick, and the subscription through its
+[state channel](../../docs/protocol/mokly-frame-adapter-cross-origin.md#state-channel).
+The channel sends at most one request of each kind at a time. A state change
+waits for a free request slot, so it never rejects with `limit`.
 
 ### Usage updates
 
@@ -196,21 +204,35 @@ of spelling them in source.
   shared core starts
 - [`src/adapters/post_message_adapter.ts`](./src/adapters/post_message_adapter.ts)
   — `postMessageAdapter`, the opt-in adapter for documents on a separate
-  origin. It requests instance box models and document content boxes from
-  the probe.
+  origin. It runs the handshake and the session of a mount, and it joins the
+  inspection methods, the element methods, and the state channel.
+- [`src/adapters/message_inspection.ts`](./src/adapters/message_inspection.ts)
+  — `messageInspection`, the instance methods of a cross-origin mount: the
+  boundary list, the highlight, the scroll, the box model, and the content
+  box. The highlight changes through the state channel.
+- [`src/adapters/message_state_channel.ts`](./src/adapters/message_state_channel.ts)
+  — `messageStateChannel`, which sends at most one request of each state
+  kind, resolves a replaced call with no request, and gives a waiting state
+  the next free request slot
 - [`src/adapters/earlier_probe.ts`](./src/adapters/earlier_probe.ts) — the
-  version 4 and version 3 handshakes and the check of their replies. Through
-  them `postMessageAdapter` runs a version 4 session without the plain-wheel
-  forwarding or element inspection, and rejects a version 3 page with `version`.
+  version 5, 4, and 3 handshakes and the check of their replies. Through them
+  `postMessageAdapter` runs a version 5 or 4 session without element
+  inspection, runs a version 4 session also without the plain-wheel
+  forwarding, and rejects a version 3 page with `version`.
 - [`src/adapters/message_elements.ts`](./src/adapters/message_elements.ts) —
-  the element methods of a version 5 mount and the check that a boundary
-  reply matches its request.
+  the element methods of a version 6 mount and the check that a boundary
+  reply matches its request. The element pick changes through the state
+  channel.
 - [`src/adapters/probe_events.ts`](./src/adapters/probe_events.ts) —
   `probeFrameEvent`, which turns a validated probe event message into its
   frame event
 - [`src/adapters/message_transport.ts`](./src/adapters/message_transport.ts)
   — `messageTransport`, the bounded request and reply state of one
-  cross-origin session
+  cross-origin session. A list request stays pending until its last part. It
+  tells the state channel when a request settles and when a slot is free.
+- [`src/adapters/list_reply_parts.ts`](./src/adapters/list_reply_parts.ts) —
+  `listReplyParts`, which joins the parts of a version 6 list reply and stops
+  at the first part that breaks the order or a bound of the list
 - [`src/adapters/frame_usage.ts`](./src/adapters/frame_usage.ts) —
   `frameUsage`, `frameEvents` and `wireEvents`, which turn validated usage
   into frame probe metadata and the allowed events of a wire version
@@ -236,11 +258,13 @@ of spelling them in source.
 
 - [Frame package contract](../../docs/protocol/mokly-frame-package.md)
 - [Frame adapter contract](../../docs/protocol/mokly-frame-adapter.md)
+- [Cross-origin frame adapter](../../docs/protocol/mokly-frame-adapter-cross-origin.md)
 - [Frame elements contract](../../docs/protocol/mokly-frame-elements.md)
 - [Frame content box contract](../../docs/protocol/mokly-frame-content-box.md)
 - [Frame canvas input contract](../../docs/protocol/mokly-frame-canvas-input.md)
 - [Frame probe contract](../../docs/protocol/mokly-frame-probe.md)
 - [Frame probe wire protocol](../../docs/protocol/mokly-frame-probe-wire.md)
+- [Frame probe wire protocol v6](../../docs/protocol/mokly-frame-probe-wire-v6.md)
 - [Frame link navigation](../../docs/protocol/mokly-frame-link-navigation.md)
 - [Logical navigation](../../docs/protocol/mokly-navigation.md)
 - [Selection and events](../../docs/protocol/mokly-viewer-selection.md#selection-events-and-imperative-use)

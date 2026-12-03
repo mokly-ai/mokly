@@ -9,11 +9,13 @@ use mokly_graph::key::NodeKey;
 use mokly_graph::types::{DocumentPlan, RenderGenerationMock};
 use mokly_html::{composition::Composed, parse};
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
+use mokly_model::catalogue::EntryContent;
 use mokly_model::projection;
 use mokly_model::public_index::RemovedPreview;
-use mokly_model::public_records::CatalogueRecord;
+use mokly_model::public_records::{CatalogueRecord, CatalogueStory};
 use mokly_model::review::{EntryChangeReason, ReviewState};
 use mokly_model::usage::CatalogueUsage;
+use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::{projection_index, projection_removed};
@@ -22,11 +24,19 @@ use super::support::{classified, entry, result};
 
 #[test]
 fn removed_records_and_previews_share_the_pinned_identity_and_metadata() {
+    let mut button = entry("button", EntryKind::Component, None);
+    let EntryContent::Component { story, .. } = &mut button.content else {
+        panic!("the base button is a component")
+    };
+    *story = Some(CatalogueStory {
+        name: "Primary".into(),
+        url: Some("https://example.com/?path=/story/button--primary".into()),
+    });
     let entries = vec![
         entry("screen", EntryKind::Screen, None),
         entry("page", EntryKind::Page, None),
         entry("document", EntryKind::Document, None),
-        entry("button", EntryKind::Component, None),
+        button,
         entry("button/compact", EntryKind::Component, Some("button")),
     ];
     let changes = entries
@@ -46,8 +56,23 @@ fn removed_records_and_previews_share_the_pinned_identity_and_metadata() {
     let state = projection_index::publication("mokly.config.json".into(), "base");
     let mut index = projection::index(&result.before.catalogue().model, &[], &state);
     projection_index::apply(&mut index, &result);
+    let base = index
+        .components
+        .iter()
+        .find(|entry| entry.entry.path == "button")
+        .unwrap();
+    assert_eq!(
+        serde_json::to_value(base).unwrap()["story"],
+        json!({"name": "Primary", "url": "https://example.com/?path=/story/button--primary"})
+    );
     let records = projection_removed::records(&result, index);
     assert_eq!(records.len(), 5);
+    let removed = records
+        .iter()
+        .find(|record| record.entry.path() == "button")
+        .unwrap();
+    let serialized = serde_json::to_value(removed).unwrap();
+    assert_eq!(serialized["entry"].get("story"), None, "{serialized}");
     for (record, removed) in records.iter().zip(&result.snapshot.removed_entries) {
         assert_eq!(record.folder_titles, removed.folder_titles);
         assert_eq!(record.parent_title, removed.parent_title);

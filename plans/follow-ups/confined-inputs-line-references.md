@@ -47,6 +47,15 @@
   "Sampling And Recycling" in `docs/protocol/mokly-sidecar-memory.md`. It
   links that section beside the copy.
 - **Related:**
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
+    a shared wider fix. That item asks the user for a rule of the shared
+    skills. Under it, an item points to each protocol rule with a section link
+    and the opening words of the rule. B here gives that form to the two
+    references of one item. Neither item waits for the other.
+  - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
+    [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
+    the same class, moved protocol pointers in other items. Their option C
+    gives section links, as B here does. Neither item waits for the other.
   - `plans/follow-ups/confined-postcss-inputs.md`, the corrected item: its
     line 7 and line 30 cite the moved lines
     `docs/protocol/mokly-sidecar-postcss.md:75-98`.

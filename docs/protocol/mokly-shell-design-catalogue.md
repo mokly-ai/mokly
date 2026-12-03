@@ -123,7 +123,7 @@ itself:
   `design/canvas/outcomes/removed/inspect` from an artboard on the Inspect
   tab. The rows of Survey, Invite, Archive and Timeline open the `long`,
   `loading`, `unavailable` and `no-view` states of
-  `design/canvas/outcomes/removed`. The `Overdue · Moved` row is a picture.
+  `design/canvas/outcomes/removed`.
 - The moved Invoice's Related docs row opens `design/canvas/stage/document`.
   The stepper's Previous change and Next change open the Changes artboards of
   Welcome, Details, the Example tour, Invoice, Farewell, Survey, Invite and
