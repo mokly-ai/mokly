@@ -1,5 +1,7 @@
 # Component Stylesheets
 
+Status: Mokly does not accept `parts` yet, so a declared path resolves from the configuration directory. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) resolves it from the base folder of the component's part. Mokly does not limit the marker and the placement to the rules of the document's own part yet. [Milestone 5 of the configuration parts plan](../../plans/config-parts.md#milestone-5-stylesheet-rules-of-each-part) adds this limit.
+
 ## Two Kinds Of Component CSS
 
 A component's CSS reaches a document in two ways. Styles that a
@@ -38,10 +40,10 @@ export const action = defineComponent({
 });
 ```
 
-Each value is a nonempty, normalized POSIX path, relative to the
-configuration file like a configured local stylesheet, to an existing,
-regular stylesheet input inside `repoRoot` with a case-insensitive
-`.css` suffix. Under the
+Each value is a nonempty, normalized POSIX path to an existing, regular
+stylesheet input inside `repoRoot` with a case-insensitive `.css` suffix. The
+path is relative to the [base folder](./mokly-configuration-parts.md#paths) of
+the component's part, like a configured local stylesheet of that part. Under the
 [Vite adapter](./mokly-vite-adapter-styles.md#stylesheet-transforms), a
 declared stylesheet may use any of Vite's stylesheet languages. Under the
 adapter, only the lowercase form of a stylesheet suffix makes a file a
@@ -91,15 +93,22 @@ reserved for tokens, and this is the only token.
 
 The shared `stylesheets` list of a configured rule accepts local paths, HTTP(S) URLs, or that token, at most once. `lightStylesheets` and
 `darkStylesheets` accept strings only; a marker there or a second marker in the
-shared list fails loading with `config-invalid`. Matching route rules stay unique. With a marker, the
+shared list fails loading with `config-invalid`. Each `match` stays unique
+within its part. A document uses the first matching rule of its entry's
+[part](./mokly-configuration-parts.md#membership-and-order). The declared links
+of the document come from every component that it renders, also from a
+component of another part. With a marker, the
 declared links take its position in the matching shared list. Without one,
 they follow all shared links and precede the matching scheme-specific links.
-No marker emits a literal `<link>`. A rule for another route has no effect.
+No marker emits a literal `<link>`. A rule for another route, or a rule of
+another part, has no effect on the document.
 
 A local file may be both configured and declared through the same validated
-input. It supplies one delivery root. On a matching route the document carries one link, at the
-configured position. A declaration whose configured rule does not match the route
-follows ordinary component linking. Configuration supplies placement;
+input. It supplies one delivery root. When the matching rule of the document
+configures the file, the document carries one link, at the configured
+position. A declaration whose configured rule does not apply to the document,
+because the rule is for another route or of another part, follows ordinary
+component linking. Configuration supplies placement;
 declarations supply required links, not CSS ownership. This overlap is not an
 error or an ignored input.
 

@@ -1,6 +1,6 @@
 # Root Discovery And Source Membership
 
-Status: Mokly does not read a `stories` function in `main.*` or the `stories` entries that Storybook presets add yet. The [Storybook stories function item](../../plans/follow-ups/storybook-stories-function-not-read.md) adds both.
+Status: Mokly does not accept `parts` yet, so a root's `dir` resolves from the configuration directory, and no message names a part. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts, their base folders, their configuration order, and their names in messages. A root still names its own Storybook folder. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the folder to the part. Mokly does not read a `stories` function in `main.*` or the `stories` entries that Storybook presets add yet. The [Storybook stories function item](../../plans/follow-ups/storybook-stories-function-not-read.md) adds both.
 
 This page complements [roots configuration](./mokly-configuration.md#roots).
 It defines the filesystem boundary that Serve, `build`, `publish`, and
@@ -22,8 +22,10 @@ concern the working tree.
 ## Traversal And Races
 
 A repository or root identity error that is not benign fails before any
-per-root validation. Walks run in declared root order and validate matched
-files during each walk. The first denial or empty-root failure stops the pass.
+per-root validation. Walks run in the
+[configuration order](./mokly-configuration-parts.md#membership-and-order) of
+the roots and validate matched files during each walk. The first denial or
+empty-root failure stops the pass.
 Walks skip directories that vanish or are replaced
 (`ENOENT` or `ENOTDIR`). Other read or projection errors fail with
 `config-invalid`, naming the repository-relative path and error code
@@ -117,17 +119,23 @@ diagnostics name `roots[<index>].files`; folder diagnostics name the owning
 folder record.
 
 When a file matches two configured roots before exclusions, fail
-`config-invalid` with `file <path> is matched by roots[<n>] and roots[<m>]`.
-The path is repository-relative, and the indices are the zero-based indices
-of the configured roots. Physical aliases participate in this check.
+`config-invalid` with `file {path} is matched by roots[{n}] and roots[{m}]`.
+In the parts shape, each root name starts with its part, as in
+`file {path} is matched by parts[{p}].roots[{n}] and parts[{q}].roots[{m}]`.
+The two roots can belong to one part or to two parts. The path is
+repository-relative. Each index is zero-based: the index of the part in
+`parts`, and the index of the configured root in its part. Physical aliases
+participate in this check.
 
 ## Root Fields
 
-`roots` is a non-empty list of root objects. `dir` names an existing
-directory inside `repoRoot`, config-relative. A root needs `dir` unless it
-names a Storybook folder. A root without `dir` takes its directories from
-`main.*` under the [roots from `main.*` rules](#roots-from-main). `storybook`
-names the root's [Storybook folder](./mokly-storybook.md#storybook-folders).
+The `roots` of a [part](./mokly-configuration-parts.md#part-fields) are a
+non-empty list of root objects. `dir` names an existing
+directory inside `repoRoot`, relative to the base folder of the part. A root
+needs `dir` unless its part names a
+[Storybook folder](./mokly-storybook.md#storybook-folders). A root without
+`dir` takes its directories from `main.*` under the
+[roots from `main.*` rules](#roots-from-main).
 `files` is a non-empty list of safe relative POSIX globs matched against
 paths relative to `dir` with the same glob syntax and path rules as
 `watch.rules[].paths`; it defaults to `**/*.mockup.{ts,tsx}`,
@@ -138,23 +146,26 @@ stories files, the kinds of the
 and Markdown documents. `path` is a path under the
 [segment grammar](./mokly-paths.md#segment-grammar) and prefixes every path
 derived from the root. `transparent` lists directory names, each a valid
-segment, that derivation removes. Omitting `roots` means `[{ dir: "specs" }]`.
-A missing directory, an empty or duplicate glob, two roots with the same
-`dir`, or an invalid `path` or `transparent` value fails with
-`config-invalid` naming `roots[<index>].<field>`.
+segment, that derivation removes. A part without `roots` has one root,
+`{ dir: "specs" }`, in its base folder.
+A missing directory, an empty or duplicate glob, two roots whose `dir` names
+the same directory, also in two parts, or an invalid `path` or `transparent`
+value fails with `config-invalid` naming `roots[{n}].{field}`. In the parts
+shape, each message that names a root starts with its part, as in
+`parts[{p}].roots[{n}].{field}`.
 
 ## Roots From `main.*`
 
-The objects of `roots` are the configured roots. A configured root that names
-a Storybook folder and has no `dir` takes its directories from the final
-`stories` list of that folder. Storybook computes that list from the folder's
-`main.*` and presets. The
+The objects of `roots` are the configured roots. A configured root without
+`dir` takes its directories from the final `stories` list of its part's
+Storybook folder. Storybook computes that list from the folder's `main.*` and
+presets. The
 [Storybook main file rules](./mokly-storybook-main.md#reads-before-discovery)
 say when Mokly reads that `main.*`, what a failure gives, and which edits load
-it again.
+it again. Mokly reads each folder once, also when several parts name it.
 
 Each `stories` entry becomes one root of the configured root. These roots take
-the place of the configured root in the declared root order, in the order of
+the place of the configured root in the configuration order, in the order of
 the entries. A string entry is a glob relative to the Storybook folder. Its
 directory is the part before the first segment with a glob character, and the
 rest is its files glob. A string entry without a glob character reads as in

@@ -899,35 +899,35 @@ later milestone builds gets a status line below the title, which links the
 heading of that milestone.
 
 - [ ] Add `mokly-configuration-parts.md` with these sections:
-  - [ ] The two shapes with one example each (C3, C5), and the part fields and
+  - [x] The two shapes with one example each (C3, C5), and the part fields and
         the base folder (C1, C4).
-  - [ ] The paths and their bases (C6), and membership and configuration order
+  - [x] The paths and their bases (C6), and membership and configuration order
         (C9).
-  - [ ] The catalogue-wide fields with the reasons of C7 and C8.
-  - [ ] The error and the message of C3, and the setting names of C29.
-  - [ ] Decision E with its rejected options A to D.
+  - [x] The catalogue-wide fields with the reasons of C7 and C8.
+  - [x] The error and the message of C3, and the setting names of C29.
+  - [x] Decision E with its rejected options A to D.
   - [ ] Waits for Decision 1: the checks of an empty `parts` and of
         `parts[{p}].dir`.
-  - [ ] Link the page from `mokly-configuration.md`. Leave
+  - [x] Link the page from `mokly-configuration.md`. Leave
         `docs/protocol/README.md`, which lists pages selectively and has 250
         lines.
-- [ ] Update `mokly-configuration.md`:
-  - [ ] The field list, with `parts`, and with `storybook`, `renderer`,
+- [x] Update `mokly-configuration.md`:
+  - [x] The field list, with `parts`, and with `storybook`, `renderer`,
         `postcss`, and `stylesheets` as part fields.
-  - [ ] "Shape" with the bases of C6, and "Validation" with the `storybook`
+  - [x] "Shape" with the bases of C6, and "Validation" with the `storybook`
         settings as part fields.
-  - [ ] "Roots" with C15, and "Layout" with one part for each product.
-- [ ] Update `mokly-root-discovery.md`:
-  - [ ] "Root Fields" without `storybook`, with `dir` from the part's base
+  - [x] "Roots" with C15, and "Layout" with one part for each product.
+- [x] Update `mokly-root-discovery.md`:
+  - [x] "Root Fields" without `storybook`, with `dir` from the part's base
         folder.
-  - [ ] Walks in configuration order, and the overlap message with
+  - [x] Walks in configuration order, and the overlap message with
         `parts[{p}].roots[{n}]` in the parts shape.
-  - [ ] "Roots From `main.*`" with the part's folder. Mokly reads each folder
+  - [x] "Roots From `main.*`" with the part's folder. Mokly reads each folder
         once, also when several parts name it.
-- [ ] Update `mokly-paths.md`: the roots table, with `dir` from the part's base
+- [x] Update `mokly-paths.md`: the roots table, with `dir` from the part's base
       folder and needed unless the part names a Storybook folder. The roots of
       every part merge into one catalogue.
-- [ ] Update `mokly-component-stylesheets.md`: a declared path resolves from
+- [x] Update `mokly-component-stylesheets.md`: a declared path resolves from
       the base folder of its component's part, and the marker and the
       placement use the rules of the document's own part (C10).
 - [ ] Update `mokly-configuration-imported-styles.md`: configured paths from the
@@ -935,15 +935,15 @@ heading of that milestone.
       (C13, C14).
   - [ ] Waits for Decision 4: the owner part of a stylesheet that one part
         links and another part holds, or that several parts link.
-- [ ] Update the decision "one top-level list serves every root" of
+- [x] Update the decision "one top-level list serves every root" of
       `mokly-instance-ids.md:63-66` to every part, with the reason of C8.
-- [ ] Read `mokly-configuration-module-resolution.md` and
+- [x] Read `mokly-configuration-module-resolution.md` and
       `mokly-build-warnings.md`. Change each sentence that assumes one part.
-- [ ] Add the status lines. Each line links the milestone that builds its
+- [x] Add the status lines. Each line links the milestone that builds its
       behaviour:
-  - [ ] Milestone 3 for the shape, the paths, and the checks.
-  - [ ] Milestone 4 for the Storybook folder, and Milestone 5 for the rules.
-  - [ ] Milestones 6 and 8 for the renderer, and Milestone 9 for the PostCSS
+  - [x] Milestone 3 for the shape, the paths, and the checks.
+  - [x] Milestone 4 for the Storybook folder, and Milestone 5 for the rules.
+  - [x] Milestones 6 and 8 for the renderer, and Milestone 9 for the PostCSS
         module of each part.
 
 ## Milestone 2: Documentation of rendering, Storybook, Vite, and the other pages
@@ -1112,6 +1112,10 @@ the temporary states of C32.
       of C3 before the schema check, as `config_postcss::shape` does, so that
       its message wins. Check the duplicate `match` values and the root globs
       of each part.
+  - [ ] Compare the authored text of `roots[].dir` for a repeated directory
+        only inside one part. Keep the check of the resolved directory across
+        all parts. Test two parts that both write `{ "dir": "specs" }` with
+        different base folders.
 - [ ] Resolution: resolve the parts in configuration order, each with its base
       folder, renderer, PostCSS module, rules, and roots. Give each resolved
       root its part. Resolve the flat shape to one part (C3, C4, C9).
