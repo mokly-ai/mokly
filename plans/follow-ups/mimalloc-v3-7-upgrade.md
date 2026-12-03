@@ -112,6 +112,9 @@
   - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md)
     measures the transparent huge pages of the same allocator in `build` and
     `publish`, and an upgrade changes the allocator under those measurements.
+  - [compact-payload-doubled-blocks.md](./compact-payload-doubled-blocks.md)
+    uses the `realloc` rule and the size classes of mimalloc v3.3.2, and an
+    upgrade changes the allocator under that measurement.
 - **Recommendation:** B. It removes both problems with upstream's own fixes and
   adds no source that Mokly must keep.
 - **Action:** fix after merge, apply B, because no crates.io release vendors
