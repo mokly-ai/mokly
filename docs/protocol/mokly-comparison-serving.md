@@ -1,17 +1,20 @@
 # Comparison Generation And Serving
 
-Status: Limiting static before snapshots to comparable and removed entries and their embedded documents, and retaining only their resources, waits for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+Status: In a build with a comparable or removed entry, limiting static before snapshots to those entries and their embedded documents, and retaining only their resources, waits for the [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md).
 
 ## Generation And Serving
 
 A comparison generation is an immutable set of files under
-`mokly-viewer/diffs/generations/<generation>/`. A generation of `build` holds
-the [historical file](./mokly-entry-details.md#files) of each removed entry
-at `entries/<entry path>.json`, the removed
-previews of the [removed previews contract](./mokly-removed-previews.md), and
-its [before side](#before-side-of-a-build) at the paths of the
+`mokly-viewer/diffs/generations/<generation>/`. The set can be empty. A
+generation of `build` holds the
+[historical file](./mokly-entry-details.md#files) of each removed entry at
+`entries/<entry path>.json`, the removed previews of the
+[removed previews contract](./mokly-removed-previews.md), and its
+[before side](#before-side-of-a-build) at the paths of the
 [artifact path contract](./mokly-artifact-paths.md). It holds no after
-snapshot. The after pane of its comparison reads the current document. A
+snapshot. It holds no file when no reader can open one, under the
+[before side rule](#before-side-of-a-build). The after pane of its comparison
+reads the current document. A
 selected generation of Serve holds the before and after snapshots with their
 transitive resources.
 Decision: `build` writes no after snapshot and no repeated before snapshot,
@@ -63,7 +66,27 @@ presents a current document. No descriptor or second pointer exists.
 
 ### Before Side Of A Build
 
-A generation of `build` holds no before snapshot of a document in two cases. In
+A generation of `build` holds no file when all of these hold:
+
+- The index lists no removed entry.
+- No current entry detail has `workspace.comparisonEligible: true`.
+- In the index, no current component record and no view of a current screen or
+  component has a ready `comparison` with `eligible: true`.
+
+Such a generation holds no before document, before resource, viewer face,
+historical file, or preview. The index still names its root in
+`comparisonUrl`. Each view keeps the `sameDocument` marker of the
+[entry detail rule](./mokly-entry-details.md#same-document). Decision: such a
+build writes no generation file, because a reader opens one only for the
+before pane of a compared row or for a removed entry. Setting `comparisonUrl`
+to `null` was rejected, because readers take `null` as a build without a ready
+comparison. Decision: the rule reads the index flags as well as the detail
+flag, because a detail omits its workspace until every input of its usage
+lists is proven. The viewer then decides from the index flags whether the row
+compares, so the detail flag alone was rejected.
+
+Every other generation of `build` holds the before side that the rules below
+keep. It holds no before snapshot of a document in two cases. In
 both cases, its before bytes equal its current document without the
 [frame probe](./mokly-frame-probe.md#publication-boundary) script, template, and
 link attributes. One case is the document of a view with `sameDocument: true`
@@ -87,11 +110,12 @@ A moved or case-renamed entry keeps every before snapshot, because both cases
 need the same path on both sides. Decision: the rule does not pair the two
 paths of a move, because moves are rare, so their snapshots cost little.
 
-The generation holds every stylesheet, asset, and public file that a before
-document reaches, also without a snapshot of that document, and the viewer's
-two faces under `snapshots/mokly-viewer/fonts/`. Decision: the build skips no
-equal before resource, because no viewer or host can redirect the `url()` and
-`@import` requests that a before stylesheet resolves on the before side.
+Every other generation of `build` holds every stylesheet, asset, and public
+file that a before document reaches, also without a snapshot of that document,
+and the viewer's two faces under `snapshots/mokly-viewer/fonts/`. Decision:
+the build skips no equal before resource, because no viewer or host can
+redirect the `url()` and `@import` requests that a before stylesheet resolves
+on the before side.
 
 ## Serve
 

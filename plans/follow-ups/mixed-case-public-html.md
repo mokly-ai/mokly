@@ -228,6 +228,11 @@
       `crates/mokly-graph/src/planning_resources.rs`.
     - [dev-preparation-partial-build.md](./dev-preparation-partial-build.md),
       in `crates/mokly-server/src/assets.rs`.
+  - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
+    option C joins the embed scan with the closure walk that this item
+    changes. Until this item lands, that walk reads only lowercase `.html`
+    and `.htm` files as HTML and decodes UTF-16 HTML as UTF-8, so C keeps
+    the scan for those files. Neither item waits for the other.
 - **Recommendation:** E. It makes the walk and the rule diff follow the table
   by which Serve and Mokly Cloud deliver each file, and read each file as a
   browser does, so every file that they serve as HTML or CSS gets the checks

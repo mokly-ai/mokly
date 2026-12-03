@@ -6,5 +6,7 @@ mod marker_route_tests;
 mod marker_support;
 mod marker_tests;
 mod marker_views;
+mod no_files_support;
+mod no_files_tests;
 mod output_tests;
 mod support;

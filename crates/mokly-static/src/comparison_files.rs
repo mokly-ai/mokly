@@ -15,7 +15,7 @@ use crate::comparison_embeds::EmbeddedDocuments;
 use crate::comparison_facts::DocumentFacts;
 use crate::error::{Error, InternalError, Result};
 use crate::resource_bytes;
-use crate::stage_writer::PendingComparison;
+use crate::stage_writer::{PendingComparison, StageWriter};
 
 pub(crate) fn graph<T>(result: std::result::Result<T, GraphError>) -> Result<T> {
     match result {
@@ -25,6 +25,33 @@ pub(crate) fn graph<T>(result: std::result::Result<T, GraphError>) -> Result<T> 
             source: Box::new(source),
         }),
     }
+}
+
+/// Set current view markers from the plans and the comparison's byte equality.
+pub(crate) fn mark_same_documents(
+    before: &dyn RenderGeneration,
+    head: &dyn RenderGeneration,
+    facts: &DocumentFacts<'_>,
+    details: &mut BTreeMap<String, EntryDetail>,
+    writer: &StageWriter,
+) -> Result<()> {
+    let entries = &before.catalogue().model.entries;
+    for plan in before
+        .plans()
+        .values()
+        .filter(|plan| plan.viewport.is_some())
+    {
+        writer.checkpoint()?;
+        let entry = &entries[plan.entry];
+        same_document(
+            head,
+            entry,
+            details.get_mut(&entry.metadata.path),
+            plan,
+            facts.of(&plan.route).same_document,
+        );
+    }
+    Ok(())
 }
 
 /// Write before resources and the documents that differ or have a before-side reader.

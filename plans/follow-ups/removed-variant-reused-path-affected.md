@@ -191,6 +191,11 @@
     item decides which side gives the facts that fill them. Both recommended
     options change `WorkspaceProjection::workspace`, so one branch can carry
     both, or the later fix adapts to the earlier one.
+  - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
+    options B and C keep before snapshots by the row flag
+    `workspace.comparisonEligible`. `eligible` sets that flag from
+    `can_compare` and `comparison_kind`, the functions that this item
+    changes. Neither item waits for the other.
 - **Recommendation:** B. It follows the side rule of the branch-point lookup
   contract in every reader of the projection, and it fixes the moved parent,
   while A fixes only the parent of a shared path. C adds the shared parent

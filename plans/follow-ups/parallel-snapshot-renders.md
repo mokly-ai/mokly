@@ -30,7 +30,7 @@
     planned document and no generated resource. Then
     `EmbeddedDocuments::contains`, at lines 33-35, accepts every route, so
     the writer writes every deferred route. The rule "Before Side Of A
-    Build", at `docs/protocol/mokly-comparison-serving.md:77-79`, requires
+    Build", at `docs/protocol/mokly-comparison-serving.md:102-104`, requires
     it.
   - **Ordered stream:** `RenderGeneration::schedule_comparison_stream`, at
     `crates/mokly-graph/src/types.rs:215`. On the worker pool,
@@ -127,8 +127,11 @@
       holds no frame element to the Skip path, through a fact then named
       `before_frames`. Commit `4719edf23` renamed the fact
       `before_embed_markup` and made it count the `base` element too. No
-      current page of #709 holds either element, so on #709 every route
-      takes the Skip path, and the writer renders none.
+      current page of #709 holds either element. So until 2026-12-03, every
+      route of #709 took the Skip path, and the writer rendered none. Since
+      2026-12-03, `write_before` does not run on #709. #709 has no comparable
+      or removed entry, and such a build writes no file into its comparison
+      generation.
     - One render at a time kept 59 % of the 4 CPUs busy, because the core
       composes while the sidecar renders.
     - The page writes, on the ordered stream, reached a render concurrency
@@ -173,7 +176,7 @@
       route that `EmbeddedDocuments::contains` accepts: a route that a before
       document or a copied public file embeds, or every deferred route under
       the keep-all fallback. That fallback has three triggers, under "Before
-      Side Of A Build" in `docs/protocol/mokly-comparison-serving.md:77-79`:
+      Side Of A Build" in `docs/protocol/mokly-comparison-serving.md:102-104`:
       a local embed address that the scan cannot resolve, a `<base href>`
       that it cannot resolve, and an address under `mokly-generated/` that
       names no planned document and no generated resource. The answer of
@@ -367,6 +370,10 @@
     a rule that each measurement shows a count of the changed path. A
     measurement of this item needs a workload whose views change. Neither
     item waits for the other.
+  - [snapshot-resource-copies.md](./snapshot-resource-copies.md): it
+    measures the copies of the before resources, the public files, and the
+    viewer faces, which option B here keeps on the calling thread. A fix
+    there changes those loops. Neither item waits for the other.
 - **Recommendation:** B. It reuses the ordered stream of the page writes,
   keeps the files, the `sameDocument` marker, and the first error, and saves
   about a sixth of the render time of a pull request whose views change.

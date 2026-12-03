@@ -20,7 +20,7 @@
   - A selected generation of Serve is named `selected-<uuid>`, under the same page at lines 70-71.
   - No receiver checks a generation name against its files. Mokly Cloud only requires each comparison file of an upload to sit under the root that the index names, at `crates/mkc-mokly-contract/src/bundle_validation.rs:134-139`.
   - #224, commit `f93afceaa` of 2026-10-29, added the sentence. Serve already named its generation from the classification since #199.
-  - `docs/protocol/mokly-comparison-serving.md` has 249 lines, and the cap for a protocol page is 250.
+  - `docs/protocol/mokly-comparison-serving.md` has 213 lines, and the cap for a protocol page is 250.
 - **Problem:** The sentence gives one rule for every generation, but only `build` and `publish` meet it. Serve names a generation from its classification, and a selected generation by a random id.
 - **Impact if no action:** A reader can expect a Serve generation name to change only when its files change, or try to check the name against the files. Both fail in Serve.
 - **Root question:** What does the comparison serving page promise about the name of a generation in each command?

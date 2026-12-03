@@ -224,7 +224,7 @@
     unsupported input stays hidden, as the render cache already allows
     today. It changes
     `docs/protocol/mokly-comparison.md` (Sides),
-    `docs/protocol/mokly-comparison-serving.md` (line 160, "renders both
+    `docs/protocol/mokly-comparison-serving.md` (line 185, "renders both
     sides"), `docs/protocol/mokly-comparison-capture.md`,
     `docs/protocol/mokly-base-preparation.md` (early renders),
     `docs/protocol/mokly-runtime.md` (render graph and cache), and

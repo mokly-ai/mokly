@@ -10,7 +10,7 @@
   `collect_tree`), `crates/mokly-html/src/embeds.rs` (`holds_embed_markup`),
   `crates/mokly-compare/src/comparison_consumer.rs` (where the comparison
   sets `before_embed_markup`), and the before side rule in
-  `docs/protocol/mokly-comparison-serving.md:77-82`.
+  `docs/protocol/mokly-comparison-serving.md:102-107`.
 - **Reason:** The fix narrows a rule of the before side protocol that
   workspace 443 decided, so it needs the user.
 
@@ -47,8 +47,8 @@
   snapshot, which no frame and no pane loads. The writer also reads every
   equal document with a `base` element, only to find such a base.
 - **Impact if no action:** A catalogue with one such page copies every equal
-  before document into each comparison generation, and its build renders
-  each of them again. No pane breaks.
+  before document into the generation of each build with a comparable or
+  removed entry, and that build renders each of them again. No pane breaks.
 - **Root question:** Should an unresolvable `<base href>` keep every before
   snapshot when no address of its document resolves against it?
 - **Options:**
@@ -86,8 +86,8 @@
     every option there keeps the scan fallback that B here narrows, and its
     options B and D hold a document by route when `before_embed_markup` is
     false. Neither item waits for the other.
-  - [snapshot-resource-copies.md](./snapshot-resource-copies.md): its Terms
-    copy the fallback for an unresolvable `<base href>`, at
+  - [snapshot-resource-copies.md](./snapshot-resource-copies.md): its
+    Background copies the fallback for an unresolvable `<base href>`, at
     `comparison_embeds.rs:102-105`, which B here narrows. Neither item waits
     for the other.
   - [generation-layout-requirement.md](./generation-layout-requirement.md):

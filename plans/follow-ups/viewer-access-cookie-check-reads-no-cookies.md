@@ -22,5 +22,6 @@
 - **Left out:** Reading only the browser's stored cookies, because that leaves the outgoing requests unchecked.
 - **Wider fix:** B. One reader of complete headers for both checks removes the provisional-header path from the file.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/private-comparison-after-read-unchecked.md`: the same spec file. Its new checks read the cookie names of the pane reads, so they can use the helper of option B here. Neither item waits for the other.
 - **Recommendation:** B. Both checks read the same request boundary, and one helper keeps them alike.
 - **Action:** fix after merge, apply B, because the problem was on `origin/main` before the audit and needs its own branch.

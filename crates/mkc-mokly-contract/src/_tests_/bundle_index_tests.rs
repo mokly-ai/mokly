@@ -22,6 +22,34 @@ fn with_index(mut files: ArchiveFiles, index: &Value) -> ArchiveFiles {
 }
 
 #[test]
+fn accepts_a_ready_plan_with_no_generation_files() {
+    let files = compared();
+    let mut index: Value = serde_json::from_slice(&files[INDEX_PATH]).unwrap();
+    let root = index["comparisonUrl"].as_str().unwrap();
+    let (directory, _) = root.trim_end_matches('/').rsplit_once('/').unwrap();
+    let empty_root =
+        format!("{directory}/37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570/");
+    let mut inventory = marker(&files);
+    inventory["files"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|file| !file["path"].as_str().unwrap().starts_with(root));
+    index["comparisonUrl"] = json!(empty_root);
+    index["screens"] = json!([]);
+    index["components"] = json!([]);
+
+    let files = with_index(with_marker(files, &inventory), &index);
+    let bundle = validate(files);
+    assert!(bundle.is_ok(), "{bundle:?}");
+    let bundle = bundle.unwrap();
+    assert_eq!(bundle.index().changes_status(), ChangesStatus::Ready);
+    assert_eq!(
+        bundle.index().comparison_generation(),
+        Some(empty_root.as_str())
+    );
+}
+
+#[test]
 fn comparison_identity_and_status_must_agree_with_the_envelope() {
     let files = compared();
     let original: Value = serde_json::from_slice(&files[INDEX_PATH]).unwrap();

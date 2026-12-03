@@ -67,7 +67,7 @@
     do, directory indexes included. When it cannot resolve a local embed
     address or `<base href>`, or an address under `mokly-generated/` names
     no planned document and no generated resource, it keeps every before
-    snapshot. `docs/protocol/mokly-comparison-serving.md:72-84` requires
+    snapshot. `docs/protocol/mokly-comparison-serving.md:95-107` requires
     this.
   - The static build finds these documents with its own scan,
     `EmbeddedDocuments` in `crates/mokly-static/src/comparison_embeds.rs`,
@@ -209,6 +209,10 @@
   - [The earlier equal-before proposal](https://github.com/mokly-ai/mokly/blob/c55ee81fdb8e61a2a5a8cde724c4dc07eb6bb4d6/plans/follow-ups/skip-equal-before-snapshots.md):
     it records the proposed Serve capture change of 2026-12-01. #667
     retained both Serve sides and implemented the static embed retention.
+  - [snapshot-resource-copies.md](./snapshot-resource-copies.md): its skip
+    list needs the resources that each before resource reaches. The list of
+    what a pane loads, in option C here, can give them. Neither item waits
+    for the other.
 - **Recommendation:** C. It is the only option that fixes both Serve and
   the Changes evidence of embedded documents, although the static build
   keeps its own reader for the files that the walk does not read. B fixes

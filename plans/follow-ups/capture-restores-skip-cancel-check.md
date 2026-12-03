@@ -292,6 +292,10 @@
     passes of graph preparation run on the preparing thread with no check.
     Its option F, a test for the class, covers graph preparation only, not
     the reads here. Neither item waits for the other.
+  - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
+    option C rewrites the walk of `write_before`, whose checkpoint is the
+    first check after the reads here. That walk keeps a check before each
+    read. Neither item waits for the other.
 - **Recommendation:** D. It stops both live loops on every base with the check
   that Serve already uses, and each new reader of the base gets the check
   too.

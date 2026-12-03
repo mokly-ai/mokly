@@ -1,6 +1,6 @@
 # Changes Serving And Comparison
 
-Status: Limiting static before snapshots to comparable and removed entries and their embedded documents, and retaining only their resources, waits for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+Status: In a build with a comparable or removed entry, limiting static before snapshots to those entries and their embedded documents, and retaining only their resources, waits for the [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md).
 
 Continuation of [Changes And Screen Comparisons](./mokly-changes.md).
 
