@@ -104,6 +104,18 @@ retention disabled.
   again. `FrozenResources` in `mokly-server` forwards it.
 - [`src/graph.rs`](./src/graph.rs) defines `Graph`, which prepares one
   immutable render generation from the injected services.
+- [`src/session_build.rs`](./src/session_build.rs) provides
+  `Graph::prepare_session` for callers that drive validation one view at a time.
+- [`src/workers.rs`](./src/workers.rs) defines `ComparisonWorker::input` for
+  a single document and its checked closure.
+  `ValidatedView::from_input` extracts its validation facts in
+  [`src/session_collection.rs`](./src/session_collection.rs).
+- [`src/validation_summary.rs`](./src/validation_summary.rs) provides
+  `Session::validation_summary` and `Summary::finish` to accumulate view
+  results and close validation for the generation.
+- [`src/session_persistence.rs`](./src/session_persistence.rs) provides
+  `Session::retain_validated_view` to record the closure and offer a fresh
+  document to the render store after validation succeeds.
 - [`src/delivery_inputs.rs`](./src/delivery_inputs.rs) defines
   `DeliveryInputs`, the supplied stylesheet and imported asset metadata of a
   generation and the stores that related generations share. With several Vite

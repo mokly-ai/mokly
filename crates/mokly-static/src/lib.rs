@@ -5,6 +5,7 @@ pub mod error;
 pub mod file_read;
 pub mod filesystem;
 pub mod location;
+mod stage_files;
 pub mod stage_writer;
 pub mod transaction;
 
@@ -104,6 +105,10 @@ mod stage_support;
 #[cfg(test)]
 #[path = "_tests_/stage_writer_tests.rs"]
 mod stage_writer_tests;
+
+#[cfg(test)]
+#[path = "_tests_/stage_interleaving_tests.rs"]
+mod stage_interleaving_tests;
 
 #[cfg(test)]
 #[path = "_tests_/assembly_views_tests.rs"]

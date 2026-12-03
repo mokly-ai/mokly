@@ -7,7 +7,6 @@ use crate::cache::Artifact;
 use crate::closure::{ClosureBuilder, GeneratedResources};
 use crate::error::{GraphError, Result};
 use crate::session::Session;
-use crate::session_collection;
 use crate::types::ComparisonDocument;
 use crate::workers::{DocumentWorker, ValidatedView};
 
@@ -56,10 +55,7 @@ impl GeneratedResources for Session {
 
 impl DocumentWorker for Session {
     fn validate(&self, route: &str) -> Result<ValidatedView> {
-        Ok(session_collection::view(
-            route,
-            &self.validation_input(route, false)?,
-        ))
+        ValidatedView::from_input(route, &self.validation_input(route, false)?)
     }
 }
 

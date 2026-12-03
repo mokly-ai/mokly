@@ -92,7 +92,7 @@ pub mod resource_inputs;
 mod resource_keys;
 mod routing_inputs;
 mod routing_records;
-mod session;
+pub mod session;
 mod session_build;
 mod session_head;
 mod session_lookup;
@@ -154,7 +154,7 @@ mod session_collection;
 mod session_persistence;
 mod session_prefetch;
 pub mod store_memory;
-mod validation_summary;
+pub mod validation_summary;
 pub mod write_activity;
 
 #[cfg(test)]

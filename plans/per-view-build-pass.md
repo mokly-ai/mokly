@@ -531,22 +531,24 @@ Depends on: 2
 The comparison engine, the graph, and the stage writer get the seams that the
 pass needs. Behaviour does not change, and Serve and `build` keep their flows.
 
-- [ ] Move move pairing into a pre-pass method that returns the memo, the
+- [x] Move move pairing into a pre-pass method that returns the memo, the
       plans, the pairing, and the paths.
-- [ ] Give the per-view step a sink that receives both compositions of a view
+- [x] Give the per-view step a sink that receives both compositions of a view
       before its comparison drops them.
-- [ ] Move the post-pass into its own method and file, because `comparison.rs`
+- [x] Move the post-pass into its own method and file, because `comparison.rs`
       is near 300 lines. Let `compare_reusing` call the pre-pass, the view
       step, and the post-pass in turn.
-- [ ] Split the base preparation into a prepare part and a capture-and-keep
+- [x] Split the base preparation into a prepare part and a capture-and-keep
       part, and keep the failure handling for both.
-- [ ] Expose per-view validation in `mokly-graph`: the validated view, the
+- [x] Expose per-view validation in `mokly-graph`: the validated view, the
       closing summary, and the render store offer, so that a caller validates
       views one at a time.
-- [ ] Let head documents and a pending comparison generation share the stage
+- [x] Let head documents and a pending comparison generation share the stage
       writer.
-- [ ] Write unit tests for each seam first. Run
+- [x] Write unit tests for each seam first. Run
       `cargo nextest run -p mokly-compare -p mokly-graph -p mokly-static -p mokly-server`.
+- The implementor's report, the logs, and the byte comparison are in
+  `.context/per-view-build-pass/milestone-3/`.
 
 ## Milestone 4: Root limits for the pass
 
@@ -637,6 +639,9 @@ capture, the base capture of the build path, and their build-only code go.
       `one-shot-root-bound-depends-on-wiring.md` of workspace 499, whose test
       asserts the old order. Run the deletion audit of the `git-commit` skill.
 - [ ] Move the tests that assert the old order, with every assertion.
+- [ ] Move the reuse digest out of `comparison_views::collect`, and replace
+      its `(policy, sink)` tuple parameter with a named options struct.
+      Milestone 3 left both, because workspace 499 still changed that file.
 - [ ] Change the `--strict` help text of `build` from "before writing output"
       to "before installing output", in `crates/mokly-cli/src/grammar.rs` and
       `docs/protocol/mokly-terminal-help.md`. Change "before output is
@@ -660,7 +665,10 @@ Depends on: 6
 Cal asked for E2B tests on the Conductive repository. This milestone proves
 the change against the bars of the design before the branch goes on.
 
-- [ ] Build `main` and the branch in separate worktrees and target folders.
+- [ ] Build `main` and the branch in separate worktrees and target folders,
+      with `CARGO_PROFILE_DEV_DEBUG=0` and `CARGO_PROFILE_TEST_DEBUG=0`, as
+      `.agents/setup` and CI do. Full debug info fills the disk of this
+      computer.
 - [ ] Compare a cold Conductive #709 build of both, at head `fa86dd8b1` with
       `--base 9d94cdcc`: the whole static output tree, normalized stdout, and
       stderr. Do the same for `examples/basic` with `--strict`.

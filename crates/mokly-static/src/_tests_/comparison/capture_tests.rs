@@ -197,7 +197,7 @@ fn absent_generated_and_authored_resources_keep_the_missing_route() {
             generation_with_public_files(&head, ReviewSide::After, None, Default::default(), &[]);
         let mut result = comparison(Arc::new(graph), Arc::new(current));
         result.entries = classified(&before, &head, &["embedder"], &[]);
-        let (mut stage, _) = writer(active());
+        let (stage, _) = writer(active());
         let error = comparison_files::write_before(
             result.before.as_ref(),
             result.after.as_ref(),

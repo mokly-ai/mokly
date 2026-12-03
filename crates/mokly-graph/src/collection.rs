@@ -48,6 +48,10 @@ impl fmt::Debug for dyn ComparisonCollector + '_ {
 mod collection_tests;
 
 #[cfg(test)]
+#[path = "_tests_/per_view_validation_tests.rs"]
+mod per_view_validation_tests;
+
+#[cfg(test)]
 #[path = "_tests_/collection_order_tests.rs"]
 mod collection_order_tests;
 

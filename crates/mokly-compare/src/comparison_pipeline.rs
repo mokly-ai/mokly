@@ -16,7 +16,31 @@ use crate::reuse_collection::Collection;
 use crate::reuse_memo::RecordingMemo;
 use crate::reuse_usage;
 
+pub(crate) mod view_sink {
+    //! An ordered view handoff while both compared artifacts are still available.
+
+    use mokly_graph::cache::Artifact;
+
+    use crate::comparison_types::ViewKey;
+    use crate::error::Result;
+
+    /// Read compared artifacts in stream order.
+    #[cfg_attr(test, unimock::unimock(api = ViewSinkMock))]
+    pub(crate) trait ViewSink {
+        /// Receive the view's key, routes, and available artifacts.
+        fn view(
+            &self,
+            key: ViewKey,
+            before: Option<(&str, &Artifact)>,
+            after: Option<(&str, &Artifact)>,
+        ) -> Result<()>;
+    }
+}
+
+use self::view_sink::ViewSink;
+
 pub(crate) struct ViewStream<'a> {
+    pub(crate) sink: Option<&'a dyn ViewSink>,
     pub(crate) reuse: Option<&'a mut Collection>,
     pub(crate) routes: Box<dyn Iterator<Item = ViewRoutes> + 'a>,
     pub(crate) slots: &'a Slots<'a>,
@@ -88,6 +112,14 @@ impl ViewStream<'_> {
         let consumer: &dyn ViewConsumer = recording.as_ref().map_or(original, |consumer| consumer);
         let warnings = self.results[route.pair].warnings.len();
         let admitted = prepared.equal_document;
+        if let Some(sink) = self.sink {
+            let [before, after] = prepared.artifacts.each_ref().map(Option::as_deref);
+            sink.view(
+                route.key,
+                route.before.as_deref().zip(before),
+                route.after.as_deref().zip(after),
+            )?;
+        }
         consumer.consume(
             &mut self.results[route.pair],
             route.key,

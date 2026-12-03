@@ -24,7 +24,7 @@ type Rendered = mokly_graph::error::Result<Arc<Artifact>>;
 pub(crate) fn write(
     generation: &dyn RenderGeneration,
     details: &mut BTreeMap<String, EntryDetailV4>,
-    writer: &mut StageWriter,
+    writer: &StageWriter,
 ) -> Result<()> {
     let reads = Reads {
         generation,
@@ -88,12 +88,12 @@ impl ComparisonTask for Reads<'_> {
     }
 }
 
-/// Calling-thread side: the only owner of the stage writer and the details.
+/// Calling-thread side: write head documents and update their details in route order.
 struct Writes<'a, 'w> {
     reads: &'a Reads<'a>,
     model: &'a CatalogueModel,
     details: &'w mut BTreeMap<String, EntryDetailV4>,
-    writer: &'w mut StageWriter,
+    writer: &'w StageWriter,
     written: usize,
     outcome: Result<()>,
 }
@@ -139,7 +139,7 @@ impl Writes<'_, '_> {
         {
             view.usage = document.usage.clone();
         }
-        self.writer.write(
+        self.writer.write_file(
             &namespace::generated(&plan.route),
             &frame_probe::inject(document, &plan.route)?,
         )

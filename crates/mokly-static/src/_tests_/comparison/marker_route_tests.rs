@@ -71,7 +71,7 @@ fn marker_follows_the_route_of_the_omitted_snapshot() {
     let views = [("home", Some(Viewport::Desktop), "<p>Equal</p>")];
     let mut comparison = comparison(Arc::new(before), Arc::new(after));
     comparison.entries = classified(&views, &views, &[], &[]);
-    let mut stage = writer_without_files(active());
+    let stage = writer_without_files(active());
     write_before(
         comparison.before.as_ref(),
         comparison.after.as_ref(),

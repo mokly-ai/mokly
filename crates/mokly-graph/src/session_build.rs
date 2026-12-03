@@ -1,8 +1,14 @@
 //! Construct one generation while retaining its resource leases and prepared evidence.
 
 use std::collections::BTreeMap;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_catalogue::preparation::PreparedCatalogue;
+
+use crate::error::{InternalError, Result};
 use crate::graph::Graph;
 use crate::link_index::LinkIndex;
 use crate::link_results::{self, MemoryLinkResults};
@@ -10,6 +16,23 @@ use crate::reference_index::MemoryReferenceIndex;
 use crate::requests::MemoryRequests;
 use crate::session::{Session, SessionInput, State};
 use crate::session_proof;
+
+impl Graph {
+    /// Prepare a session for callers that drive validation one view at a time.
+    pub fn prepare_session(
+        &self,
+        config: ResolvedConfig,
+        catalogue: PreparedCatalogue,
+        output: Option<&Path>,
+    ) -> Result<Session> {
+        match catch_unwind(AssertUnwindSafe(|| {
+            self.prepare_generation(config, catalogue, output)
+        })) {
+            Ok(result) => result,
+            Err(_) => Err(InternalError::PreparationPanicked.into()),
+        }
+    }
+}
 
 impl Session {
     pub(crate) fn new(graph: &Graph, input: SessionInput) -> Self {

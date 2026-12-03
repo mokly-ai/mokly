@@ -97,6 +97,7 @@ mod capture_generation;
 mod capture_restore;
 mod capture_styles;
 mod comparison_capture;
+mod comparison_closing;
 mod comparison_consumer;
 mod comparison_documents;
 mod comparison_error;

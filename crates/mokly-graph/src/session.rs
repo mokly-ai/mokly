@@ -38,12 +38,12 @@ use crate::types::{
     ComparisonCapture, DocumentPlan, RenderGeneration, RenderSummary, ResourcePlan,
     TemporaryDocument,
 };
-use crate::validation_summary::Summary;
 use crate::workers::{ComparisonTask, RenderWorkers, check_cancelled};
 use crate::{session_prefetch, styles, temporary, validation};
 
 #[derive(Clone)]
-pub(crate) struct Session {
+/// A prepared graph session with per-view validation and render-store admission.
+pub struct Session {
     pub(crate) state: Arc<State>,
 }
 
@@ -216,11 +216,11 @@ impl RenderGeneration for Session {
     fn render_all(&self) -> Result<RenderSummary> {
         let routes: Vec<_> = self.state.plans.keys().cloned().collect();
         let results = self.state.workers.run(&routes, self);
-        let mut summary = Summary::new(self);
-        for result in results {
-            summary.record(result);
+        let mut summary = self.validation_summary();
+        for (route, result) in routes.iter().zip(results) {
+            summary.record_view(route, result);
         }
-        let (summary, _) = summary.finish(self)?;
+        let (summary, _) = summary.finish()?;
         for route in &routes {
             self.offer_document(route);
         }

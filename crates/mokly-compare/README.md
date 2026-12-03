@@ -529,8 +529,16 @@ dependencies, and no test uses the internet.
   the comparison generation of a build reads these facts.
 - [`src/comparison.rs`](./src/comparison.rs) defines `Engine`, the one
   catalogue-wide comparison for build, Serve, and static projection.
+  `Engine::plan_comparison` prepares the resource memo, plan indexes, move
+  pairing, and path map before the view stream.
   [`src/comparison_policy.rs`](./src/comparison_policy.rs) defines the explicit
   uncaptured preparation policy that build, publish, and Serve select.
+- [`src/comparison_pipeline.rs`](./src/comparison_pipeline.rs) calls a
+  supplied `ViewSink` with each compared view's routes and artifacts in stream
+  order.
+- [`src/comparison_closing.rs`](./src/comparison_closing.rs) defines
+  `Engine::finish_comparison`, which reduces the collected view facts into
+  the review, snapshot, and counts.
 - The private [`src/comparison_capture.rs`](./src/comparison_capture.rs)
   captures one side, base or head, within the bound of that side. The
   `Collector` of [`src/capture_collection.rs`](./src/capture_collection.rs)
@@ -606,9 +614,9 @@ dependencies, and no test uses the internet.
 - [`src/base_classification.rs`](./src/base_classification.rs) holds the
   classification path of `Changes`: one kept base or one fresh capture, the
   `review.base-tree` action, and the single fresh preparation after a failed
-  reuse. Each fresh preparation takes the provider's historical sources when
-  it has them. It holds the `PrefetchGuard` of a fresh base until the capture
-  of that base returns, so each exit stops its early renders and waits for them.
+  reuse. `Changes::prepare_base` resolves the historical sources and prepares
+  the generation. `Changes::capture_and_keep` holds the `PrefetchGuard` until
+  capture returns, then offers the completed capture to the provider.
   After the pin, it adds the `ignored-module` warnings of the head to the
   warning list of the caller.
 - The private [`src/ignored_modules.rs`](./src/ignored_modules.rs) builds the

@@ -1,7 +1,6 @@
 //! Compose one immutable render generation from injected runtime boundaries.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -56,22 +55,17 @@ impl RenderGraph for Graph {
         catalogue: PreparedCatalogue,
         output: Option<&Path>,
     ) -> Result<Arc<dyn RenderGeneration>> {
-        match catch_unwind(AssertUnwindSafe(|| {
-            self.prepare_generation(config, catalogue, output)
-        })) {
-            Ok(result) => result,
-            Err(_) => Err(error::InternalError::PreparationPanicked.into()),
-        }
+        Ok(Arc::new(self.prepare_session(config, catalogue, output)?))
     }
 }
 
 impl Graph {
-    fn prepare_generation(
+    pub(crate) fn prepare_generation(
         &self,
         config: ResolvedConfig,
         mut catalogue: PreparedCatalogue,
         output: Option<&Path>,
-    ) -> Result<Arc<dyn RenderGeneration>> {
+    ) -> Result<Session> {
         let config_key = config_key::resolved(&config, &self.version);
         let matchers = styles::Matchers::new(&config)?;
         let markdown_assets = markdown_assets::collect(&config, &catalogue, self.tree.as_ref())?;
@@ -270,7 +264,7 @@ impl Graph {
             generation_inputs.push(keys.fallback().0.as_bytes());
         }
         let generation_key = key(NodeKind::Document, &generation_inputs).0;
-        Ok(Arc::new(Session::new(
+        Ok(Session::new(
             self,
             SessionInput {
                 config,
@@ -286,6 +280,6 @@ impl Graph {
                 stylesheet_resolution_roots,
                 stylesheet_text,
             },
-        )))
+        ))
     }
 }

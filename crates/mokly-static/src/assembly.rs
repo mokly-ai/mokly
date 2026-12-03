@@ -88,7 +88,7 @@ impl Assembler for CatalogueAssembler {
         for file in &input.viewer {
             writer.write(&file.path, &file.bytes)?;
         }
-        assembly_views::write(input.generation, &mut details, &mut writer)?;
+        assembly_views::write(input.generation, &mut details, &writer)?;
         for route in input.generation.resource_routes() {
             writer.checkpoint()?;
             let path = namespace::generated(&route);

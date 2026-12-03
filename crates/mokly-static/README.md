@@ -186,6 +186,8 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/stage_writer.rs`](./src/stage_writer.rs) defines `StageWriter`, which
   admits and writes each file, records its digest, and writes the marker last.
   `StageWriter::write_stream` copies public files through a bounded buffer.
+  `StageWriter::comparison` opens a `PendingComparison` while
+  `StageWriter::write_file` remains available for head documents.
 - [`src/filesystem.rs`](./src/filesystem.rs) defines `Files` and
   `SystemFiles`, the non-following filesystem boundary of the transaction.
   `Files::create_file` opens a new file exclusively for streaming.

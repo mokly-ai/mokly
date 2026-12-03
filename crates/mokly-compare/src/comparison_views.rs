@@ -121,7 +121,10 @@ pub(crate) fn collect(
     memo: &dyn ResourceMemo,
     plans: [&PlanIndex<'_>; 2],
     mut reuse: Option<&mut Collection>,
-    policy: UncapturedPreparation,
+    (policy, sink): (
+        UncapturedPreparation,
+        Option<&dyn crate::comparison_pipeline::view_sink::ViewSink>,
+    ),
 ) -> Result<Vec<PairViews>> {
     let [before, after] = generations;
     let pairs = &pairing.entries;
@@ -194,6 +197,7 @@ pub(crate) fn collect(
     );
     let (outcome, admitted_views) = {
         let mut stream = ViewStream {
+            sink,
             reuse,
             routes: Box::new(routes),
             slots: &slots,
