@@ -31,7 +31,7 @@
   - Change nothing, because the reader then cannot open the item.
   - Restore the item, because the plan deleted it when its work was done, and a restored item would be open with no work left.
 - **Wider fix:** None here. `plans/follow-ups/active-plans-name-deleted-items.md` holds the check for this class, and that check waits for the user.
-- **Previous examples:** Decision 9 of `plans/element-inspection.md`, "How a broken element map is kept from showing wrong details", which Cal answered with option E on 2026-12-02 (lines 397-399), named a deleted item. Commit `41f3c9535` replaced the path with a permalink to the item at commit `96906d35b` (lines 409-411).
+- **Previous examples:** Decision 9 of `plans/element-inspection.md`, "How a broken element map is kept from showing wrong details", which Cal answered with option E on 2026-12-02 (lines 395-397), named a deleted item. Commit `41f3c9535` replaced the path with a permalink to the item at commit `96906d35b` (lines 407-409).
 - **Related:**
   - `plans/follow-ups/active-plans-name-deleted-items.md`: a shared wider fix. Its option B adds the check for this class, and this fix does not wait for its answer. The fix here updates that item, as the background says.
 - **Recommendation:** A. It keeps the evidence that decision 2 answered, as the fix of decision 9 did.
