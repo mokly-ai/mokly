@@ -3597,6 +3597,520 @@
         ]
       }
     },
+    "/v1/projects/{projectId}/agent-sessions": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "List a branch's agent sessions, newest first.",
+        "operationId": "listAgentSessions",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "branch",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 2048,
+              "minLength": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest-first session page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AgentSession"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Start an agent session from a ready publication.",
+        "operationId": "startAgentSession",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartAgentSession"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "New agent session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSession"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "permission-denied",
+          "plan-required",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Read a project member's agent session.",
+        "operationId": "getAgentSession",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current agent session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSession"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/events": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Read session events in sequence order.",
+        "operationId": "listAgentSessionEvents",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "maximum": 9007199254740991,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Event page. If more events are stored, nextCursor is the last returned sequence as a decimal string. Send it as after to read the next page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AgentSessionEvent"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/messages": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Record a message from the session starter.",
+        "operationId": "sendAgentSessionMessage",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendAgentSessionMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Stored message event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSessionEvent"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "permission-denied",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/stop": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Stop an agent session's current turn.",
+        "operationId": "stopAgentSessionTurn",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Stop request processed."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "permission-denied",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/end": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "End an agent session or return its existing end state.",
+        "operationId": "endAgentSession",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ended agent session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSession"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "permission-denied",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/projects/{projectId}/branches": {
       "get": {
         "tags": [
@@ -5375,6 +5889,225 @@
           }
         },
         "additionalProperties": false
+      },
+      "AgentSession": {
+        "type": "object",
+        "required": [
+          "id",
+          "projectId",
+          "branch",
+          "startCommit",
+          "startPublicationId",
+          "agent",
+          "starter",
+          "createdAt",
+          "endedAt",
+          "endCause",
+          "endedBy",
+          "lastSequence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A project identifier."
+          },
+          "branch": {
+            "type": "string"
+          },
+          "startCommit": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+          },
+          "startPublicationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An immutable publication or upload attempt identifier."
+          },
+          "agent": {
+            "$ref": "#/components/schemas/SessionAgent"
+          },
+          "starter": {
+            "$ref": "#/components/schemas/AgentSessionActor"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "endCause": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SessionEndCause"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "endedBy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentSessionActor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lastSequence": {
+            "type": "integer",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentSessionActor": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An account identifier."
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentSessionEvent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "actor",
+              "messageId",
+              "body",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "actor": {
+                "$ref": "#/components/schemas/AgentSessionActor"
+              },
+              "messageId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "body": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "message"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "actor",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "actor": {
+                "$ref": "#/components/schemas/AgentSessionActor"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "stop"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "actor",
+              "cause",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "actor": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AgentSessionActor"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cause": {
+                "$ref": "#/components/schemas/SessionEndCause"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "end"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
       },
       "Anchor": {
         "type": "object",
@@ -7161,6 +7894,50 @@
         },
         "additionalProperties": false
       },
+      "Page_AgentSession": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentSession"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Page_AgentSessionEvent": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentSessionEvent"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "Page_AuditEvent": {
         "type": "object",
         "required": [
@@ -8434,6 +9211,21 @@
         },
         "additionalProperties": false
       },
+      "SendAgentSessionMessage": {
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string",
+            "description": "Non-empty after trimming whitespace.",
+            "maxLength": 16000,
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
       "Session": {
         "type": "object",
         "required": [
@@ -8458,6 +9250,22 @@
           }
         },
         "additionalProperties": false
+      },
+      "SessionAgent": {
+        "type": "string",
+        "description": "Agent selected at session start.",
+        "enum": [
+          "claude",
+          "codex"
+        ]
+      },
+      "SessionEndCause": {
+        "type": "string",
+        "description": "Why a session ended.",
+        "enum": [
+          "member",
+          "inactive"
+        ]
       },
       "SessionIssued": {
         "type": "object",
@@ -8527,6 +9335,24 @@
         "properties": {
           "returnTo": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "StartAgentSession": {
+        "type": "object",
+        "required": [
+          "publicationId",
+          "agent"
+        ],
+        "properties": {
+          "publicationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An immutable publication or upload attempt identifier."
+          },
+          "agent": {
+            "$ref": "#/components/schemas/SessionAgent"
           }
         },
         "additionalProperties": false

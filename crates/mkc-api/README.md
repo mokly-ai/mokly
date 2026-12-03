@@ -3,7 +3,7 @@
 The Mokly Cloud platform REST API: the `mkc-api` binary and the application
 factory behind it. The crate is the composition root of the platform. It wires
 the services (`mkc-auth`, `mkc-publications`, `mkc-billing` and the platform,
-GitHub, build and viewer services defined here) to the adapters
+GitHub, build, viewer and agent session services defined here) to the adapters
 (`mkc-store-pg`, `mkc-email-postmark`, `mkc-github`, `mkc-billing-stripe`,
 `mkc-build-sandbox` and the file stores), serves every `/v1` operation, maps
 every outcome to HTTP, and runs the GitHub delivery, check delivery, build,
@@ -16,8 +16,8 @@ in a test. It serves no app pages and no publication HTML;
 
 Serve authenticated accounts, preview sign-in, workspaces, invitations,
 projects, grants, billing, publishing tokens, GitHub App integration,
-publication uploads, viewer reads and cloud builds; deliver Changes checks;
-and derive the OpenAPI document from the Rust boundary types.
+publication uploads, viewer reads, cloud builds and agent session records.
+Deliver Changes checks and derive the OpenAPI document from the Rust boundary types.
 
 ## What This Crate Does
 
@@ -152,6 +152,13 @@ cancels builds. Project creation schedules the repository's default
 branch after the project commits; provider failure leaves creation successful.
 Project responses expose build availability and request capabilities.
 Automatic builds updates preserve the stored value when the field is absent. Build-token uploads use the publication exchange.
+
+Agent session routes under `/v1/projects/{projectId}/agent-sessions` start a
+session from a publication, list sessions by branch, and read a session and
+its event log. The message, stop and end routes write to the session log.
+The [session contract](../../docs/protocol/cloud/agent-sessions.md#routes)
+defines access and start rules. The [generated operations](../../docs/api/openapi.json)
+define the request bodies and response schemas.
 Build failure views expose typed runner causes. Unrecognized CLI codes
 use `exit` and keep the publish exit code when available.
 
@@ -408,6 +415,7 @@ setting or test detection that selects the fake runner. The
 - [publishing.rs](./src/publishing.rs) — `SystemPublishingFactory`, which composes the file store, the one stored-index reader that completion, the viewer and check delivery share, the contract validator, the upload memory budget, the ingest and access services and the viewer from `PublicationSettings`.
 - [upload.rs](./src/upload.rs) with the [plan](./src/upload_plan.rs), [blob](./src/upload_blob.rs), [blob decoder](./src/upload_blob_decode.rs) and [completion](./src/upload_complete.rs) handlers — `UploadHandler` and `StreamingUpload`, the bearer-authenticated plan, raw or gzip Blob, and completion routes that verify bodies within the shared byte budget.
 - [viewer/service.rs](./src/viewer/service.rs) — `ViewerService` runs the six viewer reads and pages their rows. It loads the accepted catalogue index through the shared `StoredIndexReader`, then rechecks access and publication retention.
+- [Agent session service](./src/agent_sessions/service.rs) checks project membership and dispatches session actions. [Session writes](./src/agent_sessions/writes.rs) use the session and workspace locks. [Session operation contracts](./src/contract/agent_sessions.rs) define the seven routes and their reasons.
 - [viewer/snapshot.rs](./src/viewer/snapshot.rs) — the one read transaction: project access first, so a denied read performs no viewer query, then the typed rows with one lookahead row past the limit.
 - [viewer/cursor.rs](./src/viewer/cursor.rs) — the opaque viewer cursor, versioned JSON encoded as lowercase hexadecimal, which binds the operation scope, project, publication and history filters to the last row's complete ordering key and is rejected on any mismatch.
 - [viewer/input.rs](./src/viewer/input.rs) — strict per-operation query parsing: single keys only, the 2048-byte `branch` filter, `limit`, `cursor` and the `catalogueScreen`, `viewport` and `scheme` share selection as an `EntryPath` and two enums.

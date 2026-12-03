@@ -1,5 +1,7 @@
 //! Generated Diesel schema, split to keep each file below 300 lines.
 
+pub mod agent_runner;
+pub mod agent_sessions;
 pub mod authentication;
 pub mod billing;
 pub mod billing_commands;

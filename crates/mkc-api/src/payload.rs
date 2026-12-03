@@ -6,6 +6,7 @@ use mkc_email_interface::mail::Message;
 use serde::Serialize;
 use utoipa::ToSchema;
 
+use crate::agent_sessions::views::{AgentSessionEvent, AgentSessionView};
 use crate::billing::views::{Billing, HostedSession};
 use crate::builds::history::HistoryEntry;
 use crate::builds::views::{Build, Log};
@@ -47,6 +48,10 @@ pub(crate) enum Payload {
     Configuration(ConfigurationView),
     Build(Build),
     BuildLog(Log),
+    AgentSession(AgentSessionView),
+    AgentSessions(Page<AgentSessionView>),
+    AgentSessionEvent(AgentSessionEvent),
+    AgentSessionEvents(Page<AgentSessionEvent>),
     History(Page<HistoryEntry>),
     Branches(Page<Branch>),
     PullRequests(Page<PullRequest>),

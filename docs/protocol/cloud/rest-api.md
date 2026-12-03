@@ -1,6 +1,6 @@
 # REST API
 
-Status: No agent session route exists yet. The [session records milestone](../../../plans/agents-panel.md#milestone-4-session-records-and-rest-api) adds the routes and the refusal of a session start on a private project on Free.
+Status: The agent session routes do not yet refuse a start on a fork pull request, a start past the session limit, or a message to an ended session. The [session records milestone](../../../plans/agents-panel.md#milestone-4-session-records-and-rest-api) adds those refusals.
 
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`.
 The application and published catalogues are served by other origins; this

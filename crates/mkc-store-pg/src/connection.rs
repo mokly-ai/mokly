@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use diesel::PgConnection;
-use diesel::r2d2::{Builder, ConnectionManager, Pool};
+use diesel::r2d2::{Builder, ConnectionManager, ManageConnection, Pool};
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use mkc_store_interface::store::{Store, Transaction};
 
@@ -54,7 +54,7 @@ impl StoreFactory for PgStoreFactory {
 }
 
 /// Pool settings of every store.
-fn pool_builder() -> Builder<ConnectionManager<PgConnection>> {
+pub(crate) fn pool_builder<M: ManageConnection>() -> Builder<M> {
     Pool::builder()
         .max_size(DEFAULT_POOL_SIZE)
         .min_idle(Some(IDLE_POOL_SIZE))
@@ -83,7 +83,7 @@ impl Store for PgStore {
         };
         retry.execute(&mut DatabaseAttempt {
             connection: &mut connection,
-            work,
+            work: &mut |connection| work.run(&mut PgQueries { connection }),
             read_only: false,
         })
     }
@@ -92,7 +92,7 @@ impl Store for PgStore {
         let mut connection = self.pool.get().context("acquire read connection")?;
         let attempt: &mut dyn Attempt = &mut DatabaseAttempt {
             connection: &mut connection,
-            work,
+            work: &mut |connection| work.run(&mut PgQueries { connection }),
             read_only: true,
         };
         attempt.run()

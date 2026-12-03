@@ -34,6 +34,12 @@ migrations; scripts and fixtures create data through the API after migrating.
 When you edit an unmerged migration that a local database has already
 applied, use a fresh disposable database.
 
+The agent session tables hold the session, its messages and numbered events.
+The runner tables hold a checkpoint for each bound runner and a receipt for
+each event in its stream. Project deletion removes those records. The session
+history keeps the start publication ID and the actor IDs and names from the
+time of each action.
+
 ## Quick Start
 
 ```rust
@@ -56,7 +62,7 @@ migrated database:
 
 ```sh
 cargo run -p mkc-api -- migrate
-cargo install diesel_cli --no-default-features --features postgres
+cargo install diesel_cli --version '~2.3' --no-default-features --features postgres
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test scripts/cloud/db-schema.sh
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs --only-tables desktop_grants \
@@ -92,8 +98,10 @@ the existing rows are preserved.
 
 - [migrations/](./migrations/) — one `<YYYYMMDDHHMM>_<description>` directory per migration with `up.sql` and `down.sql`; [migration-lock.txt](./migration-lock.txt) records their hashes.
 - [migration.rs](./src/migration.rs) — `MigrationRunner`, which applies the embedded migrations under a Postgres advisory lock so concurrent starts serialize, and `MigrationStatus`, the readiness reader on its own one-connection pool.
-- [schema/mod.rs](./src/schema/mod.rs) — the generated Diesel schema and the column reference for every table; `scripts/cloud/db-schema.sh` regenerates it with `diesel print-schema` into the fifteen table groups of the root `diesel.toml`, each file below the line cap.
+- [schema/mod.rs](./src/schema/mod.rs) — the generated Diesel schema and the column reference for every table; `scripts/cloud/db-schema.sh` regenerates it with `diesel print-schema` into the seventeen table groups of the root `diesel.toml`, each file below the line cap.
 - [desktop grant schema](./src/schema/desktop_grant.rs) — the independent `desktop_grants` group, generated with the separate `diesel print-schema` command above.
+- [Agent session migration](./migrations/202612031335_agent_sessions/) and [schema](./src/schema/agent_sessions.rs) define the session, message and event tables, plus the indexes for branch lists and running sessions.
+- [Runner receipt migration](./migrations/202612031336_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts linked to sessions.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
 - [build schema](./src/schema/build.rs) and [build output schema](./src/schema/build_output.rs) — `builds`, attempt-fenced publish launch intent, and the grants, log chunks and checks that cascade with their build.
 - [publication schema](./src/schema/publication.rs), [publication event schema](./src/schema/publication_events.rs) and [screen selection schema](./src/schema/publication_screens.rs) — `publications`, `publication_files`, `blobs`, `publication_events`, `catalogue_grants`, `publication_branch_aliases` and `publication_screen_views`; expiry keeps the publication row and `publication_events` and deletes the files, grants and screen views that reference the publication.
@@ -118,6 +126,7 @@ the existing rows are preserved.
 - [Repository Rust workspace](../../docs/protocol/cloud/repository-rust-workspace.md#dependencies-and-migrations) — the migration lock.
 - [Platform model](../../docs/protocol/cloud/platform-model.md)
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md)
+- [Agent sessions](../../docs/protocol/cloud/agent-sessions.md)
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Retention](../../docs/protocol/cloud/retention.md)
 - [Architecture](../../docs/architecture/cloud.md) — the components, their boundaries, and the data flows this crate takes part in.

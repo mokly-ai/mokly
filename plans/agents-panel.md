@@ -669,6 +669,50 @@ Decided 2026-12-03, Cal: **A**. The viewer keeps its behaviour, and the host
 keeps the tab's state, such as a draft and the log's position, in its own
 app. Not chosen: **B**, the viewer keeps the content mounted.
 
+### 150. Reason codes of the refused session writes: open
+
+Asked 2026-12-03 for Milestone 4 (item 40 A). A start on a fork pull
+request, a start past the limit of two running sessions, and a message to an
+ended session have no reason code. A private project on Free keeps
+`plan-required`. Options: **A.** `agent-session-fork`, `agent-session-limit`
+with `{runningSessions: [{id, projectId, branch}]}` and
+`agent-session-ended`, all `failed-precondition` 400. **B.** A, but reuse
+`build-ineligible` for the fork. **C.** One `agent-session-refused` with a
+`cause`. **D.** A, with each limit row as the session object of the read
+routes, only for the sessions that the caller can read, from the counting
+transaction. **E.** Rename `build-ineligible` to a neutral
+`pull-request-ineligible` for builds and sessions. **F.** D, with
+`agent-session-ineligible` and a `cause` for the fork. Recommended: D.
+
+### 151. A lost session's place in the limit: open
+
+Asked 2026-12-03. The docs do not say whether a session whose sandbox is
+lost ends. Options: **A.** A loss ends the session with the cause `lost`.
+**B.** It stays running until an end. **C.** A separate state that frees
+the place, with its own message refusal. Recommended: A.
+
+### 152. A start on a project with no repository access: open
+
+Asked 2026-12-03. Options: **A.** No check, and the clone fails in
+Milestone 9. **B.** Refuse with `builds-unavailable`. **C.** Refuse with a
+new `agent-session-unavailable`. Recommended: C.
+
+### 153. A start on a closed pull request: open
+
+Asked 2026-12-03. Options: **A.** Allow it. **B.** Refuse it with a cause
+`closed-pull-request`, under option E or F of decision 150. **C.** Allow it
+only while the branch exists on GitHub. Recommended: A.
+
+### 154. The limit notice when the caller can read no running session: open
+
+Asked 2026-12-03. Under 150 D a project-only guest can get an empty list.
+Options: **A.** Keep the notice and hide the empty list. **B.** A second
+line, such as "Ask a workspace member to end one.", and no list. **C.** List
+every running session for everyone. Recommended: B.
+
+The message text rule of review finding 158 is open too, in
+`plans/follow-ups/agent-session-message-text-rule.md`.
+
 ### Decisions in Firna-AI/agent-runner
 
 Cal answered these items of the agent-runner reviews on 2026-12-03. Milestone
@@ -781,6 +825,61 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
 - Claude comes first. Codex follows in this plan. The runner and the
   gateway already support both.
 - The agent's web tools stay off, because the task is a source edit.
+
+My calls of 2026-12-03, for Milestone 4:
+
+- `mkc-db` gains `agent_sessions`, `agent_session_messages` and
+  `agent_session_events`. A session row holds the project, the branch, the
+  start commit, the start publication, the agent, the starter, the end time,
+  the end cause, the member who ended it, and a nullable unique runner ID
+  that Milestone 10 binds. Reason: these are the facts that the routes and
+  the panel's notices read.
+- `agent_session_events` is the panel's log, numbered from 1 for each session
+  with no gap. This milestone writes the `message`, `stop` and `end` events.
+  Milestone 11 adds the runner's events. Reason: one sequence lets the panel
+  read the whole log in order after any notice, as `agent-sessions.md`
+  requires.
+- The receiver's records are `agent_runner_states`, the JSON `RunnerState`
+  of each runner, and `agent_runner_receipts`, one row for each receipt by
+  runner, stream and event number. Each store call locks the runner's state
+  row in one transaction. Reason: `runner-receiver` scopes every call to a
+  runner and ships `RunnerState` for this use. The map from receipts to
+  session events is Milestone 11's work, because the receipts are the durable
+  source for that processing.
+- Send a message stores the message and its `message` event. It reaches no
+  runner before Milestone 11. Stop adds a `stop` event when the session has
+  not ended and a message came after the last stop, and else changes
+  nothing. Milestone 11 sends the
+  runner's commands from these events. Reason: the events are a durable
+  record that any replica can act on, and the log can then say "You stopped
+  this turn".
+- End session sets the end time, the cause `member` and the member, and adds
+  an `end` event. An End of an ended session answers the session unchanged.
+  Reason: a second press must not fail or add a second end.
+- The 30-minute end waits for a worker in Milestone 9, because it needs the
+  turn ends of Milestone 11 and the panel presence of Milestone 13. The cause
+  `inactive` exists in the schema from Milestone 4.
+- A start names a ready publication of the project with a head commit. An
+  absent publication, or one of another project, gets `not-found`, as every
+  other body ID does. A publication that is not ready, or has no branch or
+  head commit, gets `validation-failed`. Changed on 2026-12-03 by review
+  finding 155. The branch is the publication's
+  stored branch, as `agent-sessions.md` requires, also when its pull request
+  now names another head branch. Changed on 2026-12-03 by review finding 164.
+  The start accepts `claude`
+  and `codex`, because `agent-sessions.md` lets the start choose. Milestone 16
+  adds the Codex logins and the panel's choice.
+- The start reads the plan and counts the running sessions in one
+  transaction that locks the workspace row. Reason: two starts at once must
+  not both pass the limit, and a plan change must not race the start, as
+  `billing-plan-gates.md` requires.
+- The start checks, in order: sign-in, CSRF, the body, member access, the
+  role, the publication, the Free rule, the fork, and last the limit.
+  Reason: an end of a session cures only the limit, so the reader first
+  hears each refusal that an end does not cure.
+- The list of a branch returns every session of that branch, newest first,
+  with its end fields. Reason: the answer to item 120 then changes only the
+  panel.
 
 **Logins (decision 4)**
 
@@ -1194,20 +1293,22 @@ because these library changes need no Mokly doc.
 
 Depends on: 2, 29
 
-- [ ] Add the session and message tables, and the tables of the receiver's
-      receipts, cursor and state, in `mkc-db`.
-- [ ] Implement `runner-receiver`'s `RunnerStore` in `mkc-store-pg`, with
-      one transaction for each receipt.
-- [ ] Add the REST routes to start, list and read a session, read its events
-      by sequence, send a message, and stop a turn.
+- [x] Add the session and message tables, and the tables of the receiver's
+      receipts, cursor and state, in `mkc-db`. Branch: `calummoore/agents-panel-m4-session-records-and-rest-n1pn`.
+- [x] Implement `runner-receiver`'s `RunnerStore` in `mkc-store-pg`, with
+      one transaction for each receipt. Branch: `calummoore/agents-panel-m4-session-records-and-rest-n1pn`.
+- [x] Add the REST routes to start, list and read a session, read its events
+      by sequence, send a message, stop a turn, and end a session. Branch: `calummoore/agents-panel-m4-session-records-and-rest-n1pn`.
 - [ ] Check the roles, the limits, and the Free rule of decision 16 on
-      start.
+      start. The roles and the Free rule are checked. The limit waits for
+      decision 150. Branch: `calummoore/agents-panel-m4-session-records-and-rest-n1pn`.
 - [ ] Start a session for a link when a member's `mokly connect` exchange
       succeeds.
 - [ ] Propose the reason codes of the start refusals (a fork pull request
-      and the session limit) as one decision. Then add them to the code, the
-      reason catalogue and `agent-sessions.md` in one change (item 40 A of
-      the docs report).
+      and the session limit) and of a message to an ended session as one
+      decision, decision 150. Then add them to the code, the reason catalogue
+      and `agent-sessions.md` in one change (item 40 A of the docs report).
+      Branch: `calummoore/agents-panel-m4-session-records-and-rest-n1pn`.
 
 ## Milestone 5: Session live notices
 
@@ -1285,6 +1386,9 @@ contains `mokly connect`
       `claude` and `codex`.
 - [ ] Record the running time of each sandbox for the pools.
 - [ ] Add the reconciler that destroys orphaned session sandboxes.
+- [ ] End a session after 30 minutes with no turn and no member in its
+      panel, with the cause `inactive`, and destroy its sandbox. It needs
+      the turn ends of Milestone 11 and the panel presence of Milestone 13.
 
 ## Milestone 10: Sessions on the link
 

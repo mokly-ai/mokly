@@ -15,6 +15,19 @@ impl Operation {
         self.optional_configuration() == Some(OptionalConfiguration::GitHub)
     }
 
+    pub(crate) fn agent_sessions(self) -> bool {
+        matches!(
+            self,
+            Self::StartAgentSession
+                | Self::ListAgentSessions
+                | Self::GetAgentSession
+                | Self::ListAgentSessionEvents
+                | Self::SendAgentSessionMessage
+                | Self::StopAgentSessionTurn
+                | Self::EndAgentSession
+        )
+    }
+
     pub(crate) fn optional_configuration(self) -> Option<OptionalConfiguration> {
         match self {
             Self::VerifyPreviewSignIn => Some(OptionalConfiguration::PreviewSignIn),
@@ -63,7 +76,8 @@ impl Operation {
     }
 
     pub(crate) fn implemented(self) -> bool {
-        self.optional_configuration().is_some()
+        self.agent_sessions()
+            || self.optional_configuration().is_some()
             || matches!(
                 self,
                 Self::GetHealth

@@ -126,6 +126,7 @@ async fn magic_link_issue_and_exchange_preserve_the_exact_return_destination() {
         dispatcher: Arc::new(ApiDispatcher {
             preview_hash_slots: Default::default(),
             builds: Arc::new(Unimock::new(())),
+            agent_sessions: Arc::new(Unimock::new(())),
             auth: Arc::new(auth),
             platform: Arc::new(platform),
             health: Arc::new(Unimock::new(())),

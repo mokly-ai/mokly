@@ -127,6 +127,16 @@
   - Commit `673edf8c5` added assertions for the pnpm and Yarn hook guards of
     private base installs. Before it, no test asserted those guard variables.
     Four temporary guard mutations then failed the new assertions.
+  - On 2026-12-03 the review of the branch
+    `calummoore/agents-panel-m4-session-records-and-rest-n1pn` (findings 167,
+    168 and 169) found three more guards whose break on purpose passed
+    through other cases. A flip of the plan comparison of the session start,
+    of the end check of Stop, and of the `Content-Type` check each failed a
+    test. But the tests still passed with one condition of the guard removed,
+    or the case had a second cause with the same answer. So A should also
+    say: remove each condition of a guard in turn and see a case fail, and
+    give each refused case one cause, so that no other check gives the same
+    answer.
 - **Recommendation:** A. It puts the missing step where authors read before
   they write a gate test, and it adds no gate.
 - **Action:** ask the user, because A changes the shared `testing` skill, a

@@ -3,9 +3,8 @@
 use diesel::PgConnection;
 use diesel::result::Error as DieselError;
 use mkc_store_interface::error::{Error, Result};
-use mkc_store_interface::store::{Decision, Transaction};
+use mkc_store_interface::store::Decision;
 
-use crate::queries::PgQueries;
 use crate::retry::Attempt;
 
 /// Serializable for writes, READ COMMITTED read-only for reads. A
@@ -13,7 +12,7 @@ use crate::retry::Attempt;
 /// rolls back and is returned with its source intact.
 pub(crate) struct DatabaseAttempt<'a> {
     pub(crate) connection: &'a mut PgConnection,
-    pub(crate) work: &'a mut dyn Transaction,
+    pub(crate) work: &'a mut dyn FnMut(&mut PgConnection) -> Result<Decision>,
     pub(crate) read_only: bool,
 }
 
@@ -27,8 +26,8 @@ impl Attempt for DatabaseAttempt<'_> {
         } else {
             transaction.serializable()
         };
-        let result = transaction.run::<_, DieselError, _>(|connection| {
-            match self.work.run(&mut PgQueries { connection }) {
+        let result =
+            transaction.run::<_, DieselError, _>(|connection| match (self.work)(connection) {
                 Ok(Decision::Commit) => Ok(()),
                 Ok(Decision::Rollback) => {
                     rejected = true;
@@ -38,8 +37,7 @@ impl Attempt for DatabaseAttempt<'_> {
                     callback_error = Some(error);
                     Err(DieselError::RollbackTransaction)
                 }
-            }
-        });
+            });
         match (result, callback_error) {
             (Ok(()), _) => Ok(()),
             (_, Some(error)) => Err(error),

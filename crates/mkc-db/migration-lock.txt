@@ -49,3 +49,7 @@ fnv1a64:c8c8350998ecacc4 crates/mkc-db/migrations/202612011733_build_takeover/do
 fnv1a64:690d79b633bca84e crates/mkc-db/migrations/202612011733_build_takeover/up.sql
 fnv1a64:1a791069d3e00dff crates/mkc-db/migrations/202612012008_build_publish_launch_intent/down.sql
 fnv1a64:d65dfcbf5d1b8330 crates/mkc-db/migrations/202612012008_build_publish_launch_intent/up.sql
+fnv1a64:1edcfcab1836eaa9 crates/mkc-db/migrations/202612031335_agent_sessions/down.sql
+fnv1a64:8310d797c38612e7 crates/mkc-db/migrations/202612031335_agent_sessions/up.sql
+fnv1a64:50abfcf9d8682196 crates/mkc-db/migrations/202612031336_agent_runner_receipts/down.sql
+fnv1a64:ec0d8482b88f4f0b crates/mkc-db/migrations/202612031336_agent_runner_receipts/up.sql
