@@ -4,5 +4,6 @@ mod failure_tests;
 mod fallback_tests;
 mod gate;
 mod order_tests;
+mod renderer_tests;
 mod support;
 mod usage_tests;

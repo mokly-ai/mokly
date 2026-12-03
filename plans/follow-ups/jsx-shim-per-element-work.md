@@ -29,5 +29,6 @@
 - **Left out:** A change of the JSX development mode: it waits for a decision of Cal.
 - **Wider fix:** None. This is a cost, not a defect class.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/storybook-merge-small-costs.md`: other per-render costs of the same sidecar render path; both items can land in one sidecar change.
 - **Recommendation:** B. It removes the repeated registry lookup with a one-line change and no change of the wrapper's input.
 - **Action:** fix after merge, apply B, because the branch that found it keeps to the options of its follow-up item.

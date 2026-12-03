@@ -1,0 +1,170 @@
+//! A renderer closure read keeps the cold class-map batch of a head attempt parallel.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex};
+use std::thread;
+
+use mokly_css::error::{CssError, InternalError};
+use mokly_css::types::StylesheetRoot;
+use mokly_source_interface::error::SourceError;
+use mokly_source_interface::tree::{SourceTree, SourceTreeMock};
+use unimock::{MockFn, Unimock, matching};
+
+use crate::bundle_style_roots::{ModuleRoots, prepare_roots};
+use crate::dependency_usage::{DependencyUsage, UsedDependencies};
+use crate::error::Result;
+use crate::stylesheet_class_maps::ClassMapCompiler;
+use crate::stylesheet_store::StylesheetCache;
+
+use super::support::{Script, attempt, compiled, inner, maps, watch};
+
+/// A renderer that imports `theme.css`, whose bundle also reads `tokens.css`, and three entries.
+fn modules() -> BTreeMap<String, Vec<String>> {
+    [
+        ("render.tsx", &["theme.css"][..]),
+        ("theme.css", &[]),
+        ("tokens.css", &[]),
+        ("e0.tsx", &["e0.css"]),
+        ("e0.css", &[]),
+        ("e1.tsx", &["tokens.css", "e1.css"]),
+        ("e1.css", &[]),
+        ("e2.tsx", &["e2.css"]),
+        ("e2.css", &[]),
+    ]
+    .into_iter()
+    .map(|(path, imports)| {
+        let imports = imports.iter().map(|import| (*import).to_owned()).collect();
+        (path.to_owned(), imports)
+    })
+    .collect()
+}
+
+/// Observations and stamps of the records that the batch commits.
+fn tree() -> Arc<dyn SourceTree> {
+    Arc::new(Unimock::new((
+        SourceTreeMock::observe_inputs
+            .each_call(matching!(_, _))
+            .answers(&|_, _, _| Ok(()))
+            .at_least_times(0),
+        SourceTreeMock::digest
+            .each_call(matching!(_))
+            .answers(&|_, _| Ok("hash".into()))
+            .at_least_times(0),
+    )))
+}
+
+fn prepare(compiler: &dyn ClassMapCompiler) -> Result<Vec<StylesheetRoot>> {
+    let modules = modules();
+    let entries = ["e0.tsx", "e1.tsx", "e2.tsx"].map(String::from);
+    prepare_roots(
+        compiler,
+        ModuleRoots {
+            graphs: &[],
+            modules: &modules,
+            renderer: Some("render.tsx"),
+            entries: &entries,
+            react_entries: &BTreeSet::new(),
+            previews: &BTreeMap::new(),
+            loaders: &BTreeMap::new(),
+            vite: false,
+        },
+    )
+}
+
+#[test]
+fn a_renderer_closure_keeps_the_cold_head_batch_parallel() {
+    let caller = thread::current().id();
+    let compiles = Arc::new(Mutex::new(Vec::new()));
+    let recorded = compiles.clone();
+    let script: Arc<Script> = Arc::new(move |root, _| {
+        recorded
+            .lock()
+            .unwrap()
+            .push((root.path.clone(), thread::current().id() == caller));
+        let mut compilation = compiled(root);
+        if root.path == "render.tsx" {
+            compilation.bundle.inputs = BTreeMap::from([
+                ("theme.css".into(), b"@import './tokens.css';".to_vec()),
+                ("tokens.css".into(), b"a{}".to_vec()),
+            ]);
+        }
+        Ok(compilation)
+    });
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let shared = Arc::new(Mutex::new(StylesheetCache::default()));
+    let usage = Arc::new(UsedDependencies::default());
+    let compiler = attempt(inner(script, usage, watch(events), true), tree(), &shared);
+    let roots = prepare(&compiler).unwrap();
+    assert_eq!(
+        roots
+            .iter()
+            .map(|root| {
+                let excluded: Vec<_> = root.excluded.iter().map(String::as_str).collect();
+                (root.path.as_str(), root.stylesheets.clone(), excluded)
+            })
+            .collect::<Vec<_>>(),
+        [
+            ("render.tsx", vec!["theme.css".to_owned()], vec![]),
+            (
+                "e0.tsx",
+                vec!["e0.css".into()],
+                vec!["theme.css", "tokens.css"]
+            ),
+            (
+                "e1.tsx",
+                vec!["e1.css".into()],
+                vec!["theme.css", "tokens.css"]
+            ),
+            (
+                "e2.tsx",
+                vec!["e2.css".into()],
+                vec!["theme.css", "tokens.css"]
+            ),
+        ]
+    );
+    assert_eq!(compiler.class_maps(&roots, 4).unwrap(), maps("e2.tsx"));
+    let compiles = compiles.lock().unwrap().clone();
+    assert_eq!(
+        compiles.first(),
+        Some(&("render.tsx".to_owned(), true)),
+        "the closure read compiles the renderer on the caller"
+    );
+    let mut batch = compiles[1..].to_vec();
+    batch.sort();
+    assert_eq!(
+        batch,
+        [
+            ("e0.tsx".to_owned(), false),
+            ("e1.tsx".into(), false),
+            ("e2.tsx".into(), false),
+            ("render.tsx".into(), false),
+        ],
+        "the cold batch compiles every root on its workers"
+    );
+}
+
+#[test]
+fn a_failed_renderer_closure_keeps_its_dependency_usage() {
+    let script: Arc<Script> = Arc::new(|root, usage| {
+        usage.unmapped(&format!("/outside/{}/node_modules", root.path));
+        Err(CssError::Internal(InternalError::Provider {
+            source: Box::new(SourceError::Cancelled {
+                path: "/repo/theme.css".into(),
+            }),
+        }))
+    });
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let shared = Arc::new(Mutex::new(StylesheetCache::default()));
+    let usage = Arc::new(UsedDependencies::default());
+    // A failed compile commits nothing, so the tree sees no call.
+    let compiler = attempt(
+        inner(script, usage.clone(), watch(events), true),
+        Arc::new(Unimock::new(())),
+        &shared,
+    );
+    assert!(prepare(&compiler).is_err());
+    assert_eq!(
+        usage.unmapped_directories(),
+        ["/outside/render.tsx/node_modules"]
+    );
+}

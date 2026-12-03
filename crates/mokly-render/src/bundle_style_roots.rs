@@ -3,9 +3,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_catalogue::render_sources::JavaScriptFolderGraph;
-use mokly_css::types::{StylesheetBundler, StylesheetRoot, ViteStylesheetFolder};
+use mokly_css::types::{StylesheetRoot, ViteStylesheetFolder};
 
 use crate::error::{RenderError, Result};
+use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheets;
 
 pub(crate) struct ModuleRoots<'a> {
@@ -20,7 +21,7 @@ pub(crate) struct ModuleRoots<'a> {
 }
 
 pub(crate) fn prepare_roots(
-    compiler: &dyn StylesheetBundler,
+    compiler: &dyn ClassMapCompiler,
     inputs: ModuleRoots<'_>,
 ) -> Result<Vec<StylesheetRoot>> {
     let previews: BTreeSet<_> = inputs.previews.values().map(String::as_str).collect();
@@ -76,11 +77,11 @@ pub(crate) fn prepare_roots(
 }
 
 fn stylesheet_closure(
-    compiler: &dyn StylesheetBundler,
+    compiler: &dyn ClassMapCompiler,
     root: &StylesheetRoot,
     vite: bool,
 ) -> Result<BTreeSet<String>> {
-    let bundle = match compiler.bundle(root) {
+    let bundle = match compiler.closure_bundle(root) {
         Ok(bundle) => bundle,
         Err(source) => return Err(RenderError::Css { source }),
     };

@@ -1,0 +1,130 @@
+# Build Time That The Storybook Merge Added
+
+Status: Active. On branch `calummoore/conductive-recover-the-storybook-merge-s-7o3q`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says.
+
+#664 (`e7631becf`, Storybook projects and the Vite adapter) made a
+`mokly build` or `mokly publish` with Changes of the Conductive pull request
+#709 catalogue about 16 s slower on E2B `mokly-build-v11`. Conductive has a
+renderer, no Storybook folder, no stories file, and no `vite` field, so the
+cost comes from shared code that #664 changed. This plan removes the part of
+that cost that #664's behaviour does not need. The output bytes, the
+warnings, and the diagnostics stay as on `main`. Every Storybook and Vite
+behaviour of #664 stays.
+
+The change does not cover the per-instance work that #664's features need on
+every render: instance names, supplied slots, usage records, and paired
+boundaries. It also leaves four small measured costs for later, in
+[`plans/follow-ups/storybook-merge-small-costs.md`](./follow-ups/storybook-merge-small-costs.md).
+
+Contract owners:
+
+- No protocol doc states the mechanics that this plan changes, and no
+  requirement changes. The class-map preparation rule and the renderer
+  closure rule of the code live in the
+  [render README](../crates/mokly-render/README.md). The JSX shim lives in the
+  [sidecar README](../packages/mokly/src/sidecar/README.md).
+- The renderer closure requirement stays in force:
+  [imported styles](../docs/protocol/mokly-imported-styles.md).
+
+## Measured split
+
+Evidence: `.context/storybook-cost/causes.md`, `items.md`, `logs/`, and
+`reviews/options-check-1.md`.
+
+- Head `catalogue.validate`, local timed pair: 14.89 s before #664, 28.62 s
+  on `main`. Its 632 CSS bundles ran four at a time before #664 (wall
+  7.11 s) and one at a time on `main` (wall 20.27 s). On E2B the span went
+  from 13.5 s to 23.4 s.
+- Sidecar renders: a replay of 1,733 recorded head renders gives equal reply
+  hashes for `main` and every variant of this plan. CPU profiles of both arms,
+  run at the same time, show new per-render work: a call-site resolution for
+  every JSX element, a regular expression scan of every rendered HTML, and a
+  component chain before each registration lookup.
+
+## Decisions
+
+The performance orchestrator, for Cal, chose each option on 2026-12-03.
+
+1. **Class maps of the head.** `prepare_roots` reads the renderer closure
+   through the attempt's cached compiler. Its record makes the stores
+   non-empty, so `ClassMapCompiler::class_maps` compiles every root one at a
+   time. Chosen: E. While the head batch can run, a closure compiles through
+   the attempt's plain-CSS fork, keeps no record, and replays its dependency
+   usage at once, outside the `css.bundle` span. Every other attempt keeps
+   the cached bundle. The trait method and its impl may change
+   `stylesheet_class_maps.rs` of workspace 499, outside its lines 30 to 33.
+   Rejected: A, the fork in every attempt, because it compiles the renderer
+   twice where the batch cannot run. B, a batch that serves stored records,
+   because a miss entry or another record still serializes it and the plan
+   of workspace 499 rejected it. C, a precompiled renderer handed to the
+   batch, because it changes the batch interface and two files of workspace 499. D, the stylesheet-worker path for the head, because workspace 499
+   grades it Large.
+2. **JSX call sites.** Chosen: A. The shim without story uses and without a
+   wrapped `jsxDEV` runtime resolves the call site only for a Mokly component
+   element. Rejected: B, a resolver getter in every variant, and C, a
+   resolution in the wrapper, because both change more code for the same
+   gain on this catalogue.
+3. **Marker token scan.** Chosen: A. `checkMarkerTokens` finds each token
+   prefix with `indexOf` and checks the hex characters by char code, with the
+   same matches as the regular expression. Rejected: no change. My call on
+   2026-12-03, after the measurement: keep `main`'s code, which is option B.
+   CPU profiles of `main` and the branch, run at the same time, gave 0.26 s
+   for the expression scan and 0.27 s for the `indexOf` loop, of about 47 s of
+   busy CPU each. The expression already scans as fast, so A only added risk.
+   The performance orchestrator gets this call with the SHA.
+4. **Registration lookups.** Chosen: A. `RegistryBridge.get` looks the value
+   up in the local map before it builds the component chain. Rejected: no
+   change.
+5. **Small costs.** Chosen: one follow-up item records the measured small
+   costs that this plan leaves.
+
+## Milestone 1: Head class maps four at a time
+
+Depends on: none
+
+The renderer and preview closures of a head attempt whose class-map batch
+can run compile without a record, so the batch keeps its four workers.
+
+- [x] Add a red test: head class-map preparation with a renderer root that
+      imports a stylesheet runs the cold batch in parallel.
+- [x] Add the closure compile to `ClassMapCompiler` and `CachedStylesheets`,
+      and use it in `prepare_roots`.
+- [x] Update the render README.
+
+Evidence: `.context/storybook-cost/logs/red-css2.log`, `tests-render.log`, and
+`break-replay.log`.
+
+## Milestone 2: Less work on each render
+
+Depends on: none
+
+- [x] Resolve the JSX call site only where the shim reads it.
+- [x] Measure the marker token scan without a regular expression: no gain,
+      so `checkMarkerTokens` stays as on `main`.
+- [x] Look up local registrations before the component chain.
+- [x] Update the sidecar README.
+
+Evidence: `.context/storybook-cost/logs/tests-node1.log`,
+`replay-fixhash.log`, `prof-p3-main-vs-fix.txt`, and `gc-main-vs-fix.txt`.
+
+## Milestone 3: Proofs, commit, review, and pull request
+
+Depends on: 1, 2
+
+- [x] Record the small costs in one follow-up item.
+- [ ] Compare the full Conductive output and `examples/basic` byte for byte
+      against `main`. Check the head span concurrency in a timed pair.
+- [ ] Run the targeted tests, the repository suite, and the complete gate
+      named in `AGENTS.md`.
+- [ ] Commit with Conventional Commits and push the branch. Send the SHA to
+      the performance orchestrator.
+- [ ] Review the complete local diff against `origin/main` with the
+      `implementation-review` skill after the push. Report the findings,
+      then apply the fix rule: fix the `fix now` findings, record
+      follow-up items under `plans/follow-ups/` for the rest, re-review
+      once, and report.
+- [ ] Delete this plan when the `plans` skill says, under "Deleting the
+      plan".
+- [ ] Open the pull request. Its description gives the decisions of this
+      plan with their dates, a permalink to this plan, and the follow-up
+      items that the change adds.

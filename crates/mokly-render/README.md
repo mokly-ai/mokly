@@ -172,8 +172,11 @@ Class-map preparation compiles cold plain-CSS roots in bounded parallel chunks
 when both stylesheet stores are empty and no head store is live. It needs at
 least two distinct roots and two available workers. The worker
 bound is the available parallelism, four, or the root count, whichever is
-smallest. Other cases use serial preparation. Maps, records, observations,
-watch inputs, and dependency usage follow root order. A failed chunk can finish
+smallest. Other cases use serial preparation. The renderer or preview
+closure that later roots exclude compiles first. While the stores are empty
+and no head store is live, it compiles on a plain-CSS fork, keeps no record,
+and applies its dependency usage at once, so the batch can still run. Maps,
+records, observations, watch inputs, and dependency usage follow root order. A failed chunk can finish
 up to three later roots, but their dependency usage and records are discarded.
 The recording tree keeps each read, digest, unretained digest, and projection
 of the core CSS compiler, its resolver, and the nested-import check of
@@ -506,7 +509,8 @@ view after the edit and counts real process starts and hello calls.
   `local_input_digest` covers the configured and declared stylesheet roots.
 - [`src/bundle_style_roots.rs`](./src/bundle_style_roots.rs) holds
   `prepare_roots`, which excludes from each later root the stylesheets that
-  the renderer or the selected preview already delivers. It counts a CSS
+  the renderer or the selected preview already delivers. It reads each such
+  closure with `ClassMapCompiler::closure_bundle`. It counts a CSS
   Module as delivered only when that earlier bundle has a class map for its
   path. With several folder graphs, it reads the renderer, preview, and entry
   roots from the module graph of their own graph and gives each root its
@@ -595,6 +599,8 @@ view after the edit and counts real process starts and hello calls.
 - [`src/stylesheet_class_maps.rs`](./src/stylesheet_class_maps.rs) defines
   `ClassMapCompiler`, the bounded preparation boundary for class-map roots.
   It keeps serial preparation for warm stores, live head stores, and PostCSS.
+  Its `closure_bundle` bundles a closure root without a record while the
+  attempt is cold.
 - [`src/stylesheet_commit.rs`](./src/stylesheet_commit.rs) gives serial and
   parallel preparation one record insertion and delivery path.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines
