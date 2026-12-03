@@ -75,6 +75,13 @@ The window holds at most four views per pass thread. Only the view count
 bounds the window. The size of each output file follows the
 [assembly rule](./mokly-export.md#assembly-and-installation).
 
+## Slot Read Limits
+
+While the pool uses shared capacity, a slot with a base view holds a permit
+during each read. The base limit is half the
+[sidecar capacity](./mokly-sidecar-memory.md#capacity), rounded down. The head
+limit is the remaining capacity. Each limit is at least one.
+
 ## Root Limits
 
 While the view pass runs, the sidecar pool holds one limit for each source

@@ -872,6 +872,52 @@ the work still exists, and the capture spans leave Changes builds.
     `.context/per-view-build-pass/merge-decisions.md`. The follow-up commit
     updates `memory-bounds.md` and the builds page, which needs no status line
     for this milestone any more.
+- [x] Merge `main` at `34d63bcf6` before the orchestrator's official check.
+  - Merged as `c527c3367` on 2026-12-03. No path changed on both sides, so the
+    merge had no conflict. The changed paths of `main` are in
+    `.context/per-view-build-pass/merge-34d63bcf6-main-paths.txt`.
+- [ ] Measure `d7e31058e` against `main` at `68a6f6904` on E2B before the
+      official check, with the lowest MemAvailable and its moment for each
+      run, as the orchestrator asked on 2026-12-03.
+  - Two untimed pairs gave −10.5 % and −19.2 %, byte-identical trees, and a
+    lowest MemAvailable 65 MiB lower and 32 MiB higher. The candidate's low
+    point moved to the end of the pass. The timed run kept two sidecars for
+    the whole pass and took 378 s: its side read limit was one for each side.
+    The results are in `.context/per-view-build-pass/e2b/proof8-results/`.
+  - Suspected cause: E2B runs commands in the cgroup `/user` with a
+    `memory.max` of 7.65 GiB. The pool's estimate credits only
+    `inactive_file`, and the pass needs pool growth late in the build, when
+    much file cache is active. A diagnostic run samples the cgroup values.
+  - Confirmed on 2026-12-03 in four builds of one sandbox. Three builds had
+    246 to 389 MiB of `active_file` at the pass start and grew to four
+    sidecars. The fourth had 1,314 MiB, its estimate allowed growth 1, so
+    its capacity was 3, its side read limit 1, and it kept two sidecars and
+    took 354 s against about 245 s. With `active_file` credited, its
+    estimate would have allowed four. The results are in
+    `.context/per-view-build-pass/e2b/proof9-results/`.
+  - Decided by the performance orchestrator, for Cal, on 2026-12-03: option
+    D of its item 3. B credits `active_file` as well as `inactive_file` in
+    the cgroup estimate of the sidecar pool, v1 and v2, in its own commit so
+    that it can be reverted alone. Its protocol lines give the reason:
+    file-backed pages, active or inactive, can be reclaimed without an
+    out-of-memory kill, while shared memory and tmpfs pages sit on the anon
+    lists and stay counted as used. The pull request names B and its effect
+    on Serve: more sidecars on a warm machine under a cgroup limit. C gives
+    the head side the extra slot read when the capacity is odd, until the
+    bound for each root replaces the read limit.
+- [x] Credit `active_file` in the cgroup estimate, option B of the
+      orchestrator's item 3, in its own commit.
+  - Done in `59d038719` on 2026-12-03. The logs are in
+    `.context/per-view-build-pass/milestone-6/cgroup-active-file/`.
+- [x] Give the head side the extra slot read of an odd capacity, option C of
+      the orchestrator's item 3.
+  - Done on 2026-12-03 with the new `PassReadLimit` of the pass. The logs
+    are in `.context/per-view-build-pass/milestone-6/odd-capacity/`.
+  - `static_runtime.rs` had passed the 300-line cap after `d7e31058e`, so
+    `76a452328` moved the pool drain into `pool_drain.rs`.
+- [ ] Run a warm-case sandbox: show that a warm build gets four sidecars,
+      that swap does not grow, and the lowest MemAvailable with its moment.
+      Then send the orchestrator the SHA for its official check.
 - [ ] Run the targeted tests of `mokly-cli`, `mokly-compare`, `mokly-static`,
       `mokly-graph`, and `mokly-server`, and the Node tests of the static
       build.

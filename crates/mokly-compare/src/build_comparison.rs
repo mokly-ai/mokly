@@ -16,12 +16,12 @@ use mokly_model::review_affected::ReviewSide;
 use crate::comparison::{ComparisonPlan, Engine};
 use crate::comparison_error::CompareResult;
 use crate::comparison_policy::UncapturedPreparation;
-use crate::comparison_read_limit::{self, SideReadLimit};
 use crate::comparison_routes;
 use crate::comparison_steps::{Step, Steps};
 use crate::comparison_types::{ComparisonRequest, ComparisonResult, ViewKey, ViewSink};
 use crate::comparison_views;
 use crate::error::{Error, Result};
+use crate::pass_read_limit::PassReadLimit;
 use crate::source_failures::SourceFailures;
 
 /// Writes for compared and one-sided views of the same static operation.
@@ -84,7 +84,7 @@ impl Side {
 struct SlotReads {
     sides: [Side; 2],
     routes: Vec<[Option<String>; 2]>,
-    limit: SideReadLimit,
+    limit: PassReadLimit,
 }
 
 impl ViewPassReads for SlotReads {
@@ -95,7 +95,7 @@ impl ViewPassReads for SlotReads {
             let position = usize::from(side == ReviewSide::After);
             let generation = &self.sides[position];
             routes[position].and_then(|route| {
-                comparison_read_limit::read(limit, side, || {
+                PassReadLimit::read(limit, side, || {
                     generation.validation.read_slot(&generation.session, route)
                 })
             })
@@ -166,7 +166,7 @@ impl Engine {
             let reads = Arc::new(SlotReads {
                 sides: [base.clone(), head.clone()],
                 routes: routes.map(|view| [view.before, view.after]).collect(),
-                limit: SideReadLimit::new(before.capture_parallelism()),
+                limit: PassReadLimit::new(before.capture_parallelism()),
             });
             let before_pass = before
                 .for_view_pass(base.validation.clone(), Some(reads))

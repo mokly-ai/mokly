@@ -283,11 +283,12 @@ The view pass runs its slots on twice the normal worker count and holds up
 to four slots per pass thread.
 Each slot reads and validates the head view, then the base view. For an
 equal-key view, the base read uses the head composition from the shared render cache.
-Each side computes its own closure. Each side permits at most half of
-`before.capture_parallelism()` such reads at once, with a minimum of one. Each
-sidecar serves one source root: the base checkout or the working tree. A full
-pool can restart an idle sidecar of the other root when no sidecar of the
-requested root is idle. The side bound leaves capacity for both roots and
+Each side computes its own closure. For slots with a base view, the base read
+limit is half of `before.capture_parallelism()`, rounded down. The head read
+limit is the remaining capacity. Each limit is at least one. A sidecar serves
+either the base checkout or the working tree. A full pool can restart an idle
+sidecar of the other root when no sidecar of the requested root is idle.
+The side bound leaves capacity for both roots and
 prevents repeated switches. A read releases its permit on success, error, or
 panic. A thread with a read permit never waits for another, because a blocking
 wait can run another comparison task on that thread. Build and publish have no

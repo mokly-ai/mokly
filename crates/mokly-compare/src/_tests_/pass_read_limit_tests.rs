@@ -1,0 +1,122 @@
+//! The view pass admits each side up to its read limit.
+
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::thread::{self, Scope};
+
+use mokly_model::review_affected::ReviewSide;
+
+use super::PassReadLimit;
+
+#[derive(Debug, PartialEq, Eq)]
+enum ReadState {
+    Reading,
+    Waiting,
+}
+
+struct Read {
+    states: Receiver<ReadState>,
+    release: Sender<()>,
+}
+
+impl Read {
+    fn expect(&self, state: ReadState) {
+        assert_eq!(self.states.recv().unwrap(), state);
+    }
+
+    fn finish(self) {
+        self.release.send(()).unwrap();
+    }
+}
+
+fn start_read<'scope>(
+    scope: &'scope Scope<'scope, '_>,
+    limit: &'scope PassReadLimit,
+    side: ReviewSide,
+    initial: ReadState,
+) -> Read {
+    let (announce, states) = mpsc::channel();
+    let (release, finish) = mpsc::channel();
+    scope.spawn(move || {
+        let mut announce_wait = Some(&announce);
+        limit.read_with_wait(
+            side,
+            || {
+                let _ = announce.send(ReadState::Reading);
+                let _ = finish.recv();
+            },
+            || {
+                if let Some(announce) = announce_wait.take() {
+                    let _ = announce.send(ReadState::Waiting);
+                }
+            },
+        );
+    });
+    let read = Read { states, release };
+    read.expect(initial);
+    read
+}
+
+#[test]
+fn odd_capacity_admits_two_head_reads_and_blocks_the_second_base_read() {
+    let limit = PassReadLimit::new(3);
+    thread::scope(|scope| {
+        let base = start_read(scope, &limit, ReviewSide::Before, ReadState::Reading);
+        let head = start_read(scope, &limit, ReviewSide::After, ReadState::Reading);
+        let second_head = start_read(scope, &limit, ReviewSide::After, ReadState::Reading);
+        let second_base = start_read(scope, &limit, ReviewSide::Before, ReadState::Waiting);
+
+        base.finish();
+        second_base.expect(ReadState::Reading);
+        for read in [head, second_head, second_base] {
+            read.finish();
+        }
+    });
+}
+
+#[test]
+fn even_capacity_admits_two_reads_on_each_side() {
+    let limit = PassReadLimit::new(4);
+    thread::scope(|scope| {
+        let [base, second_base, head, second_head] = [
+            ReviewSide::Before,
+            ReviewSide::Before,
+            ReviewSide::After,
+            ReviewSide::After,
+        ]
+        .map(|side| start_read(scope, &limit, side, ReadState::Reading));
+        let third_base = start_read(scope, &limit, ReviewSide::Before, ReadState::Waiting);
+        let third_head = start_read(scope, &limit, ReviewSide::After, ReadState::Waiting);
+
+        base.finish();
+        third_base.expect(ReadState::Reading);
+        head.finish();
+        third_head.expect(ReadState::Reading);
+        for read in [second_base, second_head, third_base, third_head] {
+            read.finish();
+        }
+    });
+}
+
+#[test]
+fn nested_reads_reuse_the_threads_permit_at_capacity_one() {
+    let limit = PassReadLimit::new(1);
+    let unexpected_wait = || panic!("a nested or first read must not wait");
+    for (side, active) in [(ReviewSide::Before, [1, 0]), (ReviewSide::After, [0, 1])] {
+        let value = limit.read_with_wait(
+            side,
+            || {
+                limit.read_with_wait(
+                    side,
+                    || {
+                        assert_eq!(*limit.active.lock().unwrap(), active);
+                        7
+                    },
+                    unexpected_wait,
+                )
+            },
+            unexpected_wait,
+        );
+        assert_eq!(value, 7);
+        assert_eq!(*limit.active.lock().unwrap(), [0, 0]);
+    }
+}
