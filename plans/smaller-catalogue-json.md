@@ -1,6 +1,6 @@
 # Smaller Catalogue JSON
 
-Status: Active, on the branch `calummoore/json-optimisation-plan-4bg8`. No pull request is open yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 2026-12-01. The milestones follow the answers. The user approved the implementation on 2026-12-01: "impl". Item 11, from the Milestone 1 mockups, waits for the user. This plan uses catalogue index 11 and entry detail 5.
+Status: Active, on the branch `calummoore/json-optimisation-plan-4bg8`. No pull request is open yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 2026-12-01. The milestones follow the answers. The user approved the implementation on 2026-12-01: "impl". Item 11, from the Milestone 1 mockups, and item 12, from the merge of `main` on 2026-12-02, wait for the user. This plan uses catalogue index 11 and entry detail 5.
 
 Mokly writes one catalogue index, `mokly-viewer/index.json`, and one entry detail for each entry, `mokly-viewer/entries/{path}.json`. On `main` the catalogue of `Firna-AI/conductive` has 433.9 MB of this JSON. Its 20.8 MB index has 2,157,574 JSON nodes, and every page load and every Serve publication parses all of it. Most of the bytes repeat other bytes. Each variant copies its parent's prop schema into the index, each view repeats the usage records of the other views, and each usage link repeats its consumer.
 
@@ -167,7 +167,7 @@ Old publications, items 3 E and 7 B:
 
 ## Decisions
 
-The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 2026-12-01. Items 6 to 10 come from the plan review of 2026-11-30. Item 11 comes from the Milestone 1 mockups of 2026-12-01, and it waits for the user. The options check of 2026-11-30 added options to each item, and it changed the recommendation of items 1, 3, 4 and 5 before the answers. A second options check of the same day changed the recommendations of items 6 and 9. The report of the options check is in `.context/smaller-catalogue-json/options-check-report.md`.
+The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 2026-12-01. Items 6 to 10 come from the plan review of 2026-11-30. Item 11 comes from the Milestone 1 mockups of 2026-12-01, and item 12 from the merge of `main` on 2026-12-02. Both wait for the user. The options check of 2026-11-30 added options to each item, and it changed the recommendation of items 1, 3, 4 and 5 before the answers. A second options check of the same day changed the recommendations of items 6 and 9. The report of the options check is in `.context/smaller-catalogue-json/options-check-report.md`.
 
 | #   | Item                                                    | Source         | Severity | Effort | Answer                                                      |
 | --- | ------------------------------------------------------- | -------------- | -------- | ------ | ----------------------------------------------------------- |
@@ -182,6 +182,7 @@ The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 
 | 9   | Serve can drop a schema during navigation               | Review         | Low      | Small  | B, 2026-12-01: no change, because 6 E leaves no schema file |
 | 10  | The host CORS rule lists paths one by one               | Review         | Medium   | Small  | B: one rule for the whole catalogue origin                  |
 | 11  | Removed entries show Retry and Try again                | Implementation | Low      | Small  | Open. Recommended D: Try again everywhere, with focus       |
+| 12  | Milestone 9 repeats work that `main` shipped            | Implementation | Medium   | Small  | Open. Recommended B: end Milestone 9, items keep the rest   |
 
 ### 1. Two plans change the same formats
 
@@ -571,6 +572,32 @@ The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 
 - **Related:** `plans/follow-ups/removed-preview-retry-focus.md`: D applies it and deletes it. `plans/follow-ups/removed-preview-copy-repeats-title.md`: the body of the same stage repeats its title.
 - **Recommendation:** D, changed from C by the options check of 2026-12-01. One label then holds everywhere, and the removed stage's Try again moves focus as each other Try again does. E best protects the codebase, at a Medium cost outside the purpose of this plan.
 - **Action:** ask the user, because C, D and E change the Retry label that `docs/protocol/mokly-removed-previews.md:66-69` requires, and no recorded decision covers it.
+
+### 12. Milestone 9 repeats work that `main` shipped
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Implementation: the merge of `main` at `5cec8d4f2` and `da5f1e671` on 2026-12-02 brought #667 and #671. A read-only check of each Milestone 9 task against the merged code, on 2026-12-02, gave the facts below.
+- **Category:** Process.
+- **Location:** `plans/smaller-catalogue-json.md` (Milestone 9), `plans/follow-ups/unread-comparison-snapshots.md`, `plans/follow-ups/snapshot-resource-copies.md`
+- **Terms:**
+  - **Snapshot files:** the copies of pages that a build with Changes writes, so that a comparison can show the "before" and "after" side.
+- **Background:**
+  - Milestone 9 applies your answer 5 C of 2026-11-28: a pull request writes snapshot files only where a reader opens them.
+  - On 2026-12-02 `main` merged #667 under your decision of 2026-11-30: no build writes "after" copies, and an unchanged view gets no "before" copy. #671 skips renders that the comparison already proved. Release 0.25.0 ships this layout.
+  - On a large Conductive pull request, #667 cut the output from 26,017 to 11,645 files. That is about 96% of the saving that 5 C aimed for.
+  - Three of the 16 tasks of Milestone 9 are done by `main`, two are no longer needed, and one conflicts with your later decisions: Milestone 9 kept the "after" copies in `mokly build`.
+- **Problem:** Milestone 9 repeats shipped work. What remains is unbuilt: a filter for some "before" copies, copying only the resources that kept pages use (about 638 files on that pull request, about 51 MB by estimate), and one browser test. `main`'s protocol now keeps every equal resource.
+- **Impact if no action:** Milestone 9 stays blocked, and Milestones 10 and 11 depend on it, so the plan cannot finish. Milestone 8 also waits for an answer: `plans/follow-ups/detail-readers-copy-shared-records.md`.
+- **Root question:** How much of the snapshot work of answer 5 C should this plan still build, now that `main` shipped most of it?
+- **Options:**
+  - **A.** Narrow Milestone 9 to the rest of 5 C: the filter, the resource rule and the browser test. The resource rule changes a protocol decision of `main`. A missed resource gives a wrong "before" pane with no error. Effort: Large.
+  - **B.** End Milestone 9 here. Move the rest to the existing follow-up items for unread snapshots and snapshot resources. Keep only the text corrections in this plan. The 638-file saving waits. Effort: Small.
+  - **C.** Build only the case where nothing compares: when no view compares and no entry is removed, write no snapshot files at all. It gives all of the measured remaining saving. Effort: Medium.
+- **Left out:** Keeping Milestone 9 as written repeats #667 and reverses your decisions of 2026-11-30 and 2026-12-02, which removed the "after" copies from every build.
+- **Wider fix:** None. This is a question of plan scope.
+- **Previous examples:** None found.
+- **Recommendation:** B. #667 already gives about 96% of the saving, and the rest no longer has to ship with index 11, because a layout change takes no format number since your decision of 2026-12-01. Choose C if you want 5 C's "no snapshot file" result in this plan.
+- **Action:** ask the user, because B narrows the scope that you chose in item 1 B and answer 5 C, and no recorded decision covers that change.
 
 ## Plan Review
 
