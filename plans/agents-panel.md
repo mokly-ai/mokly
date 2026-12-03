@@ -1302,6 +1302,10 @@ Depends on: 8, 10, 19
       pool and its overage limit are spent.
 - [ ] Store the runner's file reports, so that the panel shows the changed
       files and their diffs.
+- [ ] Propose the reason code of a message that no login can run as one
+      decision, then add it to the code, the reason catalogue and
+      `agent-sessions.md` in one change (a finding of the Milestone 4
+      review, 2026-12-03).
 
 ## Milestone 12: Session screens
 
@@ -1423,6 +1427,10 @@ Depends on: 2, 4, decision 17 for the amounts
       in `docs/mockups/src/fixtures/agent-usage.ts` and the expected copy in
       `docs/mockups/src/_tests_/design-site-pricing-copy.ts`. Change them
       again only if Milestone 17's check needs it.
+- [ ] Propose the reason code of a start or a turn that a spent Free pool
+      refuses as one decision, then add it to the code, the reason catalogue
+      and `agent-usage.md` in one change (a finding of the Milestone 4
+      review, 2026-12-03).
 
 ## Milestone 20: Usage screens
 
