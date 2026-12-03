@@ -242,6 +242,9 @@ pub(super) fn generation(
     let routes = RenderGenerationMock::resource_routes
         .each_call(matching!())
         .returns(routes);
+    let kept = RenderGenerationMock::kept_stylesheet
+        .each_call(matching!((route) if STYLES.contains(route)))
+        .returns(None);
     let collection = capture_producer::collection();
     let cancellation = RenderGenerationMock::check_cancelled
         .each_call(matching!())
@@ -258,6 +261,7 @@ pub(super) fn generation(
         Arc::new(Unimock::new((
             common,
             routes,
+            kept,
             generated,
             capture_info,
             cancellation,

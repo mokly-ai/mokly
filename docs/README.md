@@ -10,7 +10,8 @@ For Mokly:
   the render sidecar, the Browse shell, and the release and verification
   tooling.
 - [Rust core](./architecture/rust-core.md), with its
-  [comparison and memory](./architecture/rust-core-comparison.md), and
+  [comparison model](./architecture/rust-core-comparison.md),
+  [memory bounds](./architecture/memory-bounds.md), and
   [package boundary](./architecture/package-boundary.md) — the architecture of
   Mokly and the boundary between Mokly and each consumer.
 - [Developer guide](./development/README.md) — the tools and the commands for

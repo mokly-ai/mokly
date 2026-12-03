@@ -64,13 +64,20 @@ npx mokly ...                  @mokly/mokly shim: Node version gate, binary look
 
 `mokly-static` and `mokly-publish` share output shapes through `mokly-model`
 and never depend on each other. The CLI composes the crates for each command
-and turns a finished static output into one upload. To decrease allocator CPU
-cost and peak memory, the CLI selects mimalloc as the global allocator for the
-binary's Rust allocations. On every platform, the CLI shortens mimalloc's purge
-delay after Serve's first ready Changes, to decrease the binary's resident
-memory. The purge delay is the time after which a freed memory range becomes
-due for its return to the operating system. Each crate's README names its entry
-points.
+and turns a finished static output into one upload. Each crate's README names
+its entry points.
+
+To decrease allocator CPU cost and peak memory, the CLI selects mimalloc as the
+global allocator for the binary's Rust allocations. On every platform, the CLI
+shortens mimalloc's purge delay after Serve's first ready Changes, to decrease
+the binary's resident memory. The purge delay is the time after which a freed
+memory range becomes due for its return to the operating system. On Linux, the
+CLI turns off transparent huge pages for the binary's process when it starts,
+for every command, so that the memory that mimalloc returns does not stay
+allocated in partly freed 2 MiB pages. When the CLI itself turned them off, the
+sidecars, the package managers, full-tree Git, and a browser that Serve opens
+start with the host setting. In every other case, a child keeps the binary's
+setting.
 
 ## npm Packages
 
@@ -209,8 +216,10 @@ routes, the shapes, and the fences.
 
 ## Comparison And Memory
 
-The [comparison and memory page](./rust-core-comparison.md) describes the
-comparison model of the core and the bounds of its memory.
+The [comparison model](./rust-core-comparison.md) describes how the core
+compares the trees of two commits.
+The [memory bounds](./memory-bounds.md) page describes the bounds on the
+comparison data, the caches, and the sidecars.
 
 ## Formats
 
@@ -224,7 +233,8 @@ format.
 ## Related Docs
 
 - [Package and consumer boundary](./package-boundary.md)
-- [Comparison and memory](./rust-core-comparison.md)
+- [Rust core comparison model](./rust-core-comparison.md)
+- [Rust core memory bounds](./memory-bounds.md)
 - [Sidecar contract](../protocol/mokly-sidecar.md)
 - [HTML screens](../protocol/mokly-html-screens.md) and
   [HTML components](../protocol/mokly-html-components.md)

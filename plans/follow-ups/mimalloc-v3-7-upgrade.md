@@ -7,7 +7,7 @@
   that the check of that finding found.
 - **Location:** The `libmimalloc-sys` dependency in `crates/mokly-cli/Cargo.toml`,
   `libmimalloc-sys` 0.1.49 and `mimalloc` 0.1.52 in `Cargo.lock`, and the doc
-  comment of `MimallocPurgeDelay` in `crates/mokly-cli/src/allocator.rs:34`.
+  comment of `MimallocPurgeDelay` in `crates/mokly-cli/src/allocator.rs:76`.
 - **Reason:** No crates.io release of `libmimalloc-sys` vendors mimalloc v3.7.0
   yet, and the upgrade changes the allocator under every measured result, so it
   needs its own performance check.
@@ -32,6 +32,14 @@
     `mi_option_set_default` once, to make 30 ms the default purge delay. Serve's
     other threads run at that point, and they read the purge delay when they
     free pages.
+  - Since 2026-12-03, the core also sets the default of the mimalloc option
+    `allow_thp` to 0 at its start on Linux, to turn off transparent huge pages.
+    A valid `MIMALLOC_ALLOW_THP` value in the environment keeps priority.
+  - `libmimalloc-sys` 0.1.49 has no named constant for `purge_delay` or
+    `allow_thp`. So `crates/mokly-cli/src/allocator.rs` hard-codes their
+    indexes in the mimalloc v3.3.2 header: 15 for `purge_delay` and 43 for
+    `allow_thp`. An upgrade must check both indexes in the header of the new
+    mimalloc.
   - In v3.3.2, each option is a plain `long`
     (`include/mimalloc/internal.h:407-413`). `mi_option_set_default`
     (`src/options.c:314-320`) writes it, and `mi_option_get`
@@ -109,9 +117,6 @@
   - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md)
     measures the core RSS that freed pages keep. Lost purges can be part of
     that gap.
-  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md)
-    measures the transparent huge pages of the same allocator in `build` and
-    `publish`, and an upgrade changes the allocator under those measurements.
   - [compact-payload-doubled-blocks.md](./compact-payload-doubled-blocks.md)
     uses the `realloc` rule and the size classes of mimalloc v3.3.2, and an
     upgrade changes the allocator under that measurement.
@@ -119,6 +124,9 @@
     and [capture-route-store-order-and-charge.md](./capture-route-store-order-and-charge.md)
     use the size classes of mimalloc v3.3.2 through `block_bytes`, and an
     upgrade changes them.
+  - [capture-style-buffers-charge-length.md](./capture-style-buffers-charge-length.md)
+    charges stylesheet buffers by their blocks through `block_bytes` in its
+    options A, B, and C, so an upgrade changes those charges too.
 - **Recommendation:** B. It removes both problems with upstream's own fixes and
   adds no source that Mokly must keep.
 - **Action:** fix after merge, apply B, because no crates.io release vendors

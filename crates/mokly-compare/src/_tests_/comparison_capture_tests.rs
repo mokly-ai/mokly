@@ -66,6 +66,9 @@ pub(super) fn source_calls(
         RenderGenerationMock::resource_routes
             .each_call(matching!())
             .returns(vec!["styles/shared.CSS".into(), "assets/image.png".into()]),
+        RenderGenerationMock::kept_stylesheet
+            .each_call(matching!("styles/shared.CSS"))
+            .returns(None),
         GeneratedResourcesMock::resource
             .each_call(matching!("styles/shared.CSS"))
             .answers(&|_, _| Ok(Some(b"p{color:red}".to_vec()))),

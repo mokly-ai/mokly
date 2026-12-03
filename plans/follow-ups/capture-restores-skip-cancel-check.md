@@ -293,6 +293,11 @@
     `capture_generation.rs:180`. Its option B adds an attached element map
     back when that function restores a head view. Neither item waits for the
     other.
+  - [preparation-passes-skip-cancel-check.md](./preparation-passes-skip-cancel-check.md):
+    the same class of cause, work that starts after a stop signal. There, two
+    passes of graph preparation run on the preparing thread with no check.
+    Its option F, a test for the class, covers graph preparation only, not
+    the reads here. Neither item waits for the other.
 - **Recommendation:** D. It stops both live loops on every base with the check
   that Serve already uses, and each new reader of the base gets the check
   too.

@@ -173,6 +173,10 @@
   - [sidecar-limit-named-core-count.md](./sidecar-limit-named-core-count.md):
     the same class. The **Terms** entry "Worker permit" here uses the name
     "core count", which that item replaces.
+  - [validation-identity-holds-input-lock.md](./validation-identity-holds-input-lock.md):
+    the same kind of wait. Under its option D, a validation worker waits for
+    the read of another worker for the same key. Neither item waits for the
+    other.
 - **Recommendation:** C, with D as its authored step. C moves every wait for
   the same route before the worker permit, with one path for cancellation and
   cleanup. D lets a burst of authored requests share captures, at most two

@@ -11,7 +11,7 @@
   `crates/mokly-platform/src/unix_process_tree/group.rs:50` to line 68,
   `crates/mokly-platform/src/unix_process_tree/walk.rs:39` to line 70,
   `crates/mokly-platform/src/unix_process_table/macos.rs:20` to line 46, and
-  `crates/mokly-platform/src/unix.rs:67` to line 72.
+  `crates/mokly-platform/src/unix.rs:73` to line 77.
 - **Reason:** Each option changes a stated limit of the stop requirement, and
   no user decision covers that change.
 
@@ -74,7 +74,7 @@
     lists the direct children of one PID with `proc_listchildpids`. It
     confirms each child with `proc_pidinfo`. On macOS, no subreaper exists, so
     an orphan moves to launchd, PID 1.
-  - On Linux, `crates/mokly-platform/src/unix.rs:67` to line 72 makes the
+  - On Linux, `crates/mokly-platform/src/unix.rs:73` to line 77 makes the
     manager a subreaper. An orphan then moves to the manager, and a later pass
     of the walk finds it.
   - The Git runner, at `crates/mokly-git/src/system.rs:72`, and the render
@@ -221,7 +221,7 @@
     `crates/mokly-platform/src/unix_process_tree/outcome.rs`. That change
     reaches only members of the manager's process group, so it does not
     reach the orphan of this item.
-  - [managed-child-spawn-trampoline.md](./managed-child-spawn-trampoline.md): the same code. Its option A moves the subreaper call at `crates/mokly-platform/src/unix.rs:74` (`configure`) into a trampoline.
+  - [managed-child-spawn-trampoline.md](./managed-child-spawn-trampoline.md): the same code. Its option A moves the subreaper call at `crates/mokly-platform/src/unix.rs:77` (`configure`) into a trampoline.
   - [macos-plain-group-test-timeout.md](./macos-plain-group-test-timeout.md): the same code. It records a flaky macOS test in which a process of the process group outlived a stop by more than 10 s. Its suspected source is a stop signal that misses that process during its `exec`. A fix of either item must keep the case of the other.
 - **Recommendation:** A. It makes both pages true at Small effort, and each
   code option still leaves a case that the pages must name. C best protects

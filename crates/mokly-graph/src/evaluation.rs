@@ -30,11 +30,14 @@ impl GeneratedResources for Session {
         if let Some(artifact) = self.state.cache.get(&plan.key) {
             return Ok(Some(artifact.bytes.clone()));
         }
-        let bundle = match self.state.stylesheets.bundle(&plan.root) {
-            Ok(bundle) => bundle,
-            Err(source) => return Err(GraphError::Css { source }),
+        let bytes = if let Some(bytes) = self.state.stylesheet_text.text(route) {
+            bytes
+        } else {
+            match self.state.stylesheets.bundle(&plan.root) {
+                Ok(bundle) => bundle.css.into_bytes(),
+                Err(source) => return Err(GraphError::Css { source }),
+            }
         };
-        let bytes = bundle.css.into_bytes();
         self.state.cache.insert(
             plan.key.clone(),
             Arc::new(Artifact {
