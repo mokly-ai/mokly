@@ -64,6 +64,19 @@ the cloud.
 - The sandbox runs while a turn runs or a member has the session open,
   because the session's screens need it. After 10 minutes with neither, it
   pauses. The next open or message resumes it.
+- A session ends after 30 minutes with no turn and no member in its panel.
+  **End session** also ends it at once, with no confirmation, for a reader
+  whom [Roles](#roles) lets end it.
+- An ended session keeps its log and its stored change, so Publish still
+  commits that change. Its sandbox goes, so the stage shows the publication
+  again. In the composer's place, a notice says who ended the session: "You
+  ended this session", "{name} ended this session", or "This session ended
+  after 30 minutes with no activity". It offers **Start a new session** in
+  the secondary tone, because Publish stays the panel's one filled action.
+- Decision: a session ends by hand and after 30 minutes unused, rather than
+  by hand only or by time only, so that an unused session frees its sandbox
+  and its place in the limit. An end keeps the stored change, because an end
+  must not lose the member's work.
 - When a session's sandbox is lost, the panel keeps the log and says that the
   unpublished changes are lost, with **Start a new session**.
 - The agent has no web tools, no secret runs, no backend tools and no skills,
@@ -83,11 +96,17 @@ of any role. Public visibility alone never grants it.
 - Only the starter sends a message, stops a turn and publishes. Another
   reader's panel shows the same log, with "{starter} runs this session." in
   the composer's place.
+- The starter, an owner or an admin can end a session.
 
 ## Limits
 
-- A workspace runs at most two active sessions, so that sandbox cost stays
-  bounded.
+- A workspace runs at most two running sessions, so that sandbox cost stays
+  bounded. A running session is one that has not ended, so an ended session
+  does not count.
+- A start past that limit is refused. The panel says "Two sessions are
+  running in this workspace" and "End one to start a new session.", and it
+  lists the running sessions with their branches. Each row opens its
+  session, where its starter, an owner or an admin can end it.
 - No session starts on the branch of a pull request from a fork, because the
   GitHub App cannot write there. The panel says **This pull request is from a
   fork** and "Sessions run on branches of {repository}.", with
@@ -114,6 +133,10 @@ A turn is one message of the starter and the agent's work on it.
 - A stopped turn keeps the reply as far as it went, with "You stopped this
   turn.". A failed turn says "{agent} couldn’t finish this turn", with
   **Try again**.
+- Mokly stops a turn after 2 hours. The log then ends the turn with "This
+  turn stopped at the 2-hour limit.", and the composer is ready again.
+  Decision: a 2-hour cap, rather than no cap, because a stuck turn keeps its
+  sandbox running and spends the pool.
 
 ## Screens
 
@@ -152,6 +175,8 @@ access. Without it, a read answers `not-found`.
 - Read a session's events by sequence, from a given sequence number.
 - Send a message, and stop the running turn. Both need the signed-in starter
   and CSRF. Another reader gets `permission-denied`.
+- End a session. It needs CSRF, and the signed-in starter or a reader with
+  the effective project role `admin`. Another reader gets `permission-denied`.
 - Publish the session's change. It needs the signed-in starter and CSRF.
 
 ## Publish
@@ -167,9 +192,23 @@ access. Without it, a read answers `not-found`.
   with **View commit**. A pull request adds "Opened pull request #{number}
   from {branch}", with **View pull request**. The session then moves to the
   pull request's branch, and the bar keeps the branch of the address.
+- Publish needs no sandbox. The API commits from the session's stored file
+  reports, which hold whole files, so Publish also works after the session
+  ended and after a Free pool's minutes ran out. Decision: Publish commits
+  from the stored reports, rather than resuming the sandbox for the commit or
+  waiting for the pool's reset, so that neither an end nor a spent pool loses
+  the change.
 - When the branch has new commits that the session does not have, Publish
   refuses. The panel says "{branch} has new commits." and offers
   **Update session**.
+- Update session runs as a turn: the agent moves the change onto the branch's
+  new head and resolves each overlap. The member's message reads "Update
+  session to {commit}". The agent's steps read "Moved the change onto
+  {commit}" and "Resolved an overlap in {file}", with the diff of that file.
+  While the turn runs, **Stop** takes the place of **Send**, and Publish
+  waits. Decision: the agent updates the change, rather than refusing on an
+  overlap with an offer of a pull request, or never updating, so that the
+  change stays publishable when its branch moves.
 - When GitHub refuses a commit that the branch rules allowed, the panel says
   "{branch} is protected, so GitHub refused the commit." and offers
   **Open pull request**.

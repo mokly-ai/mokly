@@ -1602,12 +1602,13 @@ The check logs and the smoke-test screenshots are in
 
 Depends on: 28
 
-- [ ] State decisions 31 C, 32 A, 33 A, 42 B, 44 A, 45 A, 50 B, 61 B and
-      100 A, and the amounts of 17 A, in the pages that own them:
-      `agent-sessions.md`, `agent-usage.md`, `agent-logins.md`,
-      `model-gateway.md`, `billing.md`, `billing-plan-gates.md`,
-      `site-pricing.md`, and the viewer API guide for 100 A.
-- [ ] State the Stripe price and meter of decision 41 A in
+- [ ] State the two rules that wait for Cal: whether the branch's session
+      list shows an ended session that holds an unpublished change (item
+      120), in `agent-sessions.md`, and how the Team limit line names the
+      end of the period (item 121), in `agent-logins.md`. The rest of this
+      TODO is done: decisions 31 C, 32 A, 33 A, 42 B, 44 A, 45 A, 50 B, 61 B
+      and 100 A, and the amounts of 17 A, are in the pages that own them.
+- [x] State the Stripe price and meter of decision 41 A in
       `billing-catalogue.md`.
 - [ ] Record the reasons of decisions 13 and 14 when Cal gives them
       (decision 49).

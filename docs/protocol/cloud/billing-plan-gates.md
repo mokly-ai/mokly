@@ -67,7 +67,9 @@ the people who could read them. New uploads to a private project are refused
 with `upload-plan-required`, which the CLI reports through its existing 403
 category. The project's viewer stage and the Workspace pane name the
 situation, give an owner the way to Billing and everyone else one sentence to
-ask an owner. Public projects are unaffected.
+ask an owner. Public projects are unaffected. The workspace keeps its Team
+agent pool until the end of the period that it paid for, and then the Free
+pool applies, as [Agent usage](./agent-usage.md#pools) defines.
 
 Related: [Billing](./billing.md),
 [Billing subscriptions](./billing-subscriptions.md),

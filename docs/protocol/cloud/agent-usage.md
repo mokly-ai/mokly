@@ -15,33 +15,52 @@ login pays for a turn.
 - **Mokly credit:** US dollars of model use at the provider's list price, with
   no markup.
 - **Pool:** the session minutes and the Mokly credits that a workspace can use
-  in one month.
+  in one period: a calendar month on Free, and a billing period on Team.
 - **Overage:** the use of a Team workspace past its pool.
 
 ## Pools
 
-- Free includes session minutes and no Mokly credits each month.
+- Free includes session minutes and no Mokly credits each calendar month.
 - Each new account gets one trial credit. The trial credit belongs to the
   user, not to a workspace. It pays for that user's turns in any Free
   workspace, and it is spent once. Reason: every Free workspace would
   otherwise grant it again.
-- Team includes session minutes and Mokly credits for each Editor seat, shared
-  by the workspace.
+- Team includes session minutes and Mokly credits for each Editor seat each
+  billing period, shared by the workspace.
 - A trialing workspace gets the Team pool.
-- Decision: Free includes minutes and a trial credit but no monthly credits.
-  Monthly credits on both plans, Free without the trial credit, and sessions
-  on Team only were not chosen.
-- Pools reset on the first of each month at midnight UTC and do not roll over.
+- Decision: Free includes minutes and a trial credit but no monthly credits,
+  so that a new user can try the panel, and an account made only to collect
+  free credits gets little. Monthly credits on both plans, Free without the
+  trial credit, and sessions on Team only were not chosen.
+- A Free pool resets on the first of each calendar month at midnight UTC. A
+  Team pool resets at the start of each billing period. Neither rolls over.
 - A Team pool grows when an Editor seat is added, and it does not shrink
-  within the month.
+  within the period.
+- Decision: a Team pool follows its billing period, rather than the calendar
+  month, so that a Team workspace gets the pool of each period that it paid
+  for.
+- Decision: the amounts in [Billing](./billing.md#agent-pools) follow the
+  rules of Amp's paid tier: included credits at the provider's list price,
+  no roll-over, and minutes billed while a sandbox runs. The overage minute
+  costs what E2B charges for a session sandbox of 2 vCPUs and 4 GiB. A Team
+  seat's pool then costs Mokly at most about 11.40 US dollars of its 20.
+  Amounts from a measurement, or from a budget of unit costs, were not
+  chosen.
+- When a Team workspace returns to Free, it keeps its Team pool until the end
+  of the period that it paid for, because its cancelled subscription stays
+  live until then. From the end of that period, the Free pool applies, the
+  minutes already used in that calendar month count against it, and overage
+  stops. Decision: the Team pool lasts for the paid period, rather than until
+  the calendar month ends, because the workspace paid for that period.
 
 ## Spent Pools
 
 - At zero, a Free workspace stops: no new turn on Mokly credits and no new
-  sandbox time until the next month.
+  sandbox time until the next calendar month. Publish still works, as
+  [Agent sessions](./agent-sessions.md#publish) says.
 - A Team workspace goes on into overage at list price, up to a monthly limit
-  that an owner sets. The next invoice bills the overage through a metered
-  Stripe price.
+  that an owner sets. The next invoice bills the overage through the metered
+  price of the [Stripe billing catalogue](./billing-catalogue.md#agent-overage).
 - Overage costs the overage minute price of
   [Billing](./billing.md#agent-pools) for each session minute past the pool,
   and the list price for each Mokly credit past the pool.
@@ -94,6 +113,10 @@ login pays for a turn.
   Low credits read "Mokly credits are low · {amount} left this month", and
   overage reads "On overage · {spent} of your {limit} limit". Both take the
   warning ink.
+- The line turns low when a tenth or less of the pool's Mokly credits is
+  left. Decision: a tenth of the pool, rather than a fixed 5 US dollars or the
+  cost of three typical turns, so that the warning grows with the pool, which
+  grows with each Editor seat.
 - On Free, the line names the member's own trial credit:
   "On your trial credit · {amount} left".
 - A turn on a personal or a workspace login draws no line.

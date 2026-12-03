@@ -49,14 +49,19 @@ the two Agents panes.
 - A turn keeps its login until it ends.
 - A session goes on after a member adds a login. The next turn picks the login
   in the same order.
-- Decision: each turn picks its login, rather than one login for the whole
-  session or a login menu for each session, so that a session goes on after a
-  member adds a login. Own logins come before Mokly credits, rather than
-  credits first, so that the pool pays only for turns that no own login
-  covers.
+- Decision: each turn picks its login, own logins first, rather than one
+  login for the whole session, a login menu for each session, or Mokly
+  credits first. It keeps Mokly's cost low, as Amp does, and a session
+  survives an empty pool.
 - When no login can run the next turn, a notice takes the place of the
   panel's composer: "Connect {agent} to send a message", with
   **Connect {agent}**, which opens the member's Agents pane. On Free, its
   line says "Your trial credit is used." when the member's trial credit is
   spent. On Team, its line says "This workspace reached its overage limit
   for {month}." when the Mokly credits and the overage limit are both spent.
+- In that Team notice, an owner also gets **Open billing** in the secondary
+  tone beside **Connect {agent}**. It opens Billing at the agent pool, where
+  the owner can raise the limit. Everyone else gets **Connect {agent}** alone.
+  Decision: Open billing for owners only, rather than Connect alone, or Open
+  billing with a further line for everyone else, because only an owner can
+  raise the limit.

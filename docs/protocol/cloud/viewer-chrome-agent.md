@@ -46,6 +46,9 @@ shows and does.
   the session's state. The tab has no close control of its own: the reader
   leaves it through the strip, as for Inspect, and on a phone the sheet's own
   close control closes the sheet.
+- **End session** is a quiet control at the end of the head. It shows on every
+  session that has not ended or been lost, also while the session starts, to
+  each reader who can [end it](./agent-sessions.md#roles).
 - On a phone, the tab opens in the right panel's sheet. The sheet opens at its
   compact height, so that a strip of the stage stays visible while the session
   changes the screens. Where a notice or a refusal stands under the log, it
@@ -64,3 +67,8 @@ shows and does.
 While the panel shows a session, the stage shows the session's screens, and the
 publication pill names the branch and says Session in place of the
 publication's state and short SHA. Reason: the pill says what the stage shows.
+
+After Update session's turn, the session's screens show the change on the
+branch's new head. An ended session's stage shows the publication again, and
+the pill shows the publication's state, because the session's screens went
+with its sandbox.

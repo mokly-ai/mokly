@@ -1,6 +1,6 @@
 # Stripe Billing Catalogue
 
-Status: The catalogue has no agent overage price yet. The [usage pools and overage milestone](../../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) adds its identity, its reconciliation and its runtime check.
+Status: The catalogue has no agent overage price and no meter yet. The [usage pools and overage milestone](../../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) adds them, with their reconciliation and their runtime check.
 
 This contract owns the Stripe identity of Mokly's plan catalogue, its reconciliation,
 and runtime lookup-key resolution. [Billing](./billing.md) owns plans, prices,
@@ -30,8 +30,8 @@ to one product, and the free plan has no Stripe object. Stripe products have no
 lookup key, so product identity is `metadata[mokly_lookup_key]`; price identity
 is Stripe's `lookup_key`.
 
-Agent overage bills through one metered price, as
-[Billing](./billing.md#agent-pools) defines. The seat prices stay licensed.
+Agent overage bills through one metered price and one meter, which
+[Agent overage](#agent-overage) defines. The seat prices stay licensed.
 
 The typed catalogue, these tables and Billing's tables are the one source of
 the catalogue. A separate JSON catalogue file was rejected, because it would be
@@ -211,3 +211,30 @@ historical prices are defined by [Price Integrity](./billing-workers.md#price-in
 Commands, deployment, failures, and credentials are defined in
 [Stripe billing catalogue operations](./billing-catalogue-operations.md); the
 operator procedure is in [Billing smoke](../../ops/billing-smoke.md).
+
+## Agent Overage
+
+Agent overage bills through one metered price of the `mokly_team` product,
+priced per US cent, and one Stripe meter that the sync owns.
+
+| Object | Identity                                          | Owned fields                                                                                                                                  |
+| ------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Meter  | `event_name` `mokly_agent_overage`                | `display_name` `Agent overage`, `default_aggregation[formula]=sum`                                                                            |
+| Price  | `lookup_key` `mokly_team_agent_overage_usd_month` | `currency=usd`, `unit_amount=1`, `recurring[interval]=month`, `recurring[usage_type]=metered`, `recurring[meter]`, `nickname` `Agent overage` |
+
+- The sync creates the meter when no active meter has its event name, adopts
+  the one that has it, and fails with both identifiers when two have it. It
+  never deactivates the meter.
+- The sync and the runtime resolution treat the price as they treat a seat
+  price, with `recurring[usage_type]` and `recurring[meter]` among its
+  immutable fields and with no seat-kind metadata.
+- The API reports a workspace's overage to the meter as a count of US cents,
+  so the next invoice bills one cent for each unit.
+- When the price or the meter fails its check at startup, overage stops, and
+  each Team workspace stops at its pool. Checkout and the seat worker do not
+  depend on it.
+
+Decision: one price per US cent with one meter that the sync owns, rather
+than a price for minutes beside a price for credits, or a meter that an
+operator makes by hand, because the Billing pane shows one overage amount and
+the owner's limit is one amount in US dollars.

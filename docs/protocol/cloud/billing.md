@@ -1,6 +1,6 @@
 # Billing
 
-Status: The agent pools, their amounts and the metered overage price are not built yet. The [usage pools and overage milestone](../../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) adds them, the [usage screens milestone](../../../plans/agents-panel.md#milestone-20-usage-screens) adds the pool to the Billing pane, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's Team card.
+Status: The agent pools and the metered overage price are not built yet. The [usage pools and overage milestone](../../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) adds them, the [usage screens milestone](../../../plans/agents-panel.md#milestone-20-usage-screens) adds the pool to the Billing pane, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's Team card.
 
 Billing puts every workspace on a plan and lets its owners pay for Team
 through Stripe. This document owns the plan catalogue, seat counting, the
@@ -52,14 +52,14 @@ never sees or shows the converted amount. There is no annual price.
 
 ### Agent Pools
 
-Each plan includes a monthly pool for agent sessions.
+Each plan includes a pool for agent sessions, which renews each period.
 [Agent usage](./agent-usage.md) owns the rules of the pools, the trial credit
 and the overage.
 
-| Plan   | Session minutes                       | Mokly credits                             | Overage                                                                             |
-| ------ | ------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------- |
-| `free` | A monthly amount for the workspace    | None; a trial credit for each new account | None                                                                                |
-| `team` | A monthly amount for each Editor seat | A monthly amount for each Editor seat     | Minutes at the overage minute price and credits at list price, to the owner's limit |
+| Plan   | Session minutes                                  | Mokly credits                                               | Overage                                                                         |
+| ------ | ------------------------------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `free` | `300` each calendar month, for the workspace     | None; a trial credit of `500` USD cents, once for each user | None                                                                            |
+| `team` | `1200` each billing period, for each Editor seat | `800` USD cents each billing period, for each Editor seat   | Credits at list price and minutes at `0.3` USD cents each, to the owner's limit |
 
 A Team pool is shared by the workspace. The overage bills through one metered
 price on the next invoice.
@@ -116,9 +116,9 @@ and do not see the Billing pane.
 | Private visibility on free | "Private projects are on Team" · owner: **Open billing**; others: "Ask an owner to upgrade to Team."              |
 | Private upload on free     | "Publishing to private projects is on Team" · owner: **Open billing**; others: "Ask an owner to upgrade to Team." |
 | Delete workspace on Team   | Confirmation adds "This ends Team now; the remaining days are not refunded"                                       |
-| Agent pool on Team         | **Agents**: Session minutes, Mokly credits, Overage, Resets                                                       |
+| Agent pool on Team         | **Agents**: Session minutes, Mokly credits, Overage, and Resets on the day the period renews                      |
 | Overage limit on Team      | Owner: **Overage limit** with **Save limit**; admin: the limit as a fact                                          |
-| Agent pool on Free         | **Agents**: Session minutes, Resets                                                                               |
+| Agent pool on Free         | **Agents**: Session minutes, and Resets on the first of the next month                                            |
 | Overage limit field        | "US dollars a month. Overage costs <price> a minute and the list price of credits."                               |
 | Saving the overage limit   | **Saving…**, heard as "Saving the overage limit…"; a refusal draws the write failure with **Try again**           |
 | Private session on free    | "Agent sessions on private projects are on Team" · the actions of a private upload on free                        |

@@ -32,10 +32,12 @@ content to the right panel's Changes tab. `hostTab` takes
 Inspect and Changes: its body holds `content`, and while it is the current
 tab, the compact layout's dock draws `icon` and `label`. Pass `panelTab` with
 `onPanelTabChange` to choose the shown tab, such as from a control of your
-own. A value that names no tab of the panel shows Inspect. `sidePanel` takes
-`{ content, width }`, and `stageOverlay` takes `{ content, pointerEvents }`,
-where the host chooses `"none"` or `"auto"`. `emptyState` replaces only the
-home body when no entry is selected.
+own. A value that names no tab of the panel shows Inspect. The viewer can
+mount `content` again, for example after a screen change, so keep the tab's
+state, such as a draft or the scroll position of a list, in your own app.
+`sidePanel` takes `{ content, width }`, and `stageOverlay` takes
+`{ content, pointerEvents }`, where the host chooses `"none"` or `"auto"`.
+`emptyState` replaces only the home body when no entry is selected.
 
 ## `MoklyViewerHandle`
 
