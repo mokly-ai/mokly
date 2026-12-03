@@ -42,7 +42,7 @@
 - **Previous examples:** `plans/follow-ups/experiment-records-related-lines.md` records four experiment records that do not link the item that decides their kind. On 2026-12-02 the branch `calummoore/element-inspection-answered-follow-ups-b9o4` added seven one-way links and fixed them after its review.
 - **Related:**
   - `plans/follow-ups/item-fields-after-added-facts.md`: a shared wider fix. Its option C makes the item check report a new one-way link, so that a later change does not add more of them.
-  - `plans/follow-ups/follow-up-text-errors-2026-12-02.md`: the same check. It holds the other problems that the check of 2026-12-02 found in the items of the same branch, and it leaves their one-way links to this item.
+  - `plans/follow-ups/follow-up-fact-and-link-errors-2026-12-02.md`: the same check. It holds the other problems that the check of 2026-12-02 found in the items of the same branch, and it leaves their one-way links to this item.
   - `plans/follow-ups/experiment-records-related-lines.md`: the same files. Both fixes change the **Related** fields of two of its four experiment records.
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`: a shared fix. Its option A adds the return entries of two of the one-way links here, as the third example above says.
 - **Recommendation:** A. It applies a rule that is in force, one link at a time.

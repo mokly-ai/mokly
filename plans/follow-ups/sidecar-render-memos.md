@@ -36,6 +36,10 @@
     0.1 s.
   - A Conductive build renders the same components with the same props many
     times: in four views of each entry, and in the head and the base trees.
+  - Since branch `calummoore/conductive-sidecar-render-later-gains-2xfa`, each
+    render keeps one invocation-source result for each file name, in
+    `sourcePaths` of the render session. So a memo across renders saves only
+    the first resolution of each file in each render.
 - **Problem:** Each render validates props and resolves invocation sources
   again, also for an input that the same sidecar already checked.
 - **Impact if no action:** About 5% of the busy CPU of each sidecar stays on
@@ -45,7 +49,8 @@
 - **Options:**
   - **A.** Keep one invocation-source result for each file name within one
     render only. It keeps no state across renders, and it gains about 1%.
-    Effort: Small.
+    Branch `calummoore/conductive-sidecar-render-later-gains-2xfa` applied it
+    on 2026-12-02. Effort: Small.
   - **B.** Keep bounded memos across the renders of one sidecar: the
     validation verdict keyed by the schema and the props digest, and the
     invocation-source path keyed by the file name. The props digest must
@@ -57,15 +62,16 @@
 - **Previous examples:** The export-name cache of `describe` in
   `packages/mokly/src/sidecar/export-name-cache.ts` is a bounded memo of one
   sidecar process.
-- **Related:** `plans/follow-ups/sidecar-render-later-gains.md` holds the
-  other later gains of the same plan. Its option A also keeps one
-  invocation-source result for each file within a render.
-  `plans/follow-ups/builds-write-source-paths-readers-reject.md`: the same
-  function. `invocationSource` holds the sidecar's copy of the path rule
-  for source paths, and option C of that item lets a colon pass it. A memo
-  of A or B here then holds results of the new rule. No option of either
-  item depends on the other.
+- **Related:**
+  - `plans/follow-ups/sidecar-render-later-gains.md` holds the style `Scope`
+    element, the other later gain of the same plan that waits for a decision.
+  - `plans/follow-ups/builds-write-source-paths-readers-reject.md` also covers
+    `invocationSource`, which applies the sidecar's copy of the source path
+    rule. Its option C would allow a colon within a path segment. The memo
+    from A already stores path results within each render. B would store
+    them across renders. Both would use the new path rule. The two items
+    can proceed independently.
 - **Recommendation:** B, when the user confirms that a memo of a check is
-  not a cache of render results. Otherwise A.
+  not a cache of render results. Otherwise C, because A is already in place.
 - **Action:** ask the user, because the task excluded caches across views,
   and only the user can say whether a memo of a check is one.

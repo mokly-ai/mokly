@@ -153,7 +153,7 @@ impl Fixture {
         )
     }
 
-    fn configured_worker(
+    pub(super) fn configured_worker(
         &self,
         runner: Arc<dyn BuildRunner>,
         credentials: Arc<dyn Tokens>,

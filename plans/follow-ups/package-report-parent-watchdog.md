@@ -52,6 +52,11 @@
   check did not require `dist/sidecar/postcss-async-loader.mjs`, which the
   PostCSS preload loaded by path. The user closed it with no work on
   2026-10-26, because a later change removed that bundle.
+- **Related:**
+  - [sidecar-watchdog-rejects-v8-flags.md](./sidecar-watchdog-rejects-v8-flags.md):
+    the same code. It changes the `Worker` options with which `parentInput`
+    starts the watchdog file that this item asks the release check to
+    require.
 - **Recommendation:** A. It closes the known gap with the
   smallest change. C best protects the codebase.
 - **Action:** ask the user, because A and C add a release rejection, and B

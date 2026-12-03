@@ -59,13 +59,7 @@ fn delayed_renewal_uses_the_time_after_its_build_lock() {
             wait_for_lock(&mut observer, renewal_pid);
             *clock.lock().unwrap() = after_expiry;
             rc(&mut replica, |q| {
-                assert_eq!(
-                    q.claim_build(&|| after_expiry).unwrap().unwrap().id,
-                    builds[2].id
-                );
-                q.start_build(builds[2].id, &attempt(after_expiry))
-                    .unwrap()
-                    .unwrap();
+                assert!(q.claim_build(&|| after_expiry).unwrap().is_none());
             });
             Ok(())
         })
@@ -176,7 +170,7 @@ fn delayed_grant_consumption_samples_after_every_required_lock() {
                     })
                 }));
                 wait_for_lock(&mut observer, consuming_pid);
-                *clock.lock().unwrap() = a.lease_expires_at;
+                *clock.lock().unwrap() = a.deadline_at;
                 Ok(())
             })
             .unwrap();

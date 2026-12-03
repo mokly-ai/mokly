@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use mkc_build_interface::outcome::{BuildOutcome, BuildStep};
-use mkc_build_interface::runner::{BuildRunner, BuildRunnerMock};
+use mkc_build_interface::runner::{BuildRunResult, BuildRunner, BuildRunnerMock};
 use mkc_domain::values::Plan;
 use mkc_github_interface::credentials::{Secret, TokensMock};
 use mkc_github_interface::error::Error;
@@ -15,7 +15,7 @@ use mkc_store_interface::publication::{PublicationFailure, PublicationsMock};
 use tracing::instrument::WithSubscriber;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::build_worker::service::BuildClaim;
+use crate::build_worker::service::{BuildClaim, BuildShutdown};
 use crate::tests::build_fixtures::*;
 
 use super::support::{clock, start_queries_at, worker};
@@ -106,11 +106,11 @@ async fn execute(case: Attempt) -> Vec<BTreeMap<String, String>> {
         Some(outcome) => {
             let outcome = Mutex::new(Some(outcome));
             Arc::new(Unimock::new(
-                BuildRunnerMock::run
-                    .some_call(matching!(_, _))
-                    .answers_arc(Arc::new(move |_, _, _| {
+                BuildRunnerMock::run_detachable
+                    .some_call(matching!(_, _, _))
+                    .answers_arc(Arc::new(move |_, _, _, _| {
                         let outcome = outcome.lock().unwrap().take().unwrap();
-                        Box::pin(async move { outcome })
+                        Box::pin(async move { BuildRunResult::Finished(outcome) })
                     })),
             ))
         }
@@ -122,7 +122,7 @@ async fn execute(case: Attempt) -> Vec<BTreeMap<String, String>> {
     };
     let (warnings, dispatch) = capture();
     worker
-        .execute(*attempt)
+        .execute(*attempt, BuildShutdown::default())
         .with_subscriber(dispatch)
         .await
         .unwrap();

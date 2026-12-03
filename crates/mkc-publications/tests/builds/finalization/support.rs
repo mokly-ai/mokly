@@ -6,7 +6,7 @@ use chrono::{DateTime, Duration, Utc};
 use mkc_auth::runtime::{Runtime, RuntimeMock};
 use mkc_build_interface::log::{BuildLogChunk, BuildStream};
 use mkc_build_interface::outcome::{BuildOutcome, BuildStep};
-use mkc_build_interface::runner::{BuildRunner, BuildRunnerMock};
+use mkc_build_interface::runner::{BuildRunResult, BuildRunner, BuildRunnerMock};
 use mkc_domain::ids::BuildId;
 use mkc_store_interface::build::{Build, NewBuild};
 use mkc_store_interface::build_check::BuildCheck;
@@ -153,9 +153,9 @@ pub(super) fn runner(
     let store = fixture.store.clone();
     let upload: Arc<dyn BuildUpload> = UploadExchange::create(fixture);
     Arc::new(Unimock::new(
-        BuildRunnerMock::run
-            .some_call(matching!(_, _))
-            .answers_arc(Arc::new(move |_, request, sink| {
+        BuildRunnerMock::run_detachable
+            .some_call(matching!(_, _, _))
+            .answers_arc(Arc::new(move |_, request, sink, _| {
                 let outcome = outcome.lock().unwrap().take().unwrap();
                 let store = store.clone();
                 let upload = upload.clone();
@@ -168,6 +168,7 @@ pub(super) fn runner(
                             attempt_operation_id: request.attempt_operation_id,
                             step,
                             stream: BuildStream::Stderr,
+                            file_offsets: (step == BuildStep::Publish).then_some(0..15),
                             bytes: b"command output\n".to_vec(),
                         })
                         .await
@@ -188,7 +189,7 @@ pub(super) fn runner(
                     if published {
                         upload.commit(&request);
                     }
-                    outcome
+                    BuildRunResult::Finished(outcome)
                 })
             })),
     ))

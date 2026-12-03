@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use mkc_build_interface::outcome::BuildOutcome;
-use mkc_build_interface::runner::BuildRunnerMock;
+use mkc_build_interface::runner::{BuildRunResult, BuildRunnerMock};
 use mkc_domain::values::Plan;
 use mkc_github_interface::credentials::{Secret, TokensMock};
 use mkc_store_interface::build::BuildsMock;
@@ -11,7 +11,7 @@ use mkc_store_interface::build_grant::BuildUploadGrantsMock;
 use mkc_store_interface::build_state::{BuildFailure, BuildState};
 use unimock::{MockFn, Unimock, matching};
 
-use crate::build_worker::service::BuildClaim;
+use crate::build_worker::service::{BuildClaim, BuildShutdown};
 use crate::tests::build_fixtures::*;
 
 use super::support::{clock, start_queries_at, worker};
@@ -69,14 +69,19 @@ async fn completed_without_upload_retries_four_times_and_then_exhausts() {
                 .returns(Ok(Secret::new("scoped".into()))),
         );
         let runner = Unimock::new(
-            BuildRunnerMock::run
-                .some_call(matching!(_, _))
-                .answers(&|_, _, _| Box::pin(async { BuildOutcome::Completed })),
+            BuildRunnerMock::run_detachable
+                .some_call(matching!(_, _, _))
+                .answers(&|_, _, _, _| {
+                    Box::pin(async { BuildRunResult::Finished(BuildOutcome::Completed) })
+                }),
         );
         let worker = worker(queries, Arc::new(credentials), Arc::new(runner), clock(), 4);
         let BuildClaim::Attempt(attempt) = worker.claim().unwrap() else {
             panic!("attempt required");
         };
-        worker.execute(*attempt).await.unwrap();
+        worker
+            .execute(*attempt, BuildShutdown::default())
+            .await
+            .unwrap();
     }
 }
