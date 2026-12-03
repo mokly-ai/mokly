@@ -86,7 +86,11 @@ export function startDesktop(dependencies: DesktopLifecycleDependencies): void {
   const handoff = createHandoff({
     window: () => {
       const active = ensureWindow();
-      return { load: (url) => active.loadURL(url), focus: () => focus(active) };
+      return {
+        load: (url) => active.loadURL(url),
+        focus: () => focus(active),
+        clearHistory: () => active.webContents.navigationHistory.clear(),
+      };
     },
     warn,
   });
