@@ -4,9 +4,9 @@
 - **Kind:** Post-merge task.
 - **Added:** 2026-11-22, from branch `calummoore/mokly-core-allocator-purge-zlcf`.
 - **Location:** `PURGE_DELAY_MS` and `MimallocPurgeDelay` in
-  `crates/mokly-cli/src/allocator.rs:22` and line 59, the call in
+  `crates/mokly-cli/src/allocator.rs:34` and line 101, the call in
   `Source::finished` in `crates/mokly-cli/src/serve_changes.rs:179`, and the
-  expected delays in `crates/mokly-cli/tests/allocator_tests.rs:28` and line 41.
+  expected delays in `crates/mokly-cli/tests/allocator_tests.rs:53` and line 66.
 - **Reason:** The change had only a Linux machine for its measurements, and CI
   runners give no stable timing on macOS or Windows.
 

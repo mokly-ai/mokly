@@ -214,28 +214,28 @@ Depends on: 1
       Linux the binary turns THP off for its process at its start.
 - [x] `crates/mokly-cli/README.md`: the allocator paragraph and the Key Code
       entry of `src/allocator.rs`.
-- [ ] `crates/mokly-cli/tests/README.md`: the new probe value.
+- [x] `crates/mokly-cli/tests/README.md`: the new probe value.
 - [x] Delete `plans/follow-ups/build-publish-transparent-huge-pages.md`, and
       update the nine items that link to it.
 - [x] Split the Memory Bounds section of `docs/architecture/rust-core.md` into
       `docs/architecture/memory-bounds.md`, because the doc passed 250 lines.
-- [ ] Change the child sentence of the docs to D, and name the new
+- [x] Change the child sentence of the docs to D, and name the new
       `mokly-platform` module in its README.
 
 ## Milestone 3: The switch
 
 Depends on: 1
 
-- [ ] Red test first: a debug probe prints the THP flag of the process, and a
+- [x] Red test first: a debug probe prints the THP flag of the process, and a
       Linux test expects the flag on by default and off with
       `MIMALLOC_ALLOW_THP=1`.
-- [ ] The switch in `crates/mokly-cli/src/allocator.rs`, called first in
+- [x] The switch in `crates/mokly-cli/src/allocator.rs`, called first in
       `main`.
-- [ ] The child reset of design call 2, D: the shared `setsid` hook of
+- [x] The child reset of design call 2, D: the shared `setsid` hook of
       `mokly-platform` and Serve's browser start clear the flag in the child
       when the core set it. A Linux integration test reads a child's
       `THP_enabled` line.
-- [ ] A follow-up item that measures the core's own cost on `always` hosts
+- [x] A follow-up item that measures the core's own cost on `always` hosts
       with more runs, as the performance orchestrator asked.
 
 ## Milestone 4: Verification, commit, review, and pull request

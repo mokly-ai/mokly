@@ -10,7 +10,7 @@
 - **Category:** Performance.
 - **Terms:**
   - **Compact tier:** the part of the 256 MiB render cache that holds evicted documents as `EncodedView` values, up to 128 MiB, as `docs/protocol/mokly-runtime.md` says.
-  - **Allocator block:** the block that the allocator holds for one allocation, its usable size. The `mokly` binary uses mimalloc as its global allocator, set in `crates/mokly-cli/src/main.rs:100-101`. `libmimalloc-sys` 0.1.49 builds the vendored mimalloc v3.3.2.
+  - **Allocator block:** the block that the allocator holds for one allocation, its usable size. The `mokly` binary uses mimalloc as its global allocator, set in `crates/mokly-cli/src/main.rs:103-104`. `libmimalloc-sys` 0.1.49 builds the vendored mimalloc v3.3.2.
   - **Size class:** the block size that mimalloc gives one request: the request rounded up to one of four sizes in each power of two, at most 25% above the request. `mi_good_size`, behind the `extended` feature of `libmimalloc-sys`, returns it. `mi_bin` in its `src/page-queue.c` defines it.
 - **Background:**
   - Each encoder writes the zlib payload into a `Vec<u8>` that grows while the encoder writes. `encode_pooled` starts each payload from `Vec::new()` at `document_codec.rs:102`.

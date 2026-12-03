@@ -7,7 +7,7 @@
   that the check of that finding found.
 - **Location:** The `libmimalloc-sys` dependency in `crates/mokly-cli/Cargo.toml`,
   `libmimalloc-sys` 0.1.49 and `mimalloc` 0.1.52 in `Cargo.lock`, and the doc
-  comment of `MimallocPurgeDelay` in `crates/mokly-cli/src/allocator.rs:34`.
+  comment of `MimallocPurgeDelay` in `crates/mokly-cli/src/allocator.rs:76`.
 - **Reason:** No crates.io release of `libmimalloc-sys` vendors mimalloc v3.7.0
   yet, and the upgrade changes the allocator under every measured result, so it
   needs its own performance check.

@@ -62,16 +62,20 @@ npx mokly ...                  @mokly/mokly shim: Node version gate, binary look
 
 `mokly-static` and `mokly-publish` share output shapes through `mokly-model`
 and never depend on each other. The CLI composes the crates for each command
-and turns a finished static output into one upload. To decrease allocator CPU
-cost and peak memory, the CLI selects mimalloc as the global allocator for the
-binary's Rust allocations. On every platform, the CLI shortens mimalloc's purge
-delay after Serve's first ready Changes, to decrease the binary's resident
-memory. The purge delay is the time after which a freed memory range becomes
-due for its return to the operating system. On Linux, the CLI turns off
-transparent huge pages for the binary's process when it starts, for every
-command, so that the memory that mimalloc returns does not stay allocated in
-partly freed 2 MiB pages. The sidecars and the other child processes of the
-binary inherit that setting. Each crate's README names its entry points.
+and turns a finished static output into one upload. Each crate's README names
+its entry points.
+
+To decrease allocator CPU cost and peak memory, the CLI selects mimalloc as the
+global allocator for the binary's Rust allocations. On every platform, the CLI
+shortens mimalloc's purge delay after Serve's first ready Changes, to decrease
+the binary's resident memory. The purge delay is the time after which a freed
+memory range becomes due for its return to the operating system. On Linux, the
+CLI turns off transparent huge pages for the binary's process when it starts,
+for every command, so that the memory that mimalloc returns does not stay
+allocated in partly freed 2 MiB pages. When the CLI itself turned them off, the
+sidecars, the package managers, full-tree Git, and a browser that Serve opens
+start with the host setting. In every other case, a child keeps the binary's
+setting.
 
 ## npm Packages
 
