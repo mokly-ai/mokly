@@ -457,7 +457,7 @@ credits first. **D**, a login menu for each session.
   runner mode, before commit `57d2959b2` replaced it with a local sidecar.
 - **Related:** Decision 14 sets the order of the logins. Decision 12 E sets
   the link. The desktop of decision 7 B follows the laptop rule. Under D and
-  E, the pinned agent programs of `mokly-connect` decision 18 must read the
+  E, the machine's own programs of `mokly-connect` decision 18 D read the
   machine login.
 - **Recommendation:** D, or E if Anthropic's permission does not cover
   Mokly. D uses the login that the agent program already holds on a
@@ -1279,8 +1279,8 @@ contains `mokly connect`
 - [ ] Clone the branch with a Contents-read token and start
       `mokly connect` with a one-use connect code in `MOKLY_CONNECT_CODE`.
       The template pins the npm release of `@mokly/mokly` that contains
-      `connect`. Under `mokly-connect` decision 18 B, the template also
-      fills the agent program cache through `connect`.
+      `connect`. The template still installs the pinned versions of
+      `claude` and `codex`.
 - [ ] Record the running time of each sandbox for the pools.
 - [ ] Add the reconciler that destroys orphaned session sandboxes.
 
@@ -1292,6 +1292,9 @@ Depends on: 4, 9
       that holds the link through a Postgres notice.
 - [ ] Test a replica restart during a turn: no event is lost, and the turn
       ends once.
+- [ ] Propose the reason code of a refused sixth connected session of one
+      member (`mokly-connect` decision 19 E) with `mokly-connect` Milestone
+      7, as one decision.
 
 ## Milestone 11: Turns
 
@@ -1302,6 +1305,10 @@ Depends on: 8, 10, 19
       pool and its overage limit are spent.
 - [ ] Store the runner's file reports, so that the panel shows the changed
       files and their diffs.
+- [ ] Stop a turn after 2 hours, and say why in the log (decision 42 B). A
+      turn that passes the cap while its machine is offline counts as
+      ended. When a session ends, store each turn with no end as ended, with
+      the session's end cause.
 - [ ] Propose the reason code of a message that no login can run as one
       decision, then add it to the code, the reason catalogue and
       `agent-sessions.md` in one change (a finding of the Milestone 4
@@ -1331,6 +1338,8 @@ Depends on: 1, 11, 12, 23, 24, 25
       fills the Agent tab of Milestone 25. It polls
       every 3 seconds until Milestone 5 lands.
 - [ ] Add the credit notices.
+- [ ] Add the warning for an unchecked agent version (`mokly-connect`
+      decision 18 D), as `mokly-connect` Milestone 1 draws it.
 - [ ] Add the Agent control to the app's bar, as the drawings draw it.
   - [ ] Move Agent's label rule from
         `docs/mockups/styles/product/viewer-agent.css` into `viewer-bar.css`,
