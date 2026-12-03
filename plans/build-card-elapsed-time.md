@@ -51,8 +51,17 @@ Design calls, made by the agent on 2026-12-03:
 - Screen readers do not hear each tick, because a ticking live region would
   interrupt all other speech. The time is a `time` element with its duration
   in `dateTime`, so a reader who moves to it hears the current value.
-- One timer of one second ticks only while the build is queued or running.
-  It stops when the card unmounts and when the build ends.
+- One timer of one second ticks only while the card shows a live time: a
+  queued or running build with `startedAt`. It stops when the card unmounts
+  and when the build ends. `buildElapsed` returns no time, a live time or a
+  final time, and only a live time mounts the clock (review finding 7).
+- The timer starts when the live time first shows, not at a whole second of
+  the build, so the shown time can trail the true time by under one second.
+  The spec sets no phase for the tick.
+- The short SHA, the dot and the time wrap as one group, so the dot never
+  ends a line on its own (review finding 2).
+- The mockup fixtures hold the time in milliseconds or `null`, and the
+  mockup formats it as the app does (review finding 9).
 
 Contract owners:
 
@@ -125,13 +134,18 @@ Depends on: 2
 
 Depends on: 1, 2, 3
 
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+      The targeted app and mockup suites passed. The complete gate could not
+      run on this computer: disk space, no `git-lfs` and no `rustdoc`. The
+      results are in `.context/running-timer/`.
+- [x] Commit with Conventional Commits and push the branch.
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
-      once, and report.
+      once, and report. Two rounds ran. Findings 1 to 4 and 6 to 9 are
+      fixed. Finding 5 is
+      `plans/follow-ups/build-time-hour-overflow-narrow-card.md`.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [ ] Open the pull request. Its description gives the decisions and the
