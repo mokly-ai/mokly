@@ -75,14 +75,17 @@ export async function renderHostedViewer(t: TestContext, props: HostProps) {
   );
   const { adapter, receivers } = recordingAdapter();
   const index = rawIndexFixture();
+  // One detail source for the viewer's life, as a host memoizes it: a new
+  // source starts a new viewer.
+  const detail = (path: string) => {
+    const found = details.get(path);
+    if (!found) throw new Error(`No detail for ${path}`);
+    return found;
+  };
   const node = (next: HostProps) => (
     <MoklyViewer
       baseUrl={ORIGIN}
-      detail={(path) => {
-        const detail = details.get(path);
-        if (!detail) throw new Error(`No detail for ${path}`);
-        return detail;
-      }}
+      detail={detail}
       frameAdapter={adapter}
       index={index}
       {...next}
@@ -102,9 +105,14 @@ export async function renderHostedViewer(t: TestContext, props: HostProps) {
         await flush();
       });
     },
+    /** Pass new props to the same viewer, which must stay mounted. */
     rerender: async (next: HostProps) => {
+      const strip = () =>
+        within(view.container).getByRole("tablist", { name: "Panel" });
+      const before = strip();
       view.rerender(node(next));
       await act(flush);
+      if (strip() !== before) throw new Error("The viewer mounted again");
     },
   };
 }

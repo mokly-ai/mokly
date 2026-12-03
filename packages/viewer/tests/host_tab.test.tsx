@@ -41,6 +41,13 @@ test("the host tab follows Inspect and Changes, and panelTab shows its content i
       .length,
     1,
   );
+  // The dock's control opens the sheet on the current tab and chooses none.
+  const group = within(viewer.container).getByRole("group", {
+    name: "Canvas controls",
+  });
+  await act(async () => {
+    fireEvent.click(within(group).getByRole("button", { name: "Agent" }));
+  });
   assert.deepEqual(heard, []);
 });
 

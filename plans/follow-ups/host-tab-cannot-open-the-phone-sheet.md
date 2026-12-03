@@ -64,5 +64,7 @@
 - **Recommendation:** E. It meets the pressed rule of decision 72 B and keeps
   the sheet state in the viewer. C fits only if a host must also close the
   sheet itself.
+- **Done when:** A host control opens the compact layout's panel sheet on a
+  tab, and the status line of `docs/protocol/mokly-viewer-api.md` goes.
 - **Action:** ask the user, because each option adds public viewer API that
   no requirement covers.

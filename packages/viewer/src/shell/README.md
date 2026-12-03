@@ -735,7 +735,8 @@ frame's session tells the selection when its document is replaced or the
 instance leaves its ready usage. A request to show the selection is an
 event: each explicit choice and each route's instance counts once, and
 Inspect scrolls to its Selection section at each count, so a usage revision
-never opens or scrolls it. `workspace_picks.ts` joins the selection to the
+never opens or scrolls it. A count that arrives while Inspect is hidden,
+behind another tab or in a closed sheet, scrolls once Inspect shows. `workspace_picks.ts` joins the selection to the
 canvas: in the compact layout a variant set's selected frame is the picked
 frame, which follows the selection's scheme, and a pick of another row
 opens that row's entry. `root_context.tsx` shares the root ref, drag
