@@ -128,10 +128,8 @@ const detailsSelection = {
  * is a picture there. No artboard that a link may open shows Inspect of
  * Profile with nothing selected, so its tab is a picture. Inspect with
  * nothing selected closes its phone sheet onto the same Inspect with the
- * sheet closed, for Welcome and Details. Welcome's dock opens the sheet
- * again; the one artboard of Details' sheet with nothing selected is a
- * runtime-only Props state, which no link opens, so Details' dock is a
- * picture.
+ * sheet closed, for Welcome and Details, and each dock opens the sheet
+ * again.
  * The overview is Welcome's search with no query: its tag picker button
  * opens the picker, and its Tags row's chips open their filters.
  */
@@ -222,6 +220,15 @@ export const CANVAS_NAVIGATION_STATES = {
       browseTab: C.added,
       changesTab: C.addedChanges,
       fit: C.addedInspect,
+      panelSheet: C.addedInspectSheet,
+    },
+  },
+  [C.addedInspectSheet]: {
+    canvas: {
+      browseTab: C.added,
+      changesTab: C.addedChanges,
+      fit: C.addedInspectSheet,
+      close: C.addedInspect,
     },
   },
   [C.addedWelcome]: detailsSelection,

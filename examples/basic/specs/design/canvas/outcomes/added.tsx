@@ -16,20 +16,40 @@ import {
   type DetailsInstanceId,
 } from "../parts/instance_records.js";
 import { canvasChangesMetadata } from "../parts/metadata.js";
+import type { PanelTab } from "../parts/panel.js";
 import { ScreenSelection } from "../parts/selection_stage.js";
-import { CanvasShell } from "../parts/shell.js";
+import { CanvasShell, type CanvasSheet } from "../parts/shell.js";
 import { FITS } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
 
-/** The tab that a state of the added entry shows. */
-type AddedState = "browse" | "changes" | "inspect";
+/**
+ * Each state of the added entry with nothing selected: its artboard, its
+ * tab, and the sheet that a phone shows open, if any.
+ */
+const ADDED_STATES = {
+  browse: { design: CANVAS_PAGES.added, tab: "browse", sheet: undefined },
+  changes: {
+    design: CANVAS_PAGES.addedChanges,
+    tab: "changes",
+    sheet: "panel",
+  },
+  inspect: {
+    design: CANVAS_PAGES.addedInspect,
+    tab: "inspect",
+    sheet: undefined,
+  },
+  "inspect-sheet": {
+    design: CANVAS_PAGES.addedInspectSheet,
+    tab: "inspect",
+    sheet: "panel",
+  },
+} as const satisfies Record<
+  string,
+  { design: CanvasDestination; tab: PanelTab; sheet: CanvasSheet | undefined }
+>;
 
-/** The artboard of each tab's state with nothing selected. */
-const ADDED_PAGES = {
-  browse: CANVAS_PAGES.added,
-  changes: CANVAS_PAGES.addedChanges,
-  inspect: CANVAS_PAGES.addedInspect,
-} as const satisfies Record<AddedState, CanvasDestination>;
+/** A state of the added entry with nothing selected. */
+type AddedState = keyof typeof ADDED_STATES;
 
 /**
  * Details, which the canonical branch added, as four frames: on Browse or
@@ -37,7 +57,8 @@ const ADDED_PAGES = {
  * Changes tab with the catalogue in the Changes filter, whose rows keep the
  * tab. On a phone, the compact layout, with the Changes sheet open on the
  * Changes tab; on Inspect, the sheet is closed, as after the reader closed
- * it, and the dock names Inspect.
+ * it, and the dock names Inspect, or the sheet is open, as the dock opens
+ * it again.
  */
 function Added({
   state,
@@ -47,8 +68,8 @@ function Added({
   viewport: ArtboardViewport;
 }) {
   const entry = CANVAS_ENTRIES.details;
-  const changes = state === "changes";
-  const design = ADDED_PAGES[state];
+  const { design, sheet, tab } = ADDED_STATES[state];
+  const changes = tab === "changes";
   const frames = detailsFrames();
   return (
     <CanvasShell
@@ -65,9 +86,9 @@ function Added({
       design={design}
       entry={entry}
       panel={
-        state === "changes" ? (
+        tab === "changes" ? (
           <DetailsChanges />
-        ) : state === "inspect" ? (
+        ) : tab === "inspect" ? (
           <DetailsInspect
             design={design}
             frames={shownFrames(frames, viewport)}
@@ -76,8 +97,8 @@ function Added({
           <DetailsBrowse />
         )
       }
-      sheet={changes ? "panel" : undefined}
-      tab={state}
+      sheet={sheet}
+      tab={tab}
       viewport={viewport}
       zoom={FITS.welcome}
     >
@@ -169,6 +190,15 @@ export const canvasAddedScreen = defineScreen({
         mobile: <Added state="inspect" viewport="mobile" />,
         slug: "inspect",
         title: "Inspect",
+      },
+      {
+        colorSchemes: canvasChangesMetadata.colorSchemes,
+        description:
+          "Details on Inspect with nothing selected and the Inspect sheet open on a phone, as the dock opens it again: the Layers tree lists the page of the shown frame at its default depth, above the Selection hint and the folded Props and Usage. The sheet's close returns to the closed sheet. A desktop shows the same Inspect.",
+        desktop: <Added state="inspect-sheet" viewport="desktop" />,
+        mobile: <Added state="inspect-sheet" viewport="mobile" />,
+        slug: "inspect-sheet",
+        title: "Inspect sheet",
       },
       selected(
         "welcome",

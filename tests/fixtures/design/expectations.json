@@ -1470,7 +1470,25 @@
       "viewports": ["mobile"],
       "within": "cv-dock",
       "name": "Inspect",
-      "target": null
+      "target": "design/canvas/outcomes/added/inspect-sheet"
+    },
+    {
+      "source": "design/canvas/outcomes/added/inspect-sheet",
+      "viewports": ["mobile"],
+      "name": "Close panel",
+      "target": "design/canvas/outcomes/added/inspect"
+    },
+    {
+      "source": "design/canvas/outcomes/added/inspect-sheet",
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/outcomes/added"
+    },
+    {
+      "source": "design/canvas/outcomes/added/inspect-sheet",
+      "within": "cv-ptabs",
+      "name": "Changes",
+      "target": "design/canvas/outcomes/added/changes"
     },
     {
       "source": "design/canvas/outcomes/added",

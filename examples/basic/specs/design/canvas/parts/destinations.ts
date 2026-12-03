@@ -52,6 +52,7 @@ const STAGE_PAGES = {
   added: "design/canvas/outcomes/added",
   addedChanges: "design/canvas/outcomes/added/changes",
   addedInspect: "design/canvas/outcomes/added/inspect",
+  addedInspectSheet: "design/canvas/outcomes/added/inspect-sheet",
   addedWelcome: "design/canvas/outcomes/added/welcome",
   addedToolbar: "design/canvas/outcomes/added/toolbar",
   addedPrimary: "design/canvas/outcomes/added/primary",

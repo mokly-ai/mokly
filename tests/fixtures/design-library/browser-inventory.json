@@ -465,6 +465,12 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/outcomes/added/inspect-sheet",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/outcomes/added"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/outcomes/added/primary",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/outcomes/added"
