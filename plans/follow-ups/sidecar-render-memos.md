@@ -60,6 +60,11 @@
 - **Related:** `plans/follow-ups/sidecar-render-later-gains.md` holds the
   other later gains of the same plan. Its option A also keeps one
   invocation-source result for each file within a render.
+  `plans/follow-ups/builds-write-source-paths-readers-reject.md`: the same
+  function. `invocationSource` holds the sidecar's copy of the path rule
+  for source paths, and option C of that item lets a colon pass it. A memo
+  of A or B here then holds results of the new rule. No option of either
+  item depends on the other.
 - **Recommendation:** B, when the user confirms that a memo of a check is
   not a cache of render results. Otherwise A.
 - **Action:** ask the user, because the task excluded caches across views,

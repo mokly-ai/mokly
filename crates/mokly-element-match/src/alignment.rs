@@ -7,7 +7,7 @@ use crate::identities::{IdentityPairs, Reservations};
 use crate::regions::{self, RegionPair};
 use crate::rows::Row;
 use crate::scoring;
-use crate::work::{AlignError, WORK_BUDGET, Work};
+use crate::work::{AlignError, Work};
 
 /// The result for one earlier element.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -49,7 +49,7 @@ pub fn align(
     earlier: &CheckedElementMap,
     later: &CheckedElementMap,
 ) -> Result<Vec<ElementMatch>, AlignError> {
-    align_with_budget(earlier, later, &mut Work::new(WORK_BUDGET))
+    align_with_budget(earlier, later, &mut Work::new())
 }
 
 pub(super) fn align_with_budget(

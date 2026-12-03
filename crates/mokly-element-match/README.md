@@ -113,7 +113,7 @@ cargo test --doc -p mokly-element-match
 ### Key Code
 
 - `align` applies each matching step and returns `ElementMatch` results. [`src/alignment.rs`](./src/alignment.rs)
-- `Work` tracks the budget. The module defines `AlignError`. [`src/work.rs`](./src/work.rs)
+- `Work::new` starts the meter with the default budget. Tests can use `Work::with_limit`. The module defines `AlignError`. [`src/work.rs`](./src/work.rs)
 - One hash map assigns string IDs shared by both maps. [`src/strings.rs`](./src/strings.rs)
 - Region pairing groups rows by owner. [`src/regions.rs`](./src/regions.rs)
 - Anchor selection finds equal rows and runs shared by the best ordered chains. [`src/anchors.rs`](./src/anchors.rs), [`src/anchor_runs.rs`](./src/anchor_runs.rs), [`src/anchor_chain.rs`](./src/anchor_chain.rs)

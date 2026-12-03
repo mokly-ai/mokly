@@ -74,6 +74,11 @@
 - **Related:** `plans/follow-ups/sidecar-render-memos.md` and
   `plans/follow-ups/render-checks-in-core.md` hold the other later gains of
   the same plan.
+  `plans/follow-ups/builds-write-source-paths-readers-reject.md`: the same
+  function. `invocationSource` holds the sidecar's copy of the path rule
+  for source paths, and option C of that item lets a colon pass it. The
+  result that A here keeps for each file then follows the new rule. No
+  option of either item depends on the other.
 - **Recommendation:** C, with each part proven by a replay with equal
   response frames and a byte comparison of a full Conductive build.
 - **Action:** fix after merge, apply C, because each part needs its own

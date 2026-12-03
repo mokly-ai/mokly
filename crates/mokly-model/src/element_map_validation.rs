@@ -43,9 +43,10 @@ pub(super) fn validate(map: &ElementMapV1) -> Result<(), ContractViolation> {
     if map.count != map.rows.len() {
         return Err(ContractViolation::ElementCount);
     }
-    validate_placements(&map.regions)?;
+    validate_regions(&map.regions)?;
     let mut checksum = FNV1A_OFFSET_BASIS;
     let mut checked_paths = vec![false; map.strings.len()];
+    let mut open_elements = Vec::new();
     for (number, ElementRow(tag, namespace, parent, region, id, class_name, source, _)) in
         map.rows.iter().enumerate()
     {
@@ -68,9 +69,17 @@ pub(super) fn validate(map: &ElementMapV1) -> Result<(), ContractViolation> {
         {
             return Err(ContractViolation::ElementReference);
         }
-        if parent.is_some_and(|parent| parent >= number) {
-            return Err(ContractViolation::ElementParent);
+        if let Some(parent) = *parent {
+            while open_elements.last().is_some_and(|open| *open != parent) {
+                open_elements.pop();
+            }
+            if open_elements.is_empty() {
+                return Err(ContractViolation::ElementParent);
+            }
+        } else {
+            open_elements.clear();
         }
+        open_elements.push(number);
         if let Some(ElementSource(path, _, _)) = source
             && !checked_paths[*path]
         {
@@ -87,10 +96,21 @@ pub(super) fn validate(map: &ElementMapV1) -> Result<(), ContractViolation> {
     Ok(())
 }
 
-/// Count placements in region order. Reserve space to avoid rehashing keys.
-fn validate_placements(regions: &[ElementRegion]) -> Result<(), ContractViolation> {
+/// Check region identities and count placements in region order.
+fn validate_regions(regions: &[ElementRegion]) -> Result<(), ContractViolation> {
     let mut next_placements = HashMap::with_capacity(regions.len());
+    let mut root_count = 0;
     for ElementRegion(kind, key, placement) in regions {
+        let valid = match kind {
+            ElementRegionKind::Root => {
+                root_count += 1;
+                root_count == 1 && key.is_none()
+            }
+            ElementRegionKind::Instance | ElementRegionKind::Slot => key.is_some(),
+        };
+        if !valid {
+            return Err(ContractViolation::ElementRegion);
+        }
         let next = next_placements.entry((*kind, key.as_deref())).or_insert(0);
         if *placement != *next {
             return Err(ContractViolation::ElementPlacement);

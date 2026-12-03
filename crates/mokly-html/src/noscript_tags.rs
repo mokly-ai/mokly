@@ -32,9 +32,12 @@ impl<'a> Tag<'a> {
     }
 
     /// Keep the element when it can close without writing an inner noscript end tag.
-    /// HTML `applet` preserves the list-item boundary. An unknown SVG element
-    /// keeps its children and their resources inactive. MathML `mrow` lays out
-    /// its children as an unknown MathML element does.
+    /// HTML `applet` preserves the list-item boundary. The SVG replacement
+    /// `mokly-noscript` is an unknown SVG element. It draws and styles its
+    /// children as the authored SVG `noscript` does and makes the same resource
+    /// requests. Only selectors and scripts that name `noscript` miss the
+    /// replacement. MathML `mrow` lays out its children as an unknown MathML
+    /// element does.
     pub(crate) fn nested(element: &'a Element, namespace: Namespace, following: Closers) -> Self {
         let name = element.name.as_str();
         if following.closes(namespace) {

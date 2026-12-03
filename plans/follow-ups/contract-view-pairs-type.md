@@ -53,5 +53,6 @@
   - `plans/follow-ups/detail-view-match-copies.md`: its option C adds a view-axes type in `mokly-model` beside the contract `ViewAxes`.
   - `plans/follow-ups/cloud-element-comments-alignment-step.md`: the same code. That task gives each view of `Screen.views` its `documentKey`, and option B here changes the type of that field. So the later of the two keeps a document key for each view pair.
   - `plans/follow-ups/index-source-path-accepts-nul.md`: the same file. Its option B shortens the `sourcePath` check at lines 170-180 of `crates/mokly-model/src/public_validation.rs`, so the citation of `visual` at lines 196-216 here moves.
+  - `plans/follow-ups/colon-source-paths-break-the-index.md`: the same file. Its option B changes the `sourcePath` check at lines 170-180 of `crates/mokly-model/src/public_validation.rs`, so the citation of `visual` at lines 196-216 here moves.
 - **Recommendation:** B. It removes repeats in the one type that every reader uses, without the Large content check.
 - **Action:** fix after merge, apply B, because it changes a public type of `crates/mkc-mokly-contract` and its callers, and the removal in `screens::current` covers both readers today.

@@ -12,7 +12,9 @@
   link names the item of the flaky deadline test. Updated again the same day
   on the branch `calummoore/element-inspection-core-answers-m13-3bea`: that
   branch fixes the drop order of the flaky deadline test and deletes its item,
-  so **Background** keeps the fact in place of the link.
+  so **Background** keeps the fact in place of the link. Updated on
+  2026-12-03 on the same branch: the preview render became one owned job,
+  so **Background** names the code by function, not by line.
 - **Location:** `crates/mokly-server/src/authored_assets.rs`
   (`AuthoredAssets::reserve`, `AuthoredRequest::admit`, and
   `AuthoredRecord::gzip`), `crates/mokly-server/src/work_delivery.rs`
@@ -53,11 +55,14 @@
     before it waits. Then it takes back every worker permit, so it waits for
     each blocking job that holds one.
   - A preview render that its 10-second deadline or a newer edit of its page
-    detached (`crates/mokly-server/src/work_page.rs:142-148`) keeps its worker
-    permit until it drops its documents handle (lines 117-120), so
-    `Workers::stop` also waits for that drop. The test
-    `stop_waits_for_a_detached_preview_to_drop_its_documents` in
-    `crates/mokly-server/src/_tests_/work/timeout_tests.rs` holds that order.
+    detached (the `tokio::select!` at the end of `Workers::preview_delivery`
+    in `crates/mokly-server/src/work_page.rs`) keeps its worker permit until
+    it drops its documents handle. Its blocking job binds every reservation
+    first and calls `PreviewRender::run` last, which consumes the documents.
+    So `Workers::stop` also waits for that drop. The tests
+    `stop_waits_for_a_detached_preview_to_drop_its_documents` and
+    `a_detached_preview_keeps_its_page_reserved_until_documents_drop` in
+    `crates/mokly-server/src/_tests_/work/timeout_tests.rs` hold that order.
     Option D must keep that wait for preview renders.
   - `Workers::prepared_file_delivery` in
     `crates/mokly-server/src/work_delivery.rs` runs a file job in a

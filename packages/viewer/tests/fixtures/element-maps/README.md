@@ -9,18 +9,19 @@ viewer's reader tests. It covers the rules in
 Each entry in `cases.json` has a `name`, a `rule`, and the exact JSON text
 in `text`. A broken map has one rule name. A map marked `valid` must pass.
 
-| Rule        | Check                                    |
-| ----------- | ---------------------------------------- |
-| `version`   | Supported schema version                 |
-| `size`      | File size in UTF-8 bytes                 |
-| `shape`     | Field types and tuple lengths            |
-| `rows`      | Row limit                                |
-| `count`     | Count equals the number of rows          |
-| `checksum`  | Tag checksum equals the checksum of rows |
-| `reference` | String and region indexes                |
-| `parent`    | Parent comes before its child            |
-| `placement` | Zero-based order by region kind and key  |
-| `path`      | Repository-relative source paths         |
+| Rule        | Check                                                        |
+| ----------- | ------------------------------------------------------------ |
+| `version`   | Supported schema version                                     |
+| `size`      | File size in UTF-8 bytes                                     |
+| `shape`     | Field types and tuple lengths                                |
+| `rows`      | Row limit                                                    |
+| `count`     | Count equals the number of rows                              |
+| `checksum`  | Tag checksum equals the checksum of rows                     |
+| `reference` | String and region indexes                                    |
+| `parent`    | Parent comes before its child, and its subtree has not ended |
+| `region`    | Null root key, instance and slot keys, at most one root      |
+| `placement` | Zero-based order by region kind and key                      |
+| `path`      | Repository-relative source paths                             |
 
 If a case has an `expansion`, replace the single `@repeat@` marker in
 `text` with `expansion.text` repeated `expansion.times` times. The file

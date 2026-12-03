@@ -208,6 +208,31 @@
     "text": "{\"schemaVersion\":1,\"count\":2,\"tagChecksum\":2834934421,\"strings\":[\"p\"],\"regions\":[],\"rows\":[[0,0,1,null,null,null,null,0],[0,0,null,null,null,null,null,0]]}"
   },
   {
+    "name": "closed-subtree-parent",
+    "rule": "parent",
+    "text": "{\"count\":4,\"regions\":[],\"rows\":[[0,0,null,null,null,null,null,2166136261],[0,0,0,null,null,null,null,2166136261],[0,0,0,null,null,null,null,2166136261],[0,0,1,null,null,null,null,2166136261]],\"schemaVersion\":1,\"strings\":[\"div\"],\"tagChecksum\":236490285}"
+  },
+  {
+    "name": "named-root",
+    "rule": "region",
+    "text": "{\"count\":0,\"regions\":[[\"root\",\"a52a8e6bd517dc1186c748d998d0ec871fdfb54a0a2c84da6503d68701120ce1\",0]],\"rows\":[],\"schemaVersion\":1,\"strings\":[],\"tagChecksum\":2166136261}"
+  },
+  {
+    "name": "keyless-instance",
+    "rule": "region",
+    "text": "{\"count\":0,\"regions\":[[\"instance\",null,0]],\"rows\":[],\"schemaVersion\":1,\"strings\":[],\"tagChecksum\":2166136261}"
+  },
+  {
+    "name": "keyless-slot",
+    "rule": "region",
+    "text": "{\"count\":0,\"regions\":[[\"slot\",null,0]],\"rows\":[],\"schemaVersion\":1,\"strings\":[],\"tagChecksum\":2166136261}"
+  },
+  {
+    "name": "second-root",
+    "rule": "region",
+    "text": "{\"count\":0,\"regions\":[[\"root\",null,0],[\"root\",null,1]],\"rows\":[],\"schemaVersion\":1,\"strings\":[],\"tagChecksum\":2166136261}"
+  },
+  {
     "name": "reversed-region-placements",
     "rule": "placement",
     "text": "{\"count\":2,\"regions\":[[\"slot\",\"a52a8e6bd517dc1186c748d998d0ec871fdfb54a0a2c84da6503d68701120ce1\",1],[\"slot\",\"a52a8e6bd517dc1186c748d998d0ec871fdfb54a0a2c84da6503d68701120ce1\",0]],\"rows\":[[0,0,null,0,null,null,null,2166136261],[0,0,null,1,null,null,null,2166136261]],\"schemaVersion\":1,\"strings\":[\"p\"],\"tagChecksum\":2834934421}"

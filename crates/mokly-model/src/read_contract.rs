@@ -202,9 +202,12 @@ pub enum ContractViolation {
     /// An element row refers to an absent string or region.
     #[error("row references an absent string or region")]
     ElementReference,
-    /// An element row names a parent that does not come before it.
-    #[error("parent must precede its child")]
+    /// An element row names a parent outside its open ancestors.
+    #[error("parent must be an open ancestor in element order")]
     ElementParent,
+    /// A region has an invalid key or a map has a second root region.
+    #[error("invalid element region key or a second root region")]
+    ElementRegion,
     /// A region's placement disagrees with the order of its kind and key.
     #[error("region placement does not match region order")]
     ElementPlacement,

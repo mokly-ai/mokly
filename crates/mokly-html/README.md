@@ -101,8 +101,10 @@ a nested element named `noscript` when an enclosing end tag closes it before
 the next node or marker. An empty foreign `noscript` can close in its start tag.
 Otherwise the serializer keeps the attributes and children in an HTML `applet`,
 an SVG `mokly-noscript`, or a MathML `mrow`. The HTML replacement preserves the
-parents of list items with scripting off. The SVG replacement keeps its children
-and their resources inactive. The outer HTML `noscript` then ends at the
+parents of list items with scripting off. `mokly-noscript` is an unknown SVG
+element. It draws and styles its children as the authored SVG `noscript` does
+and makes the same resource requests. Only selectors and scripts that name
+`noscript` miss the replacement. The outer HTML `noscript` then ends at the
 same point in both scripting modes for
 [element numbering](../../docs/protocol/mokly-element-map.md#element-numbers).
 Serialization and metadata repair share the parser-context state. Foreign

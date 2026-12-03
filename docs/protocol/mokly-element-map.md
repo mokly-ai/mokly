@@ -34,10 +34,10 @@ elements count.
 - The numbering skips HTML `template` elements and their content.
   The skip applies whether the browser attaches a shadow root or leaves the
   template in the light DOM.
-- A `noscript` element counts, but its content does not. A frame that runs
-  scripts parses that content as text, and a frame without scripts parses it
-  as elements, so the numbers must not depend on it. The served bytes end each
-  HTML `noscript` at the same point in both kinds of frame, under the
+- An HTML `noscript` element counts, but its content does not. A frame that
+  runs scripts parses that content as text, and a frame without scripts parses
+  it as elements, so the numbers must not depend on it. The served bytes end
+  each HTML `noscript` at the same point in both kinds of frame, under the
   [comparison tree model](./mokly-comparison-tree.md).
 - The head does not count. The frame probe and its metadata, which the static
   build adds to the head, therefore change no number.
@@ -211,7 +211,10 @@ invalid as a whole.
 - Every string index of a row is less than the number of strings: the index
   of its tag, its `id`, its `className`, and its source path. Every region
   index is less than the number of regions.
-- Every parent number is less than the element number of its row.
+- Every parent number is less than the element number of its row. Each element
+  between a parent and its child in number order descends from that parent.
+- A `root` region has a null `key`. An `instance` or a `slot` region has a
+  string `key`. A map has at most one `root` region.
 - The placement of each region equals the number of earlier regions in the
   table with the same kind and key.
 - Each source path follows the path rules of the

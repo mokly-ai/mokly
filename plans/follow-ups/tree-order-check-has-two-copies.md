@@ -1,0 +1,43 @@
+# The tree-order check has two copies
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review finding 58: the wider fix that the branch split off.
+- **Location:** `crates/mokly-model/src/element_map_validation.rs` (the stack `open_elements` of `validate`), `crates/mokly-model/src/usage_references.rs:86-102` (the range stack of `validate`) and lines 122-125 (the root check and the push), `crates/mokly-model/src/read_contract.rs` (`ElementParent` and `UsageRange`), `docs/protocol/mokly-element-map.md` (section "Valid Maps"), `docs/protocol/mokly-component-usage-records.md:49-51` (range order and `parentId`).
+- **Reason:** The shared validator changes `crates/mokly-model/src/usage_references.rs`, a file outside the diff of the branch that found the problem.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Tree order:** the order in which a parent and all its descendants come before the parent's next sibling.
+  - **Open ancestor:** an earlier element whose subtree has not ended when a later element comes. In tree order, the parent of each element is an open ancestor.
+  - **Usage range:** a record of a view's usage records that marks one instance, slot, or root region of the composed tree. It has the id `r-n`, and `parentId` names its nearest enclosing range.
+- **Background:**
+  - Element numbers count the elements under `body` in tree order (`docs/protocol/mokly-element-map.md`, section "Element Numbers"), and each map row names its parent by number. Usage ranges sort in tree start order, and each names its enclosing range (`docs/protocol/mokly-component-usage-records.md:49-51`).
+  - A review of 2026-12-03 found that the map reader accepted a row whose parent's subtree had already ended. In a checked pair, a change of only that parent link turned the alignment's `changed` into a guess with a score of 60. Another impossible link gave a certain `present-changed`.
+  - The branch that found it added the rule to section "Valid Maps": each element between a parent and its child in number order descends from that parent. The map reader keeps a stack of open elements, `open_elements` in `validate`. It pops from the top until it finds the parent, and it rejects the map with `ContractViolation::ElementParent` when the stack empties.
+  - The usage reader already kept the same stack for ranges. It pops until it finds the `parentId`, clears the stack for a range without a parent, and rejects with `ContractViolation::UsageRange` (`crates/mokly-model/src/usage_references.rs:86-102`). It pushes each range at line 125.
+  - The usage reader also uses the bottom of its stack. In a component view, each range after `r-0` must have `r-0` at the bottom of the stack, so every range sits inside the root region (`usage_references.rs:122-124`). A shared validator must keep that check possible, for example by giving the reader the bottom of the stack.
+  - A check of this kind must pop from the top. A search from the bottom of the stack can cost about 2.5e11 steps for 1,000,000 rows.
+  - The item covers the Rust readers only, because a Rust validator cannot serve TypeScript code:
+    - The viewer's map reader is not built yet. Section "Valid Maps" gives it the open-ancestor rule, and its tests are to read the corpus cases of the rule `parent`, such as `closed-subtree-parent`, which the Rust reader passes.
+    - The frame probe checks only that each range parent comes earlier (`packages/frame/src/probe/metadata.ts:27-36` and lines 59-62). It holds no copy of the open-ancestor rule.
+- **Problem:** Two Rust readers hold their own copy of one tree-order rule. A change to one copy, such as a search from the bottom or a missed pop, reaches one reader and not the other.
+- **Impact if no action:** A later change can let one reader accept a parent link that no tree can have. The review of 2026-12-03 showed that such a link changes the results of the alignment.
+- **Root question:** How does every Rust reader of ordered parent links check tree order with one rule?
+- **Options:**
+  - **A.** Share one tree-order validator between the map rows and the usage ranges. It takes each position and its parent in order, keeps the stack of open positions, pops from the top, and reports the first impossible link. Each reader maps the report to its own `ContractViolation`. The usage reader first turns each `parentId` into a range position, and it keeps its check of the root region at the bottom of the stack. The current tests of both readers keep their cases. Effort: Medium.
+  - **B.** Keep both copies, and run one table of tree-order cases against both readers. It catches a drift, but the two copies stay. It is a test for the whole class, so it needs the user's consent. Effort: Small.
+- **Left out:**
+  - Change nothing, because the two copies can then drift apart.
+  - A depth or a subtree size in each map row, because it changes the map format, and the open-ancestor check needs neither.
+  - The item has two options, because the only open choice is one shared copy or a shared test of two copies.
+- **Wider fix:** A. One validator for every Rust reader of ordered parent links removes the second copy, so the rule cannot drift.
+- **Previous examples:** The usage reader had the range stack first (`crates/mokly-model/src/usage_references.rs:86-102`). The branch that found this problem gave the map reader its own copy. Four Rust checks state the repository path rule, and two of them already differ from it (`plans/follow-ups/repository-path-rule-copies-differ.md`).
+- **Related:**
+  - `plans/follow-ups/region-key-form-and-owner-order-unchecked.md`: the same pass. Its option D checks the owner region of each row against its parent's, so the validator of A here can carry that check too.
+  - `plans/follow-ups/map-reader-skips-numbering-exclusions.md`: the same pass. Its option A checks the parent of each row against the HTML `template` and `noscript` rules, beside the open-ancestor check.
+  - `plans/follow-ups/tag-checksum-work-bypasses-budget.md`: the same loop. Its options B and C replace the checksum loop of `validate`, which holds the open-ancestor check, and its bound needs the stack to pop from the top.
+  - `plans/follow-ups/map-decoding-can-exhaust-host-memory.md`: one more read table. The stack holds up to 1,000,000 element numbers, about 8 MB, which a memory budget for one lookup must charge.
+- **Recommendation:** A. One validator gives both readers one rule for a subtree that has ended, and the current tests of both readers check it.
+- **Action:** fix after merge, apply A, because it changes `crates/mokly-model/src/usage_references.rs`, outside the diff of the branch that found it.

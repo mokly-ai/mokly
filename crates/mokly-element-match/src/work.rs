@@ -3,7 +3,7 @@
 use thiserror::Error;
 
 /// Work units available to one public alignment call.
-pub(super) const WORK_BUDGET: u64 = 1 << 29;
+const WORK_BUDGET: u64 = 1 << 29;
 
 /// An alignment could not produce a result.
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
@@ -21,12 +21,22 @@ pub(super) struct Work {
 }
 
 impl Work {
-    pub(super) fn new(limit: u64) -> Self {
+    /// Start a meter with the budget of a public alignment call.
+    pub(super) fn new() -> Self {
         Self {
-            limit,
+            limit: WORK_BUDGET,
             spent: 0,
             #[cfg(test)]
             scores: 0,
+        }
+    }
+
+    /// Start a meter with a test-specific budget.
+    #[cfg(test)]
+    pub(super) fn with_limit(limit: u64) -> Self {
+        Self {
+            limit,
+            ..Self::new()
         }
     }
 

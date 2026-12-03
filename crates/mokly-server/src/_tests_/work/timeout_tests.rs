@@ -146,6 +146,44 @@ async fn stop_waits_for_a_detached_preview_to_drop_its_documents() {
     stop.await;
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_detached_preview_keeps_its_page_reserved_until_documents_drop() {
+    let (_mock, work, documents, started, gate, calls) = blocked_with(2, false, 0);
+    let _cleanup = cleanup(gate.clone());
+    let (drop_started, wait_for_drop) = oneshot::channel();
+    let (release_drop, wait_for_release) = oneshot::channel();
+    let active_documents = Arc::new(DocumentsWithBlockedDrop {
+        documents: documents.clone(),
+        drop_gate: Some((drop_started, wait_for_release)),
+    });
+    let mut active = work.preview(job(active_documents, "page", "old", lease()));
+    let mut context = Context::from_waker(Waker::noop());
+    assert!(active.as_mut().poll(&mut context).is_pending());
+    started.notified().await;
+    {
+        let mut replacement = work.preview(job(documents.clone(), "page", "new", lease()));
+        assert!(replacement.as_mut().poll(&mut context).is_pending());
+        assert!(matches!(active.await, Err(Rejection::StaleRevision)));
+    }
+    release(&gate);
+    wait_for_drop.await.unwrap();
+
+    let mut next = work.preview(job(documents, "page", "next", lease()));
+    assert!(next.as_mut().poll(&mut context).is_pending());
+    assert_eq!(
+        (
+            work.workers.available_permits(),
+            calls.load(Ordering::SeqCst)
+        ),
+        (1, 1),
+        "another edit entered preview work while the detached preview was dropping its documents"
+    );
+    release_drop.send(()).unwrap();
+    assert!(next.await.is_ok());
+    work.stop().await;
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+}
+
 struct DocumentsWithBlockedDrop {
     documents: Arc<dyn Documents>,
     drop_gate: Option<(oneshot::Sender<()>, oneshot::Receiver<()>)>,

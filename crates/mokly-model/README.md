@@ -85,8 +85,11 @@ print the supplied integer or explain its absence.
 `element_map::read` checks the map's byte limit before it parses the JSON.
 It checks the format number before it decodes the records. It returns
 `ReadError::Version` for another version. The
-[map checks](../../docs/protocol/mokly-element-map.md#valid-maps) include
-region placement order by kind and key and repository-relative source paths.
+[map checks](../../docs/protocol/mokly-element-map.md#valid-maps) require
+each parent to be an open ancestor in element order. A map has at most one
+root region, and that region has a null key. Instance and slot regions
+require keys. The reader also checks region placement order by kind and
+key and repository-relative source paths.
 A map that passes these checks gives a `CheckedElementMap`. Use its `as_map`
 method to borrow the records.
 

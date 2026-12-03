@@ -212,7 +212,7 @@ fn quadrupling_tied_candidates_keeps_score_evaluations_near_linear() {
         let later = map(&(0..size)
             .map(|_| row("li").class("item").text("Complete"))
             .collect::<Vec<_>>());
-        let mut work = Work::new(u64::MAX);
+        let mut work = Work::with_limit(u64::MAX);
         let matches = align_with_budget(&earlier, &later, &mut work).unwrap();
         assert_eq!(matches, vec![ElementMatch::Changed; size]);
         (work.spent(), work.scores)
