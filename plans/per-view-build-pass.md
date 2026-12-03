@@ -694,6 +694,13 @@ the work still exists, and the capture spans leave Changes builds.
       the pass fixes, and update the others.
 - [ ] Prove the output of `examples/basic` with `--strict` and of Conductive
       #709 byte-identical to `main`, and count the renders of #709.
+- [ ] After the draft is committed, merge `main` at `68a6f6904` or later.
+      #687 moved the memory section of `docs/architecture/rust-core.md` into
+      `docs/architecture/memory-bounds.md`, so the merge conflicts in
+      `rust-core.md`. The new page still says that a build holds a head and a
+      base capture, so it needs the view-pass text and a status line that
+      links this milestone. `crates/mokly-cli/README.md` merges without a
+      conflict.
 - [ ] Run the targeted tests of `mokly-cli`, `mokly-compare`, `mokly-static`,
       `mokly-graph`, and `mokly-server`, and the Node tests of the static
       build.
