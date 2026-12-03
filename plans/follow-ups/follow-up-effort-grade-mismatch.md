@@ -92,6 +92,10 @@
     `skills/plans/templates/follow-up.md`, where B here states the rule of the
     effort grade. One pull request to the skills repository can carry both
     changes. Neither item waits for the other.
+  - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md):
+    the same code. Its option B changes how `follow-ups.sh` scores the
+    likelihood of an item, and C here changes how it scores the effort. One
+    change of the script can carry both. Neither item waits for the other.
 - **Recommendation:** B. It fixes the 14 open items and prevents new cases
   with one sentence. C best protects the scores, but it changes a shared
   script.

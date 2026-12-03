@@ -33,7 +33,8 @@
   - `crates/mokly-css/src/vite.rs:127`, `crates/mokly-css/src/types.rs:120`,
     `crates/mokly-render/src/stylesheet_record.rs:162-163`,
     `crates/mokly-graph/src/stylesheet_keys.rs:34`, and
-    `crates/mokly-render/src/stylesheet_cache.rs:97`, the read evidence, the
+    `crates/mokly-render/src/stylesheet_cache.rs:99`, in
+    `CachedStylesheets::lookup`, the read evidence, the
     stamp, and the key of a stylesheet.
 - **Reason:** The fix changes the lookup records that both sidecar requests
   report and that the core keeps, and it must land with or after the fix of
@@ -69,7 +70,8 @@
     read evidence enters the stylesheet key, at
     `crates/mokly-graph/src/stylesheet_keys.rs:34`, and the stylesheet stamp,
     at `crates/mokly-render/src/stylesheet_record.rs:163`. The cache checks
-    the stamp at `crates/mokly-render/src/stylesheet_cache.rs:97`.
+    the stamp in `CachedStylesheets::lookup` at
+    `crates/mokly-render/src/stylesheet_cache.rs:99`.
   - The lookup directories of a stylesheet do not reach the core:
     - A bundle result reports them as `inputDirectories` and
       `metadataDirectories`, at

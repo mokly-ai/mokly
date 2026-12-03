@@ -20,11 +20,16 @@
   `crates/mokly-render/src/bundle.rs:90-91`, `:98`, and `:139`,
   `crates/mokly-render/src/bundle_styles.rs:116-232` (`local_input_digest`,
   `prepare`, and `fill_uncovered`),
-  `crates/mokly-render/src/stylesheet_class_maps.rs:26-54` and `:122`,
-  `crates/mokly-render/src/stylesheet_cache.rs:80-94`, `:176`, and `:187-207`,
-  `crates/mokly-render/src/stylesheet_commit.rs:16-41`,
-  `crates/mokly-render/src/stylesheet_store.rs:31-34`, `:52-53`, `:125-150`,
-  and `:191-200`, `crates/mokly-render/src/stylesheet_record.rs:34`,
+  `crates/mokly-render/src/stylesheet_class_maps.rs:26-54`
+  (`ClassMapCompiler::class_maps`) and `:122` (the batch `commit` call of
+  `parallel_maps`), `crates/mokly-render/src/stylesheet_cache.rs:81-116`
+  (`CachedStylesheets::lookup`), `:178` (the `css.bundle` span of
+  `CachedStylesheets::compile`), and `:189-209` (`CachedStylesheets::bundle`),
+  `crates/mokly-render/src/stylesheet_commit.rs:16-41` (`CachedStylesheets::key`
+  and `CachedStylesheets::commit`),
+  `crates/mokly-render/src/stylesheet_store.rs:31-34` (`Miss::as_str`),
+  `:52-53` (`StylesheetCache::default`), `:130-155`
+  (`StylesheetCache::insert`), and `:196-205` (`StylesheetCache::evict`), `crates/mokly-render/src/stylesheet_record.rs:34`,
   `crates/mokly-render/src/stylesheet_weight.rs:66`, and
   `crates/mokly-render/src/stylesheets.rs:50-63`.
 - **Reason:** Each option needs its own memory design and measurement, and the
@@ -56,9 +61,10 @@
     `fill_uncovered`, at `:199-232`, bundles each `.module.css` file that no
     root covered.
   - Both class-map paths commit each record through `CachedStylesheets::commit`
-    into the local and the shared store: the parallel batch at
-    `stylesheet_class_maps.rs:122`, and the serial path through `bundle` at
-    `stylesheet_cache.rs:205`. A live head store rules out the batch, at
+    into the local and the shared store: the parallel batch in
+    `parallel_maps` at `stylesheet_class_maps.rs:122`, and the serial path
+    through `CachedStylesheets::bundle` at `stylesheet_cache.rs:207`. A live
+    head store rules out the batch, in `ClassMapCompiler::class_maps` at
     `stylesheet_class_maps.rs:34-37`.
   - Graph preparation takes the same attempt for that CSS context, at
     `crates/mokly-render/src/graph.rs:132-144`, and bundles through it, at
@@ -67,20 +73,25 @@
     Under the Vite adapter, `local_input_digest` first bundles each local root
     on the same attempt, at `:150-152`.
   - `CachedStylesheets::bundle` looks up the local store, then the shared store
-    and the head store, at `stylesheet_cache.rs:80-94`. A record serves only
-    when its stamp matches the tree of the attempt.
+    and the head store, in `CachedStylesheets::lookup` at
+    `stylesheet_cache.rs:81-116`. A record serves only when its stamp matches
+    the tree of the attempt: a local record entered the attempt only after
+    that check or from the attempt's own commit.
   - When a new record does not fit the 64 MiB of a store, `insert` calls
     `evict`, which removes every record and context entry and remembers each
     key as `evicted`. The record charge doubles the counted bundle bytes, at
     `stylesheet_weight.rs:66`.
-  - Each compilation opens a `css.bundle` span, at `stylesheet_cache.rs:176`.
+  - Each compilation opens a `css.bundle` span, on `CachedStylesheets::compile`
+    at `stylesheet_cache.rs:178`.
     Its `cache` field names why no store served the root, such as `no-record`
     or `evicted`, from `Miss::as_str` at `stylesheet_store.rs:31-34`.
-  - A key is the settings of the attempt and the root, at
-    `stylesheet_commit.rs:16-18`. The settings hold the physical source root
+  - A key is the settings of the attempt and the root, in
+    `CachedStylesheets::key` at `stylesheet_commit.rs:16-18`. The settings hold the physical source root
     only with a PostCSS module or the Vite adapter, at `stylesheets.rs:54` and
     `:59-63`. That is on purpose, so that only a preparation on that root can
-    reuse such a record, as `crates/mokly-render/README.md:254-258` says.
+    reuse such a record, as the rule that starts "A PostCSS record comes
+    from a configuration with a PostCSS module" says, at
+    `crates/mokly-render/README.md:264-268`.
   - Measurement: a `mokly build --config mokly.config.json --base 9d94cdcc` of
     the catalogue of pull request #709 of `Firna-AI/conductive`, at its head
     `fa86dd8b1`, on 2026-12-03, on a computer with 4 vCPU, with
@@ -299,6 +310,11 @@
     E here keep each bundle of the class-map pass in `commit`, so a change of
     `commit` for either item must keep the rule of the other. The two items
     share no fix. Neither item waits for the other.
+  - `plans/follow-ups/coalesce-document-composition.md`: the same code. Its
+    options C and D let concurrent misses of one stylesheet root share the
+    work of `CachedStylesheets::bundle`, and C, D, and E here serve that call
+    from a hand-off. A change of `bundle` for either item must keep the rule
+    of the other. Neither item waits for the other.
 - **Recommendation:** F. It removes the most compilations, the second
   compilation of every root and the base compilations of unchanged roots,
   inside the existing store bounds and with no new memory owner.

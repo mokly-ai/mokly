@@ -131,6 +131,17 @@
     `react-lazy-first-render-fallback.md`, `shared-longest-alias-rule.md`,
     `vite-storybook-setup-file-reads.md`, `vite-base-env-dir-in-checkout.md`,
     `mokly-parameter-getters-run-early.md`, and `vite-env-fifo-candidate.md`.
+  - Two README pointers that round 2 of the review of the branch
+    `calummoore/conductive-recover-the-storybook-merge-s-7o3q` found on
+    2026-12-03. They point into `crates/mokly-render/README.md`, not into a
+    protocol page, but the doc rule of option D reaches them:
+    - `stylesheet-key-unread-settings.md` gave line 244 for the stylesheet
+      record key paragraph. At `main` `68a6f6904` that paragraph started at
+      line 248, and the README edits of the branch moved it 10 lines down.
+    - `graph-preparation-compiles-roots-twice.md` gave lines 254-258 for the
+      rule on PostCSS and Vite record keys, and the same README edits moved
+      that rule 10 lines down.
+    - The fix gave each pointer the opening words of its rule.
 - **Related:**
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     the same class for line pointers into code. Its option B names the symbol

@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 203, with the two new problems of its check.
-- **Location:** `crates/mokly-render/src/bundle_style_roots.rs:142-146`, where each preview root gets its folder. `crates/mokly-css/src/types.rs:16-17`, the `vite_folder` field of a stylesheet root, `:44-49`, the `route_prefix` method, and `:92`, the `Bundle` type. `crates/mokly-graph/src/styles.rs:86-93`, in the `roots` function, which keeps the first root of each key. `crates/mokly-graph/src/stylesheet_routes.rs:61-80`, the `module_links` method. `crates/mokly-render/src/stylesheets.rs:145-168`, in the `scan_roots` function. `crates/mokly-graph/src/graph.rs:130`, where the stylesheet bundles give the watch inputs, and `:161-197`, where they give the protected sources. `crates/mokly-css/src/compiler.rs:56-63`, the route of a root, in the folder-prefixed form for a route prefix. `crates/mokly-graph/src/stylesheet_keys.rs:51-58`, where the route enters the stylesheet key only for a route prefix. `crates/mokly-graph/src/stylesheet_routes.rs:55`, where the module routes are keyed by the module path alone. `docs/protocol/mokly-vite-adapter-folder-graphs.md:48` and `:60-68`, section "The Graph Of Each File". `docs/protocol/mokly-imported-styles.md:86-113`. `tests/storybook_folder_graph_renderer_links.test.ts`.
+- **Location:** `crates/mokly-render/src/bundle_style_roots.rs:142-146`, in the `scan` function, where each preview root gets its folder. `crates/mokly-css/src/types.rs:16-17`, the `vite_folder` field of a stylesheet root, `:44-49`, the `route_prefix` method, and `:92`, the `Bundle` type. `crates/mokly-graph/src/styles.rs:86-93`, in the `roots` function, which keeps the first root of each key. `crates/mokly-graph/src/stylesheet_routes.rs:61-80`, the `module_links` method. `crates/mokly-render/src/stylesheets.rs:145-168`, in the `scan_roots` function. `crates/mokly-graph/src/graph.rs:130`, where the stylesheet bundles give the watch inputs, and `:161-197`, where they give the protected sources. `crates/mokly-css/src/compiler.rs:56-63`, the route of a root, in the folder-prefixed form for a route prefix. `crates/mokly-graph/src/stylesheet_keys.rs:51-58`, where the route enters the stylesheet key only for a route prefix. `crates/mokly-graph/src/stylesheet_routes.rs:55`, where the module routes are keyed by the module path alone. `docs/protocol/mokly-vite-adapter-folder-graphs.md:48` and `:60-68`, section "The Graph Of Each File". `docs/protocol/mokly-imported-styles.md:86-113`. `tests/storybook_folder_graph_renderer_links.test.ts`.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`, and it merged as #664 on 2026-12-03. The protocol requires each folder graph to transform the CSS of its own preview, but it gives no delivery route for two sheets from one preview file, so each option adds a requirement.
 
 - **Source:** Review.
@@ -40,7 +40,8 @@
     Each later graph delivers it at a route that starts with `styles/` and
     the folder path, under `docs/protocol/mokly-imported-styles.md:86-113`.
   - Each stylesheet root holds its folder in its `vite_folder` field, at
-    `types.rs:16-17`. `bundle_style_roots.rs:142-146` gives each preview root
+    `types.rs:16-17`. `scan` at `bundle_style_roots.rs:142-146` gives each
+    preview root
     the folder form `Standard`, which has no route prefix, at
     `types.rs:44-49`. Only the renderer root of a later graph gets the form
     `PrefixedRenderer`.
@@ -81,7 +82,7 @@
       `styles.rs:91-93` then cannot drop a later root of any kind.
     - Keep the current route for the first sheet of each module. Give each
       later sheet the folder-prefixed route form of the renderer, at the same
-      folder forms of `bundle_style_roots.rs:142-146`. Since the user's
+      folder forms of `scan` at `bundle_style_roots.rs:142-146`. Since the user's
       answer of 2026-12-01, that form escapes each folder segment that the
       portable segment rule rejects, as `x~` and its hexadecimal.
     - Link each story to the preview sheet of its own folder.

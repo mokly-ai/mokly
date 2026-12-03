@@ -8,7 +8,9 @@
   `crates/mokly-cli/src/serial_stylesheets.rs:20`,
   `crates/mokly-cli/src/serve_eager_native.rs:160`,
   `crates/mokly-render/src/bundle_styles.rs:178` and line 225,
-  `crates/mokly-render/src/stylesheet_class_maps.rs:51` and line 92,
+  `crates/mokly-render/src/stylesheet_class_maps.rs:51`, the serial `bundle`
+  call of `ClassMapCompiler::class_maps`, and line 92, the scoped threads of
+  `parallel_maps`,
   `crates/mokly-graph/src/evaluation.rs:36`, and `src/bundler.rs:476` of the
   `lightningcss` 1.0.0-alpha.72 dependency.
 - **Reason:** Nobody measured the effect, and the branch that found it changes
@@ -89,7 +91,8 @@
     outside every pool, they also use the global Rayon pool.
   - Since #451 on 2026-11-21, `class_maps` compiles up to four plain-CSS roots
     at once when the stylesheet store is empty. Each compile runs on its own
-    scoped thread, at `crates/mokly-render/src/stylesheet_class_maps.rs:92`.
+    scoped thread, in `parallel_maps` at
+    `crates/mokly-render/src/stylesheet_class_maps.rs:92`.
     These threads belong to no pool. So their import loads run on the global
     Rayon pool.
   - No run measured the effect. The threads of the global pool are idle

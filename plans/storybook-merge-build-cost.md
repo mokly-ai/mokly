@@ -93,6 +93,21 @@ The performance orchestrator, for Cal, chose each option on 2026-12-03.
    records, because it changes the batch loop of workspace 499 and the path
    that the official E2B check measured. The orchestrator asked for evidence
    from the final head instead of a new official check.
+7. **A bound for the kept closure compilations.** Review round 2 found that
+   the compilations of decision 6 have no byte bound, while
+   `docs/protocol/mokly-imported-styles-assets.md` keeps every memory owner of
+   a build bounded. The performance orchestrator, for Cal, chose D on
+   2026-12-03: cap the kept compilations at the limit of the attempt's
+   stylesheet stores (64 MiB by default), charged as the stores charge a
+   record. Past the cap, `closure_bundle` keeps nothing and commits nothing,
+   so the batch can still start, and a serial pass compiles that root again.
+   The memory bounds architecture page lists the new owner. Rejected: A, a
+   cap that commits on overflow, because the stores then fill and the batch
+   is lost. B, one budget in `StylesheetCache` for kept and committed
+   results, because it changes the type of both stores for a bound that lasts
+   only until each root commits. C, scheduling each closure before its
+   consumers, because it changes the batch scheduler beside workspace 499.
+   The orchestrator asked to repeat the final-head evidence after it lands.
 
 ## Milestone 1: Head class maps four at a time
 
@@ -134,12 +149,21 @@ Depends on: 1, 2
       named in `AGENTS.md`.
 - [x] Commit with Conventional Commits and push the branch. Send the SHA to
       the performance orchestrator.
-- [ ] Apply review round 1: finding 1 with option D (decision 6), findings 2
+- [x] Apply review round 1: finding 1 with option D (decision 6), findings 2
       and 3 in their follow-up items, and the follow-up item of option E.
-- [ ] On the final head, run one local timed #709 build. Report the peak
+- [x] Apply review round 2: finding 4 with option D (decision 7), the typed
+      error of finding 5, and findings 6 to 8 in the follow-up items.
+- [x] On the final head, run one local timed #709 build. Report the peak
       `css.bundle` concurrency of the head batch, the `css.bundle` count of the
       head validation against `main` `68a6f6904`, and a byte comparison
       against `main`.
+
+Evidence of the final head (runtime `a0a7d35b5`): head validation with 633
+`css.bundle` spans at peak concurrency 4, against 632 at peak 1 on `main`
+`68a6f6904`, and byte-identical output, in
+`.context/storybook-cost/logs/final3-*.err` and
+`compare-final3-main-final3-fix.txt`. The review rounds are in
+`.context/reviews/calummoore/conductive-recover-the-storybook-merge-s-7o3q/`.
 
 Evidence of the first proofs, on `0b8de6e33`:
 `.context/storybook-cost/logs/compare-bytes-main-bytes-fix.txt`,
@@ -147,7 +171,7 @@ Evidence of the first proofs, on `0b8de6e33`:
 check of `0b8de6e33` passed: the whole build 21 s (6.7%) shorter on the mean
 of three pairs, every pair shorter, the output equal.
 
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review

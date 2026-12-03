@@ -9,12 +9,18 @@
   `crates/mokly-render/src/stylesheet_class_maps.rs:27-54`,
   `ClassMapCompiler::closure_bundle` at `:59-77`, and `parallel_maps` at
   `:81-128`. The `closure_compilations` field of `CachedStylesheets` at
-  `crates/mokly-render/src/stylesheet_cache.rs:35`, and its
-  `StylesheetBundler::bundle` at `:188-206`. `commit` in `crates/mokly-render/src/stylesheet_commit.rs:21-41`, which
-  drops the kept compilation at line 27. The test
+  `crates/mokly-render/src/stylesheet_cache.rs:36`, and its
+  `StylesheetBundler::bundle` at `:190-208`. The type of that field,
+  `ClosureCompilations` at `crates/mokly-render/src/stylesheet_closures.rs:9-61`,
+  with its methods `keep` and `take`. `CachedStylesheets::commit` in
+  `crates/mokly-render/src/stylesheet_commit.rs:21-41`, which drops the kept
+  compilation at line 27. The test
   `a_renderer_closure_keeps_the_cold_head_batch_parallel` at
-  `crates/mokly-render/src/_tests_/class_maps/renderer_tests.rs:82`. The
-  class-map paragraph at `crates/mokly-render/README.md:171-183`.
+  `crates/mokly-render/src/_tests_/class_maps/renderer_tests.rs:83`, and the
+  test `serial_class_maps_recompile_closures_that_exceed_the_byte_limit` at
+  `crates/mokly-render/src/_tests_/class_maps/closure_limit_tests.rs:12`. The
+  class-map paragraph, which starts "Class-map preparation compiles cold
+  plain-CSS roots", at `crates/mokly-render/README.md:171-185`.
 - **Reason:** Option A changes the batch path that the official E2B check of
   that branch measured, and on 2026-12-03 the performance orchestrator, for
   Cal, kept that path for the branch.
@@ -35,7 +41,8 @@
     order.
   - **Kept compilation:** the compilation of a closure root that
     `closure_bundle` keeps by root key in `closure_compilations`, outside the
-    stores.
+    stores, when it fits under the byte cap. `CachedStylesheets::bundle`
+    takes it on a serial path, and `commit` drops it otherwise.
 - **Background:**
   - The section "Roots, Collection And Deduplication" of
     `docs/protocol/mokly-imported-styles.md` says that each preview or entry
@@ -64,6 +71,14 @@
     root again, and `commit` drops the kept compilation of its key. The
     orchestrator asked to record, as this item, the wider fix that also covers
     the batch.
+  - On the same day the orchestrator, for Cal, also approved a byte cap on
+    the kept compilations, at the limit of the stylesheet stores of the
+    attempt, 64 MiB by default, and commit `a0a7d35b5` applied it
+    (`ClosureCompilations` in `crates/mokly-render/src/stylesheet_closures.rs`).
+    A compilation that does not fit under the cap is never kept:
+    `closure_bundle` keeps nothing and commits nothing for it, and a serial
+    pass then compiles that root again. Option A below therefore still
+    compiles a closure root on a worker when the cap kept nothing for it.
   - The official E2B check of 2026-12-03 measured that branch at `0b8de6e33`,
     before that serial fix, against `main` at `807aaedcc`. It ran three pairs of
     whole builds on `mokly-build-v11`, the E2B template that runs Mokly Cloud
@@ -74,6 +89,16 @@
   - The branch `calummoore/conductive-serial-work-in-base-prepare-m8mn`, not
     on `main` on 2026-12-03, keeps `parallel_maps` for the head. It removes
     the head-store check from `class_maps`.
+  - The kept compilation serves only the class-map pass. Graph preparation
+    reads each closure root again on the same attempt: through
+    `prepare_roots`, which the `graph` method in
+    `crates/mokly-render/src/graph.rs` calls, and through its root job,
+    `StylesheetWorker::stylesheet` in
+    `crates/mokly-graph/src/stylesheet_jobs.rs`. By then the class-map pass
+    has committed the root, so both reads go through the 64 MiB stylesheet
+    stores of the attempt. A root whose record the stores no longer hold
+    compiles again, as `plans/follow-ups/graph-preparation-compiles-roots-twice.md`
+    records.
 - **Problem:** The class-map batch compiles every root on a worker, the
   closure root included, although `closure_bundle` already compiled that
   root. `commit` then drops the kept compilation. The test
@@ -85,8 +110,8 @@
 - **Impact if no action:** Each cold head attempt that runs the batch keeps
   one extra compile of each closure root. A larger plain-CSS renderer or
   preview stylesheet makes that compile cost more.
-- **Root question:** How can a cold head attempt compile each closure root
-  once when the class-map batch runs?
+- **Root question:** How can the class-map pass of a cold head attempt
+  compile each closure root once when the batch runs?
 - **Options:**
   - **A.** `parallel_maps` commits a kept compilation in root order instead of
     compiling that root on a worker:
@@ -148,9 +173,10 @@
     batch. It fails the protocol rule above, because `prepare_roots` needs
     each closure to set the exclusions of the later roots before the batch
     starts.
-- **Wider fix:** A. The kept compilation then serves every later pass of the
-  root in the attempt, the batch included, so no change of the fallback rules
-  brings a second compile back.
+- **Wider fix:** A. While the attempt keeps the compilation, it then serves
+  the class-map pass of the root, serial or batch, so no change of the
+  fallback rules brings a second compile back into that pass. `commit` ends
+  the hand-off: graph preparation reads the root again through the stores.
 - **Previous examples:**
   - Commit `2772ccd6a` of the branch above made `closure_bundle` compile on a
     fork and drop the compilation, so each serial fallback compiled the
@@ -188,9 +214,19 @@
     of each preview root through `closure_bundle`. Those roots come from the
     Vite adapter, whose attempts never run the batch, so A here removes no
     compile of theirs. Neither item waits for the other.
-- **Recommendation:** A. It compiles each closure root once in every cold head
-  attempt with the compilation that the attempt already keeps, and its timed
-  check guards the batch path that the E2B check measured.
+  - [storybook-merge-small-costs.md](./storybook-merge-small-costs.md): a weak
+    link, the same closure path. Its **Left out** names the renderer closure
+    that `prepare_roots` adds to the `excluded` set of each root, the closure
+    whose compile A here changes in the class-map pass. Neither item waits
+    for the other.
+  - [coalesce-document-composition.md](./coalesce-document-composition.md):
+    the same code. On a miss, `StylesheetBundler::bundle` first takes the
+    kept compilation here, and options C and D there coalesce the misses of
+    the same call. A change of `bundle` for either item must keep the rule
+    of the other. Neither item waits for the other.
+- **Recommendation:** A. The class-map pass of a cold head attempt then
+  compiles each closure root once while the attempt keeps the compilation,
+  and its timed check guards the batch path that the E2B check measured.
 - **Action:** fix after merge, apply A, because it changes the batch loop that
   the branch `calummoore/conductive-serial-work-in-base-prepare-m8mn` keeps for
   the head and the path that the official E2B check measured, so it needs its
