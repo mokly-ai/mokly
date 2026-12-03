@@ -54,7 +54,6 @@ pub(crate) async fn render(
                 Some(FileBody::Storage(request)) => {
                     encoded_body(catalogue.open(request).await?, coding)
                 }
-                #[cfg(test)]
                 Some(FileBody::Ready(stream)) => encoded_body(stream, coding),
                 None => empty_body(),
             };

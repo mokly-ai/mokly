@@ -6,6 +6,11 @@ use std::process::{Command, Output};
 
 use tempfile::TempDir;
 
+#[path = "process_support/progress.rs"]
+mod progress;
+
+use progress::{RENDERING, masked_stdout};
+
 fn write(root: &Path, path: &str, text: &str) {
     let path = root.join(path);
     fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -27,6 +32,7 @@ fn run(root: &Path) -> Output {
         .args(["build", "--no-changes"])
         .current_dir(root)
         .env("MOKLY_OUTPUT", "plain")
+        .env_remove("MOKLY_PROGRESS")
         .env(
             "MOKLY_PACKAGE_ROOT",
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/mokly"),
@@ -44,7 +50,7 @@ fn fails(root: &Path, expected: &str) {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    assert!(output.stdout.is_empty());
+    assert_eq!(masked_stdout(&output.stdout), RENDERING);
     assert_eq!(String::from_utf8(output.stderr).unwrap(), expected);
 }
 
@@ -103,7 +109,7 @@ fn unsafe_url_schemes_name_the_attribute_url_and_source_once() {
         ),
         (
             "<img src=\"data:image/png;base64,AA\">",
-            "src on <img> is not an allowed URL: \"data:image/png;base64,AA\"",
+            "src on <img> is not an allowed URL: \"data:image/png;base64,AA\"; remove the dataurl loader from moduleResolution.loaders so that Mokly delivers the imported file",
         ),
         (
             "<a href=\"//example.com/a\">Go</a>",
@@ -245,7 +251,7 @@ fn postcss_runs_only_for_styles_and_reports_each_failure_once() {
     write(root.path(), "style.css", "p { color: red; }");
     let output = run(root.path());
     assert_eq!(output.status.code(), Some(1));
-    assert!(output.stdout.is_empty());
+    assert_eq!(masked_stdout(&output.stdout), RENDERING);
     let error = String::from_utf8(output.stderr).unwrap();
     assert_eq!(
         error,

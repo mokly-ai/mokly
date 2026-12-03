@@ -36,6 +36,7 @@ boundary, which this crate implements. `mokly-render` renders both sides. `mokly
 - Install base dependencies with scripts disabled by default, a deadline, and a
   size bound. The working-tree configuration or CLI can opt into scripts.
 - Return bundle settings and a configuration warning when an install fails.
+- Warn when the head loads a repository file that Git ignores.
 
 ## What This Crate Does
 
@@ -43,7 +44,10 @@ boundary, which this crate implements. `mokly-render` renders both sides. `mokly
 It indexes configured roots and exact requested paths and retains every tree
 mode. `GitTree` implements `dyn SourceTree` over that index, so the catalogue
 applies its roots, globs, and source rules to base files. Exact projections use
-cached metadata and bounded path queries. Catalogue inventories and planning
+cached metadata and bounded path queries. `SourceTree::hint_projections` loads
+the metadata of many exact paths with one query, and leaves out a path that has
+a descendant in the set; a failed hint loads nothing, so each projection runs
+its own query and keeps its own error. Catalogue inventories and planning
 inputs request generation-wide prefetch sets before reading bytes. Reads retain
 a byte-bounded file LRU, and a miss reads only its requested path. Links and
 submodules supply no regular source bytes. HTML reads need no extraction or
@@ -168,6 +172,12 @@ stops. `NodeExecutable` resolves the shim-supplied Node or searches absolute
 `PATH` entries. The CLI uses the same resolver for rendering and for the
 scripts-on runtime probe.
 
+`SystemSpawner` gives each manager to a `ProcessTree` of `mokly-platform`. The
+tree reaps the manager only after its last tree signal. Both output readers
+share the tree. When the stop grace ends while a process that the stop did not
+end still holds the output, the install abandons the readers, and the exited
+manager stays unreaped until that process closes the output.
+
 `Resolved` returns the primary `node_modules` path, the complete
 `ModuleResolution` value, and typed `repository_roots` for sidecar mapping.
 These roots include the working tree and the base source copy for tier two.
@@ -193,24 +203,38 @@ head. Each view supplies its validated document and closure without a second
 render. `Comparison::compare_prepared` classifies the prepared base and head.
 An uncaptured fallback uses the source generation, so a summary that exceeds
 the capture bound does not start another pass. The capture keeps exact document
-bytes, generated CSS, and trusted annotations in compressed form. Its collector
-gives the graph workers a `ComparisonEncoder` through
-`ComparisonCollector::encoder`. So each worker encodes its view with
-`mokly_graph::document_codec::EncodedView`, the codec that the compact tier of
-the render cache also uses. The encoder calls `EncodedView::encode_identified`,
-so each view also gets the 32-byte identity of its codec input.
-`ComparisonCollector::remaining` gives the bytes that the capture bound has
-left for the views that wait for their turn. Each waiting view and each kept
-view holds its identity, and the capture budget charges it. The render cache
-keeps no identity. Inputs that do not fit the capture budget, and kept views
-that fail to restore, read from their side's source.
-A usage read of a kept view returns its retained usage without a restore, so
-it needs no source fallback. Serve head reads use the bounded render cache and
-render again on the head root only when neither cache tier holds the document.
+bytes, trusted tree annotations, document facts, closures, and generated CSS in
+compressed form. Its collector gives the graph workers a `ComparisonEncoder`
+through `ComparisonCollector::encoder`. The encoder uses
+`EncodedView::encode_identified`, so each view gets the 32-byte identity of its
+codec input. The worker packs the encoded view and closure before their ordered
+handoff. The packed view holds separate buffers for the document payload and
+its facts, which include usage, resources, components, and links. The closure
+has its own buffer. Warnings and the content type stay plain.
+`ComparisonCollector::remaining` gives the room that the capture bound has
+left for the views that wait for their turn. That room never grows while the
+window runs. A trim of kept views, or a smaller validation summary, gives no
+room back. `ComparisonCollector::may_keep` compares the charge of a view with
+that room. So `mokly-graph` drops the encoded input of a waiting view that can
+never fit, and that input no longer counts against the room. Each waiting view
+and each kept view has the same charge. It includes the allocator blocks of
+the retained data and route, the identity, and a fixed allowance for the view
+slot. The collector and the finished capture each keep their views in one
+route-ordered slice, so that allowance covers the slot at any capture size.
+Inputs that do not fit the capture budget read from their side's source.
+After the views, the capture reads the generated stylesheets and the asset
+digests of its side through the capture window of the generation. It keeps
+them in route order under the same budget, and it returns the first failure
+in route order.
+A usage read of a kept view decodes only the document facts buffer. A closure
+read decodes only the closure buffer. A failed usage, closure, or document
+decode falls back to the side's source. Serve head reads use the bounded render
+cache and render again on the head root only when neither cache tier holds the
+document.
 Build head reads use the head capture. Each result holds at most one base
 capture, and a build result also holds one head capture. A result that reuses
 a kept base reads that capture and adds no second base capture. The
-[comparison serving contract](../../docs/protocol/mokly-comparison-serving.md)
+[base and head capture contract](../../docs/protocol/mokly-comparison-capture.md)
 owns the capture budget and its overlap with the render cache. Capture checks
 cancellation before each view and each encoding. Its timing spans contain no
 source data or error payloads.
@@ -222,14 +246,15 @@ view keeps its inputs in a comparison-owned slot. At most twice
 ordered pass. The calling thread completes each view in entry and view order
 and then releases its inputs. Each completion lets one more view start.
 
-A task reads the head side and the base input that
-`retained_comparison_input` returns. It makes no base source read and no base
-sidecar call. The base capture answers that lookup from its kept views. A kept
-view that fails to restore returns a deferred source read, so classification
-restores it once. The reader of a kept base checks its own cancellation, then
-forwards the lookup to the kept capture. Through that reader, a failed restore
-returns no retained input, and the ordered pass reads the view through the
-reader, with its cancellation and failure checks.
+A task first asks `retained_comparison_input` for the base input. The base
+capture answers that lookup from its kept views. A kept view that fails to
+restore returns a deferred source read. This fallback runs once in the ordered
+pass under either preparation policy. A kept view whose closure does not decode
+returns no retained input, so that view takes the uncaptured path. The reader of a kept base checks its own
+cancellation, then forwards the lookup to the kept capture. Through that
+reader, a failed restore returns no retained input. The comparison then uses
+its uncaptured preparation policy to read through the reader, with its
+cancellation and failure checks.
 
 `Pairing::preserves_document_paths` holds when no entry moved and every
 paired entry keeps its exact path spelling. Then a paired view whose two
@@ -249,12 +274,36 @@ conservative input signals. Both sides' closures, every resource comparison,
 the recorded proof reads, and the memo calls stay as in a full comparison.
 Without equal evidence, the task restores the retained base input.
 
-A view with a base route whose input is deferred or not retained gets all
-of its reads in the ordered pass, after every earlier view. An ordered failure
-stops new views, and the comparison waits for the views that already started.
-The comparison checks both generations for cancellation before each task and
-each ordered view. Results, warnings, the first error, `resource_work`, and the
-parsed CSS cache counts do not depend on the worker count.
+Build and publish use worker preparation for an uncaptured view, whose base
+input no capture kept. Its task reads the base document, head document, base
+closure, and head closure, in that order. Each side permits at most half of
+`before.capture_parallelism()` such reads at once, with a minimum of one. Each
+sidecar serves one source root: the base checkout or the working tree. A full
+pool can restart an idle sidecar of the other root when no sidecar of the
+requested root is idle. The side bound leaves capacity for both roots and
+prevents repeated switches. A read releases its permit on success, error, or
+panic. A thread with a read permit never waits for another, because a blocking
+wait can run another comparison task on that thread. Build and publish have no
+foreground requests.
+
+Serve uses the ordered pass for uncaptured views, with no side bound. Its
+render workers also serve foreground requests, and its base calls wait at an
+admission gate. It reads each uncaptured view after every earlier view.
+
+An ordered failure stops new views, and the comparison waits for the views
+that already started. The comparison returns the first view error in entry
+and view order. Under worker preparation, a later view in the window can read
+its base before an earlier view fails. A later fatal base read can then reach
+the source failure channel. Classification can report that failure in place
+of the comparison error. The comparison checks both generations for
+cancellation before each task and each ordered view. Results, warning order,
+`resource_work`, admitted view counts, and parsed CSS cache counts do not
+depend on the worker count or preparation policy.
+
+Until affected-consumer collection, each view side keeps only its ready usage
+instance links, in usage order. Each link holds the instance key, component
+id, and parent instance key. Other usage keeps no links. The affected-consumer
+records and lookup count stay the same.
 
 `MemoryComparisons` implements `dyn ComparisonReuse` for one Serve process.
 `MemoryComparisons::new` takes the fixed byte bound. `begin` takes an
@@ -271,7 +320,7 @@ pass adds its shared evidence, its warnings, and the current usage of both
 sides. Call
 `ReuseAttempt::accept` after the Ready publication and `discard` after a
 failure. `ReuseWork` returns the work and the charges of the timing span. The
-[reuse rules](../../docs/protocol/mokly-comparison-serving.md#view-comparison-reuse)
+[reuse rules](../../docs/protocol/mokly-comparison-reuse.md)
 own the admission, the invalidation, and the bound.
 
 The [comparison contract](../../docs/protocol/mokly-comparison.md) owns
@@ -373,6 +422,18 @@ announces reading and comparing, and the base provider announces rendering.
 `DependencyTiers` announces installing when a dependency build starts. A
 complete entry announces nothing.
 
+`ChangesService::classify` also takes the warning list of the caller. After
+the pin, and before the kept-base lookup, `Changes` adds the `ignored-module`
+warnings of the head to that list, so the caller keeps them also when the
+base fails. The private `ignored_modules` module reads the files that the
+head loaded through `RenderGeneration::module_imports`. Then
+`Repository::working_path_statuses` checks each path and supplies the cause
+for ignored files, nested checkouts, and submodules. When Git cannot give the
+statuses, the check records a debug event and classification continues without
+these warnings. Cancellation stops classification. The
+[ignored modules rule](../../docs/protocol/mokly-comparison-packages.md#ignored-modules)
+owns which files count and the message.
+
 The projection functions publish one retained result, and neither Serve nor
 `mokly-static` changes the render bytes. `projection_index::apply` projects the
 classification onto current or historical public records of the same retained
@@ -390,6 +451,10 @@ read fails or returns no usage, the reader falls back to its own checked
 `comparison_document`, with its failure checks and its release of an owned
 failure. An absent workspace stays absent. An absent list stays absent until
 the caller proves usage.
+A view whose `DocumentComparison::same_document` holds, so that both sides hold
+its route with equal bytes, skips the base usage read, which could compose an
+uncaptured base document again. The instance markers of those bytes carry each
+instance key and props key, so the view has no input change.
 `projection_removed` assembles historical records, details with base usage,
 and typed preview metadata. Its `workspaces` initializer prepares removed
 visual details after the caller proves base usage. The static caller owns file
@@ -425,7 +490,6 @@ cargo test -p mokly-compare --test dependencies_tests
 
 ```bash
 cargo clippy -p mokly-compare --all-targets -- -D warnings
-cargo test -p mokly-compare --test pnpm_modules_purge_tests
 ```
 
 Consumers enable the `mock` feature to use every public trait with unimock.
@@ -433,35 +497,53 @@ Unit tests use `unimock` for IO, processes, and clocks. Integration tests use
 isolated Git repositories, OS locks, and local packages. Command tests pin
 every manager's complete scripts-off argument list.
 
-On Unix, `tests/pnpm_modules_purge_tests.rs` installs the dependencies of a
-base commit that tracks a pnpm `node_modules` state, which pnpm must recreate.
-It runs the pinned pnpm 10.34.7, 11.20.0, and 12.14.0 CLIs from the
-repository's development dependencies, with and without `CI` and
-`GITHUB_ACTIONS` in the parent environment. Run `npm ci` at the repository
-root before you run the crate tests. The test fails when a pinned CLI is
-missing.
+The `dependencies_tests` and `package_roots_tests` fixtures copy npm
+lockfiles from `tests/fixtures/`. To refresh a lockfile, use the test's
+manifest and local dependency files with
+`npm install --package-lock-only --ignore-scripts --offline --no-audit --no-fund`.
 
-The Node tests in `tests/static_base_managers.test.ts` run cold builds with
-pnpm and both Yarn families from local archives.
-`tests/static_base_registry.test.ts` runs one cold build per manager from a
-local registry that requires the user token. Pinned test CLIs come from
-development dependencies, and no test uses the internet.
-`tests/static_base_manager_ci.test.ts` runs the four base-manager files and
-`tests/static_cold_base_tiers.test.ts` with `CI=true` and
-`GITHUB_ACTIONS=true`. This coverage runs in local and Testbox gates.
+The Node tests in `tests/static_base_managers.test.ts` and
+`tests/static_base_registry.test.ts` run cold builds from local archives and
+from a local registry that requires the user token. They install with Yarn
+Berry and the pinned pnpm 11 and 12 CLIs. The unit tests of this crate cover
+the arguments, versions, and environment of pnpm 10 and Yarn Classic. One
+cold build still installs with the pinned pnpm 10 CLI, and
+`tests/static_base_manager_mirror.test.ts` and
+`tests/static_base_classic_paths.test.ts` install with Yarn Classic. The
+install environment leaves out `CI` and `GITHUB_ACTIONS`, so a CI install
+runs as a local one does. Pinned test CLIs come from development
+dependencies, and no test uses the internet.
 
 ### Key Code
 
 - [`src/comparison_types.rs`](./src/comparison_types.rs) defines
   `Comparison`, `ComparisonRequest`, and `ComparisonResult`, the comparison
-  boundary and its retained output.
+  boundary and its retained output. Each `DocumentComparison` records whether
+  both sides hold its route with equal bytes and whether its before document
+  holds an element that loads another document or a `base` element.
+  [`mokly-static`](../mokly-static/README.md#what-this-crate-does) says how
+  the comparison generation of a build reads these facts.
 - [`src/comparison.rs`](./src/comparison.rs) defines `Engine`, the one
   catalogue-wide comparison for build, Serve, and static projection.
+  [`src/comparison_policy.rs`](./src/comparison_policy.rs) defines the explicit
+  uncaptured preparation policy that build, publish, and Serve select.
+- The private [`src/comparison_capture.rs`](./src/comparison_capture.rs)
+  captures one side, base or head, within the bound of that side. The
+  `Collector` of [`src/capture_collection.rs`](./src/capture_collection.rs)
+  keeps the views in route order, and it holds the room that `remaining` and
+  `may_keep` read. `CapturedViews` of
+  [`src/captured_views.rs`](./src/captured_views.rs) holds the kept views of a
+  finished capture in one route-sorted slice.
+  [`src/capture_styles.rs`](./src/capture_styles.rs) reads
+  the generated stylesheets and asset digests through the capture window, and
+  it keeps them in route order.
 - [`src/comparison_preparation.rs`](./src/comparison_preparation.rs) defines
   `Preparation`, which reads the inputs of one paired view. It admits an equal
   document through the base's retained evidence. The private
   `comparison_documents` and `equal_material` modules build the shared
   matching tree and the material of that view.
+  [`src/comparison_read_limit.rs`](./src/comparison_read_limit.rs) bounds
+  uncaptured worker source reads per side and releases permits on every exit.
 - [`src/comparison_reuse.rs`](./src/comparison_reuse.rs) defines
   `ComparisonReuse`, `ReuseAttempt`, `MemoryComparisons`, `ReuseFence`, and
   `ReuseWork`, the bounded view comparison reuse of Serve. The private
@@ -508,6 +590,9 @@ development dependencies, and no test uses the internet.
   `FreshnessChecks`, `PreparationInputs`, `DependencySelection`,
   `FreshnessRequest`, and `InstallInputs`: the evidence of one preparation and
   the check that says whether a kept base is still current.
+- [`src/base_vite_env.rs`](./src/base_vite_env.rs) supplies the pinned link
+  targets and working index paths for a Vite base. `ViteEnvInputs` checks the
+  working file digests and index membership before Serve reuses a kept base.
 - [`src/install_inputs.rs`](./src/install_inputs.rs) defines
   `SystemInstallInputs`, the host reader that digests the install records and
   the package entries of one working `node_modules` root, without package
@@ -518,6 +603,12 @@ development dependencies, and no test uses the internet.
   reuse. Each fresh preparation takes the provider's historical sources when
   it has them. It holds the `PrefetchGuard` of a fresh base until the capture
   of that base returns, so each exit stops its early renders and waits for them.
+  After the pin, it adds the `ignored-module` warnings of the head to the
+  warning list of the caller.
+- The private [`src/ignored_modules.rs`](./src/ignored_modules.rs) builds the
+  `ignored-module` warnings from exact path statuses in `mokly-git`. It uses
+  the workspace layout rule in `mokly-css` to check source recovery and
+  select the override hint for ignored files.
 - [`src/base_reader.rs`](./src/base_reader.rs) defines `BaseReader`, the
   per-classification reader of a kept base. It keeps only its `BaseReuse`,
   checks its cancellation before each call, and forwards retained inputs,
@@ -630,7 +721,8 @@ development dependencies, and no test uses the internet.
 ### Related Docs
 
 - [Comparison](../../docs/protocol/mokly-comparison.md).
-- [Comparison serving](../../docs/protocol/mokly-comparison-serving.md) and
+- [Comparison serving](../../docs/protocol/mokly-comparison-serving.md),
+  [base and head capture](../../docs/protocol/mokly-comparison-capture.md), and
   [Changes serving](../../docs/protocol/mokly-changes-serving.md).
 - [Base preparation](../../docs/protocol/mokly-base-preparation.md),
   [eager base preparation](../../docs/protocol/mokly-eager-base-preparation.md),

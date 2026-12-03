@@ -12,6 +12,7 @@ const DOCUMENT_TYPE_NODE = 10;
 export function presentSnapshotDocument(
   doc: Document,
   snapshotAddress: string,
+  sourceAddress: string,
   parse: (source: string) => Document,
 ): SnapshotPresentation {
   if (!doc.documentElement)
@@ -19,6 +20,7 @@ export function presentSnapshotDocument(
   prepareDocument(doc, snapshotAddress, parse);
   return {
     snapshotAddress,
+    sourceAddress,
     srcdoc: serializeDocument(doc),
   };
 }

@@ -13,7 +13,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use super::fixtures::{UPLOAD, request};
 use super::script::checkout;
-use super::support::Harness;
+use super::support::{Harness, accept_sandbox};
 
 #[tokio::test]
 async fn sandbox_stream_open_errors_are_safe_and_destroy_the_sandbox() {
@@ -62,8 +62,8 @@ async fn enforces_the_byte_cap_even_if_a_backend_exceeds_it() {
         } else {
             ProcessStreamEvent::Stdout
         };
-        call.events = (0..1025).map(|_| event(vec![b'x'; 64 * 1024])).collect();
-        let harness = Harness::new(request(), vec![call]);
+        call.events = (0..1025).map(|_| event(vec![b'x'; 64])).collect();
+        let harness = Harness::with_output_limit(request(), vec![call], 64 * 1024);
         assert!(matches!(
             harness.run().await,
             BuildOutcome::OutputOverflow {
@@ -83,7 +83,7 @@ async fn enforces_the_byte_cap_even_if_a_backend_exceeds_it() {
             .filter(|chunk| chunk.stream == channel)
             .map(|chunk| chunk.bytes.len())
             .sum();
-        assert_eq!(bytes, 64 * 1024 * 1024);
+        assert_eq!(bytes, 64 * 1024);
     }
 }
 
@@ -122,6 +122,7 @@ async fn assert_timer_delivery(prefix: &'static [u8]) {
         )])),
     ));
     let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new((
+        accept_sandbox(),
         BuildLogSinkMock::step_started
             .next_call(matching!(_, _))
             .returns(Ok(())),

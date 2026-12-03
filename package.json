@@ -1,6 +1,6 @@
 {
   "name": "mokly-workspace",
-  "version": "0.21.0",
+  "version": "0.25.1",
   "description": "App-independent static mockup catalogues, development browsing, and on-demand visual comparisons.",
   "type": "module",
   "license": "MIT",
@@ -18,8 +18,9 @@
     "node": ">=22.15.0 <23.0.0 || >=24.0.0 <24.14.0 || >=24.19.0"
   },
   "scripts": {
-    "build": "cargo xtask build-native && npm run -s build --workspace @mokly/ui && npm run -s build --workspace @mokly/model && npm run -s build --workspace @mokly/frame && npm run -s build --workspace @mokly/viewer && npm run -s build --workspace @mokly/mokly",
+    "build": "node scripts/build/build.mjs",
     "clean": "node scripts/clean.mjs",
+    "ci:refresh-shard-weights": "node scripts/verification/refresh-shard-weights.mjs",
     "dependencies:check": "node scripts/verification/dependency-audit.mjs",
     "dependencies:check:rust": "node scripts/verification/audit-rust.mjs",
     "format": "prettier --write .",
@@ -36,6 +37,7 @@
     "typecheck:fast": "node scripts/verification/typecheck.mjs --fast",
     "typecheck:script-declarations": "tsc --project tsconfig.scripts-declarations.json --noEmit",
     "dev": "node scripts/dev.mjs serve --config examples/basic/mokly.config.json",
+    "dev:cloud": "node packages/app/scripts/dev.mjs",
     "fixture:large": "node --import tsx scripts/large/cli.ts generate",
     "benchmark:large": "node --import tsx scripts/large/cli.ts benchmark",
     "test:browser": "npm run -s build && node scripts/verification/browser-developer.mjs",
@@ -69,13 +71,17 @@
     "@firna/ui": "4.0.0",
     "@gorhom/bottom-sheet": "^5.2.14",
     "@happy-dom/global-registrator": "^21.0.4",
-    "@mokly/frame": "0.21.0",
-    "@mokly/model": "0.21.0",
-    "@mokly/ui": "0.21.0",
-    "@mokly/viewer": "0.21.0",
+    "@mokly/frame": "0.25.1",
+    "@mokly/model": "0.25.1",
+    "@mokly/ui": "0.25.1",
+    "@mokly/viewer": "0.25.1",
     "@playwright/test": "^1.61.1",
+    "@storybook/builder-vite": "10.6.2",
+    "@storybook/nextjs-vite": "10.6.2",
     "@storybook/react": "^10.6.2",
+    "@storybook/react-vite": "10.6.2",
     "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/babel__traverse": "^7.28.0",
@@ -83,6 +89,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/semver": "^7.7.1",
+    "@vitejs/plugin-react": "^6.3.0",
     "@yarnpkg/cli-dist": "4.18.1",
     "autoprefixer": "^10.6.1",
     "esbuild": "^0.28.2",
@@ -112,30 +119,31 @@
     "react-native-web": "^0.21.3",
     "react-native-worklets": "^0.8.3",
     "release-please": "17.6.0",
+    "sass": "^1.108.2",
     "semver": "^7.7.3",
     "styled-components": "^6.6.0",
     "tailwindcss": "^4.3.3",
-    "tar": "7.5.22",
+    "tar": "7.5.24",
     "terser": "^5.51.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.71.1",
+    "vite": "^8.3.8",
+    "vite-floor": "npm:vite@8.1.6",
+    "vite-plugin-svgr": "^5.2.0",
     "wrangler": "4.164.0",
     "yaml": "^2.9.1",
     "yarn": "1.22.22"
   },
   "overrides": {
-    "@google-automations/git-file-utils": {
-      "minimatch": "11.0.3"
-    },
-    "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.3"
+    "@joshwooding/vite-plugin-react-docgen-typescript": {
+      "glob": "14.0.6"
     },
     "code-suggester": {
-      "minimatch": "11.0.3"
+      "minimatch": "11.0.10"
     },
-    "eslint": {
-      "minimatch": "11.0.3"
+    "miniflare": {
+      "ws": "8.23.1"
     }
   },
   "workspaces": [

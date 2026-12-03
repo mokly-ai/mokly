@@ -19,18 +19,19 @@ Sign-in is one process for new and returning readers.
 `POST /v1/auth/magic-links` sends the link; the mail carries `#token=` in the
 fragment. The token leaves the address before the app's router records it,
 and `/auth/email/callback` exchanges it through `POST /v1/auth/callback`
-before resuming; a credential never stays in the address. A preview's shared
-link carries `#secret=` instead, removed the same way and exchanged by
-`/auth/preview/callback` through `POST /v1/auth/preview`. Inside the desktop
-shell, which the app recognizes by the page's own `mokly-app:` location
-protocol, account entry signs in through the browser instead, and
+before resuming; a credential never stays in the address. Where the
+configuration answer names a shared account, Sign in also sends a typed
+preview password through `POST /v1/auth/preview`, as
+[Preview sign-in](./preview-sign-in.md#sign-in-section) defines. Inside the
+desktop shell, which the app recognizes by the page's own `mokly-app:`
+location protocol, account entry signs in through the browser instead, and
 `/auth/desktop/callback` exchanges the returned grant through
 `POST /v1/auth/desktop/callback`, as [Desktop sign-in](./desktop-sign-in.md)
 defines. `returnTo` is validated exactly as
 [Navigation](./product-navigation.md#routes-and-entry) requires: an accepted
 destination keeps its path and query bytes and their order through email,
-GitHub and desktop grant sign-in, and an absent or rejected value becomes
-`/dashboard`.
+GitHub, desktop grant and preview password sign-in, and an absent or
+rejected value becomes `/dashboard`.
 
 A session state is `loading`, `signed-in`, `signed-out` or `error`. Only
 `unauthenticated` and `session-expired` sign the reader out; any other failure
@@ -40,6 +41,13 @@ other reason keeps the current state, for the same reason. While the state is
 still `loading`, such a failure has the outcome of a failed start-up read
 instead. Otherwise the state could stay `loading`, because the start-up answer
 no longer applies.
+
+Each time the client sets the session state, it also sets the signed-in key
+of [Marketing site](./marketing-site.md#signed-in-readers): it writes the key
+for `signed-in` and removes it for `signed-out`, and `loading` and `error`
+keep the key. It writes the key together with the state, not later, so that a
+sign-out that leaves the page at once leaves no key. Storage that is missing
+or throws keeps no key and changes nothing else.
 
 A session read's answer changes the session state or the CSRF token only when
 no later session read has started. This rule covers the start-up read, each

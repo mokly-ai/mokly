@@ -1,25 +1,43 @@
 //! Configured stylesheet roots and ordered view-specific links.
 
 use std::collections::BTreeMap;
-use std::iter;
+use std::sync::OnceLock;
 
 use globset::{GlobBuilder, GlobMatcher};
 use mokly_catalogue::config_types::ResolvedConfig;
-use mokly_css::types::StylesheetRoot;
+use mokly_css::names::ModuleNames;
+use mokly_css::types::{Bundle, StylesheetRoot, ViteStylesheetFolder};
 use mokly_html::tree;
 use mokly_html::tree::Node;
 use mokly_model::axes::ColorScheme;
 use mokly_model::routes;
 
 use crate::delivery_inputs::DeliveryInputs;
-use crate::error::{Result, invalid};
+use crate::error::{GraphError, Result, invalid};
+use crate::stylesheet_routes::StylesheetRoutes;
 use crate::types::ResourcePlan;
 
-/// Compiled stylesheet `match` globs, in configuration order.
+pub(crate) fn register_modules(
+    config: &ResolvedConfig,
+    names: &mut ModuleNames,
+    bundle: &Bundle,
+) -> Result<()> {
+    if config.vite() {
+        return Ok(());
+    }
+    names
+        .register(&bundle.css_modules)
+        .map_err(|source| GraphError::Css { source })
+}
+
+/// Compiled stylesheet `match` globs and registered routes for one generation.
 /// `literal_separator` keeps `*` and `?` inside one path segment. Backslash escaping is
 /// off on every platform, because globset turns it on by default only where `\` is not
 /// a path separator, so the same pattern would match differently on Windows.
-pub(crate) struct Matchers(Vec<GlobMatcher>);
+pub(crate) struct Matchers {
+    globs: Vec<GlobMatcher>,
+    routes: OnceLock<StylesheetRoutes>,
+}
 
 impl Matchers {
     pub(crate) fn new(config: &ResolvedConfig) -> Result<Self> {
@@ -39,7 +57,19 @@ impl Matchers {
                 }
             }
         }
-        Ok(Self(matchers))
+        Ok(Self {
+            globs: matchers,
+            routes: OnceLock::new(),
+        })
+    }
+
+    pub(crate) fn routes(
+        &self,
+        config: &ResolvedConfig,
+        resources: &BTreeMap<String, ResourcePlan>,
+    ) -> &StylesheetRoutes {
+        self.routes
+            .get_or_init(|| StylesheetRoutes::registered(resources, config.renderer().as_deref()))
     }
 }
 
@@ -48,9 +78,27 @@ impl Matchers {
 /// one: an edit changes the node's input key, and changed delivered CSS changes the
 /// keys of the views that link it. Local values without a repository path are skipped;
 /// loading and declaration validation reject them for normal inputs.
-pub(crate) fn roots(
+pub(crate) fn roots(config: &ResolvedConfig, inputs: &DeliveryInputs) -> Vec<StylesheetRoot> {
+    let mut roots: BTreeMap<_, _> = local_roots(config, &inputs.component_stylesheets)
+        .into_iter()
+        .map(|(path, root)| ((path, None), root))
+        .collect();
+    for root in &inputs.stylesheet_roots {
+        let prefix = root
+            .vite_folder
+            .as_ref()
+            .and_then(ViteStylesheetFolder::route_prefix);
+        roots
+            .entry((root.path.clone(), prefix.map(str::to_owned)))
+            .or_insert_with(|| root.clone());
+    }
+    roots.into_values().collect()
+}
+
+/// The standalone stylesheet roots that the catalogue config or components declare.
+pub fn local_roots(
     config: &ResolvedConfig,
-    inputs: &DeliveryInputs,
+    component_stylesheets: &BTreeMap<String, Vec<String>>,
 ) -> BTreeMap<String, StylesheetRoot> {
     let mut roots = BTreeMap::new();
     for rule in config.input.stylesheets.iter().flatten() {
@@ -70,11 +118,12 @@ pub(crate) fn roots(
                 path: logical.clone(),
                 stylesheets: vec![logical],
                 excluded: Default::default(),
+                vite_folder: None,
                 local_css: true,
             });
         }
     }
-    for paths in inputs.component_stylesheets.values() {
+    for paths in component_stylesheets.values() {
         for path in paths {
             let Some(logical) = config.repository_path(path) else {
                 continue;
@@ -83,14 +132,10 @@ pub(crate) fn roots(
                 path: logical.clone(),
                 stylesheets: vec![logical],
                 excluded: Default::default(),
+                vite_folder: None,
                 local_css: true,
             });
         }
-    }
-    for root in &inputs.stylesheet_roots {
-        roots
-            .entry(root.path.clone())
-            .or_insert_with(|| root.clone());
     }
     roots
 }
@@ -104,12 +149,14 @@ pub(crate) struct LinkInput<'a> {
     pub(crate) components: &'a [String],
     pub(crate) inputs: &'a DeliveryInputs,
     pub(crate) resources: &'a BTreeMap<String, ResourcePlan>,
-    pub(crate) module: &'a str,
 }
 
 /// Build ordered stylesheet links. Local values without a repository path are skipped;
 /// loading and declaration validation reject them for normal inputs.
-pub(crate) fn links(input: &LinkInput<'_>) -> Result<Vec<String>> {
+pub(crate) fn links<'a>(
+    input: &LinkInput<'_>,
+    module_links: impl IntoIterator<Item = &'a String>,
+) -> Vec<String> {
     let LinkInput {
         matchers,
         config,
@@ -119,22 +166,18 @@ pub(crate) fn links(input: &LinkInput<'_>) -> Result<Vec<String>> {
         components,
         inputs,
         resources,
-        module,
     } = input;
+    let registered = matchers.routes(config, resources);
     let mut links = Vec::new();
-    let component_paths: Vec<_> = components
-        .iter()
-        .flat_map(|component| {
-            inputs
-                .component_stylesheets
-                .get(component)
-                .into_iter()
-                .flatten()
-        })
-        .collect();
     let mut shared = Vec::new();
     let mut specific = Vec::new();
-    for (rule, matcher) in config.input.stylesheets.iter().flatten().zip(&matchers.0) {
+    for (rule, matcher) in config
+        .input
+        .stylesheets
+        .iter()
+        .flatten()
+        .zip(&matchers.globs)
+    {
         if !matcher.is_match(format!("{path}/index.html")) {
             continue;
         }
@@ -157,43 +200,45 @@ pub(crate) fn links(input: &LinkInput<'_>) -> Result<Vec<String>> {
             }
         })
         .collect();
+    let component_paths = || {
+        components
+            .iter()
+            .flat_map(|component| {
+                inputs
+                    .component_stylesheets
+                    .get(component)
+                    .into_iter()
+                    .flatten()
+            })
+            .filter(|path| {
+                config
+                    .repository_path(path)
+                    .is_some_and(|logical| !configured.contains(&logical))
+            })
+            .cloned()
+    };
     let mut ordered = Vec::new();
     let mut marker = false;
     for value in shared {
         if value == "$componentStylesheets" {
-            ordered.extend(
-                component_paths
-                    .iter()
-                    .filter(|path| {
-                        config
-                            .repository_path(path)
-                            .is_some_and(|logical| !configured.contains(&logical))
-                    })
-                    .map(|path| (*path).clone()),
-            );
+            ordered.extend(component_paths());
             marker = true;
         } else {
             ordered.push(value);
         }
     }
     if !marker {
-        ordered.extend(
-            component_paths
-                .iter()
-                .filter(|path| {
-                    config
-                        .repository_path(path)
-                        .is_some_and(|logical| !configured.contains(&logical))
-                })
-                .map(|path| (*path).clone()),
-        );
+        ordered.extend(component_paths());
     }
     ordered.extend(specific);
     for path in ordered {
         let href = if external(&path) {
             path
-        } else if let Some(logical) = config.repository_path(&path) {
-            routes::relative(route, &format!("styles/{logical}"))
+        } else if let Some(css) = config
+            .repository_path(&path)
+            .and_then(|logical| registered.local.get(&logical))
+        {
+            routes::relative(route, css)
         } else {
             continue;
         };
@@ -201,20 +246,12 @@ pub(crate) fn links(input: &LinkInput<'_>) -> Result<Vec<String>> {
             links.push(href);
         }
     }
-    for root in config
-        .renderer()
-        .into_iter()
-        .chain(iter::once((*module).to_owned()))
-    {
-        let css = format!("styles/{root}.css");
-        if resources.contains_key(&css) {
-            let href = routes::relative(route, &css);
-            if !links.contains(&href) {
-                links.push(href);
-            }
+    for href in module_links {
+        if !links.contains(href) {
+            links.push(href.clone());
         }
     }
-    Ok(links)
+    links
 }
 
 pub(crate) fn install(nodes: &mut [Node], stylesheets: &[String]) {
@@ -236,3 +273,7 @@ pub(crate) fn install(nodes: &mut [Node], stylesheets: &[String]) {
 fn external(value: &str) -> bool {
     value.starts_with("http://") || value.starts_with("https://")
 }
+
+#[cfg(test)]
+#[path = "_tests_/stylesheet_links_tests.rs"]
+mod stylesheet_links_tests;

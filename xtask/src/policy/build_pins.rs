@@ -57,11 +57,15 @@ pub(super) fn mokly(package: &str, source: &str) -> Result<Vec<Violation>> {
     };
     let mut violations = Vec::new();
     let version = Version::parse(&pin.version).context("parse workspace CLI version")?;
-    if version.cmp_precedence(&minimum).is_lt() {
+    // The floor may name the next minor release, which Release Please cuts for
+    // a breaking change before 1.0. A change that needs a new CLI, such as a
+    // format change, can then raise the floor before that release exists.
+    let next = Version::new(version.major, version.minor + 1, 0);
+    if next.cmp_precedence(&minimum).is_lt() {
         violations.extend(compare(
             "packages/mokly/package.json",
             "version",
-            &format!(">= {minimum}"),
+            &format!("{minimum} or the minor release before it"),
             &pin.version,
         ));
     }
@@ -87,7 +91,7 @@ pub(super) fn e2b_base(source: &str) -> Vec<Violation> {
             image = parts.next().unwrap_or_default();
         }
         let pinned = image.split_once("@sha256:").is_some_and(|(tag, digest)| {
-            tag.strip_prefix("e2bdev/base:").is_some_and(|tag| {
+            tag.strip_prefix("debian:").is_some_and(|tag| {
                 !tag.is_empty()
                     && tag
                         .bytes()
@@ -101,7 +105,7 @@ pub(super) fn e2b_base(source: &str) -> Vec<Violation> {
             violations.extend(compare(
                 path,
                 "FROM",
-                "e2bdev/base:<tag>@sha256:<64 lowercase hex>",
+                "debian:<tag>@sha256:<64 lowercase hex>",
                 image,
             ));
         }

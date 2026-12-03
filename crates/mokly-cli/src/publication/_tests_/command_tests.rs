@@ -10,13 +10,12 @@ use mokly_publish::completion::{Completion, Outcome};
 use mokly_publish::error;
 use mokly_publish::exchange::ExchangeMock;
 use mokly_publish::identity::ActionsContext;
-use mokly_publish::snapshot::{Finalized, OutputSnapshot, OutputSnapshotMock};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::publication::build::{DirectoriesMock, StaticOutputMock};
 use crate::publication::command::{BuildReporterMock, Command, Options, Publish};
 
-use super::support::{active, artifact, publication, settings};
+use super::support::{active, prepared, publication, settings};
 
 pub(super) fn inspection() -> Inspection {
     Inspection {
@@ -57,11 +56,8 @@ async fn command_reports_the_directory_once_then_builds_rechecks_and_uploads_the
         (Outcome::Published, true),
         (Outcome::AlreadyPublished, true),
     ] {
-        let snapshot: Arc<dyn OutputSnapshot> = Arc::new(Unimock::new(
-            OutputSnapshotMock::capture
-                .next_call(matching!())
-                .returns(Ok(Finalized::new(artifact(false)).unwrap())),
-        ));
+        let upload = prepared(false);
+        let expected_upload = upload.clone();
         let expected = Receipt {
             completion: Completion {
                 outcome,
@@ -70,6 +66,7 @@ async fn command_reports_the_directory_once_then_builds_rechecks_and_uploads_the
             uploaded: 6,
             unchanged: 0,
         };
+        let receipt = expected.clone();
         let scenario = (
             CheckoutMock::inspect
                 .next_call(matching!(_, _, _))
@@ -92,14 +89,17 @@ async fn command_reports_the_directory_once_then_builds_rechecks_and_uploads_the
                     assert!(request.no_changes);
                     assert!(!request.strict);
                     assert!(request.base.is_none());
-                    Ok(snapshot.clone())
+                    Ok(upload.clone())
                 })),
             CheckoutMock::inspect
                 .next_call(matching!(_, _, _))
                 .returns(Ok(inspection())),
             ExchangeMock::publish
                 .next_call(matching!(_, _, _))
-                .returns(Ok(expected.clone())),
+                .answers_arc(Arc::new(move |_, upload, _, _| {
+                    assert!(std::ptr::eq(upload, expected_upload.as_ref()));
+                    Ok(receipt.clone())
+                })),
             DirectoriesMock::remove
                 .next_call(matching!((path) if *path == Path::new("/private/publish")))
                 .returns(if cleanup_failed {
@@ -203,11 +203,6 @@ async fn changed_head_or_new_paths_after_the_build_stop_before_plan() {
         } else {
             final_state.changed_paths = vec!["new.txt".to_owned()];
         }
-        let snapshot: Arc<dyn OutputSnapshot> = Arc::new(Unimock::new(
-            OutputSnapshotMock::capture
-                .next_call(matching!())
-                .returns(Ok(Finalized::new(artifact(false)).unwrap())),
-        ));
         let mock = Arc::new(Unimock::new((
             CheckoutMock::inspect
                 .next_call(matching!(_, _, _))
@@ -223,7 +218,7 @@ async fn changed_head_or_new_paths_after_the_build_stop_before_plan() {
                 .returns(()),
             StaticOutputMock::build
                 .next_call(matching!(_, _))
-                .returns(Ok(snapshot)),
+                .returns(Ok(prepared(false))),
             CheckoutMock::inspect
                 .next_call(matching!(_, _, _))
                 .returns(Ok(final_state)),

@@ -93,7 +93,7 @@ test("pinned presentations accept extensionless delivery and cache by address", 
   const fetch = environment(() => response(SNAPSHOT.slice(0, -5)));
   const loader = createSnapshotPresentationLoader(
     GENERATION,
-    ["before"],
+    "removed-preview",
     { kind: "pinned", comparisonUrl: GENERATION },
     fetch.value,
   );
@@ -128,7 +128,7 @@ for (const suffix of ["/index.html", "/index", "/", ""]) {
     const fetch = environment(() => response(`${folder}${suffix}`));
     const loader = createSnapshotPresentationLoader(
       GENERATION,
-      ["before"],
+      "removed-preview",
       { kind: "pinned", comparisonUrl: GENERATION },
       fetch.value,
     );
@@ -146,7 +146,7 @@ test("live presentations use same-origin credentials", async () => {
   const fetch = environment(() => response(SNAPSHOT));
   const loader = createSnapshotPresentationLoader(
     GENERATION,
-    ["before"],
+    "removed-preview",
     { kind: "live" },
     fetch.value,
   );
@@ -166,7 +166,7 @@ test("historical fetches reject responses outside the acceptance contract", asyn
     const fetch = environment(() => candidate);
     const loader = createSnapshotPresentationLoader(
       GENERATION,
-      ["before"],
+      "removed-preview",
       { kind: "live" },
       fetch.value,
     );
@@ -183,10 +183,18 @@ test("removed-preview failures keep their unavailable copy", async () => {
   });
   const loader = createSnapshotPresentationLoader(
     GENERATION,
-    ["before"],
-    { kind: "live" },
+    "removed-preview",
+    { kind: "pinned", comparisonUrl: GENERATION },
     fetch.value,
   );
+  await assert.rejects(
+    loader.load(
+      "https://catalogue.test/static/mokly-generated/archive/index.html",
+      new AbortController().signal,
+    ),
+    /^Error: The previous version is unavailable\.$/,
+  );
+  assert.deepEqual(fetch.calls, []);
   await assert.rejects(
     loader.load(SNAPSHOT, AbortSignal.timeout(15_000)),
     /^Error: The previous version is unavailable\.$/,
@@ -203,7 +211,7 @@ test("historical fetches count the body instead of trusting its headers", async 
   });
   const loader = createSnapshotPresentationLoader(
     GENERATION,
-    ["before"],
+    "removed-preview",
     { kind: "live" },
     fetch.value,
   );
@@ -217,7 +225,7 @@ test("a loader never fetches outside its generation snapshot prefix", async () =
   const fetch = environment(() => response(SNAPSHOT));
   const loader = createSnapshotPresentationLoader(
     GENERATION,
-    ["before"],
+    "removed-preview",
     { kind: "live" },
     fetch.value,
   );
@@ -240,7 +248,7 @@ test("a loader never fetches outside its generation snapshot prefix", async () =
     () =>
       createSnapshotPresentationLoader(
         GENERATION.replace("catalogue.test", "other.test"),
-        ["before"],
+        "removed-preview",
         { kind: "live" },
         fetch.value,
       ),
@@ -262,7 +270,7 @@ test("cancellation stops a historical response body read", async () => {
   );
   const loader = createSnapshotPresentationLoader(
     GENERATION,
-    ["before"],
+    "removed-preview",
     { kind: "live" },
     fetch.value,
   );

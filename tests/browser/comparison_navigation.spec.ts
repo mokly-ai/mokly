@@ -1,14 +1,17 @@
 import { expect, type Page } from "@playwright/test";
 
+import { isCurrentPaneFetch } from "./comparison_frames.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
   changesPaths,
+  changesRows,
   chooseFilter,
   comparisonIndex,
   navFolder,
   navRow,
   showMode,
 } from "./comparison_ui.js";
+import { mainHeading } from "./main_heading.js";
 import {
   chooseViewport,
   openCatalogueSheet,
@@ -29,10 +32,8 @@ function visibleRows(page: Page): Promise<string[]> {
 function folderFacts(page: Page, folder: string) {
   return navFolder(page, folder).evaluate((group) => {
     const rows = [...group.children].filter(
-      // A variant parent counts once; its variant list is not a row.
       (child) =>
         child.tagName !== "SUMMARY" &&
-        !child.classList.contains("mbk-nav-variants") &&
         !child.hasAttribute("hidden") &&
         getComputedStyle(child).display !== "none",
     );
@@ -87,41 +88,35 @@ test("Changes lists, counts and marks exactly the entries the index includes", a
   await expect(
     page.locator('button[data-filter="changed"] .mbk-nav-filter-count'),
   ).toHaveText(String(included.length));
-  for (const entry of [...index.screens, ...index.components]) {
+  // The tree lists no variants, so only an entry without a parent has a row.
+  for (const entry of [...index.screens, ...index.components].filter(
+    ({ variantOf }) => variantOf === undefined,
+  )) {
     const row = navRow(page, entry.path);
     if (entry.changes?.included)
       await expect(row, entry.path).toHaveAttribute("data-changed", "true");
     else await expect(row, entry.path).not.toHaveAttribute("data-changed");
   }
-  // All shows each screen row with its variant list closed. Changes shows
-  // the included screens and the unmodified parent of a changed variant.
-  const screens = (included: boolean) =>
-    index.screens
-      .filter((entry) => entry.path.startsWith("screens/"))
-      .filter((entry) =>
-        included
-          ? entry.changes?.included ||
-            entry.path === comparisonPaths.screenParent
-          : !entry.variantOf,
-      )
-      .map((entry) => entry.path);
+  // A changed or removed variant shows as its current parent's row, which
+  // stays unmarked itself while only a variant changed.
+  const { current, shown } = changesRows(index, included, [
+    comparisonPaths.taskList,
+    comparisonPaths.lightOnlyParent,
+  ]);
+  // All shows each screen row and no variant. Changes shows the current rows
+  // that stand for the included screens.
+  const screens = (changes: boolean) =>
+    changes
+      ? shown.filter((path) => path.startsWith("screens/") && current.has(path))
+      : index.screens
+          .filter((entry) => entry.path.startsWith("screens/"))
+          .filter((entry) => !entry.variantOf)
+          .map((entry) => entry.path);
   await expectFolder(page, "screens", screens(false));
   await expectFolder(page, "components");
 
   await chooseFilter(page, "changed");
-  // A parent that only holds a changed variant stays as an unmarked container.
-  await expect
-    .poll(() => visibleRows(page))
-    .toEqual(
-      [
-        ...included,
-        comparisonPaths.quietParent,
-        comparisonPaths.screenParent,
-        comparisonPaths.folderIndex,
-        comparisonPaths.taskList,
-        comparisonPaths.lightOnlyParent,
-      ].sort(),
-    );
+  await expect.poll(() => visibleRows(page)).toEqual(shown);
   await expect(navRow(page, comparisonPaths.quietParent)).not.toHaveAttribute(
     "data-changed",
   );
@@ -173,7 +168,7 @@ test("Changed navigation preserves collapsed unrelated groups", async ({
 
   await navRow(page, comparisonPaths.darkOnly).click();
 
-  await expect(page.locator("#mb-main h2").first()).toHaveText("Dusk screen");
+  await expect(mainHeading(page, "Dusk screen")).toBeVisible();
   await expect(page.locator('button[data-filter="changed"]')).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -193,7 +188,8 @@ test("editing an active filter reveals newly matching groups", async ({
   await page.fill("[data-mokly-search]", "bold");
 
   await expect(components).toHaveAttribute("open", "");
-  await expect(navRow(page, comparisonPaths.quietVariant)).toBeVisible();
+  // The tree lists no variants, so the bold variant's parent row matches.
+  await expect(navRow(page, comparisonPaths.quietParent)).toBeVisible();
   await expect(navRow(page, comparisonPaths.changed)).toBeHidden();
 });
 
@@ -207,7 +203,7 @@ test("clearing filtering keeps the destination folder open", async ({
   await chooseFilter(page, "changed");
 
   await navRow(page, comparisonPaths.component).click();
-  await expect(page.locator("#mb-main h2").first()).toHaveText("Card");
+  await expect(mainHeading(page, "Card")).toBeVisible();
   await chooseFilter(page, "all");
 
   await expect(components).toHaveAttribute("open", "");
@@ -223,7 +219,10 @@ test("Changes keeps resized navigation across diff modes and screen navigation",
   await page.setViewportSize({ height: 900, width: 1_280 });
   const reviews: string[] = [];
   page.on("request", (request) => {
-    if (request.url().includes("/mokly-viewer/diffs/"))
+    if (
+      request.url().includes("/mokly-viewer/diffs/") ||
+      isCurrentPaneFetch(request)
+    )
       reviews.push(request.url());
   });
   await page.goto(`/view/${comparisonPaths.changed}/`);
@@ -276,7 +275,7 @@ test("Changes keeps resized navigation across diff modes and screen navigation",
   }
   await chooseFilter(page, "all");
   await navRow(page, comparisonPaths.unchanged).click();
-  await expect(page.locator("#mb-main h2").first()).toHaveText("Stable screen");
+  await expect(mainHeading(page, "Stable screen")).toBeVisible();
   await expect
     .poll(async () => (await nav.boundingBox())?.width)
     .toBeCloseTo(stepped, 0);

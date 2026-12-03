@@ -186,6 +186,12 @@ pub enum InternalError {
         /// Typed projection cause.
         source: Box<mokly_compare::error::Error>,
     },
+    /// The render stream ended before it supplied every planned document.
+    #[error("the render stream ended before every document was written")]
+    IncompleteDocuments,
+    /// The projection tasks ended before every entry detail was projected.
+    #[error("the workspace projection ended before every entry detail was projected")]
+    IncompleteProjections,
     /// Filesystem operation failed.
     #[error("{operation} failed at {}: {source}", .path.display())]
     Io {

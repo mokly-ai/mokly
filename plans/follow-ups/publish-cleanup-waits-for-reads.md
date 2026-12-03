@@ -1,0 +1,46 @@
+# Publish cleanup can race an abandoned Blob read
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-11-30, from the branch `calummoore/parallel-rendering-rpdj`, round 2 review, finding 10, "Earlier Blob reads can block Windows cleanup".
+- **Location:**
+  - `crates/mokly-publish/src/blob_body.rs:35-50`: each Blob reads its file in a `spawn_blocking` task.
+  - `crates/mokly-publish/src/exchange.rs:74-76` and `:194`: a `410` response maps to a re-plan, which ends the round and starts a fresh Plan.
+  - `crates/mokly-publish/src/snapshot.rs:122-131`: each `Blob::Installed` holds its own clone of `Arc<dyn BlobSource>`.
+  - `crates/mokly-cli/src/publication/source.rs`: `InstalledBlobs`, which holds a `cap-std` directory handle of the installed output.
+  - `crates/mokly-cli/src/publication_runtime.rs:70-71`: the build adapter that creates `InstalledBlobs`.
+  - `crates/mokly-cli/src/publication/command.rs:120-145`: the command drops the prepared upload, then removes the private directory.
+  - `crates/mokly-cli/src/publication/build.rs:99-104`: `remove` calls `std::fs::remove_dir_all`.
+- **Reason:** The rule of the branch that found it defers a rare product bug that is not High.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Blob:** one upload request that sends one file that the receiver does not have yet.
+  - **Plan:** the receiver's list of missing files for one upload round. A `410` answer to a Blob means the Plan expired, so publish asks for a fresh one.
+  - **Installed output:** the `site` directory inside the private directory of `mokly publish` (`command.rs:108`). Publish builds into it and reads it back for its upload. After success it removes the whole private directory.
+- **Background:**
+  - `mokly publish` reads each Blob's file from the installed output when the Blob starts, through `InstalledBlobs`. `InstalledBlobs` holds a directory handle of the installed output, opened once. `cap-primitives` 4.0.3 opens directory handles on Windows without `FILE_SHARE_DELETE`, because it implements many directory operations with paths (`src/windows/fs/dir_utils.rs:62-71`). `cap-std` offers no option to change that flag.
+  - Each Blob reads in a Tokio `spawn_blocking` task, wrapped in `AbortOnDropHandle`. Dropping the handle stops a task that has not started, but a started `read_to_end` runs to its end.
+  - After a successful or already-published response, the command removes the whole private directory (`docs/protocol/mokly-upload.md:86-91`). If removal fails, it warns with the directory path and keeps the publication successful.
+- **Problem:** When one Blob gets `410` while another Blob's read is running, the round drops the running job, but its read continues, and its `Blob::Installed` keeps a clone of the `Arc` of `InstalledBlobs` alive. If a concurrent publisher completes the same catalogue, the fresh Plan needs no Blobs, and the command reaches cleanup after only a Plan request and a Complete request. On Windows, the still-open directory handle can make `remove_dir_all` fail.
+- **Impact if no action:** A successful publication on Windows can leave a partly removed private build directory and print the retained-directory warning. The user must remove the files.
+- **Root question:** How can a successful publication remove its private output only after every read has released it?
+- **Options:**
+  - **A.** Wait for started file reads before successful cleanup. Track the started blocking tasks and await them. A fresh Plan can still overlap the earlier round's reads. Effort: Medium.
+  - **B.** Give each upload round ownership of its preparation tasks. On re-plan, drop the HTTP requests, cancel queued reads, and settle started reads before the next round. Test the order with a readiness signal. Effort: Medium.
+  - **C.** Retry `remove_dir_all` on Windows after a sharing violation, with a bounded backoff. `Command` (`command.rs:63-74`) has no clock today, so this adds one to the command and its composition root. It also covers other brief holders, such as antivirus scanners, but it still fails when a read outlasts the budget. Effort: Small.
+  - **D.** Have `InstalledBlobs` signal when its last owner drops it, for example with a drop guard and a oneshot channel. The build adapter returns the receiver with the prepared upload, and the command awaits it before `remove`, with a time limit. `Command` has no clock today, so this adds one to the command and its composition root. When the limit passes, it warns as today. Test with a source double that holds the `Arc` until a signal, and assert that `remove` waits. Effort: Medium, because of the new clock seam and the adapter return.
+- **Left out:**
+  - Abort the blocking task. Tokio cannot stop a started blocking task.
+  - Open directories with `FILE_SHARE_DELETE`. `cap-primitives` sets the flags itself, so this needs a fork or a replacement of the reader, and it would let the directory be renamed under a confined walk, against the no-link rule of `docs/protocol/mokly-publication.md` under "Consistent Publication Snapshot".
+  - Stream each Blob body from disk in chunks. It only shortens the window, and it breaks the rule that every attempt of one Blob sends the bytes of one read.
+- **Wider fix:** D, because it waits on the handle itself, so any future holder of the source is covered, while B must know that every holder is a task of the round.
+- **Previous examples:** `plans/follow-ups/serve-file-delivery-shutdown.md` records disk work that outlives cancelled requests in Serve.
+- **Related:**
+  - `plans/follow-ups/runtime-write-rule-temporary-storage.md`: the same private directory and its `SystemDirectories` cleanup in `crates/mokly-cli/src/publication/build.rs`.
+  - `plans/follow-ups/publish-render-cache-lifetime.md`: the same `command.rs` block and adapter. Both are about what the build keeps alive during the upload.
+  - `plans/follow-ups/windows-shared-tmp-exposes-publish-build.md`: the same private directory on Windows. When the removal fails after a successful publish, the directory stays, so other accounts can read it there when `TMP` is shared.
+  - `plans/follow-ups/publish-retention-protocol-promise.md`: the same paragraph, `docs/protocol/mokly-upload.md:86-91`, which the Background here cites. Its option A adds the retention rule to that paragraph, so the line reference here moves.
+- **Recommendation:** D. It fixes the visible defect at the resource that causes it, in the files that hold the source.
+- **Action:** fix after merge, apply D, because the rule defers a rare product bug that is not High.

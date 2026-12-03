@@ -1,0 +1,41 @@
+# Rejected plans skip the race retry
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-02, from the branch `calummoore/conductive-batched-upload-plan-oc1h`, review finding 1.
+- **Location:** `crates/mkc-publications/src/reservation/reserve.rs:96-169`, `crates/mkc-store-pg/src/blob_reservation.rs:58-101`, `crates/mkc-publications/src/_tests_/reservation_batch_tests.rs:184-187`.
+- **Reason:** On 2026-12-02 the user accepted for the branch that a rejected plan is decided on its first snapshot, and asked for this work as a fix after the merge.
+
+- **Terms:**
+  - **Plan request:** the first upload request of `mokly publish`. It reserves every declared file in one serializable transaction.
+  - **Snapshot:** the database state that one transaction attempt sees from its first statement.
+  - **Collector:** the maintenance job that marks unreferenced blob rows as deleting with `mark_blob_deleting` (`crates/mkc-publications/src/garbage_collection.rs:71-73`) and then removes them.
+  - **Attempt:** the publication row that one plan request creates. A failed plan closes it with a failure kind.
+  - **Changes check:** the GitHub check run that reports the Changes count of a publication, or a failure.
+- **Background:**
+  - The store makes up to eight attempts at a write transaction. It starts the next attempt only after a serialization or uniqueness failure, in `crates/mkc-store-pg/src/retry.rs:19-55`.
+  - Since 2026-12-02 the reservation reads the blob row of every declared hash from the first snapshot, with `project_blobs`. It checks each hash in hash order, in `reserve.rs:119-144`. A deleting row returns unavailable, which the API answers with HTTP 503 `upload-unavailable`. A declared size that differs from the row returns an invalid bundle, which the API answers with HTTP 400 `upload-invalid-bundle`. The first failing hash decides the answer, and the code returns before the `reserve_blobs` call at `reserve.rs:145-147`, so a rejected plan writes no blob row and no path.
+  - When every hash passes, `reserve_blobs` inserts or locks every blob row in ascending project, then bytewise hash order, and `insert_publication_files` attaches the paths.
+  - Before 2026-12-02 the reservation handled one hash at a time: it read the row, inserted it when it was missing, checked it, and attached its paths, before it read the next hash (`reserve.rs:101-159` at commit `41d89192c`). Each path insert fires the trigger `publication_file_reference` (`crates/mkc-db/migrations/202609271200_project_owned_blobs/up.sql:48-78`), which updates `blobs.ref_count` of the path's row. That write conflicts with the collector's update of the same row, so the older code failed with a serialization failure and retried.
+  - The CLI makes at most five attempts at a request, in `crates/mokly-publish/src/retry.rs:28-72`. It retries 408, 429, 500, 502, 503 and 504, and it stops at 400 (`crates/mokly-publish/src/completion.rs:77-90`). Between attempts it waits a random time up to 1, 2, 4 and 8 s (`retry.rs:59-63`), or the server's `Retry-After` value of at most 60 s (`retry.rs:91-96`). The plan step calls it in `crates/mokly-publish/src/exchange.rs:98-106`.
+  - A request must end within three deadlines: the 30-second load-balancer backend timeout of the stable environments (`timeoutSec: 30` in `infra/helm/mokly-cloud/templates/services.yaml:28`), the Cloudflare proxy timeout of about 100 s, which the repository does not set, and the 120-second CLI request timeout (`crates/mokly-publish/src/http.rs:116`).
+  - The unit test `reservation_rejects_the_first_bad_hash_without_writing_blobs_or_paths` in `crates/mkc-publications/src/_tests_/reservation_batch_tests.rs` pins the current rule.
+- **Problem:** Another transaction can change a lower hash after the plan's snapshot while a higher hash fails its check, and the plan then answers from its snapshot without a retry. Example: the collector marks the lower hash as deleting and the higher hash declares a wrong size, so the plan answers 400 where the older code failed on the lower hash, retried and answered 503. In the reverse order, another plan inserts the missing lower hash with another size while a higher hash is deleting, so the plan answers 503 where the older code retried and answered 400.
+- **Impact if no action:**
+  - In this race no blob row, path row or stored file differs, but the attempt differs. A 503 closes the attempt as `internal` (`crates/mkc-publications/src/error.rs:81`). A 400 first keeps the plan's identity (`crates/mkc-publications/src/preflight.rs:115-117`) and then closes the attempt as `invalid-bundle`, which posts a failing Changes check (`delivers_failure_check` in `crates/mkc-store-interface/src/publication.rs:84-91`). Each CLI retry creates a new attempt.
+  - For a plan with a wrong size, the CLI stops at once with 400. The older code first answered 503, and the CLI's retries usually ended in the same 400.
+- **Root question:** When another transaction changes a lower hash after the snapshot of a plan that a higher hash rejects, how does the plan give the answer of the order in which that change comes first?
+- **Options:**
+  - **A.** Before a rejection returns, call `reserve_blobs` with the rows of the hashes that passed their checks, and with the row of a failing hash that the snapshot lacks, in canonical order. Insert the paths only when no hash failed. A lower row that another transaction changed after the snapshot then fails the attempt with a serialization failure, and the store retries with a new snapshot. Cost: rejected plans take blob locks again, with at most one more statement for each 1,000 checked hashes. Change the doc comment at `reserve.rs:96-100` and the assertion at `reservation_batch_tests.rs:184-187`, which requires that a rejected plan sends no `reserve_blobs` batch. The assertion at `:188-191`, no path batch, stays. Add a test at the plan level: the Postgres tests under `crates/mkc-publications/tests/maintenance/`, such as `rejected_identity_tests.rs`, can run the real reservation, and the unit fixture `record_retry` in `crates/mkc-publications/src/_tests_/reservation_fixture.rs:68-74` can fail a first attempt with a serialization failure. The store test `blob_reservation_retries_when_collection_deletes_a_snapshot_row` in `crates/mkc-store-pg/tests/maintenance/blob_reservation_tests.rs:201` shows how to claim a row after the snapshot read. Effort: Medium.
+  - **B.** Before a rejection returns, call `reserve_blobs` for the passed hashes and `insert_publication_files` for their paths, as the older code wrote them. Cost: it writes the paths of a plan that fails, for the same retry as A. Effort: Medium.
+- **Left out:**
+  - The older single-row calls for each file. They brought back up to three statements for each file with a new hash, so a large rejected plan would again pass the request deadlines. Commit `bbb5ac38a` deleted those calls.
+  - A retry policy of its own for this case. The store retry is the only retry of the transaction.
+- **Wider fix:** None, because the behaviour of one call site decides it.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/transaction-callbacks-keep-outer-state.md`: the same reservation callback. Its option B moves the callback that calls `reserve_candidates`, which option A here changes. Do the two in one branch, or rebase the second onto the first.
+  - `plans/follow-ups/transaction-callbacks-can-hide-store-failures.md`: the same reservation callback. A write that option A here adds before a rejection must pass its store failure to the store in the way that item requires.
+  - `plans/follow-ups/plan-size-conflict-rule-unstated.md`: the same rejection path. A plan that gives one new hash two sizes is the case that option A here must keep at 400, and that item asks to state the rule.
+- **Recommendation:** A. It restores the retry with the fewest writes and keeps one ordered write path for blob rows.
+- **Action:** fix after merge, apply A, because the user asked on 2026-12-02 for this work as a fix after the merge.

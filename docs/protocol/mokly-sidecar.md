@@ -18,16 +18,17 @@ owns catalogue decisions, caching, invalidation, comparison, and output.
   under the [memory admission rules](./mokly-sidecar-memory.md#default-admission).
   `--sidecars <n>` and `MOKLY_SIDECARS` accept any positive integer and set an
   exact size without memory admission. The option takes precedence over the
-  variable. A catalogue that needs no JavaScript starts none.
+  variable.
 - The first request is `hello`; the sidecar's first frame is its matching hello
   response with the package version. Reject a mismatch with `sidecar-version`
   before other traffic.
   When the binary keeps a [bundle cache](./mokly-base-cache.md#stable-capture),
   `hello` carries the private `capture` hint. It lists at most 64 supported
   local macOS and Windows volumes in 64 KiB. Without it, no evidence is stable.
-- Recycle after 500 renders or over 1 GiB of resident memory across the sidecar
-  and its Node descendants, under the [memory sampling](./mokly-sidecar-memory.md)
-  rules. Finish in-flight work before recycling. Reload generations on demand.
+- Recycle over 1 GiB of resident memory across the sidecar and its Node
+  descendants, and in Serve also after 500 renders, under the
+  [memory sampling](./mokly-sidecar-memory.md) rules. Finish in-flight work
+  before recycling. Reload generations on demand.
 - `shutdown` drains in-flight work; the binary kills survivors after two seconds.
 
 A sidecar never outlives its binary, on every platform. Pipe closure or parent
@@ -56,23 +57,25 @@ both sides were rejected, because the copies drift and increase the code size.
 
 ## Methods
 
-| Method              | Params                                                                                                                                                                                                      | Result                                                                                             |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `hello`             | optional `timings` boolean, default `false`, and optional `capture` hint                                                                                                                                    | `{ version }`                                                                                      |
-| `bundle`            | entry files, renderer, stories files, resolution settings, source root, configuration directory, repository roots, and optional `capture` and [`preparation`](./mokly-sidecar-postcss.md#prepared-contexts) | `{ generation, modules, compiled }` or a [short result](./mokly-sidecar-recipes.md#restored-reuse) |
-| `restoreGeneration` | generation, original bundle params, module graph, immutable compiled recipe                                                                                                                                 | nothing                                                                                            |
-| `describe`          | generation                                                                                                                                                                                                  | `{ screens, pages, useCases, folders, components, stories, diagnostics }`                          |
-| `renderScreen`      | generation, handle, effective entry, props, viewport, colour scheme                                                                                                                                         | render result                                                                                      |
-| `renderComponent`   | generation, handle, effective entry, props, tagged slots, viewport, colour scheme, enclosing ignore scope                                                                                                   | render result                                                                                      |
-| `renderStory`       | generation, story id, props, viewport, colour scheme                                                                                                                                                        | render result                                                                                      |
-| `renderPage`        | generation, handle                                                                                                                                                                                          | `{ html, resources }`                                                                              |
-| `processCss`        | context, source root, repository roots, resolution settings, PostCSS module, source path, text                                                                                                              | `{ text, dependencies, readEvidence }`                                                             |
-| `bindings`          | generation, handle-to-path-and-title table                                                                                                                                                                  | nothing                                                                                            |
-| `disposeContext`    | PostCSS context                                                                                                                                                                                             | nothing                                                                                            |
-| `prepareContext`    | PostCSS context and module, source root, repository roots, and resolution settings                                                                                                                          | nothing                                                                                            |
-| `cssModules`        | generation, class maps by stylesheet path                                                                                                                                                                   | nothing                                                                                            |
-| `dispose`           | generation                                                                                                                                                                                                  | nothing                                                                                            |
-| `shutdown`          | none                                                                                                                                                                                                        | nothing                                                                                            |
+| Method              | Params                                                                                                                                                                                                                                                                                                                                      | Result                                                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hello`             | optional `timings` boolean, default `false`, and optional `capture` hint                                                                                                                                                                                                                                                                    | `{ version }`                                                                                                                                                                     |
+| `readStorybook`     | [`ReadStorybookParams`](../../packages/mokly/src/generated/sidecar/ReadStorybookParams.ts): the side's settings, the [Storybook folder](./mokly-storybook.md#storybook-folders), and the optional form of a [link-only read](./mokly-storybook-main.md#reads-before-discovery)                                                              | [`ReadStorybookResult`](../../packages/mokly/src/generated/sidecar/ReadStorybookResult.ts) or `{ mainError }`                                                                     |
+| `bundle`            | entry files, renderer, stories files and each file's [Storybook folder](./mokly-storybook.md#storybook-folders), resolution settings, source root, configuration directory, repository roots, optional `vite`, [`viteInputs`](./mokly-vite-adapter-inputs.md), `capture`, and [`preparation`](./mokly-sidecar-postcss.md#prepared-contexts) | `{ generation, modules, compiled }` or a [short result](./mokly-sidecar-recipes.md#restored-reuse)                                                                                |
+| `restoreGeneration` | generation, original bundle params, module graph, immutable compiled recipe                                                                                                                                                                                                                                                                 | nothing                                                                                                                                                                           |
+| `describe`          | [`DescribeParams`](../../packages/mokly/src/generated/sidecar/DescribeParams.ts). The stories files of each folder in `storybookEntries` get [Storybook ids](./mokly-storybook-links.md#storybook-ids) with that folder's list as the `stories` entries, also when the list is empty. The stories files of a folder outside it get none     | `{ screens, pages, useCases, folders, components, stories, diagnostics }`                                                                                                         |
+| `renderScreen`      | generation, handle, effective entry, props, viewport, colour scheme                                                                                                                                                                                                                                                                         | render result                                                                                                                                                                     |
+| `renderComponent`   | generation, handle, effective entry, props, tagged slots, viewport, colour scheme, enclosing ignore scope                                                                                                                                                                                                                                   | render result                                                                                                                                                                     |
+| `renderStory`       | generation, story id, props, viewport, colour scheme                                                                                                                                                                                                                                                                                        | render result or [story failure](./mokly-storybook-failures.md#failed-views)                                                                                                      |
+| `renderPage`        | generation, handle                                                                                                                                                                                                                                                                                                                          | `{ html, resources }`                                                                                                                                                             |
+| `processCss`        | context, source root, repository roots, resolution settings, PostCSS module, source path, text                                                                                                                                                                                                                                              | `{ text, dependencies, readEvidence }`                                                                                                                                            |
+| `transformViteCss`  | [`TransformViteCssParams`](../../packages/mokly/src/generated/sidecar/TransformViteCssParams.ts): the side's `bundle` settings with empty entry and stories file lists, the logical stylesheet path, the selected physical file, and the optional Storybook folder of its graph or of the deepest root that holds it                        | [`ViteCssResult`](../../packages/mokly/src/generated/sidecar/ViteCssResult.ts), with `importedBy` for the [`composes` rule](./mokly-vite-adapter-styles.md#stylesheet-transforms) |
+| `bindings`          | generation, handle-to-path-and-title table                                                                                                                                                                                                                                                                                                  | nothing                                                                                                                                                                           |
+| `disposeContext`    | PostCSS context                                                                                                                                                                                                                                                                                                                             | nothing                                                                                                                                                                           |
+| `prepareContext`    | PostCSS context and module, source root, repository roots, and resolution settings                                                                                                                                                                                                                                                          | nothing                                                                                                                                                                           |
+| `cssModules`        | [`CssModulesParams`](../../packages/mokly/src/generated/sidecar/CssModulesParams.ts): generation, class maps by stylesheet path, and the optional `namedExports` of the [Vite adapter](./mokly-vite-adapter-styles.md#css-modules)                                                                                                          | nothing                                                                                                                                                                           |
+| `dispose`           | generation                                                                                                                                                                                                                                                                                                                                  | nothing                                                                                                                                                                           |
+| `shutdown`          | none                                                                                                                                                                                                                                                                                                                                        | nothing                                                                                                                                                                           |
 
 The [render records contract](./mokly-sidecar-render-records.md) defines the
 render result, bindings, entry context, usage drafts, and slot inputs. Page results follow the [pages contract](./mokly-pages.md).
@@ -88,7 +91,7 @@ registers definitions or starts a render.
 
 ## Bundling
 
-`bundle` compiles an unevaluated in-memory generation and returns its id. A
+`bundle` compiles an unevaluated in-memory generation with esbuild or the [Vite adapter](./mokly-vite-adapter.md) and returns its id. A
 change to any input that can change the compiled code or its evaluation gives
 a new id. Equal head and base sources have separate generations, class maps, and
 bindings. Render input keys never contain a generation id. Render cache keys use
@@ -97,39 +100,42 @@ so equal head and base inputs share cache entries under the
 [runtime contract](./mokly-runtime.md#render-graph-and-cache), and a cache miss
 renders with its own side's generation. The whole-bundle key of the watch
 contract contains the generation id, so it never matches across sides. A selected dependency installation is
-part of the key, so a base with its own installation shares no JavaScript
-render.
+part of the key, so a base with its own installation shares no JavaScript render.
 Decision: equal inputs share entries across sides. A side marker in every key
 was rejected, because the base would render every unchanged view again.
 [Compiled recipes](./mokly-sidecar-recipes.md) define replay and release.
 
 The module graph reports the digest of each module's consumed bytes, sources,
-and dependencies with imports in source order, including re-exports, dynamic imports, and stylesheets. A file inside
+and dependencies with imports, including re-exports, dynamic imports, and
+stylesheets. The import order follows the compile path: the
+[esbuild order](./mokly-sidecar-modules.md#source-and-dependency-files) or the
+[Vite order](./mokly-vite-adapter.md#module-graph). The graph marks each module
+that gives an [asset token](./mokly-imported-assets.md#asset-tokens). A file inside
 a selected dependency root, a `node_modules` directory, is a dependency on
 both sides. JavaScript and CSS imports from it are allowed and use stable
 logical names relative to that root, such as `node_modules/pkg/style.css`.
 The binary reads them from that dependency root and excludes them from the
-catalogue source inventory. Files outside the source root and all selected
-dependency roots fail closed unless repository mapping supplies a source copy.
+catalogue source inventory.
 
-For a real module inside `repositoryRoots` and outside `node_modules`, the
-sidecar maps its repository-relative path into `sourceRoot`. This rule
-applies to `bundle` and `processCss`, including PostCSS configuration,
-plugins, and presets. Missing or escaping mapped sources fail `bundle-failed`
-with a logical module path and the importing file's location. The
-[module sources contract](./mokly-sidecar-modules.md) defines logical names,
-confinement, attribution, and the CSS Modules evaluation order.
+The [module sources contract](./mokly-sidecar-modules.md#source-and-dependency-files)
+defines repository mapping for `bundle` and `processCss`, including PostCSS
+configuration, plugins, and presets. A mapping failure returns `bundle-failed`
+with the logical module path and the importing file's location.
 
 The head source root is the working repository. The base source root is the
 extracted base commit. Resolution settings select each side's dependency
 installation under the [comparison tiers](./mokly-comparison.md#sides).
 React and React DOM resolve from that side's configuration directory through
 its settings, with one React runtime. The JSX development shim forwards to
-the consumer runtime and attaches invocation source only to Mokly wrappers.
+the consumer runtime, under the [compiled JSX rules](./mokly-story-component-uses.md#compiled-jsx-only).
 
-`bundle` evaluates nothing. `cssModules` must install all maps before
-`describe` evaluates the generation. A bundle or evaluation failure returns
-`bundle-failed` with its source and diagnostic.
+`bundle` evaluates no module of the generation, and `describe` evaluates it.
+`cssModules` must install all maps before `describe` evaluates the generation.
+`bundle` can run the project configuration that its compile loads. The current
+cases are the [Vite setup](./mokly-vite-adapter.md#the-setup) and the `main.*`
+that Mokly reads when `@storybook/react` resolves only through the
+[framework package](./mokly-storybook-main.md#the-framework-lookup). A bundle or
+evaluation failure returns `bundle-failed` with its source and diagnostic.
 
 ## Style Collection
 
@@ -137,19 +143,21 @@ A render keeps style delivery separate from comparison ownership under the
 [render records contract](./mokly-sidecar-render-records.md#results). Emotion
 and styled-components retain one render-local server extraction. Their rules
 name the registered component that used them, in component and screen renders.
-Slot content keeps its supplier. The sidecar also collects `<style>` elements in the fragment. For a persistent registry such
-as the React Native Web sheet from `AppRegistry.getApplication`, it returns
-only rules whose class selectors match the fragment's class tokens, their
-required at-rules and keyframes, and the registry's element-level resets.
-Unused rules and rules used only by earlier renders are excluded. Results
-are independent of render order. Rules keep first-appearance order.
-The binary deduplicates rules by identity across fragments and places them in
-the document head before configured stylesheets. Unknown styling libraries
-contribute only the `<style>` elements in the fragment.
-Comparison applies the shared [style
-ownership](./mokly-comparison.md#style-ownership) rules to those owners and
-emits the shared per-rule evidence, including one excluded record when no
-changed rule is kept.
+Slot content keeps its supplier. The sidecar also collects `<style>` elements
+in the fragment. For a persistent registry, such as the React Native Web sheet
+from `AppRegistry.getApplication` or the font CSS of
+[`next/font`](./mokly-vite-adapter-storybook.md#nextjs-fonts), it returns only
+rules whose class selectors match the fragment's class tokens, their required
+at-rules and keyframes, and the registry's element-level resets. An inline
+`font-family` declaration in the fragment requires the `@font-face` rules of
+each `next/font` family that it names. Unused rules and rules used only by
+earlier renders are excluded. Results are independent of render order. Rules keep first-appearance
+order. The binary deduplicates rules by identity across fragments and places
+them in the document head before configured stylesheets. Unknown styling
+libraries contribute only the `<style>` elements in the fragment. Comparison
+applies the shared [style ownership](./mokly-comparison.md#style-ownership)
+rules to those owners and emits the shared per-rule evidence, including one
+excluded record when no changed rule is kept.
 
 ## Markers In Fragments
 
@@ -181,34 +189,24 @@ render fails the screen with `html-slot`.
 
 ## Storybook
 
-A story file is a `*.stories.{ts,tsx,js,jsx}` file matched by a root. The
-sidecar applies the consumer's `.storybook/preview` annotations once to each
-story, composes the story with `@storybook/react`, and renders it to static
-markup. The story id
-is the file path, `#`, and the export name, and `describe` lists every story
-of the generation. A stories file becomes one component entry at the path derived
-from the file: the meta's `args` are its props, the schema is inferred from
-the args, and each story is a
-variant at the parent's path plus the export name as slug, with its `args` as
-props, under the [entry props contract](./mokly-entry-props.md); the read
-model needs no new kind. A `renderStory` request carries the merged data
-props, applied over the composed story's own args, so non-data args stay as
-the file defines them. Viewport and colour scheme reach the story as the globals
-`moklyViewport` and `moklyColorScheme`. A consumer without `@storybook/react`
-fails `bundle` with `bundle-failed` naming the missing package.
+The [Storybook stories contract](./mokly-storybook.md) defines how the
+sidecar reads stories files, which stories `describe` lists, and how
+`renderStory` prepares and renders a story. It gives a
+[failed view](./mokly-storybook-failures.md#failed-views) as a story failure
+with the story id, the story name, and the reason, and the core writes the
+error document and the warning. Decision: the failure is a result, not an
+error reply, because the sidecar knows the story names and the roots of the
+reason's paths, and the core owns documents, usage, and warnings.
 
-`argTypes` never change the prop schema. Their control bounds apply to complete
-merged props during live validation. Saved args outside those bounds produce
-`props-control-bounds` build warnings. An entry's `options` become
-the choices of the derived select, its `control.min`, `control.max`, and
-`control.step` the bounds and step of the derived number control, and its
-`name` and `description` the control's label and help text. An arg whose
-`argTypes` entry has `control: false`, `table.disable: true`, an `action`, or
-a `type` of `function` is not a prop: it is excluded from the props, the
-schema, and the fragment key without a warning, and the story renders with the
-file's own value for it. A function-valued arg with no `argTypes` entry is
-excluded with the `props-not-data` warning of the
-[entry props contract](./mokly-entry-props.md#schema-inference).
+`readStorybook` loads one folder's `main.*` for a
+[read before discovery](./mokly-storybook-main.md#reads-before-discovery).
+That page defines the imports, the inputs, and the failures of the read. The
+generated `ReadStorybookParams` and `ReadStorybookResult` in the table give the
+wire fields. `entries` keeps the authored order of `stories`.
+
+Missing or unloadable `main.*` and invalid `stories` give `{ mainError }` with
+the reason. The optional form of a link-only read gives an empty entry list in
+their place. Every other failure gives the error reply of its kind.
 
 ## Consumer PostCSS
 
@@ -229,21 +227,24 @@ define deadlines, process replacement, and shutdown grace.
 | `sidecar-protocol`    | a malformed frame or a frame over the size limit                                                | `build-invalid`; the sidecar is replaced                                       |
 | `sidecar-crashed`     | the process exits during a request                                                              | the request's own code after one retry                                         |
 | `bundle-failed`       | bundling or evaluation fails                                                                    | `build-invalid` with the module and diagnostic                                 |
-| `render-failed`       | a render throws or returns a non-string                                                         | `build-invalid` with the entry and, for a view render, the viewport and scheme |
+| `render-failed`       | a render throws or returns a non-string, unless it gives a failed story view                    | `build-invalid` with the entry and, for a view render, the viewport and scheme |
 | `render-timeout`      | a deadline passed twice                                                                         | `build-invalid` with the entry and the deadline                                |
 
-There is no fallback render and no partial output. Commands that need neither
-JavaScript nor PostCSS never start a sidecar or fail for these reasons.
+The error document of a [failed story view](./mokly-storybook-failures.md#failed-views)
+is the only fallback render or partial output. When `readStorybook` gives
+`{ mainError }`, the configuration fails under the
+[`main.*` failure rules](./mokly-storybook-main.md#failures). Every other
+`readStorybook` failure keeps its code and presentation from the table.
 
-## Security
-
-The sidecar runs consumer code with the consumer build's trust.
-It inherits its environment except the names that the [source worker environment](./mokly-sidecar-modules.md#source-root-workers) omits, so sidecar code does not receive the publish token.
-The [token exposure rule](./mokly-upload.md#token-exposure) states the limit of this protection.
-Each PostCSS child puts selected dependency directories before inherited `NODE_PATH` entries. Base dependency installation
-disables lifecycle scripts by default and has a time limit. An explicit working-tree opt-in can run them inside the owned process tree.
+Commands that need neither JavaScript, PostCSS, nor a
+[Vite stylesheet transform](./mokly-vite-adapter-styles.md#catalogues-without-javascript)
+never start a sidecar or fail for these reasons. Each
+[read of `main.*` before discovery](./mokly-storybook-main.md#reads-before-discovery)
+counts as JavaScript.
 
 ## Related Docs
 
+- [Sidecar security](./mokly-sidecar-security.md), [Sidecar head bundle affinity](./mokly-sidecar-head-bundle-affinity.md)
+- [Sidecar restored reuse](./mokly-sidecar-restored-reuse.md)
 - [Entry props and variants](./mokly-entry-props.md), [Rust core architecture](../architecture/rust-core.md)
 - [HTML screens](./mokly-html-screens.md), [Rendering and document assembly](./mokly-rendering.md)

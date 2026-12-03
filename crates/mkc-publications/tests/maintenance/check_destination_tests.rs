@@ -1,5 +1,6 @@
 //! Check destinations retain both retired slug claims after a rename.
 
+use std::slice;
 use std::sync::{Arc, Mutex};
 
 use bytes::Bytes;
@@ -11,6 +12,7 @@ use mkc_github_interface::check::CheckRunsMock;
 use mkc_mokly_contract::index::INDEX_PATH;
 use mkc_publications::check_worker::{ChecksWorker, PublicationChecks};
 use mkc_publications::locations::Locations;
+use mkc_publications::stored_index::BoundedStoredIndexReader;
 use mkc_publications::transaction::StoreTransactions;
 use mkc_store_interface::publication::PublicationState;
 use mkc_store_interface::publication_changes::Changes;
@@ -44,9 +46,9 @@ fn a_minted_check_destination_resolves_after_both_slugs_are_renamed() {
     store
         .transaction(&mut Callback(&mut |queries| {
             queries.insert_publication(&publication)?;
-            queries.insert_blob(&stored)?;
+            queries.reserve_blobs(slice::from_ref(&stored))?;
             assert!(queries.mark_blob_stored(&stored.key)?);
-            queries.insert_publication_file(&reference)?;
+            queries.insert_publication_files(slice::from_ref(&reference))?;
             assert!(queries.ready_publication(publication.id, Changes::NoComparison)?);
             Ok(())
         }))
@@ -73,7 +75,7 @@ fn a_minted_check_destination_resolves_after_both_slugs_are_renamed() {
         transactions: Arc::new(StoreTransactions {
             store: store.clone(),
         }),
-        files,
+        files: Arc::new(BoundedStoredIndexReader::new(files)),
         runtime,
         locations: Locations {
             app_origin: "https://app.example.com".into(),

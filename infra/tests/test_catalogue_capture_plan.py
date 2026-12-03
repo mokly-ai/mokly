@@ -1,4 +1,4 @@
-"""The capture Plan reader uses envelope 3, marker 3 and required index 9."""
+"""The capture Plan reader uses envelope 3, marker 3 and required index 10."""
 
 import json
 from pathlib import Path
@@ -45,13 +45,13 @@ class PlanReadingTests(unittest.TestCase):
             with self.subTest(version=version), self.assertRaisesRegex(PlanError, "envelope must be schema 3"):
                 self.read(plan_archive(files, b"{}"))
 
-    def test_required_index_requires_schema_9(self):
-        for version in [5, 8, "9", 9.0, True, None]:
+    def test_required_index_requires_schema_10(self):
+        for version in [5, 9, "10", 10.0, True, None]:
             files = export_files()
             index = json.loads(files[INDEX])
             index["schemaVersion"] = version
             files[INDEX] = json.dumps(index).encode()
-            with self.subTest(version=version), self.assertRaisesRegex(PlanError, "index must be schema 9"):
+            with self.subTest(version=version), self.assertRaisesRegex(PlanError, "index must be schema 10"):
                 self.read(plan_archive(files))
 
     def test_required_index_requires_a_json_object(self):

@@ -26,21 +26,22 @@ changed view; it never creates navigation rows.
 
 ## Authoring
 
-A variant is a props set under the
-[entry props contract](./mokly-entry-props.md): every screen and component is
-a render over props, and each variant declares `slug`, `title`, and `props`
-that replace top-level keys of the parent's props and never deep merge. The
-variant renders the parent's render with the merged props and has no render of
-its own; a state that needs another tree is a separate entry.
+An authored `variants` list declares a props set for each variant under the
+[entry props contract](./mokly-entry-props.md). Each variant declares `slug`,
+`title`, and `props`. The variant props replace only top-level keys of the parent's
+props. The variant uses the parent's render with its
+[complete props](./mokly-entry-props.md#one-model). A state that needs another
+tree is a separate entry.
+
+A story variant renders its own story under the
+[Storybook stories contract](./mokly-storybook.md#the-entry-and-its-variants).
 
 `defineScreen` and `defineComponent` accept an optional `variants` list.
 `.screen.html` and `.component.html` files declare `variants` in front matter
 under the [HTML screens](./mokly-html-screens.md#variants) and
-[HTML components](./mokly-html-components.md#variants) contracts, and each
-story of a stories file is a variant of its component entry under the
-[render sidecar contract](./mokly-sidecar.md#storybook). A screen variant may
-also declare `description`, `tags`, `colorSchemes`, `address`, `rationale`,
-`relatedDocs`, `useCasePaths`, and `movedFrom`; a component
+[HTML components](./mokly-html-components.md#variants) contracts. A screen
+variant may also declare `description`, `tags`, `colorSchemes`, `address`,
+`rationale`, `relatedDocs`, `useCasePaths`, and `movedFrom`. A component
 variant may also declare `description`, `tags`, `movedFrom`, and `slots`.
 
 ```tsx
@@ -77,8 +78,10 @@ prefix and plays no other part.
 
 A variant's `title` is its own. Its `description`, `tags`, `relatedDocs`, and
 `colorSchemes` default to the parent's, and a screen variant's `address` does
-too; a declared list replaces rather than merges the inherited one. A
-component variant's declared slots default to the parent's and its supplied
+too; a declared list replaces rather than merges the inherited one. A story
+variant takes its tags from its own story under the
+[Storybook stories contract](./mokly-storybook.md#names-tags-and-the-description).
+A component variant's declared slots default to the parent's and its supplied
 slots to empty. `useCasePaths` defaults to an empty list and is never
 inherited, because membership is reciprocal with the flow's steps; a flow that
 steps through the variant must be listed by that variant. `slug` is one
@@ -96,7 +99,7 @@ Validation rejects, with source attribution:
   as a [duplicate path](./mokly-paths.md#diagnostics);
 - undeclared input keys such as `path` under the general unknown-field rule,
   including keys whose value is `undefined`;
-- merged props that the parent's prop schema rejects, under the
+- complete props that the parent's prop schema rejects, under the
   [entry props validation](./mokly-entry-props.md#validation).
 
 Nested `variants` produces an `invalid-variants` registry violation with the
@@ -113,7 +116,7 @@ parent with invalid metadata reports no violation of its component definition.
 A parent that fails either check keeps those parent violations, and no child's
 props or slots are validated against it; the parent stays present for the
 relationship rules and the inheritance checks above. Once both parent checks
-succeed, each variant's merged props and slots are validated against the parent
+succeed, each variant's complete props and slots are validated against the parent
 exactly once.
 
 Every other rule of a valid parent's kind applies unchanged: path and tag
@@ -122,11 +125,10 @@ defining module or file.
 
 ## Rendering And Catalogue Model
 
-A variant renders exactly as any entry of its kind: one document per effective
-viewport and color scheme through the parent's render with the merged props,
-with the same link rewriting, fragment validation, resource validation, and
-composition into the render cache. A component parent renders its own views
-from its own props.
+A variant renders one document per effective viewport and color scheme.
+It uses the same link rewriting, fragment validation, resource validation,
+and composition into the render cache as any entry of its kind.
+A component parent renders its own views from its own props.
 
 The catalogue model records `variantOf` exactly on variant entries of either
 kind and holds the parent's path. Validation requires the named parent to be a
@@ -154,12 +156,10 @@ other entry.
 
 ## Navigation, Changes, And Viewer Projection
 
-The [variant navigation contract](./mokly-variant-navigation.md) owns grouped
-rows, parent-kind icons, sibling navigation, comparison-mode retention,
-aggregate Changes behavior, removed-variant order and breadcrumbs, Dark
-availability, and public Viewer parity. The public model carries `variantOf`
+The [variant navigation contract](./mokly-variant-navigation.md) owns variant
+navigation, Changes, and Viewer projection. The public model carries `variantOf`
 exactly on variants and places current variants in their parent's tree node;
-catalogue v9 readers validate those relationships.
+catalogue v10 readers validate those relationships.
 
 ## Related Docs
 

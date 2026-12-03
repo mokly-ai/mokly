@@ -174,15 +174,15 @@ test(
         );
       const ready = await build(root);
       const output = await files(ready.output);
-      const generation = ready.index.comparisonUrl!.slice(0, -1);
       for (const name of names) {
+        const document = `static/mokly-generated/${name}/index.desktop.html`;
         for (const file of [
           `view/${name}/index.html`,
           `mokly-viewer/entries/${name}.json`,
-          `static/mokly-generated/${name}/index.desktop.html`,
-          `${generation}/snapshots/after/mokly-generated/${name}/index.desktop.html`,
+          document,
         ])
           assert.ok(output.has(file), file);
+        assert.ok(output.get(document)!.includes(`<h1>${name}</h1>`), document);
         assert.equal(
           (
             ready.index.screens.find((entry) => entry.path === name)!

@@ -27,6 +27,9 @@ import { pageComparisonEvidence } from "./page_evidence_data.js";
 import { focusThen } from "./retry_focus.js";
 import { documentLightOnly } from "./scheme_fallback.js";
 
+/** The key of the one reading frame of a section. */
+export const READING_KEY = "reading";
+
 /** The reading frame: the document of one scheme, mounted by its adapter. */
 function ReadingFrame({
   entry,
@@ -40,17 +43,19 @@ function ReadingFrame({
   scheme: "dark" | "light";
 }) {
   const stage = useContext(FrameStageContext);
-  const input = useCanvasFrameInput();
+  const input = useCanvasFrameInput(READING_KEY);
   const frame = useDocumentFrame(
     entry,
     scheme,
     fragment,
     stage,
     input.listener,
+    input.forwardScroll,
   );
   return (
     <CanvasFrame
       error={frame.status === "error"}
+      outdated={frame.status === "outdated"}
       focusVisible={input.focusVisible}
       kind="document"
       label={label}
@@ -102,7 +107,7 @@ export function CanvasReadingStage({
       frames={[
         {
           column: 0,
-          key: "reading",
+          key: READING_KEY,
           node: (
             <ReadingFrame
               entry={entry}

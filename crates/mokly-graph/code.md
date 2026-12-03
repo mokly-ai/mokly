@@ -18,10 +18,18 @@ The [crate README](./README.md) describes the public entry points and usage.
 - [`src/fragment_weight.rs`](./src/fragment_weight.rs) computes the capacity
   charge of a prepared root fragment without JSON encoding.
 - [`src/document_codec.rs`](./src/document_codec.rs) defines `EncodedView`,
-  the lossless compact document that the compact tier and the comparison
-  capture share. Its `encode_identified` and `comparison_identity` hash the
-  complete codec input. The private `document_identity` and
-  `document_metadata` modules hold that hash and the retained metadata.
+  the lossless document codec for the compact cache tier and capture encoding.
+  Its `encode_identified` and `comparison_identity` hash the complete codec
+  input. The private `document_identity` and `document_metadata` modules hold
+  that hash and the retained metadata.
+- [`src/packed_view.rs`](./src/packed_view.rs) defines `PackedView`, which holds
+  the capture's exact document payload and compressed facts. It uses the same
+  payload reader as `EncodedView`.
+- [`src/packed_closure.rs`](./src/packed_closure.rs) defines `PackedClosure`,
+  which stores the capture's authored resources and evidence in a compressed
+  buffer and keeps its warnings plain.
+- [`src/allocation.rs`](./src/allocation.rs) defines `block_bytes`, which bounds
+  the allocator block for a given request.
 - [`src/document_store.rs`](./src/document_store.rs) defines `DocumentStore`,
   the optional render store boundary, with `Persistence`, `StoreKey`,
   `ReadOutcome`, `OfferOutcome`, `EntryFault`, and `StoreStats`.
@@ -63,8 +71,11 @@ The [crate README](./README.md) describes the public entry points and usage.
   returns. Its `capture_parallelism` method gives the window limit, which
   includes the sidecar bound of the runtime.
 - [`src/capture_window.rs`](./src/capture_window.rs) defines `CaptureConsumer`,
-  which admits each route index of a capture window and frees the slot of a
-  finished view only when its queued bytes fit.
+  which admits each route index of a capture window and receives its completion
+  report. The ordered view consumer frees a discarded input's slot on the
+  same pass whether it drops at the report, while waiting, or at its turn.
+  The view record tracks the outcome until both the turn and the slot release.
+  Other slots free when the waiting encoded inputs fit the remaining room.
 - [`src/render_class.rs`](./src/render_class.rs) defines `RenderClass`, the
   scheduling class of a blocking render, `Foreground` by default.
   `RenderClass::in_scope` sets a class for one operation and restores the
@@ -143,12 +154,15 @@ The [crate README](./README.md) describes the public entry points and usage.
 - [`src/collection.rs`](./src/collection.rs) defines `ComparisonCollector`,
   which consumes encoded comparison inputs in route order. Its `encoder`
   method gives the encoder that the workers use, and its `remaining` method
-  gives the capture bytes that waiting views can use.
+  gives the capture bytes that waiting views can use. Its `may_keep` method
+  tells whether an input of a given charge can still be kept at its turn. A
+  `false` answer is final.
 - [`src/collection_input.rs`](./src/collection_input.rs) defines
   `ComparisonEncoder`, the encoding boundary that a collector or a checking
   wrapper supplies. It returns the encoded view and its codec identity.
-  `EncodedComparisonDocument` holds one encoded view, its identity, and its
-  closure while the view waits for its turn.
+  `EncodedComparisonDocument` holds one packed view, its identity, and its
+  packed closure while the view waits for its turn. `charge` accounts for both
+  the waiting view and its retained form.
 - [`src/prefetch.rs`](./src/prefetch.rs) defines `PrefetchGuard`, which stops
   the early renders of one classification and waits for them when it drops.
 - [`src/comparison_input.rs`](./src/comparison_input.rs) defines

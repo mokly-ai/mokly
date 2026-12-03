@@ -1,6 +1,7 @@
 //! Refusals retain and deliver only an authorized envelope identity through Postgres.
 
 use std::io::Cursor;
+use std::slice;
 use std::sync::Arc;
 
 use chrono::Utc;
@@ -157,7 +158,13 @@ fn refused(refusal: Refusal) {
             assert_failure_code(refusal, publication.failure);
             assert_eq!(queries.publication_files(publication.id)?.len(), 0);
             for hash in rolled_back.iter() {
-                assert_eq!(queries.blob(project.id, hash)?.map(|blob| blob.size), None);
+                assert_eq!(
+                    queries
+                        .project_blobs(project.id, slice::from_ref(hash))?
+                        .pop()
+                        .map(|blob| blob.size),
+                    None
+                );
             }
             Ok(())
         }))

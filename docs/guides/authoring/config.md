@@ -24,20 +24,22 @@ JSON file named by `--config`.
 }
 ```
 
-Filesystem fields resolve from the configuration's directory and stay inside
-`repoRoot`. The configuration contains data. Product JavaScript runs in entry
-modules, the renderer, and the optional PostCSS module.
+Filesystem fields resolve from the configuration's directory by default.
+Inputs stay inside `repoRoot`. The configuration contains data. Product
+JavaScript runs in entry modules, the renderer, and the optional PostCSS
+module. Mokly can also run Storybook's `main.*` to select source files.
 
 ## Source roots
 
 A root selects authored files and determines their path prefix.
 
-| Field         | Purpose                                      |
-| ------------- | -------------------------------------------- |
-| `dir`         | Select a config-relative source directory.   |
-| `files`       | Select files with root-relative globs.       |
-| `path`        | Add a prefix to the derived catalogue paths. |
-| `transparent` | Remove named directories from derived paths. |
+| Field         | Purpose                                                               |
+| ------------- | --------------------------------------------------------------------- |
+| `dir`         | Select a config-relative source directory.                            |
+| `files`       | Select files with globs relative to `dir`. This field requires `dir`. |
+| `path`        | Add a prefix to the derived catalogue paths.                          |
+| `transparent` | Remove named directories from derived paths.                          |
+| `storybook`   | Set a config-relative Storybook folder and an optional published URL. |
 
 The default root is `specs`. Default patterns include mockup modules,
 Storybook stories, HTML screens, HTML components, HTML pages, YAML use cases,
@@ -45,9 +47,50 @@ and Markdown documents. With custom `files` globs, the globs determine the
 entry shape. An ordinary matched JavaScript or TypeScript file is an entry
 module. Every export of that module is inspected.
 
-The same entry can match only one root. Keep product helpers outside the entry
-patterns unless they export a definition. Imported helpers remain watched and
-protected source inputs.
+Mokly rejects a file that matches more than one configured root. Keep product
+helpers outside the entry patterns unless they export a definition. Imported
+helpers remain watched and protected source inputs.
+
+Set `storybook` to a folder path or an object. The object requires `config`
+and accepts an optional `url` for the published Storybook. For folder setup
+and preview file order, see
+[Choose a Storybook folder](/docs/authoring/storybook/#choose-a-storybook-folder).
+
+For URL setup and link behavior, see
+[Link to your published Storybook](/docs/authoring/storybook/#link-to-your-published-storybook).
+
+### Read stories from `main.*`
+
+Set `storybook` and omit `dir` to use the `stories` list in the folder's
+`main.*`.
+
+```json
+{
+  "roots": [{ "storybook": ".storybook" }]
+}
+```
+
+Mokly uses Storybook's loader to run `main.*` in Node before discovery.
+Its imports resolve as in your Storybook, so `moduleResolution` settings do
+not apply to them.
+Only roots without `dir` use `main.*` to select source files.
+
+In `stories`, a string gives a path or glob relative to the Storybook folder.
+An object gives a `directory` relative to that folder and can include a
+`files` glob relative to `directory`. Mokly selects only
+`*.stories.{ts,tsx,js,jsx}` files.
+
+In `stories` globs, `(a|b)` and `@(a|b)` each match one alternative.
+`?(a|b)` matches zero or one. Mokly rejects patterns that it cannot convert,
+including `*(...)`, `+(...)`, and `!(...)`.
+
+If several `stories` entries match a file in the same root, Mokly uses the
+first match. Mokly derives the catalogue path from that entry's directory
+and applies `path` and `transparent`.
+
+If Mokly cannot load `main.*` or read valid `stories`, it reports
+`config-invalid` and names the file. Mokly runs discovery again in
+`mokly serve` when you edit `main.*` or a local file that it imports.
 
 ## Rendering and styles
 
@@ -73,11 +116,93 @@ See [styles](/docs/authoring/styles/).
 ## Resolve consumer modules
 
 `moduleResolution` accepts `aliases`, `conditions`, `loaders`, `mainFields`,
-`packageRoots`, and `resolveExtensions`. These describe your product's module
-layout. Mokly supplies no application-specific aliases.
+`packageRoots`, `resolveExtensions`, and `sourcePackages`. These describe your
+product's module layout. Mokly supplies no application-specific aliases.
 React and React DOM resolve from the consumer. CSS imports use Mokly's delivery
-rules. Only `empty` can override `.css` and `.module.css` handling.
-A JavaScript `file` loader is invalid because it emits an undelivered file.
+rules.
+
+For loader settings, see [Loader choices](/docs/authoring/styles/#loader-choices).
+
+Set `vite` to `true` or `{}` to compile JavaScript with the project's Vite
+setup. See [Vite](/docs/authoring/vite/) for installation and module settings.
+
+### Workspace packages
+
+Mokly looks for source files that match the build targets of workspace
+package imports in the working tree and the Git base. Automatic detection
+and `moduleResolution.sourcePackages` work with the default compiler and
+the Vite adapter.
+Configured entry and stories files, the renderer, and the PostCSS module
+keep their exact paths.
+
+If package lookup fails with the default compiler, every declared target
+for the import must map to the same source file. TypeScript declaration
+files do not count.
+
+After the Vite setup selects the package file, Mokly uses a matching
+source file on each side of the comparison when one exists. Vite fails to
+resolve the import if it needs an exported build file that is missing from
+the working tree. The base render fails in the same way when the base installs
+its own dependencies, because that installation has no untracked build files. To skip the package build, point a Vite alias or an export
+condition such as `development` to source.
+
+To detect the layout, Mokly reads `outDir` and `rootDir` from the package's
+`tsconfig.json` and relative `extends` files in the repository outside
+`node_modules`. Set both folders in the package's `tsconfig.json` when it
+extends an installed configuration. Both folders must be inside the package.
+Otherwise Mokly looks for the same path under `src` for targets in `dist`,
+`lib`, `build`, or `out`.
+For example, `dist/button.js` can map to `src/button.tsx`.
+
+Use `moduleResolution.sourcePackages` to override automatic detection for a
+workspace package. Use the `name` from its `package.json` as the key. For a
+custom layout, map each build folder to its source folder. Use paths relative
+to the package root.
+
+```json
+{
+  "moduleResolution": {
+    "sourcePackages": {
+      "@acme/ui": { "esm": "source", "cjs": "source" }
+    }
+  }
+}
+```
+
+Set the entry to `false` when the render needs the built files, for example
+when the package build changes the code.
+
+```json
+{
+  "moduleResolution": {
+    "sourcePackages": {
+      "@acme/ui": false
+    }
+  }
+}
+```
+
+With `false`, track the built files in Git. The base render fails if those
+files are missing.
+
+Mokly tries layouts in order for each file.
+
+- The base render tries the base commit's entry, then the working tree's
+  entry, then automatic detection.
+- The head render tries the working tree's entry, then automatic detection.
+
+The first layout that finds a source file wins. If Mokly reaches `false`, it
+uses the original package target and ends the search.
+
+Import the source stylesheet by a relative path when a PostCSS plugin such
+as Tailwind inlines it through its own package lookup, which bypasses
+automatic detection and `sourcePackages`.
+
+An invalid entry causes a `config-invalid` error. An entry that names one
+build folder twice, such as `esm` and `./esm`, is invalid. The
+`ignored-module` warning means an import or the PostCSS configuration loaded
+a repository file that Git ignores or that lies in a nested checkout or
+tracked submodule. A later base cannot load that file.
 
 ## Review and watch
 
@@ -100,20 +225,22 @@ The configuration declares no output directory and no build recipe.
 
 ## Configuration fields
 
-| Field                       | Meaning                                                                      |
-| --------------------------- | ---------------------------------------------------------------------------- |
-| `roots`                     | Source directories, file globs, path prefixes, and transparent directories   |
-| `repoRoot`                  | Repository root; the configuration directory is the default                  |
-| `colorSchemes`              | A unique set that includes `light`; the default is light only                |
-| `stylesheets`               | Ordered route rules with shared and scheme-specific CSS                      |
-| `renderer`                  | A local module that wraps React renders with product providers               |
-| `postcss`                   | A local module that supplies consumer PostCSS plugins                        |
-| `moduleResolution`          | Consumer aliases, package roots, conditions, fields, extensions, and loaders |
-| `review.base`               | The Git ref used to find the comparison base                                 |
-| `review.baseInstallScripts` | Run lifecycle scripts for base dependency installs, default false            |
-| `watch`                     | Additional watch rules and the debounce interval                             |
+| Field                       | Meaning                                                                                        |
+| --------------------------- | ---------------------------------------------------------------------------------------------- |
+| `roots`                     | Source directories, Storybook folders, file globs, path prefixes, and transparent directories  |
+| `repoRoot`                  | Repository root; the configuration directory is the default                                    |
+| `colorSchemes`              | A unique set that includes `light`; the default is light only                                  |
+| `stylesheets`               | Ordered route rules with shared and scheme-specific CSS                                        |
+| `renderer`                  | A local module that wraps React renders with product providers                                 |
+| `postcss`                   | A local module that supplies consumer PostCSS plugins                                          |
+| `vite`                      | Use the project's Vite setup for JavaScript with `true` or `{}`                                |
+| `moduleResolution`          | Consumer aliases, package roots, conditions, fields, extensions, loaders, and `sourcePackages` |
+| `instanceNameProps`         | The props that name a story component use, in order                                            |
+| `review.base`               | The Git ref used to find the comparison base                                                   |
+| `review.baseInstallScripts` | Run lifecycle scripts for base dependency installs, default false                              |
+| `watch`                     | Additional watch rules and the debounce interval                                               |
 
-Paths resolve from the configuration file. Inputs stay inside `repoRoot`.
+Paths resolve from the configuration file by default. Inputs stay inside `repoRoot`.
 Before a Git operation, `repoRoot` must be the Git repository's top level.
 A build with `--no-changes` can run without Git.
 

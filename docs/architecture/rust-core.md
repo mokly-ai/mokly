@@ -27,10 +27,15 @@ npx mokly ...                  @mokly/mokly shim: Node version gate, binary look
   directory and the `.mokly-export-reservations/` directory beside it. The
   binary starts sidecars only when a catalogue needs JavaScript: a
   `.mockup.tsx` entry, a registered JavaScript component, a Storybook story, a
-  configured renderer, or a consumer PostCSS module.
+  configured renderer, a consumer PostCSS module, or a local stylesheet under the
+  [Vite adapter](../protocol/mokly-vite-adapter-styles.md#catalogues-without-javascript).
 - A sidecar renders what it is asked to render and returns text. It keeps no
   catalogue state beyond the loaded bundle generation. The
   [sidecar contract](../protocol/mokly-sidecar.md) owns the protocol.
+- A sidecar compiles with esbuild by default. When the configuration turns on
+  the [Vite adapter](../protocol/mokly-vite-adapter.md), it compiles with the
+  project's Vite setup. That setup also transforms the stylesheets in place
+  of consumer PostCSS.
 - The Browse shell renders only in the browser, from the data that Serve or
   `build` delivers.
 
@@ -119,11 +124,12 @@ composed documents, one per view, kept in the render cache
    [document safety rules](../protocol/mokly-document-safety.md).
 4. Serve reads composed documents from the render cache, then from the render
    store. `build` and `publish` render and retain a bounded head capture during
-   the build check. Changes, static output, and comparison output read that
-   capture. An uncaptured head document uses the head source, which renders it
-   again only after the document leaves the render cache. The
-   [comparison contract](../protocol/mokly-comparison.md) reads the ownership
-   tree that composition keeps with each document.
+   the build check. Changes and static output read that capture. The
+   comparison output takes the byte equality of each document from Changes,
+   so it reads no head document. An uncaptured head document uses the head
+   source, which renders it again only after the document leaves the render
+   cache. The [comparison contract](../protocol/mokly-comparison.md) reads the
+   ownership tree that composition keeps with each document.
 
 ## Render Graph
 
@@ -187,8 +193,8 @@ per entry. Serve adds the live descriptor and the update event stream. The
 shell renders itself from the index and the route's details. A current
 component variant also reads its parent's detail. The shell fetches those
 details on navigation and reloads only the frames whose document key changed.
-No process renders shell HTML, so a catalogue without JavaScript starts no
-sidecar. The
+No process renders shell HTML, so a catalogue that needs no JavaScript starts
+no sidecar. The
 [shell delivery contract](../protocol/mokly-shell-delivery.md) owns the
 routes, the shapes, and the fences.
 
@@ -224,8 +230,9 @@ Comparison works on trees, never on text offsets. The
   bytes. The render cache keeps the documents that its full tier evicts in a
   compact tier inside the same bound, and render store writes stay inside it
   too. A dependency install has a time limit.
-- Sidecars are recycled after a fixed number of renders or when their
-  resident size passes a fixed cap. The fragment cache makes a recycle cheap.
+- Sidecars are recycled when their resident size passes a fixed cap, and in
+  Serve also after a fixed number of renders. The fragment cache makes a
+  recycle cheap.
   The [sidecar memory contract](../protocol/mokly-sidecar-memory.md) owns
   the limits.
 - The [diagnostics contract](../protocol/mokly-timings.md) records the time

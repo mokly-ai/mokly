@@ -34,7 +34,10 @@ import {
 import { modeButton } from "./comparison_ui.js";
 
 /** Register the alignment cases on the host that `test` supplies as its base URL. */
-export function registerComparisonAlignment(test = baseTest): void {
+export function registerComparisonAlignment(
+  delivery: "live" | "pinned",
+  test = baseTest,
+): void {
   const changed = comparisonPaths.changed;
 
   test("Overlay and Difference scroll one desktop stack as one", async ({
@@ -64,6 +67,7 @@ export function registerComparisonAlignment(test = baseTest): void {
     await expectPaneFrameAttributes(
       desktop,
       generationAddress(new URL(accepted.url()).origin, accepted.url()),
+      delivery,
       changed,
       "desktop",
     );

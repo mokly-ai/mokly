@@ -94,7 +94,7 @@ The receiver answers the CLI as the released exchange requires:
 | Complete: `POST` with no body after every missing hash arrived            | Marks the exchange complete; a repeat answers the same                                      | 201, no body  |
 
 The plan archive must hold exactly upload envelope 3, the schema 3 ownership
-marker and the index 9 `mokly-viewer/index.json`, each declared in the marker
+marker and the index 10 `mokly-viewer/index.json`, each declared in the marker
 with its exact digest and size. The
 plan lists in `missing` every distinct declared hash except the plan archive's
 own files, in ascending order, with a random upload ID, an expiry sixty minutes
@@ -105,6 +105,11 @@ missing blobs or more than 512 MiB of them, a blob whose length or digest
 differs from its declaration and a completion before every missing blob
 arrived. Refusals use statuses the CLI does not retry, and each one fails
 capture; when the CLI exits non-zero, capture reports the first refusal.
+Decision: capture keeps these blob limits below the
+[receiver quotas](./publication-upload-validation.md#plan-archive-and-limits).
+Raising them was rejected, because capture records only the catalogue of this
+repository, and the seed path keeps its own bounds of 100 MiB for the plan and
+64 MiB for each other object.
 
 The stored plan and blobs are byte-for-byte what `mokly publish` sends to a
 receiver that holds none of the catalogue. Capture is unprivileged because

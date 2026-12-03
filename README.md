@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="https://mokly.ai/brand/mokly-logo.svg" alt="Mokly" width="360">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://mokly.ai/brand/mokly-logo-dark.svg">
+    <img src="https://mokly.ai/brand/mokly-logo-light.svg" alt="Mokly" width="360">
+  </picture>
 </p>
 
 <p align="center">
@@ -20,6 +23,10 @@
   <a href="#authoring">Authoring</a> ·
   <a href="./packages/viewer/README.md">React viewer</a> ·
   <a href="./docs/protocol/README.md">Protocols</a>
+</p>
+
+<p align="center">
+  <img src="./docs/assets/mokly-viewer.png" alt="The Mokly viewer. The catalogue tree is on the left. The Team members screen shows its desktop and mobile frames in light and dark. The Inspect panel on the right shows its path, source, tags, related docs, and variants." width="900">
 </p>
 
 Mokly is an open-source toolkit for turning product screens into a searchable
@@ -83,12 +90,13 @@ Create `mokly.config.json` in your repository root:
 { "$schema": "./node_modules/@mokly/mokly/config.schema.json" }
 ```
 
-Paths are relative to the configuration file. Mokly reads the `specs`
-directory beside it by default: every `.screen.html`, `.component.html`,
-`.page.html`, `.use-case.yaml`, `.mockup.tsx`, and `.stories.tsx` file is an
-entry, and every `.md` file is a document. A file's place in that tree is its
-place in the catalogue. List `roots` to read other directories, such as a
-component library with `{ dir: "packages/ui/src", path: "components" }`.
+Paths are relative to the configuration file by default. Without `roots`,
+Mokly reads the `specs` directory beside it. Every `.screen.html`,
+`.component.html`, `.page.html`, `.use-case.yaml`, `.mockup.tsx`, and
+`.stories.tsx` file is an entry, and every `.md` file is a document. A file's
+place in that tree is its place in the catalogue. List `roots` to read other
+directories, such as a component library with
+`{ dir: "packages/ui/src", path: "components" }`.
 Point `renderer` at your own module when React screens need product theme
 providers or React Native Web style collection. See the
 [configuration guide](./docs/guides/start/configure.md).

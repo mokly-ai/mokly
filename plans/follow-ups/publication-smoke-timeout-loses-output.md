@@ -1,0 +1,59 @@
+# Publication smoke timeout loses its output
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-02, from pull request #656, CI run 46849958328, job `Workspace checks (Rust)`, attempt 1, on commit `569c6ff88`.
+- **Location:** `crates/mkc-catalogue-server/tests/publish_tests.rs:104-134`, `scripts/cloud/smoke_publications.py:19-71`, `scripts/cloud/publication_smoke_cli.py:65`, `:127` and `:141`, `scripts/cloud/publication_smoke_fixture.py:42-47` and `:76-77`, `scripts/cloud/publication_smoke_consumer.py:29-30` and `:59-63`, and `.config/nextest.toml:17-21`.
+- **Reason:** Pull request #656 changes only follow-up items, and no fix is clearly best until a measurement names the step that hangs.
+
+- **Terms:**
+  - **Publication smoke:** the test `published_package_and_fixture_reach_isolated_catalogue_hosts` in `crates/mkc-catalogue-server/tests/publish_tests.rs`, which runs `scripts/cloud/smoke_publications.py` against a real API and catalogue servers.
+  - **nextest:** `cargo-nextest`, the Rust test runner of the gate, which runs each test in its own process and reads `.config/nextest.toml`.
+  - **Hang guard:** the nextest setting at `.config/nextest.toml:17-21` that stops a Rust test after 300 s.
+  - **cloud-rust suite:** the gate suite of `cargo xtask check --suite cloud-rust`, which the job `Workspace checks (Rust)` runs in its step "Verify the partition".
+  - **Required CI:** the summary job of `.github/workflows/ci.yml` that a pull request needs before it merges.
+- **Background:**
+  - The publication smoke runs `timeout 600s python3 scripts/cloud/smoke_publications.py` with the test binary as its argument, at `publish_tests.rs:119-126`. It passes an isolated schema in `MKC_TEST_DATABASE_URL`, at `:116` and `:124`.
+  - It collects all output of the script with `.output()`, and it prints that output only after the script ends, at `:127-133`.
+  - The hang guard came with commit `bfb41cfe8` on 2026-11-30, and the 600-second limit of `timeout` is older. So nextest stops the test while `.output()` still waits, and the output of the script is lost.
+  - GNU `timeout` puts itself and the script into a new process group. So the stop of nextest does not reach the script and its servers. They keep running until the 600-second limit.
+  - In a local run, the isolated schema then stays, because `SmokeSchema::drop` at `publish_tests.rs:38-45` does not run.
+  - Python buffers its standard output when it writes to a pipe. When a signal ends Python, it loses that buffered output.
+  - Most steps of the script print a `PASS` line at their end. `failure_checks` at `smoke_publications.py:19-26` prints none.
+  - The CLI step prints `Published CLI installed:` at `scripts/cloud/publication_smoke_consumer.py:77`. It prints its `PASS` lines only at its end, at `publication_smoke_cli.py:146-148`.
+  - The SQL queries of the script stop within 10 s, at `scripts/cloud/smoke_support.py:127`. `Api.event` at `smoke_support.py:54-55` waits up to 15 s for a server start or an event.
+  - The plan, blob and completion requests go through `send` at `scripts/cloud/publication_exchange.py:58-61`. It sets a 120-second socket timeout for each socket operation, so one request can wait up to 240 s.
+  - The CLI step runs child processes with longer limits. The install of the published CLI has 120 s and 480 s, at `publication_smoke_consumer.py:29-30` and `:59-63`.
+  - The fixture build has 480 s for each of its three runs, at `publication_smoke_fixture.py:76-77`. Each of the three `mokly publish` runs has 480 s, at `publication_smoke_cli.py:65`, `:127` and `:141`.
+  - The Git calls of `_git` at `publication_smoke_fixture.py:42-47` have no time limit.
+  - The smoke installs the released CLI `@mokly/mokly@latest` from npm, at `publication_smoke_consumer.py:20` and `:53`. So the CLI is the released one, and the API and the catalogue servers come from the tested commit.
+  - The failed run tested the merge commit `e62b94577` of #656 into `main` at `0c087e5ce`. On that morning, #651 changed the upload plan reservation of the API.
+  - The same code passed in attempt 2 of the run and in CI run 46849543596 of `main` at `0c087e5ce`. It also passed on the next head of #656, `2332c1bc6`.
+  - In the failed attempt, the test started at about 09:24:18. The other 1,379 tests of the job ended at 09:25:44.57. So the test ran alone for its last 214 s.
+  - The candidate sources, none of them confirmed:
+    - An API request hung. One request can wait up to 240 s, and the plan requests pass through the reservation that #651 changed.
+    - A Git call of the fixture build hung. These calls have no time limit.
+    - A CLI child process ran for more than 300 s: the install of the published CLI, a fixture build, or a `mokly publish` run.
+    - Load on the runner. The test ran alone for its last 214 s, so this source is unlikely.
+- **Problem:** CI run 46849958328, attempt 1, failed the test with "TIMEOUT [ 300.011s] (1380/1380) mkc-catalogue-server::publish_tests published_package_and_fixture_reach_isolated_catalogue_hosts". The captured output held only two lines of the Rust test harness, `running 1 test` and the 60-second notice. No line came from the script. Attempt 2 of the same run passed the test in 25.207 s.
+- **Impact if no action:** `Required CI` can fail again at random, and each failure gives no step and no cause. The script and its servers then keep running for up to 600 s.
+- **Root question:** How does a slow or hung step of the publication smoke fail with the name of that step, before the hang guard stops the test?
+- **Options:**
+  - **A.** Print the name of each step and each CLI child process before it starts. Start the script with `python3 -u`. Lower the `timeout` limit below the hang guard, for example to 240 s. Then GNU `timeout` stops the process group of the script, and the assertion prints the last step that started. Cost: a run that needs more than 240 s fails, and several Python modules get print lines. Effort: Small.
+  - **B.** Do the prints and the `python3 -u` of A, but inherit the output streams of the script in place of `.output()`. Keep the 600-second limit. Cost: the stop of nextest does not reach the process group of GNU `timeout`. The script and its servers keep running, and they keep the output pipes of the test open. Effort: Small.
+  - **C.** Reproduce the hang first, as the flaky-test rule of the `testing` skill asks. Run the cloud-rust suite repeatedly with the prints of A, and record the pass count and the step that hangs. Cost: CI time, and the suite needs Postgres. Effort: Medium.
+  - **D.** Give each step and each child process of the script its own limit, so that the sum stays below the hang guard. This includes the Git calls of `_git`. Cost: changes in several Python modules, and each limit must follow the time of its step. Effort: Medium.
+  - **E.** Run each child process of the integration tests through the shared runner of option B of `plans/follow-ups/integration-tests-need-gnu-timeout.md`, with a deadline below the hang guard. Start each Python script with `python3 -u`. This also covers the tests that run `python3` with `.output()` and no limit of their own, such as `crates/mkc-api/tests/preview_plan_tests.rs:21-27`. Cost: it waits for that runner, which has the effort Large, and it widens the scope of that runner. Effort: Large.
+- **Left out:**
+  - A retry of the test. It lets a real hang pass.
+  - A longer hang guard. It alone still loses the output, because `timeout` ends Python with a signal. It also changes the decision of `docs/protocol/ci-test-timing.md:32-38`: one limit for every Rust test.
+- **Wider fix:** E. One shared runner with a deadline below the hang guard keeps the output of every child process that the integration tests start.
+- **Previous examples:**
+  - `plans/follow-ups/threaded-test-waits-without-exit.md` and `plans/follow-ups/indexed-overlap-test-hangs-serially.md` record Rust tests that hang until the same hang guard with no failure text.
+- **Related:**
+  - `plans/follow-ups/integration-tests-need-gnu-timeout.md`: options that conflict. Its option B moves the GNU `timeout` call of this test to a shared runner "with their current deadlines". This test needs a deadline below the hang guard and `python3 -u`.
+  - `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: the same code and the same cause. The publication smoke starts three servers through the same `Api` helper. Its option A gives that start wait a longer bound, which must stay below the hang guard here.
+  - `plans/follow-ups/smoke-refusal-failures-hide-cli-output.md`: the same code. Its helper `cli_result` at `publication_smoke_fixture.py:13` prints what the CLI printed. Options A and D here can use it for a CLI child process that stops at its limit.
+  - `plans/follow-ups/cli-smoke-cleanup-capture-test.md`: the same code. Its option E moves the cleanup out of `cli_smoke` and `smoke_publications.smoke`, which options A and D here also change.
+- **Recommendation:** A. It names the step that hangs at the next failure, and it ends the script and its servers before the hang guard. E best protects the codebase, because it gives every child process of the integration tests one bounded runner that keeps the output.
+- **Action:** ask the user, because the hanging step is unknown, so no fix is clearly best, and the `testing` skill gives an unknown source that outcome.

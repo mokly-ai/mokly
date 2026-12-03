@@ -73,7 +73,10 @@ test(
             ? "[mokly/build-invalid] build cancelled\n"
             : "[mokly/upload-failed] Publication was cancelled. Run mokly publish again when you are ready.\n",
         );
-        assert.equal(result.stdout, "");
+        assert.equal(
+          result.stdout,
+          verb === "build" ? "Loading configuration…\n" : "",
+        );
         assert.equal(server.bodies.length, 0);
         await assert.rejects(fs.promises.stat(path.join(scratch, "site")), {
           code: "ENOENT",

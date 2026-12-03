@@ -1,19 +1,19 @@
 # Mokly Configuration Contract
 
-This is the detailed configuration boundary of the
-[package contract](./mokly-package.md). It names every field, where each path
-resolves, and the validation that rejects an unsafe configuration.
+Status: The shipped schema still accepts some `storybook.url` values that the core rejects, such as `https://example.com:bad`, so an editor shows no error for them. The [Storybook URL schema item](../../plans/follow-ups/storybook-url-schema-host-rule.md) decides the host and port rule of the schema.
+
+This page defines the fields, path resolution, and validation of the
+[package contract](./mokly-package.md).
 
 ## Configuration Discovery
 
 Mokly searches upward from the current working directory for
 `mokly.config.json`, unless `--config` names another JSON file. Discovery
 stops at the filesystem root and reports every directory it searched when
-none is found. The configuration is data: the core reads it without Node.js,
-and no sidecar starts for it.
+none is found. The configuration is data: the core reads it without Node.js.
+No sidecar starts for it, except for the
+[reads of `main.*` before discovery](./mokly-storybook-main.md#reads-before-discovery).
 
-The config's filesystem paths resolve relative to the config file, never
-relative to the installed package or a transient npx cache.
 Repository-matching globs operate on repo-relative POSIX paths. The core validates
 the file against the JSON Schema that the package ships as
 `@mokly/mokly/config.schema.json`; a `$schema` property that names it gives
@@ -22,16 +22,20 @@ following contract:
 
 - `roots`: the directories Mokly scans for HTML screens, components, pages,
   use cases, Markdown documents, entry modules, and stories files, each with
-  optional file globs, a path prefix, and transparent directory names,
-  defaulting to one `specs` root;
+  optional file globs, a path prefix, transparent directory names, and a
+  [Storybook folder](./mokly-storybook.md#storybook-folders) with the optional
+  URL of its published Storybook, defaulting to one `specs` root;
 - `repoRoot`: the repository root, defaulting to the config file's directory;
 - `colorSchemes`: a light-only or light-and-dark rendering set;
 - `renderer`: the optional module that wraps React screen and component
   renders with the product's providers;
 - `stylesheets`: declarative route-to-stylesheet rules;
 - `postcss` and `moduleResolution`: the consumer's PostCSS module and the
-  package roots, aliases, conditions, fields, extensions, and loaders that the
-  [sidecar](./mokly-sidecar.md) bundles with;
+  package roots, aliases, conditions, fields, extensions, loaders, and
+  workspace package layouts that the [sidecar](./mokly-sidecar.md) bundles with;
+- `vite`: `true`, `false`, or an object with an optional `config` path,
+  which controls the [Vite adapter](./mokly-vite-adapter.md), off by default;
+- `instanceNameProps`: the [naming props](./mokly-instance-ids.md#naming-props);
 - `review.base`: the Git ref whose merge base with `HEAD` is the comparison
   base, defaulting to `origin/main`;
 - `review.baseInstallScripts`: whether base dependency installs run lifecycle
@@ -60,30 +64,26 @@ The shipped [configuration schema](../../packages/mokly/config.schema.json)
 defines the normative shape: every field, its type, and its accepted values.
 The rules below define how Mokly resolves and applies the fields.
 
-Filesystem fields (`repoRoot`, `roots[].dir`, `renderer`, `postcss`, module
-resolution package roots, and local stylesheet paths) are config-relative.
-Each one names the path that it reaches from the configuration file's
-directory after `.` segments, `..` segments, and empty segments are removed,
-in the working tree and in the base tree of a comparison. A symbolic link
-before a `..` segment does not change that path: `link/../ui` names `ui`.
-Spellings with the same path behave the same in every command. A
-configuration validation message repeats the authored value, and any other
-message names the path without `.` or `..` segments. Mokly removes `..` from
-the spelling and never follows a link first. Following the link was
-rejected, because one field must have one meaning in the core, in the
-sidecar, and on both sides of a comparison.
+Filesystem fields resolve from the configuration directory in both trees.
+They include `repoRoot`, `roots[].dir`, `roots[].storybook`, `renderer`,
+`postcss`, `vite.config`, package roots, and local stylesheet paths.
+Mokly removes `.`, `..`, and empty segments before resolving symbolic links,
+so `link/../ui` names `ui`.
+Equivalent spellings behave the same in every command. A validation message
+repeats the authored value. Other messages use paths without `.` or `..`.
+This order gives each field one meaning in the core, in the sidecar, and
+on both sides of a comparison.
 
-After that lexical step, the `renderer` and `postcss` modules each have one
-resolved path: the repository-relative path of the file that the path
-reaches, with symbolic links resolved. After configuration validation, each
-use of the module and each message that names it gives the resolved path.
-Keeping the link path was rejected, because the sidecar's module graph names
-each module by its resolved path, so a link path would miss the module and
-its stylesheets.
+After validation, each use of `renderer` and `postcss` names the resolved
+repository-relative file, including in messages. Resolving symbolic links
+matches the paths of modules and their stylesheets in the sidecar graph.
 
-`roots[].files` globs are relative to their root; `watch.rules[].paths` are
-repository-relative POSIX globs; a stylesheet `match` matches catalogue
-entry routes of the form `path/index.html`. Globs are case-sensitive POSIX globs:
+`roots[].files` globs are relative to their root. `watch.rules[].paths` are
+repository-relative POSIX globs. A stylesheet `match` applies to catalogue
+entry routes of the form `path/index.html`. For the origin of
+`moduleResolution.sourcePackages` folders, see [Source Packages](./mokly-configuration-module-resolution.md#source-packages).
+
+Globs are case-sensitive POSIX globs:
 `*` does not cross `/`, and `**` can cross directories. Stylesheet matchers
 accept brace alternatives and character classes. A backslash does not escape
 a character. Root-file validation and expansion apply to `roots[].files`.
@@ -114,24 +114,38 @@ validation and placement rules, and
 
 ## Validation
 
+Mokly keeps the last value of a repeated JSON key.
 Configuration accepts only the declared fields. An undeclared field fails with
 `config-invalid` and `unknown configuration field: <field>`; no removed field
 has a warning or a migration. Validation also rejects, with `config-invalid`
 naming the setting and the path:
 
-- path traversal: a `dir`, `renderer`, `postcss`, package root, or local
-  stylesheet whose lexical path or real path is outside the real path of
-  `repoRoot`; `..` segments that resolve inside it are accepted;
+- path traversal in `dir`, `storybook`, `renderer`, `postcss`, `vite.config`,
+  package roots, or local stylesheets. Both lexical and real paths must stay
+  inside the real `repoRoot`, including paths with `..` segments. Under Vite,
+  `postcss` needs only the lexical check.
+- a named Storybook folder that is not an existing directory, naming
+  `roots[<index>].storybook`, as for `dir`;
+- a `storybook.url` that is not an absolute `http:` or `https:` URL without
+  a query, a fragment, or user info;
+- a `renderer` or `vite.config` path that is not an existing regular file;
 - duplicate stylesheet `match` values and duplicate watch paths;
 - a `$`-prefixed stylesheet string other than `$componentStylesheets`, or that
   token in a scheme-specific list or more than once;
 - a watch path that cannot be classified safely;
 - a `moduleResolution` value outside the
-  [module resolution rules](#module-resolution) below.
+  [rules](./mokly-configuration-module-resolution.md#module-resolution),
+  including an invalid
+  [source package](./mokly-configuration-module-resolution.md#source-packages)
+  entry.
 
 Path traversal uses one limit for every field. A second limit at the lexical
 path of `repoRoot` was rejected, because a directory could then pass for one
 field and fail for another.
+
+An invalid source package entry fails as every other `moduleResolution` value
+does. A warning that skips the entry was rejected, because a folder outside
+the package root is unsafe, not only wrong.
 
 Additional watch rules cannot override the package-owned classifications: the
 rebuild of configured sources and modules, the reload for configured and
@@ -144,15 +158,13 @@ through `definePage`.
 
 ## Git Boundary
 
-Before reading Git, `repoRoot` must resolve through symlinks to the same path
-as `git rev-parse --show-toplevel` run from that directory. A nested root fails
-with `config-invalid`, naming both paths. This validation belongs to the Git
-boundary, not to unconditional config loading: Serve without a comparison and
-`build` without Changes work without Git, and an explicit comparison request
-keeps the configuration error. Missing refs or history keep their
-command-specific errors. `publish` requires a clean checkout under the
-[upload contract](./mokly-upload.md). Serve, `build`, and Changes validate
-before their first Git read.
+Before a Git read, `repoRoot` must resolve through symlinks to the path that
+`git rev-parse --show-toplevel` gives from that directory. A nested root fails
+with `config-invalid` and names both paths. Serve without a comparison and
+`build` without Changes work without Git. An explicit comparison keeps the
+configuration error. Missing refs or history keep their command-specific
+errors. `publish` requires a clean checkout under the
+[upload contract](./mokly-upload.md).
 
 ## Layout
 
@@ -172,11 +184,14 @@ globs select; the file kinds are those of the
 
 ## Roots
 
-The [root field contract](./mokly-root-discovery.md#root-fields) defines the
-strict `dir`, `files`, `path`, and `transparent` fields and their defaults.
+The [root field contract](./mokly-root-discovery.md#root-fields) defines
+`dir`, `files`, `path`, `transparent`, `storybook`, and their defaults.
+A root needs `dir` unless it names a Storybook folder and takes its
+[directories from `main.*`](./mokly-root-discovery.md#roots-from-main).
+Under the Vite adapter, the Storybook folder of a root selects the [setup of its files](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file),
+which the [optional file](./mokly-vite-adapter-storybook.md#the-optional-file) can change for each folder.
 The [root discovery contract](./mokly-root-discovery.md#traversal-and-ownership)
-defines traversal, folder-record ownership, filesystem races, and the source
-inventory.
+defines traversal, folder-record ownership, filesystem races, and the source inventory.
 
 Every matched file belongs to exactly one root. The
 [root discovery contract](./mokly-root-discovery.md) defines overlap
@@ -190,23 +205,5 @@ the loader boundary; public files use the
 
 ## Module Resolution
 
-`moduleResolution` has no defaults beyond esbuild's platform behaviour in the
-[sidecar](./mokly-sidecar.md#bundling). Package roots must be in-repository
-directories containing `package.json`; their `node_modules` directories
-supplement consumer lookup. Alias keys and targets accept bare package
-specifiers only. JavaScript and CSS apply one longest-key alias substitution.
-Alias targets resolve from the
-configuration directory through Node's ancestor lookup, then the configured
-package roots.
-Conditions, package fields, and extensions are ordered,
-deduplicated lists: duplicate values are removed and the first occurrence
-keeps its position. Loader keys are extensions and values are supported JavaScript-safe
-esbuild loader names. The `css` loader is rejected for every extension because
-it would emit an undelivered sibling stylesheet. React and React DOM resolve
-from the consumer through the sidecar's bundle, so these options cannot
-introduce a second React runtime. For the base side of a comparison the
-settings name the ancestor and explicit `node_modules` directories that the
-[dependency tiers](./mokly-comparison.md#sides) chose. Each importer starts at its
-matching directory, including outside-configuration and nested workspace imports.
-Configuration ancestors and explicit package roots provide fallback lookup.
-An unmappable lookup or a used directory missing from the base installation produces a `base-dependencies` warning naming its directory.
+The [module resolution contract](./mokly-configuration-module-resolution.md)
+defines `moduleResolution`, its source packages included.

@@ -29,7 +29,11 @@ export const CANVAS_EVENTS = [
   "canvas-key",
   "canvas-focus",
   "canvas-blur",
+  "canvas-scroll",
+  "canvas-press",
 ] as const;
+/** The event names that wire version 5 adds to version 4. */
+export const VERSION_5_EVENTS = ["canvas-scroll", "canvas-press"] as const;
 export const EVENTS = [...DEFAULT_EVENTS, ...CANVAS_EVENTS] as const;
 export type ProbeEventType = (typeof EVENTS)[number];
 export type JsonObject = Record<string, unknown>;
@@ -111,3 +115,10 @@ export const origin = (value: unknown): value is string => {
     return false;
   }
 };
+/**
+ * A host origin of any scheme with an authority, such as an application's own
+ * scheme. The form excludes `"null"`, `file://`, a path and the wildcard
+ * targets. Exact comparison with a browser origin rejects the rest.
+ */
+export const hostOrigin = (value: unknown): value is string =>
+  textMatch(value, /^[a-z][a-z\d+.-]*:\/\/[^\s/?#@\\]+$/, 2048);

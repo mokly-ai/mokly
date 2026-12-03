@@ -8,8 +8,7 @@
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import { snapshotViewPath } from "../../packages/viewer/src/navigation/routes.js";
-
+import { currentPanePath } from "./comparison_frames.js";
 import {
   documentExtent,
   layerOffsets,
@@ -22,7 +21,6 @@ import {
   sharedViewports,
 } from "./comparison_sections.js";
 import { comparisonPaths, test } from "./comparison_test.js";
-import { comparisonIndex } from "./comparison_ui.js";
 import { blockedFormSubmission } from "./shell_error_allowances.js";
 
 /** Mark the pane's window, so that a replaced document is seen. */
@@ -57,11 +55,8 @@ for (const viewport of ["desktop", "mobile"] as const)
     page,
     allowBrowserError,
     baseURL,
-    request,
   }) => {
     allowBrowserError(blockedFormSubmission);
-    const index = await comparisonIndex(request, baseURL);
-    const generation = new URL(index.comparisonUrl, baseURL);
     await openComparison(
       page,
       comparisonPaths.changed,
@@ -79,10 +74,8 @@ for (const viewport of ["desktop", "mobile"] as const)
     });
     await expect(away).toHaveAttribute(
       "href",
-      new URL(
-        snapshotViewPath("after", comparisonPaths.unchanged, viewport, "light"),
-        generation,
-      ).href,
+      new URL(currentPanePath(comparisonPaths.unchanged, viewport), baseURL)
+        .href,
     );
     await markPane(frame);
     await away.click();

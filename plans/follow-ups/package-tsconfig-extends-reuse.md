@@ -8,9 +8,12 @@
   from design item 4 of the absolute paths reuse evidence plan on branch
   `calummoore/mokly-absolute-paths-evidence-fix-zqzl` and from the options
   check of this item, with the remaining risk of marked Serve edit compiles.
-- **Location:** `packages/mokly/src/sidecar/config-inputs.ts:148` to line 149,
-  `packages/mokly/src/sidecar/config-inputs.ts:34` to line 48,
-  `packages/mokly/src/sidecar/resolution-evidence.ts:183` to line 218,
+- **Location:** `packages/mokly/src/sidecar/config-inputs.ts:195` to line 196
+  (`ConfigChain.inherited`),
+  `packages/mokly/src/sidecar/config-inputs.ts:49` to line 63
+  (`ConfigInputs.scope`),
+  `packages/mokly/src/sidecar/resolution-evidence.ts:179` to line 215
+  (`package` and `targets`),
   `packages/mokly/src/sidecar/serve-edit-paths.ts:43` to line 44, and
   `packages/mokly/src/sidecar/serve-edit-paths.ts:104` to line 116.
 - **Reason:** The bundle disk cache change records only relative `extends`
@@ -47,14 +50,16 @@
     includes each file that a tsconfig `extends` chain names, under the
     section "Compiled Recipes And Release" of
     `docs/protocol/mokly-sidecar-modules.md`.
-  - `readConfig` in `packages/mokly/src/sidecar/config-inputs.ts:148` to line
-    149 accepts only an `extends` value that starts with `.`. A package name
-    or an absolute path throws "unsupported configuration extends". It
+  - The guard in `ConfigChain.inherited`, at
+    `packages/mokly/src/sidecar/config-inputs.ts:195` to line 196, accepts
+    only an `extends` value that starts with `.`. A package name or an
+    absolute path throws "unsupported configuration extends".
+    `ConfigChain.readConfig` calls that method for each `extends` value. It
     throws before it reads the local `compilerOptions`, so the sidecar reads
     no setting of such a chain, local or inherited.
-  - `scope`, at lines 32 to 45 of the same file, catches that error and marks
-    the evidence incomplete. The recorder takes this safe path for every form
-    that it cannot map.
+  - `ConfigInputs.scope`, at lines 49 to 63 of the same file, catches that
+    error and marks the evidence incomplete. The recorder takes this safe
+    path for every form that it cannot map.
   - The same section of `docs/protocol/mokly-sidecar-modules.md` sets the
     result for incomplete evidence:
     - The compilation is never reused, also in the same process.
@@ -77,10 +82,9 @@
     file directly.
   - `ResolutionEvidence` in
     `packages/mokly/src/sidecar/resolution-evidence.ts` already records the
-    package lookup of a bare import. `package`, `targets`, and `exports`, at
-    lines 192 to 256, record each `node_modules` level, the package
-    manifest, and the export targets, with absent candidates and link
-    targets.
+    package lookup of a bare import. `package` and `targets`, at lines 179
+    to 215, record each `node_modules` level, the package manifest, and the
+    export targets, with absent candidates and link targets.
   - On 2026-11-16 a warm head compile of `examples/basic` took 1.5 s or more
     on the measuring machine. A describe took 0.26 s on 2026-10-30. Every
     `extends` in this repository is relative, so `examples/basic` keeps
@@ -102,15 +106,15 @@
     whole, also under a package `extends`. The sidecar cannot use this,
     because its reader stops at the package `extends`.
   - For a chain with a package `extends`, `ServeEditPaths.scope`, at lines
-    142 to 154 of that file, gives no settings, and lines 88 to 89 skip the
-    import. The compile then adds no folders for any `paths` or `baseUrl` of
-    the chain, local or inherited, and it keeps its marker and the live
-    checks of `main`. The performance orchestrator chose this on 2026-11-18,
-    under the user's delegation of 2026-11-16. Withholding the marker would
-    remove edit reuse from common catalogues, such as those that extend
-    `expo/tsconfig.base`. F, G, and H each change this marked live-check
-    rule in `docs/protocol/mokly-sidecar-recipes.md`, so the performance
-    orchestrator approves that change.
+    104 to 116 of that file, gives no settings. So `ServeEditPaths.accept`
+    skips the import, at lines 43 to 44. The compile then adds no folders for
+    any `paths` or `baseUrl` of the chain, local or inherited, and it keeps
+    its marker and the live checks of `main`. The performance orchestrator
+    chose this on 2026-11-18, under the user's delegation of 2026-11-16.
+    Withholding the marker would remove edit reuse from common catalogues,
+    such as those that extend `expo/tsconfig.base`. F, G, and H each change
+    this marked live-check rule in `docs/protocol/mokly-sidecar-recipes.md`,
+    so the performance orchestrator approves that change.
   - Probes of 2026-11-18 show the forms that keep this marked risk. Native
     esbuild 0.28.2 probes showed how esbuild reads inherited settings, and
     Mokly probes showed what marked reuse then serves:
@@ -279,6 +283,9 @@
   mapped target folders of readable configurations in the marked live
   checks, from the absolute paths fix of 2026-11-18.
 - **Related:**
+  - [Workspace layout extensions](./package-tsconfig-layout-extends.md)
+    can share package configuration lookup with this item. It uses the
+    inherited `rootDir` and `outDir` in the JavaScript and CSS layout rules.
   - [jsconfig-resolution-input.md](./jsconfig-resolution-input.md): an
     extends target that F or G records still has the watch and render-key
     gap of that item. That item also records the missing base files in the
@@ -287,6 +294,7 @@
   - [in-process-resolution-coherence.md](./in-process-resolution-coherence.md):
     its option E is the same kind of esbuild observer as I. Each item can
     merge alone.
+  - [marked-scope-read-reuse.md](./marked-scope-read-reuse.md): the same configuration chain. A cache of scope reads changes nothing for a package `extends`, because that file gets no scope read result.
 - **Recommendation:** G. It gives captured reuse and removes the marked stale
   output, also after a base change, and a lookup-order miss costs only
   reuse. With F, a parity miss gives complete but wrong evidence, so every

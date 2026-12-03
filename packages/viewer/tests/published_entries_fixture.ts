@@ -19,7 +19,7 @@ import { shellCatalogueModel } from "../src/catalogue/shell_model.js";
 import type { Catalogue } from "../src/shell/catalogue.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 
-import { rawIndexFixture } from "./catalogue_v9_fixture.js";
+import { rawIndexFixture } from "./catalogue_v10_fixture.js";
 
 /** The Changes state of one published entry. */
 export type ScreenChange = "changed" | "removed" | "unmodified";

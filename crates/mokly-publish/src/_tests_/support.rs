@@ -1,16 +1,17 @@
 //! Small immutable catalogue and protocol response factories.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use bytes::Bytes;
 use mokly_git::command::CancellationMock;
-use mokly_model::output::artifact::{Artifact, File};
-use mokly_model::output::inventory::Inventory;
+use mokly_model::output::artifact::Artifact;
+use mokly_model::output::ownership::{Entry, Ownership};
 use mokly_model::output::repository::Repository;
-use mokly_model::output::upload::{BuildInventory, Comparison, Publication};
+use mokly_model::output::upload::{BuildInventory, Comparison, Publication, UploadMetadata};
 use mokly_model::output::validation::{INDEX, MANIFEST, MARKER, digest};
+use mokly_model::versions::EXPORT_OWNERSHIP;
 use serde_json::{Value, json};
 use unimock::{MockFn, Unimock, matching};
 
@@ -19,7 +20,7 @@ use crate::http::{Body, Response};
 use crate::redaction::Secret;
 use crate::runtime::{self, ClockMock, ReporterMock};
 use crate::settings::Settings;
-use crate::snapshot::Prepared;
+use crate::snapshot::{BlobSource, BlobSourceMock, Prepared};
 
 pub(super) fn publication() -> Publication {
     Publication {
@@ -42,60 +43,98 @@ pub(super) fn inventory(comparison: bool) -> BuildInventory {
     }
 }
 
-pub(super) fn artifact(comparison: bool) -> Artifact {
-    let inventory = inventory(comparison);
-    let mut files = Inventory::default();
-    for (path, bytes) in [
+pub(super) struct Fixture {
+    pub(super) artifact: Artifact,
+    pub(super) files: BTreeMap<String, Bytes>,
+}
+
+pub(super) fn with_files(mut files: BTreeMap<String, Bytes>, metadata: UploadMetadata) -> Fixture {
+    files.insert(MANIFEST.to_owned(), metadata.bytes().unwrap().into());
+    let ownership = Ownership {
+        schema_version: EXPORT_OWNERSHIP,
+        files: files
+            .iter()
+            .map(|(path, bytes)| Entry {
+                path: path.clone(),
+                sha256: digest(bytes),
+                size: bytes.len() as u64,
+            })
+            .collect(),
+    };
+    files.insert(MARKER.to_owned(), ownership.bytes().unwrap().into());
+    Fixture {
+        artifact: Artifact {
+            directory: PathBuf::from("/private/publish"),
+            ownership,
+            metadata: Some(metadata),
+        },
+        files,
+    }
+}
+
+pub(super) fn catalogue(inventory: &BuildInventory, extra: Option<(&str, Bytes)>) -> Fixture {
+    let mut files: BTreeMap<_, _> = [
         ("index.html", b"shell".as_slice()),
         ("404.html", b"shell".as_slice()),
         ("static/one.txt", b"one".as_slice()),
         ("static/same.txt", b"one".as_slice()),
         ("static/two.txt", b"two".as_slice()),
-    ] {
-        files.insert(path.into(), bytes.into()).unwrap();
-    }
+    ]
+    .into_iter()
+    .map(|(path, bytes)| (path.to_owned(), Bytes::from_static(bytes)))
+    .collect();
     let index = match &inventory.comparison {
         Some(comparison) => {
-            json!({"schemaVersion":9,"base":comparison.base_ref,"baseCommit":comparison.base_sha,"changesStatus":"ready"})
+            json!({"schemaVersion":10,"base":comparison.base_ref,"baseCommit":comparison.base_sha,"changesStatus":"ready"})
         }
-        None => json!({"schemaVersion":9,"base":"origin/main","changesStatus":"unavailable"}),
+        None => json!({"schemaVersion":10,"base":"origin/main","changesStatus":"unavailable"}),
     };
-    files
-        .insert(INDEX.into(), serde_json::to_vec(&index).unwrap().into())
-        .unwrap();
-    Artifact::finalize(
-        PathBuf::from("/private/publish"),
-        files,
-        Some(publication().metadata(&inventory).unwrap()),
-    )
-    .unwrap()
+    files.insert(INDEX.to_owned(), serde_json::to_vec(&index).unwrap().into());
+    if let Some((path, bytes)) = extra {
+        files.insert(path.to_owned(), bytes);
+    }
+    with_files(files, publication().metadata(inventory).unwrap())
+}
+
+pub(super) fn artifact(comparison: bool) -> Fixture {
+    catalogue(&inventory(comparison), None)
+}
+
+pub(super) fn artifact_with_file(path: &str, bytes: Bytes) -> Fixture {
+    catalogue(&inventory(false), Some((path, bytes)))
 }
 
 pub(super) fn prepared_with_file(path: &str, bytes: Bytes) -> Prepared {
-    let base = artifact(false);
-    let mut files = Inventory::default();
-    for file in base
-        .files
-        .into_iter()
-        .filter(|file| file.path != MANIFEST && file.path != MARKER)
-        .chain(std::iter::once(file(path, &bytes)))
-    {
-        files.insert(file.path, file.bytes).unwrap();
-    }
-    let artifact = Artifact::finalize(
-        base.directory,
-        files,
-        Some(publication().metadata(&inventory(false)).unwrap()),
-    )
-    .unwrap();
-    Prepared::new(&artifact).unwrap()
+    prepare(&artifact_with_file(path, bytes))
 }
 
-pub(super) fn file(path: &str, bytes: &[u8]) -> File {
-    File {
-        path: path.to_owned(),
-        bytes: Bytes::copy_from_slice(bytes),
-    }
+pub(super) fn prepared(comparison: bool) -> Prepared {
+    prepare(&artifact(comparison))
+}
+
+pub(super) fn prepare(fixture: &Fixture) -> Prepared {
+    Prepared::new(fixture.artifact.clone(), source(fixture)).unwrap()
+}
+
+pub(super) fn source(fixture: &Fixture) -> Arc<dyn BlobSource> {
+    let files: BTreeMap<_, _> = fixture
+        .files
+        .iter()
+        .filter(|(path, _)| !matches!(path.as_str(), MARKER | MANIFEST))
+        .map(|(path, bytes)| (path.clone(), bytes.clone()))
+        .collect();
+    Arc::new(Unimock::new(
+        BlobSourceMock::read
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, entry| Ok(files[&entry.path].to_vec()))),
+    ))
+}
+
+pub(super) fn plan_size(fixture: &Fixture) -> u64 {
+    [MANIFEST, MARKER, INDEX]
+        .iter()
+        .map(|path| fixture.files[*path].len() as u64)
+        .sum()
 }
 
 pub(super) fn settings(concurrency: u8) -> Settings {

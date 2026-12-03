@@ -18,7 +18,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::bundle::BundleState;
 use crate::input_stamp::InputStamp;
-use crate::leases::BundleLease;
+use crate::leases::{BundleEpoch, BundleLease};
 use crate::physical_inputs::PhysicalInputsMock;
 use crate::runtime::Runtime;
 use crate::{bundle_inputs, render_environment, stylesheets};
@@ -60,6 +60,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
                                 modules: vec!["/repo/postcss.mjs".into()],
                             },
                             dependencies: vec![Dependency {
+                                source: None,
                                 kind: DependencyKind::File,
                                 path: "/repo/input.txt".into(),
                                 plugin: Some("fixture".into()),
@@ -73,9 +74,11 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
                             let mut reply = result(startup.then(plan), evidence());
                             reply.generation = if *count == 1 { "old" } else { "new" }.into();
                             reply.modules = vec![Module {
+                                package_import: None,
                                 path: "renderer.ts".into(),
                                 imports: vec!["theme.module.css".into()],
                                 digest: None,
+                                imported_asset: None,
                             }]
                             .into();
                             MethodResult::Bundle(Box::new(reply))
@@ -139,6 +142,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
                     path: "theme.module.css".into(),
                     stylesheets: vec!["theme.module.css".into()],
                     excluded: Default::default(),
+                    vite_folder: None,
                     local_css: true,
                 })
                 .unwrap();
@@ -146,6 +150,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
         let params = bundle_inputs::params(&config, &[], &side);
         let previous = result(None, evidence());
         let state = Arc::new(BundleState {
+            package_imports: Default::default(),
             persistence_identity: None,
             repository: config.repo_root.clone(),
             settings: bundle_inputs::cache_key(
@@ -155,15 +160,20 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
                 runtime.dependency_tree.as_ref(),
             )
             .unwrap(),
-            lease: Arc::new(BundleLease {
-                id: "old".into(),
-                epoch: 1,
-                pool: runtime.pool.clone(),
+            storybook_entries: Default::default(),
+            lease: runtime.bundle_leases.remember(BundleLease {
+                epoch: BundleEpoch {
+                    id: "old".into(),
+                    number: 1,
+                    pool: runtime.pool.clone(),
+                },
+                class_maps_digest: "previous maps".into(),
             }),
-            class_maps_digest: "previous maps".into(),
             definitions: definitions(),
             modules: BTreeMap::from([("renderer.ts".into(), vec!["theme.module.css".into()])]),
+            folder_graphs: Default::default(),
             module_digests: BTreeMap::new(),
+            imported_assets: Default::default(),
             render: render_environment::RenderEnvironment::default(),
             stamp: InputStamp {
                 files: if css_before_bundle {

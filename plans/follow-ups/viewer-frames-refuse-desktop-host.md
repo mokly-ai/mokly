@@ -1,28 +1,32 @@
-# Viewer frames do not accept the desktop host
+# Prove desktop screen frames after the release
 
-- **Severity:** Medium (estimate). **Effort:** Medium (estimate). **Confidence:** High. **Harder later:** No.
+- **Severity:** High (estimate: without the proof, a broken release leaves every desktop user without previews). **Effort:** Small (estimate: two release merges, one dependency update and one manual check). **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
-- **Added:** 2026-10-30, from the post-merge tasks of the deleted `plans/desktop-app-shell.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `packages/frame/src/probe/values.ts:99-106`, `packages/frame/src/adapters/post_message_adapter.ts:24-34`, `docs/protocol/mokly-frame-probe-wire.md:9` and `:23`, `packages/app/src/viewer/published.web.tsx:81-88`, `packages/desktop/src/_tests_/viewer.ts:40`, and the section "Current Viewer Limit" of `docs/protocol/cloud/desktop-app.md`.
-- **Reason:** The fix changes a requirement of the Mokly frame probe protocol, which the owner must approve, and the frame proof needs a packaged desktop shell and a catalogue that the changed CLI published.
-- **Checked:** 2026-11-17, in the combined repository. The problem is still open. `origin` in `packages/frame/src/probe/values.ts:99-106` accepts only an `http:` or `https:` origin. The adapter and the frame probe of each published screen use it, so both reject `mokly-app://desktop`. Nobody made a frame proof in the shell.
+- **Added:** 2026-10-30, from the post-merge tasks of the deleted `plans/desktop-app-shell.md`, on the branch `calummoore/plans-skill-update`. Narrowed on 2026-12-01, on the branch `calummoore/preview-could-not-be-loaded-baib`, which made the code change.
+- **Location:** `packages/frame/src/probe/values.ts:119` (`hostOrigin`), `crates/mkc-catalogue-server/src/frame_probe.rs`, `packages/desktop/src/_tests_/viewer.ts`, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
+- **Reason:** The proof needs a released Mokly CLI, a released desktop shell, and a publication that the released CLI made, and all three come after the merge.
 
 - **Terms:**
-  - **Desktop origin:** `mokly-app://desktop`, the origin from which the Electron shell serves the bundled web export.
+  - **Desktop origin:** `mokly-app://desktop`, the origin from which the Electron shell serves the bundled web export of the app.
   - **`postMessageAdapter`:** The frame adapter of `@mokly/frame`, which `@mokly/viewer` exports. It lets the viewer talk to a screen frame on the catalogue origin.
-  - **Frame probe:** The script that the CLI embeds in each published screen. It answers the adapter from inside the frame. Its earlier name was the inspector.
+  - **Frame probe:** The script that the CLI embeds in each published screen. It answers the adapter from inside the frame.
+  - **Smoke repository:** `mokly-ai/mokly-build-smoke`, a minimal catalogue that pins `@mokly/mokly` and that Mokly Cloud builds for live checks. `docs/ops/build-template.md` describes it.
+  - **Screen frame:** One preview of a screen on the viewer canvas, such as the Desktop frame or the Mobile frame of a variant. A mounted frame has `data-mokly-frame-state="ready"`. A failed frame shows "This preview could not be loaded." with Try again.
 - **Background:**
-  - The desktop shell serves the app from its own origin. Decision 1A of 2026-10-15 kept `mokly-app://desktop` as that origin.
-  - `docs/protocol/mokly-frame-probe-wire.md:9` and `:23` require an HTTP(S) frame origin and an HTTP(S) host origin. So the adapter throws `FrameError("origin")` in the shell, and the shell shows no managed screen frame. `packages/desktop/src/_tests_/viewer.ts:40` asserts that frame error state.
-  - The cloud uses the workspace `@mokly/frame`, `@mokly/viewer` and `@mokly/mokly` packages. So one change can fix the Mokly side and the cloud side together, with no release and no version bump.
-  - Mokly never depends on the cloud, as `docs/protocol/repository-layout.md` requires. So the new Mokly rule must not name the desktop origin. For example, it can accept a canonical origin of any standard scheme, or a host origin that the host gives to the adapter.
+  - Until this change, the adapter and the frame probe accepted only an HTTP(S) host origin. In the desktop shell every screen frame showed "This preview could not be loaded.", also with `@mokly/mokly` 0.22.0, whose frame probe speaks wire version 4.
+  - On 2026-12-01 the owner chose to accept a host origin of any scheme with an authority. The frame origin stays HTTP(S). `docs/protocol/mokly-frame-probe-wire.md` holds the rule.
+  - `@mokly/mokly` 0.23.0 and desktop 0.4.0 were released before the change. So the change ships in the first release after each of them.
+  - Release Please opens one release pull request for Mokly, from the repository root, and one for the desktop shell, from the `packages` path. `.github/workflows/release.yml` publishes each release after its pull request merges, and `.github/workflows/desktop-release.yml` builds the desktop assets.
+  - The adapter reaches the shell only in a new desktop release, because the shell serves a bundled export. Outside Mokly Cloud, the frame probe reaches a catalogue only when the project publishes again with a CLI release that holds the change.
+  - The desktop smoke test publishes `crates/mkc-mokly-contract/fixtures/dogfood.tar.gz`. The change regenerated that fixture with `cargo xtask mokly-fixtures`, so the fixture holds the new frame probe, and the test expects a ready frame before any release.
+  - On 2026-12-02 the owner chose that the Mokly Cloud catalogue server answers `/mokly-viewer/client/frame-probe.js` of each publication with the probe of its own deploy. So a cloud publication gets the current probe with no republish, whatever CLI made it. `docs/protocol/cloud/catalogue-hosting.md`, section "Frame Probe", holds the rule.
+  - Since #642, the probe speaks wire version 5 only. Desktop 0.4.1 speaks version 4, so it shows the frame error in every cloud frame after that deploy. On 2026-12-02 the owner accepted this while the product is not live. The proof therefore needs desktop 0.5.0 or later. `plans/follow-ups/frame-probe-answers-previous-wire-version.md` holds the later fix.
 - **Task:** Do the steps below in order.
-  - Get the owner's approval for the changed host-origin rule of `docs/protocol/mokly-frame-probe-wire.md`, because it changes a requirement.
-  - In one change, update `origin`, the adapter, the protocol page and the tests of `packages/frame`. Change `packages/desktop/src/_tests_/viewer.ts` to expect a mounted frame. Update the section "Current Viewer Limit" of `docs/protocol/cloud/desktop-app.md`. When the contract fixtures change, regenerate them with `cargo xtask mokly-fixtures`.
-  - After the deploy, publish each hosted catalogue again with the changed CLI, so that its frame probe accepts the desktop host.
-  - Prove that screen frames render in the shell.
-- **Impact if no action:** The desktop shell cannot show screen frames, so it is not yet useful for reading a catalogue.
-- **Needs:** The owner's approval of the changed frame protocol rule, the deployed change, and a packaged shell.
-- **Done when:** Screen frames render in the shell, served from `mokly-app://desktop`, from a publication that the changed CLI made.
-
-Source: [the post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/desktop-app-shell.md?plain=1#L796-L825) of the deleted plan.
+  - Wait for the deploy of the change that serves the cloud's probe.
+  - Merge the desktop release pull request that brings a version 5 adapter, 0.5.0 or later, and wait for its release assets.
+  - Install or update the desktop shell, open the smoke catalogue, and check that the Desktop and Mobile frames of the Welcome screen show their content and no "This preview could not be loaded." line. The smoke repository needs no new publish.
+  - Also open a catalogue that an earlier admitted release published, such as `@mokly/mokly` 0.25.0, and check its frames in the same way. Since #646 the receiver and the stored-index reader accept only catalogue index 10, which 0.25.0 and later write, so a 0.24.0 or earlier catalogue must publish again with 0.25.0 or later first.
+- **Impact if no action:** Nobody knows whether installed shells show previews.
+- **Needs:** The deploy, a desktop release with a version 5 adapter, and a Mac or Linux machine with the installed shell.
+- **Done when:** The installed desktop shell shows the screen frames of the smoke catalogue and of a catalogue that an older CLI published.
+- **Related:** [desktop-release-before-layout-release.md](./desktop-release-before-layout-release.md): a weak link. It uses the same two release pull requests for the same class of cause: a viewer change reaches desktop installs only through a desktop release. The release steps here are done, because commit `b267fde0e` is in `v0.24.0` and in `desktop-v0.4.1`, so the orders of the two tasks do not conflict. The check of an installed shell here can run with that task. Neither item waits for the other.

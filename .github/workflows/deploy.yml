@@ -212,7 +212,7 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version-file: .nvmrc
-          cache-dependency-path: package-lock.json
+          package-manager-cache: false
       - name: Install npm
         if: steps.credentials.outputs.enabled == 'true'
         run: npm install --global npm@11.21.0
@@ -423,11 +423,13 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
-          cache-dependency-path: package-lock.json
+          package-manager-cache: false
       - name: Install npm and locked dependencies
         run: |
           npm install --global npm@11.21.0
           npm ci
+      - name: Build UI package for the email tokens
+        run: npm run build --workspace @mokly/ui
       - name: Check committed templates against the mockups
         run: npm run emails:check
       - name: Check dedicated sync identity
@@ -481,7 +483,8 @@ jobs:
       - name: Restore Rust dependencies
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          key: catalogue-main-preview
+          # Both catalogue jobs build the same crates, so they share one cache.
+          shared-key: stripe-catalogue
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Validate the Stripe catalogue offline
@@ -758,11 +761,13 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
-          cache-dependency-path: package-lock.json
+          package-manager-cache: false
       - name: Install npm and locked dependencies
         run: |
           npm install --global npm@11.21.0
           npm ci
+      - name: Build UI package for the email tokens
+        run: npm run build --workspace @mokly/ui
       - name: Check committed templates against the mockups
         run: npm run emails:check
       - name: Check dedicated sync identity
@@ -816,7 +821,7 @@ jobs:
       - name: Restore Rust dependencies
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          key: catalogue-production
+          shared-key: stripe-catalogue
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Validate the Stripe catalogue offline

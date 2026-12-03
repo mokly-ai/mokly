@@ -16,11 +16,18 @@ import { sideRequire } from "./importer-resolution.js";
 import { ModulePaths } from "./module-paths.js";
 import {
   currentEvidence,
+  markedEvidence,
   PhysicalInputReader,
 } from "./physical-input-reader.js";
 import { checkRecipeSize } from "./recipe-size.js";
+import { RegistryBridge } from "./registry-bridge.js";
 import { directoryFiles } from "./resolution-inputs.js";
+import { StoryComponents } from "./story-components.js";
+import { previewModules, previewsCurrent } from "./storybook-folders.js";
 import { toolchainIdentity } from "./toolchain.js";
+import { storybookSetupsCurrent } from "./vite-project-config.js";
+import { setupCandidate } from "./vite-setup-input.js";
+import { currentViteToolchain } from "./vite-toolchain.js";
 
 /**
  * The generation id: the compilation identity `bundle` hashes, plus the core's
@@ -65,7 +72,12 @@ export function restore(
       );
     if (compiled.peers[name] !== undefined) return compiled.peers[name]!;
     if (isBuiltin(name)) return native.resolve(name, options);
-    fallback ??= sideRequire(ModulePaths.createSync(params), file);
+    if (!fallback) {
+      const paths = ModulePaths.createSync(params);
+      for (const [, file] of previewModules(compiled.storybookPreviews))
+        paths.addConfigured(file);
+      fallback = sideRequire(paths, file);
+    }
     return fallback.resolve(name, options);
   };
   const require = ((name: string) => native(resolve(name))) as NodeJS.Require;
@@ -75,6 +87,7 @@ export function restore(
       resolve(name, options),
     { paths: native.resolve.paths },
   );
+  const registrations = new RegistryBridge();
   return {
     id,
     params,
@@ -86,10 +99,17 @@ export function restore(
     cssModules: new Set(compiled.cssModules),
     sources: new Map(Object.entries(compiled.sources)),
     runtime: new AuthoringRuntime(),
+    graphs: new Map(),
+    entryGraphs: new Map(
+      compiled.vite?.folderGraphs?.flatMap(({ folder, roots }) =>
+        roots.map((root) => [root, folder] as const),
+      ),
+    ),
     handles: new Map(),
-    registrations: new Map(),
+    registrations,
     savedSlots: new Map(),
     stories: new Map(),
+    storyComponents: new StoryComponents(registrations),
     require,
   };
 }
@@ -122,11 +142,14 @@ export async function reuse(
   capture: BundleCapture = "full",
   selected?: (source: Generation) => void,
 ): Promise<Generation | undefined> {
+  if (params.vite && capture === "full") return;
   const paths = await ModulePaths.create(params);
   params = { ...params, sourceRoot: paths.sourceRoot };
   const settings = (value: BundleParams) =>
     JSON.stringify({ ...value, evaluation: undefined });
-  const toolchain = await toolchainIdentity();
+  const toolchain = await (params.vite
+    ? currentViteToolchain(params)
+    : toolchainIdentity());
   const candidates = [...generations];
   const captured = candidates.filter(
     ({ compiled: { reuseEvidence } }) =>
@@ -134,14 +157,8 @@ export async function reuse(
   );
   const uncaptured =
     capture === "serveEdit"
-      ? candidates.filter(
-          ({ compiled: { reuseEvidence } }) =>
-            !reuseEvidence.complete &&
-            !reuseEvidence.durable &&
-            reuseEvidence.uncaptured === "serveEdit" &&
-            Object.values(reuseEvidence.inputs).every((value) =>
-              ["file", "absent", "link"].includes(value.kind),
-            ),
+      ? candidates.filter(({ compiled: { reuseEvidence } }) =>
+          markedEvidence(reuseEvidence),
         )
       : [];
   const peers = candidates.filter(
@@ -157,10 +174,25 @@ export async function reuse(
     )
       continue;
     const current =
+      (await storybookSetupsCurrent(
+        paths.sourceRoot,
+        generation.compiled.vite?.storybookSetups ?? {},
+      ).catch(() => false)) &&
+      (!params.storiesFiles.length ||
+        (generation.compiled.storybookPreviews !== undefined &&
+          (await previewsCurrent(
+            paths.sourceRoot,
+            generation.compiled.storybookPreviews,
+          ).catch(() => false)))) &&
       (await currentFileInputs(
         generation.compiled.inputs,
         likelyChanged(generation, peers),
         (file) => (lastFailedInput = file),
+      )) &&
+      (await everyInput(
+        generation.compiled.vite?.envInputs ?? [],
+        async ({ file, name, digest }) =>
+          file === null || (await setupCandidate(name, file)).digest === digest,
       )) &&
       (await everyInput(
         Object.entries(generation.compiled.inputDirectories),
@@ -176,7 +208,10 @@ export async function reuse(
           ));
     if (current) {
       selected?.(generation);
-      return restore(params, generation.compiled, generation.modules);
+      return generation.id ===
+        generationId(generation.compiled.identity, params.evaluation)
+        ? generation
+        : restore(params, generation.compiled, generation.modules);
     }
   }
 }

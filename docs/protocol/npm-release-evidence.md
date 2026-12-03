@@ -20,7 +20,7 @@ treated as proof. The client uses these endpoints:
 - `actions/workflows/ci.yml/runs` for successful push and pull-request runs;
 - `commits/{sha}/pulls` for merged pull requests associated with the tag commit;
 - `actions/runs/{id}/jobs` for the exact `Required CI` job result;
-- `actions/runs/{id}/artifacts` and `actions/artifacts/{id}/zip` for the ten
+- `actions/runs/{id}/artifacts` and `actions/artifacts/{id}/zip` for the
   dual-runtime Release Please `verification-*` reports; and
 - `git/commits/{sha}` for the tree named by an evidence commit.
 
@@ -35,18 +35,29 @@ workflows, other events, or unsuccessful runs are excluded. Candidate order is:
 Each candidate must also contain exactly one successful job named `Required CI`.
 An absent or unsuccessful job makes that candidate unavailable. An unavailable
 candidate is skipped so an older valid run for the same tree can still apply.
-Ordinary `main` push CI contains only the five-report Node 22.15 profile, so its
-otherwise successful tag-commit run is unavailable for publishing. The usual
-applicable candidate is the associated Release Please pull-request run, whose
-trusted same-repository profile adds Node 24 and produces all ten reports.
+Ordinary `main` push CI contains only the Node 22.15 profile, so it is
+unavailable for publishing. The push of a Release Please merge runs the
+[release profile](./ci-workflow.md#runtime-profiles), which adds the Node 24
+viewer reports, so its run proves the tagged commit itself. The Release Please
+pull-request run applies only while `main` did not move between that run and
+the merge, because its reports name a merge onto the earlier `main`.
+
+When no candidate applies, preparation waits while a push run of `ci.yml` on
+the tagged commit has not completed. It reads the state of that run each
+minute, for at most 120 minutes, and five failed reads in a row end the wait.
+Then it selects the candidates once more. Decision: wait inside preparation.
+Rejected: start the Release workflow on CI completion, which would run Release
+Please only after CI and change the event that every Release job reads.
 
 ## Identity And Completeness Proof
 
 The release checkout supplies the tagged commit and its tree. The downloaded
 artifact names
-must match the CI verification namespace, be unexpired, and yield exactly ten
-reports across `node-22.15.0` and `node-24`. All reports must name one full
-commit SHA. The ordinary five-report profile is complete ordinary CI evidence,
+must match the CI verification namespace, be unexpired, and yield exactly one
+report per viewer shard on each of `node-22.15.0` and `node-24` and one report
+per browser shard on `node-22.15.0`.
+All reports must name one full
+commit SHA. The ordinary single-runtime profile is complete ordinary CI evidence,
 but it is not release evidence and therefore classifies as absent here.
 
 The evidence commit is applicable when it is the tagged commit or when
@@ -75,7 +86,9 @@ Evidence selection produces one of three outcomes:
   exact-artifact checks.
 - `absent`: no candidate exists, a listing or download has a transport failure,
   the required job is unavailable, artifacts are missing or expired, the
-  evidence commit cannot be resolved, or its tree differs from the tag. The
+  evidence commit cannot be resolved, its tree differs from the tag, or the
+  push run of the tagged commit did not complete within the wait or its state
+  could not be read. The
   workflow stops with one error that tells the operator to re-run CI on the
   release commit and retry the release after CI passes.
 - `invalid`: an otherwise available report set is malformed, reports disagree on

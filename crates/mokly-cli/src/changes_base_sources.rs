@@ -14,6 +14,7 @@ use mokly_git::error;
 use mokly_git::identity::ObjectId;
 use mokly_git::repository::Repository;
 use mokly_git::source_key::CheckoutIdentity;
+use mokly_graph::styles::local_roots;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::base_dependencies::DependencySources;
@@ -47,7 +48,8 @@ pub(super) trait NativePhases: BaseProvider {
 pub struct NativeSources {
     pub(super) tree: Arc<dyn SourceTree>,
     pub(super) config: ResolvedConfig,
-    pub(super) inventory: Inventory,
+    /// Pending Storybook roots defer discovery until the base side has its dependencies.
+    pub(super) inventory: Option<Inventory>,
     pub(super) checkout: Option<CheckoutIdentity>,
     pub(super) dependencies: Option<DependencySources>,
 }
@@ -87,7 +89,7 @@ impl NativeBase {
         let early = self.early_sources(request)?;
         let loader: &dyn ConfigLoader = &Loader { tree: tree.clone() };
         let file = request.working_config.file.to_string_lossy();
-        let config = if matches!(tree.project(&request.working_config.file), Ok(None)) {
+        let mut config = if matches!(tree.project(&request.working_config.file), Ok(None)) {
             ResolvedConfig {
                 input: Config::default(),
                 roots: Vec::new(),
@@ -101,6 +103,15 @@ impl NativeBase {
                 Err(source) => return Err(Error::Catalogue { source }),
             }
         };
+        let working_packages = request.working_config.source_packages();
+        if config
+            .source_packages()
+            .is_some_and(|packages| !packages.is_empty())
+            || working_packages.is_some_and(|packages| !packages.is_empty())
+        {
+            config.modules.working_source_packages =
+                Some(working_packages.cloned().unwrap_or_default());
+        }
         if let Some(admission) = admission {
             admission.enter(if early.is_some() {
                 SourceCache::Leased
@@ -108,15 +119,20 @@ impl NativeBase {
                 SourceCache::Unleased
             })?;
         }
-        let discovery: &dyn Discovery = &Discoverer { tree: tree.clone() };
-        let inventory = match discovery.discover(&config, None) {
-            Ok(inventory) => inventory,
-            Err(source) => return Err(Error::Catalogue { source }),
+        let inventory = if config.needs_storybook() {
+            None
+        } else {
+            let discovery: &dyn Discovery = &Discoverer { tree: tree.clone() };
+            match discovery.discover(&config, None) {
+                Ok(inventory) => Some(inventory),
+                Err(source) => return Err(Error::Catalogue { source }),
+            }
         };
-        let needs_sidecar = config.modules.postcss.is_some()
-            || config.modules.renderer.is_some()
-            || inventory.files.iter().any(|file| {
-                !file.excluded && matches!(file.kind, SourceKind::Module | SourceKind::Stories)
+        let needs_sidecar = configured_sidecar(&config)
+            || inventory.as_ref().is_none_or(|inventory| {
+                inventory.files.iter().any(|file| {
+                    !file.excluded && matches!(file.kind, SourceKind::Module | SourceKind::Stories)
+                })
             });
         let dependencies = if needs_sidecar {
             Some(self.dependencies.sources(request, early)?)
@@ -134,8 +150,7 @@ impl NativeBase {
 
     /// An existing complete extraction can serve configuration reads without building one.
     fn early_sources(&self, request: &BaseSourcesRequest<'_>) -> Result<Option<Arc<Lease>>> {
-        let modules = &request.working_config.modules;
-        if modules.renderer.is_none() && modules.postcss.is_none() {
+        if !configured_sidecar(request.working_config) {
             return Ok(None);
         }
         let attached = self
@@ -158,3 +173,14 @@ impl NativeBase {
         }
     }
 }
+
+fn configured_sidecar(config: &ResolvedConfig) -> bool {
+    config.needs_storybook()
+        || config.modules.renderer.is_some()
+        || config.modules.postcss.is_some()
+        || (config.vite() && !local_roots(config, &Default::default()).is_empty())
+}
+
+#[cfg(test)]
+#[path = "_tests_/changes_base_sources_tests.rs"]
+mod changes_base_sources_tests;

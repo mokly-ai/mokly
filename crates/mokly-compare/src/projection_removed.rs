@@ -30,7 +30,10 @@ pub fn records(result: &ComparisonResult, historical: CatalogueReadModel) -> Vec
                 .expect("the base projection contains every selected removed entry");
             let metadata = match &mut entry {
                 CatalogueRecord::Screen(entry) => &mut entry.entry,
-                CatalogueRecord::Component(entry) => &mut entry.entry,
+                CatalogueRecord::Component(entry) => {
+                    entry.story = None;
+                    &mut entry.entry
+                }
                 CatalogueRecord::Page(entry) => &mut entry.entry,
                 CatalogueRecord::Document(entry) => &mut entry.entry,
                 CatalogueRecord::UseCase(entry) => &mut entry.entry,

@@ -13,8 +13,7 @@ serves, built with the same two baked origins; the shell adds the window, the
 page's origin, the navigation policy, the scheme handoff and the updater, and
 never reads the session cookie or the CSRF token. The product therefore opens
 without the network, which local mode needs. Local mode lands in a later plan
-after Mokly gains a serve contract for a host program, with the public
-download page; until then the shell publishes pre-releases only.
+after Mokly gains a serve contract for a host program.
 
 Read [Web application](./web-app.md) for the export it serves,
 [Desktop sign-in](./desktop-sign-in.md) for the screens of browser sign-in,
@@ -55,20 +54,21 @@ ignore these three variables and use the app server's production CSP unchanged.
 which the shell serves the export, its renderer settings, its window
 lifecycle and the [Mac window](./desktop-bundle.md#mac-window).
 
-## Current Viewer Limit
+## Screen Frames
 
-The viewer route, the cloud chrome and the catalogue reads work in the shell,
-but the viewer's `postMessageAdapter` accepts only an HTTP or HTTPS
-host and rejects the desktop origin with `FrameError("origin")`. The
-inspector that the CLI embeds in published screens also rejects that host.
-Managed screen frames do not mount in the shell today. Initial
-script-disabled HTML can still appear in a frame; the adapter and inspector
-stay unavailable. The smoke test asserts
-that failure, so a package fix requires a deliberate test update. No package
-code is patched or wrapped. A change to the workspace viewer and frame probe
-will enable frames, with that test update; existing screens must be published
-again with a CLI that carries the change, so their embedded inspector also
-accepts the desktop host.
+The viewer route, the cloud chrome, the catalogue reads and the managed
+screen frames work in the shell. The viewer's `postMessageAdapter` and the
+frame probe accept the desktop origin as the host origin, under the
+[frame probe handshake](../mokly-frame-probe-wire.md#cross-origin-mount-and-handshake).
+The catalogue server serves the probe of its own deploy to every publication,
+as [catalogue hosting](./catalogue-hosting.md#frame-probe) says. So a
+publication that any admitted CLI made reaches the shell with no republish.
+The shell adds no viewer code or package workaround.
+
+The shell bundles its adapter at release time. When the cloud's probe moves to
+a wire version that the adapter does not speak, each frame shows the frame
+error until the shell updates. Decision (2026-12-02, user): accept this while
+the product is not live.
 
 ## API And Catalogue Admission
 
@@ -101,9 +101,9 @@ origin literal.
   exchange, the confirmation read and the read-model requests, so catalogue
   reads, the access-grant cookie and plain catalogue frames work in the
   window. Only the window's own `POST /_access` sets the catalogue
-  cookie, in the shell's cookie store. The system browser never holds it. The
-  viewer rejects the desktop host before mounting its screen frames;
-  see the [current viewer limit](#current-viewer-limit).
+  cookie, in the shell's cookie store. The system browser never holds it.
+  The viewer mounts its screen frames as the section
+  [screen frames](#screen-frames) says.
 
 The local development servers set the flag, so an
 unpackaged shell runs against the local stack; Chromium accepts the API's

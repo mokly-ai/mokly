@@ -25,18 +25,17 @@ const WELCOME_BRANCH: NavigationRows = [
 
 /**
  * Changes holding one changed variant under a parent whose own render is
- * unmodified: the parent keeps its aggregate mark. No artboard shows the
- * changed variant, so the row is a picture.
+ * unmodified. The tree lists no variants, so Welcome's row stands for it and
+ * carries its mark. No artboard shows the changed variant, so the row is a
+ * picture.
  */
 export const CHANGED_VARIANT_ROWS: NavigationRows = [
   ...WELCOME_BRANCH,
   {
     key: "welcome",
-    changed: true,
     depth: 2,
     kind: "screen",
     label: "Welcome",
-    variants: "open",
   },
   {
     key: "welcome-error",
@@ -44,26 +43,26 @@ export const CHANGED_VARIANT_ROWS: NavigationRows = [
     depth: 3,
     kind: "variant",
     label: "Save failed",
-    variantParentKind: "screen",
   },
 ];
 
-/** The same group after the changed variant was deleted on this branch. */
+/**
+ * The same group after the changed variant was deleted on this branch. Its
+ * removal marks Welcome's row in the same way.
+ */
 export const REMOVED_VARIANT_ROWS: NavigationRows = [
   ...WELCOME_BRANCH,
   {
     key: "welcome",
-    changed: true,
     depth: 2,
     kind: "screen",
     label: "Welcome",
-    variants: "open",
   },
   {
     key: "welcome-error",
+    changed: true,
     depth: 3,
     kind: "variant",
     label: "Save failed · Removed",
-    variantParentKind: "screen",
   },
 ];

@@ -1,0 +1,37 @@
+# Exact byte buffer exports an unused method
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, finding 10 of its second review round.
+- **Location:** `crates/mokly-graph/src/allocation.rs:27-55`, `ExactBytes`, with `len` at `:36` and `is_empty` at `:41`. Its users: `crates/mokly-graph/src/packed_view.rs:22`, `:31`, `:60`, and `:71`, `crates/mokly-graph/src/packed_closure.rs:18`, and `crates/mokly-graph/src/packed_records.rs:16-26`.
+- **Reason:** The performance orchestrator, the agent session that runs the official performance checks and merges for Cal, had already checked the runtime code of the branch that found it, and any other runtime change there would have made it run that check again for a few lines of dead code.
+
+- **Source:** Review.
+- **Category:** Dead code.
+- **Terms:**
+  - **`ExactBytes`:** the byte buffer type that copies compressed bytes into an allocation of their exact length, so that its charge `block_bytes(len)` covers the allocator block. The comparison capture keeps each packed payload, facts buffer, and closure buffer in it.
+  - **Workspace-only crate:** a crate with `publish = false`, such as `crates/mokly-graph` (`crates/mokly-graph/Cargo.toml:7`), so that no code outside the repository uses its public items.
+- **Background:**
+  - `ExactBytes` is `pub` in the public module `allocation` (`crates/mokly-graph/src/lib.rs:4`). Its methods are `copy_from`, `len`, `is_empty`, and `retained_bytes`, and it implements `AsRef<[u8]>`.
+  - `git grep -n -F 'ExactBytes'` finds its uses only inside `mokly-graph`. `PackedView::bytes` at `packed_view.rs:71` and `retained_bytes` call `len`. No code calls `ExactBytes::is_empty`. The `is_empty` calls in the decoder are on slices.
+  - The `mokly-cli` tests import `mokly_graph::allocation::block_bytes` (`crates/mokly-cli/src/_tests_/allocator_tests.rs:4`, `crates/mokly-cli/tests/packed_capture_heap_tests.rs:12`), so the module stays public.
+  - Clippy's default lint `len_without_is_empty` requires `is_empty` on an exported type with a public `len`, and the gate runs Clippy with `-D warnings` (`xtask/src/check/rust_commands.rs:167-173`). The lint stays silent for a crate-visible type, as `Tier::len` in `crates/mokly-graph/src/cache_tier.rs:27` and `:50` shows.
+- **Problem:** `ExactBytes::is_empty` has no caller. It exists only because the type and its `len` are public.
+- **Impact if no action:** The allocation module exposes a method that readers can take for a supported entry point. Another crate can start to use the public type, and such a use rules out B and leaves only A.
+- **Root question:** How does the allocation module expose only the operations that its callers use?
+- **Options:**
+  - **A.** Delete `len` and `is_empty`, and read the length with `as_ref().len()` at `packed_view.rs:71` and in `retained_bytes`. The type stays public. Effort: Small.
+  - **B.** Make `ExactBytes` and its methods `pub(crate)`, and delete `is_empty`. The compiler then reports each method that loses its last caller. Effort: Small.
+- **Left out:**
+  - A caller or a test for `is_empty`: a test call does not make it an operation that the capture uses.
+  - Delete only `is_empty` and silence the lint with `#[expect(clippy::len_without_is_empty)]`: A is better on every point, with the same effort, a smaller API, and no suppression.
+  - Replace `len` with `Deref<Target = [u8]>`: it exposes every slice method, so it fails the goal.
+  - A repository-wide check for unused public items: `plans/follow-ups/rust-unused-public-items-check.md` holds it, and it needs a user decision because it adds a gate.
+- **Wider fix:** None here. The class wider fix, a check that reports unused public items of workspace-only crates, is option B of `plans/follow-ups/rust-unused-public-items-check.md`, which waits for the user.
+- **Previous examples:** `EncodedView::usage` in `crates/mokly-graph/src/document_codec.rs`, deleted by the branch that found this item. `build_output::summary` in `crates/mokly-cli/src/build_output.rs`, in `plans/follow-ups/unused-discovery-summary-formatter.md`.
+- **Related:**
+  - `plans/follow-ups/rust-unused-public-items-check.md`: the same class. Its check would report this method.
+  - `plans/follow-ups/capture-style-buffers-doubled-blocks.md`: its option C adds a helper for exact buffers that `crates/mokly-compare` can use. If that helper uses `ExactBytes` from another crate, the type must stay public, and A fits instead of B.
+  - `plans/follow-ups/capture-summary-charge-skips-block-rounding.md`: its option B adds a public helper to the same `allocation.rs`.
+- **Recommendation:** B. It deletes the method and gives the type the narrowest visibility that its callers need, unless the style-buffer helper needs it public first, then A.
+- **Action:** fix after merge, apply B, because a runtime change on the branch that found it would have made the performance orchestrator run its official check again.
