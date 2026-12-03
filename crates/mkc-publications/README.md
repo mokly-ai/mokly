@@ -118,7 +118,7 @@ so an upload that completes concurrently stays intact. It reads no GitHub
 state. Historical expired publications keep their read behavior.
 Published builds remain linked to expired publications; the build query layer
 prunes their rows separately after its own retention window. The build
-upload grant authorizes only its live attempt. Ready completion consumes it
+upload grant authorizes its running attempt within the deadline. Ready completion consumes it
 and attaches the winner in the ready transaction; its own 201 receipt can
 repeat after the build ends. `GarbageCollector` uses
 per-project reference counts, a 24-hour grace and incarnation fences, and its
@@ -138,23 +138,34 @@ scheduling transactions. `BuildHeadRecorder` saves each pre-read observation
 through the guarded query and returns the stored reference for every trigger.
 The scheduler rechecks repository access, plan, automatic settings, fork
 identity and ready/active head duplicates before scheduling with supersession.
-`BuildWorker` claims and starts or recovers one build in the same transaction.
-It keeps a process slot, mints an uncached Contents-read credential, runs
-`dyn BuildRunner`, persists redacted output and renews ownership every thirty
-seconds. Claims, renewal and grant consumption pass a live `BuildClock`
-guard to the queries. They read it after all ownership locks on each
-transaction attempt. Start times, lease expiry and deadlines use a fresh
-reading under the claim locks. Renewal extends from its fresh reading and
-refuses a lease at or after its stored expiry. Lost ownership drops the runner future. An attempt start under
-the organization lock is the only way to make a lease live. The store enforces
-two live
-attempts per organization and one MiB of retained output. Infrastructure
-failures retry four times; a committed publication always wins over failure.
+`BuildWorker` starts, takes over, or recovers a build in the claim transaction.
+A started attempt uses a process slot and mints an uncached Contents-read
+credential. A takeover uses a slot and resumes publish in the recorded
+sandbox with both durable stream offsets. It keeps the original attempt,
+deadline, and upload grant. Both paths persist redacted output and renew the
+lease every thirty seconds through finalization. If the lease is lost during
+finalization, the worker still awaits that transaction. Claims, lease writes, and grant consumption read
+the shared clock after their ownership locks. A missed renewal tries again
+while the last confirmed lease is live. The store counts every running
+attempt towards the organization limit of two and retains one MiB of output.
+
+The worker records publish launch intent under the live lease. On lease loss
+before dispatch it drops the run. After dispatch it reads the build and
+detaches a still-running publish of the same attempt. Shutdown lets publish
+probes and launch finish, detaches, and then releases the lease. It drops
+earlier steps and requeues them under the live lease without charging an
+attempt. It can also stop a late claim before execution starts.
+For a dropped run with a recorded sandbox, the worker starts destruction
+after the requeue commits. For a launched publish, finalization or a
+lease-loss read must confirm that the attempt ended before destruction.
+See [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover).
+
+Infrastructure failures retry four times. A committed publication wins over failure.
 Every committed infrastructure retry or exhaustion, including lease recovery,
 logs one safe warning, as the
 [lifecycle](../../docs/protocol/cloud/cloud-build-lifecycle.md#claims-leases-and-retries) says.
 Publish failures follow the [lifecycle mapping](../../docs/protocol/cloud/cloud-builds.md#claims-leases-and-retries),
-including the Mokly 0.18.0 failure codes.
+including the Mokly CLI failure codes.
 The worker matches typed `MoklyCliCode` values from `mkc-build-interface`.
 `git-uncommitted` fails with `uncommitted-changes`. `upload-failed` retries as
 an infrastructure failure. Unknown codes fail with `exit`.
@@ -245,7 +256,9 @@ The Postgres suite runs two worker instances, concurrent schedulers, bounded
 logs and the queued/running/published check sequence. It drives every runner
 and grant outcome, claim refusal, lease recovery, retry delay and exhaustion
 through real store transitions, checking exit codes, steps, log completion and
-outbox bumps. Check summary tests include budgets too small for an output
+outbox bumps. It tests a shutdown hand-off followed by resume in the same
+attempt and the retry when resume loses the sandbox or supervisor.
+Check summary tests include budgets too small for an output
 block. The fake runner uploads the released fixture through the real
 exchange with its minted grant. Rejected uploads retain publish exit codes.
 The completion lock suite overlaps the full ready transaction, including
@@ -282,7 +295,7 @@ preview-seed exchanges.
 - [check_provider.rs](./src/check_provider.rs) — `GitHubCheckRuns`, the `CheckRuns` adapter over the GitHub App `Checks` client that authorizes delivery through the project's installation and recovers a create whose response was lost.
 - [check_rerequests.rs](./src/check_rerequests.rs) — `CheckRerequests` and `PublicationCheckRerequests`, the atomic consumption of verified rerequest marks into fresh due check events.
 - [check_recovery.rs](./src/check_recovery.rs) — `CheckRecovery`, the dead-letter requeue and count.
-- [build_scheduler.rs](./src/build_scheduler.rs) and [build_worker/service.rs](./src/build_worker/service.rs) — `BuildScheduler`, the query-only scheduling callback that rechecks eligibility and supersedes older builds, and `BuildWorker`, which claims, runs, renews and finalizes one durable build attempt.
+- [build_scheduler.rs](./src/build_scheduler.rs) and [build_worker/service.rs](./src/build_worker/service.rs) — `BuildScheduler` rechecks eligibility and supersedes older builds. `BuildWorker` claims, runs, renews, finalizes, and requeues attempts on shutdown.
 - [build_worker/outcome.rs](./src/build_worker/outcome.rs) and [build_worker/reason.rs](./src/build_worker/reason.rs) — `finish`, which maps a runner and upload outcome to an `Ending`, whose infrastructure variant must carry the safe reason that `reason::log` writes after the commit.
 - [build_check_worker.rs](./src/build_check_worker.rs), [build_reconciliation.rs](./src/build_reconciliation.rs) and [build_maintenance.rs](./src/build_maintenance.rs) — `BuildChecksWorker`, the build check outbox delivery; `BuildReconciler`, the cleanup of orphaned managed sandboxes; and `BuildMaintenance`, the terminal-build pruning and build check dead-letter requeue.
 - [retention.rs](./src/retention.rs) and [garbage_collection.rs](./src/garbage_collection.rs) — `RetentionWorker` and `GarbageCollector`: the abandoned-attempt recovery, failed-attempt pruning and expired-grant removal, each candidate rechecked in its own transaction, and the fenced blob collection that claims a tombstone, deletes the exact incarnation outside the transaction, removes the row, then sweeps aged objects with no matching `BlobKey` row.

@@ -10,7 +10,7 @@
   sentences outside the scope of that review that call the range tested.
 - **Location:**
   - `packages/mokly/package.json:53`, `scripts/release/manifest.mjs:232`,
-    `package-lock.json:26226`, `.github/workflows/ci.yml:165`, and the section
+    `package-lock.json:26233-26234`, `.github/workflows/ci.yml:175-179`, and the section
     "Loading Vite" of `docs/protocol/mokly-vite-adapter.md`, for Vite.
   - `testedViteRange` in `packages/mokly/src/sidecar/load-storybook-main.ts`
     and `tests/sidecar_vite_version_ranges.test.ts`, the Vite floor check.
@@ -22,7 +22,7 @@
   - `docs/protocol/mokly-storybook-main.md:105-107` and
     `docs/protocol/mokly-vite-adapter-storybook.md:44-46`, which call the
     Storybook range tested.
-  - `package.json:78-81` and `package-lock.json:24569`, the Storybook
+  - `package.json:79-82` and `package-lock.json:24576-24577`, the Storybook
     packages of the workspace.
   - `tests/sidecar_vite_storybook.test.ts:172`, the render test of the
     `react-vite` and `nextjs-vite` frameworks.
@@ -51,8 +51,8 @@
   - An orchestrator design call of 2026-11-18 says that Mokly adds no version
     check. The protocol rejects a version check because it adds a new error.
   - CI installs Vite 8.3.8 from the one workspace lockfile, at
-    `package-lock.json:26226`. The runtime matrix of the viewer job, at
-    `.github/workflows/ci.yml:165`, varies Node only. The release check at
+    `package-lock.json:26233-26234`. The runtime matrix of the viewer job, at
+    `.github/workflows/ci.yml:175-179`, varies Node only. The release check at
     `scripts/release/manifest.mjs:232` requires the optional Vite peer to use
     `*`.
   - The guide `docs/guides/authoring/vite.md:17` tells users to install
@@ -69,7 +69,7 @@
   - The Node tests that install packages use `--offline`, as
     `tests/helpers/base_manager_tools.ts:74` shows. The repository already
     installs pnpm 11 and 12 through npm aliases in the one lockfile, at
-    `package.json:106-107`.
+    `package.json:107-108`.
   - The release smoke installs no Vite, at
     `scripts/release/smoke_consumer.mjs:26`.
   - On 2026-11-30 track H ran the floor tests at Vite 8.0.0, with the same
@@ -102,8 +102,8 @@
     for a folder whose Storybook setup does not load.
   - The workspace installs `@storybook/builder-vite`, `@storybook/nextjs-vite`,
     and `@storybook/react-vite` at exactly 10.6.2, and `@storybook/react` at
-    `^10.6.2`, at `package.json:78-81`. The lockfile installs `storybook`
-    10.6.2, at `package-lock.json:24569`. So the tests run only the floor of
+    `^10.6.2`, at `package.json:79-82`. The lockfile installs `storybook`
+    10.6.2, at `package-lock.json:24576-24577`. So the tests run only the floor of
     the Storybook range.
   - The render test at `tests/sidecar_vite_storybook.test.ts:172` compiles a
     story with the `react-vite` framework and with the `nextjs-vite`

@@ -233,6 +233,7 @@ fn branch_hosts_redirect_to_canonical_publication_without_using_a_cookie() {
         files: empty,
         cache: None,
         locations: locations(),
+        frame_probe: None,
     };
     let mut input = request("/id/a/");
     input.host = format!("b-{}.br-main.preview.example.net", "a".repeat(40));

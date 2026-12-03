@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 403 and its check. The check changed the recommendation from B to A.
-- **Location:** `crates/mkc-store-pg/src/blob.rs:127-154`, the `publication_file` lookup, which selects `publication_files::content_type` at line 145, `crates/mkc-store-pg/tests/maintenance/blob_durability_tests.rs:94-142`, the test `identical_hashes_are_scoped_to_projects_and_exact_incarnations`, `crates/mkc-store-pg/tests/maintenance/records.rs:85-94`, the `file` helper, `crates/mkc-publications/src/_tests_/reservation_content_type_tests.rs:77`, the reservation test, `crates/mkc-catalogue-server/src/_tests_/support.rs:123-148`, the mocked store of the catalogue server tests, `scripts/cloud/publication_smoke_catalogue.py:21`, the publication smoke, and `docs/protocol/cloud/catalogue-hosting.md:112-116`.
+- **Location:** `crates/mkc-store-pg/src/blob.rs:47-74`, the `publication_file` lookup, which selects `publication_files::content_type` at line 65, `crates/mkc-store-pg/tests/maintenance/blob_durability_tests.rs:112-168`, the test `identical_hashes_are_scoped_to_projects_and_exact_incarnations`, `crates/mkc-store-pg/tests/maintenance/records.rs:85-94`, the `file` helper, `crates/mkc-publications/src/_tests_/reservation_content_type_tests.rs:77`, the reservation test, `crates/mkc-catalogue-server/src/_tests_/support.rs:134-159`, the mocked store of the catalogue server tests, `scripts/cloud/publication_smoke_catalogue.py:21`, the publication smoke, and `docs/protocol/cloud/catalogue-hosting.md:113-117`.
 - **Reason:** The cloud already sends the type of each path, and the new test goes into a cloud crate whose files the branch does not change.
 
 - **Source:** Review.
@@ -16,7 +16,7 @@
   - **Content type:** the HTTP header that tells the browser how to read a
     file.
 - **Background:**
-  - `docs/protocol/cloud/catalogue-hosting.md:112-116` says that a file
+  - `docs/protocol/cloud/catalogue-hosting.md:113-117` says that a file
     response carries the MIME type that ingest recorded for its indexed path,
     under the Mokly content type rule. Identical bytes at paths with
     different extensions keep distinct MIME types.
@@ -30,7 +30,7 @@
     gives a `.pjp` path and a `.txt` path the same bytes. It checks the types
     that the reservation passes to the store, which is a mock.
   - The catalogue server tests take each type from a mocked store, at
-    `support.rs:123-148`. The publication smoke checks only HTML types. The
+    `support.rs:134-159`. The publication smoke checks only HTML types. The
     CLI smoke, `scripts/cloud/publication_smoke_cli.py`, reads no content
     type. No committed archive has identical bytes under two extensions.
   - The real Postgres tests in `crates/mkc-store-pg/tests/maintenance/`
@@ -88,7 +88,7 @@
     C here conflicts with its options A and B. A here does not wait for it.
   - [blob-publication-files-query-unused.md](./blob-publication-files-query-unused.md):
     the same file. No product code calls the plural `publication_files`
-    query of `crates/mkc-store-pg/src/blob.rs:156`. Neither item waits for
+    query of `crates/mkc-store-pg/src/blob.rs:76`. Neither item waits for
     the other.
 - **Recommendation:** A. It catches the named change at the lowest layer,
   the only one without a check, at Small effort. C best protects the data

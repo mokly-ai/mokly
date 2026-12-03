@@ -15,7 +15,7 @@
   - `plans/follow-ups/actions-cache-budget-failing-mode.md:12`
   - `plans/follow-ups/actions-cache-replaced-entry-cleanup.md:12`, line 14, and line 20
   - `docs/protocol/ci-duration-budgets.md:129` to line 131, and the comment at `scripts/verification/ci-timing-shards.mjs:74`
-  - `docs/ops/build-template.md:662` to line 676
+  - `docs/ops/build-template.md:674-688`
 - **Reason:** Each line to fix is an unchanged line of the branch that found it.
 
 - **Source:** Review.
@@ -73,10 +73,10 @@
     - Two items use "passes" in the same way. `actions-cache-budget-failing-mode.md:12` says "when the cache total passes the cache budget".
     - `actions-cache-replaced-entry-cleanup.md:12` says "when the cache total passes it". Its line 14 says "The total then passes 10 GB", and its line 20 says "when that projection passes 10 GB".
   - The rollout record:
-    - `docs/ops/build-template.md:662` to line 676 records the main-preview rollout to the build template `mokly-build-v11`.
+    - `docs/ops/build-template.md:674-688` records the main-preview rollout to the build template `mokly-build-v11`.
     - It gives the configuration change at 23:46Z on 2026-11-30. It gives a v11 build check from 00:10:56Z to 00:11:07Z on 2026-12-01.
     - It names Deploy run 46539590924. It gives no time for the main-preview release of that run.
-    - The runbook dates other releases by the end of the workloads job. Line 660 gives 15:15:24Z for Deploy run 46443872111. Line 688 gives 15:55:00Z for Deploy run 46678585928.
+    - The runbook dates other releases by the end of the workloads job. Line 672 gives 15:15:24Z for Deploy run 46443872111. Line 700 gives 15:55:00Z for Deploy run 46678585928.
     - `gh run view 46539590924` shows that its job "Deploy main-preview workloads" ended at 00:05:54Z on 2026-12-01.
   - The parallel second renders:
     - `head-capture-overflow-renders-twice.md:42` to line 44 says "Since 2026-11-30 these second renders run in parallel on every sidecar, through a window of twice the worker count".
@@ -107,7 +107,7 @@
     - Write "goes above" for "passes" in the two actions-cache items.
     - At `ci-duration-budgets.md:129`, write "The total can then go above the budget and the 10 GB limit before the report reads the list, and GitHub can evict entries before the warning shows."
     - At `ci-timing-shards.mjs:74`, write "One warning for each group whose spread is above its budget."
-    - In `build-template.md`, after the sentence that ends at line 668, add "It released main-preview at 00:05:54Z on 2026-12-01."
+    - In `build-template.md`, after the sentence that ends at line 680, add "It released main-preview at 00:05:54Z on 2026-12-01."
     - In `head-capture-overflow-renders-twice.md`, date the parallel second renders by #639 on 2026-12-01. Say that the sidecar capacity limits how many of them render at once. Say that the smaller of the worker count and the sidecar capacity limits the window of the head capture.
     - In `conductive-cloud-build-time-check.md`, add the render cache to the **Terms** entry "Head capture". Say that the `output.stage` span bounds the cost of the second renders.
     - In the evidence of `marked-scope-read-reuse.md`, add the owner profile of 2026-11-20, with its date, its limits, and the item that records it.

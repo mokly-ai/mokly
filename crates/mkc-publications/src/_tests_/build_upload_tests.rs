@@ -50,7 +50,9 @@ fn service(queries: Unimock, runtime: Arc<dyn Runtime>) -> PublicationIngest {
 }
 
 #[test]
-fn a_build_bearer_authorizes_against_its_live_database_attempt() {
+fn a_build_bearer_authorizes_its_running_attempt_after_lease_expiry() {
+    let mut build = build(BuildState::Running);
+    build.lease_expires_at = Some(now());
     let queries = Unimock::new((
         BuildUploadGrantsMock::build_grant
             .next_call(matching!(_))
@@ -60,7 +62,7 @@ fn a_build_bearer_authorizes_against_its_live_database_attempt() {
             }),
         BuildsMock::build_by_id
             .next_call(matching!(&BUILD))
-            .returns(Ok(Some(build(BuildState::Running)))),
+            .returns(Ok(Some(build))),
         ProjectsMock::project
             .next_call(matching!(&PROJECT))
             .returns(Ok(Some(project()))),
@@ -97,18 +99,17 @@ fn malformed_build_bearers_use_no_clock_or_database() {
 }
 
 #[test]
-fn stale_leases_attempts_states_deadlines_and_consumption_are_typed_refusals() {
-    for case in 0..8 {
+fn stale_attempts_states_deadlines_and_consumption_are_typed_refusals() {
+    for case in 0..7 {
         let mut build = build(BuildState::Running);
         let mut grant = grant();
         match case {
             0 => build.state = BuildState::Queued,
             1 => build.state = BuildState::Cancelled,
             2 => build.state = BuildState::Superseded,
-            3 => build.lease_expires_at = Some(now()),
-            4 => build.deadline_at = Some(now()),
-            5 => build.attempt += 1,
-            6 => grant.expires_at = now(),
+            3 => build.deadline_at = Some(now()),
+            4 => build.attempt += 1,
+            5 => grant.expires_at = now(),
             _ => grant.consumed_at = Some(now()),
         }
         let ingest = service(

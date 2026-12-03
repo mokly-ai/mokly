@@ -20,7 +20,7 @@
   - `publication_file`, at `crates/mkc-store-interface/src/blob.rs:63-68`,
     reads one path of a publication. The catalogue server, the API, and the
     publication checks call it, such as at
-    `crates/mkc-catalogue-server/src/catalogue.rs:274`.
+    `crates/mkc-catalogue-server/src/lookup.rs:25`.
   - `publication_files`, at lines 69-70, reads every path of a publication
     in path order. Its doc comment says "Read the bounded complete accepted
     path inventory."

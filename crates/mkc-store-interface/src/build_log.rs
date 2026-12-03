@@ -1,5 +1,7 @@
 //! Bounded log storage with permanent sequence identities and attempt fencing.
 
+use std::ops::Range;
+
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::{BuildId, ProjectId};
 use uuid::Uuid;
@@ -39,6 +41,20 @@ pub struct NewBuildLogChunk {
     pub created_at: DateTime<Utc>,
 }
 
+/// Result of appending one range of a publish stream.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BuildLogAppend {
+    /// The log and its stream offset advanced together.
+    Appended,
+    /// The build is absent or its last attempt has a different operation ID.
+    AttemptMismatch,
+    /// The current range starts somewhere else in the same stream file.
+    OffsetMismatch {
+        /// File position through which the log already accounts for this stream.
+        current_offset: u64,
+    },
+}
+
 /// Retained log window; byte normalization belongs to the API.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BuildLogWindow {
@@ -62,6 +78,16 @@ pub trait BuildLogs {
     /// Serializes on the build row and allocates from its atomic counter.
     /// Returns false for an absent or replaced attempt, including late writers.
     fn append_build_log(&mut self, build: BuildId, chunk: &NewBuildLogChunk) -> Result<bool>;
+    /// Append one whole publish chunk under the same retention limits.
+    /// The same statement advances the offset by the chunk's raw file bytes.
+    /// The half-open file range must start at the stored offset, with null meaning zero.
+    /// Like streamed output, this uses the last operation ID fence after an attempt ends.
+    fn append_publish_log(
+        &mut self,
+        build: BuildId,
+        chunk: &NewBuildLogChunk,
+        file_offsets: Range<u64>,
+    ) -> Result<BuildLogAppend>;
     /// Read up to 100 chunks or 256 KiB after a cursor, with at least one if any exist.
     fn build_log(
         &mut self,

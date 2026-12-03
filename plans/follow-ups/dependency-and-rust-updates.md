@@ -4,11 +4,11 @@
 - **Kind:** Post-merge task.
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan:
   user decision 65 A of 2026-10-21.
-- **Location:** `rust-toolchain.toml:2`, `Cargo.toml:8`, `Cargo.lock`,
+- **Location:** `rust-toolchain.toml:2`, `Cargo.toml:10`, `Cargo.lock`,
   `package-lock.json`, and the Rust version text in
-  `docs/development/README.md:6`, `docs/protocol/npm-release.md:87`,
-  `docs/protocol/ci-workflow.md:89`, and
-  `docs/protocol/remote-verification-testbox.md:34`.
+  `docs/development/README.md:7`, `docs/protocol/npm-release.md:94-95`,
+  `docs/protocol/ci-workflow.md:102-105`, and
+  `docs/protocol/remote-verification-testbox.md:35-37`.
 - **Reason:** On 2026-10-21 the user chose to close pull request #197 and
   redo its updates after the Rust rebuild merged.
 
@@ -27,7 +27,7 @@
   - The plan does not list the packages that #197 updated.
   - The Rust rebuild merged as PR #199 on 2026-10-25. Rust is still pinned
     at 1.95.0 in `rust-toolchain.toml:2` and `rust-version = "1.95"` in
-    `Cargo.toml:8`.
+    `Cargo.toml:10`.
   - Later pull requests updated single packages only, for example #200 for
     audit findings and #230 for `pulldown-cmark`.
   - The update policy of `docs/protocol/dependency-security.md` and the

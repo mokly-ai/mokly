@@ -238,7 +238,7 @@
     Only cloud builds change. The pairs timed this variable on the released
     0.24.0 core, at about 1.1% of `publish` time. The runner then depends on
     the allocator of the core, which no protocol doc names. C also changes the
-    environment that `docs/protocol/cloud/cloud-build-runner.md:84-86`
+    environment that `docs/protocol/cloud/cloud-build-runner.md:90-92`
     requires. On 2026-12-02, Cal placed the staging fix of the same memory
     problem in the CLI. Effort: Small.
   - **D.** When a change needs the memory, turn off THP for the core in
@@ -336,6 +336,11 @@
     the same code. Its option B moves `configure_temporary_files` out of the
     start of `entry_publish::run`, where a THP switch of this item goes. The
     two changes do not depend on each other.
+  - [heap-growth-gains-missed-template.md](./heap-growth-gains-missed-template.md):
+    the same cause. The sidecars held most of the memory at the lowest point
+    of these builds. A larger heap growth factor for the sidecars lowered that
+    point in a Conductive PR #709 build on the template. So a later change of
+    that factor can need the memory that option D here frees.
 - **Recommendation:** D. It keeps today's `publish` time while nothing needs
   the memory, and it frees about 900 MiB for the change that does.
 - **Action:** ask the user, because A and D trade about 1.1% of `publish` time

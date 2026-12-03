@@ -36,6 +36,11 @@
     document. The branch does not change the test or the Serve watch of
     native children. The test then passed 10 of 10 runs alone and in the next
     repository suite run. So the flake is not limited to macOS.
+  - On 2026-12-03 the repository suite failed with the same panic and
+    `>Before</h1>` on Linux during the Storybook branch's merge of
+    `1a86f5182`. The test and native-child watch code match the Storybook
+    parent `3e77c1a47`. The isolated rerun and the repository suite rerun
+    passed.
   - Suspected source: the wait accepts the first new revision that holds any
     `</h1>`. A revision that starts before the edit reaches the native child
     can render the old label. Nobody confirmed it.

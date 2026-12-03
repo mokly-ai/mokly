@@ -47,9 +47,9 @@
     `text/html` beside `text/html; charset=utf-8`. The blob type then differs
     from the type of a path that has the same extension.
   - Hosting sends the type of each publication file row:
-    `publication_file` in `crates/mkc-store-pg/src/blob.rs:127-154` reads
+    `publication_file` in `crates/mkc-store-pg/src/blob.rs:47-74` reads
     `publication_files.content_type`, and
-    `crates/mkc-catalogue-server/src/catalogue.rs:243` sends it.
+    `crates/mkc-catalogue-server/src/catalogue.rs:249` sends it.
   - A search for `content_type` under `crates/mkc-*` finds no product code
     that reads `Blob::content_type`. `BlobRow` maps the column, and test
     fixtures in about twelve files set the field or copy it into a

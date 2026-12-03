@@ -38,7 +38,8 @@
     directory chains of its closure modules.
   - Commit `337a645c` applied that choice in
     `crates/mokly-render/src/render_environment.rs`. It changed only the
-    bundle environment, at line 129, and not the fallback key.
+    bundle environment, at `render_environment.rs:146`. The fallback key
+    still uses physical paths.
   - `docs/protocol/mokly-shell-delivery.md:70-72` states the requirement. The
     folder of the checkout is not an input of `documentKey`. Two checkouts
     of one commit with equal installed dependencies give equal document
@@ -125,7 +126,12 @@
     with the linked-preview setup of `key_fallback_tests.rs:58`. Align the
     fallback sentence of `crates/mokly-render/README.md:87-89`.
     Remove the status line of `docs/protocol/mokly-shell-delivery.md`.
-    Effort: Medium. The finding check added three conditions:
+    Effort: Medium. Keep the link-only read rule and the three conditions
+    from the finding check:
+    - Leave out the loaded `stories` entries of a link-only read of
+      `main.*`, so that adding `url` to a root moves no key. Since
+      2026-11-30 those entries travel with `describe` and stay out of
+      the bundle request.
     - Change only the whole-bundle key that document and fragment keys use.
       The live generation at `crates/mokly-graph/src/graph.rs:265-268` keeps the
       bundle fingerprint, under decision 5 A of PR #227.
@@ -185,14 +191,17 @@
     the PostCSS module, one resolved form. That fix removed the renderer
     trigger of this fallback. It covers neither the linked preview nor the
     folder in the fallback key, so this item stays open.
-  - A content key of A here must leave out the loaded `stories` entries of
-    a link-only read of `main.*`, so that adding `url` to a root moves no
-    key. Since 2026-11-30 those entries travel with `describe`, not with the
-    bundle request.
   - `plans/follow-ups/vite-output-two-checkouts.md`: the same class. Its
     option D builds one Vite Storybook fixture in two folders and compares
     every generated file. It catches the case of this item only when that
     fixture links its Storybook preview folder.
+  - `plans/follow-ups/side-specific-render-store-identity.md`: the same class,
+    an identity that holds physical paths, in the same compilation identity
+    code of `packages/mokly/src/sidecar/bundle-recipe.ts`. Neither item waits
+    for the other.
+  - `plans/follow-ups/equal-key-base-views-render.md`: a view on the fallback
+    key never matches across sides, so its key options never substitute such a
+    view. Its option E does not use keys.
 - **Recommendation:** A, with the three conditions. It is the only Medium
   option that removes the folder from the fallback key for every trigger. B
   is wider but Large, and C leaves any later unnamed case folder-dependent.

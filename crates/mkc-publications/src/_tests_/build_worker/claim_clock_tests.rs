@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use chrono::Duration;
 use mkc_auth::runtime::RuntimeMock;
 use mkc_build_interface::outcome::BuildOutcome;
-use mkc_build_interface::runner::BuildRunnerMock;
+use mkc_build_interface::runner::{BuildRunResult, BuildRunnerMock};
 use mkc_domain::values::Plan;
 use mkc_github_interface::credentials::{Secret, TokensMock};
 use mkc_store_interface::build::BuildsMock;
@@ -17,7 +17,7 @@ use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
 use crate::build_worker::service::{
-    BuildClaim, BuildWorkerConfig, BuildWorkerFactory, DatabaseBuildWorkerFactory,
+    BuildClaim, BuildShutdown, BuildWorkerConfig, BuildWorkerFactory, DatabaseBuildWorkerFactory,
 };
 use crate::tests::build_fixtures::*;
 use crate::transaction::TransactionsMock;
@@ -143,14 +143,16 @@ async fn runner_receives_the_deadline_of_the_started_attempt() {
             .some_call(matching!(1, 100))
             .returns(Ok(Secret::new("scoped".into()))),
     );
-    let runner = Unimock::new(BuildRunnerMock::run.some_call(matching!(_, _)).answers(
-        &|_, request, _| {
-            Box::pin(async move {
-                assert_eq!(request.deadline_at, now() + Duration::minutes(30));
-                BuildOutcome::Completed
-            })
-        },
-    ));
+    let runner = Unimock::new(
+        BuildRunnerMock::run_detachable
+            .some_call(matching!(_, _, _))
+            .answers(&|_, request, _, _| {
+                Box::pin(async move {
+                    assert_eq!(request.deadline_at, now() + Duration::minutes(30));
+                    BuildRunResult::Finished(BuildOutcome::Completed)
+                })
+            }),
+    );
     let runtime = Unimock::new((
         RuntimeMock::now
             .each_call(matching!())
@@ -174,6 +176,9 @@ async fn runner_receives_the_deadline_of_the_started_attempt() {
     let BuildClaim::Attempt(attempt) = worker.claim().unwrap() else {
         panic!("attempt required");
     };
-    *current.lock().unwrap() = now() + Duration::minutes(5);
-    worker.execute(*attempt).await.unwrap();
+    *current.lock().unwrap() = now() + Duration::minutes(1);
+    worker
+        .execute(*attempt, BuildShutdown::default())
+        .await
+        .unwrap();
 }

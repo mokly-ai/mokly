@@ -70,7 +70,7 @@
     origin.
   - The embedded viewer sends its comparison and removed-preview reads
     without credentials. So a private catalogue answers them with 401, under
-    `docs/protocol/cloud/catalogue-hosting.md:182-185`.
+    `docs/protocol/cloud/catalogue-hosting.md:201-204`.
     [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md)
     records that gap. So the check needs a public project.
   - On the free plan, a new project is public. On the Team plan, a new

@@ -24,7 +24,8 @@ after all required locks, on every transaction attempt. Claims recheck their
 candidate under the workspace and build locks. Renewal locks its build
 before it checks expiry and derives the new expiry. Grant consumption locks
 its project, build, grant and completion publications before it checks the
-grant expiry, attempt deadline and lease expiry. Equality means expired.
+[times that consumption needs](./cloud-builds.md#publications-and-checks).
+Equality means expired.
 Attempt starts take fresh time under the claim locks. IDs and secrets remain
 stable across retries. See [Cloud builds](./cloud-builds.md#claims-leases-and-retries).
 

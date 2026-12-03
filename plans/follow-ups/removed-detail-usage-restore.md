@@ -136,6 +136,12 @@
     loop with any read. Options B, C, and D here move the loop to a usage read,
     which the check of its option B does not cover. Neither item waits for
     the other.
+  - `plans/follow-ups/input-changes-from-view-comparison.md`: the same kind of
+    second base read, for the input changes of the workspace projection. Its
+    option B carries the props of changed instances in the comparison result,
+    which the recorded call of 2026-11-16 here weighed for whole usages. Its
+    option D skips the base usage read of a removed view, whose usage this
+    item copies. Neither item waits for the other.
 - **Recommendation:** C. It removes the restore and keeps every check and
   error of the current reads. B is simpler, and it gives a base without a
   capture the checks of a captured base. Choose B if the user accepts that

@@ -136,6 +136,7 @@ fn obsolete_paths_keep_normal_private_access_checks() {
         files: empty,
         cache: None,
         locations: locations(),
+        frame_probe: None,
     };
     assert!(matches!(
         service.serve(request("/__mokly"), &mut false),

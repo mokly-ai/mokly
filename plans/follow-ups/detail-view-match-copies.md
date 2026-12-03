@@ -11,7 +11,7 @@
 - **Location:** `crates/mokly-static/src/assembly_views.rs:137`,
   `crates/mokly-compare/src/projection_removed.rs:99-101`,
   `crates/mokly-compare/src/projection_detail.rs:59`,
-  `crates/mokly-compare/src/projection_inputs.rs:29`,
+  `crates/mokly-compare/src/projection_inputs.rs:37`,
   `crates/mokly-server/src/evidence.rs:130`,
   `crates/mokly-server/src/replacement.rs:50`.
 - **Reason:** The fix reaches `mokly-compare`, `mokly-server`, and
@@ -31,7 +31,7 @@
     Four attach usage or evidence (`assembly_views.rs`,
     `projection_removed.rs`, `evidence.rs`, `replacement.rs`), one fills a
     parallel evidence vector by index (`projection_detail.rs:58`), and one
-    only reads the usage (`projection_inputs.rs:28-32`). The plan, the
+    only reads the usage (`projection_inputs.rs:36-40`). The plan, the
     document key, and `RenderRoute` hold `Option<Viewport>`. A two-axis key
     already exists as `ViewKey` in
     `crates/mokly-compare/src/comparison_types.rs:22`, and `mokly-model` has
@@ -94,7 +94,7 @@
   - `plans/follow-ups/contract-view-pairs-type.md`: it builds on the contract `ViewAxes` type, beside the type of option C.
   - `plans/follow-ups/capture-restores-skip-cancel-check.md`: its option A adds a cancellation check before the reads of `projection_removed::details` and `projection_inputs::append`, beside the matches of those loops. Neither item waits for the other.
   - `plans/follow-ups/unread-comparison-snapshots.md`: its options B and D change `same_document`, and its option B keys its snapshot rule to the `sameDocument` marker that `same_document` sets by the route match. A change there keeps that match. Neither item waits for the other.
-  - `plans/follow-ups/input-changes-from-view-comparison.md`: its options B and C change the loop of `projection_inputs.rs` that holds the match at lines 28-32, which B and C here move. Neither item waits for the other.
+  - `plans/follow-ups/input-changes-from-view-comparison.md`: its options B and C change the loop of `projection_inputs.rs` that holds the match at lines 36-40, which B and C here move. Neither item waits for the other.
 - **Recommendation:** C. It is the structural fix and is not blocked, and it
   covers the matches on other view types that B leaves.
 - **Action:** fix after merge, apply C, because it reaches crates outside the

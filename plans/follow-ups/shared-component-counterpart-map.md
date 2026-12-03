@@ -23,6 +23,7 @@
 - **Left out:** Deleting the component map without a replacement loses moved-component references. Matching variant parents by path text alone keeps the kind-less guess that causes the problem.
 - **Wider fix:** C. One typed record removes both repeated mappings and keeps both consumers on the same source.
 - **Previous examples:** The rebuild already replaced the projection's other references with Lookup.
+- **Related:** `plans/follow-ups/input-changes-from-view-comparison.md`: its option C reads the counterpart map of `Context::new`, and its option B needs that map at the view comparison. Neither item waits for the other.
 - **Recommendation:** C. One typed pairing record gives Lookup and the projections the same parent and counterpart answers.
 - **Action:** fix after merge, apply C, because both repeated mappings lie outside the review that found them. One branch applies the shared fix for both relationships.
 
