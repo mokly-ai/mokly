@@ -227,7 +227,7 @@ Depends on: none
 The recommended options change no protocol requirement. The crate READMEs
 change in the milestone that changes their code.
 
-- [ ] Confirm that no protocol doc names the side bound or the class-map
+- [x] Confirm that no protocol doc names the side bound or the class-map
       path. Record the search in `.context/serial-work/doc-search.txt`.
 
 ## Milestone 2: Base class maps on the render workers
