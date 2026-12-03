@@ -19,11 +19,12 @@ thiserror = "2.0.21"
 tokio = { version = "1.53.2", features = ["rt", "macros", "sync", "time"] }
 tracing = "0.1.44"
 unimock = "0.6.8"
+uuid = "1.27.0"
 
 [lints]
 workspace = true
 
 [dev-dependencies]
 mkc-domain.workspace = true
-tokio = { version = "1.53.2", features = ["macros", "rt", "test-util", "time", "sync"] }
-uuid = "1.27.0"
+tempfile = "3.27.0"
+tokio = { version = "1.53.2", features = ["macros", "rt", "test-util", "time", "sync", "process"] }

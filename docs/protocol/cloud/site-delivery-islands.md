@@ -19,6 +19,7 @@ state.
 | Island          | Pages                          | Behaviour                                                                           |
 | --------------- | ------------------------------ | ----------------------------------------------------------------------------------- |
 | Scheme          | every page                     | Applies the scheme choice before the first paint; runs the control                  |
+| Signed-in       | home                           | Moves a signed-in reader who arrives from outside the site to `/dashboard`          |
 | Menu            | every page                     | Opens and closes the mobile menu                                                    |
 | Measurements    | home, docs, changelog, pricing | Shows rendered sizes in size tags, type badges and redlines                         |
 | Home demos      | home                           | Plays each demo in view; runs the Swipe divider; marks the section in view in Specs |
@@ -36,6 +37,11 @@ state.
   script. A deferred script was rejected, because the page would first paint
   in the system scheme. Without script the page follows the system scheme,
   and the scheme control does not show.
+- The signed-in island runs first in the home's head script, before the
+  scheme island's source in the same file, so that the move starts before the
+  first paint and the home loads no extra blocking script.
+  [Marketing site](./marketing-site.md#signed-in-readers) fixes when it moves
+  the reader. Without script the home shows.
 - The search and copy islands hydrate; the other islands run without
   hydration.
 - A home demo plays once when it comes into view and rests in its finished

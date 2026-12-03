@@ -65,8 +65,10 @@ pub(super) fn session(
     Session::new(
         &graph,
         SessionInput {
+            stylesheet_imports: Default::default(),
             stylesheet_resolution_files: Default::default(),
             stylesheet_resolution_roots: Default::default(),
+            stylesheet_text: Default::default(),
             matchers: Matchers::new(&config).unwrap(),
             config,
             catalogue,

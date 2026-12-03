@@ -5,7 +5,7 @@
 - **Added:** 2026-11-19, from the round-1 review of the branch
   `calummoore/mokly-return-warmup`, list of problems outside the scope.
 - **Location:** `crates/mokly-sidecar/src/pool_releases.rs:137` (`clean_idle`)
-  and `crates/mokly-sidecar/src/pool.rs` (`Pool::replace`).
+  and `crates/mokly-sidecar/src/pool_recycle.rs:87` (`Pool::replace`).
 - **Reason:** The copy is older than the return warm-up branch, and that branch
   changed only the request, release, and warm-up paths.
 
@@ -19,7 +19,8 @@
     unusable. The pool records the `replacement` reason for the slot and kills
     the process, so that the next request in the slot starts a new process.
 - **Background:** The return warm-up branch moved the replacement steps into
-  one helper, `Pool::replace` in `crates/mokly-sidecar/src/pool.rs`. The
+  one helper, `Pool::replace`. It now lives in
+  `crates/mokly-sidecar/src/pool_recycle.rs:87`. The
   request path in `pool_exchange.rs`, the slot release in `pool.rs`, and the
   warm-up in `pool_warmup.rs` call it. `clean_idle` in `pool_releases.rs` runs
   on the release thread and holds only the shared state and the condition
@@ -45,6 +46,10 @@
 - **Wider fix:** A. One function then holds the rule for every owner.
 - **Previous examples:** The return warm-up branch made `Pool::replace` from
   two copies in `pool_exchange.rs` and `pool.rs`.
+- **Related:**
+  - [sidecar-maintenance-admission.md](./sidecar-maintenance-admission.md):
+    the same code. That item counts the slots that `clean_idle` takes in Serve
+    admission.
 - **Recommendation:** A. It removes the copy without a new handle.
 - **Action:** fix after merge, apply A, because the copy is older than the
   branch that found it and changes no behaviour.

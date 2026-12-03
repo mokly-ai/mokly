@@ -2,6 +2,9 @@
 # test binaries of all selected crates in parallel. The gate commands live in
 # `xtask/src/check/commands.rs` and `xtask/src/check/cloud_commands.rs`.
 # Doc tests do not run here; the gate runs them with `cargo test --doc`.
+# The native suite passes a filter that leaves out platform-neutral tests on
+# macOS and Windows. Its list lives in `xtask/src/check/native_scope.rs`, so
+# xtask can also skip the build of a test binary that the list leaves out.
 
 # The CI install steps install this exact version, and the cloud-toolchain-pins
 # suite rejects drift from the pin table of docs/protocol/cloud/repository-layout.md.
@@ -11,6 +14,11 @@ nextest-version = { required = "0.9.152" }
 # Print each failure when it happens and again in the final summary, so a long
 # parallel log still ends with every failure.
 failure-output = "immediate-final"
+# Hang guard: a test reports as slow after each 60 s period and nextest stops
+# and fails it after 5 periods, at 300 s. The slowest Rust test took 38.6 s on
+# the CI runners and 58.1 s locally (2026-11-30), so the limit keeps more than
+# three times its typical duration, as docs/protocol/ci-test-timing.md requires.
+slow-timeout = { period = "60s", terminate-after = 5 }
 
 # Tests that share a fixed filesystem parent or a database budget stay serial
 # in a test group, because their in-process locks do not reach other processes.

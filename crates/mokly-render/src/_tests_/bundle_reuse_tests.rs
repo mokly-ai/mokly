@@ -19,7 +19,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::bundle::BundleState;
 use crate::input_stamp::InputStamp;
-use crate::leases::BundleLease;
+use crate::leases::{BundleEpoch, BundleLease};
 use crate::physical_inputs::PhysicalInputsMock;
 use crate::runtime::Runtime;
 use crate::{bundle_inputs, render_environment};
@@ -32,6 +32,7 @@ pub(super) fn definitions() -> Definitions {
         folders: vec![],
         components: vec![],
         stories: vec![],
+        story_registrations: None,
         diagnostics: vec![],
     }
 }
@@ -41,6 +42,7 @@ fn fresh() -> results::Bundle {
         plan: None,
         generation: "fresh".into(),
         epoch: 9,
+        already_described: false,
         cache: None,
         compile_count: 1,
         modules: Default::default(),
@@ -51,11 +53,14 @@ fn fresh() -> results::Bundle {
             reuse_evidence: Arc::new(evidence("captured")),
             identity: "fresh".into(),
             code: String::new(),
+            vite: None,
             runtime_key: "fresh".into(),
             dependency_roots: vec![],
             css_modules: vec![],
             sources: BTreeMap::new(),
             peers: BTreeMap::new(),
+            storybook_react: Default::default(),
+            storybook_previews: Default::default(),
             inputs: BTreeMap::new(),
             metadata_inputs: BTreeMap::new(),
             input_directories: BTreeMap::new(),
@@ -237,15 +242,21 @@ fn edit_reuse_keeps_stamps_and_capture_priority_while_full_reuse_rejects_omissio
             Arc::new(BundleState {
                 repository: "/repo".into(),
                 settings: settings.clone(),
-                lease: Arc::new(BundleLease {
-                    id: id.into(),
-                    epoch: 1,
-                    pool: runtime.pool.clone(),
+                storybook_entries: Default::default(),
+                lease: runtime.bundle_leases.remember(BundleLease {
+                    epoch: BundleEpoch {
+                        id: id.into(),
+                        number: 1,
+                        pool: runtime.pool.clone(),
+                    },
+                    class_maps_digest: digest(b"{}"),
                 }),
-                class_maps_digest: digest(b"{}"),
                 definitions: definitions(),
                 modules: BTreeMap::from([("entry.ts".into(), vec![])]),
+                package_imports: Default::default(),
+                folder_graphs: Default::default(),
                 module_digests: BTreeMap::new(),
+                imported_assets: Default::default(),
                 render: render_environment::RenderEnvironment::default(),
                 stamp: InputStamp {
                     files: BTreeMap::from([("/repo/entry.ts".into(), Some("source".into()))]),
@@ -270,7 +281,7 @@ fn edit_reuse_keeps_stamps_and_capture_priority_while_full_reuse_rejects_omissio
                 .bundles
                 .lock()
                 .unwrap()
-                .insert(state.lease.id.clone(), Arc::downgrade(state));
+                .insert(state.lease.id().to_owned(), Arc::downgrade(state));
         }
         let described = runtime.describe(&config, &[]).unwrap();
         let generation = described.generation.unwrap();

@@ -123,9 +123,24 @@
 [data-color-scheme] .fo-canvas-panel .fo-ref-detail {
   font-family: var(--mk-font-mono);
 }
-/* A quiet action under a group's rows keeps its label in line with them. */
-[data-color-scheme] .fo-canvas-panel .fo-ref-group > .fo-panel-foot {
-  margin-inline-start: calc(-1 * var(--mk-space-3));
+/* An icon-only control at the end of a group's line, such as the projects
+   panel's Workspace settings cog. It sits after the line's detail, its box
+   reaches into the gutter by the rows' own bleed, so it ends where their fill
+   does, and its height spills into the space above and below, so a line with
+   it keeps the height of a line without it. */
+[data-color-scheme] .fo-canvas-panel .fo-ref-head:has(> .fo-ref-head-action) {
+  align-items: center;
+}
+[data-color-scheme]
+  .fo-canvas-panel
+  .fo-ref-head:has(> .fo-ref-head-action)
+  > .fo-ref-name {
+  flex: 1 1 auto;
+}
+[data-color-scheme] .fo-canvas-panel .fo-ref-head-action {
+  display: inline-flex;
+  margin-block: calc(-1 * var(--mk-space-2));
+  margin-inline-end: calc(-1 * var(--mk-space-3));
 }
 
 /* A state inside a panel sits in a well on the muted surface, because the
@@ -143,8 +158,17 @@
 [data-color-scheme] .fo-canvas-rows {
   margin-inline: calc(-1 * var(--mk-space-3));
 }
-[data-color-scheme] .fo-canvas-rows li:has(> .fo-canvas-row-current) {
+/* A group sets each child to its full width, which would only move the rows
+   left by their bleed. Rows in a group stretch instead, so their fill reaches
+   into the gutter on both sides and their content spans the group's line. */
+[data-color-scheme] .fo-ref-group > .fo-canvas-rows {
+  justify-self: stretch;
+  width: auto;
+}
+[data-color-scheme] .fo-canvas-rows li {
   border-radius: var(--mk-radius-chrome);
+}
+[data-color-scheme] .fo-canvas-rows li:has(> .fo-canvas-row-current) {
   background: var(--mk-color-signal-soft);
 }
 [data-color-scheme] .fo-canvas-rows .content-list-row {
@@ -169,26 +193,14 @@
   font-weight: var(--mk-font-semibold);
 }
 
-/* The row's end: its destination, its choice or its mark, in one column of
-   one width, so the short SHAs before it line up; a phone's narrower column
-   leaves the row's title more room. A destination keeps its 44px target,
-   which reaches into the row's own padding, and a choice's quiet control
-   reaches past the column by its own padding, so its label ends where the
-   other ends do. */
-[data-color-scheme] .fo-canvas-rows .list-destination,
+/* The row's end: its mark, in one column of one width, empty on a row that
+   is a link or a choice, so the short SHAs before it line up; a phone's
+   narrower column leaves the row's title more room. */
 [data-color-scheme] .fo-canvas-row-end {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
   min-width: 4.5rem;
-}
-[data-color-scheme] .fo-canvas-rows .list-destination {
-  margin-block: calc(-1 * var(--mk-space-3));
-  color: var(--mk-color-text-secondary);
-  font-weight: var(--mk-font-semibold);
-}
-[data-color-scheme] .fo-canvas-row-choice {
-  margin-inline-end: calc(-1 * var(--mk-space-3));
 }
 /* The mark of the row the reader is on, in the signal-deep ink. */
 [data-color-scheme] .fo-canvas-row-mark {
@@ -223,7 +235,6 @@
   [data-color-scheme] .fo-canvas-row-reference {
     font-size: var(--mk-type-ui-size);
   }
-  [data-color-scheme] .fo-canvas-rows .list-destination,
   [data-color-scheme] .fo-canvas-row-end {
     min-width: 3rem;
   }

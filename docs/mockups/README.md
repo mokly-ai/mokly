@@ -75,7 +75,7 @@ and has a direct sibling entry module. Canonical entries never author `path`;
 the directory and filename define identity. Source policy tests reject
 repeated owner names and lone index files. Other screens keep ordinary file
 slugs. No `_folder.json` record is needed; slug-derived titles and default
-order suffice. An index screen or component supplies its folder title.
+order suffice. An index screen supplies its folder title.
 Variants use required slugs such as `empty` and `primary`.
 See [hierarchy and folder choices](../protocol/cloud/mockups.md#catalogue-hierarchy).
 
@@ -188,7 +188,11 @@ with an independent strict build, and a mismatch lists the sorted missing,
 extra and changed paths.
 
 The browser suites write every full-page capture under `.context/mockups-smoke`,
-mirroring the output path, with the served journeys under `served/`. Mobile
+mirroring the output path, with the served journeys under `served/`. The disk
+suite captures the views it opens only when `MKC_MOCKUP_CAPTURES=1`.
+It opens every light view and the dark views that cannot share the light
+view's check. See [Mockup verification](../protocol/cloud/mockup-verification.md#disk-and-http-smoke)
+for the comparison rules. Mobile
 journey captures come from the served fragment at 390px in both themes, so
 they include content below Browse's iframe viewport; compose journey sheets
 from those ordered captures. Stop an interactive Serve session before the
@@ -260,7 +264,7 @@ directory, never in the repository, and deleting that cache is safe.
 - `src/screens/product/navigation.tsx` — `Brand`, `SiteBrand`, `Account` and `SectionHeading`, the wordmark and identity controls of the product chrome, and `AccountPlaceholder`, the identity's placeholder while the session read runs. A section heading that only a non-empty list shows takes `{ bar }` while that list is read, and `Section` passes it through.
 - `src/screens/product/settings/surface.tsx` — `SettingsSurface`, which renders a pane in the registered dialog on desktop and the registered layer on mobile. Its rail draws each pane whose address the surface does not know yet disabled, with no link.
 - `src/screens/product/host.ts` — whether a screen is drawn in the browser or in the desktop app's window, and the glyph each GitHub action carries there; `account/desktop-entry.tsx` and `account/connect-desktop-screen.tsx` draw the window's entry screen and the browser page that gives the app its grant.
-- `src/screens/product/account/account-shell.tsx` — `AccountShell`, the one account panel with its header identity and legal footer. Its `wait` makes the heading, the body and the line below one waiting region, which names the read in the line under the title, in the body or for screen readers only; a heading the answer decides draws a bar and holds the read's name for screen readers, so it stays the screen's one heading. `setup-progress.tsx` holds its progress strip, which claims only the steps a reader has done, and `entry-layout.tsx` the shared sign-in and sign-up field stack.
+- `src/screens/product/account/account-shell.tsx` — `AccountShell`, the one account panel with its header identity and legal footer. Its `wait` makes the heading, the body and the line below one waiting region, which names the read in the line under the title, in the body or for screen readers only; a heading the answer decides draws a bar and holds the read's name for screen readers, so it stays the screen's one heading. `setup-progress.tsx` holds its progress strip, which claims only the steps a reader has done, `entry-layout.tsx` the shared sign-in and sign-up field stack, and `preview-password.tsx` the password section that sign in adds under the email form where the configuration answer names a shared account.
 - `src/screens/product/account/repository-field.tsx` — `RepositoryField`, the repository step's select, flat for one GitHub account and grouped by account for several, with its manage line, its open list and its waiting form; `choose-repository-form.tsx` is the step's form, which its loaded drawings, its wait and its write all draw, and `cli-link.tsx` is the line to the CLI form that the install and repository steps draw, as text with no link while the workspace is read.
 - `src/screens/product/setup-destinations.ts` — where each setup control leads: the setup step, the CLI form and the finished project, each chosen from the workspace's installation or the new project's builds, which every caller names.
 - `src/screens/product/settings/github-pane.tsx`, `github-accounts.tsx` and `github-remove.tsx` — the GitHub accounts pane: its account rows with their row menu and the section's Add GitHub account, which the pane, its wait and that control's write all draw, the reader's role and the remove modal.
@@ -282,7 +286,7 @@ directory, never in the repository, and deleting that cache is safe.
 - `src/fixtures/site.ts` — `siteOrigin`, the one site origin from which every external `href` in the account, viewer and site fixtures derives.
 - `src/fixtures/publications.ts` — the viewer family's refs, publications, history and share link, one SHA per publication.
 - `src/fixtures/viewer-catalogue.ts` — the catalogue that the ready drawing browses: the publication's screens that Share also offers, which of them changed, the views that each one was drawn in and whether each view changed, the screen the reader is on and the sample screen it draws.
-- `src/fixtures/builds.ts` — the build fixtures, one build per card state and drawn cause, with `build-copy.ts` (each cause's sentence), `build-history.ts` (a branch history with its builds) and `build-output.ts` (the build logs).
+- `src/fixtures/builds.ts` — the build fixtures, one build per card state and drawn cause, with `build-copy.ts` (each cause's sentence), `build-history.ts` (a branch history with its builds), `build-output.ts` (the build logs) and `build-publish-output.ts` (the publish step of the build logs).
 - `src/_tests_/catalogue-paths.ts` and `src/_tests_/catalogue-index.ts` — the one place that names the paths of the build output under `mokly-static/`, and the reader of the catalogue index and the entry details through the viewer's own readers; `load-catalogue.ts` gives each entry module's default definition and its saved variants to the source policies.
 - `src/_tests_/definition-policy.ts` — the authoring rules that the loaded definitions show: one default definition per entry module, no dependency lists, one render per screen that draws one named screen component and that its variants share, and registered components with closed prop schemas, their own props and declared slots. `catalogue-reads.ts` gives the selection policies the module that owns each index record and the palette of each rendered document, and `wrapper-markup.ts` draws a node inside the renderer's wrapper for the control tests.
 - `src/_tests_/deterministic-source-policy.ts` — the [source policy](../protocol/cloud/mockup-source-policy.md) over every drawing, with its rules in the other `deterministic-*.ts` modules; `deterministic-source-parser.ts` builds the drawings' TypeScript program from the workspace's `tsconfig.json` with React's types only, and `drawings-typecheck.test.ts` type-checks every drawing in that program.
@@ -298,6 +302,7 @@ directory, never in the repository, and deleting that cache is safe.
 - `src/_tests_/app-parity-allowances.ts` — holds the allowlists of the app-parity check.
 - `src/_tests_/build-drawings.ts`, `stage-drawings.ts` and `stage-card-pages.ts` — what each build drawing, each publishing card and each unresolved build address must draw, read from the viewer builds contract, and the drawn pages the stage card policy tests read.
 - `src/_tests_/focus-policy.ts` and `src/_tests_/focus.spec.ts` — the catalogue focus policy: every element that takes focus through `tabindex` draws the token focus outline from the shared rule in `styles/base.css`.
+- `src/_tests_/disk-views.ts` and `src/_tests_/disk-views.test.ts` — select the documents that Chromium opens and check every light and dark pair from the build.
 - `src/_tests_/disk-overlay-policy.ts` — `checkDiskOverlay`, the Tab guard that the disk test runs before its capture on each page with an open viewer panel: it requires the `inert` viewer backdrop, then presses Tab once for each panel control from the top of the page and requires each stop inside the panel.
 - `src/_tests_/overlay.spec.ts` — the overlay focus checks in Chromium: the regressions that a built settings confirmation page and an open mobile row menu keep focus out of the frame beneath them, and the rejection and acceptance fixtures of the hidden-subtree focus rule in `document-policy.ts`, the inert viewer backdrop and `checkDiskOverlay`.
 - `src/_tests_/viewer-builds.spec.ts`, `viewer-panels.spec.ts`, `viewer-ready-stage.spec.ts` and `viewer-recovery.spec.ts` — the Chromium checks of the build and publishing pages, the four slot panels, the ready canvas with its frames, its right panel and its compact layout, and the stage's recovery cards, with the in-page measures in `viewer-measures.ts`.

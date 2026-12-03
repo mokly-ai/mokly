@@ -115,8 +115,10 @@ fn side(allowed: bool) -> (Session, Arc<Artifact>) {
     let session = Session::new(
         &graph,
         SessionInput {
+            stylesheet_imports: original.stylesheet_imports.clone(),
             stylesheet_resolution_files: original.stylesheet_resolution_files.clone(),
             stylesheet_resolution_roots: original.stylesheet_resolution_roots.clone(),
+            stylesheet_text: Default::default(),
             config: original.config.as_ref().clone(),
             catalogue: original.catalogue.as_ref().clone(),
             plans: original.plans.as_ref().clone(),

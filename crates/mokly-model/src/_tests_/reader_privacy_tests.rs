@@ -110,6 +110,36 @@ fn privacy_preserves_authored_data_names_but_checks_map_record_values() {
 }
 
 #[test]
+fn lenient_detail_reads_sixty_three_nested_prop_objects() {
+    let depth = (0..63).fold(json!(["string", "leaf"]), |value, _| {
+        json!(["object", [["nested", value]]])
+    });
+    let mut detail = reader_fixtures::detail("product/browse/home");
+    detail["views"][0]["usage"]["instances"][0]["props"]["depth"] = depth.clone();
+    detail["workspace"]["inputChanges"][0]["before"]["depth"] = depth.clone();
+    detail["workspace"]["inputChanges"][0]["after"]["depth"] = depth;
+    let read = readers::detail_lenient(&detail.to_string()).unwrap();
+    assert_eq!(serde_json::to_value(read).unwrap(), detail);
+}
+
+#[test]
+fn lenient_detail_rejects_a_non_data_node_past_depth_128() {
+    let mut detail = reader_fixtures::detail("product/browse/home");
+    detail["later"] = (0..128).fold(json!(0), |value, _| json!([value]));
+    let result = readers::detail_lenient(&detail.to_string());
+    assert!(
+        matches!(
+            result,
+            Err(ReadError::Contract {
+                boundary: "entry detail",
+                message: ContractViolation::PublicDataLimit,
+            })
+        ),
+        "{result:?}"
+    );
+}
+
+#[test]
 fn privacy_rejects_unsafe_unknown_paths_and_preserves_other_extension_values() {
     for path in [
         "",
@@ -145,7 +175,7 @@ fn privacy_rejects_unsafe_unknown_paths_and_preserves_other_extension_values() {
         readers::index_lenient(&value.to_string())
             .unwrap()
             .schema_version,
-        9
+        10
     );
     let mut value = reader_fixtures::detail("guide");
     value["later"] = json!({"sourcePath":"../escape"});

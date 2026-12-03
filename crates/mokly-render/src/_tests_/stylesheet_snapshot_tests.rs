@@ -73,6 +73,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                         compile_count: 1,
                         unmapped_dependency_directories: None,
                         epoch: 0,
+                        already_described: false,
                         compiled: Arc::new(CompiledGeneration {
                             toolchain: "fixture".into(),
                             metadata_identity: None,
@@ -84,11 +85,14 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                             }),
                             identity: "bundle".into(),
                             code: "module.exports={}".into(),
+                            vite: None,
                             runtime_key: "fixture-runtime".into(),
                             dependency_roots: Vec::new(),
                             css_modules: Vec::new(),
                             sources: BTreeMap::new(),
                             peers: BTreeMap::new(),
+                            storybook_react: Default::default(),
+                            storybook_previews: Default::default(),
                             inputs: BTreeMap::new(),
                             metadata_inputs: BTreeMap::new(),
                             input_directories: BTreeMap::new(),
@@ -99,14 +103,18 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
 
                         modules: vec![
                             Module {
+                                package_import: None,
                                 path: "renderer.tsx".into(),
                                 imports: vec!["main.css".into()],
                                 digest: Some("source".into()),
+                                imported_asset: None,
                             },
                             Module {
+                                package_import: None,
                                 path: "main.css".into(),
                                 imports: vec![],
                                 digest: Some("css".into()),
+                                imported_asset: None,
                             },
                         ]
                         .into(),
@@ -119,6 +127,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                         folders: vec![],
                         components: vec![],
                         stories: vec![],
+                        story_registrations: None,
                         diagnostics: vec![],
                     }),
                     call => panic!("unexpected request {call:?}"),
@@ -165,6 +174,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
         path: "renderer.tsx".into(),
         stylesheets: vec!["main.css".into()],
         excluded: BTreeSet::new(),
+        vite_folder: None,
         local_css: false,
     };
     let before = lease.compiler.bundle(&root).unwrap();

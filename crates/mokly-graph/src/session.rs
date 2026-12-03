@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, Weak};
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::PreparedCatalogue;
-use mokly_css::dependencies::DirectoryDependency;
+use mokly_css::dependencies::{DirectoryDependency, ImportKind};
 use mokly_css::types::StylesheetBundler;
 use mokly_html::composition::Composer;
 use mokly_model::data::Props;
@@ -17,6 +17,7 @@ use crate::cache::{Artifact, RenderCache};
 use crate::capture_window::CaptureConsumer;
 use crate::closure::Closure;
 use crate::collection::ComparisonCollector;
+use crate::comparison_input::ModuleImports;
 use crate::comparison_proof::{ComparisonRead, ContentIdentity, ProofMode};
 use crate::comparison_stream::ComparisonConsumer;
 use crate::delivery_inputs::DeliveryInputs;
@@ -32,6 +33,7 @@ use crate::prefetch_state::Flights;
 use crate::reference_index::ReferenceIndex;
 use crate::requests::Requests;
 use crate::resource_inputs::ResourceObserver;
+use crate::stylesheet_text::{KeptStylesheet, StylesheetTexts};
 use crate::types::{
     ComparisonCapture, DocumentPlan, RenderGeneration, RenderSummary, ResourcePlan,
     TemporaryDocument,
@@ -55,8 +57,10 @@ pub(crate) struct State {
     pub(crate) observed: Arc<Mutex<BTreeSet<String>>>,
     pub(crate) observer: Arc<Mutex<Option<Weak<dyn ResourceObserver>>>>,
     pub(crate) directories: Vec<DirectoryDependency>,
+    pub(crate) stylesheet_imports: BTreeMap<String, ImportKind>,
     pub(crate) stylesheet_resolution_files: BTreeSet<String>,
     pub(crate) stylesheet_resolution_roots: BTreeMap<String, PathBuf>,
+    pub(crate) stylesheet_text: StylesheetTexts,
     pub(crate) generation_key: String,
     pub(crate) document_keys: BTreeSet<String>,
     pub(crate) matchers: Arc<styles::Matchers>,
@@ -76,8 +80,10 @@ pub(crate) struct State {
 }
 
 pub(crate) struct SessionInput {
+    pub(crate) stylesheet_imports: BTreeMap<String, ImportKind>,
     pub(crate) stylesheet_resolution_files: BTreeSet<String>,
     pub(crate) stylesheet_resolution_roots: BTreeMap<String, PathBuf>,
+    pub(crate) stylesheet_text: StylesheetTexts,
     pub(crate) directories: Vec<DirectoryDependency>,
     pub(crate) config: ResolvedConfig,
     pub(crate) catalogue: PreparedCatalogue,
@@ -89,6 +95,14 @@ pub(crate) struct SessionInput {
 }
 
 impl RenderGeneration for Session {
+    fn module_imports(&self) -> Option<ModuleImports<'_>> {
+        Some(ModuleImports {
+            javascript: self.state.catalogue.javascript.generation.as_ref(),
+            stylesheet_inputs: &self.state.stylesheet_imports,
+            tree: self.state.tree.as_ref(),
+        })
+    }
+
     fn validate_head(&self, validation: &dyn HeadValidation) -> Result<RenderSummary> {
         self.complete_head(validation)
     }
@@ -226,6 +240,9 @@ impl RenderGeneration for Session {
     }
     fn resource_routes(&self) -> Vec<String> {
         self.state.resources.keys().cloned().collect()
+    }
+    fn kept_stylesheet(&self, route: &str) -> Option<KeptStylesheet> {
+        self.state.stylesheet_text.get(route)
     }
     fn render_props(&self, route: &str, props: &Props) -> Result<TemporaryDocument> {
         temporary::render(self, route, props)

@@ -2,7 +2,6 @@
 
 pub mod artifact;
 pub mod error;
-pub mod inventory;
 mod json;
 pub mod ownership;
 pub mod paths;

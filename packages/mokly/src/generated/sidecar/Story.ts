@@ -10,11 +10,15 @@ export type Story = {
  */
 id: string,
 /**
+ * Published Storybook ID, when it can be derived.
+ */
+storybookId?: string,
+/**
  * Display title.
  */
 title: string,
 /**
- * Serializable merged args.
+ * Data args of this composed story.
  */
 props: { [key in string]: JsonValue },
 /**

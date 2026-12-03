@@ -40,9 +40,13 @@ test("same-origin interface supports geometry, hover, click, scroll and disposal
         },
       },
     );
-    state.unsubscribe = state.mounted.subscribe((event) =>
-      state.frameEvents.push(event),
-    );
+    // A host may move the boxes that it gets, for its own overlay. The
+    // picks that follow must still use the boxes of the preview.
+    state.unsubscribe = state.mounted.subscribe((event) => {
+      state.frameEvents.push(event);
+      if (event.type === "hover" || event.type === "click")
+        for (const box of event.boxes) box.x += 10000;
+    });
   }, JSON.stringify(fixture.usage));
   await expect(page.locator("#frame")).toHaveAttribute(
     "sandbox",
@@ -50,9 +54,14 @@ test("same-origin interface supports geometry, hover, click, scroll and disposal
   );
   const key = fixture.usage.instances.find((item) => item.id === "action")!.key;
   const frame = page.frameLocator("#frame");
-  const boundaries = await page.evaluate(() =>
-    (window as unknown as FrameTestWindow).mounted.listInstanceBoundaries(),
-  );
+  const boundaries = await page.evaluate(async () => {
+    const listed = await (
+      window as unknown as FrameTestWindow
+    ).mounted.listInstanceBoundaries();
+    for (const { ranges } of listed)
+      for (const { boxes } of ranges) for (const box of boxes) box.x += 10000;
+    return listed;
+  });
   expect(boundaries).toHaveLength(fixture.usage.instances.length);
   await waitForFrameEvent(page, "hover", () =>
     frame.getByRole("button", { name: "Visible", exact: true }).hover(),

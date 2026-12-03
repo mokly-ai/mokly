@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { comparisonDeployments } from "./comparison_deployment_fixture.js";
+import { comparisonSection, paneFrame } from "./comparison_sections.js";
 import { comparisonPaths } from "./comparison_test.js";
 import { chooseMode, modeButton } from "./comparison_ui.js";
 import { staticRequests } from "./static_delivery_assertions.js";
@@ -53,6 +54,11 @@ test("a new deployment reloads an old tab while its non-null comparison URL stay
   await expect(page.locator("iframe[data-mokly-comparison-frame]")).toHaveCount(
     2,
   );
+  await expect(
+    paneFrame(comparisonSection(page, "desktop"), "after")
+      .contentFrame()
+      .getByText("New head content", { exact: true }),
+  ).toHaveText("New head content");
   // Each tab reads the same generation's pane document once.
   const document = new URL(
     `snapshots/before/mokly-generated/${comparisonPaths.changed}/index.desktop.html`,

@@ -6,17 +6,25 @@ import type { Loader, OnResolveArgs, Plugin } from "esbuild";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
+import { assetModule, assetType, consumerLoader } from "./asset-imports.js";
 import type { VirtualOrigin } from "./bundle-errors.js";
-import { cssModulePrefix } from "./css-modules.js";
 import { detail } from "./errors.js";
 import { importPath, resolveImport } from "./importer-resolution.js";
+import { jsxModuleSource } from "./jsx-module-source.js";
+import { jsxSourcesPlugin } from "./jsx-sources-plugin.js";
 import type { ModulePaths } from "./module-paths.js";
 import { plannedResult } from "./native-plan.js";
 import { importCallbackKey, nativeResolution } from "./native-resolution.js";
 import type { Resolution } from "./native-resolution.js";
-import { inside, logical } from "./path-scope.js";
 import type { ConsumerRequire } from "./paths.js";
+import { transformEsbuildStoryBodies } from "./story-body-transform.js";
 import { styleAdaptersPlugin } from "./style-adapters-plugin.js";
+import {
+  authoringModulePath,
+  authoringModuleSource,
+  cssModuleSource,
+  runtimeImportAllowed,
+} from "./virtual-modules.js";
 
 export interface BundleInputs {
   files: Map<string, Uint8Array>;
@@ -36,27 +44,37 @@ export function consumerPlugins(
   handledImports?: Set<string>,
 ): Plugin[] {
   const root = params.sourceRoot;
-  const ownPackage = path.resolve(import.meta.dirname, "../..");
   return [
     require.peerPlugin,
+    jsxSourcesPlugin(params, paths, inputs.virtualOrigins),
     styleAdaptersPlugin(params, inputs.virtualOrigins),
     {
       name: "mokly-consumer",
       setup(build) {
         build.onLoad({ filter: /.*/, namespace: "file" }, async (args) => {
-          if (
-            params.moduleResolution.loaders[path.extname(args.path)] === "file"
-          )
-            throw new Error(
-              `consumer graph emitted an undelivered file: ${logical(root, args.path)}; use a dataurl or binary loader for JavaScript assets instead of file`,
-            );
+          const type = args.with.type ?? "";
+          const attribute = Object.hasOwn(attributeLoaders, type)
+            ? attributeLoaders[type]
+            : undefined;
           const extension = path.extname(args.path);
           const loader =
-            params.moduleResolution.loaders[extension] ??
+            attribute ??
+            consumerLoader(args.path, params.moduleResolution.loaders) ??
             sourceLoaders[extension] ??
-            attributeLoaders[args.with.type ?? ""] ??
-            (extension === ".txt" ? "text" : undefined);
+            (assetType(args.path)
+              ? "asset"
+              : extension === ".txt"
+                ? "text"
+                : undefined);
           if (!loader) return undefined;
+          if (loader === "file" && !assetType(args.path, loader))
+            return {
+              errors: [
+                {
+                  text: `file loader cannot deliver ${paths.name(args.path)}; use a binary or text loader for this type`,
+                },
+              ],
+            };
           let contents = reads.get(args.path);
           if (contents === undefined) {
             try {
@@ -78,7 +96,15 @@ export function consumerPlugins(
             reads.set(args.path, contents);
           }
           inputs.files.set(args.path, contents);
-          return { contents, loader: loader as Loader };
+          if (loader === "asset" || loader === "file")
+            return {
+              contents: assetModule(paths.name(args.path), inputs.files),
+              loader: "text",
+            };
+          const code = params.storiesFiles.length
+            ? transformEsbuildStoryBodies(contents, args.path, loader, paths)
+            : undefined;
+          return { contents: code ?? contents, loader: loader as Loader };
         });
         // A repository-owned importer of `@mokly/mokly` (real path in the
         // repository, outside node_modules, dependency roots and this package)
@@ -86,61 +112,48 @@ export function consumerPlugins(
         // so attribution needs no process-global state. Other importers share
         // the unattributed API.
         build.onResolve({ filter: /^@mokly\/mokly$/ }, async (args) => {
-          const importer =
-            args.importer &&
-            (await fs.realpath(args.importer).catch(() => args.importer));
-          const attributed =
-            importer &&
-            paths.repositoryOwned(importer) &&
-            !inside(ownPackage, importer);
           return {
-            path: JSON.stringify(attributed ? logical(root, importer) : null),
+            path: JSON.stringify(
+              await authoringModulePath(root, args.importer, paths),
+            ),
             namespace: "mokly-authoring",
           };
         });
         build.onLoad(
           { filter: /.*/, namespace: "mokly-authoring" },
           (args) => ({
-            contents: `const api = require("mokly:runtime").authoring(${args.path === "null" ? "undefined" : args.path});
-        export const {defineScreen,defineComponent,definePage,defineUseCase,defineFolder,
-          MockLink,mockLink,ReviewIgnore,ReviewIgnoreScope,reviewMaterialKey} = api;`,
+            contents: authoringModuleSource(args.path),
             loader: "js",
           }),
         );
         build.onResolve({ filter: /^mokly:runtime$/ }, (args) => {
-          if (
-            !["mokly-authoring", "mokly-css", "mokly-style"].includes(
-              args.namespace,
-            )
-          )
+          if (!runtimeImportAllowed(args.path, args.namespace))
             return {
               errors: [{ text: "Mokly's generation runtime is reserved" }],
             };
           return { path: runtimeKey, external: true };
         });
         build.onResolve({ filter: /^mokly:css-map:/ }, (args) => {
-          if (args.namespace !== "mokly-css")
+          if (!runtimeImportAllowed(args.path, args.namespace))
             return {
               errors: [{ text: "Mokly's generation runtime is reserved" }],
             };
           return { path: runtimeKey + args.path, external: true };
         });
-        // The development JSX runtime is a shim: `jsxDEV` forwards to the
-        // consumer's `react/jsx-runtime` and passes the call site as
-        // `__moklySource` only to `defineComponent` wrappers, which strip it.
-        build.onResolve({ filter: /^react\/jsx-dev-runtime$/ }, () => ({
-          path: "jsx",
+        build.onResolve({ filter: /^react\/jsx-dev-runtime$/ }, (args) => ({
+          path:
+            !params.storiesFiles.length || paths.repositoryOwned(args.importer)
+              ? "jsx"
+              : "dependency",
           namespace: "mokly-jsx",
         }));
-        build.onLoad({ filter: /.*/, namespace: "mokly-jsx" }, () => ({
-          contents: `import { jsx, jsxs, Fragment } from "react/jsx-runtime";
-        import { resolve } from "node:path";
-        export { Fragment };
-        export function jsxDEV(type, props, key, staticChildren, source) {
-          if (type && type[Symbol.for("mokly.component")] && source)
-            props = {...props, __moklySource: {...source, fileName: resolve(${JSON.stringify(path.resolve(root, params.configurationDirectory))}, source.fileName)}};
-          return (staticChildren ? jsxs : jsx)(type, props, key);
-        }`,
+        build.onLoad({ filter: /.*/, namespace: "mokly-jsx" }, (args) => ({
+          contents: jsxModuleSource(
+            root,
+            params.configurationDirectory,
+            args.path === "jsx" && params.storiesFiles.length > 0,
+            "development",
+          ),
           resolveDir: root,
           loader: "js",
         }));
@@ -224,7 +237,11 @@ export function consumerPlugins(
               args.resolveDir,
               file,
             );
-            const { workspaceSource: _workspaceSource, ...result } = resolved;
+            const {
+              workspaceSource: _workspaceSource,
+              workspaceTarget: _workspaceTarget,
+              ...result
+            } = resolved;
             return { ...result, path: file };
           } catch (error) {
             return { errors: [{ text: detail(error) }] };
@@ -249,7 +266,7 @@ export function consumerPlugins(
             return { contents: "export default {};", loader: "js" };
           inputs.cssModules.add(file);
           return {
-            contents: `export default require("mokly:runtime").css(${JSON.stringify(file)});\nexport * from ${JSON.stringify(cssModulePrefix + file)};`,
+            contents: cssModuleSource(file),
             loader: "js",
           };
         });
@@ -268,6 +285,8 @@ const sourceLoaders: Record<string, Loader> = {
   ".mts": "ts",
   ".cts": "ts",
   ".tsx": "tsx",
+  ".mtsx": "tsx",
+  ".ctsx": "tsx",
   ".json": "json",
 };
 

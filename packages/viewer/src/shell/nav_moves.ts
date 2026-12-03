@@ -23,7 +23,6 @@ export function withMovedRows(
       ...node,
       ...(movedFrom === undefined ? {} : { movedFrom }),
       ...(node.variants ? { variants: node.variants.map(leaf) } : {}),
-      ...(node.members ? { members: node.members.map(row) } : {}),
     };
   };
   const row = (node: NavNode): NavNode =>
@@ -36,22 +35,63 @@ export function withMovedRows(
   }));
 }
 
+/** One entry as a row shows it: its path, its label, and its paired path. */
+export interface PresentedEntry {
+  entryId: string;
+  label: string;
+  movedFrom?: string | undefined;
+}
+
+/**
+ * Whether an entry counts as changed under the selected filter. Changes
+ * counts each entry it lists, a pure move included. All counts only a change
+ * beyond a move.
+ */
+function entryMarked(
+  entry: PresentedEntry,
+  changesFilter: boolean,
+  context: NavigationContext,
+): boolean {
+  const material = changesFilter ? undefined : materialChangedEntries(context);
+  return (
+    context.changedEntries?.includes(entry.entryId) === true &&
+    (material === undefined ||
+      entry.movedFrom === undefined ||
+      material.includes(entry.entryId))
+  );
+}
+
+/**
+ * The label and changed mark of one entry under the selected filter, for a
+ * catalogue row and for a row of Inspect's Variants alike. Changes labels a
+ * moved entry `· Moved` in place of the mark.
+ */
+export function entryPresentation(
+  entry: PresentedEntry,
+  changesFilter: boolean,
+  context: NavigationContext,
+): { changed: boolean; label: string } {
+  const moved = changesFilter && entry.movedFrom !== undefined;
+  return {
+    changed: !moved && entryMarked(entry, changesFilter, context),
+    label: moved ? `${entry.label} · Moved` : entry.label,
+  };
+}
+
 /** The label and changed marks one row shows under the selected filter. */
 export function navRowPresentation(
   node: NavLeafNode,
   changesFilter: boolean,
   context: NavigationContext,
 ): { changed: boolean; changedVariants: boolean; label: string } {
+  const own = entryPresentation(node, changesFilter, context);
   const moved = changesFilter && node.movedFrom !== undefined;
-  const material = changesFilter ? undefined : materialChangedEntries(context);
-  const marked = (row: NavLeafNode) =>
-    context.changedEntries?.includes(row.entryId) === true &&
-    (material === undefined ||
-      row.movedFrom === undefined ||
-      material.includes(row.entryId));
   return {
-    changed: !moved && marked(node),
-    changedVariants: !moved && (node.variants ?? []).some(marked),
-    label: moved ? `${node.label} · Moved` : node.label,
+    ...own,
+    changedVariants:
+      !moved &&
+      (node.variants ?? []).some((variant) =>
+        entryMarked(variant, changesFilter, context),
+      ),
   };
 }

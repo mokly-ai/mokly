@@ -16,6 +16,8 @@ and the viewer share:
   [component controls contract](./mokly-component-controls.md);
 - the directory names of the
   [viewer namespace](./mokly-viewer-namespace.md#paths-and-single-ownership);
+- the rule of the [Storybook links contract](./mokly-storybook-links.md#added-and-removed-entries)
+  that decides whether a story page shows its Storybook link;
 - the generated TypeScript types of the Rust model crate.
 
 The package has one entry, its root. The routes and the prop schema validators

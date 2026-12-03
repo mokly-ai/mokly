@@ -12,17 +12,19 @@ import {
 } from "./build-heads";
 import {
   checkoutOutput,
-  cliOutput,
   elidedInstallOutput,
   fetchingOutput,
   installOutput,
   lockfileMismatchOutput,
-  publishedOutput,
-  publishingOutput,
-  publishStoppedOutput,
   unreachableOutput,
   unsupportedLockfileOutput,
 } from "./build-output";
+import {
+  cliOutput,
+  publishedOutput,
+  publishingOutput,
+  publishStoppedOutput,
+} from "./build-publish-output";
 import type { FixtureBuild } from "./build-types";
 
 /** The three steps every build runs, in order, with the names its card shows. */
@@ -59,8 +61,8 @@ export const builds = {
     output: [
       ...checkoutOutput(heads.published),
       ...elidedInstallOutput(1_412_866),
-      ...cliOutput("0.18.0"),
-      ...publishedOutput(true),
+      ...cliOutput("0.25.0"),
+      ...publishedOutput(),
     ],
   },
   /** A push whose lockfile no longer matched its package manifest. */
@@ -87,8 +89,8 @@ export const builds = {
     output: [
       ...checkoutOutput(heads.timedOut),
       ...installOutput(true),
-      ...cliOutput("0.18.0"),
-      ...publishStoppedOutput(true),
+      ...cliOutput("0.25.0"),
+      ...publishStoppedOutput(),
     ],
   },
   /** A push to the default branch GitHub could not serve, five times over. */
@@ -174,7 +176,10 @@ export const builds = {
     time: "12 Sep, 10:04",
     output: fetchingOutput(heads.setup),
   },
-  /** Cal's pull request publishing for the first time; publish prints nothing yet. */
+  /**
+   * Cal's pull request publishing for the first time, while publish renders
+   * the head catalogue and counts its documents.
+   */
   pullRequest: {
     reference: hosting,
     checkout: heads.pullRequest,
@@ -184,8 +189,8 @@ export const builds = {
     output: [
       ...checkoutOutput(heads.pullRequest),
       ...installOutput(true),
-      ...cliOutput("0.18.0"),
-      ...publishingOutput(true),
+      ...cliOutput("0.25.0"),
+      ...publishingOutput(),
     ],
   },
   /**

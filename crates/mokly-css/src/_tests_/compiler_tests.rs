@@ -9,9 +9,11 @@ use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::compiler::Compiler;
+use crate::error::{AssetFailure, CssError};
 use crate::resolver::{ImportResolverMock, SourceResolver};
 use crate::types::{
     CssProcessorMock, IdentityProcessor, ProcessedCss, StylesheetBundler, StylesheetRoot,
+    ViteStylesheetFolder,
 };
 
 fn root() -> StylesheetRoot {
@@ -19,6 +21,7 @@ fn root() -> StylesheetRoot {
         path: "css/base.css".into(),
         stylesheets: vec!["css/base.css".into()],
         excluded: BTreeSet::new(),
+        vite_folder: None,
         local_css: true,
     }
 }
@@ -63,6 +66,7 @@ fn compiler(files: &[(&str, &str)], assets: bool) -> Compiler {
     Compiler {
         tree: mock.clone(),
         repo_root: "/repo".into(),
+        resolution: Default::default(),
         resolver: Arc::new(SourceResolver {
             settings: Default::default(),
             tree: mock,
@@ -70,6 +74,78 @@ fn compiler(files: &[(&str, &str)], assets: bool) -> Compiler {
         }),
         processor: Arc::new(IdentityProcessor),
     }
+}
+
+#[test]
+fn later_renderer_folder_routes_escape_only_rejected_segments() {
+    let compiler = compiler(&[("css/base.css", ".frame { color: red }")], false);
+    let mut root = StylesheetRoot {
+        path: "src/renderer.tsx".into(),
+        local_css: false,
+        ..root()
+    };
+    for (folder, prefix) in [
+        ("packages/ui/.storybook", "packages/ui/dot-storybook"),
+        (
+            "packages/@acme/ui/.storybook",
+            "packages/x~4061636d65/ui/dot-storybook",
+        ),
+        (
+            "packages/my ui/.storybook",
+            "packages/x~6d79207569/dot-storybook",
+        ),
+        ("café/.storybook", "x~636166c3a9/dot-storybook"),
+        ("ui./.storybook", "x~75692e/dot-storybook"),
+        ("con/.storybook", "x~636f6e/dot-storybook"),
+        (".café/.storybook", "x~2e636166c3a9/dot-storybook"),
+        ("_ui/-web/.storybook", "_ui/-web/dot-storybook"),
+        (
+            "node_modules/@acme/.storybook",
+            "node_modules/@acme/dot-storybook",
+        ),
+        (
+            "node_modules/.mokly-roots/1/@acme/.storybook",
+            "node_modules/dot-mokly-roots/1/@acme/dot-storybook",
+        ),
+        (
+            "node_modules/.mokly-roots/0/@acme/.storybook",
+            "node_modules/dot-mokly-roots/0/x~4061636d65/dot-storybook",
+        ),
+    ] {
+        root.vite_folder = Some(ViteStylesheetFolder::PrefixedRenderer(folder.into()));
+        let expected = format!("styles/{prefix}/src/renderer.tsx.css");
+        let bundle = compiler.bundle(&root);
+        assert_eq!(
+            bundle.as_ref().ok().map(|bundle| bundle.route.as_str()),
+            Some(expected.as_str()),
+            "{folder}: {bundle:?}"
+        );
+    }
+}
+
+#[test]
+fn later_renderer_folder_routes_reject_nonportable_module_paths() {
+    let mock = Arc::new(Unimock::new(()));
+    let compiler = Compiler {
+        tree: mock.clone(),
+        repo_root: "/repo".into(),
+        resolver: mock,
+        resolution: Default::default(),
+        processor: Arc::new(IdentityProcessor),
+    };
+    let root = StylesheetRoot {
+        path: "src/my ui/renderer.tsx".into(),
+        vite_folder: Some(ViteStylesheetFolder::PrefixedRenderer(
+            "packages/ui/.storybook".into(),
+        )),
+        local_css: false,
+        ..root()
+    };
+    let error = compiler.bundle(&root).unwrap_err();
+    assert!(
+        matches!(&error, CssError::RootRoute { path } if path == &root.path),
+        "{error:?}"
+    );
 }
 
 #[test]
@@ -89,7 +165,7 @@ fn imports_assets_and_modules_share_one_per_root_bundle() {
     assert_eq!(bundle.route, "styles/css/base.css");
     assert!(bundle.css.ends_with('\n'));
     assert!(bundle.css.contains("../../assets/images/a.svg?q#id"));
-    let asset = &bundle.assets["assets/images/a.svg"];
+    let asset = &bundle.assets["images/a.svg"];
     assert_eq!(asset.path, "images/a.svg");
     assert_eq!(asset.source, Path::new("/repo/images/a.svg"));
     assert_eq!(asset.digest, digest(b"<svg/>"));
@@ -129,6 +205,28 @@ fn invalid_css_assets_and_late_imports_fail_with_authored_paths() {
 }
 
 #[test]
+fn extensionless_asset_fails_with_the_unsupported_extension_diagnostic() {
+    let root = StylesheetRoot {
+        path: "base.css".into(),
+        stylesheets: vec!["base.css".into()],
+        ..root()
+    };
+    let compiler = compiler(
+        &[("base.css", ".x { background:url(png) }"), ("png", "image")],
+        false,
+    );
+    let error = compiler.bundle(&root).unwrap_err();
+    let CssError::Asset { kind, message } = error else {
+        panic!("expected an asset failure, got {error}");
+    };
+    assert_eq!(kind, AssetFailure::Extension);
+    assert_eq!(
+        message,
+        "unsupported CSS asset extension in base.css: png; use .avif, .bmp, .gif, .ico, .jpeg, .jpg, .png, .svg, .webp, .eot, .otf, .ttf, .woff or .woff2"
+    );
+}
+
+#[test]
 fn renderer_owned_imports_are_removed_before_postcss_is_called() {
     let mock = Arc::new(Unimock::new((
         SourceTreeMock::project
@@ -161,6 +259,7 @@ fn renderer_owned_imports_are_removed_before_postcss_is_called() {
     let compiler: &dyn StylesheetBundler = &Compiler {
         tree: mock.clone(),
         repo_root: "/repo".into(),
+        resolution: Default::default(),
         resolver: mock.clone(),
         processor: mock,
     };

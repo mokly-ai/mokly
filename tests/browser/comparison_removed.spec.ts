@@ -7,11 +7,13 @@ import {
   chooseMode,
   comparisonFrames,
   comparisonIndex,
+  inspectVariant,
   navRow,
   snapshotOf,
 } from "./comparison_ui.js";
+import { mainHeading } from "./main_heading.js";
 import { historicalFrame, previousVersionLabel } from "./previous_version.js";
-import { openPanelTab } from "./workspace_actions.js";
+import { openPanelTab, revealInPanel } from "./workspace_actions.js";
 
 const PREVIEW = "iframe[data-mokly-preview-frame]";
 const DOCUMENT_ICON = '.mbk-nav-ico path[d="M9 13h6M9 17h4"]';
@@ -61,7 +63,7 @@ for (const [kind, removedPath, title, content] of [
         ? historicalFrame(page, "desktop").locator("iframe")
         : page.locator(PREVIEW);
     const expectHistorical = async () => {
-      await expect(page.locator("#mb-main h2").first()).toHaveText(title);
+      await expect(mainHeading(page, title)).toBeVisible();
       await expect(previousVersionLabel(page)).toHaveText(
         "Showing previous version",
       );
@@ -70,9 +72,7 @@ for (const [kind, removedPath, title, content] of [
       ).toBeVisible();
     };
     const expectCurrent = async () => {
-      await expect(page.locator("#mb-main h2").first()).toHaveText(
-        "Changed screen",
-      );
+      await expect(mainHeading(page, "Changed screen")).toBeVisible();
       await expect(page.locator("[data-mokly-preview]")).toHaveCount(0);
     };
     await page.goto(`/view/${comparisonPaths.changed}/`);
@@ -105,11 +105,13 @@ for (const changed of [false, true])
       : [comparisonPaths.quietParent, comparisonPaths.quietRemoved, "Old tag"];
     await page.goto(`/view/${parent}/`);
     await chooseFilter(page, "changed");
-    const removed = navRow(page, variant);
+    // The catalogue lists no variants, so Inspect's Variants list opens it.
+    const removed = inspectVariant(page, variant);
     await expect(removed).toHaveAttribute(
       "href",
       new RegExp(`/view/${variant}/\\?snapshot=[a-f0-9]{64}$`),
     );
+    await revealInPanel(page, removed);
     await removed.click();
     // From an unchanged parent, the Changes landing opens the first changed
     // view, whose Mobile viewport the address names.

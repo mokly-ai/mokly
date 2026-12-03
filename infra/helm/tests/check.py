@@ -10,13 +10,18 @@ import tempfile
 import chart_support
 from build_contract import ENABLED, check_builds
 from maintenance_contract import check_maintenance
-from namespace_contract import check_namespace, check_preview_seed
+from namespace_contract import (
+    check_namespace,
+    check_preview_seed,
+    check_preview_sign_in_rollout_marker,
+)
 from runtime_settings import check_runtime_settings
 
 ROOT = Path(__file__).resolve().parents[3]
 CHART = ROOT / "infra/helm/mokly-cloud"
 GOLDEN = Path(__file__).parent / "golden"
 DIGEST = "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:" + "a" * 64
+ROLLOUT_MARKER = "e" * 64
 
 
 def run(arguments, accepted=True):
@@ -61,39 +66,58 @@ def check(update=False):
                 ])
             else:
                 options.extend(["--set-json", "builds=" + json.dumps(ENABLED)])
+            if environment == "preview-pr":
+                unmarked = run([
+                    "helm", "template", "mokly-cloud", *options,
+                    "--show-only", "templates/workloads.yaml",
+                ])
+                check_preview_sign_in_rollout_marker(chart_support.parse_yaml(unmarked), None)
+            options.extend(["--set-string", f"preview.signInRolloutMarker={ROLLOUT_MARKER}"])
             print(run(["helm", "lint", "--strict", *options]), end="")
             rendered = run(["helm", "template", "mokly-cloud", *options]).rstrip() + "\n"
             renders[environment] = rendered
             documents = chart_support.parse_yaml(rendered)
             check_preview_seed(documents, environment)
+            marker = ROLLOUT_MARKER if environment == "preview-pr" else None
+            check_preview_sign_in_rollout_marker(documents, marker)
             check_builds(rendered, options, run, GOLDEN, environment, update)
             api = chart_support.resource(documents, "Deployment", "api")
             catalogue = chart_support.resource(documents, "Deployment", "catalogue")
-            api_env = chart_support.environment(api["spec"]["template"]["spec"]["containers"][0])
+            api_container = api["spec"]["template"]["spec"]["containers"][0]
+            api_env = chart_support.environment(api_container)
             catalogue_env = chart_support.environment(
                 catalogue["spec"]["template"]["spec"]["containers"][0]
+            )
+            resources = api_container["resources"]
+            api_memory = (
+                resources["limits"]["memory"],
+                resources["requests"]["memory"],
+                api_env.get("MALLOC_ARENA_MAX"),
+            )
+            assert api_memory == ("1536Mi", "512Mi", {"value": "2"}), (
+                environment, api_memory
             )
             desktop_client = "false" if environment == "preview-pr" else "true"
             assert api_env["MKC_DESKTOP_CLIENT"] == {"value": desktop_client}
             assert catalogue_env["MKC_DESKTOP_CLIENT"] == {"value": desktop_client}
             assert api_env["MKC_INGEST_WORKERS"] == {"value": "8"}
             assert api_env["MKC_UPLOAD_MEMORY_BYTES"] == {"value": "536870912"}
-            assert api_env["MKC_UPLOAD_BLOB_GZIP"] == {"value": "false"}
+            assert api_env["MKC_UPLOAD_BLOB_GZIP"] == {"value": "true"}
             assert catalogue_env["MKC_CATALOGUE_HOT_CACHE_BYTES"] == {"value": "134217728"}
             assert "MKC_CATALOGUE_HOT_CACHE_BYTES" not in api_env
             assert "MKC_INGEST_WORKERS" not in catalogue_env
             assert "MKC_UPLOAD_MEMORY_BYTES" not in catalogue_env
-            enabled_render = run([
+            disabled_render = run([
                 "helm", "template", "mokly-cloud", *options,
-                "--set", "api.uploadBlobGzip=true",
+                "--set", "api.uploadBlobGzip=false",
             ])
-            enabled_api = chart_support.resource(
-                chart_support.parse_yaml(enabled_render), "Deployment", "api"
+            disabled_api = chart_support.resource(
+                chart_support.parse_yaml(disabled_render), "Deployment", "api"
             )
-            enabled_env = chart_support.environment(
-                enabled_api["spec"]["template"]["spec"]["containers"][0]
+            disabled_env = chart_support.environment(
+                disabled_api["spec"]["template"]["spec"]["containers"][0]
             )
-            assert enabled_env["MKC_UPLOAD_BLOB_GZIP"] == {"value": "true"}
+            assert disabled_env["MKC_UPLOAD_BLOB_GZIP"] == {"value": "false"}
             if environment == "production":
                 maximum = "9007199254740991"
                 tuning = Path(temporary) / "tuning.yaml"

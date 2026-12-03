@@ -48,6 +48,11 @@
   would also reach host slot content.
 - **Wider fix:** C. The lint stops the defect where the code is written.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/hidden-labels-copy-clipping-rule.md`: the same
+  `packages/ui/src/reset/reset.css`. Its option C adds a shared class for
+  hidden labels to that file and puts it before `mbk-reset`, which stays last
+  in each class list. B here then still holds, so the two items do not
+  conflict.
 - **Recommendation:** B. It reuses the component tests and checks the
   rendered result, also for a class name that the code builds at run time.
 - **Answer:** On 2026-10-31 the user chose B.

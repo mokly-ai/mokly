@@ -20,7 +20,7 @@ every boundary live in the [protocol docs](../protocol/cloud/README.md).
 | App              | The Expo web build, served by its own workload                                                                  | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots       |
 | Desktop app      | An Electron shell for macOS and Linux, released from a public releases repository                               | Ships the app's web export, serves it from its own origin, and adds the window, browser sign-in, and the updater            |
 | API              | The `mkc-api` Rust binary                                                                                       | Accounts, sessions, workspaces, projects, GitHub integration, publication ingest, viewer reads, billing, and the workers    |
-| Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves the exact bytes of a ready publication on that publication's own host                                                |
+| Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves a ready publication on that publication's own host, with exact bytes except the frame probe                          |
 | Build sandbox    | A one-shot E2B sandbox per build attempt, from the environment's released build template                        | Checks out the head commit and runs the consumer's own `mokly publish` with a build-scoped token                            |
 | Database         | Postgres, one database per environment                                                                          | The platform, publication, GitHub, and billing records, and the durable queues the workers drain                            |
 | Blob storage     | A GCS bucket per stable environment, a prefix of the shared preview bucket per PR preview, or a local directory | The content-addressed publication files, deduplicated within a project                                                      |
@@ -90,7 +90,9 @@ another replica and read again. The
 
 The catalogue server reads a ready publication's file index from the database
 and its bytes from blob storage, and serves them unchanged with the isolation
-headers that the hosting contract requires. It evaluates no HTML and holds no
+headers that the hosting contract requires. The one exception is the frame
+probe, which it serves from its own deploy, as
+[catalogue hosting](../protocol/cloud/catalogue-hosting.md#frame-probe) says. It evaluates no HTML and holds no
 publication state of its own. Private publications are reached through a
 one-use grant that the API issues and the catalogue host exchanges for its own
 access cookie.

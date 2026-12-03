@@ -192,14 +192,8 @@ The viewer is DOM code: a non-web build never mounts the package in a React
 Native tree. The desktop shell of [Desktop application](./desktop-app.md)
 serves the export from its own origin, which the catalogue hosts admit for
 CORS and framing. The cloud chrome, read model, grant exchange and catalogue
-cookie work in the shell. The viewer's `postMessageAdapter` accepts
-only an HTTP or HTTPS host, and the inspector that the CLI embeds in published
-screens also rejects any other host. Screen frames therefore do not mount in
-the shell. Initial script-disabled HTML can be visible while the package
-reports its frame error; the adapter and inspector stay unavailable. The shell
-adds no viewer code or package workaround. A change to the workspace viewer
-and frame probe will enable frames. Publish screens again with a CLI that
-carries the change, so their embedded inspector accepts the desktop host.
+cookie work in the shell. Screen frames mount there as
+[screen frames](./desktop-app.md#screen-frames) says.
 Future iOS and Android surfaces open the web viewer route in a WebView with
 native chrome. The WebView receives the same access-grant cookie exchange as
 the browser and never the app session. No mobile host, bundle or native

@@ -3,9 +3,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use mokly_model::output::artifact::Artifact;
 use mokly_sidecar::workers::ClockMock;
 use mokly_static::error::Result;
+use mokly_static::stage_writer::StageWriter;
 use mokly_static::transaction::{self, Transaction};
 use unimock::{MockFn, Unimock, matching};
 
@@ -41,12 +41,11 @@ impl Transaction for Interrupting {
     fn protect(&mut self, paths: Vec<PathBuf>) -> Result<()> {
         self.inner.protect(paths)
     }
-    fn stage(
-        &self,
-        artifact: &Artifact,
-        cancellation: &dyn transaction::Cancellation,
-    ) -> Result<()> {
-        self.inner.stage(artifact, cancellation)
+    fn protect_roots(&mut self, roots: Vec<PathBuf>, inputs: Vec<PathBuf>) -> Result<()> {
+        self.inner.protect_roots(roots, inputs)
+    }
+    fn open_stage(&self, cancellation: Arc<dyn transaction::Cancellation>) -> Result<StageWriter> {
+        self.inner.open_stage(cancellation)
     }
     fn install(&self, cancellation: &dyn transaction::Cancellation) -> Result<()> {
         self.interrupt_twice();

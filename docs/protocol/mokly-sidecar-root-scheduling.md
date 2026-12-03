@@ -17,7 +17,8 @@ last successful `bundle` in the head root. The warm head process is the
 process that bundled that generation. After a successful render request of
 that generation, the warm head process is the process that rendered it last. A
 [warm-up](./mokly-sidecar-return-warmup.md#warm-up-steps) replay does not move
-it.
+it, and neither does a request that gives a
+[failed story view](./mokly-sidecar-return-warmup.md#failed-story-views).
 
 A base request takes the warm head process only when no other idle process
 and no empty slot is available to it. So base work still uses every slot
@@ -37,7 +38,7 @@ After Serve publishes the result of a Changes classification, also an
 unavailable result, it starts one return pass. The pass begins when the
 publication is complete. A classification that a watched change replaces
 starts no pass. Only a Serve publication starts a pass. Other commands start
-none. After a failed reap ends background return, no publication starts a
+none. After a failed exit wait ends background return, no publication starts a
 pass.
 
 Each base process is a candidate of the pass until the pass replaces it or a
@@ -49,9 +50,9 @@ Decision: the publication starts the pass. Rejected: a pass whenever no base
 call runs or waits, because sequential base calls leave short gaps. A pass in
 such a gap would replace the process that the next base call needs.
 
-For each process, the pass ends the old process and waits until it exits and
-is reaped. Only then does it start the new process, so the two processes
-never run at the same time. The new process completes its hello. While the
+For each process, the pass ends the old process and waits until it exits.
+Only then does it start the new process, so the two processes never run at
+the same time. The new process completes its hello. While the
 pool is idle, it then prepares the newest head generation and replays at most
 30 recent renders of that generation, under the
 [return warm-up rules](./mokly-sidecar-return-warmup.md). Otherwise it loads
@@ -59,7 +60,7 @@ generations on demand, as after a recycle. A failed start or hello leaves the
 slot empty. The next request that takes the slot then starts a process as
 usual.
 
-Decision: the pass waits for the reaping. Rejected: a start after the kill
+Decision: the pass waits for the exit. Rejected: a start after the kill
 signal alone, because the old and the new process could then run together
 beyond the pool size.
 
@@ -108,14 +109,14 @@ then adds this diagnostic line:
 
 The timing records of that step keep error status.
 
-Decision: a failed reap takes only its slot out of use. Rejected: a stop of
+Decision: a failed exit wait takes only its slot out of use. Rejected: a stop of
 the whole pool, because one unconfirmed process would then end every
 JavaScript render of the session. Rejected: a new process in that slot,
 because it could run beside the old process beyond the pool size.
 
-Decision: the first failed reap ends background return for the life of the
+Decision: the first failed exit wait ends background return for the life of the
 pool, so background work can cost at most one slot. Rejected: a pass that
-goes on after it, because one cause that fails every reap could then retire
+goes on after it, because one cause that fails every exit wait could then retire
 every idle base slot in one pass. Rejected: an end of the current pass only,
 because the same cause could then retire one more slot at each publication.
 
@@ -125,11 +126,11 @@ These rules apply to a waiting request that can use the slot. A request whose
 live PostCSS context belongs to another slot cannot use this slot, so it keeps
 waiting for that other slot while that slot is in use.
 
-When such a request waits after the pass reaps the old process, the request
+When such a request waits after the old process exits, the request
 takes the empty slot. The pass then starts no process in that slot. A head
 request that waits during the hello of the new process takes that process
 after the hello. A base request that waits during the hello takes the slot
-after the pass ends and reaps the new process.
+after the pass ends and the new process exits.
 
 Neither the publication of Changes nor the release of a generation or a
 PostCSS context waits for the pass or a warm-up. The
@@ -177,9 +178,10 @@ needs a record of capture completeness and leaves less head capacity.
 These rules rank the idle processes of the root of a request. They apply to
 each request that names a generation: `cssModules`, `describe`, `bindings`,
 and the four render methods. A request that names no generation, such as
-`processCss` or a base `bundle`, keeps the queue order. A head `bundle` uses
-the [head bundle rank](#head-bundle-affinity). The queue order puts the
-process that has been idle longest first. The PostCSS context rule of the
+`processCss` or a base `bundle`, keeps the queue order. A head `bundle` and a
+head `transformViteCss` call use the [head bundle rank](#head-bundle-affinity).
+The queue order puts the process that has been idle longest first.
+The PostCSS context rule of the
 [source root workers](./mokly-sidecar-modules.md#source-root-workers) still
 applies before every other rule.
 
@@ -235,16 +237,4 @@ would return to the head root before the next edit.
 
 ## Head Bundle Affinity
 
-For a head `bundle`, the pool ranks the idle processes of the head root by
-their last compile, newest first. Processes without a compile follow in the
-queue order. A successful `bundle` counts as a compile unless its
-[`cache` value](./mokly-timings.md#core-spans) is `memory` or `hit`. A compile
-belongs to its process, so a new process in the same slot has none. The
-bundle never waits for a busy process while another slot can run it.
-A PostCSS preparation does not change this rank. Its context belongs to the
-slot of the bundle from the start of the bundle.
-
-Decision: a head `bundle` prefers the process that compiled last, so fewer
-processes keep an idle compiler in memory. Rejected: the queue order, because
-bundles then rotate across processes. Rejected: one remembered process,
-because after a busy fallback it no longer prefers the older compiler.
+See [Sidecar Head Bundle Affinity](./mokly-sidecar-head-bundle-affinity.md).

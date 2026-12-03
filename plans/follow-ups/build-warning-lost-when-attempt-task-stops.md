@@ -1,0 +1,33 @@
+# Build warning lost when the attempt task stops
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-11-25, from finding 4 of the review of the branch `calummoore/builds-log-why-an-attempt-ends-as-9iep`.
+- **Location:** `crates/mkc-publications/src/build_worker/execution.rs:74-84`, `crates/mkc-publications/src/build_worker/finalize.rs:22-37`, `crates/mkc-api/src/build_runtime.rs:25-35` and `:40-97`.
+- **Reason:** The remaining loss needs the hand-off deadline to expire during the short window around finalization. The fix rule defers this rare problem.
+
+- **Terms:**
+  - **Attempt:** One run of a cloud build in a sandbox.
+  - **Lease:** The time-limited ownership of a running attempt. The worker renews it every 30 seconds.
+  - **Infrastructure ending:** An attempt that ends as an infrastructure retry, or as the final `failed` (`infrastructure`) result after the fifth attempt.
+  - **Finalization:** The transaction that records the attempt's ending and clears its lease.
+- **Background:**
+  - `docs/protocol/cloud/cloud-build-lifecycle.md` requires one warning, with a safe reason, after each committed infrastructure ending.
+  - Before #668, `run_attempt` raced the whole attempt future against lease renewal. A finalizer could clear the lease before renewal. The missed renewal could then drop the attempt future with its warning.
+  - `finalize_attempt` runs the finalizer on a blocking task. The finalizer returns the warning of a committed ending. The async attempt future logs it after the blocking task joins.
+  - #668 keeps lease renewal active during finalization and awaits the finalizer after a missed renewal. The test at `crates/mkc-publications/src/_tests_/build_worker/finalization_renewal_tests.rs:25` covers this case.
+  - A deploy can still reach the 15-second hand-off limit. The API then drops the build loop, whose `JoinSet` aborts the attempt task, while the blocking finalization can still commit.
+- **Problem:** A committed infrastructure ending can end with no warning line.
+- **Impact if no action:** An operator can see a retry or a final "Build couldn't run" with no log line that says why, in the rare case of the timing above.
+- **Root question:** How can each committed infrastructure ending keep its warning when the worker stops the attempt after the commit?
+- **Options:**
+  - **A.** Log inside the blocking finalization task, after the transaction returns. Carry the caller's `tracing` dispatcher into that task, as `crates/mokly-graph/src/worker_context.rs` does, so the worker tests in `crates/mkc-publications/src/_tests_/build_worker/warning_tests.rs` still capture the event. This covers shutdown. Effort: Small.
+- **Left out:** Storing the warning for later delivery changes the persistence contract and needs a migration. The original options B and C included a renewal fix. #668 already covers that trigger by waiting for finalization while renewal continues.
+- **Wider fix:** A. It ties the log line to the task that commits.
+- **Previous examples:** The renewal test in `finalization_renewal_tests.rs:25` proves that the attempt waits for finalization after lease loss.
+- **Related:**
+  - `plans/follow-ups/flaky-mkc-api-build-request-refusals.md`: the same build claim loop in `crates/mkc-api/src/build_runtime.rs`, with a different cause and fix. Neither item waits for the other.
+  - [transaction-callbacks-keep-outer-state.md](./transaction-callbacks-keep-outer-state.md): the same review found both. Both fixes change how the finalization warning, the `settled` value, reaches the log.
+  - [build-shutdown-loses-stop-work-at-exit.md](./build-shutdown-loses-stop-work-at-exit.md): the same hand-off deadline can abort both kinds of work. Its option D tracks stop work past that deadline.
+- **Recommendation:** A. It preserves the warning when the hand-off deadline aborts the attempt.
+- **Action:** fix after merge, apply A, because the loss needs the hand-off deadline to expire during finalization.

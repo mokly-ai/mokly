@@ -10,7 +10,7 @@
   `crates/mokly-sidecar/src/pool_bundle_cache.rs:62`,
   `crates/mokly-sidecar/src/pool_exchange.rs:39`,
   `crates/mokly-sidecar/src/pool_shutdown.rs:7`,
-  `packages/mokly/src/sidecar.ts:55` to line 66 (the request loop), and
+  `packages/mokly/src/sidecar.ts:58` to line 69 (the request loop), and
   `docs/protocol/mokly-base-cache.md:67` to line 68.
 - **Reason:** The orchestrator kept C4 out of PR #312, because it adds
   cancellation, scheduling, and storage rules. On 2026-11-18 it also kept C4
@@ -75,7 +75,7 @@
       `crates/mokly-sidecar/src/pool_exchange.rs:39` stops the whole pool
       through `cancel_busy` at `crates/mokly-sidecar/src/pool_shutdown.rs:7`.
       The sidecar reads no frame during a request, at
-      `packages/mokly/src/sidecar.ts:55` to line 66. esbuild runs `build`,
+      `packages/mokly/src/sidecar.ts:58` to line 69. esbuild runs `build`,
       with no cancellable `BuildContext`. So C4 needs a request cancellation
       that kills only its worker, keeps the pool, and restores live
       generations as required.
@@ -186,15 +186,20 @@
     restart restores the stale plan payload before a captured head compile.
     Its profile separates the added plan cost from that restart work.
   - `plans/follow-ups/forced-kill-reap-wait.md`, the same code: a forced kill
-    waits for its reap without a deadline. The worker-only cancellation of B
-    kills and reaps a worker.
+    waits for its exit without a deadline. The worker-only cancellation of B
+    kills a worker and waits for its exit.
   - `plans/follow-ups/root-switch-reap-wait.md`, the same code: a replacement
-    starts before the old process is reaped. B replaces the cancelled worker.
+    starts before the old process exits. B replaces the cancelled worker.
   - `plans/follow-ups/sequential-evidence-capture-cost.md`, the same code:
     each pause compile of B is a captured compile, and a restart after
     unreverted edits compiles the head with capture. Its option C moves the
     physical finish check and the recipe save off the critical path of the
     bundle result, which shortens both.
+  - `plans/follow-ups/sidecar-shutdown-keeps-esbuild.md`, a weak link: the
+    same request loop at `packages/mokly/src/sidecar.ts:58-69`. Its option B
+    ends the sidecar process when the loop ends. The cancellation of B here
+    kills a worker through `cancel_busy`, not with `shutdown`, so the two
+    fixes do not conflict.
 - **Recommendation:** B, in its own change after the plan reuse work. It
   makes restarts after a pause warm and keeps each edit on the C1 path. C
   and D stay alternatives for that change. C is smaller, but the restart

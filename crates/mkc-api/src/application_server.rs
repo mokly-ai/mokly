@@ -6,6 +6,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use axum::Router;
+use mkc_publications::build_worker::service::BuildShutdown;
 use tokio::net::TcpListener;
 
 use crate::application::{ApiApplication, Application};
@@ -69,24 +70,28 @@ impl ApiApplication {
         listener: TcpListener,
         router: Router,
         live: Arc<LiveServer>,
-        shutdown: Pin<Box<dyn Future<Output = ()> + Send>>,
+        signal: Pin<Box<dyn Future<Output = ()> + Send>>,
     ) -> Result<()> {
         tracing::info!(address = %listener.local_addr().context("read listener address")?, "API listening");
+        let shutdown = BuildShutdown::default();
+        let on_signal = shutdown.clone();
         let live_on_shutdown = live.clone();
         let server = axum::serve(
             listener,
             router.into_make_service_with_connect_info::<SocketAddr>(),
         )
         .with_graceful_shutdown(async move {
-            shutdown.await;
+            on_signal.wait().await;
             live_on_shutdown.shutdown();
         });
         let worker = GitHubWorkerLoop {
             worker: self.github_worker.clone(),
+            interval: self.intervals.github_delivery,
         };
         let worker: &dyn WorkerLoop = &worker;
         let billing_worker = BillingWorkerLoop {
             worker: self.billing_worker.clone(),
+            interval: self.intervals.billing_delivery,
         };
         let billing_worker: &dyn WorkerLoop = &billing_worker;
         let seat_worker = SeatWorkerLoop {
@@ -96,11 +101,14 @@ impl ApiApplication {
         let check_worker = CheckWorkerLoop {
             worker: self.check_worker.clone(),
             clock: Arc::new(TokioCheckClock),
+            interval: self.intervals.check_delivery,
         };
         let check_worker: &dyn WorkerLoop = &check_worker;
         let builds = BuildWorkerLoop {
             worker: self.build_worker.clone(),
             clock: Arc::new(TokioCheckClock),
+            interval: self.intervals.build_claim,
+            shutdown: shutdown.clone(),
         };
         let builds: &dyn WorkerLoop = &builds;
         let reconciliation = BuildReconciliationLoop {
@@ -108,17 +116,47 @@ impl ApiApplication {
             clock: Arc::new(TokioCheckClock),
         };
         let reconciliation: &dyn WorkerLoop = &reconciliation;
-        let result = tokio::select! {
-            result = server.into_future() => result.context("serve API"),
-            () = worker.run() => Ok(()),
-            () = builds.run() => Ok(()),
-            () = reconciliation.run() => Ok(()),
-            () = check_worker.run() => Ok(()),
-            () = billing_worker.run() => Ok(()),
-            () = seat_worker.run() => Ok(()),
+        let serving = async {
+            let result = tokio::select! {
+                result = server.into_future() => result.context("serve API"),
+                () = worker.run() => Ok(()),
+                () = reconciliation.run() => Ok(()),
+                () = check_worker.run() => Ok(()),
+                () = billing_worker.run() => Ok(()),
+                () = seat_worker.run() => Ok(()),
+            };
+            live.shutdown();
+            result
         };
-        live.shutdown();
+        let result = serve_with_handoff(shutdown, signal, serving, builds.run()).await;
         live.wait().await;
         result
     }
 }
+
+async fn serve_with_handoff(
+    shutdown: BuildShutdown,
+    signal: impl Future<Output = ()>,
+    serving: impl Future<Output = Result<()>>,
+    builds: impl Future<Output = ()>,
+) -> Result<()> {
+    let serving = async {
+        tokio::pin!(serving);
+        let result = tokio::select! {
+            biased;
+            () = signal => {
+                shutdown.request();
+                serving.await
+            }
+            result = &mut serving => result,
+        };
+        shutdown.request();
+        result
+    };
+    let (result, ()) = tokio::join!(serving, builds);
+    result
+}
+
+#[cfg(test)]
+#[path = "_tests_/application_server_tests.rs"]
+mod tests;

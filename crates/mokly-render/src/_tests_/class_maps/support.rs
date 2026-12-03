@@ -29,6 +29,7 @@ pub(super) fn roots(count: usize) -> Vec<StylesheetRoot> {
             path: format!("r{index}.css"),
             stylesheets: vec![format!("r{index}.css")],
             excluded: BTreeSet::new(),
+            vite_folder: None,
             local_css: false,
         })
         .collect()
@@ -53,6 +54,7 @@ pub(super) fn compiled(root: &StylesheetRoot) -> Compilation {
             route: format!("styles/{}", root.path),
             css: "x".repeat(4096),
             assets: BTreeMap::new(),
+            css_module_named_exports: Default::default(),
             css_modules: BTreeMap::from([(
                 "shared.module.css".into(),
                 BTreeMap::from([("name".into(), root.path.clone())]),

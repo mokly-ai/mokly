@@ -18,7 +18,7 @@ use crate::cache::Artifact;
 use crate::capture_window::{self, CaptureConsumer};
 use crate::closure::{Closure, GeneratedResources};
 use crate::collection::ComparisonCollector;
-use crate::comparison_input::{RetainedComparisonInput, RetainedDocumentEvidence};
+use crate::comparison_input::{ModuleImports, RetainedComparisonInput, RetainedDocumentEvidence};
 use crate::comparison_proof::{ComparisonRead, ContentIdentity, DocumentProof, ProofMode};
 use crate::comparison_stream::{self, ComparisonConsumer};
 use crate::error::Result;
@@ -26,6 +26,7 @@ use crate::head_validation::{DocumentChecks, HeadValidation, ValidationRead};
 use crate::key::NodeKey;
 use crate::prefetch::PrefetchGuard;
 use crate::resource_inputs::ResourceObserver;
+use crate::stylesheet_text::KeptStylesheet;
 pub use crate::transient_documents::{ComparisonDocument, TemporaryDocument};
 use crate::workers::ComparisonTask;
 
@@ -134,6 +135,10 @@ pub trait RenderGeneration: GeneratedResources {
     }
     /// Validated private catalogue, including its complete source inventory.
     fn catalogue(&self) -> &PreparedCatalogue;
+    /// Loaded import evidence for the working side's Changes warnings.
+    fn module_imports(&self) -> Option<ModuleImports<'_>> {
+        None
+    }
     /// Obtain one document, using the cache or rendering an evicted node again.
     fn render(&self, route: &str) -> Result<Arc<Artifact>>;
     /// Compose comparison material before closure checks, without changing document bytes.
@@ -143,7 +148,8 @@ pub trait RenderGeneration: GeneratedResources {
     fn retained_comparison_input(&self, _route: &str) -> Option<RetainedComparisonInput> {
         None
     }
-    /// Prove retained codec input without decoding, only when restoration cannot fail.
+    /// Prove retained codec input without a document restore, only when restoration cannot fail.
+    /// Decline when the closure is unavailable.
     /// Checking wrappers decline this proof unless all of their checks still apply.
     fn retained_document_evidence(&self, _route: &str) -> Option<RetainedDocumentEvidence> {
         None
@@ -249,6 +255,10 @@ pub trait RenderGeneration: GeneratedResources {
     fn collect_comparison(&self, collector: &mut dyn ComparisonCollector) -> Result<RenderSummary>;
     /// All generated stylesheet and asset routes of this generation.
     fn resource_routes(&self) -> Vec<String>;
+    /// Share the compressed stylesheet and digest kept for this route.
+    fn kept_stylesheet(&self, _route: &str) -> Option<KeptStylesheet> {
+        None
+    }
     /// Consumer PostCSS directory watches, including empty matching sets.
     fn stylesheet_directories(&self) -> &[DirectoryDependency];
     /// Exact physical CSS resolution probes, including absent candidates.

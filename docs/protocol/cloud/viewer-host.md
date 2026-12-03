@@ -72,8 +72,8 @@ one publication origin and access policy, in memory only. The
 source changes only when the publication origin or the access policy changes,
 and the `postMessageAdapter({ frameOrigin: catalogueOrigin })` frame boundary
 changes only with that origin; the package runtime remounts only when one of
-them changes. A query-only Back that reconstructs the route keeps the same
-source and its version failure.
+them changes. A traversal that reconstructs the route keeps the same source
+and its version failure.
 
 Link the public `@mokly/viewer/styles.css` export once, and serve the font
 bytes it declares unchanged beside it. The package and the app chrome take
@@ -102,7 +102,7 @@ codes: `catalogue`, `version`, `selection`, `frame`, `comparison` and
 The public readers check the version of the index and every detail.
 They do not validate content. The
 [reader contract](./mokly-artifact-compatibility.md#frame-boundary)
-applies. They accept catalogue index 9 and entry detail 4 only, and reject any other
+applies. They accept catalogue index 10 and entry detail 4 only, and reject any other
 version before they use an entry or a path. On a rejected
 version the package draws its own headline, without an action and without
 host slots, and reports `onError({ code: "version", message, details })` with

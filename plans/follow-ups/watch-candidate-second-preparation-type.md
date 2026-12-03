@@ -68,6 +68,9 @@
 - **Previous examples:** On `origin/main` before the branch, `recheck` also
   replaced the candidate's plan one field at a time, and no test read the
   adopted plan.
+- **Related:** `plans/follow-ups/serve-preparation-compresses-stylesheets.md`:
+  the same second preparation of a rechecked candidate, which repeats the
+  kept stylesheet text work of that item. Neither item waits for the other.
 - **Recommendation:** C. The first record then cannot reach `adopt` after a
   second preparation.
 - **Action:** fix after merge, apply C, because it changes the `WatchInputs`

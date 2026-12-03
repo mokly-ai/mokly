@@ -44,8 +44,10 @@ impl Session {
                 observer: Arc::new(Mutex::new(None)),
                 generation_key: input.generation_key,
                 directories: input.directories,
+                stylesheet_imports: input.stylesheet_imports,
                 stylesheet_resolution_files: input.stylesheet_resolution_files,
                 stylesheet_resolution_roots: input.stylesheet_resolution_roots,
+                stylesheet_text: input.stylesheet_text,
                 document_keys,
                 matchers: Arc::new(input.matchers),
                 reference_index: Arc::new(MemoryReferenceIndex::new(

@@ -6,7 +6,10 @@ import type { MarkerDraft } from "../generated/sidecar/MarkerDraft.js";
 
 import type { HtmlInput } from "./html_input.js";
 import { uniqueMarkerIds } from "./marker-ids.js";
+import { checkMarkerTokens } from "./marker-tokens.js";
 import { markerRecords } from "./markup-records.js";
+import { splice } from "./splice.js";
+import type { Replacement } from "./splice.js";
 import type { InlineAttribution } from "./style-ownership.js";
 
 type Node = DefaultTreeAdapterMap["node"];
@@ -20,8 +23,8 @@ export function finishMarkup(
 ): { html: string; styles: CollectedStyle[]; markers: MarkerDraft[] } {
   uniqueMarkerIds(session);
   const document = input.tree;
-  let html = input.html;
-  const replacements: { start: number; end: number; text: string }[] = [];
+  const html = input.html;
+  const replacements: Replacement[] = [];
   const used = new Set<string>();
   const styles: CollectedStyle[] = [];
   const markers = markerRecords(session);
@@ -64,17 +67,24 @@ export function finishMarkup(
       const token = node.attrs.find(
         (attribute) => attribute.name === "data-mokly-boundary",
       )?.value;
-      if (token) {
-        const comment = session.markers.get(token);
-        if (!comment || used.has(token) || node.tagName !== "template")
+      if (token !== undefined) {
+        const marker = session.markers.get(token);
+        if (!marker || used.has(token) || node.tagName !== "template")
           throw new Error("forged or duplicate Mokly marker");
-        used.add(token);
-        markers.add(comment);
         const location = node.sourceCodeLocation!;
+        const attribute = location.attrs!["data-mokly-boundary"]!;
+        if (
+          !html
+            .slice(attribute.startOffset, attribute.endOffset)
+            .includes(token)
+        )
+          throw new Error("render dropped a Mokly marker");
+        used.add(token);
+        markers.add(token, marker);
         replacements.push({
           start: location.startOffset,
           end: location.endOffset,
-          text: `<!--${comment}-->`,
+          text: `<!--${marker.comment}-->`,
         });
       }
     }
@@ -100,13 +110,11 @@ export function finishMarkup(
     if ("content" in node) visit(node.content);
   }
   visit(document);
-  if (used.size !== session.markers.size)
-    throw new Error("render dropped a Mokly marker");
+  checkMarkerTokens(html, session.markers, used);
   markers.finish();
-  for (const replacement of replacements.sort((a, b) => b.start - a.start))
-    html =
-      html.slice(0, replacement.start) +
-      replacement.text +
-      html.slice(replacement.end);
-  return { html, styles, markers: markers.records };
+  return {
+    html: splice(html, replacements),
+    styles,
+    markers: markers.records,
+  };
 }

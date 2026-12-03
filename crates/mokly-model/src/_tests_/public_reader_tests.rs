@@ -2,12 +2,12 @@
 
 use serde_json::{Value, json};
 
-use crate::canonical;
 use crate::read_contract::ContractViolation;
 use crate::readers::{ReadError, detail, index};
+use crate::{canonical, canonical_view};
 
 pub(super) fn empty_index() -> Value {
-    json!({"schemaVersion":9,"identity":{"id":"a".repeat(64),"title":"Mokly"},"deploymentId":"b".repeat(64),"revision":0,
+    json!({"schemaVersion":10,"identity":{"id":"a".repeat(64),"title":"Mokly"},"deploymentId":"b".repeat(64),"revision":0,
         "changesStatus":"disabled","comparisonUrl":null,"tree":[],"screens":[],"pages":[],"documents":[],"useCases":[],"components":[],"removedEntries":[]})
 }
 
@@ -42,10 +42,25 @@ fn index_round_trips_empty_arrays_null_comparison_and_variant_tree() {
         json!([{"kind":"entry","path":"home","children":[{"kind":"entry","path":"home/one"}]}]);
     let decoded = index(&value.to_string()).unwrap();
     assert_eq!(serde_json::to_value(&decoded).unwrap(), value);
+    let bytes = canonical::to_string(&decoded).unwrap();
     insta::assert_snapshot!(
         "public_index_with_variant",
-        canonical::to_string(&decoded).unwrap()
+        canonical_view::pretty(&bytes).unwrap()
     );
+}
+
+#[test]
+fn index_accepts_a_screen_as_the_first_child_of_its_folder() {
+    let mut value = empty_index();
+    value["screens"] = json!([
+        screen("home", None),
+        screen("home/one", Some("home")),
+        screen("home/guide", None)
+    ]);
+    value["tree"] = json!([{"kind":"folder","path":"home","title":"Home","index":"home",
+        "children":[{"kind":"entry","path":"home","children":[{"kind":"entry","path":"home/one"}]},
+            {"kind":"entry","path":"home/guide"}]}]);
+    assert!(index(&value.to_string()).is_ok());
 }
 
 #[test]
@@ -78,6 +93,14 @@ fn index_rejects_private_fields_bad_props_and_invalid_tree_relationships() {
     cases.push(value);
     let mut value = good.clone();
     value["tree"][0]["hidden"] = json!(false);
+    cases.push(value);
+    let mut value = good.clone();
+    value["tree"][0]["hidden"] = json!(true);
+    cases.push(value);
+    let mut value = good.clone();
+    value["screens"] = json!([screen("home", None), screen("home/guide", None)]);
+    value["tree"] =
+        json!([{"kind":"entry","path":"home","children":[{"kind":"entry","path":"home/guide"}]}]);
     cases.push(value);
     for value in cases {
         assert!(index(&value.to_string()).is_err(), "accepted {value}");

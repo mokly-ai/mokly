@@ -4,7 +4,7 @@ import type { RenderSession } from "../authoring/runtime.js";
 export function uniqueMarkerIds(session: RenderSession): void {
   const all = new Set<string>();
   const authored = new Set<string>();
-  for (const comment of session.markers.values()) {
+  for (const { comment } of session.markers.values()) {
     const match =
       /^mokly-(instance|slot|link|output|ignore):start id="([^"]+)"/.exec(
         comment,
@@ -15,7 +15,7 @@ export function uniqueMarkerIds(session: RenderSession): void {
   }
   const remapped = new Map<string, string>();
   let next = 1;
-  for (const comment of session.markers.values()) {
+  for (const { comment } of session.markers.values()) {
     const match = /^mokly-(instance|slot|link|output):start id="([^"]+)"/.exec(
       comment,
     );
@@ -29,8 +29,8 @@ export function uniqueMarkerIds(session: RenderSession): void {
   }
   if (!remapped.size) return;
   const id = (value: string) => remapped.get(value) ?? value;
-  for (const [token, comment] of session.markers) {
-    const rewritten = comment.replace(
+  for (const marker of session.markers.values()) {
+    const rewritten = marker.comment.replace(
       /^(mokly-(instance|slot|link|output):(start|end) id=")([^"]+)(")/,
       (
         _,
@@ -41,15 +41,12 @@ export function uniqueMarkerIds(session: RenderSession): void {
         suffix: string,
       ) => `${prefix}${id(value)}${suffix}`,
     );
-    session.markers.set(
-      token,
-      rewritten.startsWith("mokly-slot:start")
-        ? rewritten.replace(
-            /instance="([^"]+)"/,
-            (_, value: string) => `instance="${id(value)}"`,
-          )
-        : rewritten,
-    );
+    marker.comment = rewritten.startsWith("mokly-slot:start")
+      ? rewritten.replace(
+          /instance="([^"]+)"/,
+          (_, value: string) => `instance="${id(value)}"`,
+        )
+      : rewritten;
   }
   for (const instance of session.instances)
     instance.regionId = id(instance.regionId);

@@ -13,12 +13,40 @@ use crate::error::Result;
 pub struct StylesheetRoot {
     /// Repository-relative module or CSS path.
     pub path: String,
+    /// Vite folder that owns the JavaScript import of this stylesheet root.
+    pub vite_folder: Option<ViteStylesheetFolder>,
     /// Direct CSS inputs in first-reachability order.
     pub stylesheets: Vec<String>,
     /// Renderer-owned files pruned at every import depth.
     pub excluded: BTreeSet<String>,
     /// True for a local configured or component-declared stylesheet.
     pub local_css: bool,
+}
+
+/// The Vite transform owner and its effect on the public route.
+#[derive(Clone, Debug)]
+pub enum ViteStylesheetFolder {
+    /// Use this folder's setup and the standard route of the root.
+    Standard(String),
+    /// Use this folder's setup and prefix the renderer route with the folder.
+    PrefixedRenderer(String),
+}
+
+impl ViteStylesheetFolder {
+    /// Repository-relative Storybook folder of the transform.
+    pub fn path(&self) -> &str {
+        match self {
+            Self::Standard(path) | Self::PrefixedRenderer(path) => path,
+        }
+    }
+
+    /// Source Storybook folder for the prefix of a later renderer route.
+    pub fn route_prefix(&self) -> Option<&str> {
+        match self {
+            Self::Standard(_) => None,
+            Self::PrefixedRenderer(path) => Some(path),
+        }
+    }
 }
 
 /// Opaque resource identity; no payload is retained during stylesheet preparation.
@@ -41,6 +69,24 @@ impl OpaqueAsset {
     }
 }
 
+/// Reported source of a protected stylesheet input or asset.
+#[derive(Clone, Debug)]
+pub struct InputOrigin {
+    /// Importing stylesheet.
+    pub stylesheet: String,
+    /// A CSS import selected the input by package name.
+    pub package_import: bool,
+}
+
+impl From<&str> for InputOrigin {
+    fn from(stylesheet: &str) -> Self {
+        Self {
+            stylesheet: stylesheet.into(),
+            package_import: false,
+        }
+    }
+}
+
 /// Fully prepared stylesheet bundle and private source inventory.
 #[derive(Clone, Debug)]
 pub struct Bundle {
@@ -54,14 +100,16 @@ pub struct Bundle {
     pub route: String,
     /// Normalized CSS with one final LF.
     pub css: String,
-    /// Generated asset routes and digest-only source identities.
+    /// Logical asset paths and digest-only source identities.
     pub assets: BTreeMap<String, OpaqueAsset>,
     /// Path-scoped class exports, supplied to the sidecar before evaluation.
     pub css_modules: BTreeMap<String, BTreeMap<String, String>>,
+    /// Native named CSS Module bindings, present for Vite modules.
+    pub css_module_named_exports: BTreeMap<String, BTreeMap<String, String>>,
     /// Parsed CSS source bytes used by the graph key, keyed by logical path.
     pub inputs: BTreeMap<String, Vec<u8>>,
     /// Importing stylesheet for each protected source and asset.
-    pub imported_by: BTreeMap<String, String>,
+    pub imported_by: BTreeMap<String, InputOrigin>,
     /// Logical aliases whose real source is repository-owned, rather than an installation.
     pub repository_aliases: BTreeSet<String>,
     /// Digests of plugin-reported dependencies, without retained file bytes.

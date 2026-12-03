@@ -24,8 +24,9 @@ import { publicWorkspace } from "../src/shell/public_workspace.js";
 import { routeFromUrl } from "../src/shell/routes.js";
 import { ShellStoreProvider } from "../src/shell/store.js";
 
-import { indexFixture, shellModelFixture } from "./catalogue_v9_fixture.js";
+import { indexFixture, shellModelFixture } from "./catalogue_v10_fixture.js";
 import { FakeDataSource } from "./data_fakes.js";
+import { unregisterDom } from "./dom_teardown.js";
 
 export const ORIGIN = "https://catalogue.test";
 
@@ -49,7 +50,7 @@ export function registerDom(t: TestContext): void {
       },
     },
   });
-  t.after(() => GlobalRegistrator.unregister());
+  t.after(unregisterDom);
 }
 
 /** The frames of a path's canvas in the fixture catalogue, with dark views. */
@@ -79,11 +80,18 @@ export function canvasPlans(path: string): CanvasFramePlan[] {
 export function fakeAdapter(measure?: () => Promise<Box | null>) {
   const calls = { measures: 0, mounts: 0 };
   const mounts: FrameMount[] = [];
+  // Each mount's later choices of whether its document forwards the wheel.
+  const scrolls: boolean[][] = [];
   const adapter: FrameAdapter = {
     async mount(_frame, view) {
       calls.mounts += 1;
       mounts.push(view);
+      const choices: boolean[] = [];
+      scrolls.push(choices);
       const mounted: MountedFrame = {
+        canvasScroll: async (forward) => {
+          choices.push(forward);
+        },
         dispose: () => undefined,
         highlight: async () => undefined,
         listInstanceBoundaries: async () => [],
@@ -101,7 +109,7 @@ export function fakeAdapter(measure?: () => Promise<Box | null>) {
       return mounted;
     },
   };
-  return { adapter, calls, mounts };
+  return { adapter, calls, mounts, scrolls };
 }
 
 /** Render a node in a live shell on `path`, whose frames mount through `adapter`. */

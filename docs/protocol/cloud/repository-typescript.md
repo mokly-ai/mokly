@@ -43,7 +43,7 @@ formatting, lint and import rules.
   newest npm release, `@mokly/mokly@latest`.
   [Cloud build runner](./cloud-build-runner.md) defines that fallback and the
   runner's minimum supported version. The receiver accepts only upload
-  envelope 3, ownership marker 3 and catalogue index 9. The
+  envelope 3, ownership marker 3 and catalogue index 10. The
   [verification guide](../../../xtask/README.md) documents the minimum-version
   toolchain check.
 - The shared controls use `@firna/ui` 4.0.0, the one `@firna/ui` version of

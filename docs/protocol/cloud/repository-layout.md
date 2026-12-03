@@ -62,7 +62,7 @@ The [API contract guide](../../api/README.md) documents regeneration.
 | Rust                | 1.98.1                                                                                                            | `rust-toolchain.toml` (`channel = "1.98.1"`, components `rustfmt`, `clippy`)                                              |
 | Node                | 24.21.0                                                                                                           | `.nvmrc`; `engines.node` in `apps/site` and `apps/worker` is `>=24.21.0 <25`; the root range includes it                  |
 | npm                 | 11.21.0                                                                                                           | `packageManager = "npm@11.21.0"` in the root `package.json`                                                               |
-| tar                 | 7.5.22                                                                                                            | Fixture packer in `package.json` `devDependencies` and the npm lockfile                                                   |
+| tar                 | 7.5.24                                                                                                            | Fixture packer in `package.json` `devDependencies` and the npm lockfile                                                   |
 | Terraform           | 1.16.2                                                                                                            | `infra/toolchains.json`; every Terraform root/module requires this version                                                |
 | Helm                | 4.3.0                                                                                                             | `infra/toolchains.json`; native golden tests, no plugin                                                                   |
 | cargo-nextest       | 0.9.152                                                                                                           | `.config/nextest.toml` `nextest-version.required`; the `cargo-nextest@` installs of `ci.yml` and `blacksmith-testbox.yml` |
@@ -105,9 +105,9 @@ name the runner's minimum supported Mokly version. The toolchain check rejects
 any difference.
 
 Each build template base image must use
-`e2bdev/base:<tag>@sha256:<64 lowercase hex>`. The tag records the digest's
-source. Missing tags and malformed or absent digests fail, under the
-[template pin rule](./cloud-build-runner.md#template). The
+`debian:<tag>@sha256:<64 lowercase hex>`. The tag records the digest's source.
+A missing tag, a malformed or absent digest, and any other image fail, under the
+[template pin rule](./cloud-build-template.md#base-image). The
 [verification guide](../../../xtask/README.md) names the checked files and constants.
 
 ## Verification: `cargo xtask check`

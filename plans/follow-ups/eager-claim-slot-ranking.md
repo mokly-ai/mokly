@@ -8,9 +8,8 @@
 - **Location:** `crates/mokly-sidecar/src/pool_eager.rs:31` (`eager_claim`,
   the choice of the eligible slot), and the ranking in
   `crates/mokly-sidecar/src/pool_affinity.rs` (`matching` and `acquire`).
-- **Reason:** `pool_eager.rs` has not changed since #461 (commit
-  `87e8984cf`), so the slot order of eager claims is outside the diff that
-  found it.
+- **Reason:** The slot choice of `eager_claim` in `pool_eager.rs` has not
+  changed since #461, so it is outside the diff that found it.
 
 - **Source:** Review.
 - **Category:** Performance.
@@ -39,6 +38,9 @@
     or serves the base root. The idle queue puts the process that has been
     idle longest first, and an empty slot can come before an idle process of
     the root.
+  - #461, commit `87e8984cf` of 2026-11-21, added `pool_eager.rs`. #479 of
+    2026-11-22 is the only later change of that file. It changed only how
+    the file reads and binds a PostCSS context.
 - **Problem:** An eager `cssModules`, `describe`, `bindings`, or render call
   skips the pass preference, the generation rank, and the rule that an idle
   process of the root comes before an empty slot.
@@ -69,9 +71,13 @@
 - **Previous examples:** Before 2026-11-22, the eager path bound only a
   `processCss` context, while the ordinary path bound every context. Round 5
   of the same branch moved both paths to one binding helper.
-- **Related:** `plans/follow-ups/sidecar-loaded-state-selection.md` asks how
-  the ordinary path chooses processes by their loaded state. Its answer
-  applies to this ranking too.
+- **Related:**
+  - `plans/follow-ups/sidecar-loaded-state-selection.md` asks how the ordinary
+    path chooses processes by their loaded state. Its answer applies to this
+    ranking too.
+  - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
+    the same `eager_claim` slot choice in `pool_eager.rs`, which its option A
+    keeps.
 - **Recommendation:** A. It makes the eager path follow the scheduling rules
   that the protocol already states.
 - **Action:** fix after merge, apply A, because the eager claim's slot order

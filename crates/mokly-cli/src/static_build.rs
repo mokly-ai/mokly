@@ -36,6 +36,15 @@ pub enum Phase {
     Uploading,
 }
 
+/// Completed documents and planned documents in one render pass.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RenderCount {
+    /// Number of documents that completed their capture job.
+    pub done: usize,
+    /// Number of documents in this side's render plans.
+    pub total: usize,
+}
+
 /// Phase notifications contain no source payloads or secrets.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = PhasesMock))]
 pub trait Phases: Send + Sync {
@@ -43,6 +52,8 @@ pub trait Phases: Send + Sync {
     fn start(&self, phase: Phase);
     /// Show the current comparison step beside the label of the running phase.
     fn step(&self, step: Step);
+    /// Record the newest document count of the running phase or step.
+    fn render_count(&self, count: RenderCount);
     /// Emit consumer diagnostics through the same terminal owner.
     fn diagnostic(&self, message: &str);
     /// Emit a formatted stdout note under the phase reporter lock.
@@ -140,9 +151,7 @@ impl StaticBuild for Builder {
             .ok_or(BuildError::Cancelled)?;
         match result {
             Ok((artifact, summary)) => {
-                static_result(
-                    transaction.install(&StaticCancellation(self.cancellation.as_ref())),
-                )?;
+                static_result(transaction.install(&StaticCancellation(self.cancellation.clone())))?;
                 Ok((artifact, summary))
             }
             Err(primary) => match transaction.abandon() {
@@ -189,21 +198,20 @@ impl Builder {
                 config_path: relative(&request.config.file, request.repository),
                 exported_at: self.timestamp.now(),
             });
+        let writer = static_result(
+            transaction.open_stage(Arc::new(StaticCancellation(self.cancellation.clone()))),
+        )?;
         let artifact = static_result(self.assembler.assemble(
             Assembly {
                 config: request.config,
                 generation: rendered.generation.as_ref(),
                 config_path: relative(&request.config.file, &request.config.repo_root),
-                directory: transaction.output().into(),
                 viewer: request.viewer.clone(),
                 changes: &rendered.summary.changes,
                 publication,
             },
-            &StaticCancellation(self.cancellation.as_ref()),
+            writer,
         ))?;
-        static_result(
-            transaction.stage(&artifact, &StaticCancellation(self.cancellation.as_ref())),
-        )?;
         static_result(self.inputs.verify())?;
         Ok((artifact, rendered.summary))
     }
@@ -216,8 +224,8 @@ fn static_result<T>(result: error::Result<T>) -> Result<T, BuildError> {
     }
 }
 /// Static transaction adapter shares the command's delivered signal state.
-pub struct StaticCancellation<'a>(pub &'a dyn Cancellation);
-impl transaction::Cancellation for StaticCancellation<'_> {
+struct StaticCancellation(Arc<dyn Cancellation>);
+impl transaction::Cancellation for StaticCancellation {
     fn requested(&self) -> bool {
         self.0.drain();
         self.0.requested()

@@ -66,8 +66,9 @@
 - **Previous examples:** The staged observers added descriptor ranges, file
   identity, and resolution manifests one read class at a time before the
   merge.
-- **Related:** [postcss-probes-external-reads-environment.md](./postcss-probes-external-reads-environment.md)
-  records missing-file probes, reads outside mapped roots, and inherited environment values.
+- **Related:**
+  - [postcss-probes-external-reads-environment.md](./postcss-probes-external-reads-environment.md) records missing-file probes, reads outside mapped roots, and inherited environment values.
+  - [confined-inputs-line-references.md](./confined-inputs-line-references.md): it corrects line 7 and line 30 of this item, which cite moved lines of `docs/protocol/mokly-sidecar-postcss.md`.
 - **Recommendation:** B. It is the work that the user deferred, and it puts
   the protocol change before the user.
 - **Action:** fix after merge, apply B, because the user's decision of

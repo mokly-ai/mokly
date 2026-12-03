@@ -39,10 +39,27 @@ async function openScreenVariantViewer(page: Page, controlled: boolean) {
   );
 }
 
-test("Changes proposes a variant screen and its first changed view atomically", async ({
+/** The last selection that the embedded viewer reported. */
+function lastSelection(page: Page) {
+  return page.evaluate(
+    () =>
+      window.viewerHarness
+        .get("screen-variants")
+        .events.filter((event) => event.name === "selection")
+        .at(-1)?.value,
+  );
+}
+
+test("Changes opens the parent, and Inspect proposes its variant and first changed view atomically", async ({
   page,
 }) => {
   const parent = 'a[data-nav-row][data-route="home/index.html"]';
+  const variant = '[data-inspect-variant="home/error"]';
+  const changedView = expect.objectContaining({
+    screenPath: "home/error",
+    viewport: "mobile",
+    colorScheme: "dark",
+  });
 
   await openScreenVariantViewer(page, false);
   expect(
@@ -52,39 +69,20 @@ test("Changes proposes a variant screen and its first changed view atomically", 
         .events.filter((event) => event.name === "error"),
     ),
   ).toEqual([]);
+  // The catalogue lists no variants, so the parent's row opens the parent.
   await page.locator(parent).click();
+  await expect(page.locator("#screen-variants h2")).toHaveText("Home");
+  await page.locator(variant).click();
   await expect(page.locator("#screen-variants h2")).toHaveText("Save failed");
-  const committed = await page.evaluate(() =>
-    window.viewerHarness
-      .get("screen-variants")
-      .events.find((event) => event.name === "selection"),
-  );
-  expect(committed?.value).toEqual(
-    expect.objectContaining({
-      screenPath: "home/error",
-      viewport: "mobile",
-      colorScheme: "dark",
-    }),
-  );
+  expect(await lastSelection(page)).toEqual(changedView);
 
   await page.reload();
   await page.waitForFunction(() => Boolean(window.viewerHarness));
   await openScreenVariantViewer(page, true);
-  await page.locator(parent).click();
+  await page.locator(variant).click();
   await expect(page.locator("#screen-variants h2")).toHaveText("Home");
-  const proposal = await page.evaluate(
-    () =>
-      window.viewerHarness
-        .get("screen-variants")
-        .events.find((event) => event.name === "selection")?.value,
-  );
-  expect(proposal).toEqual(
-    expect.objectContaining({
-      screenPath: "home/error",
-      viewport: "mobile",
-      colorScheme: "dark",
-    }),
-  );
+  const proposal = await lastSelection(page);
+  expect(proposal).toEqual(changedView);
   await page.evaluate((selection) => {
     window.viewerHarness
       .get("screen-variants")

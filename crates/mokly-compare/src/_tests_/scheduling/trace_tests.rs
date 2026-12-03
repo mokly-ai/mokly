@@ -7,7 +7,8 @@ use mokly_test_support::records::{CapturedEvent, EventObserver};
 use tracing::Level;
 
 use super::control::Control;
-use super::support::{compare, source};
+use super::policy_support::ordered;
+use super::support::source;
 
 impl EventObserver for Control {
     fn event(&self, event: &CapturedEvent) {
@@ -24,7 +25,7 @@ fn closure_failure_marks_the_resource_graph_span_as_error_under_comparison() {
         fail_from: Some(2),
         ..Default::default()
     });
-    let result = trace.in_scope(|| compare(source(1, 1, control.clone()), source(2, 1, control)));
+    let result = trace.in_scope(|| ordered(source(1, 1, control.clone()), source(2, 1, control)));
     assert!(result.is_err());
     assert_eq!(
         trace

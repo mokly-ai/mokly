@@ -15,6 +15,7 @@ interface BuildPolling {
   stop: () => void;
 }
 
+/** Keep output current with three-second fallback reads and a slower live poll. */
 const pollIntervalMs: Record<LiveState, number> = { down: 3_000, up: 30_000 };
 
 /** Wake the existing follower from the timer, tab visibility or live notices. */

@@ -61,6 +61,11 @@ export function createEvidenceGithub({
         `actions/workflows/ci.yml/runs?event=${encodeURIComponent(event)}&head_sha=${encodeURIComponent(headSha)}&status=success`,
         "workflow_runs",
       ),
+    listRunsInAnyStatus: (event, headSha) =>
+      requestListing(
+        `actions/workflows/ci.yml/runs?event=${encodeURIComponent(event)}&head_sha=${encodeURIComponent(headSha)}`,
+        "workflow_runs",
+      ),
     listJobs: (runId) => requestListing(`actions/runs/${runId}/jobs`, "jobs"),
     listArtifacts: (runId) =>
       requestListing(`actions/runs/${runId}/artifacts`, "artifacts"),

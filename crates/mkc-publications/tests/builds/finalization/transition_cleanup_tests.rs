@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use chrono::Duration;
 use mkc_build_interface::runner::BuildRunnerMock;
-use mkc_publications::build_worker::service::BuildClaim;
+use mkc_publications::build_worker::service::{BuildClaim, BuildShutdown};
 use mkc_store_interface::build::NewBuild;
 use mkc_store_interface::build_state::{BuildState, BuildTrigger};
 use mkc_store_interface::publication::{PublicationFailure, PublicationState};
@@ -28,26 +28,28 @@ async fn cancelled_and_superseded_builds_release_uploads_before_pruning() {
         let observed = uploads.clone();
         let (planned, received) = oneshot::channel();
         let planned = Mutex::new(Some(planned));
-        let runner = Unimock::new(BuildRunnerMock::run.some_call(matching!(_, _)).answers_arc(
-            Arc::new(move |_, request, _| {
-                let upload = upload.clone();
-                let observed = observed.clone();
-                let planned = planned.lock().unwrap().take().unwrap();
-                Box::pin(async move {
-                    observed
-                        .lock()
-                        .unwrap()
-                        .extend([upload.begin(&request), upload.begin(&request)]);
-                    planned.send(()).unwrap();
-                    future::pending().await
-                })
-            }),
-        ));
+        let runner = Unimock::new(
+            BuildRunnerMock::run_detachable
+                .some_call(matching!(_, _, _))
+                .answers_arc(Arc::new(move |_, request, _, _| {
+                    let upload = upload.clone();
+                    let observed = observed.clone();
+                    let planned = planned.lock().unwrap().take().unwrap();
+                    Box::pin(async move {
+                        observed
+                            .lock()
+                            .unwrap()
+                            .extend([upload.begin(&request), upload.begin(&request)]);
+                        planned.send(()).unwrap();
+                        future::pending().await
+                    })
+                })),
+        );
         let worker = fixture.worker(Arc::new(runner), 4);
         let BuildClaim::Attempt(attempt) = worker.claim().unwrap() else {
             panic!("must start")
         };
-        let execution = worker.execute(*attempt);
+        let execution = worker.execute(*attempt, BuildShutdown::default());
         tokio::pin!(execution);
         tokio::select! {
             result = &mut execution => panic!("run must wait: {result:?}"),

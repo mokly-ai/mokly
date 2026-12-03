@@ -224,6 +224,8 @@ spec:
   template:
     metadata:
       labels: { app.kubernetes.io/name: api }
+      annotations:
+        mokly.ai/preview-sign-in-rollout-marker: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
     spec:
       serviceAccountName: api
       terminationGracePeriodSeconds: 30
@@ -293,6 +295,8 @@ spec:
           ports:
             - { name: http, containerPort: 8080 }
           env:
+            - name: MALLOC_ARENA_MAX
+              value: "2"
             - name: MKC_BIND
               value: "0.0.0.0:8080"
             - name: MKC_ENV
@@ -315,7 +319,7 @@ spec:
             - name: MKC_UPLOAD_MEMORY_BYTES
               value: "536870912"
             - name: MKC_UPLOAD_BLOB_GZIP
-              value: "false"
+              value: "true"
             - name: MKC_CATALOGUE_ORIGIN
               value: "https://pr-42.preview.catalogues.invalid"
             - name: MKC_FILE_STORE
@@ -344,7 +348,7 @@ spec:
             periodSeconds: 20
           resources:
             limits:
-              memory: 1Gi
+              memory: 1536Mi
             requests:
               cpu: 250m
               memory: 512Mi
@@ -363,6 +367,7 @@ spec:
                     - { key: catalogue-signing-key, path: catalogue-signing-key }
               - secret:
                   name: preview-sign-in
+                  optional: true
                   items:
                     - { key: preview-sign-in, path: preview-sign-in }
 
@@ -872,6 +877,8 @@ spec:
                 capabilities:
                   drop: [ALL]
               env:
+                - name: MALLOC_ARENA_MAX
+                  value: "2"
                 - name: MKC_BIND
                   value: "0.0.0.0:8080"
                 - name: MKC_ENV
@@ -894,7 +901,7 @@ spec:
                 - name: MKC_UPLOAD_MEMORY_BYTES
                   value: "536870912"
                 - name: MKC_UPLOAD_BLOB_GZIP
-                  value: "false"
+                  value: "true"
                 - name: MKC_CATALOGUE_ORIGIN
                   value: "https://pr-42.preview.catalogues.invalid"
                 - name: MKC_FILE_STORE
@@ -928,10 +935,6 @@ spec:
                       name: catalogue-signing-key
                       items:
                         - { key: catalogue-signing-key, path: catalogue-signing-key }
-                  - secret:
-                      name: preview-sign-in
-                      items:
-                        - { key: preview-sign-in, path: preview-sign-in }
 
 ---
 # Source: mokly-cloud/templates/ingress.yaml

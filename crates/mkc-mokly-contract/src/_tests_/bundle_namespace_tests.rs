@@ -128,7 +128,7 @@ fn comparisons_use_only_the_pinned_generation() {
 
 #[test]
 fn old_indexes_use_the_unsupported_index_error() {
-    for version in [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 99] {
+    for version in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 99] {
         let mut files = compared();
         let path = "mokly-viewer/index.json";
         let bytes = serde_json::to_vec(&json!({"schemaVersion":version,"future":true})).unwrap();

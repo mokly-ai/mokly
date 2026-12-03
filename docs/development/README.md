@@ -48,7 +48,7 @@ Run the tests that cover a change while you develop:
 ```bash
 npm test -- tests/markdown_links.test.ts
 npm run test:browser -- tests/browser/pages.spec.ts -g "retain metadata"
-cargo test -p mokly-html
+cargo nextest run -p mokly-html
 ```
 
 Put every npm test argument after `--`. Selected runs are partial
@@ -58,7 +58,9 @@ dependency checks, and the length audits. See
 [developer test commands](../../docs/protocol/developer-test-commands.md) for the
 argument and report rules, the [xtask README](../../xtask/README.md) for focused
 suites, and [CI test timing](../../docs/protocol/ci-test-timing.md) for the rule
-that tests never assert elapsed time.
+that tests never assert elapsed time. The
+[shard weights guide](./shard-weights.md) says how CI balances its test shards
+and how to refresh their weights.
 
 `cargo xtask check` and `cargo xtask check --suite viewer` run the required
 type check, `npm run typecheck:ci`. It checks the five TypeScript projects of

@@ -106,9 +106,9 @@ parent breadcrumbs follow the rules of this page. A workspace
 key uses the resolved eligible parent's identity. It must not use the old
 `variantOf` of a removed child when that parent moved or changed letter case.
 
-Changes activation follows the visible row order of the navigation tree. The
-row that navigation shows is also the row that container activation can
-reach. Filter and activation presentation stay
+The change stepper follows the row order of the navigation tree, with each
+variant after its parent in the order of Inspect's Variants list. Filter and
+activation presentation stay
 under [navigation](./mokly-viewer-selection.md#active-catalogue-visibility) and
 [variant navigation](./mokly-variant-navigation.md#changes-rows).
 

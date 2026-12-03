@@ -36,12 +36,12 @@ spec:
               env:
                 {{- include "mkc.apiEnv" . | nindent 16 }}
               resources:
-                {{- toYaml .Values.api.resources | nindent 16 }}
+                {{- toYaml .Values.api.jobResources | nindent 16 }}
               volumeMounts:
                 - { name: tmp, mountPath: /tmp }
                 - { name: secrets, mountPath: /var/run/mokly-secrets, readOnly: true }
           volumes:
             - name: tmp
               emptyDir: { sizeLimit: 64Mi }
-            {{- include "mkc.secretVolume" (dict "root" . "workload" "api") | nindent 12 }}
+            {{- include "mkc.secretVolume" (dict "root" . "workload" "preview-seed") | nindent 12 }}
 {{- end }}

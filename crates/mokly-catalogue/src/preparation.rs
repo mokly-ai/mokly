@@ -72,14 +72,48 @@ pub struct Builder {
 
 impl CatalogueBuilder for Builder {
     fn prepare(&self, config: &ResolvedConfig, output: Option<&Path>) -> Result<PreparedCatalogue> {
-        let inventory = self.discovery.discover(config, output)?;
-        self.validate(config, inventory)
+        self.prepare_with_scan(config, output, None)
+    }
+}
+
+struct PreviewMockBuilder {
+    builder: Builder,
+    scan: fn(&str) -> bool,
+}
+
+impl CatalogueBuilder for PreviewMockBuilder {
+    fn prepare(&self, config: &ResolvedConfig, output: Option<&Path>) -> Result<PreparedCatalogue> {
+        self.builder
+            .prepare_with_scan(config, output, Some(self.scan))
     }
 }
 
 impl Builder {
+    /// Use a JavaScript syntax check for preview warnings during preparation.
+    pub fn with_preview_mock_scan(self, scan: fn(&str) -> bool) -> Arc<dyn CatalogueBuilder> {
+        Arc::new(PreviewMockBuilder {
+            builder: self,
+            scan,
+        })
+    }
+
+    fn prepare_with_scan(
+        &self,
+        config: &ResolvedConfig,
+        output: Option<&Path>,
+        scan: Option<fn(&str) -> bool>,
+    ) -> Result<PreparedCatalogue> {
+        let inventory = self.discovery.discover(config, output)?;
+        self.validate(config, inventory, scan)
+    }
+
     #[tracing::instrument(name = "catalogue.validate", skip_all, err)]
-    fn validate(&self, config: &ResolvedConfig, inventory: Inventory) -> Result<PreparedCatalogue> {
+    fn validate(
+        &self,
+        config: &ResolvedConfig,
+        inventory: Inventory,
+        scan: Option<fn(&str) -> bool>,
+    ) -> Result<PreparedCatalogue> {
         let paths: Vec<_> = inventory
             .files
             .iter()
@@ -97,6 +131,7 @@ impl Builder {
             .color_schemes
             .clone()
             .unwrap_or_else(|| vec![ColorScheme::Light]);
+        let warnings = config_warnings::collect(config, &inventory.files, self.tree.as_ref(), scan);
         let mut prepared = PreparedCatalogue {
             model: CatalogueModel {
                 entries: Vec::new(),
@@ -116,7 +151,7 @@ impl Builder {
             prop_validators: Default::default(),
             javascript: JavaScriptCatalogue::default(),
             dependency_directories: BTreeSet::new(),
-            warnings: Vec::new(),
+            warnings,
         };
         let mut failed = BTreeSet::new();
         let mut markdown_targets = BTreeMap::new();
@@ -220,7 +255,6 @@ impl Builder {
             &failed,
             &markdown_targets,
         ));
-        prepared.warnings.extend(config_warnings::collect(config));
         prepared
             .warnings
             .extend(control_warnings::collect(&prepared.model.entries));

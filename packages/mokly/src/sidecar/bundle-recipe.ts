@@ -9,8 +9,9 @@ import type { CompiledGeneration } from "../generated/sidecar/CompiledGeneration
 import type { ResolutionPlan } from "../generated/sidecar/ResolutionPlan.js";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
-import { previewCandidates } from "./bundle-entry.js";
+import { importedAssetPaths } from "./asset-imports.js";
 import { moduleGraph } from "./bundle-graph.js";
+import { hasUnresolvedRequire } from "./bundle-runtime-requires.js";
 import type { Bundled } from "./bundle.js";
 import { capturedPlan } from "./captured-plan.js";
 import { bundleResult, generationId, restore } from "./compiled.js";
@@ -22,6 +23,12 @@ import { prepareRecipeEncoding } from "./recipe-encoding.js";
 import type { ResolutionEvidence } from "./resolution-evidence.js";
 import { resolutionInputs } from "./resolution-inputs.js";
 import type { ServeEditImports } from "./serve-edit-imports.js";
+import { namePreviews, recordPreviewInputs } from "./storybook-folders.js";
+import type { PreviewProbe } from "./storybook-folders.js";
+import {
+  recordStorybookInputs,
+  storybookInputsAgree,
+} from "./storybook-inputs.js";
 import { toolchainIdentity } from "./toolchain.js";
 
 /** One finished compile and the state that its plugins recorded. */
@@ -30,9 +37,9 @@ export interface CompiledBundle {
   paths: ModulePaths;
   require: ConsumerRequire;
   inputs: { files: Map<string, Uint8Array>; cssModules: Set<string> };
-  compiled: Pick<BuildResult, "metafile" | "outputFiles">;
+  compiled: Pick<BuildResult, "metafile" | "outputFiles" | "warnings">;
   inputPaths: Map<string, string>;
-  preview: string | null | undefined;
+  previewProbe: PreviewProbe;
   runtimeKey: string;
   evidence: ResolutionEvidence | undefined;
   editImports: ServeEditImports | undefined;
@@ -48,7 +55,7 @@ export async function bundleRecipe(
     inputs,
     compiled,
     inputPaths,
-    preview,
+    previewProbe,
     runtimeKey,
     evidence,
     editImports,
@@ -56,18 +63,26 @@ export async function bundleRecipe(
   }: CompiledBundle,
   measurements: Measurements,
 ): Promise<Bundled> {
+  const peers = require.snapshot();
   const folderEvidence = editImports
-    ? measurements.runSync("sidecar.bundle.mapped-lookups", () =>
-        paths.workspaceLookups.marked(
-          editImports.record(compiled.metafile!, paths),
-        ),
-      )
+    ? measurements.runSync("sidecar.bundle.mapped-lookups", () => {
+        const evidence = editImports.record(compiled.metafile!, paths);
+        if (!evidence) return undefined;
+        paths.workspaceLookups.runtimeFiles(Object.values(peers));
+        if (hasUnresolvedRequire(compiled, peers, runtimeKey))
+          paths.workspaceLookups.runtimeBuilds();
+        return paths.workspaceLookups.marked(evidence);
+      })
     : undefined;
   const resolution = params.moduleResolution;
-  const { modules: graph, physical } = measurements.runSync(
-    "sidecar.bundle.graph",
-    () => moduleGraph(compiled.metafile!, paths),
+  const {
+    modules: graph,
+    physical,
+    entryModules,
+  } = measurements.runSync("sidecar.bundle.graph", () =>
+    moduleGraph(compiled.metafile!, paths),
   );
+  const previews = namePreviews(params.sourceRoot, previewProbe, entryModules);
   // The compilation identity: module paths, imports and non-CSS source and
   // loader bytes, then the metadata inputs and the settings hashed below.
   // Without a full capture owner the evidence is never complete, so the
@@ -76,6 +91,8 @@ export async function bundleRecipe(
   const hash = createHash("sha256");
   const physicalInputs: Record<string, string | null> = {};
   const metadataInputs: Record<string, string | null> = {};
+  const storybook = require.storybook();
+  const importedAssets = importedAssetPaths(inputs.files);
   measurements.runSync("sidecar.bundle.inputs", () => {
     for (const module of graph) {
       const absolute = physical.get(module.path)!;
@@ -88,20 +105,34 @@ export async function bundleRecipe(
           `Bundled source bytes were not recorded: ${module.path}`,
         );
       module.digest = createHash("sha256").update(text).digest("hex");
-      if (sourced) hash.update(JSON.stringify([module.path, module.imports]));
+      if (importedAssets.has(module.path)) module.importedAsset = true;
+      if (sourced) {
+        hash.update(
+          JSON.stringify([module.path, module.imports, module.importedAsset]),
+        );
+      }
       if (!module.path.endsWith(".css")) {
         if (sourced) hash.update(text);
         physicalInputs[absolute] = module.digest;
       }
     }
   });
-  for (const file of params.storiesFiles.length ? previewCandidates : []) {
-    const absolute = path.resolve(params.sourceRoot, file);
-    metadataInputs[file] = physicalInputs[absolute] = await metadataDigest(
-      absolute,
-      physicalInputs,
-    );
-  }
+  await recordPreviewInputs(
+    params.sourceRoot,
+    previewProbe,
+    physicalInputs,
+    metadataInputs,
+  );
+  const storybookInputsConsistent = storybookInputsAgree(storybook?.inputs);
+  if (!storybookInputsConsistent && evidence)
+    evidence.physical.complete = false;
+  recordStorybookInputs(
+    paths,
+    storybook?.inputs,
+    physicalInputs,
+    metadataInputs,
+    evidence?.physical,
+  );
   for (const root of paths.dependencyRoots) {
     const file = path.join(root, "react/package.json");
     metadataInputs[paths.name(file)] = physicalInputs[file] =
@@ -126,7 +157,6 @@ export async function bundleRecipe(
   const directories = await measurements.run("sidecar.bundle.resolution", () =>
     resolutionInputs(paths, physical.values(), physicalInputs, metadataInputs),
   );
-  const peers = require.snapshot();
   evidence?.peers(peers);
   const reuseEvidence: ReuseEvidence = evidence
     ? await evidence.finish(compiled.metafile!)
@@ -136,7 +166,9 @@ export async function bundleRecipe(
         inputs: {},
       });
   const toolchain = await toolchainIdentity();
-  if (!toolchain) {
+  if (reuseEvidence.uncaptured === "serveEdit")
+    Object.assign(reuseEvidence.inputs, previewProbe.links);
+  if (!toolchain || !storybookInputsConsistent) {
     reuseEvidence.complete = false;
     delete reuseEvidence.uncaptured;
   }
@@ -158,7 +190,9 @@ export async function bundleRecipe(
       paths.dependencyRoots,
       params.entryFiles,
       params.storiesFiles,
-      preview,
+      params.storybookFolders,
+      Object.entries(previews),
+      storybook?.peers,
       params.renderer,
       params.configurationDirectory,
       params.repositoryRoots,
@@ -200,7 +234,14 @@ export async function bundleRecipe(
       ]),
     ),
     peers,
-    unmappedDependencyDirectories: [...paths.dependencyUsage.unmapped].sort(),
+    ...(storybook && { storybookReact: storybook.peers }),
+    ...(Object.keys(previews).length && { storybookPreviews: previews }),
+    unmappedDependencyDirectories: [
+      ...new Set([
+        ...paths.dependencyUsage.unmapped,
+        ...(storybook?.dependencyDirectories ?? []),
+      ]),
+    ].sort(),
     ...directories,
     inputs: physicalInputs,
     metadataInputs,

@@ -24,9 +24,10 @@ preload, renderer bridge or viewer implementation. Electron is pinned to
 [`package.json`](./package.json). The builder and the updater use the public
 `mokly-ai/mokly-desktop` GitHub feed. The updater follows its latest release
 and takes no pre-release or draft.
-Only release builds turn the updater on. Development, local builds and
-pull-request packages keep it off, and their **Check for updates** item is
-disabled. On macOS the ready dialog waits until the macOS update framework
+The **Check for updates** item is in the Help menu. Electron's default menu
+has no Help menu, so the shell adds one. Only release builds turn the updater
+on. Development, local builds and pull-request packages keep it off, and their
+**Check for updates** item is disabled. On macOS the ready dialog waits until the macOS update framework
 accepts the download. A manual check always answers with a dialog. A macOS
 copy that runs from a read-only place, such as its mounted DMG, offers to move
 into Applications. A packaged Linux app without `APPIMAGE` offers the release
@@ -39,10 +40,9 @@ Only the main frame on `mokly-app://desktop` can use
 including clipboard reads and all subframe permissions.
 
 The workspace viewer loads its catalogue index and cloud chrome in the shell,
-but rejects its non-HTTP host when it mounts a screen frame. Screen previews
-need a change to the workspace viewer and frame probe. The smoke test waits for
-the catalogue index, records this limit and separately proves that catalogue
-CORS and framing admission work.
+and it mounts the screen frames of a publication. The smoke test waits for
+the catalogue index and a ready screen frame. It separately proves that
+catalogue CORS and framing admission work.
 
 ## Quick Start
 
@@ -125,14 +125,14 @@ Playwright system dependencies and `xvfb`. On Amazon Linux 2023, install
 `xorg-x11-server-Xvfb`, `gtk3`, `nss` and `alsa-lib` with `dnf`.
 The suite reuses the app's real API/catalogue harness. It first opens the
 shell with the API stopped, then starts its isolated stack. It tests the
-Origin header, persistent session cookie, desktop grant handoff, viewer limit, catalogue
+Origin header, persistent session cookie, desktop grant handoff, screen frames, catalogue
 admission, navigation and the share action's write to the system clipboard.
 It presses **Continue in browser**, captures the connect address, issues a grant
 through the real browser page and API, and delivers it through a second launch.
 It also opens a used grant, then a valid grant on the same callback route, and
-proves that a new document signs in.
-It reads the clipboard from the main process and awaits the result. It saves
-screenshots under `.context/m5/`.
+proves that a new document signs in. It reads the clipboard from the main
+process and awaits the result. It saves screenshots under `.context/m5/`. A
+failed Electron capture prints the last 200 lines of the launch's Chromium log.
 `MKC_API_PORT`, `MKC_APP_PORT`, `MKC_CATALOGUE_PORT` and `MKC_STRIPE_PORT`
 move the complete stack when the default ports are busy. Rebuild after
 changing ports because Expo bakes the API origin into the export.
@@ -268,6 +268,9 @@ The fallback needs the deployed app's public metadata, but no API or secret.
   `createWindow` hides the Mac title bar and lets the overlay follow the native
   button position. Linux keeps its native frame and default zoom roles.
   `startDesktop` owns startup, Dock activation and second-instance delivery.
+  `installMenu` builds the menu again with the update item in Help and sets
+  it on both platforms, because Electron ignores items added to a menu after
+  it is set.
 - [Mac window buttons](./src/window-buttons.ts): `windowButtonPosition` owns
   the initial and zoomed positions for the app's 48px top bar.
   `installWindowButtons` follows zoom, navigation and full-screen exit.

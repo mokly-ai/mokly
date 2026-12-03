@@ -183,7 +183,7 @@ pub(super) fn generation(head: bool, parallel: bool) -> Arc<dyn RenderGeneration
         source.render_all().unwrap();
         Arc::new(CapturedGeneration {
             source,
-            views: retained,
+            views: retained.into_iter().collect(),
             summary: RenderSummary::default(),
             styles: BTreeMap::new(),
             retained_bytes: 0,

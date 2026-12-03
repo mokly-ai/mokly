@@ -25,11 +25,11 @@ export type BranchPointHost = Pick<
  */
 const COMPACT_SEARCH_WIDTH = 560;
 
-/** The two widths each case renders at. */
-export const BRANCH_POINT_WIDTHS = [
-  { name: "desktop", width: 1280, height: 900 },
-  { name: "mobile", width: 390, height: 844 },
-] as const;
+/** The window sizes that a branch-point case can render at, by name. */
+export const BRANCH_POINT_WIDTHS = {
+  desktop: { width: 1280, height: 900 },
+  mobile: { width: 390, height: 844 },
+} as const;
 
 /** Inspect's head, which names the routed entry and holds its Details rows. */
 const HEAD = '[data-inspect-section="details"]';
@@ -65,21 +65,24 @@ function locationRow(page: Page): Locator {
 
 /**
  * Inspect's Variants list as `label -> path`: the checked row marked
- * current, and a row that opens a previous version marked removed.
+ * current. A removed row's label names its state.
  */
 export async function variantBar(page: Page): Promise<string[]> {
   return page
     .locator('[data-inspect-section="variants"] [data-inspect-variant]')
     .evaluateAll((rows) =>
       rows.map((row) => {
-        const href = row.getAttribute("href");
-        const removed =
-          href !== null &&
-          new URL(href, location.href).searchParams.has("snapshot");
         const checked =
           row.getAttribute("aria-current") === "page" ||
           row.getAttribute("aria-pressed") === "true";
-        return `${row.textContent?.trim()}${removed ? " · Removed" : ""} -> ${row.getAttribute("data-inspect-variant")}${checked ? " (current)" : ""}`;
+        // The label without the changed mark's word. A removed row's label
+        // ends in ` · Removed`.
+        const label = [...row.childNodes]
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .map((node) => node.textContent)
+          .join("")
+          .trim();
+        return `${label} -> ${row.getAttribute("data-inspect-variant")}${checked ? " (current)" : ""}`;
       }),
     );
 }

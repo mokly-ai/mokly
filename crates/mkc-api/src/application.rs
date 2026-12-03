@@ -25,6 +25,7 @@ use crate::live::handler::LiveComposition;
 use crate::live_clock::{LiveClock, TokioLiveClock};
 use crate::preview_seed::service::PreviewSeeder;
 use crate::upload::UploadHandler;
+use crate::worker_intervals::WorkerIntervals;
 
 /// Running API behavior, independent of concrete wiring.
 pub trait Application: Send + Sync {
@@ -68,6 +69,8 @@ pub struct ConfiguredApplicationFactory {
     pub live_relay: Option<Arc<dyn LiveRelay + Send + Sync>>,
     /// Monotonic clock for live socket deadlines.
     pub live_clock: Arc<dyn LiveClock>,
+    /// Worker loop pauses; production uses the defaults.
+    pub intervals: WorkerIntervals,
 }
 
 pub(crate) struct ApiApplication {
@@ -83,6 +86,7 @@ pub(crate) struct ApiApplication {
     pub(crate) seat_worker: Option<Arc<dyn SeatReconciler>>,
     pub(crate) upload: Arc<dyn UploadHandler>,
     pub(crate) live: LiveComposition,
+    pub(crate) intervals: WorkerIntervals,
 }
 
 impl ApplicationFactory for SystemApplicationFactory {
@@ -100,6 +104,7 @@ impl Default for ConfiguredApplicationFactory {
             builds: Arc::new(SystemBuildProviderFactory),
             live_relay: None,
             live_clock: Arc::new(TokioLiveClock),
+            intervals: WorkerIntervals::default(),
         }
     }
 }
