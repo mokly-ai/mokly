@@ -1,6 +1,6 @@
 # Rust Core Builds And Changes
 
-Status: A build with Changes still captures both sides, and it does not run the view pass yet. [Milestone 6 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-6-the-pass-for-changes-builds) builds the view pass, and [Milestone 4 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-4-root-limits-for-the-pass) builds its root limits.
+Status: The view pass still uses the shared sidecar pool without a limit for each source root. [Milestone 4 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-4-root-limits-for-the-pass) builds the limits, and [Milestone 6b of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-6b-the-pass-under-the-root-limits) applies them to the view pass.
 
 This page continues the [Rust core architecture](./rust-core.md). It describes
 how the components of the Rust core work together when `build` and `publish`
@@ -32,10 +32,10 @@ head preparation -> base preparation -> move pairing
         |
         v
 view pass, a sliding window of views:
-  head render -> base read -> comparison -> writes to the private stage
+  base read -> head read -> comparison -> writes to the private stage
         |
         v
-closing work: head validation, catalogue-wide comparison, strict check,
+closing work: validation, catalogue-wide comparison, strict check,
               remaining writes, input check, installation
 ```
 
@@ -45,17 +45,17 @@ closing work: head validation, catalogue-wide comparison, strict check,
    sources, the dependencies, the base catalogue, and the base render graph.
    The dependency choice uses the dependency evidence of the head preparation.
 3. The comparison engine pairs moves before the first view of the view pass.
-4. In the view pass, the head graph renders each view. The base graph then
-   reads the same view. When both sides have the same document key, the base
-   takes the head document and renders nothing. The base still resolves its
-   own resources. The comparison engine compares the two documents. The static
+4. In the view pass, the base graph reads each view first, and the head graph
+   then reads the same view. When both sides have the same document key, the
+   head read finds the base document in the render cache and renders nothing.
+   Each side still resolves its own resources. The comparison engine compares the two documents. The static
    output writes the current and the before document to the private stage.
    The view then leaves the window, and only the facts that the closing work
    needs stay in memory.
 5. While the view pass runs, the sidecar pool holds a fixed limit for each
    source root, so both sides render at the same time.
-6. The closing work needs every view. The CLI runs the closing head
-   validation. The comparison engine computes the Changes result from the
+6. The closing work needs every view. The CLI runs the closing validation of
+   both sides. The comparison engine computes the Changes result from the
    facts of every view. The CLI runs the strict check. The static output
    writes the files that need every view, such as the public files, the entry
    details, and the index. The CLI then checks the inputs and installs the
@@ -101,8 +101,8 @@ Comparison works on trees, never on text offsets. The
 
 ## Memory
 
-- The window of the view pass holds a few views at once. A view count and a
-  byte count bound it.
+- The window of the view pass holds a few views at once. A view count bounds
+  it.
 - Each capture has its own byte bound, separate from the render cache. Serve
   keeps at most one base capture between classifications. Inputs above the
   bound of a side read the sources of that side: the pinned base sources for

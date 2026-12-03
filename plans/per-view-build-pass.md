@@ -697,13 +697,17 @@ the work still exists, and the capture spans leave Changes builds.
   - `examples/basic` matched the `main` baseline in all 1,358 files on
     2026-12-03. The local #709 baseline ran out of memory, so #709 runs on
     E2B.
-- [ ] After the draft is committed, merge `main` at `68a6f6904` or later.
+- [x] After the draft is committed, merge `main` at `68a6f6904` or later.
       #687 moved the memory section of `docs/architecture/rust-core.md` into
       `docs/architecture/memory-bounds.md`, so the merge conflicts in
       `rust-core.md`. The new page still says that a build holds a head and a
       base capture, so it needs the view-pass text and a status line that
       links this milestone. `crates/mokly-cli/README.md` merges without a
       conflict.
+  - Merged as `51a2418ca`. The merge decisions are in
+    `.context/per-view-build-pass/merge-decisions.md`. The follow-up commit
+    updates `memory-bounds.md` and the builds page, which needs no status line
+    for this milestone any more.
 - [ ] Run the targeted tests of `mokly-cli`, `mokly-compare`, `mokly-static`,
       `mokly-graph`, and `mokly-server`, and the Node tests of the static
       build.
