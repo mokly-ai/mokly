@@ -272,6 +272,47 @@ report is in `.context/project-visibility-on-create/options-check-report.md`.
 - **Action:** ask the user, because the options have real trade-offs and
   the request asks for this flow.
 
+### 4. The compact Billing route has no way back to the step
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium.
+- **Source:** Implementation.
+- **Category:** Product bug.
+- **Location:** `packages/app/src/settings/layer-screen.tsx:243`. The rule is
+  in `docs/protocol/cloud/settings-dialog.md`, the compact layer's back
+  control.
+- **Background:** On a compact screen, **Open billing** replaces the step
+  with the full-screen Billing route. Its bar shows "Settings", which opens
+  the settings index. The index's **Close** opens the dashboard. Decision 1 E
+  returns the reader to the step only after Checkout.
+- **Problem:** An owner who opens Billing on a phone but does not pay has no
+  control back to the step. Only the browser's or the phone's own Back goes
+  there.
+- **Impact if no action:** The owner can land on the last project and must
+  find the step again. The draft keeps the answers.
+- **Root question:** How does a reader who opened Billing from a page on a
+  compact screen get back to that page without paying?
+- **Options:**
+  - **A.** Change nothing. The browser's or the phone's own Back returns to
+    the step. Effort: Small.
+  - **B.** When the record of decision 1 E names the page beneath, the bar's
+    back control returns to that page, not to the settings index. This
+    changes the compact Back rule of the settings dialog. Effort: Medium.
+  - **C.** On a compact screen, open Billing as a full-screen layer over the
+    step without a change of address. Its Close returns to the step. This
+    changes how settings work on every compact screen. Effort: Large.
+- **Left out:** A second back control beside "Settings", because two ways
+  back in one bar confuse the reader, and B is better on every point.
+- **Wider fix:** B, because one rule covers every page that opens a settings
+  pane on a compact screen.
+- **Previous examples:** **Manage repository access** opens the GitHub
+  accounts pane the same way, in
+  `packages/app/src/screens/account/repository-field.tsx:39`.
+- **Recommendation:** B. One press returns the owner to the filled step, and
+  the record of decision 1 E already names that page.
+- **Answer:** None yet. Asked on 2026-12-03.
+- **Action:** ask the user, because B changes the compact Back rule of the
+  settings dialog, and no user decision covers that rule.
+
 ## Milestone 1: Mockups
 
 Tags: mockup
