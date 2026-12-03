@@ -57,19 +57,14 @@ const stages: Readonly<Record<Viewport, CanvasRect>> = {
  * The view that the drawing's canvas keeps, because a static document cannot
  * measure its stage: the view that the package's Fit gives the section of
  * `frames` on the stage of its viewport's document. A larger document keeps
- * the same view, with the section at the stage's start. `sideRoom` is the
- * width that a panel in the viewer's `sidePanel` slot takes beside a desktop
- * stage, which leaves the canvas that much narrower.
+ * the same view, with the section at the stage's start.
  */
 export function canvasView(
   viewport: Viewport,
   frames: readonly ScreenFrame[],
-  sideRoom = 0,
 ): CanvasView {
   const compact = viewport === "mobile";
-  const stage = compact
-    ? stages.mobile
-    : { ...stages.desktop, width: stages.desktop.width - sideRoom };
+  const stage = compact ? stages.mobile : stages.desktop;
   const cells = frames.map(({ column, row, viewport: size }) => ({
     column,
     row,

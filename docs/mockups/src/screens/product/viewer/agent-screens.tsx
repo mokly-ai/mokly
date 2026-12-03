@@ -110,6 +110,37 @@ export function AgentReadyScreen({ viewport }: { viewport: Viewport }) {
   );
 }
 
+/**
+ * Cal pressed Pick in the Agent tab: the composer says to pick an element on
+ * a frame, with Cancel, and the desktop canvas is zoomed in on the frame.
+ */
+export function AgentPickingScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={agentPath + "/ready/picking"}
+      panel={<ReadyPanel viewport={viewport} picking />}
+      stage={{ edited: false, picking: true }}
+    />
+  );
+}
+
+/**
+ * The same session with the phone's sheet closed: the dock names the Agent
+ * tab, which opens the sheet on it again. A desktop keeps the tab in the
+ * right panel.
+ */
+export function AgentReadyClosedScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={agentPath + "/ready/closed"}
+      panel={<ReadyPanel viewport={viewport} sheet="closed" />}
+      stage={{ edited: false }}
+    />
+  );
+}
+
 /** Cal picked the hero's button: it is selected on the stage and in the composer. */
 export function AgentPickedScreen({ viewport }: { viewport: Viewport }) {
   return (

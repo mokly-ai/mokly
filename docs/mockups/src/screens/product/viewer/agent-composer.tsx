@@ -8,6 +8,8 @@ import { PickedChip } from "./agent-log";
 export interface ComposerState {
   /** The element picked on the stage for the next message. */
   picked?: string;
+  /** A pick runs: the member picks an element on a frame of the stage. */
+  picking?: boolean;
   /** A turn runs, so Stop takes Send's place. */
   working?: boolean;
   /** The session is not ready yet, so the field and its controls wait. */
@@ -19,10 +21,13 @@ export interface ComposerState {
  * elements picked for the message, and Send, or Stop while a turn runs. A
  * message during a turn steers it, so the field stays open while the agent
  * works. Send keeps the secondary tone, because Publish is the panel's one
- * filled action.
+ * filled action. While a pick runs, a line in the pick control's place says
+ * so, with Cancel, which ends the pick; a click on a frame's element ends it
+ * with its chip.
  */
 export function AgentComposer({
   picked,
+  picking = false,
   working = false,
   waiting = false,
 }: ComposerState) {
@@ -37,15 +42,27 @@ export function AgentComposer({
         disabled={waiting}
       />
       <div className="fo-agent-tools">
-        <Action
-          instance="agent-pick"
-          label={copy.pick}
-          icon="pick"
-          iconOnly
-          tone="quiet"
-          size="sm"
-          disabled={waiting}
-        />
+        {picking ? (
+          <span className="fo-agent-picking" role="status">
+            {copy.picking}
+            <Action
+              instance="agent-pick-cancel"
+              label={copy.cancelPick}
+              tone="quiet"
+              size="sm"
+            />
+          </span>
+        ) : (
+          <Action
+            instance="agent-pick"
+            label={copy.pick}
+            icon="pick"
+            iconOnly
+            tone="quiet"
+            size="sm"
+            disabled={waiting}
+          />
+        )}
         {picked !== undefined && (
           <PickedChip
             component={picked}

@@ -69,13 +69,14 @@ const agentForms = {
 } as const;
 
 /**
- * Agent: the quiet Button with the agent's glyph, which opens the agents
- * panel beside the stage, or its sheet on a phone. The ready viewer's bar
- * draws it, because the panel fills the package's `sidePanel` slot. The full
- * bar draws its label only where Agent's label rule in `viewer-agent.css`
- * holds it, and else its glyph alone, named and titled by the label, so a
- * drawing draws both forms. The compact bar draws its glyph alone beside
- * More, because the panel is a control of its own, not a row of the menu.
+ * Agent: the quiet Button with the agent's glyph, which opens the right
+ * panel on the agents panel's tab, or the panel's sheet on that tab on a
+ * phone. The ready viewer's bar draws it, because that tab belongs to the
+ * package's right panel. The full bar draws its label only where Agent's
+ * label rule in `viewer-agent.css` holds it, and else its glyph alone, named
+ * and titled by the label, so a drawing draws both forms. The compact bar
+ * draws its glyph alone beside More, because the panel is a control of its
+ * own, not a row of the menu.
  */
 export function AgentTrigger({
   form = "label",

@@ -1,4 +1,4 @@
-import "../../../../styles/product/agents.css";
+import "../../../../styles/product/agents-composer.css";
 import { Input } from "../../../entries/design/input.mockup";
 import { Segmented } from "../../../entries/design/segmented.mockup";
 import {

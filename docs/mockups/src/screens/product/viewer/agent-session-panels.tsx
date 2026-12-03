@@ -43,6 +43,7 @@ export function SessionPanel({
   composer = {},
   publish,
   footer,
+  sheet,
 }: {
   viewport: Viewport;
   status?: AgentStatus;
@@ -52,6 +53,8 @@ export function SessionPanel({
   publish?: PublishState;
   /** What takes the composer's place, such as a notice. */
   footer?: ReactNode;
+  /** Whether a phone's sheet is open on the tab, as by default, or closed. */
+  sheet?: "open" | "closed";
 }) {
   // A notice or a refusal under the log needs the expanded sheet's room.
   const tall =
@@ -65,6 +68,7 @@ export function SessionPanel({
       title={session.agent}
       status={status}
       expanded={tall}
+      {...(sheet === undefined ? {} : { sheet })}
       footer={
         <>
           {credits && <CreditNotice line={credits} />}
@@ -170,21 +174,30 @@ export function StoppedPanel({ viewport }: { viewport: Viewport }) {
 }
 
 /**
- * A session that is ready for its first message, with the element that the
- * member picked on the stage in the composer when there is one.
+ * A session that is ready for its first message: with the element that the
+ * member picked on the stage in the composer when there is one, while the
+ * member picks one, or with a phone's sheet closed.
  */
 export function ReadyPanel({
   viewport,
   picked,
+  picking = false,
+  sheet,
 }: {
   viewport: Viewport;
   picked?: string;
+  picking?: boolean;
+  sheet?: "open" | "closed";
 }) {
   return (
     <SessionPanel
       viewport={viewport}
       log={<StartedNote />}
-      composer={picked === undefined ? {} : { picked }}
+      composer={{
+        ...(picked === undefined ? {} : { picked }),
+        ...(picking ? { picking } : {}),
+      }}
+      {...(sheet === undefined ? {} : { sheet })}
     />
   );
 }

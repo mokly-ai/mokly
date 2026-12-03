@@ -18,6 +18,8 @@ export interface SessionStage {
   edited: boolean;
   /** The element picked for the next message. */
   picked?: PickedElement;
+  /** Whether the member picks an element, zoomed in on the frame. */
+  picking?: boolean;
 }
 
 /** An element picked on the stage, as the viewer reads it from its frame. */

@@ -3,12 +3,12 @@ import type { ReactNode } from "react";
 import type { Viewport } from "@mokly/mokly";
 
 import "../../../../styles/product/agents.css";
+import "../../../../styles/product/agents-composer.css";
 import { session } from "../../../fixtures/agent-session";
 import { sample } from "../../../fixtures/product";
 import { publication } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
-import { agentPanelWidth } from "./agent-panel";
 import { readyDetail } from "./pill";
 import type { SessionStage } from "./published-frame";
 import type { PublishedSubject } from "./published-slots";
@@ -38,9 +38,11 @@ export function branchSubject(
 
 /**
  * One drawing of the agents panel: the ready viewer with its Agent control,
- * and the panel open beside the stage, or as its sheet on a phone. While a
- * session is open, `stage` puts the session's screens on the canvas and the
- * pill says Session in place of the publication's state.
+ * which opened the right panel on the Agent tab, or the panel's sheet on that
+ * tab on a phone. The canvas keeps its room, because the tab floats over its
+ * edge as Inspect does. While a session is open, `stage` puts the session's
+ * screens on the canvas and the pill says Session in place of the
+ * publication's state.
  */
 // status: "ahead" (agent sessions, Claude)
 export function AgentPage({
@@ -78,7 +80,6 @@ export function AgentPage({
       publishedSubject={shown}
       agent={{
         panel,
-        width: agentPanelWidth,
         ...(stage === undefined ? {} : { session: stage }),
       }}
     />

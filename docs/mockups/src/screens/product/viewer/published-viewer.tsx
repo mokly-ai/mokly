@@ -17,6 +17,7 @@ import { useMockupRenderContext } from "../../../render-context";
 import { defaultReader } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
 import { ChangesCheck } from "./check-panel";
+import { HostCanvasDock } from "./host-tab";
 import { readyDetail } from "./pill";
 import type { SessionStage } from "./published-frame";
 import {
@@ -47,13 +48,11 @@ const closedCatalogue: FloatingPanelSheet = {
 };
 
 /**
- * The agents panel that a drawing opens beside the stage: the panel, the
- * width it takes in the `sidePanel` slot on desktop, and what the stage
- * shows while a session is open.
+ * The agents panel that a drawing opens: the right panel on the cloud's
+ * Agent tab, and what the stage shows while a session is open.
  */
-export interface AgentSide {
+export interface AgentTab {
   panel: ReactNode;
-  width: number;
   session?: SessionStage;
 }
 
@@ -97,10 +96,12 @@ const ids = {
  * the preview pane that the slot would cover. Each placement draws its own
  * message, so that its action keeps its own instance key.
  *
- * The bar draws the agents panel's control in every drawing. `agent` opens
- * the panel: it fills the `sidePanel` slot at its width on desktop, and on a
- * phone the slot takes no width and the panel opens as a sheet over the
- * stage. While a session is open, the stage shows the session's screens.
+ * The bar draws the agents panel's control in every drawing, and the right
+ * panel lists the cloud's Agent tab after Inspect and Changes. `agent` opens
+ * the panel on that tab: the right panel over the canvas's edge on desktop,
+ * as for Inspect, so the canvas keeps its room, and its sheet on a phone,
+ * whose dock then names the Agent tab. While a session is open, the stage
+ * shows the session's screens.
  */
 export function PublishedViewer({
   viewport,
@@ -122,13 +123,11 @@ export function PublishedViewer({
   view?: CatalogueView;
   /** Whether a panel or a sheet is open over the viewer. */
   layered?: boolean;
-  /** The open agents panel, its width on desktop and the session's stage. */
-  agent?: AgentSide;
+  /** The open agents panel on its tab, and the session's stage. */
+  agent?: AgentTab;
 }) {
   const { colorScheme } = useMockupRenderContext();
   const tab = subject.check ? "changes" : "inspect";
-  const sideRoom =
-    agent !== undefined && viewport === "desktop" ? agent.width : 0;
   return (
     <div className="fo-published-viewer">
       <EmbeddedLayout
@@ -136,13 +135,17 @@ export function PublishedViewer({
         catalogueSheet={closedCatalogue}
         colorScheme={colorScheme}
         dock={
-          <CanvasDock
-            interactive={false}
-            onCatalogue={staticNoop}
-            onFit={staticNoop}
-            onTab={staticNoop}
-            tab={shownTab(tab)}
-          />
+          agent === undefined ? (
+            <CanvasDock
+              interactive={false}
+              onCatalogue={staticNoop}
+              onFit={staticNoop}
+              onTab={staticNoop}
+              tab={shownTab(tab)}
+            />
+          ) : (
+            <HostCanvasDock />
+          )
         }
         drawerOpen={false}
         emptyStateShown={false}
@@ -161,10 +164,14 @@ export function PublishedViewer({
               {...(subject.check
                 ? { changesStart: <ChangesCheck pull={subject.check} /> }
                 : {})}
-              {...(agent?.session === undefined
+              {...(agent === undefined
                 ? {}
-                : { session: agent.session })}
-              sideRoom={sideRoom}
+                : {
+                    agentPanel: agent.panel,
+                    ...(agent.session === undefined
+                      ? {}
+                      : { session: agent.session }),
+                  })}
             />
           </MainRegion>
         }
@@ -202,9 +209,6 @@ export function PublishedViewer({
               layered={layered || agent !== undefined}
             />
           ),
-          ...(agent === undefined
-            ? {}
-            : { sidePanel: { content: agent.panel, width: sideRoom } }),
           ...(comparisonBlocked
             ? {
                 stageOverlay: {

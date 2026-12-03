@@ -26,7 +26,7 @@ const relatedDocs = [
 export default defineScreen({
   title: "Agent",
   description:
-    "Agent — Cal's session after a turn: his message with the picked Button, Claude's steps, a diff for each changed file and the reply, with Publish ready. The stage shows the session's screens.",
+    "Agent — Cal's session after a turn, on the Agent tab of the right panel: his message with the picked Button, Claude's steps, a diff for each changed file and the reply, with Publish ready. The stage shows the session's screens.",
   relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "default"],
   propSchema: {
@@ -47,7 +47,7 @@ export default defineScreen({
       slug: "empty",
       title: "Agent · No session",
       description:
-        "Agent — no session is open on the branch: the choice of agent and Start session, and Alex's session to follow.",
+        "Agent — Agent in the bar opened the right panel on the Agent tab, or its sheet on a phone, and no session is open on the branch: the choice of agent and Start session, and Alex's session to follow.",
       tags: ["product", "canvas", "viewer", "agent", "empty"],
       props: { state: "empty" },
     },

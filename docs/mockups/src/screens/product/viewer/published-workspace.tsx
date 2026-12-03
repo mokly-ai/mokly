@@ -42,12 +42,12 @@ function selectionOf(selection: SelectedInstance | undefined) {
  * canvas, with every control a native control or a picture of itself, so the
  * drawing runs no script. A desktop drawing shows the screen's section with
  * Desktop beside Mobile and Light above Dark, the zoom pill, and the right
- * panel with Inspect and Changes. A phone drawing shows the compact layout:
- * the entry bar with the frame picker and the one frame of the document's
- * scheme, with the panel's sheet closed. Each frame holds the sample screen
- * in its own scheme. The status and the band describe the shown frames. The
- * canvas keeps the view of `canvasView`, because a static document cannot
- * measure its stage.
+ * panel with Inspect, Changes and the Agent tab. A phone drawing shows the
+ * compact layout: the entry bar with the frame picker and the one frame of
+ * the document's scheme, with the panel's sheet closed. Each frame holds the
+ * sample screen in its own scheme. The status and the band describe the
+ * shown frames. The canvas keeps the view of `canvasView`, because a static
+ * document cannot measure its stage.
  *
  * `tab` selects the right panel's tab, and the Changes tab draws
  * `changesStart` before the comparison band. The drawing's embedded layout
@@ -56,9 +56,10 @@ function selectionOf(selection: SelectedInstance | undefined) {
  * package's own stage overlay covers in the app, under the right panel and
  * the dock.
  *
- * While an agent session is open, `session` puts the session's screens in
- * the frames, and on desktop `sideRoom` is the width of the agents panel
- * beside the stage, which Fit leaves out of the canvas.
+ * `agentPanel` is the right panel on the cloud's Agent tab, which takes the
+ * panel's place while the agents panel is open, and `session` puts an open
+ * session's screens in the frames. The Agent tab floats over the canvas as
+ * Inspect does, so the canvas keeps its room.
  */
 export function PublishedWorkspace({
   viewport,
@@ -67,7 +68,7 @@ export function PublishedWorkspace({
   tab = "inspect",
   changesStart,
   session,
-  sideRoom = 0,
+  agentPanel,
 }: {
   viewport: Viewport;
   /** The scheme that the reader asked for, the document's own. */
@@ -77,7 +78,7 @@ export function PublishedWorkspace({
   /** What the Changes tab's body draws first, such as the cloud's check. */
   changesStart?: ReactNode;
   session?: SessionStage;
-  sideRoom?: number;
+  agentPanel?: ReactNode;
 }) {
   const compact = viewport === "mobile";
   const picked = pickedFrame(colorScheme);
@@ -101,23 +102,25 @@ export function PublishedWorkspace({
         />
       }
       panel={
-        <PublishedPanel
-          changes={
-            currentScreen.changed ? (
-              <PublishedChanges
-                eligible={status === "Changed"}
-                start={changesStart}
+        agentPanel ?? (
+          <PublishedPanel
+            changes={
+              currentScreen.changed ? (
+                <PublishedChanges
+                  eligible={status === "Changed"}
+                  start={changesStart}
+                />
+              ) : undefined
+            }
+            inspect={
+              <PublishedInspect
+                status={status}
+                {...selectionOf(pickedSelection(session, frames[0]))}
               />
-            ) : undefined
-          }
-          inspect={
-            <PublishedInspect
-              status={status}
-              {...selectionOf(pickedSelection(session, frames[0]))}
-            />
-          }
-          tab={shownTab(tab)}
-        />
+            }
+            tab={shownTab(tab)}
+          />
+        )
       }
       preview={
         <CanvasStage
@@ -135,9 +138,10 @@ export function PublishedWorkspace({
           view={
             // A pick on desktop zooms in on the frame that holds it, as the
             // member does to pick, so its selection reads.
-            session?.picked !== undefined && !compact
+            (session?.picked !== undefined || session?.picking === true) &&
+            !compact
               ? pickView()
-              : canvasView(viewport, frames, sideRoom)
+              : canvasView(viewport, frames)
           }
         />
       }

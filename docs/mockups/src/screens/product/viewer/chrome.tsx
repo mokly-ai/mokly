@@ -13,7 +13,7 @@ import type { AccountLabel } from "./account-trigger";
 import { ViewerBar } from "./bar";
 import type { PublishedSubject } from "./published-slots";
 import { PublishedViewer } from "./published-viewer";
-import type { AgentSide } from "./published-viewer";
+import type { AgentTab } from "./published-viewer";
 import { StageCard } from "./stage-card";
 
 /**
@@ -38,8 +38,8 @@ type ViewerChromeProps = {
       published: true;
       /** Whether a panel or a sheet is open over the viewer. */
       layered?: boolean;
-      /** The agents panel open beside the stage. */
-      agent?: AgentSide;
+      /** The agents panel open on its tab of the right panel. */
+      agent?: AgentTab;
       publication?: never;
       waiting?: never;
     }

@@ -809,8 +809,8 @@ My calls of 2026-12-02, from the mockups of Milestone 1:
 - The Agent control leads the end slot of the ready viewer's bar in every
   drawing. The compact bar draws its glyph alone before More. Reason: the
   panel is a control of its own, not a row of the menu. The cloud's own bar
-  before the package mounts draws no Agent control, because the panel needs
-  the package's `sidePanel` slot.
+  before the package mounts draws no Agent control, because the Agent tab
+  needs the package's right panel.
 - The full bar draws Agent's label from 84.25rem, and else its glyph alone.
   At that width the drawings' pill stays whole beside the labels of Agent
   and History, with the Mac window's buttons at one side. Reason: the bar
@@ -842,6 +842,39 @@ My calls of 2026-12-02, from the mockups of Milestone 1:
   reviewer's panel lists the sessions and offers no start.
 - The drawings of Free sessions use a public project, because decision 16
   refuses sessions on a private project on Free.
+
+My calls of 2026-12-03, from the mockups of Milestone 24:
+
+- Every ready viewer drawing lists the Agent tab last in the right panel's
+  strip, after Inspect and Changes. The tab is current only while the agents
+  panel is open. Reason: the tab belongs to every reader with member access,
+  as the Agent control does.
+- The tab's head names the agent, or Agent with no session, and the
+  session's state. It has no close control. Reason: the strip leaves the
+  tab, as it leaves Inspect, and on a phone the sheet's own close control
+  closes the sheet.
+- On a phone the tab opens in the right panel's sheet, at the heights that
+  the Milestone 1 calls give the panel's sheet. While the sheet is closed,
+  the dock names the Agent tab, as it names the package's shown tab.
+  `product/viewer/standalone/agent/ready/closed` draws it.
+- A pick from the Agent tab keeps the tab current, and the composer holds
+  the picked element's chip. While the pick runs, the composer shows "Pick
+  an element on a frame" with Cancel in Pick's place, and the desktop canvas
+  zooms in on the frame, as it does for the picked element. Reason: the
+  reader is writing to the agent, and the tab holds the composer.
+  `product/viewer/standalone/agent/ready/picking` draws the running pick.
+- The host tab's body holds the host's content in a host slot of the right
+  panel, as the Changes tab's `changesStart` slot holds the cloud's check.
+  The drawings name the slot `hostTab`. Reason: content in a host slot keeps
+  the host's own focus marks, as in every host slot.
+- Until Milestone 25 gives `@mokly/ui` the host tab, the drawings depict the
+  strip, the dock and the tab's body in
+  `docs/mockups/src/screens/product/viewer/host-tab.tsx`, with the package's
+  classes. Reason: the package's `PanelTab` and `CanvasDockTab` types know
+  only Inspect and Changes, and a cast would hide that.
+- `docs/mockups/styles/product/agents.css` passed 300 lines with the tab's
+  rules, so `agents-composer.css` takes what stays under the log and the
+  login panes' one-time code.
 
 ## Milestone 1: Mockups
 
@@ -1108,6 +1141,9 @@ Depends on: 1, 11, 12, 23, 24, 25
 - [ ] Give the agents panel drawings in
       `docs/mockups/src/_tests_/owners/agent-panel.ts` the app's files in
       place of their pending owners.
+- [ ] Draw the Agent tab's strip, dock and body in the drawings with the
+      host tab parts of `@mokly/ui` from Milestone 25, and delete
+      `docs/mockups/src/screens/product/viewer/host-tab.tsx`.
 
 ## Milestone 14: Publish to the branch
 
@@ -1254,17 +1290,20 @@ Depends on: 1, 23
 Decision 30 C moves the panel from the `sidePanel` slot into a tab of the
 viewer's right panel. Redraw every panel drawing for it.
 
-- [ ] Redraw the agents panel as an Agent tab after Inspect and Changes, on
+- [x] Redraw the agents panel as an Agent tab after Inspect and Changes, on
       desktop, and in the compact dock and its sheet on a phone.
-- [ ] Draw the pick: the reader clicks Pick in the Agent tab, picks an
+- [x] Draw the pick: the reader clicks Pick in the Agent tab, picks an
       element on the frame, and the element chip shows in the composer.
-- [ ] Draw how the Agent control of the bar opens the right panel on the
+- [x] Draw how the Agent control of the bar opens the right panel on the
       Agent tab.
-- [ ] Update the panel inventory in `product-mockups-viewer-agent.md`.
-- [ ] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test
+- [x] Update the panel inventory in `product-mockups-viewer-agent.md`.
+- [x] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test
       the changed pages.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockups show.
+
+The check logs and the smoke-test screenshots are in
+`.context/agents-panel/mockups/m24/`.
 
 ## Milestone 25: A host tab in the viewer's right panel
 

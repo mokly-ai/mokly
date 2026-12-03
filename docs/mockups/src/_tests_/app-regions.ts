@@ -13,8 +13,9 @@
  * offer it makes when a newer publication arrives, are drawings with nowhere
  * else to live.
  *
- * `agent` is the agents panel in the viewer's `sidePanel` slot, or its sheet
- * on a phone, from the agent's name in its head to the end of the page.
+ * `agent` is the agents panel on the Agent tab of the viewer's right panel,
+ * or of its sheet on a phone, from the agent's name in the tab's head to the
+ * end of the page.
  */
 export const regions = {
   bar: "fo-top-bar",

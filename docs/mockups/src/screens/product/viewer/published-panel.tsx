@@ -3,24 +3,26 @@ import type { ReactNode } from "react";
 import { CompareModes } from "@mokly/ui/compare-modes";
 import { FloatingPanel } from "@mokly/ui/floating-panel";
 import type { FloatingPanelSheet } from "@mokly/ui/floating-panel";
-import { PanelTabBody, PanelTabs } from "@mokly/ui/panel-tabs";
-import type { PanelTab, PanelTabItem } from "@mokly/ui/panel-tabs";
+import { PanelTabBody } from "@mokly/ui/panel-tabs";
+import type { PanelTab } from "@mokly/ui/panel-tabs";
 
 import { staticNoop } from "../../../components/static-controls";
 
-const inspectTab: PanelTabItem = { id: "inspect", label: "Inspect" };
-const changesTab: PanelTabItem = { id: "changes", label: "Changes" };
-
-/** The ids that join each tab to its body, unique in the drawing's document. */
-const tabId = (tab: PanelTab) => "mkc-panel-tab-" + tab;
-const panelId = (tab: PanelTab) => "mkc-panel-body-" + tab;
+import {
+  HostPanelTabs,
+  HostTabBody,
+  panelId,
+  panelTabs,
+  tabId,
+} from "./host-tab";
+import type { ShownTab } from "./host-tab";
 
 /**
- * The panel's sheet in the compact layout, which every drawing leaves
- * closed: a phone shows the canvas with its dock, and a wide canvas shows
- * the panel whatever its sheet's state is.
+ * The panel's sheet in the compact layout: closed in every drawing that
+ * shows Inspect or Changes, because a phone shows the canvas with its dock,
+ * and a wide canvas shows the panel whatever its sheet's state is.
  */
-const closedSheet: FloatingPanelSheet = {
+export const closedSheet: FloatingPanelSheet = {
   expanded: false,
   onClose: staticNoop,
   onExpandedChange: staticNoop,
@@ -60,9 +62,50 @@ export function PublishedChanges({
 
 /**
  * The right panel over the canvas's right edge, as the viewer draws it: the
- * tab strip, Inspect always and Changes where the entry has it, as pictures
- * of the tabs with the shown one current, and the body of the shown tab. A
- * static document shows one tab, so it draws only that tab's body.
+ * tab strip, with Inspect, Changes where the entry has it and the Agent tab,
+ * as pictures of the tabs with the shown one current, and the body of the
+ * shown tab, in the package's bottom sheet on a phone. A static document
+ * shows one tab, so it draws only that tab's body. The Agent tab's body is
+ * the cloud's content in a host slot. It fills the panel and scrolls its own
+ * log, so the panel's body does not scroll it.
+ */
+export function RightPanel({
+  changes,
+  shown,
+  sheet = closedSheet,
+  children,
+}: {
+  /** Whether the entry has a Changes tab. */
+  changes: boolean;
+  shown: ShownTab;
+  sheet?: FloatingPanelSheet;
+  children: ReactNode;
+}) {
+  const agent = shown === "agent";
+  return (
+    <FloatingPanel
+      head={<HostPanelTabs tabs={panelTabs(changes)} selected={shown} />}
+      interactive={false}
+      label="Panel"
+      noun="panel"
+      scroll={!agent}
+      sheet={sheet}
+      side="right"
+    >
+      {agent ? (
+        <HostTabBody>{children}</HostTabBody>
+      ) : (
+        <PanelTabBody id={panelId(shown)} labelledBy={tabId(shown)}>
+          {children}
+        </PanelTabBody>
+      )}
+    </FloatingPanel>
+  );
+}
+
+/**
+ * The right panel on Inspect or Changes: Changes where the entry has it, and
+ * Inspect otherwise.
  */
 export function PublishedPanel({
   changes,
@@ -77,27 +120,8 @@ export function PublishedPanel({
 }) {
   const shown = changes === undefined ? "inspect" : tab;
   return (
-    <FloatingPanel
-      head={
-        <PanelTabs
-          interactive={false}
-          onSelect={staticNoop}
-          panelId={panelId}
-          selected={shown}
-          tabId={tabId}
-          tabs={changes === undefined ? [inspectTab] : [inspectTab, changesTab]}
-        />
-      }
-      interactive={false}
-      label="Panel"
-      noun="panel"
-      scroll
-      sheet={closedSheet}
-      side="right"
-    >
-      <PanelTabBody id={panelId(shown)} labelledBy={tabId(shown)}>
-        {shown === "changes" ? changes : inspect}
-      </PanelTabBody>
-    </FloatingPanel>
+    <RightPanel changes={changes !== undefined} shown={shown}>
+      {shown === "changes" ? changes : inspect}
+    </RightPanel>
   );
 }

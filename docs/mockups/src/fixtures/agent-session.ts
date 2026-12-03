@@ -161,6 +161,9 @@ export const agentCopy = {
     label: "Ask " + session.agent,
     placeholder: "Pick an element, then ask",
     pick: "Pick an element",
+    /** What the composer says while a pick runs, beside the way to end it. */
+    picking: "Pick an element on a frame",
+    cancelPick: "Cancel",
     send: "Send",
     stop: "Stop",
     remove: "Remove " + picked.component,

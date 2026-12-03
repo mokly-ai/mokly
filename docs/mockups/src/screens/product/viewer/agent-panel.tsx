@@ -1,20 +1,15 @@
 import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
-import { FloatingPanel } from "@mokly/ui/floating-panel";
 import type { FloatingPanelSheet } from "@mokly/ui/floating-panel";
 
 import { staticNoop } from "../../../components/static-controls";
 import { StatusDot } from "../../../entries/design/status-dot.mockup";
 import { agentCopy } from "../../../fixtures/agent-session";
+import { currentScreen } from "../../../fixtures/viewer-catalogue";
 import { AgentGlyph } from "../agent-icons";
-import { Action } from "../page-parts";
 
-/** The width that the panel takes in the `sidePanel` slot on desktop, in px. */
-export const agentPanelWidth = 360;
-
-/** The id that joins the panel to its heading, unique in the document. */
-const titleId = "mkc-agent-title";
+import { closedSheet, RightPanel } from "./published-panel";
 
 /** The session's state beside the agent's name, with its status dot. */
 export interface AgentStatus {
@@ -23,9 +18,10 @@ export interface AgentStatus {
 }
 
 /**
- * The sheet that the panel opens as on a phone: open at its compact height,
- * so a strip of the stage stays visible above it for picking, or at its
- * expanded height, where a notice or a refusal under the log needs the room.
+ * The right panel's sheet on a phone while the Agent tab shows: open at its
+ * compact height, so a strip of the stage stays visible above it for
+ * picking, or at its expanded height, where a notice or a refusal under the
+ * log needs the room.
  */
 function openSheet(expanded: boolean): FloatingPanelSheet {
   return {
@@ -36,16 +32,14 @@ function openSheet(expanded: boolean): FloatingPanelSheet {
   };
 }
 
-/** The panel's head: the agent's mark and name, and the session's state. */
+/** The tab's head: the agent's mark and name, and the session's state. */
 function AgentHead({ title, status }: { title: string; status?: AgentStatus }) {
   return (
     <div className="fo-agent-identity">
       <span className="fo-agent-mark">
         <AgentGlyph name="agent" size={14} />
       </span>
-      <h2 className="fo-agent-title" id={titleId}>
-        {title}
-      </h2>
+      <h2 className="fo-agent-title">{title}</h2>
       {status && (
         <span className="fo-agent-status">
           <StatusDot moklyInstance="agent-status" tone={status.tone} />
@@ -80,11 +74,14 @@ export function AgentStateBody({ children }: { children: ReactNode }) {
 }
 
 /**
- * The agents panel. On desktop it fills the viewer's `sidePanel` slot beside
- * the stage, ruled off at its start, with its own Close. On a phone it opens
- * as the package's bottom sheet over the stage, whose grabber and close
- * control the package draws. The body scrolls between the head and what
- * stays under it: the notices, the composer and Publish.
+ * The agents panel, on the cloud's Agent tab of the viewer's right panel,
+ * after Inspect and Changes: over the canvas's right edge on desktop, as
+ * Inspect is, and in the panel's bottom sheet on a phone, whose grabber and
+ * close control the package draws. The tab's head names the session's
+ * agent, or Agent with no session, and the session's state. Its body
+ * scrolls between that head and what stays under it: the notices, the
+ * composer and Publish. `sheet` closes the phone's sheet, where the dock
+ * then names the Agent tab.
  */
 export function AgentPanel({
   viewport,
@@ -93,6 +90,7 @@ export function AgentPanel({
   children,
   footer,
   expanded = false,
+  sheet = "open",
 }: {
   viewport: Viewport;
   /** The agent's name in a session, or the panel's name without one. */
@@ -102,41 +100,26 @@ export function AgentPanel({
   footer?: ReactNode;
   /** Whether a phone's sheet opens at its expanded height. */
   expanded?: boolean;
+  /** Whether a phone's sheet is open on the tab or closed. */
+  sheet?: "open" | "closed";
 }) {
-  const head = <AgentHead title={title} status={status} />;
-  const body = (
-    <>
-      <div className="fo-agent-body">{children}</div>
-      {footer}
-    </>
-  );
-  if (viewport === "mobile")
-    return (
-      <FloatingPanel
-        head={head}
-        interactive={false}
-        label={agentCopy.panel}
-        noun="agent"
-        sheet={openSheet(expanded)}
-        side="right"
-      >
-        <div className="fo-agent-sheet">{body}</div>
-      </FloatingPanel>
-    );
   return (
-    <section className="fo-agent-panel" aria-labelledby={titleId}>
-      <div className="fo-agent-head">
-        {head}
-        <Action
-          instance="agent-close"
-          label="Close agent panel"
-          icon="close"
-          iconOnly
-          tone="quiet"
-          size="sm"
-        />
+    <RightPanel
+      changes={currentScreen.changed}
+      shown="agent"
+      sheet={
+        viewport === "mobile" && sheet === "open"
+          ? openSheet(expanded)
+          : closedSheet
+      }
+    >
+      <div className="fo-agent-tab">
+        <div className="fo-agent-head">
+          <AgentHead title={title} status={status} />
+        </div>
+        <div className="fo-agent-body">{children}</div>
+        {footer}
       </div>
-      {body}
-    </section>
+    </RightPanel>
   );
 }
