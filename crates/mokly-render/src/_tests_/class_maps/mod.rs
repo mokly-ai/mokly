@@ -1,5 +1,6 @@
 //! Class-map batches preserve serial delivery while bounding raw compilation.
 
+mod closure_limit_tests;
 mod failure_tests;
 mod fallback_tests;
 mod gate;

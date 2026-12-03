@@ -72,7 +72,7 @@ impl ClassMapCompiler for CachedStylesheets {
         fork.usage.replay();
         let compilation = compilation?;
         let bundle = compilation.bundle.clone();
-        lock(&self.closure_compilations).insert(key, compilation);
+        lock(&self.closure_compilations).keep(key, compilation);
         Ok(bundle)
     }
 }

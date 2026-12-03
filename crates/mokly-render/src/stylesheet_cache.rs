@@ -9,6 +9,7 @@ use mokly_css::types::{Bundle, StylesheetBundler, StylesheetRoot};
 use mokly_source_interface::read_evidence::ReadEvidence;
 use mokly_source_interface::tree::SourceTree;
 
+use crate::stylesheet_closures::ClosureCompilations;
 use crate::stylesheet_compiler::{Compilation, RootCompiler};
 use crate::stylesheet_record::{ContextEvidence, Record};
 use crate::stylesheet_store::{Miss, StylesheetCache};
@@ -32,7 +33,7 @@ pub(crate) struct CachedStylesheets {
     /// An attempt's local records and miss reasons must be empty for a batch.
     pub(super) local: Mutex<StylesheetCache>,
     /// Cold closure compilations that serial preparation can commit.
-    pub(super) closure_compilations: Mutex<BTreeMap<String, Compilation>>,
+    pub(super) closure_compilations: Mutex<ClosureCompilations>,
     /// The eligibility probe stops at its first stale root, so its miss needs one key.
     pub(super) probe: OnceLock<Mutex<Option<String>>>,
     /// Non-owning indexes let the bounded stores control context payload lifetimes.
@@ -51,7 +52,8 @@ impl CachedStylesheets {
         settings: String,
         shared: Arc<Mutex<StylesheetCache>>,
     ) -> Self {
-        let local = Mutex::new(lock(&shared).empty_peer());
+        let local = lock(&shared).empty_peer();
+        let closure_compilations = ClosureCompilations::new(local.limit());
         Self {
             inner,
             tree,
@@ -60,8 +62,8 @@ impl CachedStylesheets {
             settings,
             shared,
             head: Weak::new(),
-            local,
-            closure_compilations: Mutex::default(),
+            local: Mutex::new(local),
+            closure_compilations: Mutex::new(closure_compilations),
             probe: OnceLock::new(),
             contexts: Mutex::default(),
             checked: Mutex::default(),
@@ -191,7 +193,7 @@ impl StylesheetBundler for CachedStylesheets {
             Ok(record) => return self.deliver(&record),
             Err(miss) => miss,
         };
-        let compilation = lock(&self.closure_compilations).remove(&key);
+        let compilation = lock(&self.closure_compilations).take(&key);
         let compilation = match compilation {
             Some(compilation) => compilation,
             None => self.compile(root, miss, self.inner.as_ref())?,
