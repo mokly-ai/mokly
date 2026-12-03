@@ -936,8 +936,28 @@ the work still exists, and the capture spans leave Changes builds.
     build and the link test passed 176, and `examples/basic` matched a
     release core of `main` at `584b8cb1a` in all 1,358 files. The logs are in
     `.context/per-view-build-pass/milestone-6/`.
-- [ ] The orchestrator's official check: three untimed pairs against `main`
+- [x] The orchestrator's official check: three untimed pairs against `main`
       at `584b8cb1a`, and one timed build for the render count.
+  - Result of 2026-12-03 for `2b0010e33`: a mean of −49.4 s (−19.0 %),
+    shorter in 3 of 3 pairs, equal digests in 3 of 3, and 9,596 renders.
+    The lowest MemAvailable was −34, +97, and −165 MiB for each pair. Peak
+    use was +0.63 % on the mean (+34 MiB), which misses the bar "not higher
+    on the mean". The orchestrator brings this to Cal with its
+    recommendation to merge as an exception, and a follow-up item records
+    the end-of-pass memory.
+  - Decided by the performance orchestrator, for Cal, on 2026-12-03, as
+    option A of its item 4: if the check passes, the pull request deletes
+    this plan. Each open milestone becomes a follow-up item, and Decisions 2
+    to 5 become needs-decision items that keep their options and
+    recommendations for Cal. Each status line links its item.
+- [ ] Measure 2b0010e33 against `main` at `584b8cb1a` on #709 with
+      `--sidecars 1` and `--sidecars 2`, one build of each, in one E2B
+      sandbox: the wall time, the root changes, and the byte comparison. The
+      orchestrator set this merge condition on 2026-12-03: the pass finishes
+      with identical output at both settings and is not clearly slower than
+      `main` at either. If it is slower, tell the orchestrator before the
+      pull request.
+- [ ] Merge `main` at `9feb888ea` or later before the pull request.
 - [ ] Run the targeted tests of `mokly-cli`, `mokly-compare`, `mokly-static`,
       `mokly-graph`, and `mokly-server`, and the Node tests of the static
       build.
