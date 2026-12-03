@@ -6,9 +6,9 @@
   `calummoore/conductive-recover-the-storybook-merge-s-7o3q`: option E of
   finding 1, which was its wider fix.
 - **Location:** `ClassMapCompiler::class_maps` at
-  `crates/mokly-render/src/stylesheet_class_maps.rs:27-54`,
-  `ClassMapCompiler::closure_bundle` at `:59-77`, and `parallel_maps` at
-  `:81-128`. The `closure_compilations` field of `CachedStylesheets` at
+  `crates/mokly-render/src/stylesheet_class_maps.rs:27-53`,
+  `ClassMapCompiler::closure_bundle` at `:58-76`, and `parallel_maps` at
+  `:80-127`. The `closure_compilations` field of `CachedStylesheets` at
   `crates/mokly-render/src/stylesheet_cache.rs:36`, and its
   `StylesheetBundler::bundle` at `:190-208`. The type of that field,
   `ClosureCompilations` at `crates/mokly-render/src/stylesheet_closures.rs:9-61`,
@@ -19,8 +19,8 @@
   `crates/mokly-render/src/_tests_/class_maps/renderer_tests.rs:83`, and the
   test `serial_class_maps_recompile_closures_that_exceed_the_byte_limit` at
   `crates/mokly-render/src/_tests_/class_maps/closure_limit_tests.rs:12`. The
-  class-map paragraph, which starts "Class-map preparation compiles cold
-  plain-CSS roots", at `crates/mokly-render/README.md:171-185`.
+  class-map paragraph, which starts "Head class-map preparation compiles cold
+  plain-CSS roots", at `crates/mokly-render/README.md:172-197`.
 - **Reason:** Option A changes the batch path that the official E2B check of
   that branch measured, and on 2026-12-03 the performance orchestrator, for
   Cal, kept that path for the branch.
