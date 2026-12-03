@@ -39,6 +39,10 @@ Design calls, made by the agent on 2026-12-03:
   minutes, so the hour form is a guard, not a normal case.
 - The running time is the browser's clock minus `startedAt`. It never reads
   less than `0:00` when the server's clock and the browser's clock differ.
+- The `time` element carries the whole seconds as its duration, such as
+  `PT102S`.
+- The mockup fixtures give a time to every build that started, and none to the
+  queued build or the plan refusal, which no worker started.
 - The time counts from `startedAt` as the build read gives it. When a retry
   starts a new attempt and the API moves `startedAt`, the time counts from the
   new attempt.
@@ -67,32 +71,33 @@ The build pages of the cloud mockup catalogue under
 the reference line of every build that started. The temporary proposal page
 `build/timer` goes away.
 
-- [ ] Delete the proposal page `build/timer.mockup.tsx`, its screens in
+- [x] Delete the proposal page `build/timer.mockup.tsx`, its screens in
       `build-timer-screen.tsx`, and the `head` and `steps` places of
       `build-timer.tsx`.
-- [ ] Give `FixtureBuild` in `docs/mockups/src/fixtures/build-types.ts` an
+- [x] Give `FixtureBuild` in `docs/mockups/src/fixtures/build-types.ts` an
       optional elapsed time. Give each fixture in
       `docs/mockups/src/fixtures/builds.ts` that started a time, and leave it
       out of the queued build and of each build with no step run.
-- [ ] Draw the time on the reference line of the mockup `BuildCard` from the
+- [x] Draw the time on the reference line of the mockup `BuildCard` from the
       fixture, with the stylesheet that `builds.css` already loads.
-- [ ] Update the build entries' descriptions that name what the reference
+- [x] Update the build entries' descriptions that name what the reference
       line shows.
-- [ ] Run `npm run mockups:check`, `npm run mockups:typecheck` and
+- [x] Run `npm run mockups:check`, `npm run mockups:typecheck` and
       `npm run mockups:test`. Smoke-test the running, published, failed,
       queued and cancelled build pages at both widths.
-- [ ] Update the design and the TODOs of this plan for each problem that the
-      mockups show.
+- [x] Update the design and the TODOs of this plan for each problem that the
+      mockups show. The mockups showed no problem. The test results are in
+      `.context/running-timer/`.
 
 ## Milestone 2: Documentation and protocol
 
 Depends on: 1
 
-- [ ] Add the elapsed time rule to the Build Card section of
+- [x] Add the elapsed time rule to the Build Card section of
       `docs/protocol/cloud/viewer-builds.md`: where it shows, when it shows,
       what it counts, and its format. The page is at its 250-line cap, so
       shorten other text in it. Do not raise the cap.
-- [ ] Update the build screen lines of `docs/mockups/README.md` when they say
+- [x] Update the build screen lines of `docs/mockups/README.md` when they say
       what the reference line shows.
 
 ## Milestone 3: App build card
@@ -101,20 +106,20 @@ Tags: ui
 
 Depends on: 2
 
-- [ ] Add a pure function in `packages/app/src/viewer/` that gives a build's
+- [x] Add a pure function in `packages/app/src/viewer/` that gives a build's
       elapsed time from `startedAt`, `finishedAt`, its state and a given now,
       and its `m:ss` or `h:mm:ss` text.
-- [ ] Add a hook that gives the current time each second while the build is
+- [x] Add a hook that gives the current time each second while the build is
       queued or running, and stops otherwise.
-- [ ] Draw the time on the reference line of `build-card.tsx`, in a `time`
+- [x] Draw the time on the reference line of `build-card.tsx`, in a `time`
       element with the stylesheet rule that the app copies from the
       catalogue.
-- [ ] Add logic tests under `packages/app/src/_tests_/viewer/` for the
+- [x] Add logic tests under `packages/app/src/_tests_/viewer/` for the
       function: no start, running, finished, clock skew, and the hour form.
-- [ ] Add or extend a browser spec that moves the page clock forward and
+- [x] Add or extend a browser spec that moves the page clock forward and
       checks that a running card's time counts up and a published card's time
       stays fixed.
-- [ ] Update `packages/app/README.md` when it describes the build card.
+- [x] Update `packages/app/README.md` when it describes the build card.
 
 ## Milestone 4: Verification, commit, review, and pull request
 

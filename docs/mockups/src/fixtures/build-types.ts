@@ -49,5 +49,11 @@ export interface FixtureBuild {
   cause?: BuildCause;
   /** When it was created, as a history row says it. */
   time: string;
+  /**
+   * How long it ran, as its card's reference line says it: the time so far
+   * while it runs and the final time once it ends. Absent when no worker
+   * started it.
+   */
+  elapsed?: string;
   output: readonly OutputEntry[];
 }

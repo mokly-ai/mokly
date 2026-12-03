@@ -45,6 +45,13 @@ and Not run once it ends. A queued build's steps all wait, because no step
 runs until a worker claims it, a published build's are all Done, and when no
 step ran (`step` is null) a finished build's steps are all Not run.
 
+Once `startedAt` is set, the reference ends with how long the build ran, `m:ss`
+or from one hour `h:mm:ss`. While the build is `queued` or `running` the time
+counts each second by the reader's clock, never below `0:00`, and is not
+announced. An ended build keeps `finishedAt` minus `startedAt`, or shows none
+without `finishedAt`. Decision: keep the final time. Rejected: removing it,
+because a finished build's time compares with the next.
+
 Each failure cause chooses one sentence, in the reader's terms; step names,
 commands and exit codes stay in the output and the check:
 
@@ -62,67 +69,61 @@ commands and exit codes stay in the output and the check:
 | `infrastructure`            | Mokly couldn’t run this build.                                        |
 | `repository-unavailable`    | Mokly can’t reach this repository; check the GitHub installation.     |
 
-The check summary and the catalogue's build fixtures use the same
-`output-limit` sentence, which names
-the [stream failure limit](./cloud-build-runner.md#budgets), not the retained
-output shown below. The `unsupported-mokly-version` sentence names the
-runner's minimum CLI version. No cause reports stale generated files, because
-Mokly writes no generated output into the repository.
+The check summary and the catalogue's build fixtures use the same `output-limit`
+sentence, which names the [stream failure
+limit](./cloud-build-runner.md#budgets), not the retained output shown below.
+The `unsupported-mokly-version` sentence names the runner's minimum CLI version.
+No cause reports stale generated files, because Mokly writes no generated output
+into the repository.
 
 `plan-required` titles the card with the Team card's copy of
 [Billing](./billing.md), **Publishing to private projects is on Team**. An
-owner's action is Open billing in place of Try again; everyone else reads
-“Ask an owner to upgrade to Team.” as the line, with no action.
+owner's action is Open billing in place of Try again; everyone else reads “Ask
+an owner to upgrade to Team.” as the line, with no action.
 `product/viewer/standalone/build/failed/plan` draws the owner's card, and the
 `plan` and `plan-loading` variants of `product/viewer/standalone/build/reader`
-draw the card for everyone else and the card while the workspace read runs.
-Both this card and the empty stage use the
-[workspace-role rule](./viewer-chrome.md#workspace-role) before choosing
-owner or non-owner copy: while the workspace read runs the card offers no
-action and no line, and draws the owner's action as a placeholder, as the
-[Wait](./folio-chrome.md#compositions) composition defines. A read that
-failed for another reason than `not-found`
-replaces the card with that read's **This workspace couldn’t load** and its
-Try again, which `product/viewer/standalone/workspace-unreadable` draws.
-`unsupported-lockfile` offers Publish from CI as a link to the CI setup guide
-in place of Try again.
+draw the card for everyone else and the card while the workspace read runs. Both
+this card and the empty stage use the [workspace-role
+rule](./viewer-chrome.md#workspace-role) before choosing owner or non-owner
+copy: while the workspace read runs the card offers no action and no line, and
+draws the owner's action as a placeholder, as the
+[Wait](./folio-chrome.md#compositions) composition defines. A read that failed
+for another reason than `not-found` replaces the card with that read's **This
+workspace couldn’t load** and its Try again, which
+`product/viewer/standalone/workspace-unreadable` draws. `unsupported-lockfile`
+offers Publish from CI as a link to the CI setup guide in place of Try again.
 `uncommitted-changes` offers Try again.
 
-Cancel shows while `canCancel` is true; the build it answers with replaces
-the card at once. A queued or running build read by someone who may not cancel
-it, such as a reviewer, offers no action, and a queued one still reads
-“Waiting to start.”, as `product/viewer/standalone/build/reader/queued` draws;
-a running one has no line, as `product/viewer/standalone/build/reader/running`
-draws.
-After Cancel succeeds, focus moves to the card title and a polite status
-announces the new title, because the control the reader pressed is gone.
-The title uses the [focus contract](./design-tokens.md#radius-elevation-and-focus):
-it is a focus target out of the tab order, and the shared rule draws its
-keyboard outline. After Cancel from a pointer the title has focus without an
-outline. The polite status reads the title the card shows, so the two never
-disagree.
-Try again shows while the project's `canRequestBuilds` is
-true and requests a build for the same reference (its branch, or its pull
-request); the card then follows the new build's route. A finished build read by
-someone the project does not let request builds offers no action, as
-`product/viewer/standalone/build/reader` draws.
-`build-already-active` opens that build, `build-already-published` opens
+Cancel shows while `canCancel` is true; the build it answers with replaces the
+card at once. A queued or running build read by someone who may not cancel it,
+such as a reviewer, offers no action, and a queued one still reads “Waiting to
+start.”, as `product/viewer/standalone/build/reader/queued` draws; a running one
+has no line, as `product/viewer/standalone/build/reader/running` draws. After
+Cancel succeeds, focus moves to the card title and a polite status announces the
+new title, because the control the reader pressed is gone. The title uses the
+[focus contract](./design-tokens.md#radius-elevation-and-focus): it is a focus
+target out of the tab order, and the shared rule draws its keyboard outline.
+After Cancel from a pointer the title has focus without an outline. The polite
+status reads the title the card shows, so the two never disagree. Try again
+shows while the project's `canRequestBuilds` is true and requests a build for
+the same reference (its branch, or its pull request); the card then follows the
+new build's route. A finished build read by someone the project does not let
+request builds offers no action, as `product/viewer/standalone/build/reader`
+draws. `build-already-active` opens that build, `build-already-published` opens
 that publication, and any other refusal is reported beside the control through
 the write-failure fragment of [Folio chrome](./folio-chrome.md#compositions).
-`builds-unavailable` reads “This project publishes from CI.”
-`build-ineligible` chooses its sentence by the typed `cause`:
-`fork-pull-request` reads the [fork card](#reference-cards)'s
-title as a sentence, “This pull request is from a fork.”; `closed-pull-request`
-reads “This pull request is closed.” A cause the application does not know
-reads the API's own message. Refusals add no CI guide.
+`builds-unavailable` reads “This project publishes from CI.” `build-ineligible`
+chooses its sentence by the typed `cause`: `fork-pull-request` reads the [fork
+card](#reference-cards)'s title as a sentence, “This pull request is from a
+fork.”; `closed-pull-request` reads “This pull request is closed.” A cause the
+application does not know reads the API's own message. Refusals add no CI guide.
 `product/viewer/standalone/build/refused` draws the closed pull request's
 refusal; a fork's refusal has the same body with its own sentence, so it has no
-drawing of its own.
-Each of these refusals keeps the control's own label, because the same request
-would be refused again. A refusal the same request could get past, such as
-Mokly being busy, follows the write-failure fragment's label rule, subject to
-the Cancel exception below.
-While a build request runs, Try again and Publish this branch read Publishing….
+drawing of its own. Each of these refusals keeps the control's own label,
+because the same request would be refused again. A refusal the same request
+could get past, such as Mokly being busy, follows the write-failure fragment's
+label rule, subject to the Cancel exception below. While a build request runs,
+Try again and Publish this branch read Publishing….
 
 A refused or failed Cancel shows its cause above the control through the
 write-failure fragment. The control keeps Cancel, with Cancelling… while it
@@ -131,10 +132,9 @@ fragment's [named Cancel exception](./folio-chrome.md#compositions).
 `product/viewer/standalone/build/refused/cancel` draws a Cancel refused while
 Mokly is busy.
 
-Open catalogue opens the publication
-route, with `view=changes` when the build had a comparison base. A terminal
-transition never navigates on its own at the build address; a reference alias
-still resolves to the new publication as
+Open catalogue opens the publication route, with `view=changes` when the build
+had a comparison base. A terminal transition never navigates on its own at the
+build address; a reference alias still resolves to the new publication as
 [Viewer address state](./viewer-address-state.md#entry-and-resolution) defines.
 
 ## Output And Read Ordering

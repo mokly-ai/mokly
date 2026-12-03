@@ -96,6 +96,17 @@ function buildTitle(build: FixtureBuild): string {
   }
 }
 
+/**
+ * The machine form of a time such as `1:42` or `1:02:05`: its whole seconds as
+ * a duration, such as `PT102S`, so a `time` element says how long it is.
+ */
+function durationAttribute(elapsed: string): string {
+  const seconds = elapsed
+    .split(":")
+    .reduce((total, part) => total * 60 + Number(part), 0);
+  return "PT" + seconds + "S";
+}
+
 /** A sentence whose backticked words are code, as the contract writes them. */
 function Sentence({ text }: { text: string }) {
   return (
@@ -192,7 +203,7 @@ function BuildOutput({ build }: { build: FixtureBuild }) {
 
 /**
  * One build in the stage: its state as the title, the reference it publishes
- * with the commit, the three steps and the output, with at most one action.
+ * with the commit and how long the build ran, the three steps and the output, with at most one action.
  * A failure announces its title and line, because the reader may be watching
  * it happen. The reference and the action stay outside that alert, so a
  * control that changes its label or reports a refusal never repeats it; the
@@ -237,6 +248,17 @@ export function BuildCard({
                 : reference.number + " " + reference.title}
             </span>
             <code className="mono-value">{shortSha(build)}</code>
+            {build.elapsed && (
+              <>
+                <span aria-hidden="true">·</span>
+                <time
+                  className="fo-build-elapsed"
+                  dateTime={durationAttribute(build.elapsed)}
+                >
+                  {build.elapsed}
+                </time>
+              </>
+            )}
           </p>
         </div>
         {action && <div className="fo-build-action">{action}</div>}

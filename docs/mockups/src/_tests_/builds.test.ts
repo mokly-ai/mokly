@@ -81,9 +81,14 @@ test("each build drawing draws its state's title, line, steps and one action", (
             ? drawing.build.reference.name
             : drawing.build.reference.number +
               " " +
-              drawing.build.reference.title) + shortSha(drawing.build),
+              drawing.build.reference.title) +
+            shortSha(drawing.build) +
+            (drawing.build.elapsed ? "·" + drawing.build.elapsed : ""),
           where,
         );
+        // A build no worker started has no time to show.
+        if (drawing.build.state === "queued")
+          assert.equal(drawing.build.elapsed, undefined, where);
         const line = byClass(card, "fo-build-line")[0];
         assert.equal(line && label(line), drawing.line, where);
         const failed =
