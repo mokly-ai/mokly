@@ -69,6 +69,11 @@ impl StylesheetCache {
         Self::new(self.limit)
     }
 
+    /// The byte limit of this store and its empty peers.
+    pub(super) fn limit(&self) -> usize {
+        self.limit
+    }
+
     /// Every inserted record remains available to this attempt.
     pub(crate) fn kept_every_record(&self) -> bool {
         !self.dropped

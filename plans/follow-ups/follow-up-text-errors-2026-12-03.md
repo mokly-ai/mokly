@@ -1,0 +1,271 @@
+# Sixteen follow-up items hold stale facts
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-03, from rounds 1 and 2 of the review of the branch
+  `calummoore/conductive-recover-the-storybook-merge-s-7o3q`, their finding
+  checks, and the fresh checks of its follow-up item fixes: problems outside
+  the scope.
+- **Location:** These items under `plans/follow-ups/`, at the lines that
+  **Background** names:
+  - `restore-decoder-charge.md:20-21` and `:41-45`.
+  - `sidecar-limit-named-core-count.md:18`, `:30`, and `:48`.
+  - `sidecar-bundle-row-fields.md:48`.
+  - `follow-up-list-approval-state.md:31`.
+  - `follow-up-list-hides-item-choices.md:6` and `:42`.
+  - `doc-splits-have-no-removal-audit.md:29`.
+  - `skills-repository-name.md:6`, `:15`, `:21`, and `:25`.
+  - `installed-module-watch-paths.md:163-169`.
+  - `storybook-preset-outside-roots.md:111` and `:113`.
+  - `encoded-marker-tokens.md:6`, `:21`, `:29`, and `:30`.
+  - `prepare-only-describe.md:10`.
+  - `postcss-source-handoff.md:9-13`, `:30`, `:34`, `:38`, and `:71`.
+  - `stylesheet-key-unread-settings.md:16-22`, `:27`, `:32`, and `:48`.
+  - `config-keys-hash-written-values.md:17`, `:24-26`, `:59-61`, `:80-82`,
+    `:106-107`, and `:120-122`.
+  - `vite-replaced-settings-act-as-inputs.md:246-247`.
+  - `validation-identity-holds-input-lock.md:10-23`.
+- **Reason:** The texts predate the branch that found them, or a merge before
+  that branch made them wrong, and its review keeps such problems for a
+  separate branch.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Line pointer:** a `path:line` code span in a follow-up item that names a
+    place in a file.
+  - **Class-map pass:** `bundle_styles::prepare` in
+    `crates/mokly-render/src/bundle_styles.rs`, which compiles the stylesheet
+    roots of a side for their CSS Module class names.
+  - **Vite adapter:** the optional compile path that transforms stylesheets
+    through the project's own Vite setup.
+- **Background:**
+  - Each entry names an item, the text that is wrong, and the fact that holds.
+    The line numbers hold on 2026-12-03, at the head of the branch above.
+  - A file name that ends in `.md` and has no directory is an item under
+    `plans/follow-ups/`. A pointer that starts with a colon is in the file of
+    the pointer before it.
+  - `restore-decoder-charge.md`, the thread count:
+    - Its **Problem**, at line 20, counts "render workers, one per core". Its
+      **Impact**, at line 21, names "a 64-core machine".
+    - `Services::with_profile` sizes the render workers with
+      `std::thread::available_parallelism()`, at
+      `crates/mokly-cli/src/render_runtime.rs:138-140`. The same count sets the
+      default sidecar limit, at `crates/mokly-cli/src/entry.rs:77` and
+      `crates/mokly-cli/src/options.rs:50`.
+    - That function counts the logical CPUs that the process can use. On
+      Linux it also applies the affinity mask and the cgroup CPU quota of the
+      process.
+    - So the Problem must count one worker for each logical CPU that the
+      process can use. The Impact must name a machine where that count is 64.
+      The 5.4 MB stays.
+    - The **Related** entries between this item and
+      `sidecar-limit-named-core-count.md` quote the old words, at lines 41 to
+      45 here and at line 48 there.
+  - The length of `docs/protocol/mokly-sidecar.md`, and a term:
+    - `sidecar-limit-named-core-count.md:30` says that the page "has 245 of
+      its 250 allowed lines". The page has 250 lines.
+    - #662 on 2026-12-02 took the page to 246 lines, and #664 on 2026-12-03
+      took it to 250. `xtask/protocol-document-caps.json` gives the page no
+      exact cap, so the cap of 250 lines applies.
+    - So the page has no free line. A change of its line 17 that adds a line
+      must first move text off the page.
+    - `sidecar-bundle-row-fields.md:48` says that the page "had 222 of its 250
+      allowed lines on 2026-11-25". On `main` the page had 245 lines on that
+      day. So a fix of that item that adds a line has no free line either.
+    - The **Terms** entry at `sidecar-limit-named-core-count.md:18` calls the
+      limit "the most sidecars that a pool can start". Lines 71 to 72 of
+      `docs/protocol/mokly-sidecar-memory.md` say that each slot holds one
+      sidecar at a time and that the limit bounds the slots.
+    - A slot goes on after a memory recycle with a replacement worker, as
+      lines 23 to 24 of that page say. So the limit bounds the sidecars that
+      are alive at one time, not the sidecars that a pool starts.
+  - The name and the place of the shared skills repository:
+    - `follow-up-list-approval-state.md:31` says that `AGENTS.md:15-19` names
+      that repository. Those lines now describe the npm packages. The sentence
+      that names `Firna-AI/skills` is at `AGENTS.md:34-36`.
+    - The same item names the repository `futex-ai/skills`, at lines 8, 31,
+      and 136. `skills-repository-name.md` already records that name for it.
+    - `skills-repository-name.md` says that three items name
+      `futex-ai/skills`, at lines 6, 15, 21, and 25. Two more items name it:
+      `follow-up-list-hides-item-choices.md:6` and
+      `doc-splits-have-no-removal-audit.md:29`.
+    - `follow-up-list-hides-item-choices.md:42` gives the reason "condition 6
+      holds". The `decisions-and-findings` skill forbids a citation of a
+      condition by its number.
+    - The condition that holds, in words: D changes the shared `plans` skill
+      of every repository that uses it, and no recorded user decision covers
+      that change.
+  - Line pointers into code that the branch above did not change. Each arrow
+    leads from the pointer, as the item writes it, to the target that holds:
+    - `installed-module-watch-paths.md:165`:
+      `crates/mokly-render/src/graph.rs:183` → `prepare_roots` at
+      `crates/mokly-render/src/graph.rs:227-239`, whose result the graph takes
+      as `stylesheet_roots` at line 247.
+    - `installed-module-watch-paths.md:167-169`:
+      `crates/mokly-render/src/bundle.rs:257`, line 272, and line 262 → the
+      class-map pass, `bundle_styles::prepare` at
+      `crates/mokly-render/src/bundle_styles.rs:131-197`.
+    - That pass compiles through `prepare_roots` at line 145, and at line 171,
+      line 178, and line 225. `fill_uncovered`, at lines 199 to 232, compiles
+      the CSS Modules that no root covers.
+    - The pass keeps only class maps, named exports, and input digests, so it
+      still drops the watch result of its compiles.
+    - `storybook-preset-outside-roots.md:111`: `stylesheet_compiler.rs:165`,
+      which that item places in `crates/mokly-render/src` → the uses of
+      `resolution_files` at
+      `crates/mokly-render/src/stylesheet_compiler.rs:167-168` and `:175-187`.
+    - `storybook-preset-outside-roots.md:113`:
+      `crates/mokly-graph/src/graph.rs:129` →
+      `crates/mokly-graph/src/graph.rs:130`.
+    - `encoded-marker-tokens.md:6` and line 29: `marker-tokens.ts:13-27` →
+      `checkMarkerTokens` at
+      `packages/mokly/src/sidecar/marker-tokens.ts:15-29`.
+    - `encoded-marker-tokens.md:21`: `marker-tokens.ts:5-11` → the token
+      constants and `markerToken` at
+      `packages/mokly/src/sidecar/marker-tokens.ts:5-13`.
+    - `encoded-marker-tokens.md:6` and line 30: `markup.ts:111` → the call at
+      `packages/mokly/src/sidecar/markup.ts:113`.
+    - `prepare-only-describe.md:10`: `crates/mokly-sidecar/src/wire.rs:167` →
+      `Response::decode_result` at `crates/mokly-sidecar/src/wire.rs:168`.
+    - `postcss-source-handoff.md:9` and line 30:
+      `crates/mokly-css/src/types.rs:92` → `CssProcessor` at
+      `crates/mokly-css/src/types.rs:140`.
+    - `postcss-source-handoff.md:10` and line 34:
+      `crates/mokly-css/src/compiler.rs:146` → the `process` call at
+      `crates/mokly-css/src/compiler.rs:159-162`.
+    - `postcss-source-handoff.md:11` and line 38:
+      `crates/mokly-render/src/stylesheet_compiler.rs:56` → the
+      `PostCss::for_root` call at
+      `crates/mokly-render/src/stylesheet_compiler.rs:154`.
+    - `postcss-source-handoff.md:13` and line 71:
+      `crates/mokly-css/src/_tests_/compiler_tests.rs:149` → the
+      `CssProcessorMock::process` expectation at
+      `crates/mokly-css/src/_tests_/compiler_tests.rs:247`.
+  - The stylesheet record key after #664, in three items:
+    - Since #664 on 2026-12-03, `stylesheets::attempt` builds the key from
+      `config.render_key_settings()`, at
+      `crates/mokly-render/src/stylesheets.rs:52`.
+    - That function, at `crates/mokly-catalogue/src/storybook_links.rs:38-51`,
+      copies the authored configuration. It replaces the `storybook` setting
+      of each configured root with the effective Storybook folder of that
+      root.
+    - The same function feeds the render and comparison keys, for example at
+      `crates/mokly-graph/src/config_key.rs:10` and
+      `crates/mokly-render/src/bundle_inputs.rs:120`.
+    - Under the Vite adapter, `attempt` also appends `:vite:`, the source
+      root, and the `Debug` text of `side.vite_inputs`, at
+      `crates/mokly-render/src/stylesheets.rs:59-63`. It then appends the
+      `Debug` text of `transform.standalone_roots()`, at line 108.
+  - `stylesheet-key-unread-settings.md`, against that key:
+    - Lines 16 to 17 say that `attempt` builds the key from `config.input`,
+      the whole authored configuration of the side.
+    - The list at lines 17 to 22 leaves out the two Vite parts above.
+    - The **Related** entry at line 48 says that on 2026-11-28 the key still
+      holds `storybook.url`. Since #664, a `url` edit no longer moves the key,
+      because the folder replaces the root's `storybook` setting.
+    - The **Problem**, at line 27, and option F, at line 32, still name the
+      whole authored configuration and `config.input`. The fields `review`,
+      `watch`, and `schema` still enter the key.
+  - `config-keys-hash-written-values.md`, against that key:
+    - Lines 24 to 26 call `stylesheets::attempt` a key site that does not read
+      `render_key_settings`, and say that it formats `config.input` at line 52. Lines 59 to 61 say that its string holds the whole `config.input`.
+    - Lines 80 to 82 say that on 2026-11-28 a `url` edit still moves the
+      stylesheet record keys and the PostCSS context identity. Line 17 and
+      lines 106 to 107 count five sites that read the projection.
+    - Since #664 all six key sites read `render_key_settings`, and a `url`
+      edit moves no stylesheet key. Option D, at lines 120 to 122, still asks
+      the stylesheet site to read the identity, "not `config.input`".
+  - `vite-replaced-settings-act-as-inputs.md:246-247` names four sites that
+    "read `config.input` directly":
+    - `side.rs:66` → the read is at `crates/mokly-render/src/side.rs:100`.
+    - `stylesheets.rs:61` and `config_key.rs:10` → since #664,
+      `crates/mokly-render/src/stylesheets.rs:52` and
+      `crates/mokly-graph/src/config_key.rs:10` read
+      `config.render_key_settings()`. Line 61 now appends the source root.
+    - That copy of `config.input` keeps the settings that the Vite adapter
+      replaces, so the point of the sentence holds. Its pointers and the word
+      "directly" do not.
+    - `base_dependency_selection.rs:16` holds: the read is at
+      `crates/mokly-cli/src/base_dependency_selection.rs:17`, in the function
+      that starts at line 16.
+  - `validation-identity-holds-input-lock.md`, places that the **Location**
+    leaves out. The body cites each of these places, and the **Location**, at
+    lines 10 to 23, names none of them:
+    - `crates/mokly-compare/src/comparison.rs:60`, at line 53. The call that
+      passes no reuse collection is at line 59.
+    - `crates/mokly-graph/src/closure_walk.rs:28-29` and `:73`, at line 66.
+    - `crates/mokly-graph/src/policy.rs:237-246`, at line 80 and line 197.
+      `FilePolicy::check` is at lines 245 to 254.
+    - `crates/mokly-render/src/stylesheet_cache.rs:190-208`, at line 99, and
+      `crates/mokly-css/src/delivery.rs:40-41`, at line 101.
+    - `src/bundler.rs:476` of the `lightningcss` 1.0.0-alpha.72 crate, at
+      line 103.
+    - `crates/mokly-server/src/comparison_graph.rs:224-237`, at line 135.
+    - `crates/mokly-compare/src/validation_head.rs:72-80` and
+      `crates/mokly-compare/src/validation_pass.rs:21`, at lines 169 to 170.
+    - `crates/mokly-compare/src/reuse_optional.rs`, at line 171. Its rule for
+      borrowed arenas is the doc comment at line 1.
+- **Problem:** Sixteen items hold facts that the code, a merge, or another
+  item contradicts, and line pointers that miss their targets. Some facts can
+  mislead a fix. Two items count free lines on a sidecar page that has none,
+  three items describe a stylesheet key that #664 changed, and one item counts
+  one render worker per core.
+- **Impact if no action:** A later branch can plan a page edit with no free
+  line, build on a stylesheet key rule that no longer holds, use a wrong
+  repository name, or open the wrong code.
+- **Root question:** How do these items give true facts and pointers again, at
+  the head of the branch that fixes them?
+- **Options:**
+  - **A.** Correct only the facts that can mislead a decision or a fix, and
+    leave the line pointers. Cost: readers still open wrong lines. Effort:
+    Small. The facts:
+    - The thread count, the page length in two items, and the limit term.
+    - The stylesheet record key in three items.
+    - The repository names, the `AGENTS.md` lines, and the condition number.
+      For the names, add the two items to the **Location**, the count, and
+      option A of `skills-repository-name.md`. When that item is closed,
+      change the two names to `Firna-AI/skills` directly.
+  - **B.** Correct every problem that **Background** lists, at the head of the
+    fixing branch. Read each target again, name its symbol or rule beside each
+    pointer, and add each missing **Location** entry. Cost: lines can drift
+    again. Effort: Medium.
+- **Left out:**
+  - Change nothing until a branch works on each item. The user decides the
+    open items from their text, so it fails the goal.
+  - A test or a lint over item text. The `testing` skill gives plans no test
+    apart from the link check, and a new gate needs the user.
+- **Wider fix:** None in this item. The open class fix is option C of
+  `follow-up-checks-miss-claim-conditions.md`, in the shared skills. For line
+  pointers into code, no open item proposes a rule. The `documentation` skill
+  asks only for a search of `plans/` when a change removes or renames a name.
+- **Previous examples:**
+  - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md),
+    [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md),
+    and
+    [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md)
+    hold earlier sets of errors in follow-up items, as does the item of
+    2026-11-22 under **Related**.
+  - [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md)
+    and [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md)
+    hold stale facts and line pointers of other items.
+- **Related:**
+  - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
+    the same class and fix, for three other items that the same review and
+    checks found. One branch can fix both, and neither item waits for the
+    other.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    the same cause. Its line 76 names the missing **Location** entry of
+    `validation-identity-holds-input-lock.md` as a case for its option D.
+  - [skills-repository-name.md](./skills-repository-name.md): the same fix. B
+    here adds two items to its list. Both items edit
+    `follow-up-list-approval-state.md:31`: B here fixes its `AGENTS.md` lines,
+    and that item fixes its repository name. Neither item waits for the other.
+  - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md):
+    a weak link, the same file. Its option A corrects
+    `prepare-only-describe.md:57`, and B here corrects line 10 of the same
+    item. Neither item waits for the other.
+- **Recommendation:** B. One pass corrects each fact that a decision or a fix
+  of these items reads, with no answer needed.
+- **Action:** fix after merge, apply B, because the texts predate the branch
+  that found them, or a merge before that branch made them wrong.
