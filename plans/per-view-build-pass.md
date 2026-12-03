@@ -270,7 +270,7 @@ Open branches of the performance orchestrator change the same code.
 - **Options:**
   - **A.** Give each root one process, so the pass runs one process above the live capacity. Cost: on a host that admits one process for memory, the second process can exhaust memory, and it breaks the exact size of `--sidecars 1` and `MOKLY_SIDECARS=1`. Effort: Small.
   - **B.** Keep one process. It changes roots when the window holds a base read that waits and no head read can start. Cost: a root change for most windows on #709, so the build can take several times longer than today. Effort: Small.
-  - **C.** Let held head compositions spill into a buffer of packed compositions of at most 256 MiB, the bound of today's head capture, when the base side falls behind. At a capacity of one, the one process changes roots when the buffer is full or the head side ends. Equal-key base views take their composition from the buffer. Cost: a bounded buffer and its code. At every capacity the buffer can hold up to 256 MiB beyond the window while the base side falls behind, which takes back part of the memory gain. It does not help a run of equal-key views. Effort: Medium.
+  - **C.** Let held compositions of the side that reads first spill into a buffer of packed compositions of at most 256 MiB, the bound of today's head capture, when the other side falls behind. At a capacity of one, the one process changes roots when the buffer is full or the first side ends. Equal-key views of the second side take their composition from the buffer. Cost: a bounded buffer and its code. At every capacity the buffer can hold up to 256 MiB beyond the window while the base side falls behind, which takes back part of the memory gain. It does not help a run of equal-key views. Effort: Medium.
   - **D.** Added by the options check. At a capacity of one, keep today's stage order. Cost: two flows for Changes builds, each with its own progress lines and timing records, and the captures keep a consumer. Effort: Small.
   - **E.** Added by the options check. At a capacity of one only, render the base views that need a base render first, on the base root, into a packed buffer with C's bound. Then change roots and run the pass on the head root. Cost: a second order and a buffer that only a one-process build runs, and nothing for runs at a higher capacity. Effort: Medium.
   - **F.** Added by the options check. C, plus one rule at every capacity: the side that has no reads left to start gives its idle processes to the other root. The move goes one way only, so it needs no hysteresis. Cost: up to N − 1 root changes near the end of the pass, and a lower limit so that a move pays off. It does not help a run in the middle of the pass. Effort: Medium.
@@ -318,14 +318,15 @@ with no base side.
   The comparison's memo calls and the attribution indexes keep their order.
   Write order does not change bytes, because the digests and the marker sort
   their paths.
-- Head reads run in a sliding window. Each head read renders the view, keeps
-  its validation facts, and holds its composition until the base side of the
-  view has read it.
-- A base read starts when the head read of its view ends. When both sides have
-  the same document key, the base read takes the held head composition and
-  calls no sidecar. The base still walks its own closure, reads its own
-  resources, and keeps its own warnings and link facts. Other base reads render
-  on the base root.
+- The pass reuses the comparison stream. Each slot of its window reads the
+  base view, then the head view, as the stream already does for a side
+  without a capture. Each read validates its view and keeps the facts that
+  the closing validation needs.
+- When both sides have the same document key, the head read finds the base
+  composition in the render cache, which the slot filled moments before, and
+  calls no sidecar. The head still walks its own closure, reads its own
+  resources, and keeps its own warnings and link facts. Other reads render on
+  their own root.
 - An ordered consumer runs the comparison of each view, then the writes of
   that view, and then drops both compositions. It keeps only compact facts:
   the comparison record, the usage links, the page observation, the warnings,
@@ -335,10 +336,8 @@ with no base side.
   document that repeats the current document goes through the existing
   deferred store: up to 16 MiB in memory, the rest in the private stage, until
   the embed scan ends after the pass.
-- The pass holds at most twice the worker count of views at once, and at most
-  64 MiB of held compositions. It always admits one view, because a single
-  document of more than 64 MiB already fails the export. The head reads wait
-  when the base side falls behind.
+- The pass holds at most twice the worker count of views at once, the window
+  of the comparison stream and of today's output assembly.
 
 ### Sidecar roots
 
@@ -346,8 +345,10 @@ with no base side.
   the base root, with H plus B at most the live pool capacity N.
 - Before the pass, the build compares the document keys of both sides. With h
   head views to render and m base views to render, B is N × m / (h + m),
-  rounded, and at least one. H is N − B. On #709 with four sidecars this gives
-  three for the head and one for the base.
+  rounded, and at least one. H is N − B. Each slot reads the base first, so
+  the base renders every base view, and the head renders only its moved-key
+  and added views. On #709 with four sidecars this gives three for the base
+  and one for the head.
 - A request waits for the limit of its own root. It replaces an idle process
   of the other root only while that root holds more processes than its limit.
   So the pass moves the processes that the base preparation left on the base
@@ -401,10 +402,18 @@ These are my calls, made on 2026-12-03 under Decision 1:
   facts. Rejected: a base capture filled during the pass, because it keeps a
   whole side, and reads through the render cache after the pass, because they
   render views again.
-- An equal-key base read takes the held head composition. Rejected: a lookup
-  in the render cache alone, because the cache cannot pin an entry. The
-  hand-off gives the sharing of the rule in force without a dependence on
-  eviction.
+- An equal-key view renders once, through the render cache inside its slot.
+  My first call was a hand-off of the held head composition to the base read.
+  On 2026-12-03 I changed it: the comparison stream already reads the base,
+  then the head, in one slot, so the second read finds the first in the
+  render cache, and the change needs no edit of the files of workspace 499.
+  The cache cannot pin an entry, so Milestone 7 counts the renders. When the
+  count shows misses, a hold of the slot's documents in the render cache
+  follows, in `mokly-graph`.
+- The window has no byte bound beyond its view count. My first call was a
+  64 MiB bound. On 2026-12-03 I dropped it, because the comparison stream and
+  today's output assembly bound their windows by a view count only, and a
+  window of eight typical views holds about 16 MiB.
 - The split between the roots is fixed for the pass and comes from the key
   counts. Rejected: a split that follows demand while the pass runs, because it
   needs a time-based hysteresis. A follow-up item adds it if Milestone 7 shows
@@ -605,6 +614,9 @@ drops out, and Milestone 6 keeps the head capture for head-only builds.
 - [ ] Keep the progress lines of head-only builds.
 - [ ] Move the tests that assert the old head-only order, with every
       assertion.
+- [ ] When Milestone 6 is done, delete the head capture and the capture
+      observers of `render_counts.rs`. Run the deletion audit of the
+      `git-commit` skill.
 - [ ] Update the READMEs whose entry points change.
 - [ ] Remove or narrow the status lines that link this milestone.
 - [ ] Run the targeted tests of `mokly-cli`, `mokly-static`, and the Node
@@ -612,36 +624,44 @@ drops out, and Milestone 6 keeps the head capture for head-only builds.
 
 ## Milestone 6: The pass for Changes builds
 
-Depends on: 4, 5
+Depends on: 3
 
-`build --base` and `publish --base` run the order of the design. The head
-capture, the base capture of the build path, and their build-only code go.
+`build --base` and `publish --base` run the order of the design, without the
+root limits of Milestone 4. The base capture of the build path and the early
+base renders go. Head-only builds keep the head capture until Milestone 5.
+The orchestrator asked on 2026-12-03 for this draft while Milestone 4 waits
+for workspace 499. Until Milestone 6c, the progress lines keep today's line
+forms in the new order: `Rendering catalogue` for the head preparation, then
+`Comparing with origin/main` with today's step words for the base
+preparation, the pass, and `finding changes`, then the Changes line and
+`Writing static output`. The timing records keep today's span names where
+the work still exists, and the capture spans leave Changes builds.
 
-- [ ] Write the failing tests first: the equal-key hand-off with no base
-      render, the base failure part way with Changes unavailable and no
-      comparison generation, the base failure set that fails the build, the
-      head failure after base work, and the removed entries that pairing does
-      not compare.
+- [ ] Write the failing tests first: an equal-key view that renders once,
+      the base failure part way with Changes unavailable and no comparison
+      generation, the base failure set that fails the build, the head failure
+      after base work, the removed entries that pairing does not compare, and
+      the strict failure that abandons a stage with pass writes.
 - [ ] Run the order of the design: the head preparation, the base preparation
-      without early renders, move pairing, the pass with both sides and the
-      root limits, the removed base views, and the closing work.
-- [ ] Write the per-view outputs at each view's turn, and the outputs that
-      need every view after the pass.
+      without early renders or a base capture, move pairing, the pass over
+      the comparison stream with both sides uncaptured, the removed base
+      views, and the closing work.
+- [ ] Validate each head view and each base view at its read with the
+      per-view validation of Milestone 3, and close each side's validation
+      after the pass.
+- [ ] Write the per-view outputs through the view sink of Milestone 3 at
+      each view's turn, and the outputs that need every view after the pass.
+- [ ] Move the output protection before the first stage write. Keep the
+      publication timestamp late.
 - [ ] Apply the failure rules of the design.
-- [ ] Print the progress lines of Decision 2. Update
-      `infra/scripts/catalogue_recording_streams.py` and its test.
-- [ ] Emit the timing records of Decision 3.
+- [ ] Keep the interim progress lines and timing records above. Keep the
+      line forms that `infra/scripts/catalogue_recording_streams.py` accepts.
 - [ ] Delete the base capture of the build path, the early base renders of
-      the build, and each build-only part that no consumer then uses, such as
-      `RootBoundComparison` and `render_counts::comparison`. When Decision 4
-      chooses B, also delete the head capture and the capture observers of
-      `render_counts.rs`. Update the follow-up item
-      `one-shot-root-bound-depends-on-wiring.md` of workspace 499, whose test
-      asserts the old order. Run the deletion audit of the `git-commit` skill.
+      the build, and each build-only part that no consumer then uses. When
+      Milestone 5 is done, also delete the head capture and the capture
+      observers of `render_counts.rs`. Run the deletion audit of the
+      `git-commit` skill.
 - [ ] Move the tests that assert the old order, with every assertion.
-- [ ] Move the reuse digest out of `comparison_views::collect`, and replace
-      its `(policy, sink)` tuple parameter with a named options struct.
-      Milestone 3 left both, because workspace 499 still changed that file.
 - [ ] Change the `--strict` help text of `build` from "before writing output"
       to "before installing output", in `crates/mokly-cli/src/grammar.rs` and
       `docs/protocol/mokly-terminal-help.md`. Change "before output is
@@ -649,18 +669,61 @@ capture, the base capture of the build path, and their build-only code go.
       installed".
 - [ ] Delete the capture decision that each side has its own bound because the
       head is captured first, when no build captures two sides any more.
+- [ ] Align `docs/protocol/mokly-build-pass.md` with the design calls of
+      2026-12-03: one render of an equal-key view through the render cache,
+      a window bounded by its view count, and the counts of the root limits
+      when each slot reads the base first.
 - [ ] Update the READMEs whose entry points change.
-- [ ] Remove the status lines that link this milestone.
+- [ ] Remove or narrow the status lines that link this milestone.
 - [ ] Check each item under "Follow-up items that the pass changes" again,
       with the fresh item check of the `plans` skill. Delete each item that
       the pass fixes, and update the others.
+- [ ] Prove the output of `examples/basic` with `--strict` and of Conductive
+      #709 byte-identical to `main`, and count the renders of #709.
 - [ ] Run the targeted tests of `mokly-cli`, `mokly-compare`, `mokly-static`,
-      and `mokly-graph`, the Node tests of the static build, and the infra
-      test of the recording parser.
+      `mokly-graph`, and `mokly-server`, and the Node tests of the static
+      build.
+
+## Milestone 6b: The pass under the root limits
+
+Depends on: 4, 6
+
+The pass holds the root limits of Milestone 4, with the answer of
+Decision 5.
+
+- [ ] Hold the root limits of Milestone 4 from move pairing through the
+      removed base views. Size them from the renders that each side needs in
+      the pass.
+- [ ] Apply the answer of Decision 5.
+- [ ] Delete `RootBoundComparison`, `render_counts::comparison`, and each
+      other part of workspace 499's root bound that no consumer then uses.
+      Update its follow-up item `one-shot-root-bound-depends-on-wiring.md`,
+      whose test asserts the old order.
+- [ ] Move the reuse digest out of `comparison_views::collect`, and replace
+      its `(policy, sink)` tuple parameter with a named options struct.
+      Milestone 3 left both, because workspace 499 still changed that file.
+- [ ] Remove or narrow the status lines that link Milestone 4.
+- [ ] Run the targeted tests of `mokly-sidecar`, `mokly-cli`, and
+      `mokly-compare`.
+
+## Milestone 6c: Progress lines and timing records of the pass
+
+Depends on: 6
+
+Changes builds print the progress lines of Decision 2 and emit the timing
+records of Decision 3.
+
+- [ ] Print the progress lines of Decision 2. Update
+      `infra/scripts/catalogue_recording_streams.py` and its test.
+- [ ] Emit the timing records of Decision 3.
+- [ ] Move the tests that assert the interim lines and records, with every
+      assertion that still holds.
+- [ ] Run the targeted tests of `mokly-cli`, the Node tests of the static
+      build, and the infra test of the recording parser.
 
 ## Milestone 7: Proof on Conductive with E2B
 
-Depends on: 6
+Depends on: 6, 6b
 
 Cal asked for E2B tests on the Conductive repository. This milestone proves
 the change against the bars of the design before the branch goes on.
@@ -686,7 +749,7 @@ the change against the bars of the design before the branch goes on.
 
 ## Milestone 8: Verification, commit, review, and pull request
 
-Depends on: 1, 2, 3, 4, 5, 6, 7
+Depends on: 1, 2, 3, 4, 5, 6, 6b, 6c, 7
 
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch.
