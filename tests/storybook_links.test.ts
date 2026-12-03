@@ -249,9 +249,17 @@ test("Serve adds story links when a watched main file appears", async (context) 
     ".storybook/main.ts",
     'export default { stories: [{ directory: "../specs", titlePrefix: "Library" }] };',
   );
-  const updated = await completed(url, running.signal, "button", fetch, {
+  // A rebuild that began before the write, or that read the new file while it
+  // was still empty, can publish one more revision without the link. Wait for
+  // the first completed revision that read the new main file.
+  let updated = await completed(url, running.signal, "button", fetch, {
     afterRevision: initial.index.revision,
   });
+  while (updated.index.components[0].story?.url === undefined) {
+    updated = await completed(url, running.signal, "button", fetch, {
+      afterRevision: updated.index.revision,
+    });
+  }
   assert.deepEqual(updated.index.components[0].story, {
     name: "First Item",
     url: "https://example.com/?path=/story/library-button--first-item",
