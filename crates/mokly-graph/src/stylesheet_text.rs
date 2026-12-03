@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, btree_map::Entry};
 use std::fmt;
-use std::io::{Read, Write};
+use std::io::{self, Read, Write};
 use std::mem;
 use std::sync::Arc;
 
@@ -12,6 +12,7 @@ use flate2::write::ZlibEncoder;
 use mokly_model::material;
 
 const DEFAULT_LIMIT: usize = 64 * 1024 * 1024;
+const DIGEST_LENGTH: usize = 64;
 
 /// Compressed stylesheet bytes and the digest of the original CSS.
 #[derive(Clone)]
@@ -57,25 +58,28 @@ impl StylesheetTexts {
 
     /// Keep the first text for a route if it fits the remaining budget.
     pub(crate) fn keep(&mut self, route: &str, css: &str) {
+        let fixed = mem::size_of::<(String, KeptStylesheet)>() + route.len() + DIGEST_LENGTH;
+        let Some(limit) = (self.limit - self.bytes).checked_sub(fixed) else {
+            return;
+        };
         let Entry::Vacant(entry) = self.texts.entry(route.to_owned()) else {
             return;
         };
-        let mut encoder = ZlibEncoder::new(Vec::new(), Compression::fast());
+        let writer = CappedWriter {
+            bytes: Vec::new(),
+            limit,
+        };
+        let mut encoder = ZlibEncoder::new(writer, Compression::fast());
         if encoder.write_all(css.as_bytes()).is_err() {
             return;
         }
-        let Ok(encoded) = encoder.finish() else {
+        let Ok(writer) = encoder.finish() else {
             return;
         };
-        let digest = material::digest(css.as_bytes());
-        let charge =
-            mem::size_of::<(String, KeptStylesheet)>() + route.len() + encoded.len() + digest.len();
-        if charge > self.limit - self.bytes {
-            return;
-        }
+        let charge = fixed + writer.bytes.len();
         entry.insert(KeptStylesheet {
-            digest,
-            encoded: encoded.into(),
+            digest: material::digest(css.as_bytes()),
+            encoded: writer.bytes.into(),
         });
         self.bytes += charge;
     }
@@ -93,6 +97,31 @@ impl StylesheetTexts {
             .read_to_end(&mut bytes)
             .ok()?;
         Some(bytes)
+    }
+}
+
+struct CappedWriter {
+    bytes: Vec<u8>,
+    limit: usize,
+}
+
+impl Write for CappedWriter {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        if bytes.len() > self.limit - self.bytes.len() {
+            return Err(io::ErrorKind::WriteZero.into());
+        }
+        let length = self.bytes.len() + bytes.len();
+        let capacity = self.bytes.capacity();
+        if length > capacity {
+            let capacity = (capacity * 2).max(length).min(self.limit);
+            self.bytes.reserve_exact(capacity - self.bytes.len());
+        }
+        self.bytes.extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
     }
 }
 

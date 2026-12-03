@@ -1,13 +1,10 @@
 //! Parallel resource reads preserve route priority in the capture budget.
 
-use std::io::Write;
 use std::mem;
 use std::path::Path;
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 
-use flate2::Compression;
-use flate2::write::ZlibEncoder;
 use mokly_graph::capture_window::CaptureConsumer;
 use mokly_graph::closure::GeneratedResourcesMock;
 use mokly_graph::error::{GraphError, Result};
@@ -26,29 +23,43 @@ const THIRD: &str = "styles/c.css";
 
 #[test]
 fn capture_shares_the_kept_stylesheet_buffer_and_digest_without_a_resource_read() {
-    let mut encoder = ZlibEncoder::new(Vec::new(), Compression::fast());
-    encoder.write_all(b"p{color:red}").unwrap();
-    let encoded = Arc::from(encoder.finish().unwrap());
+    let encoded = Arc::from(
+        b"\x78\x01\x2b\xa8\x4e\xce\xcf\xc9\x2f\xb2\x2a\x4a\x4d\xa9\x05\x00\x20\xcd\x04\xfd"
+            .as_slice(),
+    );
     let digest = "a746c5fae9f9c946fd3013bac516fc90f1e563605da4756d2e21640eb64f17ae";
-    let source = Unimock::new((
-        RenderGenerationMock::resource_routes
-            .some_call(matching!())
-            .returns(vec![FIRST.into()]),
-        RenderGenerationMock::kept_stylesheet
-            .some_call(matching!((route) if *route == FIRST))
-            .returns(Some(KeptStylesheet {
-                digest: digest.into(),
-                encoded: Arc::clone(&encoded),
-            })),
-    ));
+    let capture_with_budget = |bytes_short: usize| {
+        let route = FIRST.to_owned();
+        // Charge the slot, route, resource, 64-byte digest and 20-byte compressed stylesheet.
+        let full_charge = 256 + route.capacity() + mem::size_of::<EncodedResource>() + 64 + 20;
+        let source = Unimock::new((
+            RenderGenerationMock::resource_routes
+                .some_call(matching!())
+                .returns(vec![route]),
+            RenderGenerationMock::kept_stylesheet
+                .some_call(matching!((route) if *route == FIRST))
+                .returns(Some(KeptStylesheet {
+                    digest: digest.into(),
+                    encoded: Arc::clone(&encoded),
+                })),
+        ));
+        capture(
+            &source,
+            &mut Budget::new(full_charge - bytes_short),
+            &mut |_| {},
+        )
+        .unwrap()
+    };
 
-    let resources = capture(&source, &mut Budget::new(usize::MAX), &mut |_| {}).unwrap();
+    let resources = capture_with_budget(0);
     let resource = &resources[FIRST];
     assert_eq!(resource.digest.as_deref(), Some(digest));
     assert!(
         matches!(&resource.content, Content::Style(Some(bytes)) if Arc::ptr_eq(bytes, &encoded)),
         "the capture must retain the generation's compressed buffer"
     );
+
+    assert!(capture_with_budget(1).is_empty());
 }
 
 #[test]
