@@ -1,0 +1,33 @@
+# Fixture regeneration writes its outputs one by one
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-03, from the review of the branch `calummoore/freeze-viewer-client-in-contract-uonq`, the check of review finding 1.
+- **Location:** `xtask/scripts/mokly-fixtures.mjs:228-243` (the final write step of write mode: the client copy at `:234-239` and the golden-file loop at `:240-241`), and `crates/mkc-mokly-contract/fixtures/README.md:63-91` (the "Frozen Viewer Client" section, whose refresh paragraph is at `:87-91`).
+- **Reason:** The golden-file loop is the same as on `origin/main`. The branch moved its client copy into the same step on purpose, after every capture and check, and one fix covers the whole step, which is more than a review fix of that branch.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Contract fixtures:** the golden archives and JSON files under `crates/mkc-mokly-contract/fixtures/`. `cargo xtask mokly-fixtures` regenerates them, and the cloud contract tests read them.
+  - **Frozen viewer client:** `crates/mkc-mokly-contract/fixtures/viewer-client.tar.gz`, a copy of the browser build of `@mokly/viewer` that the export captures use. `node xtask/scripts/mokly-fixtures.mjs --refresh-viewer` replaces it. The xtask command has no such flag.
+  - **Drift check:** `cargo xtask mokly-fixtures --check`, which regenerates in temporary storage and fails when one fixture byte or file name differs. The `cloud-fixtures` suite of the gate runs it.
+- **Background:**
+  - Write mode of `xtask/scripts/mokly-fixtures.mjs` runs every capture and every generator check first, in a private temporary root. The index-corpus check runs only in check mode, and `cargo xtask mokly-fixtures` runs the Rust consumer test after the write.
+  - Then write mode writes. With `--refresh-viewer` it first copies the refreshed frozen viewer client into place with `copyFile`. Then it writes the 16 golden files with `writeFile`, one at a time. Each write replaces one file in place.
+  - The fixture directory also holds the authored inputs: the frozen source trees, the frozen viewer client, the corpus, its two Node modules and the README (the `authored` set at `xtask/scripts/mokly-fixtures.mjs:153-161`). So no single rename of the directory can swap the outputs.
+- **Problem:** An I/O error, a full disk, or a killed process inside that last step leaves files that do not belong together. A kill during the client copy can also leave `viewer-client.tar.gz` cut short. Nobody has reproduced it, because it needs a failure during the last writes.
+- **Impact if no action:**
+  - After an interruption in the golden-file loop, the drift check fails until a rerun of `cargo xtask mokly-fixtures` completes the set.
+  - After an interruption in the client copy, a plain rerun fails when it unpacks the archive. Only `node xtask/scripts/mokly-fixtures.mjs --refresh-viewer`, or `git restore` of the archive, repairs it.
+  - No mixed set can merge, because the drift check runs in the gate.
+- **Root question:** How does an interrupted regeneration leave a set of fixtures that belong together?
+- **Options:**
+  - **A.** Keep the write step. Add to the fixture README how to recover: rerun the regeneration, refresh again, or restore the archive with Git. Cost: it changes no behaviour, so the mixed set still occurs. A `git restore` of the whole fixture directory also discards uncommitted edits of the authored inputs and an uncommitted refresh. Effort: Small.
+  - **B.** Write each output and the client to a temporary file in the fixture directory and rename it into place, so that each file is whole. Cost: a kill between two files still mixes the set. A kill can also leave a temporary file behind, and then each run fails with "Unexpected fixtures: …; remove them deliberately before regeneration." until someone removes it. Effort: Small.
+  - **C.** Stage the outputs and the client in a staging directory beside the fixture directory, on the same file system. Rename each staged file into place, keep each replaced file until the last rename succeeds, and put the replaced files back when a rename fails. The next run removes a staging directory that a kill left behind. Cost: a kill during the renames can still mix the set, but only in that short window. Effort: Medium.
+- **Left out:** Restoring from Git inside the generator: the xtask fixture tests copy the fixture files after their baseline commit, so Git does not hold them, and a restore would discard a refresh that is not committed yet.
+- **Wider fix:** C. It keeps the old set for every failure before the rename step.
+- **Previous examples:** `plans/follow-ups/dev-preparation-partial-build.md`: an interrupted `npm run build` leaves a partial output set, and its option F proposes the same staging-and-rename fix. The static export of Mokly already stages new output before it installs it, as `docs/protocol/mokly-export-recovery.md` says.
+- **Recommendation:** C. It is the structural fix that answers the root question for every failure before the renames, and the fix rule ranks it before the README note of A.
+- **Action:** fix after merge, apply C, because one fix covers the whole write step, which the golden-file loop shares with `origin/main`, and its Medium effort is more than a review fix of that branch.

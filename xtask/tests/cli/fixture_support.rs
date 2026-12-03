@@ -3,6 +3,9 @@
 use std::fs;
 use std::path::Path;
 
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+
 use super::support::{Fixture, FixtureFactory, TemporaryFixtures, repository, success};
 
 /// The fixture generator entry point in each temporary repository.
@@ -10,7 +13,7 @@ pub(super) const GENERATOR: &str = "xtask/scripts/mokly-fixtures.mjs";
 /// Contract fixture sources and generated files in each repository.
 pub(super) const FIXTURES: &str = "crates/mkc-mokly-contract/fixtures";
 /// The frozen viewer client archive among the fixture sources.
-const VIEWER_ARCHIVE: &str = "viewer-client.tar.gz";
+pub(super) const VIEWER_ARCHIVE: &str = "viewer-client.tar.gz";
 
 /// Prepare the real generator and its inputs in a private repository.
 pub(super) fn prepared() -> Box<dyn Fixture> {
@@ -85,4 +88,52 @@ await tar.create({ file: archive, cwd: directory, gzip: true, portable: true }, 
             stylesheet,
         ],
     ));
+}
+
+/// The lowercase hexadecimal SHA-256 of some bytes, as fixture inventories record it.
+pub(super) fn sha256_hex(bytes: &[u8]) -> String {
+    Sha256::digest(bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+/// The shell stylesheet of the workspace viewer build that a refresh packs.
+pub(super) fn workspace_stylesheet() -> Vec<u8> {
+    fs::read(repository().join("packages/viewer/dist/shell.css")).unwrap()
+}
+
+/// The SHA-256 of the shell stylesheet inside the frozen viewer client.
+pub(super) fn frozen_stylesheet_digest(fixture: &dyn Fixture) -> String {
+    let output = fixture.run(
+        "node",
+        &[
+            "--input-type=module",
+            "--eval",
+            r#"import { createHash } from 'node:crypto';
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import * as tar from 'tar';
+const directory = await mkdtemp('frozen-viewer-');
+await tar.extract({ file: process.argv[1], cwd: directory, strict: true });
+const stylesheet = await readFile(join(directory, 'shell.css'));
+process.stdout.write(createHash('sha256').update(stylesheet).digest('hex'));"#,
+            &format!("{FIXTURES}/{VIEWER_ARCHIVE}"),
+        ],
+    );
+    let digest = String::from_utf8(output.stdout.clone()).unwrap();
+    success(output);
+    digest
+}
+
+/// Whether a generated ownership marker declares a file with this digest.
+pub(super) fn declares(fixture: &dyn Fixture, inventory: &str, digest: &str) -> bool {
+    let marker: Value =
+        serde_json::from_slice(&fs::read(fixture.root().join(FIXTURES).join(inventory)).unwrap())
+            .unwrap();
+    marker["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|file| file["sha256"] == digest)
 }

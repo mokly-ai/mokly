@@ -4,8 +4,8 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the 0.25.0 release pull request #653, found by
   the workspace branch `calummoore/mokly-npm-release-f3p9`.
-- **Location:** `xtask/scripts/mokly-fixtures.mjs:163-168` (the version check)
-  and `:202-206` (the drift message), `xtask/scripts/mokly-fixture-normalize.mjs:5`
+- **Location:** `xtask/scripts/mokly-fixtures.mjs:164-169` (the version check)
+  and `:204-208` (the drift message), `xtask/scripts/mokly-fixture-normalize.mjs:5`
   and `:11-72`, `crates/mokly-cli/build.rs:40-60`,
   `crates/mokly-graph/src/config_key.rs:9-24`,
   `docs/protocol/ci-verification.md:131-133`, and
@@ -117,6 +117,11 @@
   (`fe43e4a04`, #601), and 0.24.0 (`66b35ddd8`, #619) each hold the fixture
   changes of a regeneration commit on the release branch.
 - **Related:**
+  - `plans/follow-ups/fixture-doc-json-copies-claim.md`: the same envelope rule
+    in `docs/protocol/cloud/mokly-fixture-regeneration.md`. Its option A
+    narrows two sentences to the exception of that rule. Option C here drops
+    the version replacement from the rule, so that exception would shrink to
+    the client time.
   - `plans/follow-ups/release-please-shared-token-rate-limit.md`: it changes
     the credential of Release Please. Its options A and C keep a token in
     `RELEASE_PLEASE_TOKEN` that the push job of option B here can use. Its

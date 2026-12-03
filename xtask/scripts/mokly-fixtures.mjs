@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import {
   access,
+  copyFile,
   cp,
   mkdtemp,
   readFile,
@@ -166,19 +167,20 @@ try {
     workspacePackage.version,
     "Built Mokly version differs from the workspace",
   );
+  // A refresh packs a candidate client privately. The committed client then
+  // changes only in the final write, together with the fixtures it produced.
   const archive = join(destination, viewerArchive);
-  if (refresh) {
+  const client = refresh ? join(temporary, viewerArchive) : archive;
+  if (refresh)
     await refreshViewer(
       tar,
       join(root, "packages/viewer/dist"),
-      archive,
+      client,
       join(temporary, "viewer-build"),
     );
-    console.log("Refreshed the frozen viewer client from the workspace build.");
-  }
   const frozen = runtime.frozen(
     await nativeBinary(packageRoot),
-    await unpackViewer(tar, archive, join(temporary, "viewer")),
+    await unpackViewer(tar, client, join(temporary, "viewer")),
   );
   const files = new Map([
     ...(await generate(false, runtime, frozen)),
@@ -229,6 +231,12 @@ try {
       0,
       `Unexpected fixtures: ${extra.join(", ")}; remove them deliberately before regeneration.`,
     );
+    if (refresh) {
+      await copyFile(client, archive);
+      console.log(
+        "Refreshed the frozen viewer client from the workspace build.",
+      );
+    }
     for (const [name, bytes] of files)
       await writeFile(join(destination, name), bytes);
     console.log(`Regenerated Mokly fixtures (${files.size} files).`);

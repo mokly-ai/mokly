@@ -44,8 +44,8 @@ golden archives.
 
 The generator gives the unpacked client to the workspace CLI as its viewer
 build. The CLI computes every digest, the inventory and the deployment ID over
-the frozen bytes, and the generator changes none of them. So a change to the
-viewer client alone changes no fixture.
+the frozen bytes, and the generator changes no more than [Reproducible Output](#reproducible-output)
+allows. So a change to the viewer client alone changes no fixture.
 
 Refresh the frozen client only on purpose: when the workspace CLI refuses it,
 or to cover a changed client file set. A refresh replaces the whole client
