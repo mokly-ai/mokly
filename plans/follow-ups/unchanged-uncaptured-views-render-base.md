@@ -19,11 +19,12 @@
   - **A.** Keep the base render of each uncaptured view. Effort: Small.
   - **B.** Let the base capture keep the 32-byte codec identity of each view that it drops, charged against its bound. A worker reads the head document of an uncaptured view and computes its identity. Equal identities send the view to the equal-document path. The base closure comes from a closure walk of that document on the base side, through a new `RenderGeneration` method in `mokly-graph`, so the base document never renders. The walk reads base sources, so it runs under the base side bound. A changed view keeps its base render. Effort: Large.
   - **C.** As B, but keep the base closure of each dropped view too, so that no base walk runs. The closure charge is most of the capture charge today, so the capture keeps fewer documents. Effort: Large.
-- **Left out:** An equal document key as the proof, because on Conductive #709 the slow views have different document keys on the two sides although their output is equal. A disk store for the views that a capture drops, because `plans/follow-ups/head-capture-overflow-renders-twice.md` holds that choice.
+- **Left out:** An equal document key as the proof, because `plans/follow-ups/equal-key-base-views-render.md` holds it. A research build of Conductive #709 on 2026-12-03 measured equal keys for 4,140 of 6,868 views, but 2,728 views have moved keys although their output is equal, and no key proof covers those. A disk store for the views that a capture drops, because `plans/follow-ups/head-capture-overflow-renders-twice.md` holds that choice.
 - **Wider fix:** The disk-backed capture of `plans/follow-ups/head-capture-overflow-renders-twice.md` removes every second render, also this one.
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its disk-backed capture would make this item unnecessary.
+  - `plans/follow-ups/equal-key-base-views-render.md`: a key proof for the same base renders. Its key options also remove the first base render of each equal-key view, but they cover no moved-key view. Neither item waits for the other.
   - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same `crates/mokly-compare/src/capture_generation.rs`. Its options B and D add a cancellation check to the read methods of the capture, beside the retained fact that option B here adds. Neither item waits for the other.
 - **Recommendation:** B. It removes half of the sidecar renders of the phase for unchanged views at a cost of 32 bytes for each dropped view.
 - **Action:** fix after merge, apply B, because it needs a `mokly-graph` method and a new retained fact in the base capture, which need their own review.
