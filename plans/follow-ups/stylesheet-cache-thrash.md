@@ -1,0 +1,39 @@
+# Stylesheet cache thrashes on large catalogues
+
+- **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from the measurements of the branch `calummoore/conductive-serial-work-in-base-prepare-m8mn`.
+- **Location:** `crates/mokly-render/src/stylesheet_store.rs:52` (the 64 MiB default) and line 174 (`evict`), `crates/mokly-render/src/stylesheet_weight.rs:6` (the record charge), and `crates/mokly-render/src/stylesheet_record.rs:166` (the record bytes).
+- **Reason:** Every option that keeps the memory of `main` needs a new record design and its own measurements, which the serial-work branch does not change.
+
+- **Source:** Implementation.
+- **Category:** Performance.
+- **Terms:**
+  - **Stylesheet root:** one stylesheet bundle that Mokly compiles with `lightningcss` and delivers, a `StylesheetRoot` in `crates/mokly-css/src/types.rs`.
+  - **Stylesheet record:** a `Record` in `crates/mokly-render/src/stylesheet_record.rs`. It keeps the compiled `Bundle`, its input stamp, and its read evidence, so that a later attempt can reuse the bundle.
+  - **Stylesheet store:** a `StylesheetCache` in `crates/mokly-render/src/stylesheet_store.rs`. Each attempt has a local store in front of a shared store, and a base attempt also reads the head store.
+  - **`css.bundle` span:** the timing span of one stylesheet compilation. Its `cache` field names why no store served the root: `no-record`, `evicted`, or another reason.
+- **Background:**
+  - Each stylesheet store has a byte bound of 64 MiB. `insert` charges each record with `stylesheet_weight::bundle`, which doubles the counted bytes, plus its stamp and its evidence.
+  - When a new record does not fit, `evict` removes every record of the store, and their keys miss with `evicted` later.
+  - The Conductive pull request #709 catalogue, at commit `fa86dd8b1`, has 632 stylesheet roots on the head side and 630 on the base side. A debug print of the record charge on 2026-12-03 gave, for 1,264 records: a mean charge of 761,532 bytes and a median of 652,948 bytes. A mean record held 80,955 bytes of output CSS, 101,472 bytes of input sources in 69 module files, 63,345 bytes of input stamps, and 35,311 bytes of core evidence. The doubled bundle charge was 662,348 bytes on average.
+  - So one store keeps about 72 records, and the 632 output CSS files alone are about 102 MB.
+  - In a cold `mokly build --base 9d94cdcc` of that catalogue on 2026-12-03, on `main` at `56c586ed0`, the stores made 6,711 stylesheet compilations, 228.9 s of CPU. The head check made 1,264 and the base preparation 1,260, two for each root, because `graph.prepare` found the records of `catalogue.validate` evicted. The head capture made 2,069 and the base capture 2,118, all `evicted`. Of the head capture compilations, 1,440 ran inside `review.capture-closure` spans and 606 directly under `review.capture-side`.
+  - Two experiments on the same machine and day measured the alternatives, with the same commit and catalogue:
+    - A 1 GiB bound: 632 compilations, 17.7 s of CPU. The core's maximum RSS grew from 2,811,484 KB to 3,098,396 KB. The sidecar pool then admitted fewer sidecars: 12 starts instead of 16, and at most 2 renders at once in `review.compare-views` instead of 4. That phase took 166.0 s instead of 110.2 s.
+    - Keeping the records that fit and rejecting the new record, at 64 MiB: 5,800 compilations, 203.2 s of CPU, 14% fewer.
+  - The sidecar pool admits sidecars by the free memory, under the default admission rules of `docs/protocol/mokly-sidecar-memory.md`. So memory that a cache keeps can lower the render parallelism of the whole build.
+  - `docs/protocol/mokly-imported-styles-postcss.md` records a decision of the same class: a larger stylesheet cache bound was rejected, because a copy of the PostCSS evidence in each bundle filled any fixed bound at a few hundred stylesheet roots. Shared context evidence fixed that copy.
+- **Problem:** On a catalogue with several hundred stylesheet roots, each record is so large that the stores keep only a small part of the roots, and each overflow removes all records. Almost every later use of a root compiles it again.
+- **Impact if no action:** Large catalogues spend minutes of CPU on repeated stylesheet compilations, most of it inside the CPU-bound captures.
+- **Root question:** How can each stylesheet root compile about once per side in a build, without more memory than `main`?
+- **Options:**
+  - **A.** Keep the records that fit and reject a new record at the bound, in place of the full wipe. It saves about 14% of the compilations on Conductive. Effort: Small.
+  - **B.** Make records smaller: share the input sources and the input stamps of a module file between records of one store, and charge the real shared bytes. The output CSS, about 102 MB for 632 roots, still exceeds 64 MiB. Effort: Large.
+  - **C.** Add a disk tier for evicted records, under the cache rules of `docs/protocol/mokly-base-cache.md`, so that a later use reads the record from disk instead of compiling. Effort: Large.
+  - **D.** Find why a capture closure walk compiles the generated stylesheet of its root again, although the reference index of the generation keeps the parsed edges of each file, at `crates/mokly-graph/src/reference_index.rs`. Then serve those reads from kept edges and digests, so that they compile nothing. Nobody has traced that path yet. Effort: Medium.
+- **Left out:** A larger fixed bound. It raises the memory use, and the pool then admits fewer sidecars, as the 1 GiB experiment showed.
+- **Wider fix:** C. It bounds memory and removes repeated compilations whatever the record size.
+- **Previous examples:** The PostCSS evidence decision in `docs/protocol/mokly-imported-styles-postcss.md`, and the compact tier of evicted documents in the render cache, in `docs/protocol/mokly-runtime.md`.
+- **Recommendation:** D, then C. D can remove most of the 1,440 capture closure compilations with no new storage, if the trace confirms the cause. C covers the rest.
+- **Action:** fix after merge, apply D, because each option needs its own design and measurement, and the serial-work branch does not change the stylesheet stores.
