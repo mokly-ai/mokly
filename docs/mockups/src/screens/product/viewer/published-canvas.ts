@@ -64,7 +64,7 @@ export function canvasView(
   frames: readonly ScreenFrame[],
 ): CanvasView {
   const compact = viewport === "mobile";
-  const stage = compact ? stages.mobile : stages.desktop;
+  const stage = stages[viewport];
   const cells = frames.map(({ column, row, viewport: size }) => ({
     column,
     row,
@@ -75,20 +75,4 @@ export function canvasView(
     stage,
     compact ? "start" : "centre",
   );
-}
-
-/**
- * The view of a desktop canvas zoomed in on the first frame's top, as a
- * member zooms in to pick a small element on it: at 60%, the smallest zoom
- * at which the canvas shows a selection's tags, with the section at the
- * stage's start, past the floating catalogue. The frames beyond the stage
- * stay on the canvas, out of view.
- */
-export function pickView(): CanvasView {
-  return {
-    fitted: false,
-    x: stages.desktop.left + 16,
-    y: stages.desktop.top + 16,
-    zoom: 0.6,
-  };
 }

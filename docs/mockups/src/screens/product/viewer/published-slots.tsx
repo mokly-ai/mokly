@@ -147,31 +147,34 @@ export function PublishedSlotCenter({
  * primary action; under a panel or a sheet it keeps the secondary tone,
  * because the layer owns the screen's filled action. The agents panel's
  * control comes first: with its label or its glyph alone on the full bar, as
- * Agent's own label rule holds, and its glyph alone on the compact bar.
+ * Agent's own label rule holds, and its glyph alone on the compact bar. It
+ * is pressed while the Agent tab shows.
  */
 function EndSlot({
   bar,
   account,
   layered,
+  agentShown,
 }: {
   bar: SlotBar;
   account: AccountLabel;
   layered: boolean;
+  agentShown: boolean;
 }) {
   return (
     <div className={slotClass("fo-package-slot-end", bar)}>
       {bar.compact ? (
         <>
-          <AgentTrigger form="compact" />
+          <AgentTrigger form="compact" pressed={agentShown} />
           <MoreTrigger />
         </>
       ) : (
         <>
           <span className="fo-top-slot fo-top-fixed fo-bar-agent-label">
-            <AgentTrigger />
+            <AgentTrigger pressed={agentShown} />
           </span>
           <span className="fo-top-slot fo-top-fixed fo-bar-agent-glyph">
-            <AgentTrigger form="glyph" />
+            <AgentTrigger form="glyph" pressed={agentShown} />
           </span>
           <span className="fo-top-slot fo-top-fixed fo-bar-label-only">
             <HistoryTrigger />
@@ -195,16 +198,18 @@ function EndSlot({
  * The `topBarEnd` slot: Agent, History, Share and the account's avatar on the
  * full bar, with the labels of Agent and History or their glyphs alone as
  * the bar's width holds, and Agent's glyph and one More menu on the compact
- * bar.
+ * bar. `agentShown` says whether the Agent tab shows, which presses Agent.
  */
 export function PublishedSlotEnd({
   viewport,
   account,
   layered,
+  agentShown,
 }: {
   viewport: "mobile" | "desktop";
   account: AccountLabel;
   layered: boolean;
+  agentShown: boolean;
 }) {
   return slotBars(viewport).map((bar) => (
     <EndSlot
@@ -212,6 +217,7 @@ export function PublishedSlotEnd({
       bar={bar}
       account={account}
       layered={layered}
+      agentShown={agentShown}
     />
   ));
 }

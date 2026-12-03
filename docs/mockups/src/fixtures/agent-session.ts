@@ -101,20 +101,9 @@ export const changedFiles: readonly ChangedFile[] = [
   },
 ];
 
-/**
- * The element that Cal picked on the stage, which his message references:
- * the hero's Button, with the prop the turn changes and its source file,
- * which Inspect shows while it is selected.
- */
-export const picked = {
-  component: "Button",
-  props: [{ name: "tone", value: '"secondary"' }],
-  source: changedFiles[0].path,
-} as const;
-
 /** The turn that the drawings show, finished, running or cut short. */
 export const turn = {
-  prompt: "Make this the primary action, and a little wider",
+  prompt: "Make the hero’s Get started button primary, and a little wider",
   steps: [
     { verb: "Read", target: changedFiles[0].path },
     { verb: "Edited", target: changedFiles[0].path },
@@ -159,14 +148,8 @@ export const agentCopy = {
   },
   composer: {
     label: "Ask " + session.agent,
-    placeholder: "Pick an element, then ask",
-    pick: "Pick an element",
-    /** What the composer says while a pick runs, beside the way to end it. */
-    picking: "Pick an element on a frame",
-    cancelPick: "Cancel",
     send: "Send",
     stop: "Stop",
-    remove: "Remove " + picked.component,
   },
   started: "Started at",
   stopped: "You stopped this turn.",

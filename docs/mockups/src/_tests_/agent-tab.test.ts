@@ -6,7 +6,8 @@
  * cloud's own focus marks, and the side panel stays empty. A phone draws
  * the tab in the panel's open sheet, except in the drawing of the closed
  * sheet, and its dock names the Agent tab. A ready viewer lists the Agent
- * tab while Inspect shows.
+ * tab while Inspect shows. The bar's Agent control only opens the tab, so it
+ * reports itself pressed exactly while the tab shows.
  */
 
 import assert from "node:assert/strict";
@@ -46,9 +47,31 @@ const readyViewer = "product/viewer/standalone";
 
 const viewports = ["desktop", "mobile"] as const satisfies Viewport[];
 
+/** The drawn documents that this file has parsed, by path and viewport. */
+const parsed = new Map<string, Node>();
+
 /** One whole drawn document, the package's slots included. */
 function drawn(id: string, viewport: Viewport): Node {
-  return parse(readFileSync(screenFile(id, viewport), "utf8"));
+  const key = id + " " + viewport;
+  const known = parsed.get(key);
+  if (known !== undefined) return known;
+  const page = parse(readFileSync(screenFile(id, viewport), "utf8"));
+  parsed.set(key, page);
+  return page;
+}
+
+/**
+ * Each drawn control that reports a pressed state, by its name: a desktop
+ * drawing draws the full bar's two forms of Agent and the compact bar's.
+ */
+function pressedControls(page: Node) {
+  return elements(
+    page,
+    (element) => attribute(element, "aria-pressed") !== undefined,
+  ).map((control) => ({
+    name: attribute(control, "aria-label") ?? label(control),
+    pressed: attribute(control, "aria-pressed"),
+  }));
 }
 
 /** The one element that matches, or a failure that names the drawing. */
@@ -160,5 +183,33 @@ test("a ready viewer lists the Agent tab after Inspect and Changes", () => {
       viewport,
     );
     assert.deepEqual(currentTabs(panel), ["Inspect"], viewport);
+  }
+});
+
+test("the Agent control is pressed exactly while the Agent tab shows", () => {
+  const cases = [
+    ...panelPages.flatMap((path) =>
+      viewports.map((viewport) => ({
+        path,
+        viewport,
+        pressed:
+          path === closedSheet && viewport === "mobile" ? "false" : "true",
+      })),
+    ),
+    ...viewports.map((viewport) => ({
+      path: readyViewer,
+      viewport,
+      pressed: "false",
+    })),
+  ];
+  for (const { path, viewport, pressed } of cases) {
+    const at = path + " " + viewport;
+    const controls = pressedControls(drawn(path, viewport));
+    assert.ok(controls.length > 0, at);
+    assert.deepEqual(
+      controls,
+      controls.map(() => ({ name: "Agent", pressed })),
+      at,
+    );
   }
 });

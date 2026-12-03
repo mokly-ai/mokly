@@ -191,6 +191,7 @@ test("the adoption preserves existing registration schemas, controls and saved v
     "busy",
     "lead",
     "iconOnly",
+    "pressed",
   ]) {
     assert.ok(button.propSchema.properties[added].optional, added);
     delete button.propSchema.properties[added];

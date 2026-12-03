@@ -147,16 +147,6 @@
   display: flex;
   margin-left: auto;
 }
-/* While a pick runs, a line in the pick control's place, with Cancel. */
-[data-color-scheme] .fo-agent-picking {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mk-space-2);
-  min-width: 0;
-  color: var(--mk-color-text-secondary);
-  font-size: var(--mk-type-ui-small-size);
-  line-height: var(--mk-type-ui-small-line);
-}
 [data-color-scheme] .fo-agent-foot {
   display: grid;
   flex: none;

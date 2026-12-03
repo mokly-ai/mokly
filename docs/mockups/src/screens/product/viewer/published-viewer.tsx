@@ -54,6 +54,18 @@ const closedCatalogue: FloatingPanelSheet = {
 export interface AgentTab {
   panel: ReactNode;
   session?: SessionStage;
+  /**
+   * Whether a phone's sheet is open on the tab or closed, which `panel`
+   * draws too. A desktop always shows the tab.
+   */
+  sheet?: "open" | "closed";
+}
+
+/** Whether the Agent tab shows: on desktop, and on a phone in an open sheet. */
+function agentShown(viewport: "mobile" | "desktop", agent?: AgentTab) {
+  return (
+    agent !== undefined && (viewport === "desktop" || agent.sheet !== "closed")
+  );
 }
 
 const defaultSubject: PublishedSubject = {
@@ -207,6 +219,7 @@ export function PublishedViewer({
               viewport={viewport}
               account={account}
               layered={layered || agent !== undefined}
+              agentShown={agentShown(viewport, agent)}
             />
           ),
           ...(comparisonBlocked

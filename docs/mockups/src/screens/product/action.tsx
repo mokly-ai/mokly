@@ -24,6 +24,7 @@ export function Action({
   whole,
   lead,
   iconOnly,
+  pressed,
   content,
 }: {
   label: string;
@@ -57,6 +58,11 @@ export function Action({
   block?: boolean;
   /** Keep a constrained chrome label on one ellipsized line. */
   singleLine?: boolean;
+  /**
+   * Whether what the control opens shows now, which the control reports as
+   * pressed. Without it, the control reports no pressed state.
+   */
+  pressed?: boolean;
 }) {
   // The registered Button refuses an `undefined` prop value, so each optional
   // prop reaches it only when the caller gave it one.
@@ -71,6 +77,7 @@ export function Action({
     ...(singleLine === undefined ? {} : { singleLine }),
     ...(lead === undefined ? {} : { lead }),
     ...(content === undefined ? {} : { content }),
+    ...(pressed === undefined ? {} : { pressed }),
   };
   const control = (
     <Button

@@ -11,7 +11,6 @@ import {
   InspectVariants,
 } from "@mokly/ui/inspect-panel";
 import { InspectSelection } from "@mokly/ui/inspect-selection";
-import type { InspectSelectionState } from "@mokly/ui/inspect-selection";
 import { MetadataPath, MetadataRow } from "@mokly/ui/metadata-row";
 
 import { staticNoop } from "../../../components/static-controls";
@@ -55,17 +54,10 @@ const toggles: readonly FramesToggle[] = [
  * of the shown frames, the path, the schemes and the changed views; the
  * Variants list, which holds the screen alone; the Frames section with its
  * count and the Frames filter; and the Selection section with nothing
- * selected, or with the element that an agent session's pick selected. The
- * Highlight components switch starts off. The fixture holds no source file,
- * props or usage of the screen, so the drawing draws none of them.
+ * selected. The Highlight components switch starts off. The fixture holds
+ * no source file, props or usage, so the drawing draws none of them.
  */
-export function PublishedInspect({
-  status,
-  selection = { kind: "none" },
-}: {
-  status: ChangeStatusValue;
-  selection?: InspectSelectionState;
-}) {
+export function PublishedInspect({ status }: { status: ChangeStatusValue }) {
   return (
     <InspectPanel>
       <InspectHead
@@ -103,7 +95,7 @@ export function PublishedInspect({
           toggles={toggles}
         />
       </InspectSection>
-      <InspectSelection selection={selection} />
+      <InspectSelection selection={{ kind: "none" }} />
     </InspectPanel>
   );
 }

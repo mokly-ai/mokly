@@ -20,11 +20,9 @@ export const buttonIcons = [
   "signOut",
   "history",
   "settings",
-  "close",
   "agent",
   "send",
   "stop",
-  "pick",
 ] as const;
 
 /** Every glyph a Button can draw, by its serializable name. */
@@ -80,6 +78,12 @@ export const buttonInput = componentInput({
        * It takes the place of the lead, the arrow and the chevron.
        */
       iconOnly: { type: "boolean" },
+      /**
+       * The state of a control that shows something while it is on, such as
+       * the tab that it opens: the package reports it as `aria-pressed`.
+       * Without it, the Button reports no pressed state.
+       */
+      pressed: { type: "boolean" },
     },
   },
   props: { label: "Get started", tone: "primary" },
@@ -124,6 +128,7 @@ export const buttonInput = componentInput({
     },
     lead: { kind: "text", label: "Lead" },
     iconOnly: { kind: "boolean" },
+    pressed: { kind: "boolean" },
   },
   render: (
     {
@@ -140,6 +145,7 @@ export const buttonInput = componentInput({
       accessibilityLabel,
       lead,
       iconOnly,
+      pressed,
       content,
     },
     { viewport },
@@ -179,6 +185,7 @@ export const buttonInput = componentInput({
         hitSlop={viewport === "mobile" ? undefined : 8}
         disabled={disabled}
         busy={busy}
+        pressed={pressed}
         onPress={staticNoop}
         testID={"firna-button-" + tone}
         trailing={

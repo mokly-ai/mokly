@@ -843,8 +843,9 @@ My calls of 2026-12-02, from the mockups of Milestone 1:
 - The panel took 360px of the `sidePanel` slot on desktop, before
   decision 30 C replaced it with a tab. On a phone it
   opens as the package's `FloatingPanel` bottom sheet at its compact height,
-  so that a strip of the stage stays visible for a pick. It opens at its
-  expanded height where a notice or a refusal stands under the log.
+  so that a strip of the stage stays visible while the session changes the
+  screens. It opens at its expanded height where a notice or a refusal stands
+  under the log.
 - The Agent control leads the end slot of the ready viewer's bar in every
   drawing. The compact bar draws its glyph alone before More. Reason: the
   panel is a control of its own, not a row of the menu. The cloud's own bar
@@ -909,6 +910,27 @@ My calls of 2026-12-03, from the mockups of Milestone 24:
 - `docs/mockups/styles/product/agents.css` passed 300 lines with the tab's
   rules, so `agents-composer.css` takes what stays under the log and the
   login panes' one-time code.
+
+My calls of 2026-12-03, from the mockups of Milestone 26:
+
+- The composer's field has no placeholder. Its label, "Ask {agent}", names
+  it. Reason: the placeholder was the pick's hint, and the copy contract
+  leaves out an instruction that the label already gives.
+- The drawn message names its element in words: "Make the hero’s Get started
+  button primary, and a little wider". Reason: with no chip, the message
+  says which element it means.
+- On a phone with the sheet closed, Agent is not pressed, because the Agent
+  tab does not show. A press opens the sheet on the tab.
+- Agent keeps its quiet look while it is pressed, and the strip's current
+  Agent tab shows the state. Reason: the registered Button draws no pressed
+  look, and the drawings do not restyle a registered control.
+- The site home's Edit frame keeps the chip in its agent chat. Reason: that
+  frame shows the product direction with the `ahead` mark, `apps/site`
+  matches it, and click-to-reference stays later work.
+- The flow `flows/product-agent` passes through two state entries, the tab
+  with no session and the working turn. `product-mockups.md` now lets a
+  journey use a state entry as a step when that state is part of its
+  scenario. Reason: decision 74 B names those two states as steps.
 
 ## Milestone 1: Mockups
 
@@ -1366,19 +1388,22 @@ Depends on: 24
 Decision 71 removes the pick from this plan, decision 72 B makes the Agent
 control open only, and decision 74 B adds a flow.
 
-- [ ] Remove the Pick control, the element chip, the picked and picking
+- [x] Remove the Pick control, the element chip, the picked and picking
       drawings, and the pick hint of the composer from every agents panel
       drawing, and from their tests and allowances.
-- [ ] Draw the Agent control as a control that only opens the Agent tab,
+- [x] Draw the Agent control as a control that only opens the Agent tab,
       with `aria-pressed` while the tab shows.
-- [ ] Add the flow `flows/product-agent`: the ready viewer, the Agent tab
+- [x] Add the flow `flows/product-agent`: the ready viewer, the Agent tab
       with no session, a ready session, a working turn, and the finished
       turn. List it in `product-mockups.md`.
-- [ ] Update `product-mockups-viewer-agent.md` and the catalogue README.
-- [ ] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test
+- [x] Update `product-mockups-viewer-agent.md` and the catalogue README.
+- [x] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test
       the changed pages.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockups show.
+
+The check logs and the smoke-test screenshots are in
+`.context/agents-panel/mockups/m26/`.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

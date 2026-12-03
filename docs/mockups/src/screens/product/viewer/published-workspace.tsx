@@ -4,15 +4,14 @@ import type { ColorScheme, Viewport } from "@mokly/mokly";
 import { CanvasStage } from "@mokly/ui/canvas-stage";
 import { ChangeStatus } from "@mokly/ui/change-status";
 import { EntryBar } from "@mokly/ui/entry-bar";
-import type { SelectedInstance } from "@mokly/ui/inspect-selection";
 import type { PanelTab } from "@mokly/ui/panel-tabs";
 import { WorkspaceLayout } from "@mokly/ui/workspace-layout";
 
 import { staticNoop } from "../../../components/static-controls";
 import { currentScreen } from "../../../fixtures/viewer-catalogue";
 
-import { canvasView, pickView } from "./published-canvas";
-import { pickedSelection, sectionFrames } from "./published-frame";
+import { canvasView } from "./published-canvas";
+import { sectionFrames } from "./published-frame";
 import type { SessionStage } from "./published-frame";
 import {
   pickedFrame,
@@ -30,11 +29,6 @@ import { PublishedChanges, PublishedPanel } from "./published-panel";
  */
 export function shownTab(tab: PanelTab): PanelTab {
   return currentScreen.changed ? tab : "inspect";
-}
-
-/** The props that hand Inspect a selection, when there is one. */
-function selectionOf(selection: SelectedInstance | undefined) {
-  return selection === undefined ? {} : { selection };
 }
 
 /**
@@ -112,12 +106,7 @@ export function PublishedWorkspace({
                 />
               ) : undefined
             }
-            inspect={
-              <PublishedInspect
-                status={status}
-                {...selectionOf(pickedSelection(session, frames[0]))}
-              />
-            }
+            inspect={<PublishedInspect status={status} />}
             tab={shownTab(tab)}
           />
         )
@@ -135,14 +124,7 @@ export function PublishedWorkspace({
             status: <ChangeStatus status={status} />,
             title: currentScreen.title,
           }}
-          view={
-            // A pick on desktop zooms in on the frame that holds it, as the
-            // member does to pick, so its selection reads.
-            (session?.picked !== undefined || session?.picking === true) &&
-            !compact
-              ? pickView()
-              : canvasView(viewport, frames)
-          }
+          view={canvasView(viewport, frames)}
         />
       }
       previewStatus={

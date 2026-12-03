@@ -120,39 +120,6 @@
   color: var(--mk-color-text);
 }
 
-/* A picked element: the component glyph and its name in mono, on the signal
-   tint. In an ink bubble it takes the tint of the bubble's own ground. */
-[data-color-scheme] .fo-agent-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  max-width: 100%;
-  margin-right: 6px;
-  border-radius: var(--mk-radius-small);
-  background: var(--mk-color-signal-soft);
-  color: var(--mk-color-signal-deep);
-  vertical-align: 1px;
-}
-[data-color-scheme] .fo-agent-chip-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 22px;
-  padding: 0 6px;
-  font-family: var(--mk-font-mono);
-  font-size: 12px;
-  font-weight: var(--mk-font-medium);
-  white-space: nowrap;
-}
-[data-color-scheme="light"] .fo-agent-prompt .fo-agent-chip {
-  background: color-mix(in srgb, var(--mk-color-signal) 22%, transparent);
-  color: color-mix(
-    in srgb,
-    var(--mk-color-signal) 55%,
-    var(--mk-color-surface)
-  );
-}
-
 /* The steps that the agent reported, each with its glyph. */
 [data-color-scheme] .fo-agent-steps {
   display: grid;

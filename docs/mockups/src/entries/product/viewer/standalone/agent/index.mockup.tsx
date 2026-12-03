@@ -26,9 +26,10 @@ const relatedDocs = [
 export default defineScreen({
   title: "Agent",
   description:
-    "Agent — Cal's session after a turn, on the Agent tab of the right panel: his message with the picked Button, Claude's steps, a diff for each changed file and the reply, with Publish ready. The stage shows the session's screens.",
+    "Agent — Cal's session after a turn, on the Agent tab of the right panel: his message about the hero's button, Claude's steps, a diff for each changed file and the reply, with Publish ready. The stage shows the session's screens.",
   relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "default"],
+  useCasePaths: ["flows/product-agent"],
   propSchema: {
     type: "object",
     additionalProperties: false,
@@ -49,6 +50,7 @@ export default defineScreen({
       description:
         "Agent — Agent in the bar opened the right panel on the Agent tab, or its sheet on a phone, and no session is open on the branch: the choice of agent and Start session, and Alex's session to follow.",
       tags: ["product", "canvas", "viewer", "agent", "empty"],
+      useCasePaths: ["flows/product-agent"],
       props: { state: "empty" },
     },
     {
@@ -73,6 +75,7 @@ export default defineScreen({
       description:
         "Agent — a turn runs: the steps so far, the reply as it streams, and Stop in Send's place. A message now steers the turn.",
       tags: ["product", "canvas", "viewer", "agent", "working"],
+      useCasePaths: ["flows/product-agent"],
       props: { state: "working" },
     },
   ],

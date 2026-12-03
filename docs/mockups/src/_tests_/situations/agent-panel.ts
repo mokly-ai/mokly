@@ -6,11 +6,11 @@ import type { ProductSituation } from "../product-situation";
  * publication. The panel after a turn is the folder's canonical drawing,
  * with no session, the start and a failed turn as its states and a running
  * turn as its fourth variant. Every other situation of a session is a
- * screen beside it: the install, a ready session with its pick, a stopped
- * turn, a lost session, no login, another member's session, a reviewer's
- * panel, Publish with its results and its write, the refused starts, and
- * the credit notices. The spent Free minutes are a screen of the credits
- * folder, with the notice of a member who is not an owner as their variant.
+ * screen beside it: the install, a ready session, a stopped turn, a lost
+ * session, no login, another member's session, a reviewer's panel, Publish
+ * with its results and its write, the refused starts, and the credit
+ * notices. The spent Free minutes are a screen of the credits folder, with
+ * the notice of a member who is not an owner as their variant.
  */
 export const agentPanelSituations = [
   {
@@ -49,24 +49,8 @@ export const agentPanelSituations = [
     sibling: true,
     states: ["default"],
   },
-  // The pick from the Agent tab: Pick pressed, then the picked element's
-  // chip, and on a phone the tab's sheet closed, where the dock names it.
-  {
-    path: "product/viewer/standalone/agent/ready/picking",
-    family: "viewer",
-    screen: "standalone",
-    name: "picking",
-    parent: "product/viewer/standalone/agent/ready",
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/ready/picked",
-    family: "viewer",
-    screen: "standalone",
-    name: "picked",
-    parent: "product/viewer/standalone/agent/ready",
-    states: ["default"],
-  },
+  // On a phone, the ready session with the tab's sheet closed, where the
+  // dock names the Agent tab.
   {
     path: "product/viewer/standalone/agent/ready/closed",
     family: "viewer",

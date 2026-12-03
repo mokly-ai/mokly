@@ -1,7 +1,6 @@
 import {
   agentCopy,
   changedFiles,
-  picked,
   session,
   turn,
 } from "../../../fixtures/agent-session";
@@ -20,9 +19,8 @@ import {
 
 /**
  * The turns of a session's log, as the drawings show them. Each starts with
- * the member's message, which references the picked element, and the agent
- * answers beside it with its steps, a diff for each file it changed, and its
- * reply.
+ * the member's message, and the agent answers beside it with its steps, a
+ * diff for each file it changed, and its reply.
  */
 
 /** Who sent the messages of the drawn turn, as a screen reader hears it. */
@@ -39,11 +37,7 @@ export function StartedNote() {
 
 /** The member's message of the drawn turn. */
 function Prompt({ who }: { who: Sender }) {
-  return (
-    <AgentPrompt who={who} picked={picked.component}>
-      {turn.prompt}
-    </AgentPrompt>
-  );
+  return <AgentPrompt who={who}>{turn.prompt}</AgentPrompt>;
 }
 
 /** A turn that finished: its steps, a diff for each file, and the reply. */

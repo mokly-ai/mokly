@@ -19,9 +19,9 @@ export interface AgentStatus {
 
 /**
  * The right panel's sheet on a phone while the Agent tab shows: open at its
- * compact height, so a strip of the stage stays visible above it for
- * picking, or at its expanded height, where a notice or a refusal under the
- * log needs the room.
+ * compact height, so a strip of the stage stays visible above it while the
+ * session changes the screens, or at its expanded height, where a notice or
+ * a refusal under the log needs the room.
  */
 function openSheet(expanded: boolean): FloatingPanelSheet {
   return {

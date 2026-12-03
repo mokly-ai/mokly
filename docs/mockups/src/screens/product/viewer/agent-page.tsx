@@ -39,10 +39,11 @@ export function branchSubject(
 /**
  * One drawing of the agents panel: the ready viewer with its Agent control,
  * which opened the right panel on the Agent tab, or the panel's sheet on that
- * tab on a phone. The canvas keeps its room, because the tab floats over its
- * edge as Inspect does. While a session is open, `stage` puts the session's
- * screens on the canvas and the pill says Session in place of the
- * publication's state.
+ * tab on a phone, and which is pressed while the tab shows. The canvas keeps
+ * its room, because the tab floats over its edge as Inspect does. While a
+ * session is open, `stage` puts the session's screens on the canvas and the
+ * pill says Session in place of the publication's state. `sheet` says that a
+ * phone's sheet is closed, as `panel` draws it.
  */
 // status: "ahead" (agent sessions, Claude)
 export function AgentPage({
@@ -50,6 +51,7 @@ export function AgentPage({
   screen,
   panel,
   stage,
+  sheet,
   subject,
   project = sample.project,
   account,
@@ -59,6 +61,8 @@ export function AgentPage({
   screen: string;
   panel: ReactNode;
   stage?: SessionStage;
+  /** Whether a phone's sheet is open on the tab or closed. */
+  sheet?: "open" | "closed";
   /** The reference in the bar, when it is not Cal's branch. */
   subject?: PublishedSubject;
   /** The project in the bar, when it is not Mokly Cloud. */
@@ -81,6 +85,7 @@ export function AgentPage({
       agent={{
         panel,
         ...(stage === undefined ? {} : { session: stage }),
+        ...(sheet === undefined ? {} : { sheet }),
       }}
     />
   );

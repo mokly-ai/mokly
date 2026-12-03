@@ -89,10 +89,9 @@ export const publishReady: PublishState = {
 };
 
 /**
- * The session after a turn that changed two files: the message with its
- * picked element, the steps, a diff for each file and the reply, with
- * Publish ready. `after` adds what followed the turn, such as a result of
- * Publish.
+ * The session after a turn that changed two files: the message, the steps,
+ * a diff for each file and the reply, with Publish ready. `after` adds what
+ * followed the turn, such as a result of Publish.
  */
 export function FinishedPanel({
   viewport,
@@ -174,29 +173,20 @@ export function StoppedPanel({ viewport }: { viewport: Viewport }) {
 }
 
 /**
- * A session that is ready for its first message: with the element that the
- * member picked on the stage in the composer when there is one, while the
- * member picks one, or with a phone's sheet closed.
+ * A session that is ready for its first message, or the same session with a
+ * phone's sheet closed.
  */
 export function ReadyPanel({
   viewport,
-  picked,
-  picking = false,
   sheet,
 }: {
   viewport: Viewport;
-  picked?: string;
-  picking?: boolean;
   sheet?: "open" | "closed";
 }) {
   return (
     <SessionPanel
       viewport={viewport}
       log={<StartedNote />}
-      composer={{
-        ...(picked === undefined ? {} : { picked }),
-        ...(picking ? { picking } : {}),
-      }}
       {...(sheet === undefined ? {} : { sheet })}
     />
   );

@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 
-import { CanvasIcon } from "@mokly/ui/icons";
-
 import { ErrorDetails } from "../../../components/error-details";
 import type { AgentStep, ChangedFile } from "../../../fixtures/agent-session";
 import { AgentGlyph } from "../agent-icons";
@@ -9,9 +7,9 @@ import type { AgentGlyphName } from "../agent-icons";
 
 /**
  * The parts of a session's log, in the order a turn adds them: the member's
- * message with the elements it picked, the steps that the agent reports, a
- * diff for each file that it changed, its reply, and a result that Publish
- * adds. The log reads top to bottom, as the runner's events arrive.
+ * message, the steps that the agent reports, a diff for each file that it
+ * changed, its reply, and a result that Publish adds. The log reads top to
+ * bottom, as the runner's events arrive.
  */
 
 /** A line of the session's own, such as where it started, in muted mono. */
@@ -19,43 +17,18 @@ export function AgentNote({ children }: { children: ReactNode }) {
   return <p className="fo-agent-note">{children}</p>;
 }
 
-/**
- * An element picked on the stage, as a chip: the component glyph and the
- * component's name. In the composer it carries the control that removes it.
- */
-export function PickedChip({
-  component,
-  remove,
-}: {
-  component: string;
-  remove?: ReactNode;
-}) {
-  return (
-    <span className="fo-agent-chip">
-      <span className="fo-agent-chip-name">
-        <CanvasIcon name="component" size={11} />
-        {component}
-      </span>
-      {remove}
-    </span>
-  );
-}
-
-/** The member's message, with the element it references before its text. */
+/** The member's message. */
 export function AgentPrompt({
   who,
-  picked,
   children,
 }: {
   /** Who sent it, which a screen reader hears first. */
   who: string;
-  picked?: string;
   children: ReactNode;
 }) {
   return (
     <div className="fo-agent-prompt">
       <span className="fo-sr-only">{who}: </span>
-      {picked && <PickedChip component={picked} />}
       {children}
     </div>
   );
