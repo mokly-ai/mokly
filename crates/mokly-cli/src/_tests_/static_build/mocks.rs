@@ -150,19 +150,28 @@ pub(super) fn mocks_with_cancellation(
         ))
     };
     let drain = {
-        let events = events.clone();
-        Unimock::new(
-            DrainMock::stop
-                .some_call(matching!())
-                .answers_arc(Arc::new(move |_| {
-                    record(&events, "stop");
-                    if case.stop_fails {
-                        Err(BuildError::Viewer)
-                    } else {
-                        Ok(())
-                    }
-                })),
-        )
+        let drained = events.clone();
+        let stop = DrainMock::stop
+            .some_call(matching!())
+            .answers_arc(Arc::new(move |_| {
+                record(&drained, "stop");
+                if case.stop_fails {
+                    Err(BuildError::Viewer)
+                } else {
+                    Ok(())
+                }
+            }));
+        if case.ready && assembles {
+            let events = events.clone();
+            Unimock::new((
+                DrainMock::release_idle
+                    .next_call(matching!())
+                    .answers_arc(Arc::new(move |_| record(&events, "release-idle"))),
+                stop,
+            ))
+        } else {
+            Unimock::new(stop)
+        }
     };
     let phases = if !renders {
         Unimock::new(())

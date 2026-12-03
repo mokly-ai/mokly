@@ -72,6 +72,8 @@ pub trait Phases: Send + Sync {
 /// the build while the earlier output is still in place.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = DrainMock))]
 pub trait Drain: Send + Sync {
+    /// Release the idle sidecars after a comparison view pass.
+    fn release_idle(&self);
     /// Stop render work and sidecars before the transaction's commit point.
     fn stop(&self) -> Result<(), BuildError>;
 }
@@ -186,7 +188,9 @@ impl Builder {
         let rendered = self
             .render
             .prepare(request.cwd, request.options, Some(&mut stage))?;
-        if rendered.views.is_none() {
+        if rendered.views.is_some() {
+            self.drain.release_idle();
+        } else {
             stage.protect(rendered.generation.as_ref())?;
         }
         self.phases.warnings(&rendered.summary.warnings);

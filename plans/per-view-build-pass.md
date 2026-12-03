@@ -611,6 +611,10 @@ The sidecar pool holds one limit for each source root while a pass runs.
       limit. Today it takes any idle process except the warm head process.
 - [ ] Give each side its own render workers in the pass, so that a base read
       that waits for its root limit holds no head slot.
+- [ ] Drop the slot read permits of the pass when the bound for each root
+      holds, and replace the pass's own threads of option A with the workers
+      of each side. This is option B of the orchestrator's item 2, decided
+      for Cal on 2026-12-03.
 - [ ] Add the split of the design: B from the key counts, at least one, and H
       from the rest of the live capacity. Apply the answer of Decision 5.
 - [x] Measure the cost of a root change on Conductive, a process start and a
@@ -810,7 +814,7 @@ the work still exists, and the capture spans leave Changes builds.
     change. `examples/basic` matched `main` at `68a6f6904` in all 1,358
     files. The orchestrator agreed with the call on 2026-12-03. The logs are
     in `.context/per-view-build-pass/milestone-6/head-first/`.
-- [ ] End the idle sidecars of a build when the pass returns, so that the
+- [x] End the idle sidecars of a build when the pass returns, so that the
       closing work runs without them. Serve keeps its sidecars. The end must
       not race with a request in flight, and a later request, such as PostCSS
       during closing, must still get a process.
@@ -826,7 +830,12 @@ the work still exists, and the capture spans leave Changes builds.
   - Measured with a test core that shut the pool down after the pass: the
     lowest MemAvailable moved into the pass, 312 MiB higher than the
     reference in the same sandbox.
-- [ ] Raise the sidecar concurrency of the pass, and measure the memory of
+  - Done on 2026-12-03: `Pool::release_idle` in the new `pool_idle.rs`
+    shares the drain of `recycle`. The build calls it before assembly when
+    the pass returns its views. The orchestrator saw the lines before the
+    commit. The logs are in
+    `.context/per-view-build-pass/milestone-6/release-idle/`.
+- [x] Raise the sidecar concurrency of the pass, and measure the memory of
       the larger window, as the orchestrator asked on 2026-12-03.
   - With both read limits off and twice the workers, the pool changed roots
     985 times in 17 minutes on #709 and finished half of the renders. So the
@@ -846,6 +855,12 @@ the work still exists, and the capture spans leave Changes builds.
     follows Decision 5.
   - The lowest MemAvailable inside the pass did not change with twice the
     workers and the larger window: 2,796 MiB against 2,794 MiB.
+  - Option A done on 2026-12-03: a pass with slot reads runs its stream on
+    its own `ThreadWorkers` of twice the worker count, with a window of four
+    views for each pass thread. The orchestrator saw the lines of
+    `comparison_views.rs` and `comparison_stream.rs` before the commit.
+    Option B moved to Milestone 4. The logs are in
+    `.context/per-view-build-pass/milestone-6/pass-threads/`.
 - [x] After the draft is committed, merge `main` at `68a6f6904` or later.
       #687 moved the memory section of `docs/architecture/rust-core.md` into
       `docs/architecture/memory-bounds.md`, so the merge conflicts in

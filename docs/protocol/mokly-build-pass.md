@@ -69,9 +69,10 @@ longer holds it.
 ## Window
 
 The window of the view pass holds a view from the start of its first read
-until the end of its writes. The window holds at most twice the
-[worker count](./mokly-on-demand.md#background-work-and-replacement) of views.
-Only the view count bounds the window. The size of each output file follows the
+until the end of its writes. The pass runs its slots on twice the normal
+[worker count](./mokly-on-demand-background.md#window-and-lookup) of threads.
+The window holds at most four views per pass thread. Only the view count
+bounds the window. The size of each output file follows the
 [assembly rule](./mokly-export.md#assembly-and-installation).
 
 ## Root Limits
@@ -108,6 +109,11 @@ Decision: the view pass writes the outputs of each view at its turn and keeps
 only the facts that the closing work needs. Rejected: a base capture that the
 view pass fills, because it holds a whole side. Rejected: base reads through
 the render cache after the view pass, because they render views again.
+
+## Idle Sidecars
+
+When the view pass returns, the build ends each idle sidecar. A later request
+that uses one of those slots starts a new process. Serve keeps its sidecars.
 
 ## Closing Work
 

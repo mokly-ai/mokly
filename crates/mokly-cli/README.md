@@ -390,8 +390,9 @@ changed.
   records the input digests, and captures the head for head-only builds.
 - [`src/build_changes.rs`](./src/build_changes.rs) prepares the base and runs
   the comparison pass before strict validation.
-- [`src/static_build.rs`](./src/static_build.rs) opens the protected stage, closes
-  assembly, and checks the inputs before installation.
+- [`src/static_build.rs`](./src/static_build.rs) opens the protected stage,
+  releases idle sidecars after a view pass, closes assembly, and checks the
+  inputs before installation.
 - [`src/render_runtime.rs`](./src/render_runtime.rs) creates the render cache
   and composes the shared JavaScript and HTML rendering services of one
   command. It adds the bundle store to the pool and returns the command's

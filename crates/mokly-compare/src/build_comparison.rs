@@ -14,6 +14,7 @@ use mokly_graph::workers::ComparisonTask;
 use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison::{ComparisonPlan, Engine};
+use crate::comparison_error::CompareResult;
 use crate::comparison_policy::UncapturedPreparation;
 use crate::comparison_read_limit::{self, SideReadLimit};
 use crate::comparison_routes;
@@ -167,12 +168,15 @@ impl Engine {
                 routes: routes.map(|view| [view.before, view.after]).collect(),
                 limit: SideReadLimit::new(before.capture_parallelism()),
             });
+            let before_pass = before
+                .for_view_pass(base.validation.clone(), Some(reads))
+                .compare()?;
+            let after_pass = after
+                .for_view_pass(head.validation.clone(), None)
+                .compare()?;
             let pairs = comparison_views::collect(
                 &plan.pairing,
-                [
-                    Arc::new(before.for_view_pass(base.validation.clone(), Some(reads))),
-                    Arc::new(after.for_view_pass(head.validation.clone(), None)),
-                ],
+                [Arc::new(before_pass), Arc::new(after_pass)],
                 &plan.paths,
                 plan.memo.as_ref(),
                 plan.plans.each_ref(),

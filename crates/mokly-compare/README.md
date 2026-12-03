@@ -279,6 +279,8 @@ the recorded proof reads, and the memo calls stay as in a full comparison.
 Without equal evidence, the task restores the retained base input.
 
 Build and publish use worker preparation for both uncaptured generations.
+The view pass runs its slots on twice the normal worker count and holds up
+to four slots per pass thread.
 Each slot reads and validates the head view, then the base view. For an
 equal-key view, the base read uses the head composition from the shared render cache.
 Each side computes its own closure. Each side permits at most half of
@@ -520,8 +522,7 @@ dependencies, and no test uses the internet.
 - [`src/comparison_types.rs`](./src/comparison_types.rs) defines
   `Comparison`, `ComparisonRequest`, and `ComparisonResult`, the comparison
   boundary and its retained output. Each `DocumentComparison` records whether
-  both sides hold its route with equal bytes and whether its before document
-  holds an element that loads another document or a `base` element.
+  both sides hold its route with equal bytes.
   [`mokly-static`](../mokly-static/README.md#what-this-crate-does) says how
   the comparison generation of a build reads these facts.
 - [`src/comparison.rs`](./src/comparison.rs) defines `Engine`, the one

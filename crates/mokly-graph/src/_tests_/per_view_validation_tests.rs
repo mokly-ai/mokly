@@ -78,7 +78,10 @@ fn comparison_uses_the_validated_closure_without_walking_it_again() {
     let probe = collection_support::probe_with_asset(reads);
 
     let validation = Arc::new(ViewValidation::new(Arc::new(AtomicBool::new(false))));
-    let pass = probe.session.for_view_pass(validation.clone(), None);
+    let pass = probe
+        .session
+        .for_view_pass(validation.clone(), None)
+        .unwrap();
     let slot = validation.read_slot(&probe.session, route).unwrap();
     let artifact = pass.comparison_document(route).unwrap();
     let retained = pass.retained_comparison_input(route);

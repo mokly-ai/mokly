@@ -173,7 +173,7 @@ pub trait RenderWorkers: Send + Sync {
 
 /// Machine-sized dedicated render pool, independent of global Rayon settings.
 pub struct ThreadWorkers {
-    pool: rayon::ThreadPool,
+    pub(crate) pool: rayon::ThreadPool,
 }
 
 impl ThreadWorkers {
@@ -205,7 +205,8 @@ impl RenderWorkers for ThreadWorkers {
             .install(|| context.in_scope(|| worker.read(route)))
     }
     fn comparison_stream(&self, task: &dyn ComparisonTask, consumer: &mut dyn ComparisonConsumer) {
-        comparison_stream::parallel(&self.pool, task, consumer);
+        let limit = self.comparison_parallelism().max(1).saturating_mul(2);
+        comparison_stream::parallel(&self.pool, limit, task, consumer);
     }
     fn comparison_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         let context = WorkerContext::current();

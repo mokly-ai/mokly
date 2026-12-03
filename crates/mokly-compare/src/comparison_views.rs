@@ -191,7 +191,7 @@ pub(crate) fn collect(
         preparation,
         before.as_ref(),
         after.as_ref(),
-        before.comparison_parallelism().max(1).saturating_mul(2),
+        Slots::capacity_for(before.as_ref(), policy, sink.is_some()),
         probes.as_deref(),
         policy,
     );

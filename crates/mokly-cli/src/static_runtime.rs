@@ -264,10 +264,16 @@ impl ConfigLoader for LoadedConfig {
     }
 }
 struct PoolDrain {
-    pool: Arc<dyn SidecarPool>,
+    pool: Arc<mokly_sidecar::pool::Pool>,
     stopped: Mutex<bool>,
 }
 impl Drain for PoolDrain {
+    fn release_idle(&self) {
+        if let Err(error) = self.pool.release_idle() {
+            tracing::warn!(%error, "could not release idle sidecars");
+        }
+    }
+
     fn stop(&self) -> Result<(), BuildError> {
         let mut stopped = self
             .stopped

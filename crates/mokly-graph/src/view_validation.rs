@@ -8,12 +8,12 @@ use crate::cache::Artifact;
 use crate::closure::Closure;
 use crate::comparison_input::{RetainedComparisonInput, RetainedDocumentEvidence};
 use crate::comparison_proof::{ComparisonRead, ContentIdentity, content_identity};
-use crate::comparison_stream::ComparisonConsumer;
+use crate::comparison_stream::{self, ComparisonConsumer};
 use crate::document_codec::EncodedView;
 use crate::error::{InternalError, Result};
 use crate::session::Session;
 use crate::types::{ComparisonDocument, RenderGeneration, RenderSummary};
-use crate::workers::{ComparisonTask, RenderWorkers, ValidatedView};
+use crate::workers::{ComparisonTask, RenderWorkers, ThreadWorkers, ValidatedView};
 
 /// Compact validation results for one side, plus the inputs of its active reads.
 pub struct ViewValidation {
@@ -205,18 +205,54 @@ pub trait ViewPassReads: Send + Sync {
 
 pub(crate) struct ViewPass {
     pub(crate) validation: Arc<ViewValidation>,
-    reads: Option<Arc<dyn ViewPassReads>>,
+    slot_schedule: Option<SlotSchedule>,
+}
+
+struct SlotSchedule {
+    reads: Arc<dyn ViewPassReads>,
+    workers: ThreadWorkers,
+}
+
+impl SlotSchedule {
+    fn window(&self) -> usize {
+        self.workers.comparison_parallelism().saturating_mul(4)
+    }
 }
 
 impl ViewPass {
+    fn new(
+        validation: Arc<ViewValidation>,
+        reads: Option<Arc<dyn ViewPassReads>>,
+        workers: &dyn RenderWorkers,
+    ) -> Result<Self> {
+        let slot_schedule = reads
+            .map(|reads| -> Result<_> {
+                let count = workers.comparison_parallelism().max(1).saturating_mul(2);
+                let workers = ThreadWorkers::new(count)?;
+                Ok(SlotSchedule { reads, workers })
+            })
+            .transpose()?;
+        Ok(Self {
+            validation,
+            slot_schedule,
+        })
+    }
+
     pub(crate) fn schedule(
         &self,
         workers: &dyn RenderWorkers,
         task: &dyn ComparisonTask,
         consumer: &mut dyn ComparisonConsumer,
     ) {
-        let with_reads = self.reads.as_deref().map(|reads| SlotTask { reads, task });
-        workers.comparison_stream(with_reads.as_ref().map_or(task, |slot| slot), consumer);
+        if let Some(schedule) = &self.slot_schedule {
+            let slot = SlotTask {
+                reads: schedule.reads.as_ref(),
+                task,
+            };
+            comparison_stream::parallel(&schedule.workers.pool, schedule.window(), &slot, consumer);
+        } else {
+            workers.comparison_stream(task, consumer);
+        }
     }
 }
 
@@ -237,10 +273,23 @@ impl Session {
         &self,
         validation: Arc<ViewValidation>,
         reads: Option<Arc<dyn ViewPassReads>>,
-    ) -> Self {
-        Self {
+    ) -> Result<Self> {
+        let pass = ViewPass::new(validation, reads, self.state.workers.as_ref())?;
+        Ok(Self {
             state: self.state.clone(),
-            view_pass: Some(Arc::new(ViewPass { validation, reads })),
-        }
+            view_pass: Some(Arc::new(pass)),
+        })
+    }
+
+    /// Maximum number of live slots when this session runs the build view pass.
+    pub fn view_pass_window(&self) -> Option<usize> {
+        self.view_pass
+            .as_ref()
+            .and_then(|pass| pass.slot_schedule.as_ref())
+            .map(SlotSchedule::window)
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/view_pass_stream_tests.rs"]
+mod view_pass_stream_tests;

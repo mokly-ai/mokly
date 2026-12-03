@@ -94,6 +94,7 @@ pub mod workers;
 mod memory_schedule;
 mod memory_table;
 mod memory_tree;
+mod pool_idle;
 mod pool_recycle;
 
 #[cfg(test)]
