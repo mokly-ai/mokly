@@ -52,17 +52,22 @@
     does. A later item can forget it. Effort: Small.
   - **B.** Add one clause to Cal's rule: each measurement report gives a
     count that shows that the workload runs the changed path, such as the
-    number of skipped reads or of kept changes. A zero count voids the
-    result. It changes a user rule and adds a stricter check. Effort: Small.
+    number of skipped reads or of kept changes. When a fallback path can
+    publish the same output, the count comes from the changed path itself,
+    in its timing records. A zero count voids the result. It changes a user
+    rule and adds a stricter check. Effort: Small.
   - **C.** Keep a shared scale workload for each kind of changed path in the
     large fixture of `tests/fixtures/large`, with a known count. The
     timings protocol says that its benchmark expects zero Changes
     (`docs/protocol/mokly-timings.md:183`), so this changes a requirement.
     Its screens pass short props, so it cannot show a cost at Conductive's
     scale. Effort: Medium.
-- **Left out:** A counter in the timing records for each payload, because the
-  published entry details already hold each input change and each view's
-  usage, so a report can count from the build output.
+- **Left out:** Counting the published output as the proof in every case. A
+  count from the build output shows the shape of the workload. It shows the
+  changed path only when no fallback path publishes the same output. A
+  change with such a fallback counts at its path, in its timing records, as
+  `review.capture-side` counts `views` and `uncapturedViews`
+  (`docs/protocol/mokly-timings.md:65`).
 - **Wider fix:** B. It catches an empty workload in every later measurement,
   whatever the changed path is.
 - **Previous examples:**

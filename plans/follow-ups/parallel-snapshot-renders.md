@@ -42,7 +42,7 @@
     views, with a bound of 256 MiB, `DEFAULT_BASE_CAPTURE_BYTES` in
     `crates/mokly-compare/src/capture_weight.rs:9`. A read of a view that it
     keeps restores the view without a render. A read of another view renders
-    it again.
+    it again, unless the render cache still holds it.
   - **Conductive:** the repository `Firna-AI/conductive`, a large Mokly
     catalogue that the team uses to measure build time.
 - **Background:**
@@ -352,10 +352,17 @@
     the other.
   - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
     the same cause in the workspace projection, which reads the same changed
-    base views before the writer and fills the render cache that the
-    writer's renders check. Its option B removes those reads, so the writer
-    then composes those views, and the two items affect each other's gain.
-    Neither item waits for the other.
+    base views before the writer. For a view that the base capture dropped,
+    that read composes the document unless the render cache still holds it,
+    and puts it in that cache, and the writer's render reuses it while the
+    cache still holds it. For a kept view, that read returns captured usage,
+    and the writer restores the document. Its option B removes those reads,
+    so the writer then composes each dropped view that the cache does not
+    hold, and the two items affect each other's gain. Neither item waits for
+    the other.
+  - [render-document-span-counts-cache-hits.md](./render-document-span-counts-cache-hits.md):
+    its Location names the Terms sentence above about the reads of a view
+    that the capture does not keep. Neither item waits for the other.
   - [measurement-workload-proof-count.md](./measurement-workload-proof-count.md):
     a rule that each measurement shows a count of the changed path. A
     measurement of this item needs a workload whose views change. Neither

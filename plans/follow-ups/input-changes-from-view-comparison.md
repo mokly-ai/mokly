@@ -25,8 +25,12 @@
     component instances and props of one base view.
   - **Base capture:** `CapturedGeneration` in
     `crates/mokly-compare/src/capture_generation.rs`. It keeps base views up
-    to a 256 MiB bound (`crates/mokly-compare/src/capture_weight.rs:9`), and
-    a read of any other base view composes that view again.
+    to a 256 MiB bound (`crates/mokly-compare/src/capture_weight.rs:9`). A
+    read of any other base view composes it again, unless the render cache
+    still holds it, or in Serve the render store.
+    The capture pass puts each base view that it reads in that cache
+    (`crates/mokly-graph/src/evaluation.rs:86` and `:120-122`), but the cache
+    is bounded, so a large catalogue loses most of them before `output.stage`.
   - **Same-document view:** a paired view whose two sides have one route and
     documents with equal bytes. `Consumer::consume` records it as
     `DocumentComparison.same_document`, at
@@ -56,13 +60,25 @@
     usage is a copy of the same base usage
     (`crates/mokly-compare/src/projection_removed.rs:90-100`), so its read
     cannot list an input change either.
-  - After the projection, the comparison writer renders the base document of
-    each changed view, one at a time
+  - In `build` and `publish`, after the projection, the comparison writer
+    renders the base document of each changed view, one at a time
     (`crates/mokly-static/src/assembly.rs:151-152`,
-    `crates/mokly-static/src/comparison_files.rs:64`). Both reads go through
-    the render cache of the base session: the projection's read fills it
-    (`crates/mokly-graph/src/session.rs:191-199`), and the writer's render
-    checks it first (`crates/mokly-graph/src/session_lookup.rs:27-30`).
+    `crates/mokly-static/src/comparison_files.rs:64`).
+    - For a view that the base capture keeps, the projection's read returns
+      the captured usage with no composition
+      (`crates/mokly-compare/src/capture_generation.rs:108-110`), and the
+      writer restores the stored document
+      (`capture_generation.rs:173-186`).
+    - For a view that the capture dropped, the projection's read composes the
+      document unless the render cache still holds it, and puts it in that
+      cache (`crates/mokly-graph/src/session.rs:191-199`). The writer's
+      render reuses it while the cache still holds it
+      (`crates/mokly-graph/src/session_lookup.rs:27-30`).
+    - Serve has no comparison writer step. Each Changes publication of Serve
+      projects every detail (`crates/mokly-server/src/changes_detail.rs:28-98`),
+      so its projection reads the base usage of every changed view. Only the
+      snapshots of Serve wait until a reviewer opens a diff or a removed
+      entry.
   - Serve projects its details through the same code, at
     `crates/mokly-server/src/changes_detail.rs:82` and
     `crates/mokly-server/src/comparison_metadata.rs:55`. Serve keeps the
@@ -83,14 +99,17 @@
     986 of them. Every view is a same-document view. In a timed
     `mokly build --base 9d94cdcc --debug-timings` on a 4 vCPU, 7.9 GB
     machine, `main` `56c586ed0` ran 9,796 sidecar renders (`render.fragment`
-    spans) and 11,764 document renders in `output.stage`, which took 80.3 s.
-    With the skip, the same build ran 5,882 sidecar renders and 5,882
-    document renders there, in 44.6 s. A timed build of the same `main` on
+    spans) and 11,764 `render.document` spans in `output.stage`, which took
+    80.3 s. With the skip, the same build ran 5,882 sidecar renders and 5,882
+    `render.document` spans there, in 44.6 s. A `render.document` span also
+    opens for a render cache hit
+    (`crates/mokly-graph/src/session_render.rs:46-57`). A timed build of the same `main` on
     the E2B template counted 5,882 base compositions and 4,096 sidecar
     renders for these reads. The counts differ between hosts and runs.
 - **Problem:** A paired view whose documents differ still reads its base
   usage at `crates/mokly-compare/src/projection_inputs.rs:47`. When the base
-  capture did not keep that base view, the read composes it again through
+  capture did not keep that base view and the render cache does not hold it,
+  the read composes it again through
   `crates/mokly-compare/src/capture_generation.rs:108-113`, with its sidecar
   renders. A removed view reads it too, and that read can never list an
   input change.
@@ -127,10 +146,18 @@
       props, and the variant path, and reads no base usage. The same-document
       skip at `projection_inputs.rs:27-29` and the reads of removed views go
       too.
-    - For a changed view, B saves a composition only where the render cache
-      would not serve the comparison writer. Elsewhere B moves the
+    - In `build` and `publish`, for a changed view that the capture dropped
+      and the render cache no longer holds, B saves a composition only where
+      the cache would not serve the comparison writer. Elsewhere B moves the
       composition from the parallel projection to the one-at-a-time writer.
-      So judge B by the time of the whole build.
+      For a view that the capture keeps, B saves only a read of the captured
+      usage. For a view past the cap below, the read stays. So judge B by
+      the time of the whole build, and count the `render.fragment` spans,
+      which open for each sidecar render and each HTML component render in
+      the core, and the `render.cache` hits and misses of `output.write`. A
+      count of `render.document` spans cannot show a moved composition,
+      because the span also opens for a render cache hit
+      (`plans/follow-ups/render-document-span-counts-cache-hits.md`).
     - In `build` and `publish`, the carried props stay in the result until
       the end of `output.stage`. In Serve, the accepted `ComparisonResult`
       keeps them until the next accepted classification, with no charge, so
@@ -139,11 +166,21 @@
       views, because #709 itself has no changed view, and an edit of a
       component's own markup changes views but no caller prop. One such head
       is #709 with a new value of one prop in every caller of a widely used
-      component. Before you read the memory results, record the number of
-      carried changes and their serialized size. Also compute the largest
-      payload that B can keep on #709: the sum of the props of each instance
-      whose props the entry supplies and whose component has a counterpart,
-      from the `inputChanges` and the view usage of the published details,
+      component. Before you read the memory results, count the carried
+      changes and their bytes at the path, and the base usage reads that the
+      projection still makes in `output.stage`. No timing record carries
+      these counts today: the counts of `review.compare-views` are `views`,
+      `admittedViews`, `unchanged`, `changed`, and `ignoredOnly`
+      (`docs/protocol/mokly-timings.md:64`), and the timing layer passes only
+      the count fields that it lists
+      (`crates/mokly-cli/src/serve_trace_fields.rs:68-74`). So B adds these
+      counters. The published
+      details show the same `inputChanges` whether a change was carried or
+      read through the cap's fallback, so they cannot prove that B carried
+      it. They bound the payload: compute the largest payload that B can keep
+      on #709 as the sum of the props of each instance whose props the entry
+      supplies and whose component has a counterpart, from the
+      `inputChanges` and the view usage of
       `mokly-viewer/entries/{path}.json`.
     - Cal's rule of 2026-12-03 for every performance change applies. Cal
       gave it in the instructions of the performance work, not in this
@@ -213,9 +250,17 @@
   - `plans/follow-ups/parallel-snapshot-renders.md`: the same cause in the
     comparison writer, which renders the same changed base views in
     `output.stage`. Its gain also shows only on pull requests whose views
-    change, the workload that B needs. With B, the writer composes the views
-    that the projection no longer reads, so the two items affect each
-    other's gain. Neither item waits for the other.
+    change, the workload that B needs. With B, the writer composes each
+    dropped view that the projection no longer reads, unless the render cache
+    still holds it, so the two items affect each other's gain. Neither item
+    waits for the other.
+  - `plans/follow-ups/render-document-span-counts-cache-hits.md`: the timing
+    records count render cache hits as `render.document` spans, so the
+    measurement of B counts `render.fragment` spans and `render.cache` hits
+    instead. Neither item waits for the other.
+  - `plans/follow-ups/same-document-skip-comment-names-bytes-only.md`: the
+    doc comment of the skip, which B removes with the skip. Neither item
+    waits for the other.
   - `plans/follow-ups/frame-fact-defaults-to-skip.md`: it changes the
     `DocumentComparison` facts that `Consumer::consume` sets, beside the
     usages that B reads there. Its option C replaces `same_document`, which

@@ -119,6 +119,9 @@
     beside these facts, and keeps them off `DocumentComparison`. Option C
     here replaces `same_document`, which the same-document skip of the
     workspace projection reads. Neither item waits for the other.
+  - [same-document-skip-comment-names-bytes-only.md](./same-document-skip-comment-names-bytes-only.md):
+    the doc comment of the same-document skip, which option C here changes
+    with `same_document`. Neither item waits for the other.
   - [kept-view-charge-misses-new-fields.md](./kept-view-charge-misses-new-fields.md):
     the reuse charge of Serve's kept view comparisons sums the fields of
     `DocumentComparison` by hand. Options B and C here change those fields,
