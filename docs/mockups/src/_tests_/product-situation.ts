@@ -20,6 +20,12 @@ export type ProductSituation = {
    */
   pending?: boolean;
   /**
+   * The plan keeps one of the drawing's controls disabled, as it keeps Create
+   * project disabled while Private is chosen on the free plan, on the page
+   * itself or on the page beneath its open layer.
+   */
+  gated?: boolean;
+  /**
    * The pane opened an overlay over itself — a confirmation, a reveal or its
    * row menu — so the document carries the overlay's dialog beside the
    * frame's, and the mobile layer carries the overlay's where a pane alone

@@ -281,21 +281,26 @@ Depends on: none
 The mockups of the repository step and, after decision 2, the CLI form show
 the choice and the upgrade flow.
 
-- [ ] Add the Public and Private choice to the mockups under
+- [x] Add the Public and Private choice to the mockups under
       `docs/mockups/src/entries/product/account/choose-repository/`.
-- [ ] Add a mockup of an owner on Free with Private chosen, in the flow of
+- [x] Add a mockup of an owner on Free with Private chosen, in the flow of
       decision 3.
-- [ ] Add a mockup of the Billing pane over the step.
-- [ ] Add a mockup of a reader who is not an owner, with Private chosen on
+- [x] Add a mockup of the Billing pane over the step.
+- [x] Add a mockup of a reader who is not an owner, with Private chosen on
       Free.
-- [ ] Add a mockup of the compact Billing route opened from the step.
-- [ ] Add the choice and the upgrade flow to the CLI form mockup.
-- [ ] Update the mockup tests that name "Projects are public on the free
+- [x] Add a mockup of the compact Billing route opened from the step.
+- [x] Add the choice and the upgrade flow to the CLI form mockup.
+- [x] Update the mockup tests that name "Projects are public on the free
       plan."
-- [ ] Run the check that `docs/mockups/README.md` gives. Smoke-test the
+- [x] Run the check that `docs/mockups/README.md` gives. Smoke-test the
       changed pages.
-- [ ] Update the design and the TODOs of this plan for each problem that the
-      mockups show.
+- [x] Add a finished-project drawing that shows Private, for the Team path.
+- [x] Update the design and the TODOs of this plan for each problem that the
+      mockups show. The mockups found that the compact Billing route has no
+      way back to the step without Checkout. It is decision 4.
+- The parity test of the catalogue fails until Milestone 4 draws the choice in
+  the app. The report is in
+  `.context/project-visibility-on-create/report-m1-mockups.md`.
 
 ## Milestone 2: Documentation and protocol
 

@@ -20,55 +20,61 @@ import { paneScreenPath, panes, sections } from "./panes";
 /**
  * The section rail. A pane in `unaddressed` has no address yet, so its entry
  * draws itself, disabled and with no link, as a control with a known label
- * does while a read runs.
+ * does while a read runs. A pane in `absent` is one the scope does not give,
+ * so the rail leaves it out, and a section with no pane left.
  */
 function Rail({
   current,
   unaddressed,
+  absent,
 }: {
   current: SurfaceId;
   unaddressed: readonly PaneId[];
+  absent: readonly PaneId[];
 }) {
+  const shown = panes.filter((pane) => !absent.includes(pane.id));
   return (
     <nav className="fo-dialog-sections" aria-label="Settings sections">
-      {sections.map((section) => (
-        <div className="fo-nav-group" key={section}>
-          <span className="fo-group-label">{section}</span>
-          <div className="fo-nav">
-            {panes
-              .filter((pane) => pane.section === section)
-              .map((pane) => {
-                const entry = (
-                  <>
-                    <span className="fo-nav-icon">
-                      <Icon name={pane.icon} />
-                    </span>
-                    <span className="fo-nav-label">{pane.title}</span>
-                  </>
-                );
-                return unaddressed.includes(pane.id) ? (
-                  <a
-                    key={pane.id}
-                    className="fo-nav-item"
-                    role="link"
-                    aria-disabled="true"
-                  >
-                    {entry}
-                  </a>
-                ) : (
-                  <MockLink
-                    key={pane.id}
-                    className="fo-nav-item"
-                    to={paneScreenPath(pane.id)}
-                    aria-current={current === pane.id ? "page" : undefined}
-                  >
-                    {entry}
-                  </MockLink>
-                );
-              })}
+      {sections
+        .filter((section) => shown.some((pane) => pane.section === section))
+        .map((section) => (
+          <div className="fo-nav-group" key={section}>
+            <span className="fo-group-label">{section}</span>
+            <div className="fo-nav">
+              {shown
+                .filter((pane) => pane.section === section)
+                .map((pane) => {
+                  const entry = (
+                    <>
+                      <span className="fo-nav-icon">
+                        <Icon name={pane.icon} />
+                      </span>
+                      <span className="fo-nav-label">{pane.title}</span>
+                    </>
+                  );
+                  return unaddressed.includes(pane.id) ? (
+                    <a
+                      key={pane.id}
+                      className="fo-nav-item"
+                      role="link"
+                      aria-disabled="true"
+                    >
+                      {entry}
+                    </a>
+                  ) : (
+                    <MockLink
+                      key={pane.id}
+                      className="fo-nav-item"
+                      to={paneScreenPath(pane.id)}
+                      aria-current={current === pane.id ? "page" : undefined}
+                    >
+                      {entry}
+                    </MockLink>
+                  );
+                })}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
     </nav>
   );
 }
@@ -104,7 +110,9 @@ function LayerBar({ current }: { current: SurfaceId }) {
  * viewer stage placeholder, or by the mobile full-screen layer. The stage keeps
  * its slots blank here, because the dialog is the subject of these entries, and
  * it is inert, so the dialog carries the document's single main landmark and
- * heading.
+ * heading. A pane drawn over the page that opened it, such as Billing over the
+ * repository step, draws that page beneath the dialog instead, inert and with
+ * no landmark of its own, and Close returns to it.
  */
 export function SettingsSurface({
   pane,
@@ -113,8 +121,11 @@ export function SettingsSurface({
   title,
   screen,
   unaddressed = [],
+  absent = [],
   modal,
   macApp = false,
+  beneath,
+  close = "product/viewer/standalone",
   children,
 }: {
   pane: SurfaceId;
@@ -130,6 +141,11 @@ export function SettingsSurface({
    */
   unaddressed?: readonly PaneId[];
   /**
+   * The panes that the settings scope does not give, such as the Project
+   * panes over a page with no project. The desktop rail leaves them out.
+   */
+  absent?: readonly PaneId[];
+  /**
    * A confirmation or reveal the pane opened over itself, or on mobile a
    * row's open menu sheet. It is drawn above the frame rather than inside the
    * pane body, because it concerns one row and the list stays where the
@@ -138,6 +154,13 @@ export function SettingsSurface({
   modal?: ReactNode;
   /** Whether the page draws the Mac app window around settings. */
   macApp?: boolean;
+  /**
+   * The page the dialog opened over, drawn beneath it on desktop in place of
+   * the blank stage. A compact surface replaces the page with its layer.
+   */
+  beneath?: ReactNode;
+  /** The drawing that the dialog's Close returns to. */
+  close?: string;
   children: ReactNode;
 }) {
   const heading = <h1 className="fo-dialog-title">{title}</h1>;
@@ -146,7 +169,7 @@ export function SettingsSurface({
       <SettingsDialog
         moklyInstance={"settings-" + pane}
         label="Settings"
-        rail={<Rail current={pane} unaddressed={unaddressed} />}
+        rail={<Rail current={pane} unaddressed={unaddressed} absent={absent} />}
         header={heading}
         actions={
           <Action
@@ -154,7 +177,7 @@ export function SettingsSurface({
             instance="settings-dialog-close"
             tone="quiet"
             size="sm"
-            to="product/viewer/standalone"
+            to={close}
           />
         }
       >
@@ -182,7 +205,7 @@ export function SettingsSurface({
       </a>
       {viewport === "desktop" && (
         <LayerBeneath className="fo-settings-backdrop folio-root">
-          <ViewerStage />
+          {beneath ?? <ViewerStage />}
         </LayerBeneath>
       )}
       <main

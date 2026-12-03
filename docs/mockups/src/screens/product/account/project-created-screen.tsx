@@ -2,7 +2,7 @@ import type { Viewport } from "@mokly/mokly";
 
 import { builds } from "../../../fixtures/builds";
 import { addresses, sample } from "../../../fixtures/product";
-import type { ScreenState } from "../../../fixtures/product-states";
+import type { ScreenState, Visibility } from "../../../fixtures/product-states";
 import {
   billing,
   failureReference,
@@ -17,8 +17,17 @@ import { AccountShell } from "./account-shell";
 /** The default branch the project's first build publishes. */
 const defaultBranch = builds.setup.reference.name;
 
-/** The facts the finished project is set up from, or their waiting form. */
-function ProjectFacts({ waits }: { waits: boolean }) {
+/**
+ * The facts the finished project is set up from, or their waiting form. The
+ * visibility is the one the reader chose on the step that created it.
+ */
+function ProjectFacts({
+  waits,
+  visibility,
+}: {
+  waits: boolean;
+  visibility: Visibility;
+}) {
   return (
     <Facts
       ruled
@@ -34,7 +43,12 @@ function ProjectFacts({ waits }: { waits: boolean }) {
               ["Address", addresses.project],
               ["Repository", sample.repository],
               ["Config", <code key="config">{sample.config}</code>],
-              ["Visibility", billing.publicVisibility],
+              [
+                "Visibility",
+                visibility === "private"
+                  ? sample.visibility
+                  : billing.publicVisibility,
+              ],
             ]
       }
     />
@@ -50,7 +64,13 @@ function ProjectFacts({ waits }: { waits: boolean }) {
  * project and its branch are read, the facts wait and the branch decides which
  * controls there are, so two placeholders hold their boxes.
  */
-function ProjectCreatedBody({ state }: { state: ScreenState }) {
+function ProjectCreatedBody({
+  state,
+  visibility,
+}: {
+  state: ScreenState;
+  visibility: Visibility;
+}) {
   if (state === "error")
     return (
       <>
@@ -72,7 +92,7 @@ function ProjectCreatedBody({ state }: { state: ScreenState }) {
     );
   return (
     <>
-      <ProjectFacts waits={state === "loading"} />
+      <ProjectFacts waits={state === "loading"} visibility={visibility} />
       {state === "loading" ? (
         <div className="fo-account-actions">
           <ControlPlaceholder />
@@ -111,12 +131,23 @@ function ProjectCreatedBody({ state }: { state: ScreenState }) {
 /**
  * The finished project's panel. While the project is read, its title is the
  * project's name, which the answer decides, so the heading holds a bar of its
- * line height, and screen readers hear the heading name the read.
+ * line height, and screen readers hear the heading name the read. The free
+ * plan's projects are public, so every drawing is a public project but the
+ * one that the repository step creates on Team.
  */
-function ProjectCreatedPage({ state }: { state: ScreenState }) {
+function ProjectCreatedPage({
+  state,
+  visibility = "public",
+  screen,
+}: {
+  state: ScreenState;
+  visibility?: Visibility;
+  /** A drawing of one of the screen's own situations names that entry. */
+  screen?: string;
+}) {
   return (
     <AccountShell
-      id={stateScreenPath("product/account/project-created", state)}
+      id={screen ?? stateScreenPath("product/account/project-created", state)}
       title={
         state === "loading"
           ? { bar: "min(10em, 100%)" }
@@ -139,7 +170,7 @@ function ProjectCreatedPage({ state }: { state: ScreenState }) {
         ) : undefined
       }
     >
-      <ProjectCreatedBody state={state} />
+      <ProjectCreatedBody state={state} visibility={visibility} />
     </AccountShell>
   );
 }
@@ -159,4 +190,19 @@ export function ProjectCreatedLoadingScreen(_props: { viewport: Viewport }) {
 
 export function ProjectCreatedErrorScreen(_props: { viewport: Viewport }) {
   return <ProjectCreatedPage state="error" />;
+}
+
+/**
+ * A private project, which the repository step creates on Team: its default
+ * branch's first build runs, as for any project made from an installed
+ * repository, and its visibility reads Private.
+ */
+export function ProjectCreatedPrivateScreen(_props: { viewport: Viewport }) {
+  return (
+    <ProjectCreatedPage
+      state="default"
+      visibility="private"
+      screen="product/account/project-created/private"
+    />
+  );
 }

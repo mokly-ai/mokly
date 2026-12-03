@@ -11,7 +11,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { billing, onboarding } from "../fixtures/product-states";
+import {
+  billing,
+  onboarding,
+  visibilityLines,
+} from "../fixtures/product-states";
 
 import { screenFile } from "./catalogue-paths";
 import type { Viewport } from "./catalogue-paths";
@@ -174,7 +178,26 @@ test("a step waiting for its workspace keeps the ways back it knows", () => {
       );
       assert.equal(attribute(create, "aria-disabled"), "true", id);
       assert.deepEqual(links(page, "Create project"), [], id);
-      assert.ok(page.html.includes(billing.publicProjects), id);
+      // The choice's labels are known too, so it draws itself, disabled, at
+      // the free plan's Public, the most common form, with that choice's line.
+      const radios = elements(
+        page.main,
+        (element) => attribute(element, "role") === "radio",
+      );
+      assert.deepEqual(
+        radios.map((radio) => [
+          label(radio),
+          attribute(radio, "aria-checked"),
+          attribute(radio, "aria-disabled"),
+        ]),
+        [
+          ["Public", "true", "true"],
+          ["Private", "false", "true"],
+        ],
+        id,
+      );
+      assert.ok(page.html.includes(visibilityLines.public), id);
+      assert.ok(!page.html.includes(billing.publicProjects), id);
     }
   }
 });

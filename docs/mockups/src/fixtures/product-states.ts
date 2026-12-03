@@ -242,10 +242,28 @@ export const billing = {
   trial: "Team starts with a " + trialDays + "-day trial.",
   trialing: "Team until 29 Sep, then billed monthly",
   ending: "Team ends 15 Oct",
-  /** A free workspace's projects are created public, so the steps say so. */
+  /**
+   * A free workspace creates only public projects, so the Workspace pane says
+   * so where it lists them. The setup forms draw the visibility choice instead.
+   */
   publicProjects: "Projects are public on the free plan.",
   publicVisibility: "Public",
 } as const;
+
+/**
+ * Who can open a project's publications, for each visibility: the line under
+ * the setup forms' visibility choice and the visibility modal's question over
+ * the Project pane say the same, so each is written once.
+ */
+export const visibilityLines = {
+  public:
+    "Anyone with the link will be able to open this project’s publications.",
+  private:
+    "Only project members will be able to open this project’s publications.",
+} as const;
+
+/** Who can open a project's publications. */
+export type Visibility = keyof typeof visibilityLines;
 
 /** A deliberately nonfunctional, one-time example; never a credential. */
 export const exampleToken = "mkc_example_not_a_credential";

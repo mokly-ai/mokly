@@ -10,13 +10,16 @@ import { RepositoryForm } from "./choose-repository-form";
 import type { RepositoryActivity } from "./choose-repository-form";
 import { PublishWithCli } from "./cli-link";
 import type { Accounts } from "./repository-field";
+import { ownerChosePrivate, planDefault } from "./visibility-choice";
+import type { VisibilitySetting } from "./visibility-choice";
 
 /**
  * The step for a workspace with two connected accounts unless a drawing says
  * otherwise. The route draws it only for a connected workspace, which is the
  * CLI form it offers, and a project made from an installed repository builds.
  * While the step reads, where the line to the CLI form leads is not known yet,
- * so the line draws its words as text.
+ * so the line draws its words as text. Beneath the settings dialog that its
+ * Open billing opens, the step keeps the answers the reader gave.
  */
 function ChooseRepositoryPage({
   state,
@@ -24,6 +27,8 @@ function ChooseRepositoryPage({
   open,
   slugRefused,
   activity,
+  choice,
+  beneath,
   screen,
 }: {
   state: ScreenState;
@@ -31,6 +36,8 @@ function ChooseRepositoryPage({
   open?: boolean;
   slugRefused?: boolean;
   activity?: RepositoryActivity;
+  choice?: VisibilitySetting;
+  beneath?: boolean;
   screen?: string;
 }) {
   const frame = {
@@ -38,6 +45,7 @@ function ChooseRepositoryPage({
     title: "Choose a repository",
     identity: { kind: "signed-in" },
     step: 3,
+    beneath,
   } as const;
   const body = (waiting?: ReactNode) => (
     <RepositoryForm
@@ -47,6 +55,7 @@ function ChooseRepositoryPage({
       slugRefused={slugRefused}
       activity={activity}
       waiting={waiting}
+      choice={choice}
     />
   );
   return state === "loading" ? (
@@ -152,5 +161,56 @@ export function ChooseRepositoryOneAccountScreen(_props: {
       accounts="one"
       screen="product/account/choose-repository/one-account"
     />
+  );
+}
+
+/**
+ * An owner chose Private on the free plan: the plan consequence offers Open
+ * billing, and Create project waits disabled until the plan is Team.
+ */
+export function ChooseRepositoryPrivateScreen(_props: { viewport: Viewport }) {
+  return (
+    <ChooseRepositoryPage
+      state="default"
+      choice={ownerChosePrivate}
+      screen="product/account/choose-repository/private"
+    />
+  );
+}
+
+/**
+ * A member chose Private on the free plan: only an owner opens Billing, so
+ * the consequence says to ask one, and Create project waits disabled.
+ */
+export function ChooseRepositoryPrivateMemberScreen(_props: {
+  viewport: Viewport;
+}) {
+  return (
+    <ChooseRepositoryPage
+      state="default"
+      choice={{ ...ownerChosePrivate, role: "member" }}
+      screen="product/account/choose-repository/private/member"
+    />
+  );
+}
+
+/** A workspace on Team: the choice starts at Private and needs no plan line. */
+export function ChooseRepositoryTeamScreen(_props: { viewport: Viewport }) {
+  return (
+    <ChooseRepositoryPage
+      state="default"
+      choice={{ visibility: planDefault("team"), plan: "team", role: "owner" }}
+      screen="product/account/choose-repository/private/team"
+    />
+  );
+}
+
+/**
+ * The step beneath the settings dialog that the owner's Open billing opens:
+ * the page the reader left, Private chosen, which Close returns to.
+ */
+export function RepositoryStepBeneath() {
+  return (
+    <ChooseRepositoryPage state="default" choice={ownerChosePrivate} beneath />
   );
 }

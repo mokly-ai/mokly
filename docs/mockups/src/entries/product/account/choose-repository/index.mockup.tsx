@@ -20,7 +20,7 @@ const screens = {
 export default defineScreen({
   title: "Choose repository",
   description:
-    "A workspace with two connected GitHub accounts: the Repository select grouped by account and closed on the chosen repository, the line that changes the list opening the GitHub accounts pane, config path, the project slug with its address, Create project, and the line to the CLI form beneath. Static controls depict the documented action; no live writes occur.",
+    "A workspace with two connected GitHub accounts: the Repository select grouped by account and closed on the chosen repository, the line that changes the list opening the GitHub accounts pane, config path, the project slug with its address, the Visibility choice at the free plan's Public with its line, Create project, and the line to the CLI form beneath. Static controls depict the documented action; no live writes occur.",
 
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
@@ -57,7 +57,7 @@ export default defineScreen({
       slug: "loading",
       title: "Choose repository \u00b7 Loading",
       description:
-        "The workspace and its repositories loading: the step's own form, with Loading repositories… in the Repository field, the other fields and the address in waiting form, Create project disabled, and the manage line and the line to the CLI form as text with no link. Static controls depict the documented action; no live writes occur.",
+        "The workspace and its repositories loading: the step's own form, with Loading repositories… in the Repository field, the other fields and the address in waiting form, the Visibility choice disabled at the free plan's Public, Create project disabled, and the manage line and the line to the CLI form as text with no link. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "account", "loading"],
       props: { state: "loading" },
     },

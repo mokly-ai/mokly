@@ -75,6 +75,11 @@ export const panes = [
 
 export type PaneId = (typeof panes)[number]["id"];
 
+/** The panes that need a project, which some pages do not name. */
+export const projectPanes: readonly PaneId[] = panes
+  .filter((pane) => pane.section === "Project")
+  .map((pane) => pane.id);
+
 /** The mobile index is a route of the same registry, not a pane of its own. */
 export type SurfaceId = PaneId | "sections";
 

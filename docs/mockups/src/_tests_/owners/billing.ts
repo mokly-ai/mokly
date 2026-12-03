@@ -92,6 +92,13 @@ export const billingOwners = {
     region: "pane",
     files: ["settings/panes/billing-plans.tsx"],
   },
+  // The free plan as the repository step's Open billing opens it, over the
+  // step: the plans own its Upgrade to Team and its state title, and the step
+  // beneath answers for its own labels in its own drawings.
+  "product/settings/billing/repository-step": {
+    region: "pane",
+    files: ["settings/panes/billing-plans.tsx"],
+  },
   // The plans in the desktop app's window, where each Stripe action carries
   // the external glyph because it opens Stripe's pages in the browser.
   "product/settings/billing/desktop": {

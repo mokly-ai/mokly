@@ -1,12 +1,14 @@
 import { WriteFailure } from "../../../entries/design/write-failure.mockup";
 import { sample } from "../../../fixtures/product";
-import { billing, failureReference } from "../../../fixtures/product-states";
+import type { Visibility } from "../../../fixtures/product-states";
+import {
+  billing,
+  failureReference,
+  visibilityLines,
+} from "../../../fixtures/product-states";
 import { Action } from "../page-parts";
 
 import { SettingsModal } from "./settings-modal";
-
-/** Who can open the project's publications. */
-export type Visibility = "public" | "private";
 
 /**
  * The visibility question over the Project pane. While its write runs, the
@@ -64,11 +66,7 @@ export function VisibilityModal({
       title={"Make " + sample.project + " " + next + "?"}
       instance="project-visibility"
     >
-      <span className="fo-note-detail">
-        {makingPrivate
-          ? "Only project members will be able to open this project’s publications."
-          : "Anyone with the link will be able to open this project’s publications."}
-      </span>
+      <span className="fo-note-detail">{visibilityLines[next]}</span>
       {planRefused ? (
         <WriteFailure
           moklyInstance="project-plan-failure"

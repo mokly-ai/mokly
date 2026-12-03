@@ -4,6 +4,7 @@ import {
   ProjectCreatedEmptyScreen,
   ProjectCreatedErrorScreen,
   ProjectCreatedLoadingScreen,
+  ProjectCreatedPrivateScreen,
   ProjectCreatedScreen,
 } from "../../../screens/product/account/project-created-screen";
 
@@ -13,6 +14,7 @@ const screens = {
   empty: ProjectCreatedEmptyScreen,
   loading: ProjectCreatedLoadingScreen,
   error: ProjectCreatedErrorScreen,
+  private: ProjectCreatedPrivateScreen,
 };
 
 export default defineScreen({
@@ -31,7 +33,9 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "empty", "loading", "error"] } },
+    properties: {
+      state: { enum: ["default", "empty", "loading", "error", "private"] },
+    },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -62,6 +66,14 @@ export default defineScreen({
         "Project created \u2014 error scenario. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "account", "error"],
       props: { state: "error" },
+    },
+    {
+      slug: "private",
+      title: "Project created \u00b7 Private",
+      description:
+        "A private project, which the repository step creates on Team: the default branch's first build runs, the Visibility fact reads Private, and Open project leads to the viewer where the build runs. Static controls depict the documented action; no live writes occur.",
+      tags: ["product", "folio", "account", "private"],
+      props: { state: "private" },
     },
   ],
 });

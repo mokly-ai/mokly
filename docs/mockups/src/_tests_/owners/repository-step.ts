@@ -1,0 +1,77 @@
+import type { Owner } from "../app-regions";
+
+/**
+ * The repository step and the CLI form beside it, the two forms of setup's
+ * third step. Each drawing is the form's own, so the form's module answers for
+ * it, beside the shared parts it draws.
+ */
+export const repositoryStepOwners = {
+  "product/account/choose-repository": {
+    region: "panelled",
+    files: ["screens/account/choose-repository-screen.tsx"],
+  },
+  // The select open over its sections, and the flat select of a workspace
+  // with one account: the step's own drawings, so its own module answers.
+  "product/account/choose-repository/open": {
+    region: "panelled",
+    files: ["screens/account/choose-repository-screen.tsx"],
+  },
+  "product/account/choose-repository/one-account": {
+    region: "panelled",
+    files: ["screens/account/choose-repository-screen.tsx"],
+  },
+  "product/account/choose-repository/creating": {
+    region: "panelled",
+    files: ["screens/account/choose-repository-screen.tsx"],
+  },
+  // Private chosen on the free plan and the step on Team: the step's own
+  // drawings. The owner's Open billing is the plan consequence's, which every
+  // surface draws through its one shared part.
+  "product/account/choose-repository/private": {
+    region: "panelled",
+    files: [
+      "screens/account/choose-repository-screen.tsx",
+      "components/plan-consequence.tsx",
+    ],
+  },
+  "product/account/choose-repository/private/member": {
+    region: "panelled",
+    files: ["screens/account/choose-repository-screen.tsx"],
+  },
+  "product/account/choose-repository/private/team": {
+    region: "panelled",
+    files: ["screens/account/choose-repository-screen.tsx"],
+  },
+  // The CLI form is a route of its own, `/:workspace/-/new/cli`.
+  "product/account/choose-repository/cli": {
+    region: "panelled",
+    files: ["screens/account/cli-form-screen.tsx"],
+  },
+  "product/account/choose-repository/cli/workspace-loading": {
+    region: "panelled",
+    files: ["screens/account/cli-form-screen.tsx"],
+  },
+  "product/account/choose-repository/cli/private": {
+    region: "panelled",
+    files: [
+      "screens/account/cli-form-screen.tsx",
+      "components/plan-consequence.tsx",
+    ],
+  },
+  // The project's address is drawn by the part both project forms share: the
+  // slug, its preview and the suggestion's own pending and failed states.
+  "product/account/choose-repository/slug-taken": {
+    region: "panelled",
+    files: [
+      "screens/account/choose-repository-screen.tsx",
+      "screens/account/project-address.tsx",
+    ],
+  },
+  "product/account/choose-repository/suggestion-loading": {
+    region: "panelled",
+    files: [
+      "screens/account/choose-repository-screen.tsx",
+      "screens/account/project-address.tsx",
+    ],
+  },
+} as const satisfies Record<string, Owner>;

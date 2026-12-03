@@ -176,9 +176,14 @@ generator emits; only the content differs.
   the product already says. `askOwner` is what everyone who cannot start
   Checkout is told in place of that way on, in the modal and on the stage.
 - The account steps draw the workspace at the beginning, on the free plan,
-  where the project it creates is public and the steps say so. The settings
-  and viewer families draw the same workspace once it is on Team, with that
-  project private: one lifecycle, in the order a reader walks it.
+  where the setup forms' visibility choice starts at Public. Their Private
+  drawings show what the free plan asks of an owner and of a member, and one
+  drawing shows the choice on Team, where it starts at Private, with the
+  finished private project that it creates.
+  `visibilityLines` holds the line under each choice, which the visibility
+  modal asks too. The settings and viewer families draw the same workspace
+  once it is on Team, with that project private: one lifecycle, in the order a
+  reader walks it.
 
 The default drawing and its empty, loading and error variants are independent
 static snapshots.

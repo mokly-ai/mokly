@@ -4,7 +4,7 @@ import { Pending } from "../page-parts";
 import { TextBar } from "../placeholders";
 
 import { TeamPlanWaiting } from "./billing-plans";
-import { panes } from "./panes";
+import { projectPanes } from "./panes";
 import { SettingsSurface } from "./surface";
 
 /**
@@ -44,11 +44,6 @@ export function SettingsBillingScopeLoadingScreen({
     </SettingsSurface>
   );
 }
-
-/** The panes that need a project, which a workspace's route does not name. */
-const projectPanes = panes
-  .filter((pane) => pane.section === "Project")
-  .map((pane) => pane.id);
 
 /**
  * The Billing pane's durable route, as Stripe returns to it, while the route

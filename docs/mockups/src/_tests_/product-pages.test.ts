@@ -166,15 +166,16 @@ test("the account family leaves for the public site only where the contract allo
         );
         // The finished project's one documentation link is the CI setup
         // guide: secondary while the default branch is publishing, and the
-        // leading action once nothing is.
+        // leading action once nothing is. The private project that the step
+        // creates on Team is the finished project too, with its build running.
         assert.equal(
           html.includes('href="' + site.publishFromCi + '"'),
-          screen === "project-created" && state === "default",
+          owner === "project-created" && state === "default",
           id + " CI setup guide link",
         );
         assert.equal(
           html.includes(">Publish from CI<"),
-          screen === "project-created" &&
+          owner === "project-created" &&
             (state === "default" || state === "empty"),
           id + " CI setup guide",
         );

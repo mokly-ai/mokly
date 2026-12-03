@@ -24,7 +24,10 @@ import {
 import { documentViolations } from "./document-policy";
 import { focusPolicyViolations } from "./focus-policy";
 import { inventoryPages } from "./product-inventory";
-import { pendingSituationPaths } from "./product-situations";
+import {
+  gatedSituationPaths,
+  pendingSituationPaths,
+} from "./product-situations";
 import { settingsDocumentViolations } from "./settings-document-policy";
 
 const screenshots = resolve(catalogueRoot, "../../.context/mockups-smoke");
@@ -43,12 +46,16 @@ const disabledStates = new Set(
 
 /**
  * Whether one entry draws a disabled control on purpose: a product screen's
- * empty or loading state, a write in flight, or a component's disabled
- * variant.
+ * empty or loading state, a write in flight, a control the plan keeps
+ * disabled, or a component's disabled variant.
  */
 function disabledByDesign(path: string): boolean {
   if (path.split("/")[0] === "design") return path.endsWith("/disabled");
-  return disabledStates.has(path) || pendingSituationPaths.includes(path);
+  return (
+    disabledStates.has(path) ||
+    pendingSituationPaths.includes(path) ||
+    gatedSituationPaths.includes(path)
+  );
 }
 
 test("the complete generated catalogue is present", () => {

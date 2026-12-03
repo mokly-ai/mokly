@@ -103,19 +103,24 @@ export const sentences: Partial<
   "product/viewer/standalone/project-loading": ["Opening your project"],
 };
 
+/** What a free workspace's projects were said to be before the choice. */
+const publicOnFree = {
+  sentence: "Projects are public on the free plan.",
+  constant: { file: "api/labels.ts", name: "publicOnFree" },
+} as const;
+
 /**
  * Sentences deliberately removed from a drawing. Each must stay out of both the
  * generated page and the source that owns the running screen, whether that
  * source writes the sentence or reaches for the constant that holds it. A
- * sentence with no shared home is declared as itself.
+ * sentence with no shared home is declared as itself. The two setup forms
+ * draw the visibility choice in place of the free plan's sentence, which only
+ * the Workspace pane keeps.
  */
 export const droppedSentences: Partial<
   Record<ScreenId, readonly SentenceDeclaration[]>
 > = {
-  "product/account/project-created": [
-    {
-      sentence: "Projects are public on the free plan.",
-      constant: { file: "api/labels.ts", name: "publicOnFree" },
-    },
-  ],
+  "product/account/project-created": [publicOnFree],
+  "product/account/choose-repository": [publicOnFree],
+  "product/account/choose-repository/cli": [publicOnFree],
 };

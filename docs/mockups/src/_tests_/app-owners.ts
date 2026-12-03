@@ -19,6 +19,7 @@ import { buildOwners } from "./owners/build";
 import { memberRemovalOwners } from "./owners/member-removal";
 import { memberOwners } from "./owners/members";
 import { projectOwners } from "./owners/project";
+import { repositoryStepOwners } from "./owners/repository-step";
 import { viewerPanelOwners } from "./owners/viewer-panels";
 import { viewerStageOwners } from "./owners/viewer-stage";
 import { workspaceOwners } from "./owners/workspace";
@@ -29,6 +30,7 @@ export const repository = resolve(catalogueRoot, "../..");
 
 const owners = {
   ...accountOwners,
+  ...repositoryStepOwners,
   ...workspaceOwners,
   ...memberOwners,
   ...billingOwners,

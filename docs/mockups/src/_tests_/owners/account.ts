@@ -222,55 +222,18 @@ export const accountOwners = {
     region: "panelled",
     files: ["screens/account/connect-screen.tsx"],
   },
-  "product/account/choose-repository": {
-    region: "panelled",
-    files: ["screens/account/choose-repository-screen.tsx"],
-  },
-  // The select open over its sections, and the flat select of a workspace
-  // with one account: the step's own drawings, so its own module answers.
-  "product/account/choose-repository/open": {
-    region: "panelled",
-    files: ["screens/account/choose-repository-screen.tsx"],
-  },
-  "product/account/choose-repository/one-account": {
-    region: "panelled",
-    files: ["screens/account/choose-repository-screen.tsx"],
-  },
-  "product/account/choose-repository/creating": {
-    region: "panelled",
-    files: ["screens/account/choose-repository-screen.tsx"],
-  },
-  // The CLI form is a route of its own, `/:workspace/-/new/cli`.
-  "product/account/choose-repository/cli": {
-    region: "panelled",
-    files: ["screens/account/cli-form-screen.tsx"],
-  },
-  "product/account/choose-repository/cli/workspace-loading": {
-    region: "panelled",
-    files: ["screens/account/cli-form-screen.tsx"],
-  },
-  // The project's address is drawn by the part both project forms share: the
-  // slug, its preview and the suggestion's own pending and failed states.
-  "product/account/choose-repository/slug-taken": {
-    region: "panelled",
-    files: [
-      "screens/account/choose-repository-screen.tsx",
-      "screens/account/project-address.tsx",
-    ],
-  },
-  "product/account/choose-repository/suggestion-loading": {
-    region: "panelled",
-    files: [
-      "screens/account/choose-repository-screen.tsx",
-      "screens/account/project-address.tsx",
-    ],
-  },
   "product/account/project-created": {
     region: "panelled",
     files: [
       "screens/account/project-created-screen.tsx",
       "screens/app/project-route.tsx",
     ],
+  },
+  // The private project the step creates on Team: the screen's own drawing,
+  // whose one control its own module writes.
+  "product/account/project-created/private": {
+    region: "panelled",
+    files: ["screens/account/project-created-screen.tsx"],
   },
   "product/account/invitation-accept": {
     region: "panelled",

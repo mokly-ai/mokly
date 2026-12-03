@@ -29,7 +29,9 @@ test("each destination is a drawn page chosen by the context it is given", () =>
     for (const path of [setupStep(installation), cliForm(installation)])
       assert.ok(drawn.has(path), installation + " " + path);
   for (const builds of ["available", "unavailable"] as const)
-    assert.ok(drawn.has(projectCreated(builds)), builds);
+    assert.ok(drawn.has(projectCreated(builds, "public") ?? ""), builds);
+  const privateProject = projectCreated("available", "private");
+  assert.ok(drawn.has(privateProject ?? ""), "private");
   assert.deepEqual(installations.map(setupStep), [
     "product/account/choose-repository",
     "product/account/install-app",
@@ -40,11 +42,18 @@ test("each destination is a drawn page chosen by the context it is given", () =>
     "product/account/choose-repository/cli/empty",
     "product/account/choose-repository/cli/empty",
   ]);
-  assert.equal(projectCreated("available"), "product/account/project-created");
   assert.equal(
-    projectCreated("unavailable"),
+    projectCreated("available", "public"),
+    "product/account/project-created",
+  );
+  assert.equal(
+    projectCreated("unavailable", "public"),
     "product/account/project-created/empty",
   );
+  // A private project reads Private on its own drawing of the running build,
+  // and no drawing shows a private project that cannot build.
+  assert.equal(privateProject, "product/account/project-created/private");
+  assert.equal(projectCreated("unavailable", "private"), undefined);
 });
 
 test("the CLI form a workspace reaches goes back where it came from and claims only what is done", () => {
@@ -71,14 +80,23 @@ test("each creation link lands on the finished project its build context draws",
         drawnPage("product/account/choose-repository", viewport),
         "Create project",
       ).map(destination),
-      [projectCreated("available")],
+      [projectCreated("available", "public")],
     );
     assert.deepEqual(
       links(
         drawnPage("product/account/choose-repository/cli", viewport),
         "Create project",
       ).map(destination),
-      [projectCreated("unavailable")],
+      [projectCreated("unavailable", "public")],
+    );
+    // On Team the step creates the project private, so it lands on the
+    // finished project that reads Private.
+    assert.deepEqual(
+      links(
+        drawnPage("product/account/choose-repository/private/team", viewport),
+        "Create project",
+      ).map(destination),
+      [projectCreated("available", "private")],
     );
   }
 });

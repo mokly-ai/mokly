@@ -84,3 +84,12 @@ export function situationStatePaths(
 export const pendingSituationPaths = productSituations
   .filter((situation) => "pending" in situation && situation.pending)
   .flatMap((situation) => situationStatePaths(situation));
+
+/**
+ * Situation screens whose plan keeps a control disabled, such as Create
+ * project while Private is chosen on the free plan. The disabled control is
+ * drawn on purpose, as it is in an empty or loading state.
+ */
+export const gatedSituationPaths = productSituations
+  .filter((situation) => "gated" in situation && situation.gated)
+  .flatMap((situation) => situationStatePaths(situation));

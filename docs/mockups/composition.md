@@ -77,8 +77,12 @@ Create workspace's write, the workspace and project address editors,
 the install step's member, reviewer and connect drawings, its write and its
 suspension while its link is read or after that read failed, in the
 `product/account/install-app` folder, the repository step's open select, its
-one-account select, its write and its CLI form with its wait for the
-workspace, the project pane's Automatic builds switch while it saves, the
+one-account select, its write, its Private choice on the free plan for an
+owner, with a member's choice and the choice on Team as its variants, and its
+CLI form with its wait for the workspace and its own Private choice, the
+Billing pane over the repository step, the finished project's private
+drawing, the project pane's Automatic builds
+switch while it saves, the
 Account, Workspace, Members, Project, Delete project and Billing panes asked
 for by their address while the settings scope loads, the Account pane while
 the session loads, the Billing pane's durable route on a wide surface until it

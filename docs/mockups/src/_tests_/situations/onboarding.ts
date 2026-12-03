@@ -83,6 +83,36 @@ export const onboardingSituations = [
     states: ["default"],
     pending: true,
   },
+  // Private chosen on the free plan, by an owner, whose Open billing opens the
+  // Billing pane, and by a member, who is told to ask an owner, and the step
+  // on Team, whose choice starts at Private. The plan keeps Create project
+  // disabled on the free plan. The step's page already draws five, so the
+  // choice owns a folder beside it.
+  {
+    path: "product/account/choose-repository/private",
+    family: "account",
+    screen: "choose-repository",
+    name: "private",
+    states: ["default"],
+    gated: true,
+  },
+  {
+    path: "product/account/choose-repository/private/member",
+    family: "account",
+    screen: "choose-repository",
+    name: "member",
+    parent: "product/account/choose-repository/private",
+    states: ["default"],
+    gated: true,
+  },
+  {
+    path: "product/account/choose-repository/private/team",
+    family: "account",
+    screen: "choose-repository",
+    name: "team",
+    parent: "product/account/choose-repository/private",
+    states: ["default"],
+  },
   {
     path: "product/account/choose-repository/cli",
     family: "account",
@@ -100,6 +130,27 @@ export const onboardingSituations = [
     parent: "product/account/choose-repository/cli",
     states: ["default"],
     pending: true,
+  },
+  // The CLI form's own drawing of Private on the free plan, beside the form,
+  // which already draws five.
+  {
+    path: "product/account/choose-repository/cli/private",
+    family: "account",
+    screen: "choose-repository",
+    name: "private",
+    parent: "product/account/choose-repository/cli",
+    sibling: true,
+    states: ["default"],
+    gated: true,
+  },
+  // The private project that the repository step creates on Team: the
+  // finished project's fifth drawing.
+  {
+    path: "product/account/project-created/private",
+    family: "account",
+    screen: "project-created",
+    name: "private",
+    states: ["default"],
   },
   {
     path: "product/account/install-app/member",

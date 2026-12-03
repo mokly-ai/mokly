@@ -8,7 +8,6 @@ import { WriteFailure } from "../../../entries/design/write-failure.mockup";
 import { addresses } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import {
-  billing,
   causes,
   failureReference,
   onboarding,
@@ -21,6 +20,20 @@ import type { Installation } from "../setup-destinations";
 
 import { AccountShell } from "./account-shell";
 import type { SetupStep } from "./setup-progress";
+import {
+  freeDefault,
+  ownerChosePrivate,
+  planGates,
+  VisibilityChoice,
+} from "./visibility-choice";
+import type { VisibilitySetting } from "./visibility-choice";
+
+/**
+ * The Billing pane that the form's Open billing opens. The catalogue draws the
+ * pane over the repository step, not over this form, so it leads to the free
+ * plan's own drawing of the pane.
+ */
+const freeBilling = "product/settings/billing/empty";
 
 /**
  * A project with no repository the App reads. The reader names the repository
@@ -43,13 +56,22 @@ import type { SetupStep } from "./setup-progress";
  * screen readers hear the operation, so nothing is said twice and nothing is
  * inserted. While the workspace is read, the form draws its waiting form, and
  * the address, which the workspace decides, names the read.
+ *
+ * The project's visibility is chosen as on the repository step, with the same
+ * control and the same plan consequence: Private chosen on the free plan keeps
+ * Create project disabled until the plan is Team.
  */
 function CliFormPage({
   state,
   installation,
+  choice = freeDefault,
+  screen,
 }: {
   state: ScreenState | "workspace-loading";
   installation: Installation;
+  choice?: VisibilitySetting;
+  /** A drawing of one of the form's own situations names that entry itself. */
+  screen?: string;
 }) {
   const untouched = state === "empty";
   const creating = state === "loading";
@@ -59,10 +81,18 @@ function CliFormPage({
   ) : (
     <Action
       label="Create project"
-      to={state === "default" ? projectCreated("unavailable") : undefined}
+      to={
+        state === "default"
+          ? projectCreated("unavailable", choice.visibility)
+          : undefined
+      }
       tone="primary"
       block
-      disabled={untouched || state === "workspace-loading"}
+      disabled={
+        untouched ||
+        state === "workspace-loading" ||
+        planGates(choice.plan, choice.visibility)
+      }
     />
   );
   const form = (waiting?: ReactNode) => {
@@ -104,7 +134,11 @@ function CliFormPage({
             }
           />
         )}
-        <p className="fo-copy">{billing.publicProjects}</p>
+        <VisibilityChoice
+          setting={choice}
+          billingPane={freeBilling}
+          disabled={waits || creating}
+        />
         {state === "error" && (
           <p className="fo-copy" role="alert">
             {causes.duplicate}{" "}
@@ -129,7 +163,8 @@ function CliFormPage({
   const complete: readonly SetupStep[] =
     installation === "connected" ? [1, 2] : [1];
   const frame = {
-    id: stateScreenPath("product/account/choose-repository/cli", state),
+    id:
+      screen ?? stateScreenPath("product/account/choose-repository/cli", state),
     title: "Publish with the CLI",
     identity: { kind: "signed-in" },
     step: 3,
@@ -167,4 +202,19 @@ export function CliFormErrorScreen(_props: { viewport: Viewport }) {
  */
 export function CliFormWorkspaceLoadingScreen(_props: { viewport: Viewport }) {
   return <CliFormPage state="workspace-loading" installation="connected" />;
+}
+
+/**
+ * An owner chose Private on the free plan: the plan consequence offers Open
+ * billing, and Create project waits disabled until the plan is Team.
+ */
+export function CliFormPrivateScreen(_props: { viewport: Viewport }) {
+  return (
+    <CliFormPage
+      state="default"
+      installation="connected"
+      choice={ownerChosePrivate}
+      screen="product/account/choose-repository/cli/private"
+    />
+  );
 }
