@@ -1,0 +1,34 @@
+# CSS matching reads qualified attribute names
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from the branch `calummoore/high-component-usage-fgsr`, the wider fix of review finding 2.
+- **Location:** `crates/mokly-html/src/html_sink.rs:159-167`, `crates/mokly-html/src/tree.rs:12-19`, `crates/mokly-css/src/match_tree.rs:29`, `crates/mokly-compare/src/matching_tree.rs:159-163`, and `crates/mokly-css/src/selector_element.rs:17-30` and `:95-117`.
+- **Reason:** The fix changes how the HTML tree carries attribute names across several consumers, and that branch fixed the known case with a local lookup.
+
+- **Terms:**
+  - **Match tree:** the element tree of one rendered view that Mokly builds to test CSS selectors.
+  - **Namespace wildcard:** the `*|` in a CSS attribute selector such as `[*|href]`. It accepts an attribute with that local name in any namespace.
+  - **Excluded:** evidence that a changed stylesheet has no changed rule that applies on a view. It gives the view no Changes row.
+- **Background:**
+  - The HTML parser, html5ever 0.39.0, puts some attributes of SVG and MathML elements in a namespace. Its table is in `src/tree_builder/mod.rs:1830-1840` of that crate and has 11 entries, such as `xlink:href` (prefix `xlink`, local name `href`).
+  - `attribute` in `crates/mokly-html/src/html_sink.rs:159-167` keeps only a qualified string in `tree::Attribute` (`crates/mokly-html/src/tree.rs:12-19`). The match tree builder (`crates/mokly-compare/src/matching_tree.rs:159-163`) copies that string as the attribute key.
+  - Before 2026-12-03, `a[*|href]` missed `xlink:href` on an SVG link, so Mokly excluded a rule that the browser applies there.
+  - On 2026-12-03 the branch `calummoore/high-component-usage-fgsr` fixed that case. `attr_matches` in `crates/mokly-css/src/selector_element.rs:95-117` also looks up the prefixed foreign attributes for a namespace wildcard on an SVG or MathML element. Its table at `selector_element.rs:17-30` copies 10 of the parser's 11 entries. It leaves out `xmlns`, because the parser gives `xmlns` an empty prefix and the plain lookup then covers it, once `plans/follow-ups/svg-xmlns-gets-empty-prefix.md` stops `attribute` from writing `:xmlns`.
+- **Problem:** CSS matching knows each attribute only by its qualified string. So a namespace wildcard needs a copied table of the parser's foreign names.
+- **Impact if no action:** The copied table can drift from a later parser version, and a wildcard selector on an attribute outside it is excluded where the browser applies it. The risk is low while html5ever's table stays the same.
+- **Root question:** How should CSS matching know the namespace and local name of each attribute?
+- **Options:**
+  - **A.** Keep the copied table and add a test that compares it with the parser's foreign names for each entry. Cost: a test that must follow each parser upgrade. Effort: Small.
+  - **B.** Carry the parsed local name and namespace of each attribute in `tree::Attribute` and in the match tree. Use them in `attr_matches`, and write the qualified spelling only for HTML output. Delete the copied table. About 30 non-test files read `.attributes`. Those that need the full prefixed name must keep it: `crates/mokly-graph/src/reference_positions.rs:39`, which reads `"xlink:href"`, `AttributeRecord` in `crates/mokly-graph/src/document_annotations.rs:10-24`, the HTML output in `crates/mokly-html/src/serialize.rs`, and `crates/mokly-compare/src/css_documents.rs:42` and `:46`. Risk: a wide change to a shared tree type. Effort: Medium.
+- **Left out:**
+  - Split every stored name at a colon: an HTML attribute can hold a literal colon in its name, so `:not([*|x])` would miss on such an attribute, and the analysis would call a view unchanged where a rule applies.
+  - Keep every namespace-wildcard selector unresolved: the 2026-12-03 lookup already matches these selectors as the browser does, so this would only add false Changes rows.
+- **Wider fix:** B, because the matcher then reads the parsed identity for every attribute.
+- **Previous examples:** `plans/follow-ups/svg-xmlns-gets-empty-prefix.md` comes from the same conversion of parsed names to qualified strings.
+- **Related:**
+  - `plans/follow-ups/svg-xmlns-gets-empty-prefix.md`: same function, `attribute` in `html_sink.rs`. Its option B writes each foreign name from its namespace and local name. Option B here needs the same data, so do both in one pass.
+  - `plans/follow-ups/ignored-content-hides-css-selector-matches.md` and `plans/follow-ups/one-sided-ignore-region-leaves-css-matching.md`: their fixes also change `MatchElement` and the builder in `matching_tree.rs`.
+  - `plans/follow-ups/css-evidence-skips-frame-documents.md`: it names `match_tree.rs`, and its option C reads attributes on both tree types.
+- **Recommendation:** B. It removes the copied table with one change to the tree.
+- **Action:** fix after merge, apply B, because it changes the HTML tree that several consumers read.

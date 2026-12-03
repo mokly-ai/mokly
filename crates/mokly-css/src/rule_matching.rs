@@ -1,6 +1,7 @@
 //! Pure per-rule matching against both composed documents with retained element proof.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::ControlFlow;
 
 use cssparser_next::Parser;
 use mokly_model::review_affected::ReviewSide;
@@ -13,7 +14,7 @@ use selectors::parser::{ParseRelative, SelectorList};
 use crate::match_tree::MatchTree;
 use crate::rules::{ConditionKind, Rule, RuleChange, RuleDiff, RuleFailure};
 use crate::selector_element::Cursor;
-use crate::selector_impl::SelectorParser;
+use crate::selector_impl::{Implementation, SelectorParser};
 use crate::selector_nesting::combine;
 use crate::selector_scope::{broaden_nested, parent_has_anchor};
 
@@ -41,7 +42,8 @@ pub struct SelectorMatch {
     pub selector: String,
     /// An unsupported or conservative construct prevented proof.
     pub unresolved: bool,
-    /// Every potential matching element on both available sides.
+    /// Every potential matching element on both available sides of a resolved selector.
+    /// An unresolved selector keeps none.
     pub elements: Vec<ElementMatch>,
 }
 
@@ -69,7 +71,8 @@ pub enum DocumentMatching {
 /// broadening keeps, a relational selector over a too-deep tree, and a parse failure.
 /// Each check only marks the selector unresolved, so their order is not observable.
 /// A changed custom declaration is kept after matching, only where the selector matches,
-/// because it reaches only the matched elements and their descendants.
+/// because it reaches only the matched elements and their descendants. Its scan stops at
+/// the first match, and each selector of a change is matched once.
 pub fn match_document(
     diff: &RuleDiff,
     before: Option<&MatchTree>,
@@ -104,6 +107,7 @@ pub fn match_document(
                 let mut seen_by_selector: BTreeMap<String, BTreeSet<(ReviewSide, usize)>> =
                     BTreeMap::new();
                 let mut operations = 0;
+                let mut matched = BTreeSet::new();
                 for rule in change.before.iter().chain(&change.after) {
                     let selectors = if rule.selectors.is_empty() {
                         vec![rule.at_rule.as_ref().map_or(String::new(), |at| {
@@ -144,6 +148,9 @@ pub fn match_document(
                             record.unresolved = true;
                             continue;
                         }
+                        if !matched.insert((original.clone(), scope.text.clone())) {
+                            continue;
+                        }
                         let Ok(selectors) = SelectorList::parse(
                             &SelectorParser,
                             &mut Parser::new(&scope.text),
@@ -152,40 +159,15 @@ pub fn match_document(
                             record.unresolved = true;
                             continue;
                         };
-                        let mut found = Vec::new();
-                        for (side, tree) in
-                            [(ReviewSide::Before, before), (ReviewSide::After, after)]
-                        {
-                            let Some(tree) = tree else {
-                                continue;
-                            };
-                            let mut caches = SelectorCaches::default();
-                            let mut context = MatchingContext::new(
-                                MatchingMode::Normal,
-                                None,
-                                &mut caches,
-                                QuirksMode::NoQuirks,
-                                NeedsSelectorFlags::No,
-                                MatchingForInvalidation::No,
-                            );
-                            for element in 0..tree.elements.len() {
-                                if matches_selector_list(
-                                    &selectors,
-                                    &Cursor {
-                                        tree,
-                                        index: element,
-                                    },
-                                    &mut context,
-                                ) {
-                                    found.push((side, element));
-                                }
-                            }
-                        }
-                        if change.custom_changed() && !found.is_empty() {
-                            record.unresolved = true;
+                        let trees = [(ReviewSide::Before, before), (ReviewSide::After, after)];
+                        if change.custom_changed() {
+                            each_match(&selectors, trees, |_, _| {
+                                record.unresolved = true;
+                                ControlFlow::Break(())
+                            });
                             continue;
                         }
-                        for (side, element) in found {
+                        each_match(&selectors, trees, |side, element| {
                             push_unique(
                                 &mut record.elements,
                                 &mut *seen,
@@ -193,7 +175,8 @@ pub fn match_document(
                                 element,
                                 &mut operations,
                             );
-                        }
+                            ControlFlow::Continue(())
+                        });
                     }
                 }
                 MatchedRule {
@@ -206,6 +189,39 @@ pub fn match_document(
             })
             .collect(),
     )
+}
+
+/// Visit each element that the selectors match on each available side, until `visit` breaks.
+fn each_match(
+    selectors: &SelectorList<Implementation>,
+    trees: [(ReviewSide, Option<&MatchTree>); 2],
+    mut visit: impl FnMut(ReviewSide, usize) -> ControlFlow<()>,
+) {
+    for (side, tree) in trees {
+        let Some(tree) = tree else {
+            continue;
+        };
+        let mut caches = SelectorCaches::default();
+        let mut context = MatchingContext::new(
+            MatchingMode::Normal,
+            None,
+            &mut caches,
+            QuirksMode::NoQuirks,
+            NeedsSelectorFlags::No,
+            MatchingForInvalidation::No,
+        );
+        for element in 0..tree.elements.len() {
+            let cursor = Cursor {
+                tree,
+                index: element,
+            };
+            if matches_selector_list(selectors, &cursor, &mut context)
+                && visit(side, element).is_break()
+            {
+                return;
+            }
+        }
+    }
 }
 
 fn push_unique(

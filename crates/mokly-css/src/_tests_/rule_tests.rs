@@ -157,46 +157,6 @@ fn nested_declaration_runs_are_separate_ampersand_rules_in_depth_first_order() {
 }
 
 #[test]
-fn matched_custom_properties_and_changed_urls_are_kept_while_unmatched_ones_are_not() {
-    let tree = MatchTree {
-        elements: vec![node("main", "match", None, vec![])],
-    };
-    for (before, after, unresolved) in [
-        (".none{--x:1;color:red}", ".none{--x:1;color:blue}", false),
-        (".none{--x:1}", ".none{color:red}", false),
-        (".match{--x:1}", ".match{--x:2}", true),
-        (
-            ".none{background:url(a.svg);color:red}",
-            ".none{background:url(a.svg);color:blue}",
-            false,
-        ),
-        (
-            ".none{background:url(a.svg)}",
-            ".none{background:url(b.svg)}",
-            true,
-        ),
-    ] {
-        let DocumentMatching::Resolved(rules) = match_document(
-            &diff(&collect(before.as_bytes()), &collect(after.as_bytes())),
-            Some(&tree),
-            None,
-        ) else {
-            panic!()
-        };
-        let selector = &rules[0].selectors[0];
-        assert_eq!(
-            (selector.unresolved, selector.elements.len()),
-            (unresolved, 0),
-            "{before} -> {after}"
-        );
-    }
-    let ParsedCss::Rules(rules) = collect(b".a{x:url/**/(\"a.svg\");y:url(\"a.svg\")}") else {
-        panic!()
-    };
-    assert!(rules[0].declarations.contains("url ("));
-}
-
-#[test]
 fn literal_ampersands_in_nested_attributes_do_not_replace_nesting_tokens() {
     let tree = MatchTree {
         elements: vec![

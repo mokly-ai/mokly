@@ -94,7 +94,8 @@ but cssparser ends a style rule or a keyframe only at its `{}` block.
 `rule_collection::collect` returns a complete rule list or a whole-sheet parse
 failure. `rules::diff` cancels equal occurrences before pairing declaration
 edits. `rule_matching::match_document` uses Servo `selectors` against both
-available document arenas. It keeps every matching element until attribution.
+available document arenas. It keeps every element that a resolved selector
+matches until attribution. An unresolved selector keeps no elements.
 Deep documents follow the `:has()` rule of the
 [attribution rules](../../docs/protocol/mokly-css-attribution-rules.md), with
 the depth bound in `rule_matching::MAX_HAS_TREE_DEPTH`. `MatchTree` preserves

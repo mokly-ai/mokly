@@ -14,9 +14,30 @@ pub(crate) struct Cursor<'a> {
     pub(crate) index: usize,
 }
 
+/// The attributes that the HTML parser puts in a namespace on SVG and MathML elements.
+/// The match tree keeps them under their prefixed names, such as `xlink:href`.
+const FOREIGN_ATTRIBUTES: [(&str, &str); 10] = [
+    ("xlink", "actuate"),
+    ("xlink", "arcrole"),
+    ("xlink", "href"),
+    ("xlink", "role"),
+    ("xlink", "show"),
+    ("xlink", "title"),
+    ("xlink", "type"),
+    ("xml", "lang"),
+    ("xml", "space"),
+    ("xmlns", "xlink"),
+];
+
 impl Cursor<'_> {
     fn node(&self) -> &MatchElement {
         &self.tree.elements[self.index]
+    }
+    fn is_foreign(&self) -> bool {
+        matches!(
+            self.node().namespace.as_str(),
+            "http://www.w3.org/2000/svg" | "http://www.w3.org/1998/Math/MathML"
+        )
     }
     fn at(&self, index: usize) -> Self {
         Self {
@@ -80,10 +101,19 @@ impl Element for Cursor<'_> {
         if matches!(namespace, NamespaceConstraint::Specific(value) if !value.0.is_empty()) {
             return false;
         }
-        self.node()
-            .attributes
-            .get(&name.0)
-            .is_some_and(|value| operation.eval_str(value))
+        let attributes = &self.node().attributes;
+        let matches = |qualified: &str| {
+            attributes
+                .get(qualified)
+                .is_some_and(|value| operation.eval_str(value))
+        };
+        matches(&name.0)
+            || (matches!(namespace, NamespaceConstraint::Any)
+                && self.is_foreign()
+                && FOREIGN_ATTRIBUTES
+                    .iter()
+                    .filter(|(_, local)| *local == name.0)
+                    .any(|(prefix, local)| matches(&format!("{prefix}:{local}"))))
     }
     fn match_non_ts_pseudo_class(
         &self,

@@ -110,8 +110,8 @@ affected-only for this rule. Zero matches gives no rule record; a stylesheet
 is examined and excluded, with one `excluded` record, only when none of its
 changed rules is kept on the view.
 
-An unresolved rule always gives every eligible page an entry-owned record and
-a row. A known component match from another rule cannot suppress it. A whole
+An unresolved rule always gives each page where it is unresolved an
+entry-owned record and a row. A known component match from another rule cannot suppress it. A whole
 stylesheet parse failure follows this rule with no partial selector claim.
 When either matching tree exceeds 512 element levels, changed selectors that
 contain `:has()` are unresolved on that page. Other selectors keep their normal
