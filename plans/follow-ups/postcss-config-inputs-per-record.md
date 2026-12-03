@@ -41,6 +41,7 @@
 - **Related:**
   - [stylesheet-cache-across-restarts.md](./stylesheet-cache-across-restarts.md): same data. A stored record format would copy these inputs too.
   - [basic-stylesheet-chain.md](./basic-stylesheet-chain.md): the same configuration inputs in each reply. Its option B sends them once for each context, like option C here.
+  - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md): the same class of cause. Copies in each record fill the 64 MiB bound, and the store then removes every record, so graph preparation compiles each root again. Its option F shares the parts of one file across records, as E here shares the configuration inputs. Neither item waits for the other.
 - **Recommendation:** E. It keeps one copy of each configuration input for each context, as the decision of 2026-10-27 does for the module evidence.
 - **Action:** fix after merge, apply E, because the change reaches the worker evidence and the record format, and the problem predates the review branch of 2026-11-26.
 - **Done when:**

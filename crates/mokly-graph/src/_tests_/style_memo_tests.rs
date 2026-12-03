@@ -19,7 +19,7 @@ use crate::session::{Session, SessionInput};
 use crate::styles::Matchers;
 use crate::viewer_fonts::ViewerFonts;
 
-fn config() -> ResolvedConfig {
+pub(super) fn config() -> ResolvedConfig {
     ResolvedConfig {
         input: Default::default(),
         file: "/repo/mokly.config.json".into(),
@@ -30,7 +30,7 @@ fn config() -> ResolvedConfig {
     }
 }
 
-fn catalogue() -> PreparedCatalogue {
+pub(super) fn catalogue() -> PreparedCatalogue {
     PreparedCatalogue {
         model: CatalogueModel {
             entries: vec![],
@@ -102,6 +102,7 @@ fn two_generations_share_the_scans_of_equal_inline_styles() {
                 stylesheet_imports: Default::default(),
                 stylesheet_resolution_files: Default::default(),
                 stylesheet_resolution_roots: Default::default(),
+                stylesheet_text: Default::default(),
                 matchers: Matchers::new(&config).unwrap(),
                 config,
                 catalogue: catalogue(),

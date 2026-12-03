@@ -111,3 +111,6 @@
   - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
     the same code. Both tasks run the large React benchmark from one checkout
     for each arm.
+  - [validation-identity-holds-input-lock.md](./validation-identity-holds-input-lock.md):
+    the same code, the arena of head validation facts. A run of this task can
+    also time the wait of the input lock of that item.
