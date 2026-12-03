@@ -11,7 +11,13 @@ import {
   slugRefusals,
   stateScreenPath,
 } from "../../../fixtures/product-states";
-import { Action, AddressPreview, Pending, StateMessage } from "../page-parts";
+import {
+  Action,
+  AddressPreview,
+  BackLink,
+  Pending,
+  StateMessage,
+} from "../page-parts";
 import { TextBar } from "../placeholders";
 
 import { AccountShell } from "./account-shell";
@@ -30,18 +36,22 @@ type Activity = "creating" | "suggestion-loading" | "suggestion-error";
  * workspace is disabled, and the header holds the identity's placeholder.
  * While Create workspace's write runs, the control carries the wait and the
  * form inserts nothing; while the address suggestion loads, the address line
- * names it in place of the address.
+ * names it in place of the address. When the device remembers a project, as
+ * it does for a reader who came from the viewer, Back under the action
+ * returns to that project.
  */
 function CreateWorkspacePage({
   state,
   slugRefusal,
   activity,
   screen,
+  returning = false,
 }: {
   state: ScreenState;
   slugRefusal?: SlugRefusal;
   activity?: Activity;
   screen?: string;
+  returning?: boolean;
 }) {
   const waits = state === "loading";
   const creating = activity === "creating";
@@ -139,6 +149,7 @@ function CreateWorkspacePage({
       ) : (
         submit
       )}
+      {returning && <BackLink to="product/viewer/standalone" />}
     </AccountShell>
   );
 }
@@ -213,6 +224,17 @@ export function CreateWorkspaceSuggestionLoadingScreen(_props: {
       state="default"
       activity="suggestion-loading"
       screen="product/account/create-workspace/suggestion-loading"
+    />
+  );
+}
+
+/** A reader whose device remembers a project: Back returns to it. */
+export function CreateWorkspaceReturningScreen(_props: { viewport: Viewport }) {
+  return (
+    <CreateWorkspacePage
+      state="default"
+      returning
+      screen="product/account/create-workspace/returning"
     />
   );
 }
