@@ -43,9 +43,15 @@ fn usage(label: &str) -> CatalogueUsage {
     }
 }
 
-/// One paired `home` view at `viewport`, whose two sides have the route `route`.
-fn document(viewport: Viewport, route: &str, same_document: bool) -> DocumentComparison {
-    let mut document = classified("home", EntryKind::Screen, ReviewState::Unchanged)
+/// One paired `home` view at `viewport` in `state`, whose two sides have the route
+/// `route`.
+fn document(
+    viewport: Viewport,
+    route: &str,
+    state: ReviewState,
+    same_document: bool,
+) -> DocumentComparison {
+    let mut document = classified("home", EntryKind::Screen, state)
         .documents
         .remove(0);
     document.key.viewport = Some(viewport);
@@ -68,13 +74,13 @@ fn view(viewport: Viewport, label: &str) -> DetailView {
     }
 }
 
-/// `home` passes one caller input to `button` in each of `documents`. The base side
-/// mocks no usage read, so a base usage read fails the test.
-fn comparison(documents: Vec<DocumentComparison>) -> ComparisonResult {
+/// `home`, in `state`, passes one caller input to `button` in each of `documents`.
+/// The base side mocks no usage read, so a base usage read fails the test.
+fn comparison(state: ReviewState, documents: Vec<DocumentComparison>) -> ComparisonResult {
     let mut button = entry("button", EntryKind::Component, None);
     button.metadata.title = "Button".into();
     let entries = vec![button, entry("home", EntryKind::Screen, None)];
-    let mut home = classified("home", EntryKind::Screen, ReviewState::Unchanged);
+    let mut home = classified("home", EntryKind::Screen, state);
     home.documents = documents;
     result(entries.clone(), entries, vec![home])
 }
@@ -95,7 +101,15 @@ fn reading_desktop(catalogue: PreparedCatalogue, label: &str) -> Arc<dyn RenderG
 
 #[test]
 fn a_same_document_view_reads_no_base_usage_and_gives_no_input_change() {
-    let result = comparison(vec![document(Viewport::Desktop, DESKTOP, true)]);
+    let result = comparison(
+        ReviewState::Unchanged,
+        vec![document(
+            Viewport::Desktop,
+            DESKTOP,
+            ReviewState::Unchanged,
+            true,
+        )],
+    );
     let mut current = details(&result.after.catalogue().model);
     current.get_mut("home").unwrap().views = vec![view(Viewport::Desktop, "same")];
 
@@ -108,14 +122,18 @@ fn a_same_document_view_reads_no_base_usage_and_gives_no_input_change() {
 }
 
 /// The desktop view is materially unchanged, but its documents differ: its caller
-/// passes a new `label`. The mobile view before it has the same document, and the
-/// base side allows no read of it.
+/// passes a new `label`. The mobile view before it has the same document but a
+/// changed state, as after an edit of a stylesheet alone, and the base side allows
+/// no read of it.
 #[test]
 fn a_changed_caller_prop_keeps_its_input_change_beside_a_same_document_view() {
-    let mut result = comparison(vec![
-        document(Viewport::Mobile, MOBILE, true),
-        document(Viewport::Desktop, DESKTOP, false),
-    ]);
+    let mut result = comparison(
+        ReviewState::Changed,
+        vec![
+            document(Viewport::Mobile, MOBILE, ReviewState::Changed, true),
+            document(Viewport::Desktop, DESKTOP, ReviewState::Unchanged, false),
+        ],
+    );
     result.before = reading_desktop(result.before.catalogue().clone(), "before");
     let mut current = details(&result.after.catalogue().model);
     current.get_mut("home").unwrap().views = vec![
