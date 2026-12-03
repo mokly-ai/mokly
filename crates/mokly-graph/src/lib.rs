@@ -91,6 +91,7 @@ mod session_render_reuse;
 mod styles;
 mod stylesheet_jobs;
 mod stylesheet_keys;
+pub mod stylesheet_text;
 mod validation;
 mod watch_rules;
 mod weight;

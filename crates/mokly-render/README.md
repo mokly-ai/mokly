@@ -202,7 +202,11 @@ When the shared store removes records under its bound, or keeps a record in
 its attempt because its evidence disagreed, it keeps the key and the reason.
 The `css.bundle` span of the next bundle for that key records the reason.
 Each graph factory captures source and dependency reads in a fresh snapshot.
-Evicted stylesheet text rebuilds from that generation's captured parsed inputs.
+When the render cache has evicted stylesheet text, `mokly-graph` serves it
+from the
+[kept stylesheet text](../../docs/protocol/mokly-imported-styles.md#bundling)
+of its generation. Only a stylesheet outside that kept text rebuilds from that
+generation's captured parsed inputs.
 Opaque asset records contain metadata only. Delivery verifies a source stream
 against the generation's digest; assets never enter the stylesheet byte cache.
 Asset streams use the same selected dependency reader as CSS compilation,

@@ -136,6 +136,7 @@ pub(super) fn session(
                 stylesheet_imports: Default::default(),
                 stylesheet_resolution_files: Default::default(),
                 stylesheet_resolution_roots: Default::default(),
+                stylesheet_text: Default::default(),
             },
         ),
         flights,

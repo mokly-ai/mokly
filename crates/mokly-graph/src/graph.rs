@@ -22,6 +22,7 @@ use crate::key::{NodeKind, key};
 use crate::policy::{FilePolicy, PublicPolicy};
 use crate::route_inventory::RouteInventory;
 use crate::session::{Session, SessionInput};
+use crate::stylesheet_text::StylesheetTexts;
 use crate::types::{RenderGeneration, RenderGraph, ResourcePlan};
 use crate::workers::{RenderWorkers, check_cancelled};
 use crate::{
@@ -106,6 +107,7 @@ impl Graph {
         let mut stylesheet_imports = BTreeMap::new();
         let mut stylesheet_resolution_files = BTreeSet::new();
         let mut stylesheet_resolution_roots = BTreeMap::new();
+        let mut stylesheet_text = StylesheetTexts::default();
         let roots = styles::roots(&config, &self.inputs);
         let configured: Vec<_> = styles::roots(&config, &DeliveryInputs::default())
             .into_keys()
@@ -139,6 +141,7 @@ impl Graph {
             names.insert(&bundle.route, false)?;
             let stylesheet_key = stylesheet_keys::input(&config_key, &root, &bundle);
             let document_key = stylesheet_keys::output(&bundle);
+            stylesheet_text.keep(&bundle.route, &bundle.css);
             self.cache.insert(
                 stylesheet_key.clone(),
                 Arc::new(Artifact {
@@ -270,6 +273,7 @@ impl Graph {
                 stylesheet_imports,
                 stylesheet_resolution_files,
                 stylesheet_resolution_roots,
+                stylesheet_text,
             },
         )))
     }

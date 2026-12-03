@@ -218,10 +218,14 @@ never fit, and that input no longer counts against the room. Each waiting view
 and each kept view holds its identity, and the capture budget charges it. The
 render cache keeps no identity. Inputs that do not fit the capture budget, and
 kept views that fail to restore, read from their side's source.
-After the views, the capture reads the generated stylesheets and the asset
+After the views, the capture collects the generated stylesheets and the asset
 digests of its side through the capture window of the generation. It keeps
 them in route order under the same budget, and it returns the first failure
-in route order.
+in route order. For a stylesheet that its generation keeps, the capture takes
+the `KeptStylesheet` that `RenderGeneration::kept_stylesheet` gives, without a
+resource read. It keeps that compressed buffer and digest as its copy, so the
+generation and the capture share one copy, and it charges the buffer in full.
+It reads and compresses every other stylesheet.
 A usage read of a kept view returns its retained usage without a restore, so
 it needs no source fallback. Serve head reads use the bounded render cache and
 render again on the head root only when neither cache tier holds the document.
@@ -520,9 +524,11 @@ dependencies, and no test uses the internet.
   captures one side, base or head, within the bound of that side. The
   `Collector` of [`src/capture_collection.rs`](./src/capture_collection.rs)
   keeps the views in route order, and it holds the room that `remaining` and
-  `may_keep` read. [`src/capture_styles.rs`](./src/capture_styles.rs) reads
+  `may_keep` read. [`src/capture_styles.rs`](./src/capture_styles.rs) collects
   the generated stylesheets and asset digests through the capture window, and
-  it keeps them in route order.
+  it keeps them in route order. It keeps the `KeptStylesheet` of each
+  stylesheet that the generation keeps, and it reads and compresses the CSS of
+  any other stylesheet.
 - [`src/comparison_preparation.rs`](./src/comparison_preparation.rs) defines
   `Preparation`, which reads the inputs of one paired view. It admits an equal
   document through the base's retained evidence. The private

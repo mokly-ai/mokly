@@ -236,12 +236,12 @@ These calls apply the decided options: H of item 1 and B of item 2.
 
 Depends on: none
 
-- [ ] Write the rule of the kept stylesheet text in the "Bundling" section
+- [x] Write the rule of the kept stylesheet text in the "Bundling" section
       of `docs/protocol/mokly-imported-styles.md`, as decision 2 chooses.
-- [ ] Check the "Used contexts" sentence of
+- [x] Check the "Used contexts" sentence of
       `docs/protocol/mokly-sidecar-postcss.md` against the new read order,
       and keep that page within its 250-line cap.
-- [ ] Update the graph, render, and compare READMEs where they say that
+- [x] Update the graph, render, and compare READMEs where they say that
       evicted stylesheet text compiles again or that the capture compresses
       the CSS.
 
@@ -249,29 +249,31 @@ Depends on: none
 
 Depends on: 1
 
-- [ ] Write the red tests first:
-  - [ ] A prepared generation serves a stylesheet that the render cache
+- [x] Write the red tests first:
+  - [x] A prepared generation serves a stylesheet that the render cache
         dropped from its kept text, without a second bundler call.
-  - [ ] The kept text keeps a stylesheet while it fits the bound and leaves
+  - [x] The kept text keeps a stylesheet while it fits the bound and leaves
         out a stylesheet past it.
-  - [ ] The capture style step keeps the buffer that the generation gives,
+  - [x] The capture style step keeps the buffer that the generation gives,
         without a resource read of that route.
-- [ ] Keep the compressed text and the digest of each generated stylesheet
+- [x] Keep the compressed text and the digest of each generated stylesheet
       in the generation during graph preparation. Serve it in
       `Session::resource` after the render cache and before the bundler.
-- [ ] Give the kept text to the capture through a new `RenderGeneration`
+- [x] Give the kept text to the capture through a new `RenderGeneration`
       method with a default of none. Forward it in each wrapper that the
       capture reads through, and keep the shared buffer in the capture.
-- [ ] Run `cargo nextest run -p mokly-graph -p mokly-render -p mokly-compare`.
+- [x] Run `cargo nextest run -p mokly-graph -p mokly-render -p mokly-compare`.
 
 ## Milestone 3: Proof
 
 Depends on: 2
 
-- [ ] Byte comparison against `main` of the full Conductive #709 output, its
+Evidence: `.context/stylesheet-compilations/proof.md`.
+
+- [x] Byte comparison against `main` of the full Conductive #709 output, its
       stdout, and its warnings, and of the `examples/basic` output. Save the
       results under `.context/stylesheet-compilations/`.
-- [ ] Count the `css.bundle` spans of a timed #709 build by phase and
+- [x] Count the `css.bundle` spans of a timed #709 build by phase and
       reason, and compare the unit CPU, the peak memory, and the lowest
       `MemAvailable` of local pairs against `main`.
 

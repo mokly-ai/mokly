@@ -23,8 +23,10 @@ writes no files.
   batch admission.
 - Run complete side validation in a bounded window, and hand each view to the
   comparison collector in route order.
-- Reconstruct documents and stylesheet resources that left the cache from
-  their recipes.
+- Keep the compressed text of each generated stylesheet in its generation,
+  within a byte bound, and share it with the comparison capture.
+- Reconstruct documents, and stylesheet resources outside that kept text, from
+  their recipes after they leave the cache.
 - Validate logical anchors across destination views.
 - Compute the referenced authored asset closure with one public policy.
 - Prove the inputs of comparison reads with content identities.
@@ -46,6 +48,13 @@ first error therefore do not depend on worker timing. No root starts after an
 earlier root failed. Each root job checks
 worker cancellation, and preparation checks it before each entry. A prepared generation exposes the same worker cancellation
 through `check_cancelled` for callers that process views in a loop.
+
+Preparation also keeps the compressed text and the digest of each bundle in
+its generation, in root order, within the bound of the
+[kept stylesheet text rules](../../docs/protocol/mokly-imported-styles.md#bundling).
+`Session::resource` reads a generated stylesheet from the render cache, then
+from that kept text, and only then calls the stylesheet bundler. A read of the
+kept text puts the bytes into the render cache, as a bundle does.
 
 Preparation renders no document. Each plan carries a route and the document
 node's input hash, which is the public `documentKey` of the
@@ -253,7 +262,9 @@ retention disabled.
   the capture window with the limit of `RenderGeneration::capture_parallelism`.
   `RenderGeneration::module_imports` gives the `ModuleImports` of a generation,
   its module graph edges and stylesheet inputs, which `mokly-compare` checks
-  for the `ignored-module` warning.
+  for the `ignored-module` warning. `RenderGeneration::kept_stylesheet` gives
+  the comparison capture the `KeptStylesheet` of a generated stylesheet route.
+  Its default gives none, and a prepared generation gives its kept text.
 - [`src/graph.rs`](./src/graph.rs) defines `Graph`, which prepares one
   immutable render generation from the injected services.
 - [`src/delivery_inputs.rs`](./src/delivery_inputs.rs) defines

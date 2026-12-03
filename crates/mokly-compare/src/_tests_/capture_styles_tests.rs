@@ -1,24 +1,55 @@
 //! Parallel resource reads preserve route priority in the capture budget.
 
+use std::io::Write;
 use std::mem;
 use std::path::Path;
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 
+use flate2::Compression;
+use flate2::write::ZlibEncoder;
 use mokly_graph::capture_window::CaptureConsumer;
 use mokly_graph::closure::GeneratedResourcesMock;
 use mokly_graph::error::{GraphError, Result};
+use mokly_graph::stylesheet_text::KeptStylesheet;
 use mokly_graph::types::RenderGenerationMock;
 use mokly_graph::workers::{RenderWorkers, ThreadWorkers};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::capture_weight::Budget;
 
-use super::{EncodedResource, capture};
+use super::{Content, EncodedResource, capture};
 
 const FIRST: &str = "styles/a.css";
 const SECOND: &str = "styles/b.css";
 const THIRD: &str = "styles/c.css";
+
+#[test]
+fn capture_shares_the_kept_stylesheet_buffer_and_digest_without_a_resource_read() {
+    let mut encoder = ZlibEncoder::new(Vec::new(), Compression::fast());
+    encoder.write_all(b"p{color:red}").unwrap();
+    let encoded = Arc::from(encoder.finish().unwrap());
+    let digest = "a746c5fae9f9c946fd3013bac516fc90f1e563605da4756d2e21640eb64f17ae";
+    let source = Unimock::new((
+        RenderGenerationMock::resource_routes
+            .some_call(matching!())
+            .returns(vec![FIRST.into()]),
+        RenderGenerationMock::kept_stylesheet
+            .some_call(matching!((route) if *route == FIRST))
+            .returns(Some(KeptStylesheet {
+                digest: digest.into(),
+                encoded: Arc::clone(&encoded),
+            })),
+    ));
+
+    let resources = capture(&source, &mut Budget::new(usize::MAX), &mut |_| {}).unwrap();
+    let resource = &resources[FIRST];
+    assert_eq!(resource.digest.as_deref(), Some(digest));
+    assert!(
+        matches!(&resource.content, Content::Style(Some(bytes)) if Arc::ptr_eq(bytes, &encoded)),
+        "the capture must retain the generation's compressed buffer"
+    );
+}
 
 #[test]
 fn later_stylesheet_completion_keeps_the_first_route_in_the_budget() {
@@ -95,6 +126,9 @@ impl Fixture {
                     );
                 }))
                 .at_least_times(0),
+            RenderGenerationMock::kept_stylesheet
+                .each_call(matching!(_))
+                .returns(None),
             GeneratedResourcesMock::resource
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, route| {
