@@ -1,0 +1,34 @@
+# No check finds unused public Rust items
+
+- **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, the wider fix of finding 5 of review round 1.
+- **Location:** `scripts/verification/repository-ratchets.mjs`, which `xtask/src/check/commands.rs:154` runs in the repository suite, beside the TypeScript check `scripts/verification/ratchets/internal-exports.mjs` and its empty baseline `xtask/unused-internal-exports.txt`. The requirement of a new check belongs in `docs/protocol/verification-ratchets.md`, next to "Unused Internal Exports" at line 178.
+- **Reason:** The fix adds a gate, and only the user can approve a new gate.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Workspace-only crate:** a crate of this Cargo workspace with `publish = false`, such as `crates/mokly-graph` and `crates/mokly-cli`, so that no code outside the repository can use its public items.
+  - **Unused public item:** a `pub` function, method, type, or constant that no code of the workspace uses.
+- **Background:**
+  - `rustc` warns about unused private items, but not about unused `pub` items. The `mokly-*` crates turn on the `unreachable_pub` lint, for example at `crates/mokly-graph/src/lib.rs:2`, but that lint stays silent for an item of a public module, such as `document_codec`.
+  - For a workspace-only crate, an unused `pub` item is dead code. The `git-commit` skill tells a change to delete the dead code that it leaves unused, and its `scripts/audit-deletions.sh` lists only changed and deleted paths.
+  - The gate finds unused TypeScript exports with `internal-exports.mjs`, against an exact, shrinking baseline. No check under `xtask/src/check/` or `scripts/verification/` does the same for Rust.
+  - On 2026-12-01 a review found `build_output::summary` in `crates/mokly-cli/src/build_output.rs` with no caller, recorded in `plans/follow-ups/unused-discovery-summary-formatter.md`.
+  - On 2026-12-03 the comparison capture moved its usage reads from `EncodedView::usage` to `PackedView::usage`, and the old method in `crates/mokly-graph/src/document_codec.rs` kept no caller. Only the review found it.
+- **Problem:** A change that moves the callers of a public Rust item to a new API can leave the old item behind, and nothing in the gate reports it. Reviews found two such items in three days.
+- **Impact if no action:** Unused public items stay in workspace-only crates until a review finds them, and each one reads as a live API to the next reader.
+- **Root question:** How does the gate find a public Rust item of a workspace-only crate that no code uses?
+- **Options:**
+  - **A.** Keep the manual rule of the `git-commit` skill and the review. No new gate. Effort: Small.
+  - **B.** Add a Rust check to the repository ratchets, like the TypeScript check: report each `pub` item of a workspace-only crate that no code of the workspace uses, against an exact, shrinking baseline, and state the requirement in `docs/protocol/verification-ratchets.md`. It must resolve each reference to its item, for example through a rust-analyzer SCIP index, because a search by name cannot tell `EncodedView::usage` from `PackedView::usage`. Trait methods, derives, and code that `unimock` generates can give false results, and the gate takes longer. Effort: Large.
+  - **C.** Narrow the visibility of each public item that no other crate uses to `pub(crate)`, so that `rustc` warns when it becomes unused, beside the `unreachable_pub` lint that the crates already use. An item that another crate used stays `pub`, so a moved caller in another crate, as with `EncodedView::usage`, still hides it. Effort: Large.
+- **Left out:** More text in the `git-commit` skill: it already holds the rule, and both items were still missed.
+- **Wider fix:** B. It reports the class whatever the item or the crate.
+- **Previous examples:** `build_output::summary` in `crates/mokly-cli/src/build_output.rs`, in `plans/follow-ups/unused-discovery-summary-formatter.md`.
+- **Related:**
+  - `plans/follow-ups/unused-discovery-summary-formatter.md`: the same cause. Its wider fix names this check.
+  - `plans/follow-ups/test-helper-unused-exports.md` and `plans/follow-ups/mokly-package-internal-export-audit.md`: they change `internal-exports.mjs`, the model of option B.
+- **Recommendation:** B. A check that resolves references finds the class that only reviews found so far.
+- **Action:** ask the user, because option B adds a new gate, and only the user can add one.

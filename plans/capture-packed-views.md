@@ -256,11 +256,14 @@ Depends on: 2
       that difference on 2026-12-03.
 - [x] Compare the capture counts, the renders of each phase, the CPU time,
       the peak memory, and the lowest `MemAvailable` of both.
-- [ ] Report the official E2B check of the performance orchestrator: 3
+- [x] Report the official E2B check of the performance orchestrator: 3
       interleaved pairs in `mokly-build-v11` of the branch merged with
       `main` 1a86f5182 against that `main`. Design call, 2026-12-03: this
       workspace runs no E2B pairs of its own, because the official check
-      runs the same pairs on the same merge and decides.
+      runs the same pairs on the same merge and decides. Result, 2026-12-03:
+      the whole build was 155 s (32.8%) shorter on the mean, shorter in 3 of
+      3 pairs, the output digests were equal in 3 of 3, and the lowest
+      `MemAvailable` was 198 MiB higher on the mean.
 - [x] Update the counts of dropped and uncaptured views in the three
       follow-up items that the decision names under **Related**, from the
       measured counts.

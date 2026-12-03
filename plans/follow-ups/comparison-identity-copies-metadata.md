@@ -1,0 +1,37 @@
+# Identity proofs copy the head document's data
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, a new problem that the check of finding 3 of review round 1 found outside the diff.
+- **Location:** `crates/mokly-graph/src/document_codec.rs:82-91`, `EncodedView::comparison_identity`. It calls `Metadata::capture` at `crates/mokly-graph/src/document_metadata.rs:31-58` and `write_payload` at `document_codec.rs:114-129`, which flattens the tree with `document_nodes::flatten`. Its only product caller is `crates/mokly-compare/src/comparison_preparation.rs:129`. The head capture keeps each view's identity in `CapturedView.identity`, `crates/mokly-compare/src/comparison_capture.rs:55`. The capture's own encoding copies the same metadata at `document_codec.rs:58`.
+- **Reason:** The branch that found it did not change this code, and its caller is in `comparison_preparation.rs`, which the open branch `calummoore/conductive-serial-work-in-base-prepare-m8mn` owned on 2026-12-03.
+
+- **Source:** Review.
+- **Category:** Performance.
+- **Terms:**
+  - **Codec identity:** the SHA-256 hash of a document's exact bytes, annotated tree records, and every retained metadata field. Equal identities prove equal codec inputs.
+  - **Retained metadata:** `Metadata` in `crates/mokly-graph/src/document_metadata.rs`: the content type, and the usage records, warnings, resources, components, and links of a composed document.
+  - **Head capture:** the bounded in-memory store of the head side's rendered views that `build` and `publish` fill once, as `docs/protocol/mokly-comparison-capture.md` says. Comparison preparation reads the head through it (`crates/mokly-cli/src/build_prepare.rs:57`).
+- **Background:**
+  - When a paired view kept its route, comparison preparation reads the head document and computes its codec identity with `comparison_identity`, then compares it with the identity of the base's kept view.
+  - `comparison_identity` first builds an owned `Metadata` with `Metadata::capture`, which clones every field, and an owned list of flat tree records, which clones every element name, attribute, and text. It then hashes the metadata as JSON and the records as postcard bytes.
+  - On Conductive pull request #709 the usage records of a view hold about 98 KB of heap on average.
+  - Since commit `f76884cf6`, each capture of #709 keeps 6,651 of 6,868 views instead of 986, so about 6,650 pairs per build compute this identity instead of about 986. For a kept head view the head capture already holds the same identity.
+  - Nobody measured the cost of the copies against the hash.
+- **Problem:** Each identity proof at `comparison_preparation.rs:129` clones the head document's metadata and tree only to hash them, also when the head capture already holds that identity.
+- **Impact if no action:** Each kept pair of a build spends CPU and transient memory on copies that it drops at once. The cost grows with the number of kept views.
+- **Root question:** How does an identity proof avoid work that does not change its result?
+- **Options:**
+  - **A.** Read the identity that the head capture already holds for a kept head view, through a retained identity read on the head generation, and compute it only for the other views. It skips the copies and the hash for most pairs. Effort: Medium.
+  - **B.** Hash from borrowed data: a serialize-only record that borrows each `Metadata` field, the content type included, and writes the same JSON bytes, and a tree walk that writes the records without an owned list. Extend the test `compound_identities_cover_each_retained_metadata_group_and_private_tree_annotations` in `crates/mokly-graph/src/_tests_/document_identity_tests.rs:14` so that both paths give the same identity for every variant. Effort: Medium.
+  - **C.** A and B. Effort: Large.
+- **Left out:** One borrowed record for the identity and for the packed facts of the capture: the identity hashes the metadata as JSON, and `PackedView::pack` writes postcard records built by value, so the capture would need a second set of borrowed records and its own encoding function.
+- **Wider fix:** C. Each proof then reads a held identity or hashes without copies.
+- **Previous examples:** `plans/follow-ups/watch-plan-clone-reads.md`, clones made only to read data.
+- **Related:**
+  - `plans/follow-ups/retained-evidence-decodes-closure-twice.md`: the same code at `comparison_preparation.rs:126-136`, and the same wait for the same branch. Do both in one change.
+  - `plans/follow-ups/unchanged-uncaptured-views-render-base.md`: its option B calls `comparison_identity` for each head view that a capture did not keep, so it adds more of these copies.
+  - `plans/follow-ups/compact-tier-packed-facts.md`: its option A changes the encoder that also copies the metadata at `document_codec.rs:58`. Do that item first, or keep this change to `comparison_identity`.
+  - `plans/follow-ups/equal-key-base-views-render.md` and `plans/follow-ups/head-capture-overflow-renders-twice.md`: they change other lines of `comparison_preparation.rs:122-160`.
+- **Recommendation:** A. It removes the copies and the hash for most pairs with one read, and B can follow for the rest.
+- **Action:** fix after merge, apply A, because the branch that found it did not change this code, and its caller belongs to another open branch.
