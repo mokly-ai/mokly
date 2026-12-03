@@ -21,7 +21,7 @@
   - The test reaps the root before the stop on purpose, as the comment at line 44 and line 45 says. `crates/mokly-platform/README.md` states the rule that this checks: a stop of a reaped child with no kept descendants signals only the group.
   - Product callers never stop a tree after its reap. They hold a `ProcessTree`, which reaps the root only after the guard drops, at `crates/mokly-platform/src/processes/tree.rs:17` to line 22. Only tests and mocks can take the child out, with `into_parts` at line 58. With `crates/mokly-test-support/src/reap_order.rs`, a test can check that no signal of a caller follows the reap.
   - After the reap, no process has the root's process ID. The group member keeps that ID reserved as its group ID. So `signal_group` in `group.rs` signals the group by its number, and the stop walks no descendant.
-  - `SystemGroupSignal::signal` at `unix.rs:154` to line 164 sends each group signal with `kill(-pgid, signal)`. On macOS, line 170 passes each failure to `classify` in `unix_group_members.rs`.
+  - `SystemGroupSignal::signal` at `unix.rs:158` to line 168 sends each group signal with `kill(-pgid, signal)`. On macOS, line 174 passes each failure to `classify` in `unix_group_members.rs`.
   - The group member prints `ready` before its `exec` of `sleep`. So the stop can come while that `exec` runs.
   - The candidate sources, none of them confirmed:
     - The group signal gives ESRCH. `classify` then reports a gone group, and the guard sends nothing more.
