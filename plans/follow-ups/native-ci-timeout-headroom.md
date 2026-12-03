@@ -5,6 +5,7 @@
 - **Added:** 2026-11-18, from the branch `calummoore/ci-provider`, review finding 3.
 - **Location:** `timeout-minutes` of the `native` job in `.github/workflows/ci.yml`, and the native job limit in the section "Job Execution" of `docs/protocol/ci-workflow.md`.
 - **Reason:** Each fix raises a time limit or changes the three-times rule, and both need the user's approval.
+- **Checked:** 2026-12-03, after PR #529 split native verification into 5 macOS shards and 8 Windows shards on 2026-11-25. In six `main` runs on 2026-12-02 and 2026-12-03, cache-hit shard medians were 394 s on macOS and 398 s on Windows. The median for three cold macOS shards was 751 s. These medians were under one third of the 60-minute guard. The premise of this item may no longer hold.
 
 - **Source:** Review.
 - **Category:** Process.
@@ -18,7 +19,7 @@
   - CI run 44366055696 ran with cold Rust caches, because `main` had not saved a cache in GitHub's store yet. Windows took 28 minutes 13 seconds: 725 seconds of compile and 807 seconds of tests. macOS took 22 minutes 31 seconds: 610 seconds of compile and 631 seconds of tests.
   - The guards therefore gave 2.13 and 2.66 times the measured durations.
   - With a warm cache, an estimate from the Blacksmith compile times gives 20 to 25 minutes for Windows and 16 to 18 minutes for macOS. On Blacksmith the same jobs took 19.1 and 6.2 minutes in run 44362973486.
-  - Cold runs come back after each image Rust update, each toolchain pin change, and each cache eviction, because the cache key covers the installed toolchains.
+  - As of 2026-12-03, the [Rust build cache key](../../docs/protocol/ci-verification-security.md#rust-build-cache) covers only the pinned toolchain. The key stays stable when a runner image update changes the image's toolchain. A change to the pin or a cache eviction causes a cold run. On `main`, native shard 2 of each host starts with an empty `target` folder on the first run after a lockfile or manifest change.
   - The tests run one test binary at a time. The workspace has 192 test binaries, and the slowest took 163 seconds.
   - No test copies the `timeout-minutes` values of `ci.yml` any more, so a guard change needs no test edit.
   - On 2026-10-21 the user set the Repository and Viewer guards to three times their measured medians: 75 and 40 minutes.

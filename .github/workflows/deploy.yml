@@ -478,16 +478,13 @@ jobs:
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
         with:
           toolchain: 1.98.1
-      - name: Set up Rust
-        run: rustup toolchain install
-      # The cache key hashes every installed toolchain, also the runner image's
-      # own, which changes with the image. Keep only the pin before restoring.
-      - &pinned-rust-toolchain
-        name: Keep only the pinned Rust toolchain
-        shell: bash
+      # The cache key hashes every installed toolchain. Keep only the pin
+      # so the key stays stable across runner image updates.
+      - &stripe-rust-setup
+        name: Set up Rust
         run: |
+          rustup toolchain install
           pinned=$(rustup show active-toolchain | cut -d ' ' -f 1)
-          rustup default "$pinned"
           for toolchain in $(rustup toolchain list --quiet | tr -d '\r'); do
             if [ "$toolchain" != "$pinned" ]; then
               rustup toolchain uninstall "$toolchain"
@@ -829,9 +826,7 @@ jobs:
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
         with:
           toolchain: 1.98.1
-      - name: Set up Rust
-        run: rustup toolchain install
-      - *pinned-rust-toolchain
+      - *stripe-rust-setup
       - name: Restore Rust dependencies
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:

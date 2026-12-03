@@ -91,8 +91,8 @@ covers the runner platform, the pinned toolchain, the Cargo environment, the
 lockfile, and the workspace manifests. The Repository checks key also covers
 the audit tool lockfile and installer.
 
-Before each restore, every CI job and both Stripe catalogue jobs make the pin
-the default toolchain and remove every other toolchain of the runner image.
+Before each restore, every CI job and both Stripe catalogue jobs remove
+every toolchain of the runner image except the pin.
 Decision: keep only the pin, because the cache action hashes every installed
 toolchain, and the runner image's own toolchain changes with each image
 release. Jobs on two image releases saved each entry under two keys, and the
