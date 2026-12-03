@@ -116,6 +116,21 @@
     the same template. Its option C changes the **Location** field of
     `skills/plans/templates/follow-up.md`, and option D here replaces the
     **Kind** field of the same file.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    the same page. Its option C adds a rule for copied claims to
+    `references/follow-up-items.md` and fields to the placeholders of
+    `templates/follow-up.md`, where C and D here change the wording of the
+    Kind field. One pull request to the skills repository can carry both.
+    Neither item waits for the other.
+  - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md):
+    the same fix. Its option B also makes `follow-ups.sh` print the outcome
+    of each **Action** line beside the kind, as option B here does. Both ask
+    how the list shows pending choices, so one change of the script can
+    serve both. Neither item waits for the other.
+  - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md):
+    a weak link, the same script. Its option B changes the score of
+    `follow-ups.sh`, and option B here changes its list. Neither item waits
+    for the other.
 - **Recommendation:** B. It shows every pending choice at once,
   reads the field that is already the authority, and needs no migration.
   D best separates origin and approval state as data, but it is Large, and

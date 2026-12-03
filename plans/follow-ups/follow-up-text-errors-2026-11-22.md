@@ -61,10 +61,14 @@
   in force.
 - **Previous examples:** None found.
 - **Related:**
-  [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
-  the same class as the stale line of `serve-watch-candidate-plan-cost.md`.
-  That item records line pointers that later code changes moved, and its fix
-  re-anchors them, so one branch can also fix that line.
+  - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
+    the same class as the stale line of `serve-watch-candidate-plan-cost.md`.
+    That item records line pointers that later code changes moved, and its fix
+    re-anchors them, so one branch can also fix that line.
+  - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
+    a weak link, the same file. Its option B corrects line 10 of
+    `prepare-only-describe.md`, and option A here corrects line 57 of that item.
+    Neither item waits for the other.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because the texts lie outside the
   diff of the branch that found them.

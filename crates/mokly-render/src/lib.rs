@@ -50,6 +50,7 @@ mod storybook_roots;
 mod stylesheet_cache;
 mod stylesheet_capture;
 mod stylesheet_class_maps;
+mod stylesheet_closures;
 mod stylesheet_commit;
 mod stylesheet_compiler;
 mod stylesheet_preparation;

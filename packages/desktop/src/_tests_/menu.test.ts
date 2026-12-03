@@ -4,6 +4,7 @@ import test from "node:test";
 import type { Menu, MenuItem, MenuItemConstructorOptions } from "electron";
 
 import { installMenu } from "../menu.js";
+import type { MenuHistory } from "../menu.js";
 import type { ButtonWindow } from "../window-buttons.js";
 
 function item(options: MenuItemConstructorOptions): MenuItem {
@@ -27,6 +28,7 @@ function install(
   platform: NodeJS.Platform,
   available: boolean,
   focused: ButtonWindow | null = null,
+  history: MenuHistory | null = null,
 ): Menu {
   checks = 0;
   let installed: Menu | undefined;
@@ -49,6 +51,7 @@ function install(
         );
       },
       focusedWindow: () => focused,
+      focusedHistory: () => history,
     },
     {
       available,
@@ -98,6 +101,14 @@ for (const platform of ["darwin", "linux"] as const) {
     assert.equal(children[0], reload);
     assert.equal(children[1], separator);
     assert.equal(children[5], fullscreen);
+    assert.deepEqual(
+      children.slice(6).map(({ type, label }) => ({ type, label })),
+      [
+        { type: "separator", label: undefined },
+        { type: undefined, label: "Back" },
+        { type: undefined, label: "Forward" },
+      ],
+    );
     assert.equal(installed.items[1].label, "View");
     assert.deepEqual(
       children.slice(2, 5).map(({ role, label }) => ({ role, label })),
@@ -120,8 +131,9 @@ for (const platform of ["darwin", "linux"] as const) {
     const file = item({ role: "fileMenu" });
     const installed = install([file], platform, true);
     assert.equal(installed.items[0], file);
-    assert.equal(installed.items.length, 2);
-    const help = installed.items[1];
+    assert.equal(installed.items.length, 3);
+    assert.equal(installed.items[1].role, "viewMenu");
+    const help = installed.items[2];
     assert.equal(help.role, "help");
     assert.deepEqual(
       help.submenu!.items.map(({ label, enabled }) => ({ label, enabled })),
@@ -139,7 +151,7 @@ for (const platform of ["darwin", "linux"] as const) {
       platform,
       false,
     );
-    assert.equal(installed.items.length, 1);
+    assert.equal(installed.items.length, 2);
     assert.equal(installed.items[0].label, "Help");
     assert.deepEqual(helpItems, [learn]);
     assert.deepEqual(
@@ -152,5 +164,48 @@ for (const platform of ["darwin", "linux"] as const) {
         { label: "Check for updates", enabled: false },
       ],
     );
+  });
+}
+
+for (const platform of ["darwin", "linux"] as const) {
+  test(`the ${platform} menu walks the focused window's history with Back and Forward`, () => {
+    const steps: string[] = [];
+    let back = false;
+    let forward = true;
+    const installed = install([], platform, true, null, {
+      canGoBack: () => back,
+      goBack: () => {
+        steps.push("back");
+      },
+      canGoForward: () => forward,
+      goForward: () => {
+        steps.push("forward");
+      },
+    });
+    const view = installed.items.find((entry) => entry.role === "viewMenu");
+    const [backItem, forwardItem] = view!.submenu!.items.slice(-2);
+    assert.deepEqual(
+      [backItem, forwardItem].map(({ label, accelerator }) => ({
+        label,
+        accelerator,
+      })),
+      platform === "darwin"
+        ? [
+            { label: "Back", accelerator: "Command+[" },
+            { label: "Forward", accelerator: "Command+]" },
+          ]
+        : [
+            { label: "Back", accelerator: "Alt+Left" },
+            { label: "Forward", accelerator: "Alt+Right" },
+          ],
+    );
+    // A window with nowhere to go keeps its page.
+    backItem.click();
+    forwardItem.click();
+    back = true;
+    forward = false;
+    backItem.click();
+    forwardItem.click();
+    assert.deepEqual(steps, ["forward", "back"]);
   });
 }
