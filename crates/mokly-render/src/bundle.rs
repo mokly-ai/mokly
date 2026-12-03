@@ -8,12 +8,11 @@ use std::sync::{Arc, Weak};
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::discovery::SourceFile;
 use mokly_catalogue::render_sources::JavaScriptGeneration;
-use mokly_css::types::StylesheetRoot;
 use mokly_graph::workers::RenderWorkers;
 use mokly_model::material::digest;
 use mokly_sidecar::compiled::ReuseEvidence;
 use mokly_sidecar::definitions::Definitions;
-use mokly_sidecar::methods::{Bundle, BundleCapture, Call, CssModules, Generation};
+use mokly_sidecar::methods::{BundleCapture, Call, CssModules, Generation};
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
 use mokly_sidecar::results;
 
@@ -23,7 +22,6 @@ use crate::leases::{BundleLease, ContextLease};
 use crate::render_environment::{ClassMaps, RenderEnvironment};
 use crate::runtime::Runtime;
 use crate::side::SideInputs;
-use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheet_compiler::StylesheetPreparation;
 use crate::{
     bundle_attempt, bundle_class_maps, bundle_finish, bundle_inputs, persistent_identity,
@@ -85,16 +83,17 @@ pub(crate) fn describe(
     let attempt = stylesheets::attempt(runtime, config, &side);
     let compiler = attempt.compiler;
     let context = attempt.context;
+    let class_map_workers: Option<&dyn RenderWorkers> = runtime
+        .head_styles
+        .as_ref()
+        .map(|_| runtime.workers.as_ref());
     let mut prepared_maps = None;
     if let Some(previous) = candidates.first() {
-        let maps = class_maps(
+        let maps = bundle_class_maps::class_maps(
             compiler.as_ref(),
             &previous.modules,
             &params,
-            runtime
-                .head_styles
-                .as_ref()
-                .map(|_| runtime.workers.as_ref()),
+            class_map_workers,
         )?;
         let digest = maps_digest(&maps);
         if let Some(existing) = candidates
@@ -117,15 +116,9 @@ pub(crate) fn describe(
     let mut modules = bundle_attempt::modules(&result);
     let maps = match prepared_maps {
         Some(maps) => maps,
-        None => class_maps(
-            compiler.as_ref(),
-            &modules,
-            &params,
-            runtime
-                .head_styles
-                .as_ref()
-                .map(|_| runtime.workers.as_ref()),
-        )?,
+        None => {
+            bundle_class_maps::class_maps(compiler.as_ref(), &modules, &params, class_map_workers)?
+        }
     };
     let class_maps_digest = maps_digest(&maps);
     if bundle_attempt::existing(runtime, &result.generation)
@@ -245,44 +238,6 @@ fn attempt_preparation(
     lease.and_then(|lease| config.postcss().and_then(|postcss| lease.prepare(postcss)))
 }
 
-fn class_maps(
-    compiler: &dyn ClassMapCompiler,
-    modules: &BTreeMap<String, Vec<String>>,
-    params: &Bundle,
-    workers: Option<&dyn RenderWorkers>,
-) -> Result<ClassMaps> {
-    let entries: Vec<_> = params
-        .entry_files
-        .iter()
-        .chain(&params.stories_files)
-        .cloned()
-        .collect();
-    let roots = stylesheets::roots(
-        modules,
-        params.renderer.as_deref(),
-        &entries,
-        &params.module_resolution.loaders,
-    );
-    let mut maps = bundle_class_maps::roots(compiler, &roots, workers)?;
-    for path in modules.keys().filter(|path| path.ends_with(".module.css")) {
-        if !maps.contains_key(path)
-            && !stylesheets::ignored(path, &params.module_resolution.loaders)
-        {
-            let root = StylesheetRoot {
-                path: path.clone(),
-                stylesheets: vec![path.clone()],
-                excluded: Default::default(),
-                local_css: true,
-            };
-            match compiler.bundle(&root) {
-                Ok(bundle) => maps.extend(bundle.css_modules),
-                Err(source) => return Err(RenderError::Css { source }),
-            }
-        }
-    }
-    Ok(maps)
-}
-
 fn record_usage(runtime: &Runtime, side: &SideInputs, result: &results::Bundle) {
     for directory in result.unmapped_dependency_directories.iter().flatten() {
         runtime.dependency_usage.unmapped(directory);
@@ -293,7 +248,3 @@ fn record_usage(runtime: &Runtime, side: &SideInputs, result: &results::Bundle) 
             .record(&side.dependency_aliases, &module.path);
     }
 }
-
-#[cfg(test)]
-#[path = "_tests_/class_maps/uncovered_tests.rs"]
-mod uncovered_tests;

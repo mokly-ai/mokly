@@ -25,7 +25,7 @@ pub(crate) struct CachedStylesheets {
     pub(super) settings: String,
     /// A cold parallel batch holds this store's guard through its final commit.
     pub(super) shared: Arc<Mutex<StylesheetCache>>,
-    /// A live borrowed head store requires serial lookups.
+    /// Base attempts read this store, while base class maps use the runtime's ordered workers.
     pub(super) head: Weak<Mutex<StylesheetCache>>,
     /// An attempt's local records and miss reasons must be empty for a batch.
     pub(super) local: Mutex<StylesheetCache>,

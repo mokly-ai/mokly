@@ -144,7 +144,7 @@ additions.
 Each stylesheet root compiles through its own recording tree, resolver, and
 compiler, so roots that compile in parallel never share captured results.
 Head class-map preparation compiles cold plain-CSS roots in bounded parallel chunks
-when both stylesheet stores are empty and no head store is live. It needs at
+when both stylesheet stores are empty. It needs at
 least two distinct roots and two available workers. The worker
 bound is the available parallelism, four, or the root count, whichever is
 smallest. Other cases use serial preparation. Maps, records, observations,
@@ -511,7 +511,7 @@ view after the edit and counts real process starts and hello calls.
   eviction, an oversize record, or a rejection removes a record.
 - [`src/stylesheet_class_maps.rs`](./src/stylesheet_class_maps.rs) defines
   `ClassMapCompiler`, the bounded preparation boundary for class-map roots.
-  It keeps serial preparation for warm stores, live head stores, and PostCSS.
+  It keeps serial preparation for warm stores and PostCSS.
 - [`src/bundle_class_maps.rs`](./src/bundle_class_maps.rs) routes base roots
   through `RenderWorkers::stylesheets` and retains only their class maps.
   Head roots keep the `ClassMapCompiler::class_maps` path.

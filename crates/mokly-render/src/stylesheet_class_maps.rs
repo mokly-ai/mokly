@@ -30,7 +30,6 @@ impl ClassMapCompiler for CachedStylesheets {
             let mut keys = BTreeSet::new();
             if shared.is_empty()
                 && lock(&self.local).is_empty()
-                && self.head.upgrade().is_none()
                 && roots.iter().all(|root| keys.insert(self.key(root)))
             {
                 let deferred: Option<Vec<_>> =
