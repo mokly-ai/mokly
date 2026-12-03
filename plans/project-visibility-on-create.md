@@ -1,0 +1,328 @@
+# Project visibility on create
+
+Status: Active. On branch `calummoore/public-private-choice-95pl`, no pull
+request yet. The pull request that completes the work deletes this plan, as
+the `plans` skill says. The plan waits for the answers to decisions 1, 2 and 3.
+
+Mokly Cloud creates a project on the repository step, `/:workspace/-/new`, and
+on the CLI form, `/:workspace/-/new/cli`. Today the reader does not choose the
+visibility of the new project. A Free workspace creates it public, and the
+step says "Projects are public on the free plan." A Team workspace creates it
+private. The create-project API has no visibility input.
+
+Cal asked on 2026-12-03 for the reader to choose public or private on the
+repository step. When the choice is private and the workspace is on Free, the
+Billing pane opens in the settings dialog over the step. That request is the
+user decision that changes the rule "there is no visibility input on create"
+in [Billing plan gates](../docs/protocol/cloud/billing-plan-gates.md#plan-gated-writes).
+
+The approach:
+
+- The create-project API takes an optional `visibility` on both of its input
+  forms. Without it, the plan default stays: private on Team, public on Free.
+  A `private` input on Free is refused with the existing `plan-required`
+  reason and `feature: "private-projects"`. A `public` input on Team is
+  accepted.
+- The step draws a Public and Private choice above **Create project**. The
+  choice starts at the plan default. A line under it says who can open the
+  project's publications, with the sentences of the visibility modal.
+- On Free, an owner who chooses Private gets the Billing pane of the settings
+  dialog, as decision 3 decides. On a wide screen, the pane opens over the
+  step with the `?settings=billing` query, as the repository field already
+  opens the `github` pane. On a compact screen, the settings dialog replaces
+  the step with the full-screen Billing route. So the step keeps its answers
+  in session storage for every option of decision 1. When the pane reads
+  Team, `useReconcilePlan` refreshes the workspace. The reader then presses
+  **Create project**, and the step creates the project private.
+
+The change does not cover the visibility modal of the Project pane, which
+already gates a change to private. It does not change the plans, the prices or
+Checkout itself, except as decision 1 decides.
+
+Design calls, made by the agent on 2026-12-03:
+
+- The choice is the `@firna/ui` segmented control, through the app's wrapper
+  in `packages/app/src/components/controls.tsx`. No new control is made. The
+  README of the app says to check `@firna/ui` first.
+- The choice replaces "Projects are public on the free plan." on the step,
+  because the choice and its line say the same fact. The Workspace pane keeps
+  the sentence, because it stays true: Free still creates only public
+  projects.
+- The API keeps the plan default when `visibility` is absent, so the existing
+  callers, such as scripts and tests that create projects, keep working.
+- The step keeps its answers in session storage for the tab and the
+  workspace, restores them when it opens, and clears them when it creates
+  the project. Without this, the compact hand-over loses them on every option
+  of decision 1.
+
+Contract owners:
+
+- [Billing plan gates](../docs/protocol/cloud/billing-plan-gates.md).
+- [Billing](../docs/protocol/cloud/billing.md).
+- [Billing subscriptions](../docs/protocol/cloud/billing-subscriptions.md).
+- [Platform model](../docs/protocol/cloud/platform-model.md).
+- [Product accounts and roles](../docs/protocol/cloud/product-accounts-and-roles.md).
+- [Product mockups: account](../docs/protocol/cloud/product-mockups-account.md).
+- [REST API](../docs/protocol/cloud/rest-api.md).
+- [Settings dialog](../docs/protocol/cloud/settings-dialog.md).
+- The [app README](../packages/app/README.md) and the
+  [account entry guide](../packages/app/account-entry.md).
+
+## Decisions
+
+Each decision waits for Cal's answer. The options check of 2026-12-03 added
+options and changed the recommendations of decisions 1 and 3. Its report is in
+`.context/project-visibility-on-create/options-check-report.md`.
+
+### 1. The upgrade loses the step's answers
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design.
+- **Category:** Product bug.
+- **Location:** `crates/mkc-api/src/billing/checkout.rs:182`.
+- **Terms:**
+  - **Checkout:** Stripe's hosted payment page. The Billing pane's
+    **Upgrade to Team** sends the reader there in the same tab.
+  - **Success address:** the app address that Stripe opens after a payment,
+    `/{workspaceSlug}/-/settings/billing?checkout=success`. The API builds it.
+  - **Hand-over:** on a wide screen, the full-screen settings route moves the
+    reader to the last project, or to the step for a workspace with no
+    project, with the pane open over it.
+- **Background:** After a payment, Stripe opens the success address, and the
+  Billing pane waits for the webhook to confirm Team. The protocol says that
+  the API builds every return address and the client never sends one. The
+  desktop app opens Checkout in the system browser, so its window stays on
+  the step. On a compact screen, opening the pane already leaves the step.
+- **Problem:** In the browser, the reader who upgrades from the step loses
+  the repository, the config path, the slug and the Private choice. A
+  workspace that has projects lands on its last project, not on the step.
+- **Impact if no action:** The reader must find the setup step again and
+  fill in the form again after paying. The flow that asked for the upgrade
+  does not finish.
+- **Root question:** How does a reader who leaves the step to upgrade come
+  back to the same step with the same answers, paid or not?
+- **Options:**
+  - **A.** Change nothing more than the design call. The answers survive in
+    session storage, and the reader lands where the hand-over sends the
+    reader. Effort: Small.
+  - **B.** Open Checkout in a new browser tab from the step. The step's tab
+    keeps its answers and reads the plan again on focus. Focus reads run only
+    in the desktop shell today, so the browser needs a new one. A popup
+    blocker can stop the tab. Effort: Small.
+  - **C.** Checkout takes an optional app path to return to, and the API
+    accepts only a path on the app origin. It changes the rule that the
+    client never sends a return address. A stored Checkout request is reused
+    for an hour with its first address, so a second press can lose the path.
+    Effort: Medium.
+  - **D.** Answers in session storage only. The return and the hand-over stay
+    as they are. A workspace with no project comes back to a filled step with
+    the pane confirming Team. A workspace with projects comes back to its last
+    project. Effort: Medium.
+  - **E.** D, and the app records the page beneath the pane in session
+    storage when the pane opens. The Checkout landing returns to that page,
+    not to the hand-over's default. The client still sends no return
+    address, and a reused Checkout request still works. It changes the
+    hand-over rule of the settings dialog for a Checkout landing. Effort:
+    Medium.
+  - **F.** Stripe's embedded Checkout inside the Billing pane, so the tab
+    never leaves. It needs a new Stripe dependency, a publishable key, new
+    Content Security Policy entries and a migration. A compact screen still
+    needs D. Effort: Large.
+- **Left out:** A Checkout start straight from the step, because the request
+  asks for a billing modal on top. A return that the API stores and the
+  landing reads back, because E gives the same result with no migration and
+  no API input.
+- **Wider fix:** E, because one record and one landing rule serve every
+  surface that opens the pane over a page.
+- **Previous examples:** The desktop focus read in
+  `packages/app/src/settings/panes/billing-watch.ts`. The GitHub install
+  return in `validation::return_to`.
+- **Related:** Decisions 2 and 3 wait for this answer. With D, decision 2
+  recommends C. Option E of decision 3 needs D or E here.
+- **Recommendation:** E. The reader comes back to the filled step on both
+  screen sizes, with no API input, and a reused Checkout request still
+  works. The plan first recommended C.
+- **Action:** ask the user, because E changes the hand-over rule of the
+  settings dialog, and no user decision covers that rule.
+
+### 2. The CLI form has the same line
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Location:** `packages/app/src/screens/account/cli-form-layout.tsx:78`.
+- **Background:** The CLI form creates a project that publishes with the
+  Mokly CLI, without a GitHub link. It is step 3 of setup too, opened from
+  **Publish with the CLI instead**. It shows the same sentence, "Projects are
+  public on the free plan." The request names only the repository step.
+- **Problem:** When only the repository step offers the choice, the two
+  forms of step 3 create projects by different rules.
+- **Impact if no action:** A CLI project on Team is always private, and a
+  CLI project on Free is always public, with no way to choose at creation.
+- **Root question:** Which project creation forms let the reader choose the
+  visibility?
+- **Options:**
+  - **A.** Only the repository step. The CLI form keeps its sentence and
+    the plan default. Effort: Small.
+  - **B.** Both forms of step 3, with the same control and the same Billing
+    flow. The hand-over never lands on the CLI form, so B needs decision 1 E
+    to bring the reader back. Effort: Small.
+  - **C.** Both forms show the choice, but the CLI form offers Private only
+    on Team. On Free, the CLI form keeps its sentence. A Free workspace with
+    no GitHub account cannot choose Private at creation. Effort: Small.
+- **Left out:** One merged form with a source switch, because it breaks the
+  two step-3 routes of the product navigation.
+- **Wider fix:** B, because one shared control serves both forms.
+- **Previous examples:** `RepositoryForm` and `CliForm` share their parts
+  today, the `free` flag included.
+- **Related:** Decision 1 decides whether the CLI form gets a way back.
+- **Recommendation:** B. Both forms create the same kind of project, so they
+  must follow one rule. With decision 1 D, choose C.
+- **Action:** ask the user, because B changes the CLI form, and the request
+  names only the repository step.
+
+### 3. How an owner on Free reaches a private project
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Design.
+- **Category:** Product bug.
+- **Location:** `packages/app/src/screens/account/repository-form.tsx:71`.
+- **Background:** On Free, an owner who wants a private project must upgrade
+  first. The request says to open the Billing pane over the step then. The
+  "Private visibility on free" row of the billing copy gives owners **Open
+  billing** and everyone else "Ask an owner to upgrade to Team."
+- **Problem:** The request does not say which act of the reader opens the
+  pane, or what happens after the plan becomes Team.
+- **Impact if no action:** The implementation cannot start the step's flow.
+- **Root question:** How does an owner on Free go from choosing Private to
+  the created private project?
+- **Options:**
+  - **A.** The pane opens as soon as the owner chooses Private. When the
+    owner closes it without upgrading, the choice goes back to Public. A
+    dialog that opens on a choice can surprise the reader. Effort: Small.
+  - **B.** Choosing Private changes the main button to **Upgrade to Team**,
+    which opens the pane. When the plan becomes Team, the button reads
+    **Create project** again. The label repeats the pane's own button but
+    only opens the pane. Effort: Small.
+  - **C.** The button stays **Create project**. Pressing it with Private
+    chosen opens the pane and creates nothing. The label does not say what
+    the press does. Effort: Small.
+  - **D.** Choosing Private on Free shows "Private projects are on Team"
+    through `PlanConsequence`. An owner gets **Open billing**, which opens
+    the pane. Every other reader gets "Ask an owner to upgrade to Team."
+    **Create project** stays disabled while Private is chosen, until the
+    plan is Team. It adds no copy and no control. Effort: Small.
+  - **E.** With Private on Free, **Create project** opens the pane. When the
+    plan reads Team, the pane closes and the step creates the private project
+    with no second press. It needs decision 1 D or E. A create without a
+    second press can surprise the reader. Effort: Medium.
+  - **F.** The step draws its own upgrade modal with the Free plan facts and
+    **Upgrade to Team**, outside the settings dialog. It stays on top on a
+    compact screen too. It changes the rule that workspace billing is the
+    `billing` pane, and it needs its own mockup. Effort: Medium.
+- **Left out:** Send the create request and open the pane on the
+  `plan-required` refusal, because the app already knows the plan. Create
+  the project public and make it private after the upgrade, because the
+  project stays public when the owner leaves Checkout.
+- **Wider fix:** D, because `PlanConsequence` already holds the role rule and
+  its copy for every surface.
+- **Previous examples:** The visibility modal of the Project pane shows
+  **Open billing** after a `plan-required` refusal, in
+  `packages/app/src/settings/panes/project-visibility.tsx`.
+- **Related:** Option E needs decision 1 D or E.
+- **Recommendation:** D. The billing copy already gives owners **Open
+  billing**, that label says what the press does, and readers who are not
+  owners get the same composition. The plan first recommended B.
+- **Action:** ask the user, because the options have real trade-offs and
+  the request asks for this flow.
+
+## Milestone 1: Mockups
+
+Tags: mockup
+
+Depends on: none
+
+The mockups of the repository step and, after decision 2, the CLI form show
+the choice and the upgrade flow.
+
+- [ ] Add the Public and Private choice to the mockups under
+      `docs/mockups/src/entries/product/account/choose-repository/`.
+- [ ] Add a mockup of an owner on Free with Private chosen, in the flow of
+      decision 3.
+- [ ] Add a mockup of the Billing pane over the step.
+- [ ] Add a mockup of a reader who is not an owner, with Private chosen on
+      Free.
+- [ ] Add a mockup of the compact Billing route opened from the step.
+- [ ] Add the choice to the CLI form mockup, when decision 2 says so.
+- [ ] Update the mockup tests that name "Projects are public on the free
+      plan."
+- [ ] Run the check that `docs/mockups/README.md` gives. Smoke-test the
+      changed pages.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
+
+## Milestone 2: Documentation and protocol
+
+Depends on: 1
+
+- [ ] Update the create row of `docs/protocol/cloud/billing-plan-gates.md`:
+      the optional visibility input, its plan default, and `plan-required`
+      for private on Free.
+- [ ] Update `docs/protocol/cloud/platform-model.md`,
+      `docs/protocol/cloud/product-accounts-and-roles.md` and
+      `docs/protocol/cloud/rest-api.md` to match.
+- [ ] Update the state table of `docs/protocol/cloud/product-mockups-account.md`.
+- [ ] Update `docs/protocol/cloud/billing-subscriptions.md` and
+      `docs/protocol/cloud/settings-dialog.md` with the Checkout return of
+      decision 1.
+- [ ] Update `packages/app/account-entry.md`.
+
+## Milestone 3: API
+
+Depends on: 2
+
+- [ ] Add the optional `visibility` to both forms of `CreateProject` in
+      `crates/mkc-api/src/project_input.rs`.
+- [ ] In `crates/mkc-api/src/platform/project_creation.rs`, use the input
+      when present, and call `require_private_projects` for `private`.
+- [ ] Add the optional return path to Checkout, only when decision 1
+      chooses C. Refuse a path that is not on the app origin.
+- [ ] Add API tests: no input on each plan, `public` on Team, `private` on
+      Team, and `private` on Free refused with `plan-required`.
+- [ ] Run `cargo xtask openapi` and commit the regenerated document and
+      client.
+
+## Milestone 4: App
+
+Tags: ui
+
+Depends on: 3
+
+- [ ] Add the visibility choice to `RepositoryForm` and its wait.
+- [ ] Send `visibility` from `useRepositoryProject`.
+- [ ] Add the owner's upgrade flow of decision 3, with the Billing pane
+      opened over the step.
+- [ ] Add the sentence for a reader who is not an owner, when decision 3
+      does not already give it.
+- [ ] Add the same choice to the CLI form, when decision 2 says so.
+- [ ] Keep the step's answers in session storage, and restore them.
+- [ ] Add the Checkout return of decision 1.
+- [ ] Add logic tests and Playwright specs for each state above.
+- [ ] Smoke-test the step in the browser on Free and on Team.
+
+## Milestone 5: Verification, commit, review, and pull request
+
+Depends on: every other milestone
+
+- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [ ] Commit with Conventional Commits and push the branch.
+- [ ] Review the complete local diff against `origin/main` with the
+      `implementation-review` skill after the push. Report the findings,
+      then apply the fix rule: fix the `fix now` findings, record
+      follow-up items under `plans/follow-ups/` for the rest, re-review
+      once, and report.
+- [ ] Delete this plan when the `plans` skill says, under "Deleting the
+      plan".
+- [ ] Open the pull request. Its description gives the decisions and the
+      design calls of this plan with their dates, a permalink to this plan,
+      and the follow-up items that the change adds.
