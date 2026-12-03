@@ -155,6 +155,20 @@ impl JavaScriptGraph {
                 )
                 .as_bytes(),
             );
+            if mokly_graph::research_dump::enabled() {
+                mokly_graph::research_dump::write(
+                    "fallback",
+                    &serde_json::json!({
+                        "repoRoot": config.repo_root,
+                        "sourceRoot": side.source_root,
+                        "generationId": generation.id,
+                        "classMapsDigest": generation.class_maps_digest,
+                        "bindingsTable": digest(&table),
+                        "fingerprint": fingerprint,
+                        "persistenceIdentity": generation.persistence_identity,
+                    }),
+                );
+            }
             let renderer = config.renderer();
             let keys = with_catalogue_inputs(config, catalogue, generation, |inputs| {
                 self.runtime.render_keys(inputs, NodeKey(fingerprint))

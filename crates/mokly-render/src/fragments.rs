@@ -32,8 +32,16 @@ impl FragmentRenderer for Fragments {
             render_call::call(&self.generation, request),
         );
     }
-    #[tracing::instrument(name = "render.fragment", skip_all, fields(status = "error"))]
+    #[tracing::instrument(name = "render.fragment", skip_all, fields(status = "error", side = self.source_root.to_str().unwrap_or("?"), action = tracing::field::Empty))]
     fn render(&self, request: &FragmentRequest) -> mokly_html::error::Result<Fragment> {
+        tracing::Span::current().record(
+            "action",
+            format!(
+                "{}|{:?}|{:?}",
+                request.entry_path, request.viewport, request.color_scheme
+            )
+            .as_str(),
+        );
         match self.render_fragment(request) {
             Ok(fragment) => {
                 tracing::Span::current().record("status", "ok");

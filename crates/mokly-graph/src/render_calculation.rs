@@ -46,14 +46,16 @@ pub(crate) fn build(
             .collect::<Vec<_>>();
         tracing::Span::current().record("recomputed", jobs.len());
         tracing::Span::current().record("reused", 0);
+        let modules = render_exporters::build(
+            graph,
+            &prepared.records,
+            &prepared.shared,
+            jobs,
+            workers,
+        );
+        prepared.research_dump(inputs, &renderer, &preview, &modules);
         return Ok(Built {
-            modules: render_exporters::build(
-                graph,
-                &prepared.records,
-                &prepared.shared,
-                jobs,
-                workers,
-            ),
+            modules,
             reuse: matches!(mode, Mode::Deferred).then(|| Box::new(OnceLock::new())),
         });
     };
@@ -93,6 +95,7 @@ pub(crate) fn build(
         jobs,
         workers,
     ));
+    prepared.research_dump(inputs, &renderer, &preview, &modules);
     Ok(Built {
         modules,
         reuse: Some(Box::new(OnceLock::from(Some(facts)))),

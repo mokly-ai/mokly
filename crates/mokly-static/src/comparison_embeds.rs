@@ -30,6 +30,14 @@ impl<'a> EmbeddedDocuments<'a> {
         }
     }
 
+    pub(crate) fn research_retain_all(&self) -> bool {
+        self.retain_all
+    }
+
+    pub(crate) fn research_unmatched(&self) -> Vec<String> {
+        self.unmatched_routes.iter().take(20).cloned().collect()
+    }
+
     pub(crate) fn contains(&self, route: &str) -> bool {
         self.retain_all || self.routes.contains(route)
     }

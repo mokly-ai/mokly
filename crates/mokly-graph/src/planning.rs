@@ -61,6 +61,8 @@ pub(crate) fn documents(
     }
     let routing_records = RoutingRecords::new(catalogue);
     let mut output = BTreeMap::new();
+    let dump = crate::research_dump::enabled();
+    let mut dumped = Vec::new();
     for (index, entry) in catalogue.model.entries.iter().enumerate() {
         check_cancelled(graph.workers.as_ref())?;
         if !matches!(entry.content, EntryContent::UseCase { .. })
@@ -183,6 +185,64 @@ pub(crate) fn documents(
                 .collect();
             borrowed.extend(observed.iter().map(|value| value.as_bytes()));
             let document_key = key(NodeKind::Document, &borrowed);
+            if dump {
+                let definitions: Vec<_> = match &delivery.render_keys {
+                    Some(keys) if !matches!(entry.content, EntryContent::Document { .. }) => {
+                        iter::once(parent)
+                            .chain(&components)
+                            .filter(|path| !catalogue.templates.contains_key(*path))
+                            .map(|path| {
+                                serde_json::json!({
+                                    "path": path,
+                                    "handle": catalogue.javascript.entries.get(path).map(|source| source.handle.clone()),
+                                    "key": keys.definition(&catalogue.javascript.entries, path).0,
+                                })
+                            })
+                            .collect()
+                    }
+                    _ => Vec::new(),
+                };
+                let component_parts: Vec<_> = components
+                    .iter()
+                    .filter_map(|path| component_keys.get(path).map(|key| serde_json::json!([path, key.0])))
+                    .collect();
+                let public_parts: Vec<_> = public
+                    .inputs(catalogue, entry, &route, &components)
+                    .into_iter()
+                    .map(|(path, digest)| format!("{path}:{digest}"))
+                    .collect();
+                let link_parts: Vec<_> = links
+                    .iter()
+                    .map(|link| {
+                        let resolved = routes::resolve(&route, link);
+                        let resource = resolved.as_ref().and_then(|path| resources.get(path));
+                        serde_json::json!({
+                            "link": link,
+                            "resolved": resolved,
+                            "documentKey": resource.map(|resource| resource.document_key.0.clone()),
+                        })
+                    })
+                    .collect();
+                dumped.push(serde_json::json!({
+                    "route": route,
+                    "documentKey": document_key.0,
+                    "resourceKey": resource_key,
+                    "config": config_key.0,
+                    "routing": routing.0,
+                    "source": sources[&entry.metadata.source.path].0,
+                    "sourcePath": entry.metadata.source.path,
+                    "path": entry.metadata.path,
+                    "axes": format!("{viewport:?}/{scheme:?}"),
+                    "reload": reload,
+                    "definitions": definitions,
+                    "components": component_parts,
+                    "entry": mokly_model::material::digest(&encoded),
+                    "entryJson": String::from_utf8_lossy(&encoded),
+                    "public": public_parts,
+                    "links": link_parts,
+                    "observed": observed,
+                }));
+            }
             output.insert(
                 route.clone(),
                 DocumentPlan {
@@ -196,6 +256,16 @@ pub(crate) fn documents(
                 },
             );
         }
+    }
+    if dump {
+        crate::research_dump::write(
+            "plan",
+            &serde_json::json!({
+                "repoRoot": config.repo_root,
+                "fallback": delivery.render_keys.as_ref().map(|keys| keys.fallback().0.clone()),
+                "routes": dumped,
+            }),
+        );
     }
     Ok(output)
 }

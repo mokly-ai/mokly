@@ -90,6 +90,104 @@ impl<'a> Prepared<'a> {
         })
     }
 
+    /// Research-only dump of every render input record of one side.
+    pub(crate) fn research_dump(
+        &self,
+        inputs: &RenderInputs<'_>,
+        renderer: &crate::render_closure::Parts<'_>,
+        preview: &crate::render_closure::Parts<'_>,
+        keys: &BTreeMap<String, crate::key::NodeKey>,
+    ) {
+        if !crate::research_dump::enabled() {
+            return;
+        }
+        let generation = inputs.generation;
+        let graph = &generation.modules;
+        let chained: BTreeSet<&String> = self.records.chains.values().flatten().collect();
+        let shared_resolution: BTreeMap<_, _> = generation
+            .resolution_digests
+            .iter()
+            .filter(|(name, _)| {
+                !chained.contains(name)
+                    && !runtime_manifest(generation, name)
+                    && !PREVIEWS.contains(&name.as_str())
+            })
+            .collect();
+        let unattributed: Vec<_> = inputs
+            .bindings
+            .iter()
+            .filter(|(handle, _)| generation.unattributed.contains(*handle))
+            .map(|(handle, binding)| serde_json::json!([handle, binding.path, binding.title]))
+            .collect();
+        let modules: BTreeMap<_, _> = self
+            .records
+            .modules
+            .iter()
+            .map(|(path, record)| (*path, String::from_utf8_lossy(record).into_owned()))
+            .collect();
+        let resolution: BTreeMap<_, _> = self
+            .records
+            .resolution
+            .iter()
+            .map(|(name, record)| (*name, String::from_utf8_lossy(record).into_owned()))
+            .collect();
+        let bindings: BTreeMap<_, Vec<String>> = self
+            .records
+            .bindings
+            .iter()
+            .map(|(module, records)| {
+                (
+                    *module,
+                    records
+                        .iter()
+                        .map(|record| String::from_utf8_lossy(record).into_owned())
+                        .collect(),
+                )
+            })
+            .collect();
+        let exporters: Vec<_> = self
+            .exporters()
+            .map(|(module, story)| {
+                let common = if story { preview } else { renderer };
+                let extra = crate::render_closure::additional(
+                    graph,
+                    [module.to_owned()],
+                    &common.members,
+                );
+                serde_json::json!({
+                    "module": module,
+                    "story": story,
+                    "extra": extra,
+                    "key": keys.get(module).map(|key| key.0.clone()),
+                })
+            })
+            .collect();
+        crate::research_dump::write(
+            "renderkeys",
+            &serde_json::json!({
+                "generationId": generation.id,
+                "environment": generation.environment,
+                "shared": self.shared,
+                "sharedResolution": shared_resolution,
+                "unattributed": unattributed,
+                "renderer": self.renderer,
+                "preview": self.preview,
+                "unnamedRenderer": self.unnamed_renderer,
+                "unnamedPreview": self.unnamed_preview,
+                "exporterCount": self.exporters.len(),
+                "rendererMembers": renderer.members,
+                "previewMembers": preview.members,
+                "modules": modules,
+                "resolution": resolution,
+                "bindings": bindings,
+                "exporters": exporters,
+                "moduleDigests": generation.module_digests,
+                "classMapDigests": generation.class_map_digests,
+                "resolutionDigests": generation.resolution_digests,
+            }),
+        );
+    }
+
     /// Current eligible exporters, selected directly into a caller's job vector.
     pub(crate) fn exporters(&self) -> impl Iterator<Item = (&'a str, bool)> + '_ {
         self.exporters.iter().copied().filter_map(|module| {

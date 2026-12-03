@@ -56,6 +56,7 @@ mod render_exporters;
 pub mod render_inputs;
 mod render_preparation;
 mod render_reuse;
+pub mod research_dump;
 pub mod route_inventory;
 pub mod source_snapshot;
 pub mod types;

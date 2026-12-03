@@ -114,6 +114,21 @@ pub(crate) fn derive(
             .expect("a CSS Modules class map contains only strings and string keys");
         class_map_digests.insert(path.clone(), digest(&bytes));
     }
+    if mokly_graph::research_dump::enabled() {
+        mokly_graph::research_dump::write(
+            "environment",
+            &serde_json::json!({
+                "workingRoot": working_root,
+                "cacheNamespace": cache_namespace,
+                "external": paths.external,
+                "settings": serde_json::to_value(&settings).ok(),
+                "rawRepositoryRoots": params.repository_roots,
+                "rawConfigurationDirectory": params.configuration_directory,
+                "rawDependencyRoots": result.compiled.dependency_roots,
+                "resolutionDigests": resolution_digests,
+            }),
+        );
+    }
     let settings = serde_json::to_vec(&settings)
         .expect("render environment settings contain only strings and string-keyed maps");
     RenderEnvironment {

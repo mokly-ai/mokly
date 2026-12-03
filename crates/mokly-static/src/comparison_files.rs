@@ -45,6 +45,7 @@ pub(crate) fn write_before(
     let plans = generation.plans();
     let mut embedded = EmbeddedDocuments::new(plans);
     let mut deferred = writer.deferred_documents();
+    let mut research = std::collections::BTreeMap::<String, u64>::new();
     for plan in plans.values() {
         writer.checkpoint()?;
         let entry = &generation.catalogue().model.entries[plan.entry];
@@ -57,6 +58,17 @@ pub(crate) fn write_before(
                 plan,
                 fact.same_document,
             );
+        *research
+            .entry(format!(
+                "equal={equal} fact_same={} embed={} has_detail={} detail_before={}",
+                fact.same_document,
+                fact.before_embed_markup,
+                details.contains_key(&entry.metadata.path),
+                details
+                    .get(&entry.metadata.path)
+                    .is_some_and(|detail| detail.before.is_some())
+            ))
+            .or_default() += 1;
         if equal && !fact.before_embed_markup {
             deferred.defer(&plan.route);
             continue;
@@ -94,6 +106,14 @@ pub(crate) fn write_before(
         )?;
     }
     embedded.check_resources(&resources);
+    mokly_graph::research_dump::write(
+        "writebefore",
+        &serde_json::json!({
+            "decisions": research,
+            "retainAll": embedded.research_retain_all(),
+            "unmatched": embedded.research_unmatched(),
+        }),
+    );
     deferred.write_embedded(generation, &embedded, writer)
 }
 
