@@ -1,5 +1,7 @@
 # Canvas Selection
 
+Status: The right panel has no host tab yet, so no click falls under the host tab rule below. The [host tab milestone](../../plans/agents-panel.md#milestone-25-a-host-tab-in-the-viewers-right-panel) adds the host tab.
+
 This continues the [selection contract](./mokly-viewer-selection.md). The
 [canvas stage](./mokly-shell-canvas-stage.md) defines the canvas and its zoom,
 and the [canvas frames](./mokly-shell-device-chrome.md#canvas-frames) define
@@ -11,7 +13,7 @@ on the canvas.
 
 The selected tab of the right panel sets what a click on the canvas does. In
 the [compact layout](./mokly-shell-device-chrome.md#compact-layout), the dock
-names that tab. In both tabs, a press in a frame also makes it the
+names that tab. In each tab, a press in a frame also makes it the
 [active frame](./mokly-shell-canvas-stage.md#active-frame), the one frame
 that the wheel scrolls.
 
@@ -43,9 +45,17 @@ without a new load. Decision: Inspect shows the current frames, not the
 chosen compare mode, because a click in Inspect selects an instance of a
 current frame, and comparison documents have no inspection.
 
+While a [host tab](./mokly-viewer-api.md#host-tab) is the selected tab, a
+click on a frame selects as in Inspect, and the host tab stays the selected
+tab. Inspect shows that selection when the reader opens it. Decision: a click
+selects as in Inspect and keeps the host tab, rather than selecting nothing as
+in Changes, switching to Inspect, or following a rule that the host tab
+chooses, so that the reader keeps the host's panel in view and still selects
+on the canvas.
+
 While a host pick is active, a click answers the pick under the
 [selection contract](./mokly-viewer-selection.md#selection-events-and-imperative-use)
-in either tab, and the canvas selection stays as it is.
+in every tab, and the canvas selection stays as it is.
 
 ## Selected Instance
 

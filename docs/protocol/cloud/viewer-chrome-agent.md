@@ -10,7 +10,16 @@ shows and does.
 ## Agent Control
 
 - Agent is a quiet bar control with the agent glyph. Its label, its accessible
-  name and its tooltip are "Agent". It opens the right panel on the Agent tab.
+  name and its tooltip are "Agent".
+- Agent only opens: a press selects the Agent tab and never hides the right
+  panel, which always stays visible. On a phone, a press opens the right
+  panel's sheet on the Agent tab, and the sheet keeps its own close control.
+  Decision: Agent only opens, rather than a toggle back to the earlier tab or
+  a toggle on a phone only, because the right panel always stays visible.
+- Agent reports its pressed state as [Viewer chrome](./viewer-chrome.md#slot-inventory)
+  says: pressed while the Agent tab shows. On a phone with the sheet closed,
+  Agent is not pressed, because the tab does not show. Agent keeps its quiet
+  look while pressed, and the strip's current Agent tab shows the state.
 - Agent leads `topBarEnd` of the ready viewer, before History. It shows only to
   a reader with [member access](./agent-sessions.md#roles), because only such
   a reader can read a session.
@@ -38,13 +47,17 @@ shows and does.
   leaves it through the strip, as for Inspect, and on a phone the sheet's own
   close control closes the sheet.
 - On a phone, the tab opens in the right panel's sheet. The sheet opens at its
-  compact height, so that a strip of the stage stays visible for a pick. Where
-  a notice or a refusal stands under the log, it opens at its expanded height.
+  compact height, so that a strip of the stage stays visible while the session
+  changes the screens. Where a notice or a refusal stands under the log, it
+  opens at its expanded height.
   While the sheet is closed on the Agent tab, the compact dock names the tab.
 - The tab's body scrolls between its head and what stays under the body: the
   credit line, the composer, and Publish. Its log is a region named
   "Conversation" that a keyboard reader can scroll.
-- A pick from the Agent tab keeps the tab current.
+- While the Agent tab is current, a click on a frame selects the element, as
+  in Inspect, and the Agent tab stays current, as the
+  [canvas selection](../mokly-viewer-selection-canvas.md#clicks-by-tab) rules
+  say for a host tab.
 
 ## Session On The Stage
 

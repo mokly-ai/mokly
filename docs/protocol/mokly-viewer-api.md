@@ -130,8 +130,10 @@ has no host tab.
   value that names no tab of the panel shows Inspect.
 - The host tab stays current through in-shell navigation, because every
   destination has it.
-- While the host tab is current, a host pick answers a click on a frame, as
-  it does in Inspect and Changes. A pick does not change the current tab.
+- While the host tab is current, a click on a frame selects the element, as
+  in Inspect, and the host tab stays current, as the
+  [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules
+  say.
 
 Decision: a host tab in the right panel, beside `sidePanel`, so that a host
 panel can share the right panel and leave the canvas its room. The host

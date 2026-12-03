@@ -992,7 +992,7 @@ Depends on: 1
       the logins that each kind of machine uses (decision 15). Add the same
       kinds to the member's Agents pane in `settings-dialog.md`.
 - [x] Add Contents write and the commit rules to `github-app.md`.
-- [ ] Add decisions 70 B and 72 B to `viewer-chrome.md`,
+- [x] Add decisions 70 B and 72 B to `viewer-chrome.md`,
       `viewer-chrome-agent.md`, `mokly-viewer-api.md` and
       `mokly-viewer-selection-canvas.md`, and remove the pick from them and
       from `agent-sessions.md` (decision 71). The rest of this TODO is done:

@@ -3,9 +3,9 @@
 Status: Agent sessions are not built yet. The [session records milestone](../../../plans/agents-panel.md#milestone-4-session-records-and-rest-api) adds the records, the routes and the start checks, the [session notices milestone](../../../plans/agents-panel.md#milestone-5-session-live-notices) the notices, the [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) the sandbox, the [sessions on the link milestone](../../../plans/agents-panel.md#milestone-10-sessions-on-the-link) the runner link, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the turns, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the screens, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel, the [Publish to the branch milestone](../../../plans/agents-panel.md#milestone-14-publish-to-the-branch) the Publish route, the [Publish in the panel milestone](../../../plans/agents-panel.md#milestone-15-publish-in-the-panel) Publish in the panel, and the [Codex milestone](../../../plans/agents-panel.md#milestone-16-codex) Codex.
 
 An agent session lets a member change a branch's mockups from the viewer. The
-member opens a session on a branch, picks an element on the stage, and asks an
-agent for a change. The agent edits the mockup source in a Mokly sandbox, the
-stage shows the session's screens, and Publish sends the change to the branch.
+member opens a session on a branch and asks an agent for a change. The agent
+edits the mockup source in a Mokly sandbox, the stage shows the session's
+screens, and Publish sends the change to the branch.
 This page owns the sessions, their turns, the roles, the limits, the runner
 link, the notices, the routes and Publish in the panel.
 [Agent logins](./agent-logins.md) owns the logins that pay for each turn,
@@ -48,8 +48,8 @@ the cloud.
 - A session belongs to one project, one branch, and the member who starts it,
   the starter.
 - A session starts at the head commit of the publication on screen, so that
-  each picked source location matches the code. The panel says
-  **Started at** and that commit.
+  the screens and the source match. The panel says **Started at** and that
+  commit.
 - A session runs one agent, Claude or Codex, which the start chooses.
 - A session is one runner thread in one Mokly sandbox. Before the runner
   starts, the sandbox clones the branch at the start commit with a Contents
@@ -102,12 +102,6 @@ of any role. Public visibility alone never grants it.
 
 A turn is one message of the starter and the agent's work on it.
 
-- A message can reference elements that the starter picked on the stage. A
-  pick keeps the Agent tab current: while it runs, the composer reads "Pick
-  an element on a frame" with Cancel, and the composer then holds the
-  element's chip until the message is sent. The message carries each
-  picked element as its component instance and its source location, and the
-  sent message keeps the chip.
 - A message during a turn steers the running turn. **Stop** takes the place of
   **Send** while a turn runs, and it stops the turn.
 - Each turn picks its login when it starts, as

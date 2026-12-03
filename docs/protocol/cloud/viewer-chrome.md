@@ -104,8 +104,8 @@ unavailable.
 Every panel trigger says what it opens and whether it is open with
 `aria-haspopup="dialog"` and `aria-expanded`. The account trigger and, on
 compact widths, **More** use `aria-haspopup="menu"` and report the menu itself
-as expanded;
-More's rows open the same dialogs as the desktop triggers. One
+as expanded, and More's rows open the same dialogs as the desktop triggers.
+Agent reports `aria-pressed`: true while the Agent tab shows, else false. One
 cloud overlay is open at a time. While an overlay is open the whole chrome
 beneath it is `aria-hidden`, which is what makes the overlay the only thing on
 the page: the expanded value is recorded rather than announced, and what the
