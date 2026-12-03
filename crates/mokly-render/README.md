@@ -168,21 +168,34 @@ captured results of its compilation. Empty directory recipes observe later
 additions.
 Each stylesheet root compiles through its own recording tree, resolver, and
 compiler, so roots that compile in parallel never share captured results.
-Class-map preparation compiles cold plain-CSS roots in bounded parallel chunks
-when both stylesheet stores are empty and no head store is live. The batch
-needs at least two roots and two available workers. Each root must have a
-unique key. The worker count is the smallest of the available parallelism,
-four, and the root count. Other cases use serial preparation. The renderer
-or preview closure that later roots exclude compiles first. A cold
-plain-CSS attempt compiles it on a fork and applies its dependency usage at
-once. The attempt keeps each compilation outside the stores if it fits
-within the remaining byte budget. Serial preparation commits each kept
-compilation. It recompiles a closure root if its first compilation exceeded
-the remaining budget. The parallel batch compiles the root on a worker and
-releases the kept compilation when it commits the result. Maps, records,
-observations, watch inputs, and dependency usage follow root order. A failed
-chunk can finish up to three later roots. Preparation discards their dependency
-usage and records.
+
+Head class-map preparation compiles cold plain-CSS roots in bounded parallel
+chunks when both stylesheet stores are empty. The batch needs at least two
+roots and two available workers. Each root must have a unique key and a
+plain-CSS fork. The worker count is the smallest of the available parallelism,
+four, and the root count. Other head cases use serial preparation. In the
+head batch, maps, records, observations, watch inputs, and dependency usage
+follow root order. A failed chunk can finish up to three later roots.
+Preparation discards their dependency usage and records. Before the class-map
+pass, `closure_bundle` bundles the renderer or preview closure that later roots
+exclude. When both stores are empty and no head store is live, a plain-CSS
+fork compiles the closure and applies its dependency usage at once.
+`closure_bundle` checks for a live head store because base attempts also call
+it. The attempt keeps each compilation outside the stores if it fits within
+the remaining byte budget. On a cache miss, serial preparation commits a kept
+compilation. It recompiles the root if the first compilation exceeded the
+remaining budget. The head batch compiles the root on a worker and releases
+the kept compilation when it commits the result. Base class-map preparation uses
+the attempt compiler's ordinary lookup, including the head store. `BaseSerial`
+prepares roots in order on the caller for a base with a PostCSS context.
+`BaseWorkers` sends a plain-CSS base's roots through the runtime's ordered
+stylesheet workers. Serve's `SerialStylesheets` runs those jobs on the caller.
+Each base worker returns only class maps. Maps merge in root order, and the
+first failure in root order keeps its CSS diagnostic. In the parallel base
+pass, workers apply records, observations, and dependency usage as their roots
+complete. Under Vite, each attempt bundles roots in order for their full
+stylesheet scopes. Uncovered CSS Module files compile after the roots.
+
 The recording tree keeps each read, digest, unretained digest, and projection
 of the core CSS compiler, its resolver, and the nested-import check of
 PostCSS. A read keeps the digest of the returned bytes, so a `package.json`
@@ -489,8 +502,10 @@ view after the edit and counts real process starts and hello calls.
   [`src/render_call.rs`](./src/render_call.rs) builds the wire call once, for a
   render and for a record.
 - [`src/bundle.rs`](./src/bundle.rs) bundles only changed JavaScript and
-  isolates class maps across retained graphs. When the pool reports a prior
-  description and the runtime has no live lease for the generation, it
+  isolates class maps across retained graphs. Its `describe` selects one
+  `ClassMapPath` for the attempt and passes it to `bundle_styles::prepare`.
+  When the pool reports a prior description and the runtime has no live
+  lease for the generation, it
   requests a bundle keyed by the final class-map digest if the first request
   lacked that digest. It sends the served-generation notice only at its
   direct return of a retained state. Its `BundleState`
@@ -509,9 +524,15 @@ view after the edit and counts real process starts and hello calls.
   `DependencyUsage`, also the directories that the framework fallback of
   `@storybook/react` reports.
 - [`src/bundle_styles.rs`](./src/bundle_styles.rs) prepares the CSS Modules
-  class maps of a bundle before `describe`. Under the Vite adapter, it also
-  adds the reported inputs of the Vite transforms to the render keys. With
-  several Storybook folders, `BundleStyles` keeps the class maps, the named
+  class maps of a bundle before the sidecar describes the generation.
+  Outside Vite, `Head` uses `ClassMapCompiler::class_maps`. `BaseSerial`
+  prepares the roots in order on the caller for a base with a PostCSS
+  context. `BaseWorkers` uses the runtime's stylesheet workers for a
+  plain-CSS base. The base paths keep only the class maps from each root.
+  Under Vite, `prepare` bundles each root in order for every attempt and
+  reads the full bundle for its stylesheet scopes. It also adds the reported
+  inputs of the Vite transforms to the render keys. With several Storybook
+  folders, `BundleStyles` keeps the class maps, the named
   bindings, and the inputs of each folder graph apart, and `folder_maps` gives
   them to `cssModules`. For a stylesheet root of a folder graph other than a
   preview, it keeps only the setup inputs. The delivered CSS of that root
@@ -609,9 +630,14 @@ view after the edit and counts real process starts and hello calls.
   eviction, an oversize record, or a rejection removes a record.
 - [`src/stylesheet_class_maps.rs`](./src/stylesheet_class_maps.rs) defines
   `ClassMapCompiler`, the bounded preparation boundary for class-map roots.
-  It keeps serial preparation for warm stores, live head stores, and PostCSS.
+  It keeps serial preparation for warm stores and PostCSS.
   Its `closure_bundle` applies dependency usage at once and keeps cold
   plain-CSS closure compilations that fit within the separate byte budget.
+- [`src/bundle_class_maps.rs`](./src/bundle_class_maps.rs) prepares head roots
+  through `ClassMapCompiler::class_maps`. A base with a PostCSS context runs
+  the class-map worker on the caller in root order. A plain-CSS base runs the
+  same worker through `RenderWorkers::stylesheets`. The worker retains only
+  the class maps of each root.
 - [`src/stylesheet_closures.rs`](./src/stylesheet_closures.rs) defines
   `ClosureCompilations`, which tracks the bytes of compilations kept for
   serial preparation.

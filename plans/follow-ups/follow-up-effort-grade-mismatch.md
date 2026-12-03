@@ -81,6 +81,10 @@
   - `plans/follow-ups/follow-up-code-lists-go-stale.md`: another rule for the
     shared `plans` skill from the same review. The two can change the skill
     in one pull request.
+  - `plans/follow-ups/follow-up-pointers-anchor-on-symbols.md`: the same
+    template. Its option C changes the **Location** field of
+    `skills/plans/templates/follow-up.md`, and B here edits the effort
+    placeholder of its first line, so one pull request can change both.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     the same code, the template `templates/follow-up.md` of the shared `plans`
     skill. B here states the rule of the effort grade on its first line.

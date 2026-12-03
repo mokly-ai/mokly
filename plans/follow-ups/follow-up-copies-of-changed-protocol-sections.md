@@ -41,6 +41,8 @@
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md): it records that `confined-postcss-inputs.md` cites lines of `docs/protocol/mokly-sidecar-postcss.md` that later changes moved.
   - The five copies of the old "Capture Modes" rule that **Background** names.
 - **Related:**
+  - [confined-inputs-line-references.md](./confined-inputs-line-references.md): a case that option B here lists. `confined-postcss-inputs.md` cites a line range of `docs/protocol/mokly-sidecar-postcss.md` that later changes moved. Its option B replaces the line ranges with section links.
+  - [follow-up-pointers-anchor-on-symbols.md](./follow-up-pointers-anchor-on-symbols.md): the same class, item text that a later change makes stale, and the same page. Its option C changes "Writing an item", and option B here adds a rule for copied protocol rules to that section.
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): the same page. Its option B adds a rule for stale lists of code places to "Keeping an item current", which option B here also changes.
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the same page. Its option B adds a rule to "Keeping an item current", which option B here also changes.
   - [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): a shared wider fix. Its option B applies option B here in the branch that corrects the four remaining copies.
@@ -49,6 +51,7 @@
   - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same code. Its option B changes the list of `follow-ups.sh`, which option B here extends.
   - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same code. Its option C changes the score of `follow-ups.sh`, which option B here extends.
   - [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md): a shared wider fix. Its option B adds a report of items that a status line links with no **Done when**, and of one-way **Related** links, to the same script.
+  - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md): a case that option B here lists. It records that `esbuild-memory-after-bundle.md` cites `docs/protocol/mokly-sidecar-memory.md:4` for the 1 GiB memory limit, which a later change moved to line 9.
   - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md): a weak link, the same script. Its option B changes the score of `follow-ups.sh`, and option B here adds a report mode to it. Neither item waits for the other.
   - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md): a shared wider fix. It corrects `vite-renderer-pruning-css-modules.md`, which names the section "Imports Inside Stylesheets" of `docs/protocol/mokly-vite-adapter-styles.md` and still gives a case that the CSS Module rule of that section fixed. Option B here lists such an item at each change of the section.
 - **Recommendation:** B. It finds the copies to check at each change, without a manual search.

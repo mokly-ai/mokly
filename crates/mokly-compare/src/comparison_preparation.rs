@@ -14,7 +14,6 @@ use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison_documents;
 use crate::comparison_error::CompareResult;
-use crate::comparison_read_limit::{self, SideReadLimit};
 use crate::comparison_resources::{self, Resources};
 use crate::error::Result;
 use crate::instance_policy::Transparency;
@@ -47,10 +46,8 @@ pub(crate) enum ViewInput {
 /// Read a paired view without shared comparison caches.
 pub(crate) trait ViewPreparation: Send + Sync {
     /// Prepare retained base inputs and defer uncaptured source work.
-    /// Build and publish prepare uncaptured inputs on workers, with half the
-    /// capture capacity per side, at least one, to keep both sidecar roots busy.
-    /// A thread with a read permit never waits for another, because a blocking
-    /// wait can run another comparison task on that thread.
+    /// Build and publish prepare uncaptured inputs on workers. The command's
+    /// pool bounds sidecar calls per source root, outside core composition.
     /// Serve leaves them in the ordered pass because its workers also serve
     /// foreground requests and base calls wait at an admission gate.
     /// A failed retained restore keeps its ordered fallback under either policy.
@@ -81,8 +78,6 @@ pub(crate) struct Preparation<'a> {
     pub(crate) transparent: &'a Transparency,
     /// Catalogue pairing preserved every original path spelling.
     pub(crate) paths_preserved: bool,
-    /// Bounds of source reads for uncaptured inputs prepared by workers.
-    pub(crate) reads: Option<&'a SideReadLimit>,
 }
 
 impl ViewPreparation for Preparation<'_> {
@@ -111,7 +106,6 @@ impl ViewPreparation for Preparation<'_> {
                 paths_preserved: self.paths_preserved,
                 probes: None,
                 recording: None,
-                reads: self.reads,
             }
             .retained(before, after, moved)?;
             return Ok(match input {
@@ -147,7 +141,6 @@ impl ViewPreparation for Preparation<'_> {
                         before,
                         after,
                         Some(RetainedComparisonInput::Ready(input)),
-                        None,
                     )?;
                     Ok(ViewInput::Ready(Box::new(comparison_documents::prepare(
                         artifacts,
@@ -204,7 +197,6 @@ impl ViewPreparation for Preparation<'_> {
                 paths_preserved: self.paths_preserved,
                 probes: None,
                 recording: None,
-                reads: self.reads,
             }
             .prepare(before_route, after_route, moved, retained)?;
             if fallback {
@@ -213,31 +205,16 @@ impl ViewPreparation for Preparation<'_> {
             prepared.recorder = Some(recorder);
             return Ok(prepared);
         }
-        let reads = if before_route.is_some() && retained.is_none() {
-            self.reads
-        } else {
-            None
-        };
         let before = match (&retained, before_route) {
             (Some(RetainedComparisonInput::Ready(input)), _) => Some(input.artifact.clone()),
             (Some(RetainedComparisonInput::Deferred(recipe)), Some(route)) => {
                 Some(recipe.document(route).compare()?)
             }
-            (_, Some(route)) => Some(
-                comparison_read_limit::read(reads, ReviewSide::Before, || {
-                    self.before.comparison_document(route)
-                })
-                .compare()?,
-            ),
+            (_, Some(route)) => Some(self.before.comparison_document(route).compare()?),
             _ => None,
         };
         let after = after_route
-            .map(|route| {
-                comparison_read_limit::read(reads, ReviewSide::After, || {
-                    self.after.comparison_document(route)
-                })
-                .compare()
-            })
+            .map(|route| self.after.comparison_document(route).compare())
             .transpose()?;
         let artifacts = [before, after];
         let resources = comparison_resources::closures(
@@ -246,7 +223,6 @@ impl ViewPreparation for Preparation<'_> {
             before_route,
             after_route,
             retained,
-            reads,
         )?;
         Ok(comparison_documents::prepare(
             artifacts,

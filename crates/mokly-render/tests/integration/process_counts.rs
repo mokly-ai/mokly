@@ -1,15 +1,41 @@
 //! Observe real process starts and hello calls without replacing the Node transport.
 
-use mokly_sidecar::operations::Operation;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, mpsc};
 use std::time::Duration;
 
 use mokly_sidecar::error::Result;
+use mokly_sidecar::operations::Operation;
 use mokly_sidecar::pool_options::Launch;
 use mokly_sidecar::wire::{MethodResult, Request};
-use mokly_sidecar::workers::{SpawnFailure, Spawned, Worker, WorkerFactory};
+use mokly_sidecar::workers::{Diagnostics, SpawnFailure, Spawned, Worker, WorkerFactory};
+
+/// Capture diagnostics and count operations from the live sidecar.
+pub(super) struct Reporter {
+    messages: Mutex<Vec<String>>,
+    counts: Arc<ProcessCounts>,
+}
+
+impl Reporter {
+    pub(super) fn new(counts: Arc<ProcessCounts>) -> Self {
+        Self {
+            messages: Mutex::default(),
+            counts,
+        }
+    }
+}
+
+impl Diagnostics for Reporter {
+    fn operation(&self, operation: Operation, pid: u32) {
+        self.counts.record(operation, pid);
+    }
+
+    fn emit(&self, message: &str) {
+        eprintln!("{message}");
+        self.messages.lock().unwrap().push(message.into());
+    }
+}
 
 /// One counter per successfully started sidecar process, in start order.
 #[derive(Default)]

@@ -146,6 +146,9 @@
   - [postcss-inventory-hashes-esbuild-binary.md](./postcss-inventory-hashes-esbuild-binary.md):
     its fix drops the 11 MB esbuild binary from the read inventory, which a
     stored record would digest again at each restart.
+  - [stylesheet-cache-thrash.md](./stylesheet-cache-thrash.md): the same
+    store and record files. Its option C keeps evicted records on disk
+    during one build, which overlaps the parked store here.
   - [timings-table-omits-capture-stages.md](./timings-table-omits-capture-stages.md):
     it adds one row to the core span table of `docs/protocol/mokly-timings.md`.
     The page has four lines left before its cap, so the two items share that

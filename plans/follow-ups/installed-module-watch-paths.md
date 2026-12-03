@@ -163,10 +163,10 @@
   - The stylesheets that the renderer and the entry modules import become
     stylesheet roots of the render graph, at
     `crates/mokly-render/src/graph.rs:183`. So the stylesheet watch covers
-    them. The class-map pass drops the watch result of its compiles, at
-    `crates/mokly-render/src/bundle.rs:257` and line 272. Nobody checked
-    whether a watch covers a CSS Module that only that pass compiles, at
-    line 262.
+    them. The class-map pass drops the watch paths from the bundles it
+    compiles in `bundle_styles::prepare`. Nobody checked whether a watch
+    covers a CSS Module that only `fill_uncovered` compiles, in
+    `crates/mokly-render/src/bundle_styles.rs:222`.
   - `docs/protocol/mokly-watch.md` requires Serve to watch the sidecar's
     reported modules, also beneath `node_modules`. It counts missing
     manifest and tsconfig candidates as resolution metadata. Its denial
@@ -349,6 +349,8 @@
     head bundle's. So they rely on the head watcher seeing install changes.
   - [jsconfig-resolution-input.md](./jsconfig-resolution-input.md): another
     gap in the watched resolution inputs.
+  - [class-map-path-chosen-by-caller.md](./class-map-path-chosen-by-caller.md):
+    its options C, D, and E restructure the class-map pass of **Background**.
   - `plans/follow-ups/vite-env-link-target-watch.md`: the same function
     `finish` and a shared mapping. Its option C maps the env inputs of the
     JavaScript generation there. Build both fixes on one JavaScript

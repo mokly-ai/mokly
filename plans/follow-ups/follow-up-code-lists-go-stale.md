@@ -71,6 +71,11 @@
     the same class, item text that a later change makes stale. One pull
     request can change "Keeping an item current" for both items.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page, `skills/plans/references/follow-up-items.md`. Its option C changes "Writing an item" and "Checking new items" for copied claims that lose their conditions.
+  - [follow-up-pointers-anchor-on-symbols.md](./follow-up-pointers-anchor-on-symbols.md):
+    the same class, item text that a later change makes stale, and the same
+    page. Its option C changes "Writing an item" of
+    `skills/plans/references/follow-up-items.md`, so one pull request can
+    change both.
 - **Recommendation:** B. One sentence keeps such lists checkable.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

@@ -10,19 +10,16 @@ use mokly_cli::cancellation::Cancellation;
 use mokly_cli::grammar::Build;
 use mokly_cli::output::{Mode, Style, bounded};
 use mokly_cli::redaction::Redactor;
-use mokly_cli::render_counts::CountedComparison;
+use mokly_cli::render_counts;
 use mokly_cli::static_build::{Phase, Phases};
 use mokly_compare::base_render::{Changes, ChangesService, GitSourceFactory, selected_base};
 use mokly_compare::base_selection::{BaseLookup, GitBaseLookup, PinnedBase};
 use mokly_compare::cache_types::Reporter;
-use mokly_compare::comparison::Engine;
 use mokly_compare::comparison_steps::{Step, Steps};
-use mokly_compare::comparison_types::{Comparison, ComparisonResult};
+use mokly_compare::comparison_types::ComparisonResult;
 use mokly_compare::error::Result;
 use mokly_compare::extraction_snapshots::ProcessSnapshots;
 use mokly_compare::locations::{OnceReporter, plain_line};
-use mokly_compare::moves::Detector;
-use mokly_css::parsed_cache::MemoryParsedCss;
 use mokly_git::control::{self, SystemClock, Token};
 use mokly_git::disk::SystemDisk;
 use mokly_git::repository::{GitRepositories, Repositories};
@@ -49,17 +46,8 @@ pub(super) fn service(
         command: cancellation.clone(),
         token: Token::default(),
     });
-    let engine: Arc<dyn Comparison> = Arc::new(Engine {
-        moves: Arc::new(Detector),
-        css: Arc::new(MemoryParsedCss::new(64 * 1024 * 1024)),
-    });
-    let comparison = match &services.counts {
-        Some(counts) => Arc::new(CountedComparison {
-            inner: engine,
-            counts: counts.clone(),
-        }),
-        None => engine,
-    };
+    let comparison =
+        render_counts::comparison(services.runtime.pool.clone(), services.counts.clone());
     let changes = Arc::new(Changes {
         lookup: Arc::new(GitBaseLookup {
             repositories: repositories(token.clone()),

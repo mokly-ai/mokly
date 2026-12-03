@@ -90,13 +90,20 @@
     - #408 changed two other lines of `css-bundling-global-pool.md` in place.
     - #448 replaced line 54 of `ancestor-churn-disables-durable-capture.md`
       with three lines. So its pointers at the recorded item lines 68, 70,
-      72, and 74 moved to lines 70, 72, 74, and 76. The **Location** gives
-      the new lines.
+      72, and 74 moved to lines 70, 72, 74, and 76. The refresh of 2026-12-01
+      below re-anchored them, so the **Location** no longer lists that item.
     - The plan reuse change edited `ancestor-churn-disables-durable-capture.md`
       and `marked-package-entry-targets.md`, and it moved no cited line. It
       changed the text at the cited lines 10, 11, and 99 of
       `marked-package-entry-targets.md`, and no cited line of the other item.
     - Nobody checked the cited source lines after these edits.
+  - Resolved on 2026-12-02: #667, commit `deb0bcc13`, re-anchored the three
+    recorded pointers of `fallback-keys-checkout-folder.md`. At `7701d9834`
+    its line 10 cites `packages/mokly/src/sidecar/bundle-recipe.ts:217`, its
+    line 73 cites `generationId` at `packages/mokly/src/sidecar/compiled.ts:33`,
+    and its line 75 cites lines 217 to 229 of `bundle-recipe.ts`, the
+    compilation identity. Each holds its target, so the **Location** no
+    longer lists them.
   - The record started in `plans/follow-ups/follow-up-line-pointer-drift.md`.
     Main deleted that item in #410 on 2026-11-20, after it re-anchored the
     two pointers that the item itself named, with a symbol beside each. The
@@ -107,22 +114,23 @@
     install methods to `crates/mokly-sidecar/src/pool_bundle_cache.rs`. Its
     review of 2026-11-21 found 7 pointers into that file, in 3 items, that
     were already wrong on `main` before the change and moved further with
-    it. Their targets at the head of that change, `05c7fe4d6`:
+    it. Their targets at the head of #465:
     - `flaky-warm-bundle-cache-no-record.md:13` cites lines 41 to 150 for
-      the bundle cache code of the pool. That code is now at lines 17 to 187,
+      the bundle cache code of the pool. That code was at lines 17 to 187,
       from `BundleAttempt` to the end of `complete_bundle`.
     - `flaky-warm-bundle-cache-no-record.md:70` cites lines 131 to 143 for
-      the save of `complete_bundle`. It is now at lines 173 to 185.
+      the save of `complete_bundle`. It was at lines 173 to 185.
     - `flaky-warm-bundle-cache-no-record.md:72` cites line 62 for the load
       in `seed_bundle`, and its next sentence cites line 63 for the cause.
-      They are now at lines 107 and 108.
+      They were at lines 107 and 108.
     - Resolved on 2026-11-25: the flaky-test branch deleted
       `flaky-warm-bundle-cache-no-record.md`, because it fixed that flake.
       Its three pointers above need no fix.
     - `serve-pause-warm-head.md:10` and line 45 cite line 62 for the load in
-      `seed_bundle`. It is now at line 107.
+      `seed_bundle`. It was at line 107, and it is there at `7701d9834` too.
     - `sequential-evidence-capture-cost.md:14` and line 87 cite lines 111 to
-      123 for the save of `complete_bundle`. It is now at lines 173 to 185.
+      123 for the save of `complete_bundle`. It was at lines 173 to 185. At
+      `7701d9834` it is at lines 168 to 180.
   - The warm edit bundle change of 2026-11-22 added the source digest
     boundary to `crates/mokly-sidecar/src/pool.rs`. Its review found 4
     pointers into that file, in 2 items, that were already wrong at its merge
@@ -132,9 +140,11 @@
       `acquire` and `spawn`. `Pool::acquire` is now at
       `crates/mokly-sidecar/src/pool_leases.rs:16`, and `Pool::spawn` at
       `crates/mokly-sidecar/src/pool.rs:122`.
-    - `sidecar-loaded-state-selection.md:10` and line 41 cite line 171 for
+    - `sidecar-loaded-state-selection.md:10` and line 41 cited line 171 for
       the slot that goes back to the idle queue when its request ends. That
-      push is now in `Pool::release`, at line 215.
+      push was then in `Pool::release`, at line 215. Since #662 on
+      2026-12-02, both lines cite `pool.rs:173`. At `7701d9834` the push
+      `state.available.push_back(index)` is at line 228 of `Pool::release`.
   - On 2026-12-01, the perf follow-up refresh on branch
     `calummoore/perf-follow-ups-uoil` re-anchored 11 recorded pointers, with
     a symbol beside each. They were the 7 pointers of
@@ -214,18 +224,21 @@
     the folder evidence branch was rejected, because it adds a scope round
     of about thirty minutes before the final gate. The behaviour prose stays
     correct, and the cited source files resolve.
-  - The shared `documentation` skill already holds the wider rule for this
-    class: a doc that contradicts the changed code gets fixed, and a change
-    that removes or renames a name searches `docs/`, `plans/`, and every
-    `README.md` for it.
+  - The shared `documentation` skill fixes a doc that contradicts the
+    changed code, and a change that removes or renames a name searches
+    `docs/`, `plans/`, and every `README.md` for it. No rule covers a cited
+    line that only moved, as `follow-up-pointers-anchor-on-symbols.md`
+    records.
 - **Problem:** This inventory recorded 57 pointers in 20 follow-up items
-  that cited wrong source lines, mostly because the code moved. It keeps
-  38 of the 52 that this item first recorded. The perf follow-up refresh of
-  2026-12-01 found 13 more, and the heap growth follow-up of #662 found the
-  other 6. The pointer repairs in `fallback-keys-checkout-folder.md` and
-  `package-report-parent-watchdog.md` leave 53 pointers in 18 items. The
-  repairs of 2026-12-03 in `macos-stop-mid-walk-orphans.md` and
-  `large-benchmark-sampling-cleanup.md` leave 50 pointers in 17 items.
+  that cited wrong source lines, mostly because the code moved. Of the first
+  52 pointers, 41 came from the original inventory, 7 from #465, and 4 from
+  the warm edit change. Of those 52, 38 remained before the fallback repair.
+  The perf follow-up refresh of 2026-12-01 found 13 more, and the heap growth
+  follow-up of #662 found the other 6. The repairs in
+  `fallback-keys-checkout-folder.md` and `package-report-parent-watchdog.md`
+  leave 53 pointers in 18 items. The repairs of 2026-12-03 in
+  `macos-stop-mid-walk-orphans.md` and `large-benchmark-sampling-cleanup.md`
+  leave 50 pointers in 17 items.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
@@ -242,13 +255,15 @@
     resolve, but a reader opens the wrong lines. Effort: Small.
 - **Left out:**
   - A proposal to the shared skills repository, such as anchors on a file
-    and a symbol: the `documentation` skill already holds the wider rule for
-    docs drift, so this item proposes no other wider fix.
+    and a symbol: `follow-up-pointers-anchor-on-symbols.md` holds that
+    decision for the whole class.
   - A repository check that resolves each line pointer under `plans/`: it is
     a new gate, so it needs the user. It also cannot tell a moved target from
     a line that still exists.
-- **Wider fix:** None. The shared `documentation` skill is the wider rule in
-  force for this class.
+- **Wider fix:** None in this item.
+  `plans/follow-ups/follow-up-pointers-anchor-on-symbols.md` holds the wider
+  fix of this class, symbol anchors in the shared `plans` skill, and it
+  waits for the user.
 - **Previous examples:**
   - Commit `6e02b32dd` of 2026-11-01 re-anchored line pointers in
     `plans/follow-ups/nested-own-preview-matches.md` after code moved.
@@ -260,12 +275,36 @@
   - On 2026-11-20, #410 re-anchored two stale pointers with a symbol beside
     each.
 - **Related:**
+  - [follow-up-pointers-anchor-on-symbols.md](./follow-up-pointers-anchor-on-symbols.md):
+    the same class. It proposes symbol anchors in the shared `plans` skill,
+    so that new items stop adding hand-written lines.
+  - [serial-work-moved-pointers.md](./serial-work-moved-pointers.md): the
+    same class and the same fix. It records the pointers that the
+    serial-work change of 2026-12-03 moved. That record started in this item
+    and moved out, because this item would have passed 300 lines. One branch
+    can fix both items.
+  - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
+    the same class and the same fix, an item that cites lines that a later
+    change moved. Its option B replaces line ranges with section links.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    the same class of stale item text. Its option D lists the items whose
+    **Location** names a file that a change edits, so it finds such moves
+    when the moving change runs it.
+  - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md):
+    the same class. It records one more stale pointer:
+    `serve-watch-candidate-plan-cost.md:23` cites
+    `crates/mokly-cli/src/serve_rebuild_action.rs:75`, and the call is at
+    line 78. One branch can fix that pointer with the pointers here.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+    the same class for protocol pages. Its option B lists the items that cite
+    a changed line range of a protocol page, such as the pointers of
+    `esbuild-memory-after-bundle.md` into `docs/protocol/mokly-sidecar-memory.md`.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     the same class, for line pointers into protocol pages. That item asks the
     user for a rule of the shared skills. Under it, an item points to each
-    protocol rule with a section link and the opening words of the rule. This
-    item proposes no rule for code pointers, because the `documentation`
-    skill holds the wider rule. One branch can fix the code pointers here and
+    protocol rule with a section link and the opening words of the rule.
+    `follow-up-pointers-anchor-on-symbols.md` holds the rule proposal for
+    code pointers. One branch can fix the code pointers here and
     the protocol pointers of the same items under that answer. Neither item
     waits for the other.
   - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
