@@ -7,7 +7,7 @@
   investigation of `plans/follow-ups/rich-base-diagnostics-width.md` found it
   outside that item.
 - **Location:** `crates/mokly-cli/src/entry.rs:43` to line 46, and
-  `docs/protocol/mokly-terminal-output.md:51` to line 52.
+  `docs/protocol/mokly-terminal-output.md:52` to line 53.
 - **Reason:** The code is older than the branch that found it, and the
   problem lies outside the item that the investigation checked.
 
@@ -17,8 +17,9 @@
   - **Rich mode:** the terminal output for an interactive terminal, or for
     `MOKLY_OUTPUT=rich`, also through a pipe. Plain mode prints full lines.
   - **Width rule:** the paragraph at
-    `docs/protocol/mokly-terminal-output.md:51` to line 58. It cuts each rich
-    line at the terminal width and exempts only recovery paths.
+    `docs/protocol/mokly-terminal-output.md:52` to line 60. It cuts each rich
+    line at the terminal width and exempts only recovery lines: the hint line
+    of each rich error and each recovery path.
 - **Background:**
   - The width rule starts: "Rich lines are bounded by stdout's positive
     `columns` value, or 80 columns when unavailable."
@@ -29,7 +30,7 @@
     size of the first stream that is a terminal. Its source is
     `src/unix.rs:9` to line 19 of that crate.
   - The same page also covers forced-rich output through a pipe, at
-    `docs/protocol/mokly-terminal-output.md:73` to line 75. It says that such
+    `docs/protocol/mokly-terminal-output.md:75` to line 77. It says that such
     output keeps its starting line and its durable completion lines
     observable and deterministic.
   - In debug builds, `test_faults::columns` in

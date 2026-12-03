@@ -28,6 +28,9 @@ impl ComparisonCollector for CheckedCollector<'_> {
     fn remaining(&self) -> usize {
         self.inner.remaining()
     }
+    fn may_keep(&self, charge: usize) -> bool {
+        self.inner.may_keep(charge)
+    }
     fn summary(&mut self, summary: &RenderSummary) {
         self.inner.summary(summary);
     }

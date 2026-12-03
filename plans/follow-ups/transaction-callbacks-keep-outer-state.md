@@ -33,6 +33,7 @@
   - `plans/follow-ups/transaction-callbacks-can-hide-store-failures.md`: the same seam. Its option B builds on the value-returning function of option B here, so that store failures and rejections get separate types. Do the two together.
   - `plans/follow-ups/rejected-plan-skips-race-retry.md`: the same reservation callback. Its option A changes `reserve_candidates`, which the reservation callback calls; option B here moves that callback. Do the two in one branch, or rebase the second onto the first.
   - `plans/follow-ups/build-warning-lost-when-attempt-task-stops.md`: the same review found both. Both fixes change how the finalization warning, the `settled` value, reaches the log.
-  - `plans/follow-ups/build-shutdown-counts-lost-attempts.md`: the same file. It points at `crates/mkc-publications/src/build_worker/claim.rs:54-68`, inside the claim callback that option B moves.
+  - [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover) covers the caller of the claim callback that option B moves. The blocking claim task in `crates/mkc-api/src/build_runtime.rs` requeues a newly started attempt when shutdown arrives during the claim.
+  - `plans/follow-ups/superseding-build-request-can-answer-500.md`: the same code. Its option D can change the claim callback at `crates/mkc-publications/src/build_worker/claim.rs:46-163`, which option B here moves. Do the two in one branch, or rebase the second onto the first.
 - **Recommendation:** B. It removes the class, and the existing rerun tests keep guarding it.
 - **Action:** fix after merge, apply B, because it changes the shared transaction seam outside the branch that found it.

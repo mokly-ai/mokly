@@ -209,18 +209,26 @@ gives the graph workers a `ComparisonEncoder` through
 `mokly_graph::document_codec::EncodedView`, the codec that the compact tier of
 the render cache also uses. The encoder calls `EncodedView::encode_identified`,
 so each view also gets the 32-byte identity of its codec input.
-`ComparisonCollector::remaining` gives the bytes that the capture bound has
-left for the views that wait for their turn. Each waiting view and each kept
-view holds its identity, and the capture budget charges it. The render cache
-keeps no identity. Inputs that do not fit the capture budget, and kept views
-that fail to restore, read from their side's source.
+`ComparisonCollector::remaining` gives the room that the capture bound has
+left for the views that wait for their turn. That room never grows while the
+window runs. A trim of kept views, or a smaller validation summary, gives no
+room back. `ComparisonCollector::may_keep` compares the charge of a view with
+that room. So `mokly-graph` drops the encoded input of a waiting view that can
+never fit, and that input no longer counts against the room. Each waiting view
+and each kept view holds its identity, and the capture budget charges it. The
+render cache keeps no identity. Inputs that do not fit the capture budget, and
+kept views that fail to restore, read from their side's source.
+After the views, the capture reads the generated stylesheets and the asset
+digests of its side through the capture window of the generation. It keeps
+them in route order under the same budget, and it returns the first failure
+in route order.
 A usage read of a kept view returns its retained usage without a restore, so
 it needs no source fallback. Serve head reads use the bounded render cache and
 render again on the head root only when neither cache tier holds the document.
 Build head reads use the head capture. Each result holds at most one base
 capture, and a build result also holds one head capture. A result that reuses
 a kept base reads that capture and adds no second base capture. The
-[comparison serving contract](../../docs/protocol/mokly-comparison-serving.md)
+[base and head capture contract](../../docs/protocol/mokly-comparison-capture.md)
 owns the capture budget and its overlap with the render cache. Capture checks
 cancellation before each view and each encoding. Its timing spans contain no
 source data or error payloads.
@@ -305,7 +313,7 @@ pass adds its shared evidence, its warnings, and the current usage of both
 sides. Call
 `ReuseAttempt::accept` after the Ready publication and `discard` after a
 failure. `ReuseWork` returns the work and the charges of the timing span. The
-[reuse rules](../../docs/protocol/mokly-comparison-serving.md#view-comparison-reuse)
+[reuse rules](../../docs/protocol/mokly-comparison-reuse.md)
 own the admission, the invalidation, and the bound.
 
 The [comparison contract](../../docs/protocol/mokly-comparison.md) owns
@@ -499,11 +507,22 @@ dependencies, and no test uses the internet.
 
 - [`src/comparison_types.rs`](./src/comparison_types.rs) defines
   `Comparison`, `ComparisonRequest`, and `ComparisonResult`, the comparison
-  boundary and its retained output.
+  boundary and its retained output. Each `DocumentComparison` records whether
+  both sides hold its route with equal bytes and whether its before document
+  holds an element that loads another document or a `base` element.
+  [`mokly-static`](../mokly-static/README.md#what-this-crate-does) says how
+  the comparison generation of a build reads these facts.
 - [`src/comparison.rs`](./src/comparison.rs) defines `Engine`, the one
   catalogue-wide comparison for build, Serve, and static projection.
   [`src/comparison_policy.rs`](./src/comparison_policy.rs) defines the explicit
   uncaptured preparation policy that build, publish, and Serve select.
+- The private [`src/comparison_capture.rs`](./src/comparison_capture.rs)
+  captures one side, base or head, within the bound of that side. The
+  `Collector` of [`src/capture_collection.rs`](./src/capture_collection.rs)
+  keeps the views in route order, and it holds the room that `remaining` and
+  `may_keep` read. [`src/capture_styles.rs`](./src/capture_styles.rs) reads
+  the generated stylesheets and asset digests through the capture window, and
+  it keeps them in route order.
 - [`src/comparison_preparation.rs`](./src/comparison_preparation.rs) defines
   `Preparation`, which reads the inputs of one paired view. It admits an equal
   document through the base's retained evidence. The private
@@ -685,7 +704,8 @@ dependencies, and no test uses the internet.
 ### Related Docs
 
 - [Comparison](../../docs/protocol/mokly-comparison.md).
-- [Comparison serving](../../docs/protocol/mokly-comparison-serving.md) and
+- [Comparison serving](../../docs/protocol/mokly-comparison-serving.md),
+  [base and head capture](../../docs/protocol/mokly-comparison-capture.md), and
   [Changes serving](../../docs/protocol/mokly-changes-serving.md).
 - [Base preparation](../../docs/protocol/mokly-base-preparation.md),
   [eager base preparation](../../docs/protocol/mokly-eager-base-preparation.md),

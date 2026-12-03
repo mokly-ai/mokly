@@ -53,7 +53,7 @@ export function createCatalogue(
           entry.kind === "component") &&
         entry.colorSchemes.includes("dark"),
     ),
-    hierarchy: catalogueHierarchy(entries, model.tree, model.treeOrder),
+    hierarchy: catalogueHierarchy(entries, model.tree),
     tags: previous ? keepEqualJson(previous.tags, tags) : tags,
     removedEntries: model.removedEntries,
     previousPaths: new Map(

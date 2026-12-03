@@ -1,9 +1,9 @@
 import { expect } from "@playwright/test";
 
+import { deliveryRequests } from "./comparison_delivery_assertions.js";
 import { comparisonPaths, test } from "./comparison_test.js";
-import { staticRequests } from "./static_delivery_assertions.js";
 
-test("a copied comparison reload keeps its non-null generation URL and loads the same snapshots", async ({
+test("a copied comparison reload keeps its non-null generation URL and reads the same pane documents", async ({
   page,
   request,
   baseURL,
@@ -11,7 +11,7 @@ test("a copied comparison reload keeps its non-null generation URL and loads the
   const indexUrl = `${baseURL}/mokly-viewer/index.json`;
   const before = await (await request.get(indexUrl)).json();
   expect(before.comparisonUrl).not.toBeNull();
-  const requests = staticRequests(page);
+  const requests = deliveryRequests(page);
   await page.goto(
     `/view/${comparisonPaths.changed}/?viewport=desktop&comparison=side`,
   );
@@ -45,8 +45,10 @@ test("a copied comparison reload keeps its non-null generation URL and loads the
   const after = await (await request.get(indexUrl)).json();
   expect(after.comparisonUrl).toBe(before.comparisonUrl);
   expect(after.deploymentId).toBe(before.deploymentId);
-  // Each load reads the same generation's pane documents once.
+  // Each load fetches each pane document once.
   for (const address of source)
-    expect(requests.urls.filter((url) => url === address)).toHaveLength(2);
+    expect(
+      requests.paneDocuments.filter((url) => url === address),
+    ).toHaveLength(2);
   requests.assert();
 });

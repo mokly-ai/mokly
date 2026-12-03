@@ -8,6 +8,13 @@ origins. PR catalogue records are DNS-only and use cert-manager TLS. The
 [architecture doc](../docs/architecture/cloud.md) places these components; this
 guide covers the files under `infra/` and how to operate and check them.
 
+The cluster collects only the free GKE system metrics. Autopilot keeps Managed
+Service for Prometheus on, but the kube state, cAdvisor and kubelet metric
+packages stay off, because they bill as Prometheus samples and nothing reads
+them. The autoscalers use the metrics server, and the alerts read logs. To
+turn a package back on, add it to `monitoring_config` in
+`terraform/modules/gke/main.tf` and to the module's contract test.
+
 The chart's optional GitHub App integration is explicit: disabled releases
 render no GitHub settings; enabled releases combine three reviewed identifiers
 from the environment's app-config JSON with three API-only CSI mounts. See

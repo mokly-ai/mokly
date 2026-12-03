@@ -17,6 +17,7 @@ use mokly_source_interface::error::SourceError;
 use mokly_source_interface::stream::SourceStream;
 
 use crate::admission::AdmissionResult;
+use crate::comparison_deferred::DeferredDocuments;
 use crate::error::{Error, InternalError, Result};
 use crate::filesystem::Files;
 use crate::fingerprint;
@@ -32,6 +33,7 @@ pub struct StageWriter {
     complete: Arc<AtomicBool>,
     output: WrittenFiles,
     pending: bool,
+    before_document_memory_limit: usize,
 }
 
 impl StageWriter {
@@ -42,6 +44,7 @@ impl StageWriter {
         rename: Arc<dyn Rename>,
         cancellation: Arc<dyn Cancellation>,
         complete: Arc<AtomicBool>,
+        before_document_memory_limit: usize,
     ) -> Result<Self> {
         let mut output = WrittenFiles::new(root);
         output.paths.insert(&pending_path()).admit()?;
@@ -54,6 +57,7 @@ impl StageWriter {
             complete,
             output,
             pending: false,
+            before_document_memory_limit,
         })
     }
 
@@ -170,6 +174,14 @@ impl PendingComparison<'_> {
 
     pub(crate) fn checkpoint(&self) -> Result<()> {
         self.stage.checkpoint()
+    }
+
+    pub(crate) fn deferred_documents<'a>(&self) -> DeferredDocuments<'a> {
+        DeferredDocuments::new(
+            Arc::clone(&self.stage.files),
+            self.stage.output.root.join(".before-documents"),
+            self.stage.before_document_memory_limit,
+        )
     }
 
     pub(crate) fn finish(mut self) -> Result<String> {

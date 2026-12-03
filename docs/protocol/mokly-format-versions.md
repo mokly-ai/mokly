@@ -4,7 +4,7 @@
 
 | Boundary                                | Version                   | Reason and reader                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | --------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public catalogue index                  | 9                         | The read model without per-view usage and resource evidence, with `baseCommit`, the generation root, and each record's `detailId`; the reader requires 9.                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Public catalogue index                  | 10                        | The read model without per-view usage and resource evidence, with `baseCommit`, the generation root, and each record's `detailId`, and entry nodes that hold only their variants under the [tree shape](./mokly-catalogue-tree.md#shape); the reader requires 10.                                                                                                                                                                                                                                                                                                                                        |
 | Entry detail                            | 4                         | Per-view evidence, reasons, control order, workspace lists under the [placement rule](./mokly-shell-delivery.md#entry-detail), and content `detailId`; current details carry `revision`, removed details carry `snapshotId`; the reader requires 4.                                                                                                                                                                                                                                                                                                                                                      |
 | Static deployment file                  | 1                         | `{deploymentId,schemaVersion}` at `mokly-viewer/deployment.json`; written by `build`, never by Serve.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Review result                           | 8                         | In memory only: tree materiality, owner-attributed rule and resource evidence, moves; never written or read from a file.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -15,7 +15,7 @@
 | Export ownership                        | 3                         | Exact `{path,sha256,size}` inventory, bounds and namespace; written by `build`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Upload metadata                         | 3                         | Strict envelope without a comparison path; the Plan archive carries the index; Mokly Cloud implements it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Plan response/exchange                  | 1                         | Content-delta fields, expiry and digest accounting; Mokly Cloud implements it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Navigation disclosure storage           | `mokly:nav-disclosure:v4` | Path-keyed folder/variant storage.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Navigation disclosure storage           | `mokly:nav-disclosure:v4` | Section and path-keyed folder storage.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Export transaction marker               | 2                         | `{schemaVersion,output}` basename ownership shape; written by `build`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Verification process-owner records      | 1                         | PID/token/process-lifetime shape.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Browser module inventory                | 1                         | Exact module-path inventory shape.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -55,14 +55,14 @@ components and variants, including the HTML and YAML file kinds of the
 [HTML screens contract](./mokly-html-screens.md). Usage records
 derive their instance, slot and root regions from the composed trees under the
 [comparison contract](./mokly-comparison.md) and carry no text offsets.
-Resource owners exclude CSS. The read model v9 is the model's public form. The
+Resource owners exclude CSS. The read model v10 is the model's public form. The
 [generated TypeScript types](../../packages/model/src/generated/catalogue/)
 are the normative shapes.
 
 ## Rejection Before Interpretation
 
 Reject versions before reading identity, route, resource or nested payload
-fields. The index reader rejects catalogue v8 and below; no manifest and no
+fields. The index reader rejects catalogue v9 and below; no manifest and no
 review file is read. Unknown newer versions are invalid.
 
 Index, detail, and live descriptor readers use `MoklyVersionError` at their
@@ -80,6 +80,30 @@ cached.
 A receiver that does not support these versions answers HTTP 426, and the CLI
 sends no Blob or Complete request and does not downgrade. The ownership and upload readers check their own
 fields and namespace; catalogue readers independently enforce their payload
-versions. Mokly Cloud reads upload metadata v3 and catalogue v9, and reads
+versions. Mokly Cloud reads upload metadata v3 and catalogue v10, and reads
 Changes from the index. Its receiver parses no static deployment file, and
 its embedded viewer reads entry detail v4.
+
+## Comparison Generation Layout
+
+The layout of a comparison generation has no number of its own. The layout is
+the set of files that a generation holds and their paths under the
+[artifact path contract](./mokly-artifact-paths.md#comparison-and-preview-paths).
+A layout change keeps the numbers of the index, the entry detail, the upload
+envelope, and the ownership marker, and a receiver keeps its version gates. A
+viewer that does not know a layout can request a pane document that the layout
+omits. It then shows the comparison failure of the
+[pane lifecycle](./mokly-comparison-panes.md#lifecycle), not a version failure.
+The viewer reads a catalogue that an earlier release built with the same index
+and entry detail numbers. Its details carry no `sameDocument` marker, and its
+generation holds every before snapshot. An earlier viewer that reads after
+snapshots in pinned delivery requests one for each view that is not removed,
+and a generation of `build` holds none. Its comparisons of removed components
+and variants still load. They read only before snapshots, and a generation
+keeps every before snapshot of a removed entry. An embedding host upgrades
+`@mokly/viewer` together with the CLI, as the
+[upgrade guide](../guides/start/upgrade.md) says.
+Decision: a layout change raises no number. A new index or entry detail number
+was rejected, because the viewer then rejects stored publications, and Mokly
+Cloud refuses or cannot show uploads from released CLIs. A layout number of
+its own was rejected, because it protects only the viewers that ship it.

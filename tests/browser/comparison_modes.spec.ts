@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 
+import { isCurrentPaneFetch } from "./comparison_frames.js";
 import {
   comparisonSection,
   frameLabels,
@@ -34,7 +35,10 @@ test("Changes and screen browsing stay lazy until a diff is selected", async ({
   const failed: string[] = [];
   page.on("request", (request) => {
     all.push(request.url());
-    if (request.url().includes("/mokly-viewer/diffs/"))
+    if (
+      request.url().includes("/mokly-viewer/diffs/") ||
+      isCurrentPaneFetch(request)
+    )
       requests.push(request.url());
   });
   page.on("response", (response) => {

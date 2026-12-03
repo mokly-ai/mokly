@@ -37,21 +37,27 @@ const terms = removedEntry(
 );
 
 /**
- * Account holds Profile, an unmodified screen whose list holds a changed
- * variant, the removed variant, a member folder with a changed screen, and
- * two members, one changed. Billing holds a changed and an unmodified screen.
- * Components holds one changed component.
+ * Account holds the Profile folder. Its own page, Profile, is an unmodified
+ * screen whose list holds a changed variant and the removed variant. The
+ * folder also holds a folder with a changed screen and two screens, one
+ * changed. Billing holds a changed and an unmodified screen. Components holds
+ * one changed component.
  */
 const tree = [
   f("account", "Account", [
-    e("account/profile", [
-      e("account/profile/unverified"),
-      f("account/profile/devices", "Devices", [
-        e("account/profile/devices/phone"),
-      ]),
-      e("account/profile/notifications"),
-      e("account/profile/security"),
-    ]),
+    f(
+      "account/profile",
+      "Profile",
+      [
+        e("account/profile", [e("account/profile/unverified")]),
+        f("account/profile/devices", "Devices", [
+          e("account/profile/devices/phone"),
+        ]),
+        e("account/profile/notifications"),
+        e("account/profile/security"),
+      ],
+      { index: "account/profile" },
+    ),
   ]),
   f("billing", "Billing", [e("billing/invoice"), e("billing/plans")]),
   f("kit", "Kit", [e("kit/button")]),
@@ -91,7 +97,6 @@ function rowHref(key: string): string | undefined {
   const source = {
     activeId: context.activeId,
     context,
-    identifier: (value: string) => value,
     state,
   };
   const links = new Map<string, NavigationLink>();
@@ -102,9 +107,6 @@ function rowHref(key: string): string | undefined {
         continue;
       }
       links.set(row.link.key, row.link);
-      for (const variant of row.list?.variants ?? [])
-        links.set(variant.key, variant);
-      visit(row.list?.rows ?? []);
     }
   };
   for (const section of sections) visit(navSection(section, source).rows);
@@ -116,7 +118,7 @@ function at(path: string) {
   return changePosition(sections, context, { path });
 }
 
-test("the change list holds each changed entry once, in the tree's row order: a parent's variants, its removed variants, its member folder and members, the flat removed rows, then Components", () => {
+test("the change list holds each changed entry once, in the tree's row order: a parent's variants, its removed variants, the folder's other rows, the flat removed rows, then Components", () => {
   const order = [
     "account/profile/unverified",
     "account/profile/locked",
@@ -140,14 +142,16 @@ test("the change list holds each changed entry once, in the tree's row order: a 
   );
 });
 
-test("an entry's previous and next changes are the entries around it, at their catalogue rows' addresses", () => {
+test("an entry's previous and next changes are the entries around it, at the addresses that open them", () => {
   assert.deepEqual(at("account/profile/devices/phone"), {
     position: 3,
     total: 7,
     previous: {
       entryId: "account/profile/locked",
       snapshotId: locked.snapshotId,
-      href: rowHref("removed:account/profile/locked"),
+      // The tree lists no variants, so the removed variant has no row; its
+      // address is the one that Inspect's Variants list links.
+      href: `/view/account/profile/locked/?snapshot=${locked.snapshotId}`,
     },
     next: {
       entryId: "account/profile/security",

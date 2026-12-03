@@ -132,8 +132,9 @@ export function routedEntries(model: ShellCatalogueReadModel) {
  * Route activation clears only constraints hiding its actual destination.
  * `folderTitles` names the folders at or above an entry, as the navigation
  * rows do, so a query that matches the destination's folder title is kept.
- * The destination's row in `sections` also stays visible while a variant or
- * a folder member that it lists matches, so that query is kept too.
+ * The destination's row in `sections`, a variant's parent's row, also stays
+ * visible while one of its variants matches, so that query is kept too.
+ * Changes stays on while that row is in Changes.
  */
 export function revealSelection(
   model: ShellCatalogueReadModel,
@@ -147,12 +148,19 @@ export function revealSelection(
           ?.entry
       : undefined;
   if (!entry) return value;
+  const row = value.snapshotId ? undefined : navEntryRow(sections, entry.path);
+  const context = shellContext(model, value);
+  // Changes stays on for a changed destination, and for one whose row Changes
+  // shows, such as the unmodified parent of a changed variant.
   const view =
     value.view === "changes" &&
-    !(entry.changes.status === "ready" && entry.changes.included)
+    !(entry.changes.status === "ready" && entry.changes.included) &&
+    !(
+      row !== undefined &&
+      navNodeVisible(row, { view: "changes", search: "", tags: [] }, context)
+    )
       ? "all"
       : value.view;
-  const row = value.snapshotId ? undefined : navEntryRow(sections, entry.path);
   const shown =
     rowMatchesQuery(
       { freeText: value.search, tags: value.tags },
@@ -162,7 +170,7 @@ export function revealSelection(
       navNodeVisible(
         row,
         { view, search: value.search, tags: value.tags },
-        shellContext(model, value),
+        context,
       ));
   return {
     ...value,

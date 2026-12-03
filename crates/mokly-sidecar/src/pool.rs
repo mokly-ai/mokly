@@ -12,14 +12,14 @@ use crate::methods::Call;
 use crate::pool_claim::CallClaim;
 use crate::pool_cleanup;
 use crate::pool_deadlines::TestDeadlines;
-use crate::pool_options::{Launch, PoolOptions};
+use crate::pool_options::{Launch, PoolOptions, Recycling};
 use crate::pool_releases::Notice;
 use crate::pool_start::StartLease;
 use crate::pool_state::{Slot, State};
 use crate::pool_timing::Reason;
 use crate::source_digests::{SourceDigests, SystemSourceDigests};
 use crate::wire::MethodResult;
-use crate::workers::{Clock, SpawnFailure, WorkerControl, WorkerFactory};
+use crate::workers::{Clock, SpawnFailure, WorkerFactory};
 
 /// Wake the Serve owner when a pending head return or warm-up can make progress.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ReturnWakeMock))]
@@ -69,6 +69,7 @@ pub struct Pool {
     pub(super) clock: Arc<dyn Clock>,
     pub(super) launch: Launch,
     pub(super) options: PoolOptions,
+    pub(super) recycling: Recycling,
     pub(super) test_deadlines: TestDeadlines,
     pub(super) state: Arc<Mutex<State>>,
     pub(super) releases: Option<Sender<Notice>>,
@@ -93,6 +94,7 @@ impl Pool {
             clock,
             launch,
             options,
+            recycling: Recycling::RenderCountAndMemory,
             test_deadlines: TestDeadlines::default(),
             state: Arc::new(Mutex::new(State::default())),
             ready: Arc::new(Condvar::new()),
@@ -225,20 +227,6 @@ impl Pool {
         }
         state.head.notify();
         self.ready.notify_all();
-    }
-
-    /// End a process that a failure left unusable, so that the next request replaces it.
-    pub(super) fn replace(&self, index: usize, control: &dyn WorkerControl) -> Result<()> {
-        let stopped = {
-            let mut state = self.lock();
-            state.replacement_reasons.insert(index, Reason::Replacement);
-            state.stopped
-        };
-        if stopped {
-            control.kill()
-        } else {
-            Reason::Replacement.kill(control)
-        }
     }
 }
 

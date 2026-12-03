@@ -24,7 +24,8 @@ pub trait BuildReconciler: Send + Sync {
     async fn reconcile(&self) -> Result<usize>;
 }
 
-/// Provider identifiers remain ephemeral and never enter persistence or logs.
+/// Match inventory to the running attempt operation. Provider references are stored
+/// for takeover and kept out of reconciliation logs.
 pub struct SandboxBuildReconciler {
     /// Provider-neutral deployment inventory and destruction.
     pub lifecycle: Arc<dyn SandboxLifecycle>,

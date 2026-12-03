@@ -7,7 +7,7 @@
   2026-12-02 by branch `calummoore/conductive-page-writes-at-full-cpu-998a`,
   a test finding of its review, to the indexed task forwards.
 - **Location:** `crates/mokly-graph/src/session.rs:181` and `:188`,
-  `crates/mokly-cli/src/capture_workers.rs:65` and `:68`,
+  `crates/mokly-cli/src/capture_workers.rs:85` and `:88`,
   `crates/mokly-compare/src/capture_generation.rs:134`.
 - **Reason:** The forwarders predate both branches that found them, and they
   live in three crates outside those branches' files.
@@ -21,19 +21,19 @@
     default runs every index on the calling thread
     (`crates/mokly-graph/src/types.rs:215`), and so does the default of
     `RenderWorkers::comparison_stream`
-    (`crates/mokly-graph/src/workers.rs:141`). `ThreadWorkers` overrides it
+    (`crates/mokly-graph/src/workers.rs:150`). `ThreadWorkers` overrides it
     to run a window on the worker pool.
   - Indexed tasks: `RenderGeneration::schedule_comparison_tasks`. Its trait
     default also runs every index on the calling thread
     (`crates/mokly-graph/src/types.rs:208`), and so does the default of
-    `RenderWorkers::comparison_tasks` (`crates/mokly-graph/src/workers.rs:134`).
+    `RenderWorkers::comparison_tasks` (`crates/mokly-graph/src/workers.rs:143`).
     `ThreadWorkers` runs the indexes on the worker pool.
 - **Background:** A build reaches the worker pool through a chain of
   forwarders: `CapturedGeneration` (`capture_generation.rs:127` for the
   stream, `:134` for the tasks) forwards to its source; `Session`
   (`session.rs:181` and `:188`) calls its workers; `CancellableWorkers`
   (`crates/mokly-cli/src/cancelled_work.rs`) and the capture workers wrapper
-  (`capture_workers.rs:65` and `:68`) forward to their inner workers. The
+  (`capture_workers.rs:85` and `:88`) forward to their inner workers. The
   comparison and, since 2026-12-01 (#639, `d2155653a`), the static page writes
   read their views through the stream. Since 2026-12-02, the static workspace projection
   (`crates/mokly-static/src/comparison_details.rs`) runs one task for each
@@ -100,7 +100,7 @@
     `mokly-compare`, so a test in `mokly-static` reaches only one link, and it
     repeats the overlap proof of `indexed_workers_tests.rs`.
   - Serve's `DeferredWorkers` forwards
-    (`crates/mokly-cli/src/serve_eager_workers.rs:65` and `:68`), because they
+    (`crates/mokly-cli/src/serve_eager_workers.rs:69` and `:68`), because they
     are not on the build path.
 - **Wider fix:** B, because a missing forwarder then fails to compile, for
   every scheduler method and every new wrapper. It needs the user's approval,
@@ -112,6 +112,7 @@
 - **Related:**
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: the open
     decision on the wider fix B.
+  - `plans/follow-ups/capture-totals-use-extra-handoff.md`: the same class, a trait default, `RenderWorkers::capture_observer`, that hides a dropped forward.
   - `plans/follow-ups/projection-hint-forwarding-untested.md`: the
     same class, a wrapper duty that fails with no sign.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: both change
@@ -123,6 +124,10 @@
     covers the `ThreadWorkers` link of the indexed tasks hangs for 300 s when
     that override is lost, because the trait default runs both indexes on the
     calling thread.
+  - `plans/follow-ups/parallel-snapshot-renders.md`: its option B reads the
+    before documents of the comparison writer through
+    `schedule_comparison_stream` of the base capture, so it relies on the
+    stream forwards that A tests. Neither item waits for the other.
 - **Recommendation:** A. It is the best option that needs no approval. B
   removes the silent fallback, but it needs the user's approval first.
 - **Action:** fix after merge, apply A, because the forwarders are outside the

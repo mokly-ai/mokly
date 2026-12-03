@@ -89,13 +89,17 @@ fn workspace_cli_meets_the_floor_without_a_fallback_pin() {
         r#"{"engines":{"node":">=24.21.0 <25"},"packageManager":"npm@11.11.0","version":"0.13.0"}"#;
     let source = "pub const MIN_MOKLY_VERSION: &str = \"0.13.0\";\n";
     assert!(mokly(package, source).unwrap().is_empty());
-    assert!(
-        mokly(&package.replace("0.13.0", "0.14.0"), source)
-            .unwrap()
-            .is_empty()
-    );
+    // The floor may name the workspace CLI's next minor release.
+    for version in ["0.14.0", "0.12.0", "0.12.3"] {
+        assert!(
+            mokly(&package.replace("0.13.0", version), source)
+                .unwrap()
+                .is_empty(),
+            "{version}"
+        );
+    }
     assert_eq!(
-        mokly(&package.replace("0.13.0", "0.12.0"), source)
+        mokly(&package.replace("0.13.0", "0.11.0"), source)
             .unwrap()
             .len(),
         1
@@ -107,8 +111,15 @@ fn workspace_cli_meets_the_floor_without_a_fallback_pin() {
     ] {
         assert!(!mokly(package, &source).unwrap().is_empty());
     }
+    // A pre-release counts as the release that it precedes, so one two minors
+    // below the floor still fails.
     assert!(
-        !mokly(&package.replace("0.13.0", "0.13.0-alpha.1"), source)
+        mokly(&package.replace("0.13.0", "0.13.0-alpha.1"), source)
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        !mokly(&package.replace("0.13.0", "0.11.0-alpha.1"), source)
             .unwrap()
             .is_empty()
     );

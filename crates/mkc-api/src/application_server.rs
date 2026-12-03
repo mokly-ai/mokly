@@ -1,11 +1,13 @@
 //! API serving and worker lifetimes after composition completes.
 
 use std::future::{Future, IntoFuture};
+use std::io;
 use std::net::SocketAddr;
 use std::pin::Pin;
 use std::sync::Arc;
 
 use axum::Router;
+use mkc_publications::build_worker::service::BuildShutdown;
 use tokio::net::TcpListener;
 
 use crate::application::{ApiApplication, Application};
@@ -52,15 +54,13 @@ impl ApiApplication {
 
     async fn serve_router(&self, listener: TcpListener, router: Router) -> Result<()> {
         tracing::info!(address = %listener.local_addr().context("read listener address")?, "API listening");
+        let shutdown = BuildShutdown::default();
+        let on_signal = shutdown.clone();
         let server = axum::serve(
             listener,
             router.into_make_service_with_connect_info::<SocketAddr>(),
         )
-        .with_graceful_shutdown(async {
-            if let Err(error) = tokio::signal::ctrl_c().await {
-                tracing::error!(?error, "shutdown signal failed");
-            }
-        });
+        .with_graceful_shutdown(async move { on_signal.wait().await });
         let worker = GitHubWorkerLoop {
             worker: self.github_worker.clone(),
             interval: self.intervals.github_delivery,
@@ -85,6 +85,7 @@ impl ApiApplication {
             worker: self.build_worker.clone(),
             clock: Arc::new(TokioCheckClock),
             interval: self.intervals.build_claim,
+            shutdown: shutdown.clone(),
         };
         let builds: &dyn WorkerLoop = &builds;
         let reconciliation = BuildReconciliationLoop {
@@ -92,14 +93,60 @@ impl ApiApplication {
             clock: Arc::new(TokioCheckClock),
         };
         let reconciliation: &dyn WorkerLoop = &reconciliation;
-        tokio::select! {
-            result = server.into_future() => result.context("serve API"),
-            () = worker.run() => Ok(()),
-            () = builds.run() => Ok(()),
-            () = reconciliation.run() => Ok(()),
-            () = check_worker.run() => Ok(()),
-            () = billing_worker.run() => Ok(()),
-            () = seat_worker.run() => Ok(()),
-        }
+        let serving = async {
+            tokio::select! {
+                result = server.into_future() => result.context("serve API"),
+                () = worker.run() => Ok(()),
+                () = reconciliation.run() => Ok(()),
+                () = check_worker.run() => Ok(()),
+                () = billing_worker.run() => Ok(()),
+                () = seat_worker.run() => Ok(()),
+            }
+        };
+        serve_with_handoff(shutdown, wait_for_signal(), serving, builds.run()).await
     }
 }
+
+async fn serve_with_handoff(
+    shutdown: BuildShutdown,
+    signal: impl Future<Output = io::Result<()>>,
+    serving: impl Future<Output = Result<()>>,
+    builds: impl Future<Output = ()>,
+) -> Result<()> {
+    let serving = async {
+        tokio::pin!(serving);
+        let result = tokio::select! {
+            biased;
+            signal = signal => {
+                if let Err(error) = signal {
+                    tracing::error!(?error, "shutdown signal failed");
+                }
+                shutdown.request();
+                serving.await
+            }
+            result = &mut serving => result,
+        };
+        shutdown.request();
+        result
+    };
+    let (result, ()) = tokio::join!(serving, builds);
+    result
+}
+
+#[cfg(unix)]
+async fn wait_for_signal() -> io::Result<()> {
+    let mut terminate = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
+    tokio::select! {
+        result = tokio::signal::ctrl_c() => result,
+        _ = terminate.recv() => Ok(()),
+    }
+}
+
+#[cfg(not(unix))]
+async fn wait_for_signal() -> io::Result<()> {
+    tokio::signal::ctrl_c().await
+}
+
+#[cfg(test)]
+#[path = "_tests_/application_server_tests.rs"]
+mod tests;

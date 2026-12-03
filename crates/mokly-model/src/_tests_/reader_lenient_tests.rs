@@ -2,6 +2,7 @@
 
 use serde_json::{Value, json};
 
+use crate::canonical;
 use crate::read_contract::ContractViolation;
 use crate::readers::reader_fixtures;
 use crate::readers::{self, ReadError};
@@ -30,6 +31,17 @@ fn lenient_details_ignore_additive_fields_in_current_and_historical_records() {
         assert!(result.is_ok(), "{}: {result:?}", extended["entry"]["path"]);
         assert_eq!(serde_json::to_value(result.unwrap()).unwrap(), expected);
     }
+}
+
+#[test]
+fn entry_detail_readers_keep_the_same_document_marker() {
+    let fixture = reader_fixtures::detail("components/action");
+    let decoded = readers::detail_lenient(&fixture.to_string()).unwrap();
+    let encoded = canonical::to_string(&decoded).unwrap();
+    let value: Value = serde_json::from_str(&encoded).unwrap();
+    assert_eq!(value["views"][0]["sameDocument"], json!(true));
+    assert_eq!(value["views"][1].get("sameDocument"), None);
+    assert_eq!(readers::detail(&fixture.to_string()).unwrap(), decoded);
 }
 
 #[test]
@@ -131,10 +143,10 @@ fn lenient_readers_keep_schema_props_and_known_field_checks() {
         Err(ReadError::Invalid { .. })
     ));
     let mut value = reader_fixtures::index();
-    value["schemaVersion"] = json!(8);
+    value["schemaVersion"] = json!(9);
     value["token"] = Value::Null;
     assert!(matches!(
         readers::index_lenient(&value.to_string()),
-        Err(ReadError::Version { expected: 9, .. })
+        Err(ReadError::Version { expected: 10, .. })
     ));
 }

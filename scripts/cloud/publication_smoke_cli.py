@@ -1,4 +1,5 @@
-"""Run the exact published package against live local publication services."""
+"""Run the exact published package, or the workspace CLI while npm `latest` is
+below the cloud's CLI floor, against live local publication services."""
 
 import json
 from pathlib import Path
@@ -10,7 +11,7 @@ from publication_smoke_fixture import (
     _build_fixture, _prepare_isolated_checkout, _require_clean_checkout,
     cli_result, fixture_environment, require_dependencies,
 )
-from publication_smoke_consumer import install_published_cli
+from publication_smoke_consumer import install_published_cli, minimum_cli_version, workspace_cli
 from publication_exchange import INDEX
 from publication_smoke_support import project_and_token
 
@@ -73,7 +74,7 @@ def _checkout_refusals(api, project, checkout, command, env, root):
 
 def _require_changed_index(index):
     """Count the changed screen using the published index's Changes membership."""
-    assert index["schemaVersion"] == 9
+    assert index["schemaVersion"] == 10
     assert index["changesStatus"] == "ready"
     screens = [row for row in index["screens"] if row.get("changes", {}).get("included")]
     assert [(row["path"], row["changes"]["kind"]) for row in screens] == [("publication-smoke", "changed")], "Published index must count the changed screen"
@@ -117,7 +118,11 @@ def cli_smoke(api, catalogue, owner):
     workspace, project, token = project_and_token(api, owner, "Published CLI")
     try:
         with tempfile.TemporaryDirectory(prefix="publication-smoke-", dir=temporary_root) as scratch:
-            published_cli = install_published_cli(Path(scratch))
+            # Until the first release at the cloud's floor ships, npm `latest`
+            # writes a format that the cloud refuses, so the workspace CLI
+            # stands in for it.
+            published_cli = install_published_cli(
+                Path(scratch), floor=minimum_cli_version(root)) or workspace_cli(root)
             checkout = _prepare_isolated_checkout(root, Path(scratch), published_cli)
             destination = _build_fixture(checkout, published_cli, checkout / ".context/export", "HEAD~1")
             index = json.loads((destination / INDEX).read_bytes())

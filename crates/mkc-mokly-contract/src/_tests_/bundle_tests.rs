@@ -32,7 +32,7 @@ fn current_only_manifest() -> Vec<u8> {
 
 pub(super) fn current_only_index() -> Vec<u8> {
     serde_json::to_vec(
-        &json!({"schemaVersion":9,"changesStatus":"disabled","comparisonUrl":null,
+        &json!({"schemaVersion":10,"changesStatus":"disabled","comparisonUrl":null,
         "components":[],"documents":[],"pages":[],"screens":[],"useCases":[],"removedEntries":[]}),
     )
     .unwrap()
@@ -74,7 +74,7 @@ pub(super) fn compared() -> ArchiveFiles {
         ),
         (
             "mokly-viewer/index.json".to_owned(),
-            include_bytes!("../../fixtures/index-v9.json")
+            include_bytes!("../../fixtures/index-v10.json")
                 .to_vec()
                 .into(),
         ),

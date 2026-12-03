@@ -30,5 +30,6 @@
 - **Impact if no action:** A broken updater can strand every installed copy on its first version, and nobody knows it.
 - **Needs:** A Mac and a Linux machine, and `0.1.0-alpha.2` and the new release on the update feed.
 - **Done when:** A runbook under `docs/ops/` records a dated working install, sign-in and update on both platforms. Record an updater defect only when an installed walk fails.
+- **Related:** [desktop-release-before-layout-release.md](./desktop-release-before-layout-release.md): that task releases the desktop app before the npm release that writes a new comparison layout. It reaches installed apps only through the updater, which this item proves. Neither item waits for the other.
 
 Source: [the post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/desktop-app-shell.md?plain=1#L796-L825) of the deleted plan.

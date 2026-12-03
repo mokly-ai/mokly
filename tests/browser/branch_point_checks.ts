@@ -22,14 +22,12 @@ import {
   removedSibling,
 } from "./branch_point_siblings.js";
 import {
-  activateRow,
   type BranchPointHost,
   compareSideBySide,
   expectHead,
   expectRouted,
   openChanges,
   openEntry,
-  search,
   variantBar,
 } from "./branch_point_ui.js";
 
@@ -59,14 +57,12 @@ async function movedParent(page: Page, host: BranchPointHost): Promise<void> {
     folders: "Branch › Parent",
   };
   await removedSibling(page, host, family, head);
-  // The folder's unchanged own page is a container row: it opens the first
-  // changed entry it lists, and under a search the removed sibling.
-  await activateRow(page, paths.parentFolder);
-  await expectRouted(page, host, paths.movedParent);
-  await search(page, host, "secondary");
-  await activateRow(page, paths.parentFolder);
-  await expectRouted(page, host, paths.removedChild);
-  await expectHead(page, "Action", head.crumbs, head.folders);
+  // The folder's own page is its first row and lists no other entry, so
+  // Changes leaves it out while it is unchanged.
+  const nav = await openChanges(page);
+  await expect(
+    nav.locator(`a[data-nav-row][data-entry-id="${paths.parentFolder}"]`),
+  ).toBeHidden();
   await activation(page, host, family, head);
 }
 
@@ -84,8 +80,8 @@ async function movedVariant(page: Page, host: BranchPointHost): Promise<void> {
       "Donor -> branch/variant/donor",
       "spare -> branch/variant/donor/spare (current)",
     ]);
-  // The unmodified receiver opens its first changed variant from Changes.
-  await activateRow(page, "branch/variant/receiver");
+  // The tree lists no variants, so the moved variant opens by its address.
+  await openEntry(page, host, paths.movedVariant);
   await expectRouted(page, host, paths.movedVariant);
   await expectHead(page, "Receiver", [
     "branch [button]",
@@ -102,12 +98,15 @@ async function movedVariant(page: Page, host: BranchPointHost): Promise<void> {
     ]);
   await compareSideBySide(page, host);
   await expectFamilyProps(page);
+  // The tree lists no variants, so Changes shows the receiver's row for the
+  // moved variant, which the Variants list above names.
   const nav = await openChanges(page);
   await expect(
-    nav.locator(
-      `[data-nav-disclosure="variants:branch/variant/receiver"] a[data-entry-id="${paths.movedVariant}"]`,
-    ),
+    nav.locator('a[data-entry-id="branch/variant/receiver"]'),
   ).toHaveCount(1);
+  await expect(
+    nav.locator(`a[data-entry-id="${paths.movedVariant}"]`),
+  ).toHaveCount(0);
 }
 
 async function caseRenames(page: Page, host: BranchPointHost): Promise<void> {
@@ -151,14 +150,9 @@ async function reusedParent(page: Page, host: BranchPointHost): Promise<void> {
   await expect(page.locator('[data-inspect-section="details"]')).toContainText(
     "Former action",
   );
+  // No Variants list can name it, so it keeps a flat row of its own.
   const nav = await openChanges(page);
   await expect(nav.locator(`a[data-entry-id="${removed}"]`)).toHaveCount(1);
-  await expect(
-    nav.locator(`[data-nav-variants] a[data-entry-id="${removed}"]`),
-  ).toHaveCount(0);
-  await expect(
-    nav.locator(`[data-nav-disclosure="variants:${paths.reusedParent}"]`),
-  ).toHaveCount(0);
 }
 
 /** Every case's checks, keyed by its name in the shared case set. */

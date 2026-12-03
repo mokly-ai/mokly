@@ -32,7 +32,7 @@
     `lifetime` signals that group, `-pid`, at `scripts/large/lifetime.ts:37`.
   - The core starts each sidecar in a new session. `NodeFactory` calls
     `ProcessGroups::configure` at
-    `crates/mokly-sidecar/src/process_factory.rs:99`. That call runs `setsid`
+    `crates/mokly-sidecar/src/process_factory.rs:107`. That call runs `setsid`
     at `crates/mokly-platform/src/unix.rs:63-64`. Other helpers that the core
     starts through `ProcessGroups` also get their own groups. So a signal to
     the group of the shim does not reach them.
@@ -61,7 +61,7 @@
       no signal and reads `ps` once.
   - After the core dies, the sidecars have their own protection. On Linux,
     `crates/mokly-sidecar/src/process_parent.rs:77` sets `PR_SET_PDEATHSIG`
-    to SIGKILL for each sidecar. `docs/protocol/mokly-sidecar.md:29` says that
+    to SIGKILL for each sidecar. `docs/protocol/mokly-sidecar.md:34` says that
     a sidecar never outlives its binary, on every platform, through pipe
     closure or parent death. So a sidecar should end after the core's SIGKILL.
     The harness does not check this. Each other descendant in a detached

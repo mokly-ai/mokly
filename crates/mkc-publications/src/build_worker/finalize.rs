@@ -12,7 +12,31 @@ use crate::error::{ErrorResultExt, Result};
 use crate::transaction::Transactions;
 
 use super::outcome::{Ending, finish, terminal};
-use super::reason::InfrastructureWarning;
+use super::reason::{InfrastructureWarning, log};
+use super::service::DatabaseBuildWorker;
+
+impl DatabaseBuildWorker {
+    pub(super) async fn finalize_attempt(
+        &self,
+        build: &Build,
+        result: AttemptResult,
+    ) -> Result<bool> {
+        let finalizer: Arc<dyn AttemptFinalizer> = Arc::new(Finalizer {
+            transactions: self.transactions.clone(),
+            runtime: self.runtime.clone(),
+        });
+        let id = build.id;
+        let build = build.clone();
+        let (committed, warning) =
+            tokio::task::spawn_blocking(move || finalizer.finish(&build, result))
+                .await
+                .context("join build finalization")??;
+        if let Some(warning) = warning {
+            log(id, &warning);
+        }
+        Ok(committed)
+    }
+}
 
 pub(super) enum AttemptResult {
     Runner(BuildOutcome),
@@ -22,9 +46,12 @@ pub(super) enum AttemptResult {
 }
 
 pub(super) trait AttemptFinalizer: Send + Sync {
-    /// Commit the attempt's ending; returns the warning of a committed infrastructure ending.
-    fn finish(&self, build: &Build, result: AttemptResult)
-    -> Result<Option<InfrastructureWarning>>;
+    /// Report whether the attempt ended and any warning after the transaction commits.
+    fn finish(
+        &self,
+        build: &Build,
+        result: AttemptResult,
+    ) -> Result<(bool, Option<InfrastructureWarning>)>;
 }
 
 pub(super) struct Finalizer {
@@ -37,11 +64,11 @@ impl AttemptFinalizer for Finalizer {
         &self,
         build: &Build,
         result: AttemptResult,
-    ) -> Result<Option<InfrastructureWarning>> {
+    ) -> Result<(bool, Option<InfrastructureWarning>)> {
         let at = self.runtime.now();
-        let mut settled = None;
+        let mut settled = (false, None);
         self.transactions.run(false, &mut |queries| {
-            settled = None;
+            settled = (false, None);
             let Some(current) = queries
                 .build(build.project_id, build.id)
                 .context("read build finalization fence")?
@@ -80,7 +107,7 @@ impl AttemptFinalizer for Finalizer {
                     .context("expire finalized build uploads")?;
             }
             if finished {
-                settled = warning;
+                settled = (true, warning);
             }
             Ok(())
         })?;

@@ -7,7 +7,8 @@ for `serve`, `build`, and `publish`: reporter selection, rich progress, plain
 compatibility, warnings, errors, watched Serve events, the cache directory
 line, and interactive shortcuts. It does not change HTTP errors, the error
 messages themselves, the static output, or timing records. The exact plain
-strings, the rich error table, and the exit statuses are in the
+command strings, the cancellation and transport copy, the rich error headlines
+and hints, and the exit statuses are in the
 [terminal compatibility contract](./mokly-terminal-errors.md).
 
 ## Output Mode
@@ -177,6 +178,9 @@ Rich `build` and `publish` report only the phases they perform, with
 outcome-oriented labels: `Loading configuration`, `Rendering catalogue`,
 `Comparing with <base>`, `Writing static output`, `Preparing upload`, and
 `Uploading catalogue`. Ready and unavailable Changes end with the measured duration.
+The rich spinner also shows render counts, and plain `build` and `publish`
+print progress lines, as the [progress contract](./mokly-terminal-progress.md)
+defines.
 
 While `Uploading catalogue` runs an exchange round with a nonempty `missing`
 set, its spinner label becomes
@@ -218,12 +222,6 @@ the exact stderr formats, and `--strict`. `build` and `publish` print their
 warnings after rendering and before the summary; with `--strict` they fail
 on counted warnings with `build-invalid` after printing them and before any
 file is written or uploaded. `serve` refuses `--strict` with `cli-invalid`.
-
-## Plain Compatibility And Errors
-
-Exact plain command strings, cancellation and transport copy, rich error
-headlines and hints, and exit statuses follow the separate
-[terminal compatibility contract](./mokly-terminal-errors.md).
 
 ## Interactive Controls
 

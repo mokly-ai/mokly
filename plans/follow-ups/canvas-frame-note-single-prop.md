@@ -16,5 +16,7 @@
 - **Left out:** More tests per call site. The Node test exists, and it does not stop a new call site from forgetting the flag.
 - **Wider fix:** A.
 - **Previous examples:** `3e09c6150` tested preview recovery through the rendered viewer.
+- **Related:**
+  - [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md): the same file, `canvas_live_frame.tsx`, where the Current stage frames load their documents. That item checks or binds the deployment of those loads, and it does not change the props of the frame note. Neither item waits for the other.
 - **Recommendation:** A. The type check then rejects an unhandled status at every caller.
 - **Action:** fix after merge, apply A, because it changes the `@mokly/ui` API and every `CanvasFrame` caller, mockups included.
