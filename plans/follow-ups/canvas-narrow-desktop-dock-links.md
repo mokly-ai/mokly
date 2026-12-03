@@ -180,6 +180,11 @@
     the keyboard-stop check find an anchor without `href` that a `tabindex`
     makes focusable. It then checks the pictures that D draws. They do not
     conflict.
+  - [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md):
+    its options C and D move the dock links of
+    `examples/basic/specs/design/canvas/parts/shell.tsx` and of the
+    navigation files into one record. D here then becomes a default of that
+    record.
 - **Recommendation:** D. One default of the shell removes every misleading
   dock link, and it changes no requirement. B best serves a reader of a
   narrow desktop document, but it needs the user's decision.

@@ -9,12 +9,14 @@
   recording the item on 2026-11-19. On 2026-11-28 the branch
   `calummoore/storybook-track-g-storybook-links-gkdf` updated its stale
   paths, lines, and counts. The Canvas redesign of 2026-11-24 and the count
-  fix of that branch had made them stale.
+  fix of that branch had made them stale. On 2026-12-03 the branch
+  `calummoore/element-inspection-mockups-m16-a9kk` added option G, the
+  blocked wider fix of finding 10 of its second review.
 - **Location:**
   - `tests/fixtures/design/inventory.json:2`
   - `tests/fixtures/design/expectations.json:2`
   - `tests/helpers/design_catalogue_checks.ts:27`
-  - `tests/helpers/design_expectations.ts:113`
+  - `tests/helpers/design_expectations.ts:112`
   - `tests/fixtures/design/adoption.json`
   - `tests/fixtures/design-library/browser-inventory.json`
   - `tests/browser/design_catalogue.ts:13` and line 40
@@ -24,6 +26,8 @@
   - `crates/mokly-cli/tests/design_support/matrix.rs:76`
   - `crates/mokly-cli/tests/design_support/snapshots/design_attribution_tests__design_support__matrix__top_bar_shared_rules.snap`
   - `crates/mokly-cli/tests/design_support/snapshots/design_attribution_tests__design_support__matrix__top_bar_implementation.snap`
+  - `.github/workflows/design-attribution.yml:2-5`, the triggers, and
+    `docs/protocol/ci-workflow.md:214-223`, for option G
 - **Reason:** The fix reaches three test harnesses and serves every branch
   that adds a design screen, so one later branch does it for all.
 
@@ -42,7 +46,7 @@
   - Mokly's example catalogue under `examples/basic` holds design mockups of
     Mokly's own screens. Its design library holds the shared mockup
     components, under `design/library/`.
-  - The 76 saved variants are the library components that have a variant
+  - The 89 saved variants are the library components that have a variant
     parent. The top bar is the library component
     `design/library/chrome/top-bar`.
   - The protocol docs list the approved design entries, for example
@@ -57,7 +61,7 @@
   - The Node test file `tests/design_catalogue.test.ts` uses these inputs. The
     Viewer CI job runs it:
     - `tests/fixtures/design/inventory.json` holds the design screen paths in
-      `screens`, now 114, all under `design/canvas/`. `inventoryViolations`
+      `screens`, now 152, all under `design/canvas/`. `inventoryViolations`
       in `tests/helpers/design_catalogue_checks.ts:27` compares the served
       design screens with them, path by path. The test "design screens match
       the frozen inventory in both viewports" runs it.
@@ -65,11 +69,11 @@
       `treeReached`, and `retries`. They name the screens that only a runtime
       transition or the catalogue tree reaches. They also name the failure
       states whose retry opens such a screen.
-    - A `DUAL_SCHEME` pattern in `tests/helpers/design_expectations.ts:113`
+    - A `DUAL_SCHEME` pattern in `tests/helpers/design_expectations.ts:112`
       decides which entries render in both schemes. Every other design entry
       renders light only.
     - `sharedComponents` in `tests/fixtures/design/expectations.json` lists
-      the saved variants of each of the 21 library components, in order. The
+      the saved variants of each of the 23 library components, in order. The
       test "shared components keep their pages, saved variants, and
       consumers" reads it.
     - `scopeViolations` in `design_catalogue_checks.ts` checks the route
@@ -77,7 +81,7 @@
       keep their route scopes" runs it. Since 2026-11-28 it pins no count.
   - The Playwright specs use one list:
     - `tests/fixtures/design-library/browser-inventory.json` holds a record for
-      each design entry, now 211 records. Each record gives the kind of its
+      each design entry, now 264 records. Each record gives the kind of its
       entry, screen or component. It also gives the path, the color schemes,
       and the variant parent.
     - `designCatalogue` in `tests/browser/design_catalogue.ts` compares these
@@ -100,7 +104,7 @@
       two snapshots hold the same lines:
       - `design_attribution_tests__design_support__matrix__top_bar_shared_rules.snap`
       - `design_attribution_tests__design_support__matrix__top_bar_implementation.snap`
-    - Each snapshot holds 111 design screens and 8 attribution fixtures.
+    - Each snapshot holds 149 design screens and 8 attribution fixtures.
       Every design screen draws the top bar, except the three startup pages
       `design/canvas/loading/catalogue`, its `failed` state, and its
       `version` state.
@@ -204,6 +208,22 @@
     reviews each change of the list as a snapshot. The author reads each
     changed value and accepts it on its own. CI never writes the list. E adds
     one more script. Effort: Medium.
+  - **G.** Run `.github/workflows/design-attribution.yml` also on each pull
+    request that changes the design sources, the design fixtures, or the
+    matrix test. The design sources are `examples/basic/specs/design/`,
+    `examples/basic/design*.css`, `examples/basic/design-library/`, and the
+    `packages/ui/src/` files that the design library renders. The design
+    fixtures are `tests/fixtures/design/` and `tests/fixtures/design-library/`.
+    The matrix test is `crates/mokly-cli/tests/design_support/`. Update the
+    section "Design Attribution Matrix" of `docs/protocol/ci-workflow.md`. A
+    missed snapshot then fails the pull request, not the nightly run after
+    the merge. The workflow builds the workspace before the test. Its guards
+    allow at least three times a typical run, so a typical run takes at most
+    30 minutes (`docs/protocol/ci-workflow.md:219-222`). A local run of the
+    test on commit `bb430c1b7` took 5 minutes 13 seconds. G is blocked,
+    because it changes the CI contract, which makes the workflow optional
+    and runs it only nightly and by hand. So a branch applies G only after
+    the user approves it. G joins D or E. Effort: Small.
 - **Left out:**
   - A list that the tests take from the live catalogue: it passes when a
     screen is lost.
@@ -214,7 +234,8 @@
   - A list that the tests parse from the protocol docs: `AGENTS.md` forbids a
     test that asserts the words of a protocol page.
 - **Wider fix:** D. One list that every runner reads removes the screen lists
-  that go stale.
+  that go stale. G only detects a missed snapshot earlier, and it is
+  blocked.
 - **Previous examples:**
   - On 2026-11-20, commit `3e09c615` on `main` added the saved variant
     `design/library/preview/device-frame/failed`. It updated the Node count
@@ -227,7 +248,22 @@
     Rust count stayed 75. The branch
     `calummoore/storybook-track-g-storybook-links-gkdf` then removed both
     counts.
+  - On 2026-12-03 the branch `calummoore/element-inspection-mockups-m16-a9kk`
+    added 13 library variants and, by its commit `bb430c1b7`, 30 Canvas
+    screens. Its Rust check still expected 75 saved variants, and the three
+    matrix snapshots missed the new screens. So the on-demand matrix stopped
+    before its first comparison. The merge of the primary branch at
+    `8deeac0cd` brought the comparison of paths with `sharedComponents`, so
+    the count went, but the three snapshots still needed the new screens.
+    Commit `bb430c1b7` listed them. The two top bar snapshots gained 30
+    lines. The tag chip snapshot gained 10 Browse states and lost 41
+    screens that show Inspect, because the head with its Tags row moved to
+    Browse. The matrix then passed 27 of 27 tests.
 - **Related:**
+  - [removal-branch-action-row-target.md](removal-branch-action-row-target.md):
+    its option B adds entries to `tests/fixtures/design/inventory.json` and
+    `tests/fixtures/design-library/browser-inventory.json` by hand, two of
+    the copies that D replaces.
   - `plans/follow-ups/design-library-variant-single-list.md`: the same
     browser inventory and a shared fix. Its option B derives the library
     entries of the browser inventory from `sharedComponents`. D here derives
@@ -240,4 +276,5 @@
 - **Recommendation:** D. One list replaces the separate screen lists, so a
   new screen changes one list, not a copy in each runner.
 - **Action:** fix after merge, apply D, because it reaches three test
-  harnesses and serves every branch that adds a design screen.
+  harnesses and serves every branch that adds a design screen. G waits for
+  the user, because it changes the CI contract.

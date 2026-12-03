@@ -7,14 +7,14 @@
   finding 5.
 - **Location:**
   - `docs/protocol/mokly-shell-canvas-inventory.md:7-12`, the folder summary,
-    and `:80-83`, the family totals.
-  - `examples/basic/README.md:173-175`, the same totals.
+    and `:88-90`, the family totals.
   - `docs/protocol/mokly-shell-design-catalogue.md#depicted-branches`, the section
     "Depicted Branches" and its table.
-- **Reason:** The branch that found it may edit only the component and
-  controls design pages. So the orchestrator of the Storybook support plan
-  edits these pages after that branch merges into
-  `calummoore/mokly-storybook-integration`.
+  - `examples/basic/README.md:173-174`, the same totals, which option C
+    removes.
+- **Reason:** The pages lay outside the files that the branch that found it
+  could edit, and the Storybook support merged into `main` as commit
+  `e7631becf` (#664) without the fix.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -45,13 +45,21 @@
     held 43 `defineScreen` calls, 71 saved variants in its `artboardStates`
     calls, and twelve `_folder.json` files. The twelve folders are the
     `Canvas viewer` folder and eleven child folders.
-  - Line 7 of `docs/protocol/mokly-shell-canvas-inventory.md` still says "six
-    of the family's eleven folders". The sentence after it names only two
-    folders of the component design inventory.
-  - Line 81 of that page says "The family holds 41 screens and 67 saved
+  - At commit `402ec545e`, line 7 of
+    `docs/protocol/mokly-shell-canvas-inventory.md` says "seven of the
+    family's twelve folders". The sentence after it names only two folders
+    of the component design inventory, so the twelve leave out the
+    Storybook stories folder.
+  - Line 88 of that page says "The family holds 46 screens and 69 saved
     variants."
-  - `examples/basic/README.md:173-174` says "41 screens and 67 saved variants
-    in eleven folders".
+  - On 2026-12-03, the branch `calummoore/element-inspection-mockups-m16-a9kk`
+    added the Canvas folders Browse and Layers. At its commit `bb430c1b7`,
+    the family holds 58 screens and 94 saved variants in fifteen folders:
+    the `Canvas viewer` folder and fourteen child folders. The Canvas
+    inventory does not list the Browse and Layers folders yet.
+  - The same branch recounted the totals of `examples/basic/README.md:173-174`
+    from a fresh build, the stories folder included. So the README needs no
+    change.
   - The table of the section "Depicted Branches" of
     `docs/protocol/mokly-shell-design-catalogue.md` names each depicted branch
     of its own: its change, its Changes count, and its Canvas states. It has
@@ -78,14 +86,18 @@
       saved variants under `examples/basic/specs/design/canvas/`. Or count
       the `design/canvas/` entries in the `mokly-viewer/index.json` of a
       fresh build, where an entry with `variantOf` is a saved variant.
-    - In `docs/protocol/mokly-shell-canvas-inventory.md:7-12`, write "six of
-      the family's twelve folders". Name the Component explorer, Props and
+    - A change that adds the Browse and Layers folders to the Canvas
+      inventory also rewrites the folder summary and the totals. When that
+      change counts the Storybook stories folder too, only the row of the
+      section "Depicted Branches" remains of A.
+    - In `docs/protocol/mokly-shell-canvas-inventory.md:7-12`, write how many
+      of the family's fifteen folders the page lists: nine, once it lists
+      the Browse and Layers folders. Name the Component explorer, Props and
       controls, and Storybook stories folders of the component design
       inventory.
-    - In `docs/protocol/mokly-shell-canvas-inventory.md:81`, write that the
-      family holds 43 screens and 71 saved variants.
-    - In `examples/basic/README.md:173-174`, write the same totals, in twelve
-      folders.
+    - In `docs/protocol/mokly-shell-canvas-inventory.md:88`, write the
+      recounted totals: 58 screens and 94 saved variants at commit
+      `bb430c1b7`.
     - In the section "Depicted Branches" of
       `docs/protocol/mokly-shell-design-catalogue.md`, add a row for the
       stories branch.
@@ -99,7 +111,7 @@
     follow these links for the details. B removes text that is on
     `origin/main`, so it needs the user's approval. Effort: Small.
   - **C.** Do A, but remove the family totals in place of updating them.
-    These are the "eleven" at line 7 and the sentence at line 81 of the
+    These are the "twelve" at line 7 and the sentence at line 88 of the
     Canvas inventory, and the totals of the example README. The totals then
     cannot go stale again. C removes text that is on `origin/main`, so it
     needs the user's approval. Effort: Small.
@@ -107,7 +119,7 @@
   - Removing the new designs: it undoes the mockup milestone.
   - Moving the stories states into an existing folder: the Component
     explorer and the Props and controls folders each hold five screens. That
-    is the cap at `docs/protocol/mokly-shell-canvas-inventory.md:82-83`.
+    is the cap at `docs/protocol/mokly-shell-canvas-inventory.md:89-90`.
   - A generator, a test, or a lint of the totals: `AGENTS.md` forbids a test
     that asserts the words of a protocol page, and a new gate needs the
     user's approval.
@@ -123,7 +135,13 @@
     `docs/protocol/mokly-shell-design.md:155-158`. Commit `a071bfcd6` already
     gave that list the Story and Storybook rows, so this item no longer
     changes it.
+  - [removal-branch-action-row-target.md](removal-branch-action-row-target.md):
+    its option B adds Canvas states and recounts the same totals. The branch
+    that lands second recounts them again.
+  - [example-readme-passes-300-lines.md](example-readme-passes-300-lines.md):
+    its options move the totals of `examples/basic/README.md:173-174`, which
+    option C here removes.
 - **Recommendation:** A. It makes the indexes agree with the authored
   catalogue, keeps their format, and removes no text from `origin/main`.
-- **Action:** fix after merge, apply A, because the pages lie outside the
-  files that the branch that found it may edit.
+- **Action:** fix after merge, apply A, because the pages lay outside the
+  files that the branch that found it could edit.

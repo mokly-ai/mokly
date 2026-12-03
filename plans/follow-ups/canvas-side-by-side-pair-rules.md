@@ -139,6 +139,10 @@
   separate rules for Default and Compact in the same stylesheet. Commit
   `54e0a948e` added the failed story comparison without a rule for
   `expanded-light`.
+- **Related:** [phone-frame-pick-keeps-old-panel.md](phone-frame-pick-keeps-old-panel.md):
+  the same per-frame rules of the compact picker. Its option A adds a copy of
+  the panel for each picked frame, shown by those rules, so D here and that
+  option change the same rules and must agree.
 - **Recommendation:** B. One mark and one rule cover every Side by side
   stage, so a new comparison needs no change of a stylesheet.
 - **Action:** fix after merge, apply B, because B replaces the selection

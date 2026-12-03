@@ -155,6 +155,11 @@
   rule can produce.
   [storybook-row-rule-single-source.md](storybook-row-rule-single-source.md)
   shares the stories branch file and covers its link to published Storybook.
+  [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md) puts
+  every catalogue row target in one record in its option D. `rowTarget` in
+  `examples/basic/specs/design/canvas/parts/row_targets.ts` already gives a
+  row the link of its destination's tab strip for the current tab. C here
+  and that option must agree on where a row's target comes from.
 - **Recommendation:** C. It gives every aggregate row the same destination
   rule while keeping the branch-specific artboards and existing mark logic.
 - **Action:** ask the user, because C depends on the removal item. Its

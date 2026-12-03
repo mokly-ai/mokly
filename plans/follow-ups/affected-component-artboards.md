@@ -78,9 +78,14 @@
 - **Wider fix:** B. It defines the complete affected-component state set.
 - **Previous examples:** The affected-screen artboard covers the screen
   state only.
-- **Related:** [moved-entry-comparison-details.md](moved-entry-comparison-details.md)
-  needs a design state for a pure move in the same shared-impact area. One
-  mockup branch can draw both, but each item has its own state.
+- **Related:**
+  - [moved-entry-comparison-details.md](moved-entry-comparison-details.md)
+    needs a design state for a pure move in the same shared-impact area. One
+    mockup branch can draw both, but each item has its own state.
+  - [phone-frame-pick-keeps-old-panel.md](phone-frame-pick-keeps-old-panel.md)
+    changes `inspect_default.tsx` too, to draw a panel for each picked frame.
+    It copies no Usage, so the two changes touch different parts of that
+    file.
 - **Recommendation:** B. It gives every product state a reviewed mockup.
 - **Action:** ask the user, because B lists components under Affected in the
   design, while `docs/protocol/mokly-component-design.md:77-84` lists only

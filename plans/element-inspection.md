@@ -1243,6 +1243,15 @@ the five questions that the answers left open with design calls on
   says that a selected region shows in Selection, which Inspect holds. Below
   60% zoom the labels hide, so a fitted canvas in Browse then offers no label
   to select.
+- Design call (2026-12-03): a highlight label in an entry that shows Browse
+  alone, such as a use case, only draws. Reason: such an entry has no Inspect
+  to select into. The Example tour draws Highlight components, and its labels
+  show at 78% zoom in `design/canvas/flows/tour/mobile`.
+- Design call (2026-12-03): a highlight label takes the clicks over its own
+  area, also where it covers a page link. Everywhere else, the clicks of
+  Browse reach the page, under decision 21's A. Reason: the label is a shell
+  control over the frame. On `design/canvas/browse/highlight`, the
+  `Toolbar · toolbar` label covers half of the link "Open the details screen".
 - Design call (2026-12-02): in Inspect, the highlight keeps today's rules. A
   click selects highlighted components only, and Escape ends the highlight.
   Reason: the element selection contract.
@@ -1256,6 +1265,21 @@ the five questions that the answers left open with design calls on
   - In Inspect, while Highlight components is on, selecting a nested
     component focuses the highlight on its instance. A Layers row or a
     highlight label can make that selection.
+  - Design call (2026-12-03): at the nested depth of the explorer contract
+    (`docs/protocol/mokly-component-explorer.md:167-171`), the highlight
+    draws the selected nested component and its siblings with their labels,
+    and the rest dims again. Reason: the contract gives this depth, so that a
+    large shared container does not hide its nested controls. The built
+    viewer never drew this depth, so Milestone 19 builds it.
+    `design/canvas/layers/default/highlight-nested` draws it.
+  - Design call (2026-12-03): at the nested depth, each label keeps today's
+    place 22px above its box, and the selection's tag draws as today, so a
+    tag can cover a label or a stacked neighbour. Reason: the highlight keeps
+    today's rules in Inspect (design call of 2026-12-02), and a placement rule
+    adds canvas behaviour that no requirement covers.
+    `design/canvas/layers/default/highlight-nested` shows it.
+    `plans/follow-ups/nested-highlight-tags-overlap.md` asks the user about a
+    placement rule.
   - Opening or closing a Layers row selects nothing, so it does not focus.
   - Browse shows no tree, so its highlight draws the outermost components. A
     label in Browse selects its component and selects Inspect.
@@ -1306,6 +1330,16 @@ the five questions that the answers left open with design calls on
   region. Every other row stays as the reader left it. Reason: Cal's "as you
   click down you see those elements expand", and the catalogue tree's rule
   for its active row.
+  - Design call (2026-12-03): a selection also opens its own row, whatever
+    its kind, so a selected element shows its children and a selected
+    component its top elements. Reason: the Selection section shows no path
+    and no children, so the tree shows them, and one rule serves every kind
+    of row.
+- Design call (2026-12-03): when the tree's frame changes, such as after a
+  phone pick or a change of the Frames filter, the tree opens at its default
+  depth. When a selection clears on the same frame, each row stays as the
+  reader left it. Reason: the open rows belong to the frame that the reader
+  opened them in.
 - Design call (2026-12-02): a row press selects its component or element on
   the tree's frame. The frame becomes active, its page scrolls to the
   selection, and the details below the tree show it. Reason: a Components
@@ -2169,6 +2203,9 @@ apply in Inspect only.
 - [ ] Wire the element details in `packages/viewer/src/shell/selection_details.ts`
       and the Inspect container.
 - [ ] Show the state of a frame whose element details are not available.
+      The line "Element details aren’t available for this frame." stays
+      below the Selection head while the tree's head shows it too (design
+      call of 2026-12-03 in "The Layers tree").
 - [ ] Update the section "Select on a frame" of the shipped guide
       `docs/guides/catalogue/details.md` for element selection, with the
       `external docs implementor`.
@@ -2432,7 +2469,12 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
       an 8px root inset, with one 1px guide for each ancestor level. A name
       never wraps or ends in an ellipsis. The tree's region scrolls sideways,
       a selection scrolls its row's start into view, and the row fills span
-      the scroll width (design call of 2026-12-03 in "The Layers tree").
+      the scroll width (design call of 2026-12-03 in "The Layers tree"). A
+      selection also opens its own row, whatever its kind. A tree whose frame
+      changes, such as after a phone pick or a change of the Frames filter,
+      opens at its default depth, and a selection that clears on the same
+      frame keeps each row as the reader left it (design calls of 2026-12-03
+      in "The Layers tree").
 - [ ] Under decision 15's C, remove the rules of the Components list from
       `docs/protocol/mokly-component-explorer.md`, section "Components In
       The Screen Inspector", and keep the rules of that section that still
@@ -2444,6 +2486,10 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
       unavailable states move to the Layers page. Replace the keyboard path
       of the element selection page with the Layers tree. Say there that the
       Selection section shows no path and no children (design call of
+      2026-12-03 in "The Layers tree"). That page's section "Keyboard Path"
+      is at lines 95-108 of commit `402ec545e`. The tree opens the
+      selection's path and its own row, so it shows a selected component's
+      top elements and a selected element's children (design call of
       2026-12-03 in "The Layers tree").
 - [ ] Move the Frames filter and Highlight components to Browse in
       `docs/protocol/mokly-shell-canvas-stage.md`,
@@ -2454,7 +2500,16 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
       frames stay in mode `off`. In the component explorer, write that
       selecting a nested component focuses the highlight on it. Opening or
       closing a Layers row does not focus the highlight (design call of
-      2026-12-03 in "Highlight components").
+      2026-12-03 in "Highlight components"). In the explorer's section
+      "Highlight Components", lines 162-164 of commit `402ec545e` say that
+      selecting a region selects its instance, and lines 190-191 say that,
+      while the switch is on, selecting an outlined region inspects it rather
+      than following its product link. Write there that in Browse a label
+      selects its component and selects Inspect, and that a label only draws
+      in an entry that shows Browse alone. A label takes the clicks over its
+      own area, also where it covers a page link, and every other click of
+      Browse reaches the page (design calls of 2026-12-02 and 2026-12-03 in
+      "Highlight components").
 - [ ] Under decision 19's A, the scroll rules of
       `docs/protocol/mokly-shell-canvas-stage.md`, section "Active Frame",
       stay. Update that section for the modes: Variants and a frame's label
@@ -2478,7 +2533,39 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
       `docs/protocol/cloud/product-mockups-viewer.md`. In the Canvas
       inventory of commit `55cc59b57`, the stage rows at lines 33-35 gain
       `stage/component-set/toolbar-secondary-browse`, and the count of
-      screens and saved variants at lines 88-89 follows the new states.
+      screens and saved variants at lines 88-89 follows the new states. In
+      the tree of commit `402ec545e`, remove each total and each member list
+      of the library at `docs/protocol/mokly-design-component-library.md:39-41`,
+      `docs/protocol/mokly-design-component-library-canvas.md:5-7`, and
+      `docs/protocol/mokly-design-components.md:20-23` and `:62`. Keep the
+      rest of each sentence, so that the inventory tables stay the only list.
+      The line numbers below are those of commit `402ec545e`:
+  - [ ] The Canvas inventory lists the Browse and Layers folders, and its
+        folder summary at lines 7-12 names them. Under
+        `design/canvas/layers/default`, it lists three saved states. `closed`
+        shows Welcome on Inspect with nothing selected and no phone sheet, and
+        its dock opens `layers/default`. `highlight` shows Inspect with
+        Highlight components on and nothing selected. `highlight-nested` shows
+        the Toolbar's first Action selected at the highlight's nested depth. A
+        phone opens the Inspect sheet on both highlighted states.
+  - [ ] Details' rows of the Canvas inventory, lines 60-65, gain
+        `outcomes/added/inspect`, Details on Inspect with nothing selected
+        and no phone sheet, and `outcomes/added/inspect-sheet`, the same
+        state with the Inspect sheet open. The dock of the first opens the
+        second. Line 60 names Details on Browse, and its Inspect tab and
+        that of `outcomes/added/changes` open `outcomes/added/inspect`. The
+        `outcomes/added` row of the inspector design's artboard table, line
+        176, names these Inspect states.
+  - [ ] The links of these states: Close panel of `inspect/props` and of
+        `layers/default` opens `layers/default/closed`, and Close panel of
+        `props/read-only/no-props` and of `outcomes/added/inspect-sheet`
+        opens `outcomes/added/inspect`. A catalogue row opens the link of its
+        destination's tab strip for the current tab. Where the strip has no
+        link for that tab, the row opens the destination, or on Inspect the
+        strip's Browse link where one exists.
+  - [ ] The change that rewrites the Canvas inventory's folder summary at
+        lines 7-12 and its totals at lines 88-89 also narrows or deletes
+        `plans/follow-ups/canvas-inventory-after-storybook-stories.md`.
 - [ ] Correct the statements about the Canvas artboards, their tabs, and their
       design links that the Milestone 16 mockups made false. The line numbers
       are those of commit `55cc59b57`. The pages:
@@ -2486,25 +2573,40 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
         Panel", lines 8-9 and 37-38: the Layers tree stands above Props.
         Variants sits in Browse, on `stage/component-set/default`, which the
         Browse tab of `props/editing` opens. Section "Owning Catalogue", lines
-        91, 105, and 109: the folder holds thirteen saved variants, with the
+        91, 105, and 109: the folder holds fifteen saved variants, with the
         Browse states `props/read-only/browse` and
         `props/read-only/disabled-browse`. The Disabled row names
         `stage/component-set/disabled-inspect`. The `loading/entry` row goes,
         because that artboard shows Browse, and `props/loading` draws those
-        Props states.
+        Props states. At commit `402ec545e`, the count sits at line 101, and
+        line 120 names `stories/failed/inspect`, which now holds the failed
+        story's Props.
   - [ ] `docs/protocol/mokly-component-design.md`, section "Component Pages",
         lines 12-13, 29-32, 102, and 134-137: the panel has Browse, Inspect,
         and Changes. Variants, Farewell's record on
         `components/removed/consumer`, and the evidence of an entry without
         Changes sit in Browse. Section "Screen Inspection", lines 144-154: the
         Layers tree replaces the Components section, and its rows open the
-        selection artboards.
+        selection artboards. Section "Storybook Stories", lines 188-189 and
+        202-206 of commit `402ec545e`: the Variants list sits in Browse, and
+        `stories/failed` shows Browse, so Props edits the story's args on
+        `stories/failed/inspect`.
   - [ ] `docs/protocol/mokly-component-design-inventory.md`, section "Owning
         Catalogue", lines 18-52: the table gains the saved states
         `components/usage/browse`, `components/inspection/browse`,
         `components/inspection/unavailable-browse`,
         `components/removed/browse`, `props/read-only/browse`, and
-        `props/read-only/disabled-browse`.
+        `props/read-only/disabled-browse`. At commit `402ec545e`, rows 59 and
+        61-63 open the Browse sheet on a phone, and the table gains
+        `stories/failed/inspect`. Section "Storybook Stories", lines 114-125
+        of that commit: Variants, the phone sheet, the Changes-filter row, and
+        the selected story frame are on Browse. The Menu's own page has no
+        Inspect artboard, so no artboard draws Props asking for a variant.
+        Lines 120-122 of that commit: the Menu row of `stories/failed/changes`
+        and of `stories/failed/inspect` opens the Menu's own page,
+        `stories/storybook/changes-filter`, on the Changes tab too, where it
+        was a picture. The Menu has no Changes or Inspect artboard, so the
+        row opens that Browse page.
   - [ ] `docs/protocol/mokly-component-workspace-design.md`, section "Nested
         Components", lines 63-69: `stage/component-set/toolbar` shows Browse.
         The Layers tree of `stage/component-set/toolbar-inspect` shows the
@@ -2529,18 +2631,46 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
         chips.
   - [ ] `docs/protocol/mokly-design-links-navigation.md`, section "Navigation
         Controls", lines 20, 22, 23, 27, 29, 33, and 58-61: the "on Inspect"
-        rows open the same Browse artboards from Browse and Inspect. The tab
+        rows open the same Browse artboards from Browse and Inspect, apart from
+        Details, whose row opens `outcomes/added/inspect` from Inspect. The tab
         row adds Browse, which opens `overview` for Welcome, and Welcome's
         Inspect tab opens `layers/default`. The row also names the pairs that
         keep their subject across the tabs: the two variant sets, each chosen
         Action variant, and each Toolbar Action. A Layers row replaces the
         component tree, and Browse shows the subject's path, tags, and
         description. Line 33 adds the sketches' Action links, and the sketch
-        links follow on Browse artboards only, not on Inspect, on Changes, or
-        in library samples. Section "Screen Variants", lines 70-78 and 84-86:
-        Variants sits in Browse, and Default opens
-        `stage/component-set/default`. In a static build, Default and Disabled
-        open `props/read-only/browse` and `props/read-only/disabled-browse`.
+        links follow on Browse artboards only, not on Inspect, on Changes, or in
+        library samples. At commit `402ec545e`, line 33 also names the
+        handbook's Open Welcome link on `browse/page` and the Toolbar's two
+        Actions on `stage/component-set/toolbar`, which follow on Browse too.
+        Section "Screen Variants", lines 70-78 and 84-86: Variants sits in
+        Browse, and Default opens `stage/component-set/default`. In a static
+        build, Default and Disabled open `props/read-only/browse` and
+        `props/read-only/disabled-browse`.
+  - [ ] `docs/protocol/mokly-design-links-navigation.md`, the states of the
+        second review, at the lines of commit `402ec545e`. Line 27:
+        `browse/highlight` and `layers/default/highlight` are a pair that
+        keeps Highlight components on across the tabs, and the Browse tab of
+        `layers/default/highlight-nested` opens `browse/highlight`. The
+        Inspect tab of `inspect/frames` still opens `layers/default`. The
+        Inspect tab of `outcomes/added` and of `outcomes/added/changes` opens
+        `outcomes/added/inspect`. Line 29: the Action · primary row of
+        `layers/default/highlight` opens `layers/default/highlight-nested`.
+        A highlight label of an entry that shows Browse alone, such as the
+        Example tour, is a picture (design call of 2026-12-03 in "Highlight
+        components"). Line 30: the dock of `layers/default/closed` opens
+        `layers/default`, and the dock of `outcomes/added/inspect` opens
+        `outcomes/added/inspect-sheet`. Lines 39-40: a row opens the link of
+        its destination's tab strip for the current tab. Where the strip has
+        no link for that tab, the row opens the destination, or on Inspect
+        the strip's Browse link where one exists. So from Inspect, the rows
+        of Welcome, Details, the Action, and the Toolbar open
+        `layers/default`, `outcomes/added/inspect`,
+        `stage/component-set/inspect`, and
+        `stage/component-set/toolbar-inspect`. Lines 53-56: Close panel of
+        `inspect/props` and of `layers/default` opens
+        `layers/default/closed`. Close panel of `props/read-only/no-props`
+        and of `outcomes/added/inspect-sheet` opens `outcomes/added/inspect`.
   - [ ] `docs/protocol/mokly-shell-canvas-inventory-states.md`, section
         "Inventory", lines 34, 35, 37, and 38: these rows show Browse, also in
         the phone sheet. Section "Loading And Recovery", lines 47-50 and
@@ -2557,7 +2687,16 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
         the overview and to `flows/tour`, and Welcome's Inspect tab opens
         `layers/default`. Lines 154-158: Layers rows and the Variants in
         Browse open their selections, and the Elements row, the path, and the
-        children are gone.
+        children are gone. At commit `402ec545e`, lines 110-126: from
+        Inspect, the rows of Welcome, Details, the Action, and the Toolbar
+        open `layers/default`, `outcomes/added/inspect`,
+        `stage/component-set/inspect`, and
+        `stage/component-set/toolbar-inspect`, through the tab strip of each
+        row's destination. Lines 140-141: Details' Inspect tab opens
+        `outcomes/added/inspect`. Lines 154-158: the Action · primary row of
+        `layers/default/highlight` opens `layers/default/highlight-nested`,
+        and the Example tour's highlight labels are pictures (design call of
+        2026-12-03 in "Highlight components").
   - [ ] `docs/protocol/mokly-shell-design-inventory.md`, section "Loading
         State Retries", lines 40-47: the runtime-only states add
         `components/inspection/browse`.
@@ -2614,7 +2753,9 @@ Escape rules, which the rules of each mode extend.
       and 22's A. Change `PanelTab` in
       `packages/ui/src/panel-tabs/panel-tabs.tsx`, the dock's names and glyphs
       in `packages/ui/src/canvas-dock/canvas-dock.tsx`, the store, and
-      `packages/viewer/src/shell/right_panel.tsx`.
+      `packages/viewer/src/shell/right_panel.tsx`. The dock's Browse control
+      draws an open eye (design call of 2026-12-03 in "Phone and compact
+      layout").
 - [ ] Update the cloud mockups that draw the viewer's panel:
       `docs/mockups/src/screens/product/viewer/published-panel.tsx`,
       `published-inspect.tsx`, and `published-workspace.tsx`, and their tests
@@ -2636,6 +2777,10 @@ Escape rules, which the rules of each mode extend.
       today's scroll rules in every mode, under decision 19's A. Apply the
       highlight rule of decision 21's A, with the highlight labels: in
       Browse, every highlight only draws, and the frames stay in mode `off`.
+      A label in an entry that shows Browse alone only draws. A label takes
+      the clicks over its own area, also where it covers a page link, and
+      every other click of Browse reaches the page (design calls of
+      2026-12-03 in "Highlight components").
 - [ ] Update the browser specs that name the tabs, such as
       `tests/browser/right_panel_tabs.spec.ts`, and the cloud app's test
       support `packages/app/src/_tests_/viewer/support.ts`, which reads the
@@ -2666,7 +2811,9 @@ milestone follows Milestone 18.
       level. A name never wraps or ends in an ellipsis. The tree's region
       scrolls sideways, a selection scrolls its row's start into view, and the
       row fills span the scroll width (design call of 2026-12-03 in "The
-      Layers tree").
+      Layers tree"). The design part `inspector/layers-tree` then renders the
+      package tree, and its row in the library inventory and its text in
+      `examples/basic/specs/design/library/README.md` follow.
 - [ ] Place it at the top of Inspect, above Selection, in its own scroll
       region, under decision 14's B. On a phone, the Inspect sheet holds the
       tree at its top and the details below it. Follow the mockups of
@@ -2678,15 +2825,28 @@ milestone follows Milestone 18.
       each sheet height, and less while its open rows need less (design call
       of 2026-12-03 in "The Layers tree").
 - [ ] Wire it in a container under `packages/viewer/src/shell`, with the
-      following rules, the row hover, and the unavailable state.
+      following rules, the row hover, and the unavailable state. A selection
+      also opens its own row, whatever its kind. A tree whose frame changes
+      opens at its default depth, and a selection that clears on the same
+      frame keeps each row as the reader left it. The head shows "Element
+      details aren’t available for this frame." for a frame without element
+      details, "No registered components are used in this view." above the
+      element rows of a view without a registered component, and "Component
+      inspection is unavailable for this view." for a frame that holds no
+      page (design calls of 2026-12-03 in "The Layers tree").
 - [ ] Under decision 15's C, delete Inspect's Components section and the
       instance tree, and list them under "Replaced ways" with their
       consumers. The tree's head takes the count line and the waiting and
-      unavailable states of the Components section. The selection takes over
-      the highlight's nested focus, and opening or closing a Layers row does
-      not focus the highlight (design call of 2026-12-03 in "Highlight
-      components"). Milestone 16 moves the mockups that draw the section, and
-      Milestone 17 moves its protocol pages. The other consumers:
+      unavailable states of the Components section. The built viewer never
+      drew the highlight's nested focus, so this milestone builds it.
+      Selecting a nested component focuses the highlight, which then draws
+      that component and its siblings with their labels and dims the rest.
+      Opening or closing a Layers row does not focus the highlight (design
+      calls of 2026-12-03 in "Highlight components"). At the nested depth,
+      each label keeps today's place 22px above its box, and the selection's
+      tag draws as today (design call of 2026-12-03 in "Highlight
+      components"). Milestone 16 moves the mockups that draw the section,
+      and Milestone 17 moves its protocol pages. The other consumers:
   - [ ] `packages/ui/src/instance-tree/` and its tests
   - [ ] `packages/viewer/src/shell/workspace_instances.tsx` and
         `workspace_panel.tsx`, and their tests
@@ -2740,7 +2900,15 @@ C. This milestone has no visible UI.
       details gets component rows only, nested as the usage ranges nest on
       the page. The model gives the default depth, the path of a selection,
       and the head's count line and states of decision 15's C. It reads the
-      map that Milestone 7 loads when the frame first shows in Inspect.
+      map that Milestone 7 loads when the frame first shows in Inspect. The
+      default depth opens only the element rows that hold an outermost
+      component, and rows inside a component that the reader opens follow
+      the same rule. A selection also opens its own row, whatever its kind.
+      A tree whose frame changes opens at its default depth, and a selection
+      that clears on the same frame keeps each row as the reader left it.
+      The head's states add the empty line of a view without a registered
+      component and the unavailable line of a frame that holds no page
+      (design calls of 2026-12-03 in "The Layers tree").
 - [ ] Add viewer tests for the Layers model and for the rules of decisions
       16's B and 17's C.
 

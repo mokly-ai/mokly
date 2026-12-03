@@ -1,0 +1,115 @@
+# Docs say the package lacks the Canvas parts
+
+- **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-03, from the branch
+  `calummoore/element-inspection-mockups-m16-a9kk`: a problem outside the
+  scope that the check of finding 19 of its second review found.
+- **Location:** `docs/protocol/mokly-design-component-library-canvas.md:8-9`,
+  `docs/protocol/mokly-design-components.md:14-23`,
+  `examples/basic/specs/design/library/README.md:11-14`, and
+  `examples/basic/README.md:189-194`; the package
+  components under `packages/ui/src`; and the library parts under
+  `examples/basic/specs/design/library/canvas/`, `panels/`, and `inspector/`.
+- **Reason:** The statements are older than the branch that found them, and
+  the recommended fix replaces mockup parts that are on `origin/main`.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Design library:** the shared mockup components of the example catalogue
+    under `examples/basic/specs/design/library`, published under
+    `design/library/`.
+  - **Canvas viewer parts:** the library parts that draw the Canvas viewer:
+    the `canvas` and `panels` groups, and the Frames filter, the box model,
+    and the Layers tree of the `inspector` group. The `canvas` group's
+    pointer pictures the reader's input, which the viewer never draws.
+- **Background:**
+  - The design components contract says that a library component which
+    `@mokly/ui` provides renders that package component and keeps no copy of
+    its markup or CSS. Its decision: the mockup renders the package component,
+    because two implementations drift
+    (`docs/protocol/mokly-design-components.md:14-20`). Ten library components
+    render a package component in this way.
+  - Four places say that `@mokly/ui` does not provide the Canvas viewer
+    parts, so each part implements its own markup and stylesheet:
+    - `docs/protocol/mokly-design-component-library-canvas.md:8-9`, about
+      the eleven parts that its lines 5-7 list;
+    - `docs/protocol/mokly-design-components.md:21-23`, about "the eleven
+      Canvas viewer parts";
+    - `examples/basic/specs/design/library/README.md:11-14`, about "the
+      twelve parts of the Canvas viewer" and the pointer;
+    - `examples/basic/README.md:189-194`, about "thirteen shared parts",
+      the Layers tree and the pointer among them.
+  - `packages/ui/src` exports a component for eleven of these parts. Each
+    library part keeps its own markup:
+    - `canvas/canvas-frame`: `CanvasFrame`, in `canvas-frame/`;
+    - `canvas/zoom-pill`: `CanvasZoomPill`, in `canvas-zoom-pill/`;
+    - `canvas/selection`: `CanvasSelection`, in `canvas-selection/`;
+    - `canvas/swipe-divider`: `SwipeDivider`, in `swipe-divider/`;
+    - `panels/floating-panel`: `FloatingPanel`, in `floating-panel/`;
+    - `panels/panel-tabs`: `PanelTabs`, in `panel-tabs/`;
+    - `panels/phone-dock`: `CanvasDock`, in `canvas-dock/`;
+    - `panels/change-stepper`: `ChangeStepper`, in `change-stepper/`;
+    - `panels/compare-modes`: `CompareModes`, in `compare-modes/`;
+    - `inspector/frames-filter`: `FramesFilter`, in `frames-filter/`;
+    - `inspector/box-model`: `BoxModel`, in `inspect-selection/box-model.tsx`.
+  - The Layers tree and the pointer have no package component. The branch
+    `calummoore/element-inspection-mockups-m16-a9kk` added both parts.
+  - The Canvas artboards and the design tests address the parts by their own
+    classes. For example, `tests/fixtures/design/expectations.json` scopes
+    link cases to `cv-ptabs`, `cv-dock`, `cv-zoom`, and `cv-sel`.
+  - The sentences at `mokly-design-component-library-canvas.md:5-9` and
+    `mokly-design-components.md:20-23` also give the totals and the member
+    lists of the library. A change that removes those totals keeps the
+    clause on the package, which this item corrects.
+  - The package components and the statements both came with the Canvas
+    redesign, commit `6d4f4f6cf` of 2026-11-24. No record says why the parts
+    keep their own markup.
+- **Problem:** The four statements are false for the eleven parts that a
+  package component matches, and those parts do not follow the contract's
+  rule for a component that the package provides. For the Layers tree and
+  the pointer, the statements hold.
+- **Impact if no action:** Readers believe that the package lacks these
+  parts, and the mockup copies can drift from the shipped components.
+- **Root question:** How do the Canvas viewer parts of the design library
+  relate to the `@mokly/ui` components that already exist?
+- **Options:**
+  - **A.** Correct the four statements: the package provides these
+    components, and the library parts still keep their own markup. It records
+    a known exception to the contract's rule. Effort: Small.
+  - **B.** Keep the parts, and add a decision to the contract that the Canvas
+    viewer parts keep their own markup, with its reason. It changes the
+    contract's rule for these parts. Effort: Small.
+  - **C.** Make the eleven library parts render the package components, as
+    the ten other components do, and correct the four statements. Each
+    part's samples and stylesheet change, and the Canvas mockups must keep
+    their static props. Effort: Large.
+- **Left out:** Change nothing, because the four statements stay false.
+- **Wider fix:** C. One implementation of each part cannot drift.
+- **Previous examples:** Commits `14c6f9ec4`, `7edabc306`, `9f68de169`, and
+  `8eb2b9a0f` of 2026-10-30 and 2026-10-31 moved the shell chrome, the
+  controls, the inspector, and the layout and theme to `@mokly/ui`. Each
+  replaced the own styles of the matching library components, such as
+  `examples/basic/design-library/chrome/catalogue-navigation.css`, with
+  imports of the package stylesheets.
+- **Related:**
+  - [ui-design-package-import.md](ui-design-package-import.md): C adds
+    repository-path imports of `@mokly/ui`, a view and a sheet for each
+    part. The answer there decides the form of those imports.
+  - [hidden-labels-copy-clipping-rule.md](hidden-labels-copy-clipping-rule.md):
+    the mockup copy of the clipping rule at
+    `examples/basic/design-library/canvas/canvas-frame.css:94` exists because
+    the canvas frame part keeps its own markup. C removes that copy.
+  - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): C
+    makes the mockups' selection part render `CanvasSelection`, whose tags
+    that item may move.
+  - [example-readme-passes-300-lines.md](example-readme-passes-300-lines.md):
+    its options move the lines `examples/basic/README.md:189-194` that this
+    item corrects.
+- **Recommendation:** C. It follows the contract's decision, and the shipped
+  components then serve the product and the mockups.
+- **Action:** ask the user, because C replaces the own markup of eleven
+  mockup parts that are on `origin/main`, and the Canvas artboards and the
+  design tests address that markup by its own classes. A replacement of
+  functionality on `origin/main` needs the user's approval.

@@ -1,24 +1,34 @@
-# Canvas tab links pair states by hand
+# Canvas links pair their states by hand
 
 - **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from the branch
   `calummoore/element-inspection-mockups-m16-a9kk`: the wider fix of
-  findings 2 and 3 of its first review.
+  findings 2 and 3 of its first review. Its second review added the wider
+  fixes of findings 11, 13, and 14.
 - **Location:** `examples/basic/specs/design/canvas/parts/tab_pairs.ts`, the
-  pair record; `examples/basic/specs/design/canvas/parts/navigation_states.ts:67-71`,
-  `:81-83`, and `:175-185`, the tab targets of Welcome's states, and `:114-116`,
-  those of the Details selections;
+  pair record; `examples/basic/specs/design/canvas/parts/navigation_states.ts:68-72`,
+  `:82-84`, and `:180-198`, the tab targets of Welcome's states, and
+  `:115-117` and `:204-233`, those of Details' states;
   `examples/basic/specs/design/canvas/elements/parts/navigation.ts:12-17`;
-  `examples/basic/specs/design/canvas/layers/parts/navigation.ts:7`;
-  `examples/basic/specs/design/canvas/browse/parts/navigation.ts:12-19`; the
+  `examples/basic/specs/design/canvas/layers/parts/navigation.ts:8`;
+  `examples/basic/specs/design/canvas/browse/parts/navigation.ts:13-17`; the
   other navigation files under
-  `examples/basic/specs/design/canvas/{components,evidence,flows,outcomes,props,search}/parts/navigation.ts`;
+  `examples/basic/specs/design/canvas/{components,evidence,flows,outcomes,props,search,stories}/parts/navigation.ts`;
+  the catalogue rows in `examples/basic/specs/design/canvas/parts/nav_rows.ts`,
+  in `CanvasCatalogue` of `canvas/parts/catalogue.tsx`, and in `rowTarget` of
+  `canvas/parts/row_targets.ts`; the dock in `canvas/parts/shell.tsx`; the
+  Selection head chip in `canvas/parts/inspect_selection.tsx`; the
+  highlight's label targets in `canvas/parts/frame_labels.tsx`, its regions
+  in `canvas/parts/sketches.tsx`, `canvas/parts/set_sketches.tsx`, and
+  `canvas/layers/parts/highlight.tsx`, and its drawing in
+  `examples/basic/specs/design/components/parts/highlight.tsx`; the state
+  record of Details in `canvas/outcomes/added.tsx:29-49`;
   `docs/protocol/mokly-design-links.md:17-26`; and
   `docs/protocol/mokly-design-links-navigation.md:27`.
-- **Reason:** The fix rewrites the tab links of every Canvas folder and turns
-  each unpaired state into an explicit choice, which is more than the review
-  fix of the branch needed.
+- **Reason:** The fix rewrites the links of every Canvas folder that open
+  another state, and it turns each unpaired state into an explicit choice,
+  which is more than the review fixes of the branch needed.
 
 - **Source:** Review.
 - **Category:** Mockup.
@@ -33,6 +43,9 @@
     the artboard that shows the entry on that tab.
   - **Pair:** two artboards that show one state of an entry, one on Browse
     and one on Inspect, whose tab links open each other.
+  - **Highlight components:** a switch in Browse that draws a mask over the
+    page and a label over each component, and a label opens the artboard
+    that selects its component.
 - **Background:**
   - The artboards depict an example catalogue. Welcome and Details are
     screens. The Action is a component with the saved variants Default and
@@ -51,23 +64,39 @@
     (`docs/protocol/mokly-design-links.md:17-26`). The tab row of the
     navigation links page is `docs/protocol/mokly-design-links-navigation.md:27`.
   - `canvas/parts/tab_pairs.ts` holds the one pair record, `TabPair`: a
-    Browse destination and an Inspect destination. `SET_PAIRS` pairs the
-    Action's set and the Toolbar's set with nothing selected, and the
-    Toolbar's set with each of its two Actions selected. `CHOSEN_PAIRS` pairs
-    the Action's Default and Disabled chosen, in Serve and in a static build.
-    The tab links and the Variants links of these states read the record.
-  - Every other state names its tab targets by hand: 38 lines in 10
+    Browse destination and an Inspect destination. `HIGHLIGHT_PAIR` pairs
+    `design/canvas/browse/highlight` and
+    `design/canvas/layers/default/highlight`, Welcome at 100% with Highlight
+    components on and nothing selected. `SET_PAIRS` pairs the Action's set
+    and the Toolbar's set with nothing selected, and the Toolbar's set with
+    each of its two Actions selected. `CHOSEN_PAIRS` pairs the Action's
+    Default and Disabled chosen, in Serve and in a static build. The tab
+    links and the Variants links of these states read the record.
+  - Every other state names its tab targets by hand: 46 lines in 11
     navigation files set a `browseTab` or an `inspectTab` value. For example,
-    Welcome's shared `tabs` object (`navigation_states.ts:67-71`) sends the
+    Welcome's shared `tabs` object (`navigation_states.ts:68-72`) sends the
     Browse tab of a Welcome state to the overview and its Inspect tab to
     `design/canvas/layers/default`. Only `inspect/selection` and
     `inspect/sections` override it, with `design/canvas/browse/selection`,
     which keeps their selection.
+  - Other links open another state too. On a phone, the sheet's close and
+    the dock open the artboard with the sheet closed or open. The catalogue
+    rows, the Selection head chip, the Changes filter, and the dock's
+    Catalogue open another entry. A highlight label opens the artboard that
+    selects its component.
+  - A catalogue row opens the link that its destination's tab strip draws
+    for the current tab. Where the strip has no link for that tab, the row
+    opens the destination, or on Inspect the strip's Browse link where one
+    exists (`rowTarget` in `canvas/parts/row_targets.ts`). A catalogue view
+    can still name a row's target by hand. A highlight label takes its
+    target from the instance records of the shown entry, matched in the
+    frame's view (`FrameLabels` in `canvas/parts/frame_labels.tsx`). Each
+    other link gets its target from its own artboard or helper.
   - The design tests check that every link opens an existing design entry
-    (`tests/helpers/design_rules.ts:63-69`). They check the exact target of
-    each link that `tests/fixtures/design/expectations.json` lists, 64 of
+    (`tests/helpers/design_rules.ts:69-74`). They check the exact target of
+    each link that `tests/fixtures/design/expectations.json` lists, 79 of
     them on the tab strip. A few browser cases also follow tab links, such as
-    the published journey in `tests/browser/component_controls_cases.ts:195-211`.
+    the published journey in `tests/browser/component_controls_cases.ts:195-212`.
 - **Problem:**
   - A review of 2026-12-03 found two defects of this class. The branch fixed
     both with the pair record in commit `b86d3471e`. From the published
@@ -81,9 +110,36 @@
     Action's Overlay comparison opens `design/canvas/components/usage/browse`
     from its Browse tab, whose Inspect tab opens
     `design/canvas/components/usage` without Overlay. The Inspect tab of
-    `design/canvas/browse/highlight` opens `design/canvas/layers/default`,
-    where Highlight components is off (`browse/parts/navigation.ts:12-19`
-    and `:33`).
+    `design/canvas/inspect/frames`, where Highlight components is on and the
+    Frames filter turns Dark off, opens `design/canvas/layers/default`, where
+    the highlight is off and every frame shows (`navigation_states.ts:195-198`
+    and `:68-72`). Only `design/canvas/browse/highlight` pairs with an
+    Inspect state that keeps the highlight.
+  - A second review of 2026-12-03 found three more defects of this class. The
+    fix round of the branch fixed the states that it named.
+    - Close panel on Welcome's `design/canvas/inspect/props` opened the
+      overview, and on Details' `design/canvas/props/read-only/no-props` it
+      opened `design/canvas/outcomes/added`. Both show Browse, so closing the
+      sheet on a phone changed the mode. The fix added Inspect with nothing
+      selected and the phone sheet closed, `design/canvas/layers/default/closed`
+      for Welcome and `design/canvas/outcomes/added/inspect` for Details, and
+      `design/canvas/outcomes/added/inspect-sheet`, Details' Inspect with the
+      sheet open. Close panel opens the closed state, and its dock opens the
+      sheet again.
+    - From every Inspect artboard, the catalogue rows opened Browse artboards.
+      From `design/canvas/layers/default`, the Action and Toolbar rows left
+      Inspect, although both sets have Inspect artboards. Seven tables of row
+      targets, written by hand, kept the tab on Browse and Changes only. The
+      fix replaced the tables with `rowTarget`, which reads the tab strips.
+    - No Inspect artboard drew Highlight components on, and the labels of
+      `design/canvas/stage/zoomed` had no targets. The fix added
+      `design/canvas/layers/default/highlight` and
+      `design/canvas/layers/default/highlight-nested`, the pair
+      `HIGHLIGHT_PAIR`, and `FrameLabels`. Each highlighted state still names
+      its regions and its focus by itself, such as `welcomeNestedHighlight`
+      in `canvas/layers/parts/highlight.tsx`.
+  - On Inspect, the Selection head chip, the Changes filter, and the phone
+    dock's Catalogue still open Browse artboards, as the contract allows.
   - The contract's canonical-state rule allows these fallbacks. But no record
     says which states are pairs and which fall back, so each new state
     chooses again. A wrong pair passes the tests unless the fixture or a
@@ -91,8 +147,9 @@
 - **Impact if no action:** A new Canvas state can link its tabs to a state
   with another subject or another build, as the two defects did. A reader
   then returns to another state than the one that they left.
-- **Root question:** How does every Canvas state get the artboard of each
-  tab, as a stated pair that keeps its subject or as a stated fallback?
+- **Root question:** How does every Canvas link that opens another state get
+  the artboard that shows it, as a stated pair that keeps the state or as a
+  stated fallback?
 - **Options:**
   - **A.** Keep the targets by hand, and add a test that the tab link of a
     Browse or Inspect artboard opens an artboard whose tab link returns,
@@ -108,27 +165,75 @@
     changes no link. A later change that turns a fallback into a pair adds a
     promise to the navigation links page, so it is a separate choice.
     Effort: Large.
+  - **C.** B, and the sheet joins the record: each Canvas state names its
+    entry, its tab, and its sheet once. The tab strip, the catalogue rows,
+    the sheet's close, and the dock look up the state that shows their
+    outcome. Effort: Large.
+  - **D.** C for every link that opens another entry or another state: the
+    tab strips, the catalogue rows, the Selection head chip, the Changes
+    filter, the dock's Catalogue, and the sheet links. Effort: Large.
+  - **E.** D, and the record also holds the highlight state. One authored
+    state gives each highlighted artboard its regions and its focus, beside
+    the label targets that `FrameLabels` already derives from the instance
+    records, so that the mask and its links agree. Effort: Large.
 - **Left out:**
   - A Browse artboard for every Inspect state and the reverse, because it
     doubles the family, and the contract allows a canonical fallback.
   - Change nothing, because each new state then chooses its targets again,
-    which is the cause of the two defects.
-- **Wider fix:** B. When every tab link reads one record, each pair and each
-  fallback is a stated choice, and a new state cannot skip the choice.
-- **Previous examples:** The two defects above, fixed in commit `b86d3471e`.
+    which is the cause of the defects above.
+  - A sheet that closes in place through a native toggle, because it changes
+    the design links contract and replaces the phone's close links, so it
+    needs the user, and C closes the sheet through the record.
+  - A second Highlight components switch in Inspect, because the switch
+    belongs to Browse.
+- **Wider fix:** E. When every link and every highlight reads one record,
+  each pair and each fallback is a stated choice, and a new state cannot skip
+  the choice.
+- **Previous examples:** The two defects of the first review, fixed in
+  commit `b86d3471e`. The three defects of the second review, fixed in
+  commit `d871af327`: Close panel that left Inspect, catalogue rows that left
+  Inspect, and highlighted states without an Inspect state or label targets.
   The comparison links keep the chosen compare mode across tabs through
   destinations that are paired by hand: the Default variant's Inspect tab in
   Overlay opens `components/compare/props`, where Overlay stays chosen
-  (`docs/protocol/mokly-design-links-comparisons.md:31-33`).
-- **Related:** [phone-frame-pick-keeps-old-panel.md](phone-frame-pick-keeps-old-panel.md)
-  covers phone artboards that are ends of the recorded pairs, such as
-  `props/read-only` and `stage/component-set/disabled-inspect`. Once a phone
-  pick shows another variant's panel, the tab of that artboard still opens
-  the pair of the selected variant. The two fixes must agree on which state
-  a tab keeps.
-- **Recommendation:** B. It extends the record that fixed the variant sets to
-  every folder, and it makes each fallback a visible choice.
-- **Action:** fix after merge, apply B, because it rewrites the tab links of
+  (`docs/protocol/mokly-design-links-comparisons.md:31-33`). For one entry,
+  `ADDED_STATES` in `canvas/outcomes/added.tsx:29-49` already names the
+  artboard, the tab, and the sheet of each Details state with nothing
+  selected, as C does for every state.
+- **Related:**
+  - [phone-frame-pick-keeps-old-panel.md](phone-frame-pick-keeps-old-panel.md)
+    covers phone artboards that are ends of the recorded pairs, such as
+    `props/read-only` and `stage/component-set/disabled-inspect`. Once a
+    phone pick shows another variant's panel, the tab of that artboard still
+    opens the pair of the selected variant. The two fixes must agree on which
+    state a tab keeps.
+  - [sketch-links-mode-by-hand.md](sketch-links-mode-by-hand.md) shares
+    `SCREEN_TARGETS` in `canvas/parts/nav_rows.ts`, which gives the targets
+    of the catalogue rows and of the page sketches' links. D can give the
+    sketches their targets too.
+  - [canvas-aggregate-row-targets.md](canvas-aggregate-row-targets.md): its
+    option C shares a parent destination lookup in `CanvasCatalogue` for
+    each branch, entry, filter, and tab. `rowTarget` now gives the tab part
+    of that lookup, and D here puts every row target in the record. The two
+    fixes must agree on where a row's target comes from.
+  - [canvas-narrow-desktop-dock-links.md](canvas-narrow-desktop-dock-links.md):
+    the dock links of `canvas/parts/shell.tsx` and of the navigation files,
+    which C and D here move into the record.
+  - [canvas-phone-sheet-explicit.md](canvas-phone-sheet-explicit.md): its
+    option E makes each artboard state its phone sheet, as C here does
+    through the record. One record can serve both.
+  - [removal-branch-action-row-target.md](removal-branch-action-row-target.md):
+    the target of the Action row on the removal branch, which D here moves
+    into the record.
+  - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): a
+    weak link through `canvas/layers/parts/highlight.tsx`. E moves the
+    regions and the focus of `welcomeNestedHighlight` into the record, and
+    that item asks where the labels and tags stand. The label places stay
+    in the drawing part, so the two changes do not meet.
+- **Recommendation:** E. It extends the record that fixed the variant sets to
+  every link and to the highlight, and it makes each fallback a visible
+  choice.
+- **Action:** fix after merge, apply E, because it rewrites the links of
   every Canvas folder and turns each unpaired state into an explicit choice.
-  B keeps each current destination, so it changes no requirement and removes
+  E keeps each current destination, so it changes no requirement and removes
   no link.
