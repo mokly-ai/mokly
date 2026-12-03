@@ -23,8 +23,8 @@ test.afterAll(async () => {
   await fixture?.close();
 });
 
-async function startBar(page: Page) {
-  await page.setViewportSize({ width: 1440, height: 900 });
+async function startBar(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 900 });
   await page.goto(fixture.host.url);
   await page.waitForFunction(() => Boolean(window.viewerHarness));
   await page.evaluate(() =>
@@ -65,7 +65,7 @@ function regionAt(page: Page, x: number, y: number): Promise<string> {
 test("the embedded bar moves a desktop window from each part that takes no click", async ({
   page,
 }) => {
-  await startBar(page);
+  await startBar(page, 1440);
   const viewer = page.locator("#one");
   const bar = viewer.locator(".mbk-topbar");
   const centre = viewer.locator('[data-mokly-slot="topBarCenter"]');
@@ -83,11 +83,16 @@ test("the embedded bar moves a desktop window from each part that takes no click
     );
   }
 
-  // The package leaves the host's own content to the host.
+  // The package leaves the host's own content to the host: a host rule that
+  // gives the host's button the drag keeps it.
+  await page.addStyleTag({
+    content:
+      '[data-mokly-slot="topBarCenter"] button { -webkit-app-region: drag; }',
+  });
   await expect(
     centre.getByRole("button", { name: "Centre" }),
     "the host's button keeps the region that the host gives it",
-  ).toHaveCSS("-webkit-app-region", "none");
+  ).toHaveCSS("-webkit-app-region", "drag");
 
   // The free room between the centre slot and the search is the bar's own.
   const [box, room, field] = await Promise.all([
@@ -120,4 +125,42 @@ test("the embedded bar moves a desktop window from each part that takes no click
   await expect(bar).toHaveCSS("-webkit-app-region", "no-drag");
   await page.keyboard.press("Tab");
   await expect(bar).toHaveCSS("-webkit-app-region", "drag");
+});
+
+test("the compact embedded bar moves a desktop window from its free room, and its search buttons take clicks", async ({
+  page,
+}) => {
+  await startBar(page, 390);
+  const viewer = page.locator("#one");
+  const box = await viewer.locator(".mbk-topbar").boundingBox();
+  if (box === null) throw new Error("the bar is not drawn");
+  const middle = box.y + box.height / 2;
+  const centreOf = async (name: string) => {
+    const button = viewer.getByRole("button", { name, exact: true });
+    await expect(button).toBeVisible();
+    const found = await button.boundingBox();
+    if (found === null) throw new Error(`${name} is not drawn`);
+    return [found.x + found.width / 2, found.y + found.height / 2] as const;
+  };
+
+  expect(await regionAt(page, box.x + 4, middle), "the padding").toBe("drag");
+  expect(
+    await regionAt(page, ...(await centreOf("Search catalogue"))),
+    "Search catalogue takes clicks",
+  ).toBe("no-drag");
+
+  // The open search covers the whole bar. Its own room still moves the
+  // window, and its controls take clicks.
+  await viewer.getByRole("button", { name: "Search catalogue" }).click();
+  await expect(
+    viewer.getByRole("searchbox", { name: "Search catalogue" }),
+  ).toBeFocused();
+  expect(
+    await regionAt(page, ...(await centreOf("Close search"))),
+    "Close search takes clicks",
+  ).toBe("no-drag");
+  expect(
+    await regionAt(page, box.x + 4, middle),
+    "the open search's padding",
+  ).toBe("drag");
 });

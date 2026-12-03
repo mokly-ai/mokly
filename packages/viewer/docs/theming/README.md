@@ -42,7 +42,8 @@ side. In a desktop window without a title bar, such as a frameless Electron
 window, a drag on any part of the bar that takes no click moves the window.
 Each control, the search field and each host slot keep their clicks. A host
 marks the parts of its own slot content that move the window, with
-`-webkit-app-region: drag`. Viewer styles are scoped away from the surrounding application and host
+`-webkit-app-region: drag`, and turns that mark off where the open compact
+search or the focused skip link covers them. Viewer styles are scoped away from the surrounding application and host
 slot content. Internal selectors, DOM structure, geometry, and other custom
 properties are not extension APIs.
 
