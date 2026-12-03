@@ -109,10 +109,9 @@ writes for a logical link.
 
 ## Enhanced Navigation And Safe Degradation
 
-The shell acts only on a `navigation` that a frame sends. A frame sends none
-for an activation whose default action it stops under the
-[frame adapter contract](./mokly-frame-adapter.md#public-interface), such as in
-the Inspect state, a pick, or a highlight.
+The shell acts only on a `navigation` that a frame sends.
+[Frame link navigation](./mokly-frame-link-navigation.md#forwarded-activations)
+says which activations a frame forwards.
 
 With the shell mounted, an unmodified primary or keyboard activation of a
 default/`_self` marked link asks the outer shell to navigate through its

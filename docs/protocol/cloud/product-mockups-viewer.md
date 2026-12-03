@@ -58,9 +58,8 @@ canvas, so the drawing keeps the view that Fit gives in a document of the size
 of Mokly's canvas frame, where every frame stands clear of the right panel and
 the floating controls.
 
-The parts draw their controls through the package's static props, so the
-drawing runs no script, and the layout states the drawing's color scheme as
-its appearance, never Auto. Decision: compose the package parts,
+The drawing runs no script, and the layout states the drawing's color scheme
+as its appearance, never Auto. Decision: compose the package parts,
 not a server render of the viewer or a stage slot on `MoklyViewer`, because
 the packages have neither. The parts are the elements that
 the viewer itself draws, so the drawing follows the package.
@@ -161,10 +160,9 @@ documents through the package's host transport, under the
 [private artifact limit](./viewer.md#private-artifact-limit) of Viewer. The
 blocked-cookie card offers no new tab, under the same section.
 
-The disk browser smoke opens each viewer drawing from the build output, and it
-fails on every browser error and on every request outside that output. The
-one exception is Mokly's frame probe script: Mokly links it from the site root,
-so the smoke serves that file from the output.
+Each viewer drawing opens from the build output with no browser error. It
+sends no request outside that output, except Mokly's frame probe script, which
+Mokly links from the site root.
 Every frame on the canvas must hold the sample screen and show it: each frame
 of a desktop drawing, and the one frame of a phone drawing, of its own
 viewport.
@@ -186,11 +184,10 @@ The version failure has its own sibling at
 `product/viewer/standalone/version`. It composes the shared failure card
 with both viewports and schemes, uses the exact copy
 from [Viewer host](./viewer-host.md#version-failure), places `ViewerError.details` in a
-closed Details disclosure and offers one Reload action. One shared
-error-details component owns this markup and combines optional diagnostics
-and a request reference into one disclosure. The
+closed Details disclosure and offers one Reload action. One disclosure holds
+the optional diagnostics and the request reference. The
 `product/viewer/standalone/error` screen links to it with a catalogue-only
-`MockLink` below its artboard.
+link below its artboard.
 Its cloud chrome surrounds the cloud stage card; the package is not mounted
 for that failed source.
 The drawing and the app use the same version-failure card.

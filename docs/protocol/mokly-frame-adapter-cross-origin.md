@@ -37,10 +37,12 @@ call resolves only after the frame applies its state.
 A state request waits for a free slot under the
 [limit of pending requests](./mokly-frame-probe-wire.md#cross-origin-mount-and-handshake),
 so a state change never rejects with `limit`. States that wait for a slot go
-out in the order of their calls. A subscription request carries the newest
-event set when it goes out. That set follows the newest listeners, usage, and
-`canvasScroll` choice. When the mount is disposed or times out, each waiting
-call rejects with `disposed` or `timeout`, as the pending requests do.
+out in the order of their calls. While the mount has no listener, a
+`canvasScroll` call sends no request and resolves at once. A subscription
+request carries the newest event set when it goes out. That set follows the
+newest listeners, usage, and `canvasScroll` choice. When the mount is disposed
+or times out, each waiting call rejects with `disposed` or `timeout`, as the
+pending requests do.
 
 Decision: one request of each kind and the newest state, because a burst then
 sends at most two requests of a kind, and every clear reaches the frame.

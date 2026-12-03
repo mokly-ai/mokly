@@ -121,13 +121,12 @@ itself:
   `design/canvas/flows/tour` and the `Getting started` page
   `design/canvas/browse/page`. The other rows, such as the README's
   `Overview`, are pictures.
-- A row opens the link that the tab strip of its destination draws for the
-  current tab. Where that strip has no link for the tab, the row opens its
-  destination, or on Inspect the strip's Browse link where one exists. So from
-  All on Inspect, Welcome opens `design/canvas/layers/default`, Details
+- From All on Inspect, Welcome opens `design/canvas/layers/default`, Details
   `design/canvas/outcomes/added/inspect`, the Action
   `design/canvas/stage/component-set/inspect` and the Toolbar
-  `design/canvas/stage/component-set/toolbar-inspect`.
+  `design/canvas/stage/component-set/toolbar-inspect`. The
+  [navigation controls](./mokly-design-links-navigation.md#navigation-controls)
+  give the tab that each catalogue row keeps.
 - In Changes, `Example tour` opens `design/canvas/flows/tour/changes`, or
   `design/canvas/flows/tour` from an artboard on the Browse tab or on Inspect.
   `Invoice · Moved` opens `design/canvas/outcomes/moved`, or
@@ -168,18 +167,17 @@ itself:
   `design/canvas/outcomes/added/changes`. The `Used by` chips of Welcome and
   Details open `design/canvas/flows/tour`.
 - Zoom in on the overview opens `design/canvas/stage/zoomed`, whose Fit
-  returns to the overview, as the Fit of `design/canvas/browse/link` and of
-  `design/canvas/browse/highlight` does. The Fit of an open tag picker opens
-  the same search with the picker closed. Every other Fit follows the Fit rows
-  of the [navigation controls](./mokly-design-links-navigation.md#navigation-controls).
+  returns to the overview. Every other Fit follows the Fit rows of the
+  [navigation controls](./mokly-design-links-navigation.md#navigation-controls).
 - A Layers row, a highlight label and the owner chip open the artboard that
   shows their component or element selected, and a variant in the Browse tab
   opens the artboard that shows it chosen. Each is a picture where no such
-  artboard exists. On `design/canvas/layers/default/highlight`, the
-  Action · primary row opens `design/canvas/layers/default/highlight-nested`.
-  The Example tour is an entry without an Inspect tab, so its highlight
-  labels are pictures. A sheet's close opens the artboard that shows the
-  sheet closed.
+  artboard exists. The
+  [navigation controls](./mokly-design-links-navigation.md#navigation-controls)
+  give two exceptions: a Layers row of
+  `design/canvas/layers/default/highlight`, and the highlight labels of the
+  Example tour. A sheet's close opens the artboard that shows the sheet
+  closed.
 - Payment terms has no Changes artboard, so its Changes tab is a picture.
 - On a branch of its own, a row or a control opens an artboard of that branch,
   and every other row or control is a picture.

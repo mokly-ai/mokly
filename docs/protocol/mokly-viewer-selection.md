@@ -96,8 +96,10 @@ hover exit uses null and empty boxes, clicks always have an instance. Flow
 events identify the owning use case and step without changing the screen's
 key. Titles and props come from the index and the detail, never from
 cross-origin DOM messages. Automatic inspection requires a frame's own ready,
-bounded usage from the detail; unavailable siblings stay navigable but emit no
-pointer inspection events. Every current, visible frame with ready usage can
+bounded usage from the detail. A frame whose usage is unavailable emits no
+pointer inspection events. A click in that frame does what the
+[click rules of the selected tab](./mokly-viewer-selection-canvas.md#clicks-by-tab)
+say. Every current, visible frame with ready usage can
 emit authenticated hover and click events. A click leaves an idle highlight
 intact and ends inspection only while a pick is active. A detail update
 refreshes the usage of mounted frames without reloading a frame whose

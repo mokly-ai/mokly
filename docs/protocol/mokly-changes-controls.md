@@ -158,7 +158,10 @@ Changes shows that mode without a new load. A comparison shows while Changes
 is the selected tab and its compare mode is not Current. Side by side adds a
 chip for each frame of a compared row, such as Desktop · Light, and the chosen
 chip names the compared frame.
-Every mode other than Current adds the Scroll together switch and Refresh. The
+Every mode other than Current adds the Scroll together switch. In these modes,
+Refresh shows while a compared row holds a loaded comparison. So Refresh is
+absent before the first comparison arrives and after every compared row
+[failed](./mokly-comparison-panes.md#lifecycle). The
 [comparison panes](./mokly-comparison-panes.md#layout) define what each mode
 shows.
 

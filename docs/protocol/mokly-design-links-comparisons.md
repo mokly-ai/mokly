@@ -90,25 +90,24 @@ Tag interactions are restricted to Welcome's search states:
 `design/canvas/overview`, which enters no tag, and `design/canvas/search/tags`
 with its saved variants.
 
-| Action                               | Destination                                                                                                                   |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| Open picker with no query            | `design/canvas/search/tags`                                                                                                   |
-| Open picker with forms selected      | `design/canvas/search/tags/forms-picker`                                                                                      |
-| Open picker with onboarding selected | `design/canvas/search/tags/onboarding-picker`                                                                                 |
-| Close picker                         | Matching closed state: `design/canvas/overview`, `design/canvas/search/tags/forms`, or `design/canvas/search/tags/onboarding` |
-| Select an inactive forms chip        | `design/canvas/search/tags/forms`                                                                                             |
-| Select an inactive onboarding chip   | `design/canvas/search/tags/onboarding`                                                                                        |
-| Select the active chip again         | `design/canvas/overview` with its empty query                                                                                 |
+| Action                                 | Destination                                                                                                                   |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Open picker with no query              | `design/canvas/search/tags`                                                                                                   |
+| Open picker with forms selected        | `design/canvas/search/tags/forms-picker`                                                                                      |
+| Open picker with onboarding selected   | `design/canvas/search/tags/onboarding-picker`                                                                                 |
+| Close picker, or Fit on an open picker | Matching closed state: `design/canvas/overview`, `design/canvas/search/tags/forms`, or `design/canvas/search/tags/onboarding` |
+| Select an inactive forms chip          | `design/canvas/search/tags/forms`                                                                                             |
+| Select an inactive onboarding chip     | `design/canvas/search/tags/onboarding`                                                                                        |
+| Select the active chip again           | `design/canvas/overview` with its empty query                                                                                 |
 
 The query, chips, filtered rows, and picker visibility must agree. Selection
 closes the picker; opening it must not invent a query. Use the same mapping for
 the Tags chips of the Browse tab in Welcome's search states. A filtered state
-keeps its query: its Fit opens the same filter with the picker closed, and its
-Changes filter, its Inspect and Changes tabs, and Zoom in are depictions,
-because no artboard shows the query with them. Other subjects, other
-branches, and comparison states keep non-link tag depictions. Search typing
-stays a depicted input, not a form that submits or a link that pretends to
-implement search.
+keeps its query: its Changes filter, its Inspect and Changes tabs, and Zoom in
+are depictions, because no artboard shows the query with them. Other subjects,
+other branches, and comparison states keep non-link tag depictions. Search
+typing stays a depicted input, not a form that submits or a link that pretends
+to implement search.
 
 ## Related Docs
 

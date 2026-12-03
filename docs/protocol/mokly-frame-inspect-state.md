@@ -61,8 +61,7 @@ a pick stops.
 ## Adapters
 
 `sameOriginAdapter` and version 6 `postMessageAdapter` mounts implement
-`inspect`. `sameOriginAdapter` applies the state at once. In
-`postMessageAdapter`, the state is a kind of its own in the
+`inspect`. In `postMessageAdapter`, the state is a kind of its own in the
 [state channel](./mokly-frame-adapter-cross-origin.md#state-channel), and an
 `inspect` call settles under the rules of that channel. Its wire message is
 the version 6 [`inspect` request](./mokly-frame-elements.md#wire-messages).

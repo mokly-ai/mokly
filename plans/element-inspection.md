@@ -1871,9 +1871,13 @@ in `.context/element-inspection/m17/`.
   - The viewer's rule that turns the frame's Inspect state on in Inspect lives
     in "Clicks By Tab", and the frame page links it. Reason: the frame
     contract binds every host, and the tab rules have one home.
-  - The navigation contract acts only on a `navigation` that a frame sends.
-    Reason: a frame sends none for an activation that its Inspect state, a
-    pick, or a highlight stops, so the contract names no tab.
+  - The navigation contract acts only on a `navigation` that a frame sends,
+    and the section "Forwarded Activations" of
+    `docs/protocol/mokly-frame-link-navigation.md` says which activations a
+    frame forwards. Reason: a frame sends none for an activation that its
+    frame mode, an element pick, or its Inspect state takes, so the contract
+    names no tab. A routed link also loses its default action, so the frame
+    page states both outcomes once.
   - The settle rule of a state call lives once, in the state channel section.
     Reason: a replaced call resolves with no request, so the Inspect page
     cannot promise that the frame applied its state.
@@ -1892,6 +1896,22 @@ in `.context/element-inspection/m17/`.
   - Fit is a picture on each screen whose selection, or whose highlight on
     Inspect, holds the canvas at 100%. Reason: no artboard shows those states
     at another zoom.
+- Calls of the second review fix round of the Milestone 17 branch:
+  - The Changes tab rules state once when Refresh shows: while a compared row
+    holds a loaded comparison. The shell design names no Refresh. Reason: the
+    Changes tab rules own each control of the tab, and the viewer hides
+    Refresh before the first comparison loads and after every row failed.
+  - The state channel section holds the case of a `canvasScroll` call while
+    the mount has no listener, and the canvas input page links the channel
+    for `postMessageAdapter` only. Reason: the settle rule of a state call
+    lives once, in the state channel section.
+  - The tag links section owns Fit on a tag state, with its Close picker row.
+    The navigation table links that row, and the catalogue's transitions link
+    the navigation table for each rule that the table holds. Reason: each
+    fact lives in one place, and the copies drifted before.
+  - In the selection contract, a frame without ready usage follows the click
+    rules of the selected tab. Reason: in Inspect, the Inspect state needs no
+    usage, so such a frame's links do not follow.
 
 ### Size and cost
 
@@ -2978,6 +2998,12 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
       `docs/protocol/mokly-navigation-presentation.md` and delete
       `plans/follow-ups/shell-design-names-retry-for-comparisons.md`, whose
       sentence the shell design page no longer has.
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
+- [x] Apply the fix-now findings of review round 2 of this branch, as the
+      findings file says. Under decision 20's A, the fixes add the section
+      "Forwarded Activations" to `docs/protocol/mokly-frame-link-navigation.md`,
+      a page that no earlier TODO names, and they move the remaining code
+      names of `docs/protocol/cloud/product-mockups-viewer.md`.
       Branch: `calummoore/element-inspection-docs-m17-a2js`.
 
 Evidence: `.context/element-inspection/m17/` holds the ledger, the briefs, and
