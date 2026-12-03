@@ -8,7 +8,7 @@
 use utoipa::OpenApi;
 
 use crate::agent_sessions::input::{EventQuery, SendAgentSessionMessage, StartAgentSession};
-use crate::agent_sessions::views::{AgentSessionEvent, AgentSessionEventPage, AgentSessionView};
+use crate::agent_sessions::views::{AgentSessionEvent, AgentSessionView};
 use crate::payload::Page;
 
 use super::parameters::{Csrf, Cursor, Limit, Origin};
@@ -111,7 +111,7 @@ fn get() {}
         EventQuery,
     ),
     responses(
-        (status = 200, description = "Event page and next sequence cursor.", body = AgentSessionEventPage, content_type = "application/json"),
+        (status = 200, description = "Event page. If more events are stored, nextCursor is the last returned sequence as a decimal string. Send it as after to read the next page.", body = Page<AgentSessionEvent>, content_type = "application/json"),
         (status = "4XX", response = ErrorResponse),
         (status = "5XX", response = ErrorResponse),
     ),

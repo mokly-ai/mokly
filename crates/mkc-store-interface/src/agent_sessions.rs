@@ -2,34 +2,12 @@
 
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::{OrganizationId, ProjectId, PublicationId, UserId};
-use mkc_domain::values::Plan;
+use mkc_domain::values::{Plan, SessionAgent, SessionEndCause};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::error::Result;
 use crate::publication::PublicationState;
-
-/// Agent selected at session start.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-pub enum SessionAgent {
-    /// Claude.
-    Claude,
-    /// Codex.
-    Codex,
-}
-
-/// Why a session ended.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-pub enum SessionEndCause {
-    /// A member ended the session.
-    Member,
-    /// The session ended due to inactivity.
-    Inactive,
-}
 
 /// Historical member identity as recorded at the time of an action.
 #[derive(Clone, Debug, PartialEq, Eq)]

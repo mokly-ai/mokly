@@ -3,9 +3,8 @@
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
 use mkc_db::schema::agent_sessions::agent_sessions;
-use mkc_store_interface::agent_sessions::{
-    AgentSession, SessionActor, SessionAgent, SessionEnd, SessionEndCause, SessionStart,
-};
+use mkc_domain::values::{SessionAgent, SessionEndCause};
+use mkc_store_interface::agent_sessions::{AgentSession, SessionActor, SessionEnd, SessionStart};
 use mkc_store_interface::error::{Error, Result};
 use uuid::Uuid;
 

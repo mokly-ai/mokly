@@ -1,6 +1,10 @@
 //! Messages, stops, and ends share a gapless session log.
 
+use diesel::connection::SimpleConnection;
+use diesel::prelude::*;
+use mkc_db::schema::agent_sessions::agent_session_messages;
 use serde_json::json;
+use uuid::Uuid;
 
 use super::support::{Fixture, NOW, PROJECT, READY, Reader, action, get, one, post};
 
@@ -66,29 +70,77 @@ async fn starter_messages_and_stops_and_owner_end_advance_the_log_once() {
         .await;
     assert_eq!(
         page,
-        json!({ "items": [first, {"kind":"stop", "sequence":2, "actor":starter.view(), "createdAt":NOW}], "nextAfter": 2, "hasMore": true })
+        json!({ "items": [first, {"kind":"stop", "sequence":2, "actor":starter.view(), "createdAt":NOW}], "nextCursor": "2" })
     );
+    let cursor = page["nextCursor"].as_str().unwrap();
     let page = fixture
-        .response(get(read, &format!("{events}?after=2&limit=2")), 200)
+        .response(get(read, &format!("{events}?after={cursor}&limit=2")), 200)
         .await;
     assert_eq!(
         page,
-        json!({ "items": [second, {"kind":"stop", "sequence":4, "actor":starter.view(), "createdAt":NOW}], "nextAfter": 4, "hasMore": true })
+        json!({ "items": [second, {"kind":"stop", "sequence":4, "actor":starter.view(), "createdAt":NOW}], "nextCursor": "4" })
     );
+    let cursor = page["nextCursor"].as_str().unwrap();
     let page = fixture
-        .response(get(read, &format!("{events}?after=4")), 200)
+        .response(get(read, &format!("{events}?after={cursor}&limit=1")), 200)
         .await;
     assert_eq!(
         page,
-        json!({ "items": [{"kind":"end", "sequence":5, "actor":owner.view(), "createdAt":NOW, "cause":"member"}], "nextAfter": 5, "hasMore": false })
+        json!({ "items": [{"kind":"end", "sequence":5, "actor":owner.view(), "createdAt":NOW, "cause":"member"}], "nextCursor": null })
     );
     let page = fixture
         .response(get(read, &format!("{events}?after=5")), 200)
         .await;
-    assert_eq!(
-        page,
-        json!({ "items": [], "nextAfter": 5, "hasMore": false })
-    );
+    assert_eq!(page, json!({ "items": [], "nextCursor": null }));
+}
+
+#[tokio::test]
+async fn message_event_insert_failure_rolls_back_message_and_sequence() {
+    let Some(fixture) = Fixture::new() else {
+        return;
+    };
+    let starter = Reader::Member;
+    let session = fixture.start(starter, READY, "claude").await;
+    let path = one(PROJECT, &session);
+    let session_id: Uuid = session["id"].as_str().unwrap().parse().unwrap();
+    let send = format!("{path}/messages");
+    let mut db = fixture.connection();
+    db.batch_execute(
+        "CREATE FUNCTION reject_message_event() RETURNS trigger LANGUAGE plpgsql AS $$
+         BEGIN
+             RAISE EXCEPTION 'test message event insert failure';
+         END;
+         $$;
+         CREATE TRIGGER reject_message_event
+             BEFORE INSERT ON agent_session_events FOR EACH ROW
+             WHEN (NEW.kind = 'message') EXECUTE FUNCTION reject_message_event();",
+    )
+    .unwrap();
+
+    let error = fixture
+        .response(
+            post(starter, &send, json!({"body": "Change the title"})),
+            500,
+        )
+        .await;
+    assert_eq!(error["error"]["reason"], "internal-error");
+    let stored = fixture.response(get(Some(starter), &path), 200).await;
+    let message_count = agent_session_messages::table
+        .filter(agent_session_messages::session_id.eq(session_id))
+        .count()
+        .get_result::<i64>(&mut db)
+        .unwrap();
+    assert_eq!((&stored["lastSequence"], message_count), (&json!(0), 0));
+
+    db.batch_execute("DROP TRIGGER reject_message_event ON agent_session_events")
+        .unwrap();
+    let event = fixture
+        .response(
+            post(starter, &send, json!({"body": "Change the title"})),
+            201,
+        )
+        .await;
+    assert_eq!(event["sequence"], 1);
 }
 
 #[tokio::test]

@@ -3058,7 +3058,6 @@ dependencies = [
  "serde_json",
  "thiserror",
  "unimock",
- "utoipa",
  "uuid",
 ]
 

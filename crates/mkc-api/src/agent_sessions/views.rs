@@ -4,8 +4,9 @@ use std::borrow::Cow;
 
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::{ProjectId, PublicationId, UserId};
+use mkc_domain::values::{SessionAgent, SessionEndCause};
 use mkc_store_interface::agent_sessions::{
-    AgentSession, SessionActor, SessionAgent, SessionEndCause, SessionEvent, SessionEventKind,
+    AgentSession, SessionActor, SessionEvent, SessionEventKind,
 };
 use serde::Serialize;
 use utoipa::openapi::schema::AdditionalProperties;
@@ -168,14 +169,4 @@ impl ToSchema for AgentSessionEvent {
     fn schemas(schemas: &mut Vec<(String, RefOr<Schema>)>) {
         EventFields::schemas(schemas);
     }
-}
-
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct AgentSessionEventPage {
-    #[schema(max_items = 100)]
-    pub(super) items: Vec<AgentSessionEvent>,
-    #[schema(minimum = 0, maximum = 9007199254740991.0)]
-    pub(super) next_after: i64,
-    pub(super) has_more: bool,
 }

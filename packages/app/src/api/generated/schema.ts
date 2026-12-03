@@ -1236,12 +1236,6 @@ export interface components {
             /** @enum {string} */
             kind: "end";
         };
-        AgentSessionEventPage: {
-            items: components["schemas"]["AgentSessionEvent"][];
-            /** Format: int64 */
-            nextAfter: number;
-            hasMore: boolean;
-        };
         Anchor: {
             /** Format: uuid */
             publicationId: string;
@@ -1747,6 +1741,10 @@ export interface components {
         };
         Page_AgentSession: {
             items: components["schemas"]["AgentSession"][];
+            nextCursor: string | null;
+        };
+        Page_AgentSessionEvent: {
+            items: components["schemas"]["AgentSessionEvent"][];
             nextCursor: string | null;
         };
         Page_AuditEvent: {
@@ -4209,13 +4207,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Event page and next sequence cursor. */
+            /** @description Event page. If more events are stored, nextCursor is the last returned sequence as a decimal string. Send it as after to read the next page. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AgentSessionEventPage"];
+                    "application/json": components["schemas"]["Page_AgentSessionEvent"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];

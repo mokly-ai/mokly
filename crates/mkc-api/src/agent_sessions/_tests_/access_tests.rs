@@ -39,10 +39,8 @@ async fn editors_start_sessions_and_only_members_read_them() {
                 session
             );
         }
-        for reader in [None, Some(Reader::Outsider)] {
-            let outside = fixture.response(get(reader, &path), 404).await;
-            assert_eq!(outside["error"]["reason"], "not-found");
-        }
+        let anonymous = fixture.response(get(None, &path), 404).await;
+        assert_eq!(anonymous["error"]["reason"], "not-found");
         let cross_project = fixture
             .response(get(Some(starter), &one(OTHER, &session)), 404)
             .await;
@@ -74,6 +72,44 @@ async fn editors_start_sessions_and_only_members_read_them() {
         .response(get(None, &format!("/v1/projects/{}", PROJECT.0)), 200)
         .await;
     assert_eq!(public["visibility"], "public");
+}
+
+#[tokio::test]
+async fn public_project_session_routes_hide_sessions_from_signed_in_outsiders() {
+    let Some(fixture) = Fixture::new() else {
+        return;
+    };
+    let session = fixture.start(Reader::Member, READY, "claude").await;
+    let path = one(PROJECT, &session);
+    let branch = format!("{}?branch=feat%2Freview", sessions(PROJECT));
+    let outsider = Reader::Outsider;
+    let reader = Some(outsider);
+    let mut outcomes = Vec::new();
+    for (route, request) in [
+        ("branch list", get(reader, &branch)),
+        ("session", get(reader, &path)),
+        ("events", get(reader, &format!("{path}/events"))),
+        (
+            "send",
+            post(
+                outsider,
+                &format!("{path}/messages"),
+                json!({"body": "Change the title"}),
+            ),
+        ),
+        ("stop", action(outsider, &format!("{path}/stop"))),
+    ] {
+        let (status, body) = fixture.exchange(request).await;
+        outcomes.push((route, status, body["error"]["reason"].clone()));
+    }
+    assert_eq!(
+        outcomes,
+        ["branch list", "session", "events", "send", "stop"].map(|route| (
+            route,
+            404,
+            json!("not-found")
+        ))
+    );
 }
 
 #[tokio::test]

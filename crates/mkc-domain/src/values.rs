@@ -1,4 +1,4 @@
-//! Finite permission and visibility values shared by the API and stores.
+//! Finite platform values shared by the API and stores.
 
 use std::str::FromStr;
 
@@ -139,6 +139,28 @@ impl FromStr for Plan {
             _ => Err(Error::Plan),
         }
     }
+}
+
+/// Agent selected at session start.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "openapi", derive(ToSchema))]
+pub enum SessionAgent {
+    /// Claude.
+    Claude,
+    /// Codex.
+    Codex,
+}
+
+/// Why a session ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "openapi", derive(ToSchema))]
+pub enum SessionEndCause {
+    /// A member ended the session.
+    Member,
+    /// The session ended due to inactivity.
+    Inactive,
 }
 
 /// Billing category derived from a user's strongest workspace role.

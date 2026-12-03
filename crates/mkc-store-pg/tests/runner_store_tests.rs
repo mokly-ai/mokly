@@ -10,7 +10,8 @@ use runner_receiver::protocol::events::BuiltinEvent;
 use runner_receiver::protocol::files::reports::{FilesChanged, RefreshReport};
 use runner_receiver::protocol::ids::{RootId, RunnerId, StreamId, ThreadId, TurnId};
 use runner_receiver::protocol::refusals::RefusalReason;
-use runner_receiver::protocol::wire::PositiveCount;
+use runner_receiver::protocol::turn_events::{TurnCompleted, TurnContext, TurnEndState};
+use runner_receiver::protocol::wire::{Count, PositiveCount};
 use runner_receiver::{
     CommandPreparation, Error, IncomingEvent, Received, RunnerStore, StoreError, StoreOutcome,
     StoredEvent, StreamPosition, ThreadCommand, async_trait,
@@ -125,9 +126,13 @@ async fn runner_command_lookup_does_not_register_a_turn_and_preparation_survives
         return;
     };
     let stream = StreamId::new("commands").unwrap();
-    let mut command = ThreadCommand {
+    let turn = TurnContext {
         thread_id: ThreadId::new("thread").unwrap(),
-        register_turn: Some(TurnId::new("turn").unwrap()),
+        turn_id: TurnId::new("turn").unwrap(),
+    };
+    let mut command = ThreadCommand {
+        thread_id: turn.thread_id.clone(),
+        register_turn: Some(turn.turn_id.clone()),
         check_turn_only: true,
         notice_ids: Vec::new(),
     };
@@ -159,6 +164,36 @@ async fn runner_command_lookup_does_not_register_a_turn_and_preparation_survives
             .await
             .unwrap(),
         ready
+    );
+    let (mut backend, client) = attach(restored, &fixture.runner, &stream).await;
+    let end = BuiltinEvent::TurnCompleted(TurnCompleted {
+        turn: turn.clone(),
+        state: TurnEndState::Finished,
+        duration_ms: Count::new(1).unwrap(),
+        files: Vec::new(),
+        omitted_file_count: Count::ZERO,
+        user_message_ids: Vec::new(),
+        files_unavailable: None,
+        end_reason: None,
+    });
+    send(client.as_ref(), &stream, 1, end.clone()).await;
+    assert!(matches!(backend.next().await, Some(Ok(Received::Event(_)))));
+    confirm(client.as_ref(), 1).await;
+
+    let reopened = fixture.connect();
+    let receipts = fixture.receipts(&stream);
+    assert_eq!(receipts.len(), 1);
+    assert_eq!(receipts[0].event_number, PositiveCount::ONE);
+    let delivery = receipts[0].delivery.as_ref().unwrap();
+    assert_eq!(delivery.ended_turn.as_ref(), Some(&turn));
+    assert!(matches!(&delivery.event, StoredEvent::Builtin(event) if event.event == end));
+    let new_stream = StreamId::new("commands-after-end").unwrap();
+    assert_eq!(
+        reopened
+            .prepare_command(&fixture.runner, &new_stream, &command)
+            .await
+            .unwrap(),
+        CommandPreparation::TurnEnded
     );
 }
 

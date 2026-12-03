@@ -3854,11 +3854,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Event page and next sequence cursor.",
+            "description": "Event page. If more events are stored, nextCursor is the last returned sequence as a decimal string. Send it as after to read the next page.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AgentSessionEventPage"
+                  "$ref": "#/components/schemas/Page_AgentSessionEvent"
                 }
               }
             }
@@ -6109,33 +6109,6 @@
           }
         ]
       },
-      "AgentSessionEventPage": {
-        "type": "object",
-        "required": [
-          "items",
-          "nextAfter",
-          "hasMore"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AgentSessionEvent"
-            },
-            "maxItems": 100
-          },
-          "nextAfter": {
-            "type": "integer",
-            "format": "int64",
-            "maximum": 9007199254740991,
-            "minimum": 0
-          },
-          "hasMore": {
-            "type": "boolean"
-          }
-        },
-        "additionalProperties": false
-      },
       "Anchor": {
         "type": "object",
         "required": [
@@ -7932,6 +7905,28 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AgentSession"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Page_AgentSessionEvent": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentSessionEvent"
             }
           },
           "nextCursor": {

@@ -35,7 +35,7 @@ mkc-billing = { workspace = true }
 mkc-billing-interface = { workspace = true }
 mkc-billing-stripe = { workspace = true }
 mkc-domain = { workspace = true, features = ["openapi"] }
-mkc-store-interface = { workspace = true, features = ["openapi"] }
+mkc-store-interface.workspace = true
 mkc-store-pg.workspace = true
 mkc-db.workspace = true
 mkc-config.workspace = true

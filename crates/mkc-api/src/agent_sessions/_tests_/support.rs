@@ -9,6 +9,7 @@ use axum::extract::ConnectInfo;
 use axum::http::request::Builder;
 use axum::http::{Method, Request, header};
 use chrono::{DateTime, Utc};
+use diesel::{Connection, PgConnection};
 use mkc_auth::runtime::RuntimeMock;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::settings::{Mail, Settings};
@@ -81,7 +82,7 @@ pub(super) struct Fixture {
     router: Router,
     pub(super) store: Arc<dyn Store>,
     _files: TempDir,
-    _schema: ScratchSchema,
+    schema: ScratchSchema,
 }
 
 pub(super) const PROJECT: ProjectId = ProjectId(Uuid::from_u128(101));
@@ -143,23 +144,33 @@ impl Fixture {
             router: app.build_router().unwrap(),
             store,
             _files: files,
-            _schema: schema,
+            schema,
         })
     }
 
+    pub(super) fn connection(&self) -> PgConnection {
+        PgConnection::establish(self.schema.scoped_url()).unwrap()
+    }
+
     pub(super) async fn response(&self, request: Request<Body>, status: u16) -> Value {
+        let (actual, body) = self.exchange(request).await;
+        assert_eq!(actual, status, "{body}");
+        body
+    }
+
+    pub(super) async fn exchange(&self, request: Request<Body>) -> (u16, Value) {
         let response = checked(self.router.clone(), request).await;
         assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
         assert_eq!(response.headers()["x-request-id"], "session-test");
         let actual = response.status().as_u16();
         let bytes = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
-        assert_eq!(actual, status, "{}", String::from_utf8_lossy(&bytes));
-        assert_eq!(bytes.is_empty(), status == 204);
-        if status == 204 {
+        assert_eq!(bytes.is_empty(), actual == 204);
+        let body = if actual == 204 {
             Value::Null
         } else {
             serde_json::from_slice(&bytes).unwrap()
-        }
+        };
+        (actual, body)
     }
 
     pub(super) async fn start(

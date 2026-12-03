@@ -2,9 +2,9 @@
 
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
-use mkc_domain::values::{Plan, Role, Visibility};
+use mkc_domain::values::{Plan, Role, SessionAgent, SessionEndCause, Visibility};
 use mkc_store_interface::agent_sessions::{
-    SessionActor, SessionAgent, SessionEnd, SessionEndCause, SessionEventKind, SessionStart,
+    SessionActor, SessionEnd, SessionEventKind, SessionStart,
 };
 use mkc_store_interface::github_refs::PullRequest;
 use mkc_store_interface::grant::Grant;

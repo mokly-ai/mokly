@@ -3,7 +3,8 @@
 use std::collections::HashMap;
 
 use mkc_domain::ids::{ProjectId, PublicationId};
-use mkc_store_interface::agent_sessions::{SessionAgent, SessionKey};
+use mkc_domain::values::SessionAgent;
+use mkc_store_interface::agent_sessions::SessionKey;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::json;

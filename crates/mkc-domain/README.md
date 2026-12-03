@@ -10,17 +10,17 @@ in `mkc-auth` and the persisted records in `mkc-store-interface`.
 
 Own opaque entity IDs, typed readable slugs and reserved route data, canonical
 application paths, the admitted client origins, roles, visibility, the typed
-billing catalogue and plan/seat-kind values, email/name/config validation and
-safe return destinations, SHA-256 blob hashes and fenced object keys, and
-validated entry paths.
+billing catalogue, plan and seat kinds, agent session values, email/name/config
+validation and safe return destinations, SHA-256 blob hashes and fenced object
+keys, and validated entry paths.
 
 ## What This Crate Does
 
 `ids` holds one opaque UUID newtype per entity; installation and repository
 UUIDs stay distinct from GitHub's numeric provider IDs. `BuildId`
 distinguishes a cloud build from its publication and repository. `values`
-holds the finite `Role`, `Visibility`, `Plan` and `SeatKind` vocabularies, and
-`SeatKind::of_role` derives the Editor and Collaborator seat kinds from a role
+holds the platform's finite values. `SeatKind::of_role` derives the Editor and
+Collaborator seat kinds from a role
 instead of storing them on users. `Plan::allows_publication` is the shared
 public/private publication gate for project capabilities, uploads and builds.
 `billing::CATALOGUE` is the typed plan catalogue with the Stripe product and
@@ -81,7 +81,7 @@ assert_eq!(validation::return_to(Some("https://evil.example")), "/dashboard");
 ## Development
 
 Enable the optional `openapi` feature to derive `utoipa::ToSchema` for entity
-identifiers, slugs, entry paths and the finite permission and billing values.
+identifiers, slugs, entry paths and finite platform values.
 `mkc-api` enables it. The default build has no `utoipa` dependency.
 
 ```sh
@@ -96,7 +96,7 @@ site's and the app's route sources with it.
 ### Key Code
 
 - [ids.rs](./src/ids.rs) — the opaque UUID identifiers `UserId`, `OrganizationId`, `MemberId`, `ProjectId`, `GrantId`, `TokenId`, `InstallationId`, `RepositoryId`, `BuildId` and `PublicationId`. `OrganizationId` identifies a workspace: the API and the product say workspace, and the identifier keeps the persistence name.
-- [values.rs](./src/values.rs) — `Role`, `Visibility`, `Plan` and `SeatKind`, the finite permission, visibility and billing values with their stable string forms and `Role::can_admin`.
+- [values.rs](./src/values.rs) — `Role`, `Visibility`, `Plan`, `SeatKind`, `SessionAgent` and `SessionEndCause` with their stable string forms and `Role::can_admin`.
 - [slug.rs](./src/slug.rs) — `WorkspaceSlug` and `ProjectSlug`, the validated address segments; the reserved first-segment lists shared with the site and the app; `is_reserved`, `slugify` and `with_numeric_suffix`, the deterministic candidate derivation.
 - [data/github-reserved-names.txt](./data/github-reserved-names.txt) — the attributed GitHub reserved-name list that `slug::github_reserved_slugs` reads; [data/README.md](./data/README.md) records its source and license.
 - [app_paths.rs](./src/app_paths.rs) — the root-relative account and callback landing paths the API issues and the app routes, and the slug-based workspace, project and publication addresses.
