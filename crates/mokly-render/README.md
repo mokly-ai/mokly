@@ -169,15 +169,18 @@ additions.
 Each stylesheet root compiles through its own recording tree, resolver, and
 compiler, so roots that compile in parallel never share captured results.
 Class-map preparation compiles cold plain-CSS roots in bounded parallel chunks
-when both stylesheet stores are empty and no head store is live. It needs at
-least two distinct roots and two available workers. The worker
-bound is the available parallelism, four, or the root count, whichever is
-smallest. Other cases use serial preparation. The renderer or preview
-closure that later roots exclude compiles first. While the stores are empty
-and no head store is live, it compiles on a plain-CSS fork, keeps no record,
-and applies its dependency usage at once, so the batch can still run. Maps,
-records, observations, watch inputs, and dependency usage follow root order. A failed chunk can finish
-up to three later roots, but their dependency usage and records are discarded.
+when both stylesheet stores are empty and no head store is live. The batch
+needs at least two roots and two available workers. Each root must have a
+unique key. The worker count is the smallest of the available parallelism,
+four, and the root count. Other cases use serial preparation. The renderer
+or preview closure that later roots exclude compiles first. A cold
+plain-CSS attempt compiles it on a fork and applies its dependency usage at
+once. The attempt keeps the compilation outside the stores. Serial
+preparation commits the kept compilation. The parallel batch compiles the
+root on a worker and releases the kept compilation when it commits the
+result. Maps, records, observations, watch inputs, and dependency usage
+follow root order. A failed chunk can finish up to three later roots.
+Preparation discards their dependency usage and records.
 The recording tree keeps each read, digest, unretained digest, and projection
 of the core CSS compiler, its resolver, and the nested-import check of
 PostCSS. A read keeps the digest of the returned bytes, so a `package.json`
@@ -587,8 +590,8 @@ view after the edit and counts real process starts and hello calls.
   `CachedStylesheets`, which serves one attempt's stylesheet bundles from its
   attempt-local store, the shared store of its runtime, and, in a base
   runtime, the head store that `CachedStylesheets::with_head` adds as the
-  last read-only source. It times each real bundle as `css.bundle` with its
-  miss reason.
+  last read-only source. On a serial cache miss, it can commit a kept closure
+  compilation. It times each real bundle as `css.bundle` with its miss reason.
 - [`src/stylesheet_preparation.rs`](./src/stylesheet_preparation.rs)
   implements the `StylesheetPreparation` trait of
   [`src/stylesheet_compiler.rs`](./src/stylesheet_compiler.rs) for
@@ -603,10 +606,12 @@ view after the edit and counts real process starts and hello calls.
 - [`src/stylesheet_class_maps.rs`](./src/stylesheet_class_maps.rs) defines
   `ClassMapCompiler`, the bounded preparation boundary for class-map roots.
   It keeps serial preparation for warm stores, live head stores, and PostCSS.
-  Its `closure_bundle` bundles a closure root without a record while the
-  attempt is cold.
+  Its `closure_bundle` keeps cold plain-CSS closure compilations outside the
+  stores and applies their dependency usage at once.
 - [`src/stylesheet_commit.rs`](./src/stylesheet_commit.rs) gives serial and
-  parallel preparation one record insertion and delivery path.
+  parallel preparation one record insertion and delivery path. It releases
+  the kept closure compilation for the root key at commit. It replays record
+  observations during delivery.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines
   `BufferedUsage`, which retains raw dependency calls until their root's
   serial position, including the partial calls of a failing root.

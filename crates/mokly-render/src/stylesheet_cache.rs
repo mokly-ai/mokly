@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 
-use mokly_css::error::{CssError, InternalError, Result};
+use mokly_css::error::Result;
 use mokly_css::types::{Bundle, StylesheetBundler, StylesheetRoot};
 use mokly_source_interface::read_evidence::ReadEvidence;
 use mokly_source_interface::tree::SourceTree;
@@ -31,6 +31,8 @@ pub(crate) struct CachedStylesheets {
     pub(super) head: Weak<Mutex<StylesheetCache>>,
     /// An attempt's local records and miss reasons must be empty for a batch.
     pub(super) local: Mutex<StylesheetCache>,
+    /// Cold closure compilations that serial preparation can commit.
+    pub(super) closure_compilations: Mutex<BTreeMap<String, Compilation>>,
     /// The eligibility probe stops at its first stale root, so its miss needs one key.
     pub(super) probe: OnceLock<Mutex<Option<String>>>,
     /// Non-owning indexes let the bounded stores control context payload lifetimes.
@@ -38,7 +40,7 @@ pub(crate) struct CachedStylesheets {
     /// The stored context entries whose stamp this attempt checked, with the result.
     checked: Mutex<Vec<(Weak<ContextEvidence>, bool)>>,
     /// The evidence digests of the context entries that this attempt replayed.
-    replayed: Mutex<BTreeSet<String>>,
+    pub(super) replayed: Mutex<BTreeSet<String>>,
 }
 
 impl CachedStylesheets {
@@ -59,6 +61,7 @@ impl CachedStylesheets {
             shared,
             head: Weak::new(),
             local,
+            closure_compilations: Mutex::default(),
             probe: OnceLock::new(),
             contexts: Mutex::default(),
             checked: Mutex::default(),
@@ -179,40 +182,6 @@ impl CachedStylesheets {
     ) -> Result<Compilation> {
         compiler.compile(root)
     }
-
-    /// Replay a record's observations into this attempt's tree. Context evidence replays once.
-    pub(super) fn deliver(&self, record: &Record) -> Result<Bundle> {
-        self.observe(record.evidence())?;
-        self.observe(record.core_evidence())?;
-        if let Some(context) = &record.context {
-            for entry in ContextEvidence::chain_arcs(context) {
-                let mut replayed = lock(&self.replayed);
-                if !replayed.contains(&entry.digest) {
-                    self.observe(&entry.evidence)?;
-                    replayed.insert(entry.digest.clone());
-                }
-            }
-        }
-        let mut bundle = record.complete();
-        if let Some(env) = &self.vite_env {
-            env.deliver(&record.stamp, &mut bundle)?;
-        }
-        let watched = self.inner.watch_files(&bundle.resolution_files)?;
-        bundle.resolution_files = watched.files;
-        bundle.resolution_roots = watched.dependency_roots;
-        Ok(bundle)
-    }
-
-    fn observe(&self, evidence: &ReadEvidence) -> Result<()> {
-        for (path, versions) in &evidence.inputs {
-            if let Err(source) = self.tree.observe_inputs(&self.root.join(path), versions) {
-                return Err(CssError::Internal(InternalError::Provider {
-                    source: Box::new(source),
-                }));
-            }
-        }
-        Ok(())
-    }
 }
 
 impl StylesheetBundler for CachedStylesheets {
@@ -222,7 +191,11 @@ impl StylesheetBundler for CachedStylesheets {
             Ok(record) => return self.deliver(&record),
             Err(miss) => miss,
         };
-        let compilation = self.compile(root, miss, self.inner.as_ref())?;
+        let compilation = lock(&self.closure_compilations).remove(&key);
+        let compilation = match compilation {
+            Some(compilation) => compilation,
+            None => self.compile(root, miss, self.inner.as_ref())?,
+        };
         if let Some(probe) = self.probe.get() {
             let mut probe = lock(probe);
             if probe.as_deref() == Some(key.as_str()) {

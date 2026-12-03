@@ -8,6 +8,7 @@ use mokly_css::error::{CssError, InternalError};
 use mokly_css::types::StylesheetRoot;
 use mokly_source_interface::error::SourceError;
 use mokly_source_interface::tree::{SourceTree, SourceTreeMock};
+use mokly_test_support::capture::Trace;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::bundle_style_roots::{ModuleRoots, prepare_roots};
@@ -54,13 +55,19 @@ fn tree() -> Arc<dyn SourceTree> {
 }
 
 fn prepare(compiler: &dyn ClassMapCompiler) -> Result<Vec<StylesheetRoot>> {
-    let modules = modules();
+    prepare_modules(compiler, &modules())
+}
+
+fn prepare_modules(
+    compiler: &dyn ClassMapCompiler,
+    modules: &BTreeMap<String, Vec<String>>,
+) -> Result<Vec<StylesheetRoot>> {
     let entries = ["e0.tsx", "e1.tsx", "e2.tsx"].map(String::from);
     prepare_roots(
         compiler,
         ModuleRoots {
             graphs: &[],
-            modules: &modules,
+            modules,
             renderer: Some("render.tsx"),
             entries: &entries,
             react_entries: &BTreeSet::new(),
@@ -140,6 +147,66 @@ fn a_renderer_closure_keeps_the_cold_head_batch_parallel() {
             ("render.tsx".into(), false),
         ],
         "the cold batch compiles every root on its workers"
+    );
+    assert_eq!(
+        compiler.closure_compilations.lock().unwrap().len(),
+        0,
+        "the parallel batch releases the kept renderer compilation"
+    );
+}
+
+#[test]
+fn serial_class_maps_reuse_the_renderer_closure() {
+    let mut shared_modules = modules();
+    for entry in ["e0.tsx", "e1.tsx", "e2.tsx"] {
+        shared_modules.insert(entry.into(), vec!["tokens.css".into()]);
+    }
+    let cases = [
+        ("one worker", modules(), 1, false),
+        ("renderer only", shared_modules, 4, false),
+        ("duplicate keys", modules(), 4, true),
+    ];
+    let results = cases.map(|(case, modules, workers, duplicate)| {
+        let compiles = Arc::new(Mutex::new(Vec::new()));
+        let recorded = compiles.clone();
+        let script: Arc<Script> = Arc::new(move |root, _| {
+            recorded.lock().unwrap().push(root.path.clone());
+            let mut compilation = compiled(root);
+            if root.path == "render.tsx" {
+                compilation.bundle.inputs = BTreeMap::from([
+                    ("theme.css".into(), b"@import './tokens.css';".to_vec()),
+                    ("tokens.css".into(), b"a{}".to_vec()),
+                ]);
+                compilation.bundle.css_modules = maps("e2.tsx");
+            }
+            Ok(compilation)
+        });
+        let shared = Arc::new(Mutex::new(StylesheetCache::default()));
+        let usage = Arc::new(UsedDependencies::default());
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let compiler = attempt(inner(script, usage, watch(events), true), tree(), &shared);
+        let trace = Trace::default();
+        let class_maps = trace.in_scope(|| {
+            let mut roots = prepare_modules(&compiler, &modules).unwrap();
+            if duplicate {
+                roots.insert(1, roots[0].clone());
+            }
+            compiler.class_maps(&roots, workers).unwrap()
+        });
+        assert_eq!(class_maps, maps("e2.tsx"), "{case}");
+        let compiles = compiles.lock().unwrap();
+        let renderer_compiles = compiles.iter().filter(|path| *path == "render.tsx").count();
+        let bundles = trace.closed("css.bundle").len();
+        (case, renderer_compiles, compiles.len(), bundles)
+    });
+    assert_eq!(
+        results,
+        [
+            ("one worker", 1, 4, 4),
+            ("renderer only", 1, 1, 1),
+            ("duplicate keys", 1, 4, 4),
+        ],
+        "case, renderer compiles, total compiles, css.bundle spans"
     );
 }
 

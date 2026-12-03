@@ -63,9 +63,17 @@ impl ClassMapCompiler for CachedStylesheets {
         let Some(fork) = cold.then(|| self.inner.deferred()).flatten() else {
             return self.bundle(root);
         };
-        let compiled = fork.compiler.compile(root);
+        let key = self.key(root);
+        let miss = match self.lookup(&key) {
+            Ok(record) => return self.deliver(&record),
+            Err(miss) => miss,
+        };
+        let compilation = self.compile(root, miss, fork.compiler.as_ref());
         fork.usage.replay();
-        Ok(compiled?.bundle)
+        let compilation = compilation?;
+        let bundle = compilation.bundle.clone();
+        lock(&self.closure_compilations).insert(key, compilation);
+        Ok(bundle)
     }
 }
 
