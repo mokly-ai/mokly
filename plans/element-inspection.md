@@ -2554,20 +2554,19 @@ answer A to finding 102 sets that rule in
 
 Depends on: none
 
-Apply Cal's answer C of 2026-12-03 to
-`plans/follow-ups/link-test-floors-hide-failures.md`. Cal approved the floor of
-one, which replaces the floor of 101 protocol links in the gate.
+Apply Cal's answer C of 2026-12-03 to the link test floors follow-up. Cal
+approved the floor of one, which replaces the floor of 101 protocol links in
+the gate.
 
-- [ ] Add one helper to `tests/markdown_links.test.ts` that asserts each
+- [x] Add one helper to `tests/markdown_links.test.ts` that asserts each
       failure list first, then a floor of one checked link or path of each
       kind. Use it in both repository tests: "local links and site routes
       resolve and anchors match GitHub headings" and "follow-up paths in
       Related and Previous examples fields resolve". The floor
       `protocolLinks > 100` becomes a floor of one. The Rust fixture
       `prepare` in `xtask/tests/cli/markdown_tests.rs` then writes one
-      protocol coverage file in place of 101. Delete
-      `plans/follow-ups/link-test-floors-hide-failures.md`, and fix the links
-      to it.
+      protocol coverage file in place of 101. Delete the link test floors
+      follow-up and fix the links to it.
 
 ## Milestone 24: Shared merge step sentence
 

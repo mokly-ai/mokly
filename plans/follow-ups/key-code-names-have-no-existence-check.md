@@ -22,7 +22,7 @@
 - **Left out:** A check that reads the protocol docs. The `documentation` skill moves code names out of them, so such a check covers less after each alignment.
 - **Wider fix:** B. It covers findings 4 and 6 and every later README.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/protocol-symbol-test-checks-nothing.md`, shared wider fix. `plans/follow-ups/link-test-floors-hide-failures.md`, the same file: its option C gives the repository tests of `tests/markdown_links.test.ts` one helper for their failure lists and floors, which a check beside them, as in option B here, could use. `plans/follow-ups/markdown-check-lacks-pr-39-rules.md`, the same file: its options B, C, and D add rules to `tests/markdown_links.test.ts`, beside which option B here adds its check.
+- **Related:** `plans/follow-ups/protocol-symbol-test-checks-nothing.md`, shared wider fix. The check in option B can use `assertLinkCoverage` in [the Markdown link tests](../../tests/markdown_links.test.ts). `plans/follow-ups/markdown-check-lacks-pr-39-rules.md`, the same file: its options B, C, and D add rules to `tests/markdown_links.test.ts`, beside which option B here adds its check.
 - **Recommendation:** B. The Key Code sections are now the only home of code references, so they need the protection that the protocol docs had.
 - **Action:** ask the user, because condition 3 holds: B adds a new gate check.
 
