@@ -91,7 +91,6 @@ fn retain(owned: bool, ancestry: bool, large: bool) -> (bool, bool) {
                 resources: vec![],
             },
             same_document: false,
-            before_embed_markup: false,
         },
         observation,
         material: false,

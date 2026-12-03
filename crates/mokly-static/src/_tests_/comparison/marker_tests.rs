@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
+use mokly_compare::comparison_types::{ViewKey, ViewSink};
 use mokly_compare::projection_index;
 use mokly_model::axes::Viewport;
 use mokly_model::evidence::ViewEvidence;
@@ -13,13 +14,15 @@ use mokly_model::review_affected::ReviewSide;
 use mokly_model::snapshot_records::{EntryRecord, RecordVisual};
 use mokly_model::{canonical, projection, readers, routes};
 
+use crate::assembly_pass::ViewOutput;
 use crate::comparison_files::generated_snapshot_path;
 use crate::stage_support::{Writes, active, writer};
 use crate::stage_writer::StageWriter;
 use crate::{assembly_views, comparison_output, identity};
 
 use super::marker_support::{
-    LIGHT, PICTURE_PJP, PUBLIC_HTML, classified, generation, rendered_bytes, route, visual,
+    LIGHT, PICTURE_PJP, PUBLIC_HTML, classified, generation, rendered_artifact, rendered_bytes,
+    route, visual,
 };
 use super::marker_views;
 use super::support::comparison;
@@ -29,29 +32,17 @@ const HEAD_STYLE: &[u8] = b"p { color: red; }";
 
 #[test]
 fn static_generation_keeps_only_different_or_required_before_documents() {
-    let (mut stage, writes) = writer(active());
-    assert_marker_and_retention(&mut stage, &writes);
+    let (stage, writes) = writer(active());
+    assert_marker_and_retention(stage, &writes);
 }
 
-/// Check the before reads, the markers, and the retained files of the marker fixture.
-pub(super) fn assert_marker_and_retention(stage: &mut StageWriter, writes: &Mutex<Writes>) {
+/// Check the markers and retained files after delivering every view to the pass.
+pub(super) fn assert_marker_and_retention(stage: StageWriter, writes: &Mutex<Writes>) {
     let before_views = marker_views::before();
     let head_views = marker_views::head();
-    let before_reads = Arc::new(Mutex::new(Vec::new()));
-    let head_reads = Arc::new(Mutex::new(Vec::new()));
     let mut comparison = comparison(
-        Arc::new(generation(
-            &before_views,
-            ReviewSide::Before,
-            BASE_STYLE,
-            before_reads.clone(),
-        )),
-        Arc::new(generation(
-            &head_views,
-            ReviewSide::After,
-            HEAD_STYLE,
-            head_reads.clone(),
-        )),
+        Arc::new(generation(&before_views, ReviewSide::Before, BASE_STYLE)),
+        Arc::new(generation(&head_views, ReviewSide::After, HEAD_STYLE)),
     );
     let removed = &mut comparison.snapshot.removed_entries[0].entry;
     *removed = EntryRecord::Screen {
@@ -69,7 +60,6 @@ pub(super) fn assert_marker_and_retention(stage: &mut StageWriter, writes: &Mute
     comparison.entries.extend(classified(
         &before_views,
         &head_views,
-        &["embedding", "framing-page"],
         &["old", "unrecorded"],
     ));
     let publication = projection_index::publication("mokly.config.json".into(), "base");
@@ -111,20 +101,25 @@ pub(super) fn assert_marker_and_retention(stage: &mut StageWriter, writes: &Mute
         Some(HEAD_STYLE)
     );
 
-    assembly_views::write(comparison.after.as_ref(), &mut details, stage).unwrap();
-    let head_writes = std::mem::take(&mut *head_reads.lock().unwrap());
-    assert_eq!(head_writes.len(), head_views.len());
-    comparison_output::append(
-        &comparison,
-        &mut index,
-        &mut details,
-        stage,
-        b"shell",
-        "mokly.config.json",
-        &[],
-    )
+    let output =
+        ViewOutput::new(stage, comparison.after.clone(), comparison.before.clone()).unwrap();
+    write_views(&output, &before_views, &head_views);
+    let (mut stage, written) = output.finish();
+    assert_eq!(stage.entries().len(), head_views.len());
+    for plan in comparison.after.plans().values() {
+        assembly_views::apply_usage(model, &mut details, plan, &written.usage[&plan.route]);
+    }
+    comparison_output::Output {
+        index: &mut index,
+        current_details: &mut details,
+        stage: &mut stage,
+        stub: b"shell",
+        config_path: "mokly.config.json",
+        viewer: &[],
+    }
+    .append(&comparison, written.before.unwrap())
     .unwrap();
-    identity::finalize(&mut index, &mut details, stage).unwrap();
+    identity::finalize(&mut index, &mut details, &mut stage).unwrap();
     let writes = writes.lock().unwrap();
     let files = writes.sorted();
     let current = namespace::generated(&routes::view("equal", Viewport::Desktop, LIGHT));
@@ -222,32 +217,38 @@ pub(super) fn assert_marker_and_retention(stage: &mut StageWriter, writes: &Mute
         files[format!("{root}snapshots/before/mokly-generated/theme.css").as_str()],
         BASE_STYLE
     );
-    assert_eq!(*head_reads.lock().unwrap(), Vec::<String>::new());
-    let mut before_reads = std::mem::take(&mut *before_reads.lock().unwrap());
-    before_reads.sort();
-    assert_eq!(
-        before_reads,
-        [
-            "Case/index.desktop.html",
-            "axes/index.mobile.html",
-            "different-kind/index.html",
-            "different/index.desktop.html",
-            "earlier/index.desktop.html",
-            "embedded/index.desktop.html",
-            "embedding/index.desktop.html",
-            "frame-target/index.html",
-            "framed-page/index.html",
-            "framing-page/index.html",
-            "object-target/index.html",
-            "old/index.desktop.html",
-            "old/index.desktop.html",
-            "public-target/index.html",
-            "screen/index.desktop.html",
-            "shtml-target/index.html",
-            "srcdoc-target/index.html",
-            "unrecorded/index.desktop.html",
-            "uppercase-target/index.html",
-        ],
-        "the removed detail reads `old` for its usage, and the writer reads it for its snapshot"
-    );
+}
+fn write_views(output: &ViewOutput, before: &[marker_views::View], after: &[marker_views::View]) {
+    let mut head: BTreeMap<_, _> = after
+        .iter()
+        .map(|&(path, viewport, html)| (route(path, viewport), (viewport, rendered_artifact(html))))
+        .collect();
+    for &(path, viewport, html) in before {
+        let route = route(path, viewport);
+        let current = head.remove(&route);
+        output
+            .view(
+                ViewKey {
+                    viewport,
+                    color_scheme: LIGHT,
+                },
+                Some((&route, &rendered_artifact(html))),
+                current
+                    .as_ref()
+                    .map(|(_, artifact)| (route.as_str(), artifact.as_ref())),
+            )
+            .unwrap();
+    }
+    for (route, (viewport, artifact)) in head {
+        output
+            .view(
+                ViewKey {
+                    viewport,
+                    color_scheme: LIGHT,
+                },
+                None,
+                Some((&route, &artifact)),
+            )
+            .unwrap();
+    }
 }

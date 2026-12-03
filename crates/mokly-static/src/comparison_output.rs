@@ -11,32 +11,11 @@ use mokly_model::public_detail::EntryDetailV4;
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::routes;
 
-use crate::comparison_facts::DocumentFacts;
-use crate::comparison_files::{compare, write_before};
+use crate::comparison_files::compare;
 use crate::comparison_pass_files::BeforeFiles;
 use crate::error::Result;
 use crate::identity;
 use crate::stage_writer::{PendingComparison, StageWriter};
-
-pub(crate) fn append(
-    result: &ComparisonResult,
-    index: &mut CatalogueReadModel,
-    current_details: &mut BTreeMap<String, EntryDetailV4>,
-    output: &mut StageWriter,
-    stub: &[u8],
-    config_path: &str,
-    viewer: &[File],
-) -> Result<()> {
-    Output {
-        index,
-        current_details,
-        stage: output,
-        stub,
-        config_path,
-        viewer,
-    }
-    .append(result, None)
-}
 
 pub(crate) struct Output<'a> {
     pub(crate) index: &'a mut CatalogueReadModel,
@@ -49,52 +28,27 @@ pub(crate) struct Output<'a> {
 
 impl Output<'_> {
     #[tracing::instrument(name = "review.capture", skip_all, err)]
-    pub(crate) fn append(
-        self,
-        result: &ComparisonResult,
-        written: Option<BeforeFiles>,
-    ) -> Result<()> {
+    pub(crate) fn append(self, result: &ComparisonResult, before: BeforeFiles) -> Result<()> {
         let state =
             projection_index::publication(self.config_path.into(), &result.snapshot.base_ref);
         let historical = projection_index::base_index(result, &state);
-        let mut details = compare(match &written {
-            Some(before) => {
-                projection_removed::details_from_usage(result, &historical, &before.usage)
-            }
-            None => projection_removed::details(result, &historical),
-        })?;
+        let mut details = compare(projection_removed::details_from_usage(
+            result,
+            &historical,
+            &before.usage,
+        ))?;
         projection_removed::workspaces(&mut details);
-        if let Some(before) = &written {
-            compare(
-                projection_workspace::WorkspaceProjection::with_before_usage(result, &before.usage)
-                    .apply(&mut details),
-            )?;
-        }
-        let projected = written.is_some();
-        let mut pending = match written {
-            Some(before) => before.close(result, self.current_details, &details)?,
-            None => {
-                let mut pending = self.stage.comparison()?;
-                write_before(
-                    result.before.as_ref(),
-                    result.after.as_ref(),
-                    &DocumentFacts::new(result),
-                    self.current_details,
-                    &details,
-                    &mut pending,
-                )?;
-                pending
-            }
-        };
+        compare(
+            projection_workspace::WorkspaceProjection::with_before_usage(result, &before.usage)
+                .apply(&mut details),
+        )?;
+        let mut pending = before.close(result, self.current_details, &details)?;
         faces(self.viewer, &mut pending)?;
         for preview in projection_removed::previews(result) {
             pending.write(
                 &routes::comparison_preview(&preview.path),
                 &identity::json(&preview),
             )?;
-        }
-        if !projected {
-            compare(projection_workspace::apply(&mut details, result))?;
         }
         for (path, detail) in &mut details {
             detail.detail_id = identity::detail_id(detail);

@@ -12,6 +12,13 @@ use crate::projection_affected::Affected;
 use crate::projection_context::Context;
 use crate::{projection_affected, projection_inputs};
 
+/// Base usage retained by a caller that already validated the views it read.
+#[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = BeforeUsageMock))]
+pub trait BeforeUsage: Sync {
+    /// Read at most one view's usage for projection.
+    fn usage(&self, route: &str) -> Result<Option<CatalogueUsage>>;
+}
+
 /// Join current usage with retained comparison evidence without changing document bytes.
 /// The caller supplies settled view usage and current Used by lists.
 /// This updates comparison-owned fields and retains those Used by rows.
@@ -31,7 +38,7 @@ pub struct WorkspaceProjection<'a> {
     context: Context<'a>,
     affected: Affected,
     result: &'a ComparisonResult,
-    before_usage: Option<&'a BTreeMap<String, CatalogueUsage>>,
+    before_usage: Option<&'a dyn BeforeUsage>,
 }
 
 impl<'a> WorkspaceProjection<'a> {
@@ -50,7 +57,7 @@ impl<'a> WorkspaceProjection<'a> {
     /// Project from the base usage retained by the static view pass.
     pub fn with_before_usage(
         result: &'a ComparisonResult,
-        before_usage: &'a BTreeMap<String, CatalogueUsage>,
+        before_usage: &'a dyn BeforeUsage,
     ) -> Self {
         Self {
             before_usage: Some(before_usage),

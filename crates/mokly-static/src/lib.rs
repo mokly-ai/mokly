@@ -23,6 +23,8 @@ mod comparison_facts;
 mod comparison_files;
 mod comparison_output;
 mod comparison_pass_files;
+mod comparison_scratch;
+mod comparison_usage;
 pub mod frame_probe;
 mod identity;
 

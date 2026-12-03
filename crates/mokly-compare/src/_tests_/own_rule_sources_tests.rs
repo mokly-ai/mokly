@@ -83,7 +83,6 @@ fn check(mixed: bool) {
                 resources: vec![],
             },
             same_document: false,
-            before_embed_markup: false,
         },
         observation: PageObservation::default(),
         material: false,

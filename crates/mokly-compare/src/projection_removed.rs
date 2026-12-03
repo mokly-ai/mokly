@@ -1,5 +1,6 @@
 //! Shared removed records, historical details, and preview metadata for publication.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_model::axes::EntryKind;
@@ -8,12 +9,12 @@ use mokly_model::public_detail::{EntryDetailV4, Workspace};
 use mokly_model::public_index::{CatalogueReadModel, RemovedEntry, RemovedPreview};
 use mokly_model::public_records::CatalogueRecord;
 use mokly_model::snapshot::RemovedPagePreview;
-use mokly_model::usage::CatalogueUsage;
 use mokly_model::versions;
 
 use crate::comparison_error::CompareResult;
 use crate::comparison_types::ComparisonResult;
 use crate::error::{InternalError, Result};
+use crate::projection_workspace::BeforeUsage;
 use crate::{projection_detail, projection_index};
 
 /// Select removed records from the matching projected base index in snapshot order.
@@ -70,7 +71,7 @@ pub fn details(
 pub fn details_from_usage(
     result: &ComparisonResult,
     historical: &CatalogueReadModel,
-    usage: &BTreeMap<String, CatalogueUsage>,
+    usage: &dyn BeforeUsage,
 ) -> Result<BTreeMap<String, EntryDetailV4>> {
     details_with(result, historical, Some(usage))
 }
@@ -78,7 +79,7 @@ pub fn details_from_usage(
 fn details_with(
     result: &ComparisonResult,
     historical: &CatalogueReadModel,
-    usage: Option<&BTreeMap<String, CatalogueUsage>>,
+    usage: Option<&dyn BeforeUsage>,
 ) -> Result<BTreeMap<String, EntryDetailV4>> {
     let mut details = projection::pending_details(
         &result.before.catalogue().model,
@@ -114,10 +115,13 @@ fn details_with(
                 if plan.viewport.is_none() {
                     continue;
                 }
-                usage.get(&plan.route)
+                usage.usage(&plan.route)?.map(Cow::Owned)
             } else {
                 artifact = result.before.render(&plan.route).compare()?;
-                artifact.document.as_ref().map(|document| &document.usage)
+                artifact
+                    .document
+                    .as_ref()
+                    .map(|document| Cow::Borrowed(&document.usage))
             }
             .ok_or_else(|| InternalError::MissingViewUsage {
                 route: plan.route.clone(),
@@ -125,7 +129,7 @@ fn details_with(
             if let Some(view) = detail.views.iter_mut().find(|view| {
                 Some(view.viewport) == plan.viewport && view.color_scheme == plan.color_scheme
             }) {
-                view.usage = before_usage.clone();
+                view.usage = before_usage.into_owned();
             }
         }
     }

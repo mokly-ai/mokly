@@ -11,9 +11,7 @@ use mokly_compare::comparison_types::{ComparisonResult, ViewKey, ViewSink};
 use mokly_compare::error::Error;
 use mokly_graph::cache::Artifact;
 use mokly_graph::error::{GraphError, InternalError};
-use mokly_model::public_metadata::ChangesStatus;
 use mokly_static::assembly_pass::ViewOutput;
-use mokly_static::changes::ChangeState;
 use mokly_static::error;
 
 use crate::build::{BuildChanges, BuildError, CatalogueBuild, PassStage, PreparedBuild};
@@ -167,28 +165,5 @@ fn changed_input(error: &Error) -> Option<&Path> {
             source: GraphError::InputsChanged { path },
         } => Some(path),
         _ => None,
-    }
-}
-
-impl ChangeState for BuildChanges {
-    fn status(&self) -> ChangesStatus {
-        match self {
-            Self::Disabled => ChangesStatus::Disabled,
-            Self::Ready(_) => ChangesStatus::Ready,
-            Self::Unavailable { .. } => ChangesStatus::Unavailable,
-        }
-    }
-    fn base(&self) -> Option<&str> {
-        match self {
-            Self::Disabled => None,
-            Self::Ready(result) => Some(&result.snapshot.base_ref),
-            Self::Unavailable { base_ref, .. } => Some(base_ref),
-        }
-    }
-    fn ready(&self) -> Option<&ComparisonResult> {
-        match self {
-            Self::Ready(result) => Some(result),
-            _ => None,
-        }
     }
 }

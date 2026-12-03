@@ -10,6 +10,7 @@ use mokly_graph::types::RenderGeneration;
 use mokly_model::output::artifact::{Artifact, File};
 use mokly_model::output::upload::Publication;
 use mokly_static::assembly::{Assembler, Assembly};
+use mokly_static::assembly_pass::PassChanges;
 use mokly_static::changes::PublicationInput;
 use mokly_static::error;
 use mokly_static::fingerprint::InputTree;
@@ -206,12 +207,24 @@ impl Builder {
             generation: rendered.generation.as_ref(),
             config_path: relative(&request.config.file, &request.config.repo_root),
             viewer: request.viewer.clone(),
-            changes: &rendered.summary.changes,
             publication,
         };
-        let artifact = static_result(match rendered.views {
-            Some(views) => self.assembler.assemble_pass(assembly, views),
-            None => self.assembler.assemble(assembly, stage.writer()?),
+        let artifact = static_result(match (rendered.views, &rendered.summary.changes) {
+            (Some(views), BuildChanges::Ready(result)) => {
+                self.assembler
+                    .assemble_pass(assembly, views, PassChanges::Ready(result))
+            }
+            (Some(views), BuildChanges::Unavailable { base_ref, .. }) => self
+                .assembler
+                .assemble_pass(assembly, views, PassChanges::Unavailable(base_ref)),
+            (None, BuildChanges::Unavailable { base_ref, .. }) => {
+                self.assembler
+                    .assemble(assembly, stage.writer()?, Some(base_ref))
+            }
+            (None, BuildChanges::Disabled) => {
+                self.assembler.assemble(assembly, stage.writer()?, None)
+            }
+            _ => Err(error::InternalError::IncompleteDocuments.into()),
         })?;
         static_result(self.inputs.verify())?;
         Ok((artifact, rendered.summary))

@@ -20,7 +20,9 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 ## What This Crate Does
 
 `CatalogueAssembler` implements `dyn Assembler`. It consumes a render generation
-and the matching viewer package bytes, plus the command's retained `dyn ChangeState`. It omits only logical links that cannot cross the frame probe wire boundary.
+and the matching viewer package bytes. A ready comparison comes with the
+stage written by the view pass. Frame probes omit only logical links that
+cannot cross their wire boundary.
 Other ranges and links stay inspectable. Frame probe failures carry a typed reason
 and the document route. A head-only build writes its documents in route order
 through the assembly's ordered stream. A build with Changes sends each
@@ -163,22 +165,23 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/assembly_views.rs`](./src/assembly_views.rs) writes head documents and
   copies their usage into their details. It also runs the stream for head-only builds.
 - [`src/assembly_pass.rs`](./src/assembly_pass.rs) provides `ViewOutput` for
-  writing the head and before documents in each comparison slot and keeping
-  their usage for closing assembly.
+  writing both documents in each comparison slot and `PassChanges` for
+  closing the stage.
 - [`src/comparison_details.rs`](./src/comparison_details.rs) applies the
   comparison evidence and projects the workspace of every current detail on
   the render workers.
-- [`src/changes.rs`](./src/changes.rs) defines `ChangeState`, the retained
-  comparison state that assembly reads.
+- [`src/changes.rs`](./src/changes.rs) builds upload metadata from the
+  pinned publication identity and the completed comparison.
 - [`src/comparison_files.rs`](./src/comparison_files.rs) writes the before
   side and marks eligible views with equal render bytes before detail ids are set.
-- [`src/comparison_facts.rs`](./src/comparison_facts.rs) supplies two facts of
-  the comparison for each before route: its byte equality, and
-  `before_embed_markup`, true when the before document holds an element that
-  loads another document or a `base` element.
+- [`src/comparison_facts.rs`](./src/comparison_facts.rs) indexes the
+  comparison's byte equality result for each before route.
 - [`src/comparison_deferred.rs`](./src/comparison_deferred.rs) keeps candidate
-  documents in a bounded buffer, uses scratch space in the private stage when
-  the buffer fills, and holds unread candidates by route until the scan ends.
+  documents until the embed scan selects which ones to publish.
+- [`src/comparison_usage.rs`](./src/comparison_usage.rs) retains base view usage
+  for per-view reads during closing projection. It uses the bounded private
+  storage in [`src/comparison_scratch.rs`](./src/comparison_scratch.rs), as
+  deferred documents do.
 - [`src/transaction.rs`](./src/transaction.rs) defines `Transactions`,
   `Transaction`, and `OutputTransactions`, which reserve output, open the stage,
   and install or recover the output directory.

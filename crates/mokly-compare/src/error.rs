@@ -49,7 +49,7 @@ pub enum Error {
         /// Original graph diagnostics.
         source: mokly_graph::error::GraphError,
     },
-    /// The ordered view sink could not write a provisional output.
+    /// The static output could not write or read a provisional view record.
     #[error("[mokly-compare/output] {source}")]
     ViewOutput {
         /// The sink's original output error.

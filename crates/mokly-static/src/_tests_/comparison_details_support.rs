@@ -133,7 +133,6 @@ fn classified(path: &str, kind: EntryKind) -> EntryClassification {
                 resources: vec![],
             },
             same_document: false,
-            before_embed_markup: false,
         }],
     }
 }
@@ -150,7 +149,7 @@ fn after(schedule: Schedule) -> Unimock {
     ))
 }
 
-pub(super) fn result(before: Unimock, schedule: Schedule) -> ComparisonResult {
+pub(super) fn result(schedule: Schedule) -> ComparisonResult {
     ComparisonResult {
         resource_work: Default::default(),
         affected_lookups: 0,
@@ -192,7 +191,11 @@ pub(super) fn result(before: Unimock, schedule: Schedule) -> ComparisonResult {
             ..Default::default()
         },
         counts: Default::default(),
-        before: Arc::new(before),
+        before: Arc::new(Unimock::new(
+            RenderGenerationMock::catalogue
+                .each_call(matching!())
+                .returns(catalogue()),
+        )),
         after: Arc::new(after(schedule)),
     }
 }

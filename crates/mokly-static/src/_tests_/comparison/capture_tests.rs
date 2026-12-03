@@ -1,4 +1,4 @@
-//! Cancellation fences precede every document and resource read.
+//! Cancellation fences around the pass writes and closing resource reads.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
@@ -9,8 +9,7 @@ use mokly_model::review_affected::ReviewSide;
 use mokly_model::routes;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::comparison_facts::DocumentFacts;
-use crate::comparison_files;
+use crate::comparison_pass_files::BeforeFiles;
 use crate::error::Error;
 use crate::stage_support::{Writes, active, writer, writer_without_files};
 use crate::transaction::CancellationMock;
@@ -26,7 +25,7 @@ const FRAME: (&str, &[u8]) = (
 
 /// The strict mocks have no `render` clause, so a read after the cancellation fails.
 #[test]
-fn cancellation_precedes_document_generated_resource_and_authored_resource_reads() {
+fn cancellation_precedes_view_writes_and_closing_reads() {
     let public_snapshot = format!(
         "{}{}",
         routes::comparison_generation(".pending"),
@@ -43,32 +42,18 @@ fn cancellation_precedes_document_generated_resource_and_authored_resource_reads
     for phase in 0..4 {
         let mut result = comparison(Arc::new(Unimock::new(())), Arc::new(Unimock::new(())));
         let (graph, (stage, writes), written) = match phase {
-            0 => (
-                Unimock::new(
-                    RenderGenerationMock::plans
-                        .next_call(matching!())
-                        .returns(plans("home", 0)),
-                ),
-                cancelled(),
-                vec![],
-            ),
+            0 => (Unimock::new(()), cancelled(), vec![]),
             1 => (
-                Unimock::new((
-                    RenderGenerationMock::plans
-                        .next_call(matching!())
-                        .returns(BTreeMap::new()),
+                Unimock::new(
                     RenderGenerationMock::resource_routes
                         .next_call(matching!())
                         .returns(vec!["styles.css".into()]),
-                )),
+                ),
                 cancelled(),
                 vec![],
             ),
             2 => (
                 Unimock::new((
-                    RenderGenerationMock::plans
-                        .next_call(matching!())
-                        .returns(BTreeMap::new()),
                     RenderGenerationMock::resource_routes
                         .next_call(matching!())
                         .returns(vec![]),
@@ -81,7 +66,7 @@ fn cancellation_precedes_document_generated_resource_and_authored_resource_reads
             ),
             _ => {
                 let home = [("home", None, "<p>Home</p>")];
-                result.entries = classified(&home, &home, &[], &[]);
+                result.entries = classified(&home, &home, &[]);
                 (
                     Unimock::new((
                         RenderGenerationMock::catalogue
@@ -113,21 +98,22 @@ fn cancellation_precedes_document_generated_resource_and_authored_resource_reads
                 )
             }
         };
-        let mut pending = stage.comparison().unwrap();
-        assert!(
-            matches!(
-                comparison_files::write_before(
-                    &graph,
-                    &graph,
-                    &DocumentFacts::new(&result),
-                    &mut BTreeMap::new(),
-                    &BTreeMap::new(),
-                    &mut pending,
-                ),
-                Err(Error::Cancelled)
-            ),
-            "phase {phase}"
-        );
+        result.before = Arc::new(graph);
+        result.after = result.before.clone();
+        let mut before = BeforeFiles::new(&stage, result.before.clone()).unwrap();
+        let outcome = if phase == 0 {
+            before.write("home/index.html", &rendered_artifact("<p>Home</p>"), false)
+        } else {
+            if phase == 3 {
+                before
+                    .write("home/index.html", &rendered_artifact("<p>Home</p>"), true)
+                    .unwrap();
+            }
+            before
+                .close(&result, &mut BTreeMap::new(), &BTreeMap::new())
+                .map(|_| ())
+        };
+        assert!(matches!(outcome, Err(Error::Cancelled)), "phase {phase}");
         assert!(stage.entries().is_empty());
         let paths: Vec<_> = writes
             .lock()
@@ -165,9 +151,6 @@ fn absent_generated_and_authored_resources_keep_the_missing_route() {
             RenderGenerationMock::plans
                 .each_call(matching!())
                 .returns(document_plans),
-            RenderGenerationMock::render
-                .some_call(matching!("embedder/index.html"))
-                .returns(Ok(rendered_artifact(embedder.2))),
         );
         let graph = if authored {
             Unimock::new((
@@ -193,20 +176,20 @@ fn absent_generated_and_authored_resources_keep_the_missing_route() {
                     .returns(Ok(None)),
             ))
         };
-        let current =
-            generation_with_public_files(&head, ReviewSide::After, None, Default::default(), &[]);
+        let current = generation_with_public_files(&head, ReviewSide::After, None, &[]);
         let mut result = comparison(Arc::new(graph), Arc::new(current));
-        result.entries = classified(&before, &head, &["embedder"], &[]);
+        result.entries = classified(&before, &head, &[]);
         let (stage, _) = writer(active());
-        let error = comparison_files::write_before(
-            result.before.as_ref(),
-            result.after.as_ref(),
-            &DocumentFacts::new(&result),
-            &mut BTreeMap::new(),
-            &BTreeMap::new(),
-            &mut stage.comparison().unwrap(),
-        )
-        .unwrap_err();
+        let mut files = BeforeFiles::new(&stage, result.before.clone()).unwrap();
+        files
+            .write("embedder/index.html", &rendered_artifact(embedder.2), false)
+            .unwrap();
+        files
+            .write("home/index.html", &rendered_artifact(home.2), true)
+            .unwrap();
+        let Err(error) = files.close(&result, &mut BTreeMap::new(), &BTreeMap::new()) else {
+            panic!("expected missing {missing}");
+        };
         assert!(
             matches!(&error, Error::Invalid { path } if path == missing),
             "expected missing {missing}, got {error:?}"

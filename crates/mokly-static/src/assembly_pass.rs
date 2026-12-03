@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use mokly_compare::build_comparison::PassSink;
-use mokly_compare::comparison_types::{ViewKey, ViewSink};
+use mokly_compare::comparison_types::{ComparisonResult, ViewKey, ViewSink};
 use mokly_graph::cache::Artifact;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::usage::CatalogueUsage;
@@ -14,6 +14,14 @@ use crate::assembly_views;
 use crate::comparison_pass_files::BeforeFiles;
 use crate::error::{Error, Result};
 use crate::stage_writer::StageWriter;
+
+/// The comparison outcome of a build that wrote its views during the pass.
+pub enum PassChanges<'a> {
+    /// Both sides completed comparison and wrote provisional output.
+    Ready(&'a ComparisonResult),
+    /// The pass finished the head and discarded the provisional comparison.
+    Unavailable(&'a str),
+}
 
 /// Provisional document writes and the usage needed by the closing projections.
 pub struct ViewOutput {

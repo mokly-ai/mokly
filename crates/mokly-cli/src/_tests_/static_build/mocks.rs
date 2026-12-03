@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use mokly_graph::types::RenderGenerationMock;
 use mokly_static::assembly::{AssemblerMock, Assembly};
-use mokly_static::assembly_pass::ViewOutput;
+use mokly_static::assembly_pass::{PassChanges, ViewOutput};
 use mokly_static::error::Error;
 use mokly_static::fingerprint::InputTreeMock;
 use mokly_static::transaction::TransactionMock;
@@ -92,10 +92,10 @@ pub(super) fn mocks_with_cancellation(
         Unimock::new(())
     } else {
         let events = events.clone();
-        let assemble = move |input: Assembly<'_>| {
+        let assemble = move |input: Assembly<'_>, ready| {
             record(&events, "assemble");
             step(case, "assemble")?;
-            assert_eq!(input.changes.ready().is_some(), case.ready);
+            assert_eq!(ready, case.ready);
             if let Some(metadata) = input.publication {
                 assert_eq!(metadata.exported_at, "2026-10-15T12:00:00.000Z");
             }
@@ -104,14 +104,16 @@ pub(super) fn mocks_with_cancellation(
         if case.ready {
             Unimock::new(
                 AssemblerMock::assemble_pass
-                    .some_call(matching!(_, _))
-                    .answers_arc(Arc::new(move |_, input, _| assemble(input))),
+                    .some_call(matching!(_, _, _))
+                    .answers_arc(Arc::new(move |_, input, _, changes| {
+                        assemble(input, matches!(changes, PassChanges::Ready(_)))
+                    })),
             )
         } else {
             Unimock::new(
                 AssemblerMock::assemble
-                    .some_call(matching!(_, _))
-                    .answers_arc(Arc::new(move |_, input, _| assemble(input))),
+                    .some_call(matching!(_, _, None))
+                    .answers_arc(Arc::new(move |_, input, _, _| assemble(input, false))),
             )
         }
     };

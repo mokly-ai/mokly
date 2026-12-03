@@ -17,6 +17,7 @@ use mokly_source_interface::stream::SourceStream;
 
 use crate::admission::AdmissionResult;
 use crate::comparison_deferred::DeferredDocuments;
+use crate::comparison_scratch::Scratch;
 use crate::error::{Error, InternalError, Result};
 use crate::filesystem::Files;
 use crate::identity;
@@ -216,9 +217,15 @@ impl PendingComparison {
 
     pub(crate) fn deferred_documents(&self) -> DeferredDocuments {
         DeferredDocuments::new(
+            self.scratch(".before-documents", self.stage.before_document_memory_limit),
+        )
+    }
+
+    pub(crate) fn scratch(&self, name: &str, memory_limit: usize) -> Scratch {
+        Scratch::new(
             Arc::clone(&self.stage.files),
-            self.stage.output().files.root.join(".before-documents"),
-            self.stage.before_document_memory_limit,
+            self.stage.output().files.root.join(name),
+            memory_limit,
         )
     }
 

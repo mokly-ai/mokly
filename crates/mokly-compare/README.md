@@ -728,7 +728,8 @@ dependencies, and no test uses the internet.
   [`src/projection_detail.rs`](./src/projection_detail.rs),
   [`src/projection_workspace.rs`](./src/projection_workspace.rs), and
   [`src/projection_removed.rs`](./src/projection_removed.rs) hold the shared
-  projections that Serve and static output call.
+  projections that Serve and static output call. Static projection reads
+  retained base usage through `BeforeUsage`.
 - [`src/error.rs`](./src/error.rs) defines `Error`, the typed failure of base
   preparation and its IO boundaries, and `Error::Base` records whether a
   tier-two install with lifecycle scripts off came before the failure.

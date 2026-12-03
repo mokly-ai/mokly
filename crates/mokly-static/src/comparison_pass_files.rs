@@ -9,12 +9,12 @@ use mokly_graph::types::RenderGeneration;
 use mokly_html::embeds;
 use mokly_model::namespace;
 use mokly_model::public_detail::EntryDetailV4;
-use mokly_model::usage::CatalogueUsage;
 
 use crate::comparison_deferred::DeferredDocuments;
 use crate::comparison_embeds::EmbeddedDocuments;
 use crate::comparison_facts::DocumentFacts;
 use crate::comparison_files::{generated_snapshot_path, same_document, write_resources};
+use crate::comparison_usage::{BEFORE_USAGE_MEMORY_LIMIT, UsageStore};
 use crate::error::{Error, InternalError, Result};
 use crate::stage_writer::{PendingComparison, StageWriter};
 
@@ -24,19 +24,20 @@ pub(crate) struct BeforeFiles {
     deferred: DeferredDocuments,
     embedded: EmbeddedDocuments,
     equal: BTreeSet<String>,
-    pub(crate) usage: BTreeMap<String, CatalogueUsage>,
+    pub(crate) usage: UsageStore,
 }
 
 impl BeforeFiles {
     pub(crate) fn new(writer: &StageWriter, generation: Arc<dyn RenderGeneration>) -> Result<Self> {
         let pending = writer.comparison()?;
+        let usage = UsageStore::new(pending.scratch(".before-usage", BEFORE_USAGE_MEMORY_LIMIT));
         Ok(Self {
             deferred: pending.deferred_documents(),
             pending,
             embedded: EmbeddedDocuments::new(),
             generation,
             equal: BTreeSet::new(),
-            usage: BTreeMap::new(),
+            usage,
         })
     }
 
@@ -58,7 +59,7 @@ impl BeforeFiles {
             );
         }
         if plan.viewport.is_some() && !equal {
-            self.usage.insert(route.clone(), document.usage.clone());
+            self.usage.save(route, &document.usage)?;
         }
         if equal {
             self.equal.insert(route.clone());
@@ -81,8 +82,9 @@ impl BeforeFiles {
             deferred,
             mut embedded,
             equal,
-            ..
+            usage,
         } = self;
+        usage.discard()?;
         let facts = DocumentFacts::new(result);
         for route in equal {
             let plan = generation
@@ -97,19 +99,20 @@ impl BeforeFiles {
                     entry,
                     details.get_mut(path),
                     plan,
-                    facts.of(&route).same_document,
+                    facts.same_document(&route),
                 )
             {
                 embedded.require(route);
             }
         }
         write_resources(generation.as_ref(), &mut embedded, &mut pending)?;
-        deferred.write_embedded(generation.as_ref(), &embedded, &mut pending)?;
+        deferred.write_embedded(&embedded, &mut pending)?;
         Ok(pending)
     }
 
     pub(crate) fn discard(self) -> Result<()> {
         self.deferred.discard()?;
+        self.usage.discard()?;
         self.pending.discard()
     }
 }

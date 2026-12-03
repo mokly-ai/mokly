@@ -55,7 +55,7 @@ fn the_pass_restores_only_equal_documents_reached_from_the_closed_embed_scan() {
         ("home", None, "<p>Home</p>"),
         ("spare", None, "<p>Spare</p>"),
     ];
-    result.entries = classified(&views, &views, &[], &[]);
+    result.entries = classified(&views, &views, &[]);
     let home = rendered_artifact(views[0].2);
     let mut files = BeforeFiles::new(&stage, result.before.clone()).unwrap();
     files.write("home/index.html", &home, true).unwrap();

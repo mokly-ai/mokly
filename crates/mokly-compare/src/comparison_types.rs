@@ -45,9 +45,6 @@ pub struct DocumentComparison {
     pub evidence: ViewEvidence,
     /// Both sides have this route, and its two documents have the same bytes.
     pub same_document: bool,
-    /// The before document holds an element that can load another document, or a
-    /// `base` element.
-    pub before_embed_markup: bool,
 }
 
 /// Entry classification includes pages and documents without synthetic review records.
