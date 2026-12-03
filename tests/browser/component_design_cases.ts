@@ -6,13 +6,21 @@ import { designCases } from "./design_catalogue.js";
 import { builtCatalogueDelivery } from "./design_fixture.js";
 import { documentFavicon } from "./document_error_allowance.js";
 
-/** Every screen of the Canvas design family, from the frozen inventory. */
-const CANVAS_SCREENS = designCases
-  .filter(
-    (entry) =>
-      entry.kind === "screen" && entry.path.startsWith("design/canvas/"),
-  )
-  .map((entry) => entry.path);
+/** The path of the Canvas design family. */
+const CANVAS_ROOT = "design/canvas/";
+
+/**
+ * Every screen of the Canvas design family, from the frozen inventory,
+ * grouped by its folder under the family's path. A screen at the family's
+ * root, such as the overview, is a group of its own.
+ */
+const CANVAS_FOLDERS = new Map<string, string[]>();
+for (const { kind, path } of designCases)
+  if (kind === "screen" && path.startsWith(CANVAS_ROOT)) {
+    const [folder] = path.slice(CANVAS_ROOT.length).split("/");
+    const group = `${CANVAS_ROOT}${folder}`;
+    CANVAS_FOLDERS.set(group, [...(CANVAS_FOLDERS.get(group) ?? []), path]);
+  }
 
 const VIEWPORTS = {
   desktop: { width: 1440, height: 1000 },
@@ -48,24 +56,27 @@ export function registerComponentDesign() {
   const { designDocumentUrl } = designDocumentFixture();
 
   // A document's width does not depend on its delivery, so Serve alone
-  // checks that each Canvas artboard fits its viewport. One page visits every
-  // design in turn, and a soft assertion names each design that overflows.
+  // checks that each Canvas artboard fits its viewport. One test for each
+  // Canvas folder and viewport visits the folder's designs in turn, so a new
+  // screen joins its folder's test, and a soft assertion names each design
+  // that overflows.
   if (!builtCatalogueDelivery())
     for (const [viewport, size] of Object.entries(VIEWPORTS))
-      test(`every Canvas ${viewport} artboard fits its viewport's width`, async ({
-        page,
-      }) => {
-        await page.setViewportSize(size);
-        for (const route of CANVAS_SCREENS) {
-          await page.goto(designDocumentUrl(route, viewport));
-          const overflow = await page.evaluate(
-            () => document.documentElement.scrollWidth > window.innerWidth,
-          );
-          expect
-            .soft(overflow, `${route} ${viewport} has no document overflow`)
-            .toBe(false);
-        }
-      });
+      for (const [folder, routes] of CANVAS_FOLDERS)
+        test(`every Canvas ${viewport} artboard of ${folder} fits its viewport's width`, async ({
+          page,
+        }) => {
+          await page.setViewportSize(size);
+          for (const route of routes) {
+            await page.goto(designDocumentUrl(route, viewport));
+            const overflow = await page.evaluate(
+              () => document.documentElement.scrollWidth > window.innerWidth,
+            );
+            expect
+              .soft(overflow, `${route} ${viewport} has no document overflow`)
+              .toBe(false);
+          }
+        });
 
   for (const viewport of ["desktop", "mobile"] as const) {
     test.describe(`${viewport} component designs`, () => {
