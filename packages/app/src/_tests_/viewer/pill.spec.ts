@@ -100,6 +100,7 @@ test("the pill darkens under a hovering pointer, draws its branch in mono, and a
     // The full pill at this width draws every part, its short SHA too. A
     // ready publication's dot stands for its state, so it draws no phrase.
     await expect(pill.locator(".mono-value")).toBeVisible();
+    await expect(pill.locator(".fo-top-state-detail")).toHaveCount(0);
     for (const [part, selector] of [
       ["glyph", ".fo-canvas-pill-glyph"],
       ["branch", ".fo-canvas-pill-branch"],

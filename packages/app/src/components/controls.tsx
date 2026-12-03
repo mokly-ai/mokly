@@ -23,8 +23,8 @@ const statusTones = {
 export type StatusTone = keyof typeof statusTones;
 
 /**
- * A decorative dot beside a phrase that already states the status in words,
- * for chrome too tight for a badge.
+ * A decorative dot for chrome too tight for a badge. The control that holds
+ * it states the status in words, in its visible text or in its name.
  */
 export function StateDot({ tone }: { tone: StatusTone }) {
   return <StatusDot tone={statusTones[tone]} size="sm" />;

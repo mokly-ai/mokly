@@ -7,7 +7,8 @@ import { makePublic, publishedProject, publishedViewerReady } from "./support";
  * shows History's label and the pill's short SHA, as the prototype does; then
  * it drops the SHA, then History's label, then the pill's divider and state
  * phrase, whose dot stays, and then it draws the compact bar with More. A
- * ready branch's pill shows no phrase, so its divider stands for both.
+ * ready branch's pill shows no phrase, so this spec checks its divider; the
+ * drawings' own spec checks a failed publication's words at the same widths.
  */
 
 test("the full bar shows History's label and the SHA at 1180px, and drops them, then the divider, as it narrows", async ({

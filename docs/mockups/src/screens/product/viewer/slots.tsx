@@ -4,7 +4,7 @@ import { SiteLink } from "../page-parts";
 import { WaitingDot } from "../placeholder-rows";
 import { ControlPlaceholder, TextBar } from "../placeholders";
 
-import { Pill, PillChevron, PillDot, PillState, shownPhrase } from "./pill";
+import { Pill, PillChevron, PillDot, PillState } from "./pill";
 import type { PillMeta, ReferenceKind } from "./pill";
 import { slotBars } from "./published-bar";
 import { ReferenceTrigger, switcherPath } from "./reference-trigger";
@@ -102,11 +102,7 @@ export function BranchSlot({
       <Pill waiting>
         <PillDot state={meta.state} part={compactPart(viewport)} />
         <ReferencePlaceholder />
-        <PillState
-          state={meta.state}
-          phrase={shownPhrase(meta)}
-          sha={meta.sha}
-        />
+        <PillState meta={meta} />
       </Pill>
     );
   return (

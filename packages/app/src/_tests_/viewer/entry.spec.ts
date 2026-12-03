@@ -40,6 +40,7 @@ test("standalone entry opens a ready publication and names its branch", async ({
     "data-mkc-publication-state",
     "ready",
   );
+  await expect(page.locator(".fo-top-state-detail")).toHaveCount(0);
   const viewer = page.locator("[data-mokly-shell]");
   await expect(viewer).toBeVisible();
   await expect(

@@ -105,6 +105,7 @@ test("Publish this branch follows its build to the published catalogue", async (
     "data-mkc-publication-state",
     "ready",
   );
+  await expect(page.locator(".fo-top-state-detail")).toHaveCount(0);
   // A terminal transition never navigates, and the card stops reading: once
   // no read is in flight, more than three poll intervals pass on the page and
   // the card starts no read.

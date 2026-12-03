@@ -84,10 +84,7 @@ function textOf(markup: string, className: string): string {
 const branch: Pill = {
   label: "calummoore/sydney-v1",
   kind: "branch",
-  state: "publishing",
-  detail: "Publishing now",
-  phrase: "Publishing now",
-  sha: "72d6047",
+  status: { state: "publishing", detail: "Publishing now", sha: "72d6047" },
 };
 
 test("the full pill is one Button, named and titled by every word it shows", async () => {
@@ -118,9 +115,11 @@ test("the full pill is one Button, named and titled by every word it shows", asy
   assert.ok(inside.includes('class="fo-canvas-pill-chevron"'));
 });
 
-test("a ready pill without a phrase shows its dot and SHA, and its name says Ready", async () => {
-  const ready: Pill = { ...branch, state: "ready", detail: "Ready" };
-  delete ready.phrase;
+test("a ready pill shows its dot and SHA with no words, and its name says Ready", async () => {
+  const ready: Pill = {
+    ...branch,
+    status: { state: "ready", detail: "Ready", sha: "72d6047" },
+  };
   const { name, inside } = control(await drawn(ready, false));
   assert.equal(name, "calummoore/sydney-v1, Ready, 72d6047");
   assert.doesNotMatch(inside, /fo-top-state-detail/);
@@ -141,15 +140,13 @@ test("the compact pill shows the branch's last segment and keeps the whole name"
   );
 });
 
+const pull: Pill = {
+  label: "#42 Name the pull request",
+  kind: "pullRequest",
+  status: { state: "ready", detail: "Ready", author: "Alex", sha: "9c2f5ae" },
+};
+
 test("a pull request keeps its number in semibold before its title in sans", async () => {
-  const pull: Pill = {
-    label: "#42 Name the pull request",
-    kind: "pullRequest",
-    state: "ready",
-    detail: "Alex · Ready",
-    phrase: "Alex",
-    sha: "9c2f5ae",
-  };
   for (const [compact, shown] of [
     [false, "#42 Name the pull request"],
     [true, "#42"],
@@ -162,15 +159,38 @@ test("a pull request keeps its number in semibold before its title in sans", asy
   }
 });
 
+test("a pull request's author leads its state, and a ready one shows the author alone", async () => {
+  // A ready pull request's dot stands for Ready, so the full pill shows only
+  // its author, and the name keeps the state in words.
+  const ready = control(await drawn(pull, false));
+  assert.equal(textOf(ready.inside, "fo-top-state-detail"), "Alex");
+  const publishing = control(
+    await drawn(
+      {
+        ...pull,
+        status: {
+          ...pull.status,
+          state: "publishing",
+          detail: "Publishing now",
+        },
+      },
+      false,
+    ),
+  );
+  assert.equal(
+    publishing.name,
+    "#42 Name the pull request, Alex · Publishing now, 9c2f5ae",
+  );
+  assert.equal(
+    textOf(publishing.inside, "fo-top-state-detail"),
+    "Alex · Publishing now",
+  );
+});
+
 test("a name that stands in for a reference draws no glyph and reads in sans", async () => {
   const { name, inside } = control(
     await drawn(
-      {
-        label: "This build",
-        state: "none",
-        detail: "Loading",
-        phrase: "Loading",
-      },
+      { label: "This build", status: { state: "none", detail: "Loading" } },
       false,
     ),
   );

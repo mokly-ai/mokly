@@ -25,31 +25,29 @@ export interface PillMeta {
   author?: string;
 }
 
-/** The state's phrase in the pill's name, led by a pull request's author. */
-export function attributedDetail(meta: PillMeta): string {
+/** The state's words, led by a pull request's author. */
+function attributedDetail(meta: PillMeta): string {
   return meta.author ? meta.author + " · " + meta.detail : meta.detail;
 }
 
 /**
- * The words the full pill shows after the state's dot. A ready publication's
- * dot says Ready, so the pill shows only a pull request's author, as the
- * application does. Every other state shows its phrase.
+ * The words the full pill shows after the state's dot. A ready
+ * publication's dot stands for Ready, so the pill shows only a pull
+ * request's author, as the application does. Every other state shows its
+ * words.
  */
-export function shownPhrase(meta: PillMeta): string | undefined {
+function shownWords(meta: PillMeta): string | undefined {
   return meta.state === "ready" ? meta.author : attributedDetail(meta);
 }
 
 /**
  * The pill's accessible name and tooltip: the whole reference, the state's
- * phrase and the short SHA, in the order the full pill shows them. The
- * compact pill and a narrower bar show fewer of them, so the name holds every
- * word that the pill can show.
+ * words and the short SHA, in the order the full pill shows them. The
+ * compact pill and a narrower bar show fewer of them, and a ready pill shows
+ * its state as a dot, so the name holds every word that the pill can show.
  */
-export function pillName(
-  reference: string,
-  state: { detail: string; sha?: string },
-): string {
-  return [reference, state.detail, state.sha]
+export function pillName(reference: string, meta: PillMeta): string {
+  return [reference, attributedDetail(meta), meta.sha]
     .filter((part) => part !== undefined && part !== "")
     .join(", ");
 }
@@ -175,28 +173,21 @@ export function PillDot({
 
 /**
  * What the full pill says after its reference: a hairline, the decorative
- * status dot, the state's phrase when it has one, the short SHA in mono and
- * the chevron at the pill's end. The compact pill leaves it out and draws its
- * chevron after the reference.
+ * status dot, the state's words unless the dot stands for them, the short
+ * SHA in mono and the chevron at the pill's end. The compact pill leaves it
+ * out and draws its chevron after the reference.
  */
-export function PillState({
-  state,
-  phrase,
-  sha,
-}: {
-  state: PublicationState;
-  phrase?: string;
-  sha?: string;
-}) {
+export function PillState({ meta }: { meta: PillMeta }) {
+  const words = shownWords(meta);
   return (
     <span className="fo-top-state">
       <span className="fo-canvas-pill-rule" />
       <StatusDot
-        moklyInstance={"viewer-state-" + state}
-        tone={publicationTones[state]}
+        moklyInstance={"viewer-state-" + meta.state}
+        tone={publicationTones[meta.state]}
       />
-      {phrase && <span className="fo-top-state-detail">{phrase}</span>}
-      {sha && <code className="mono-value">{sha}</code>}
+      {words && <span className="fo-top-state-detail">{words}</span>}
+      {meta.sha && <code className="mono-value">{meta.sha}</code>}
       <PillChevron />
     </span>
   );

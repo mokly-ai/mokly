@@ -94,24 +94,6 @@ export interface SlotInput {
   onAccountOpen: (open: boolean) => void;
 }
 
-/** A pull request's publication is also somebody's, so its author leads. */
-function attributed(detail: string, author?: string): string {
-  return author ? author + " · " + detail : detail;
-}
-
-/**
- * The words the full pill shows after the state's dot. A ready publication's
- * dot says Ready, so the pill shows only a pull request's author; the
- * Switcher gives the day it published. Every other state shows its phrase.
- */
-export function shownPhrase(
-  state: PublicationState,
-  detail: string,
-  author?: string,
-): string | undefined {
-  return state === "ready" ? author : attributed(detail, author);
-}
-
 /**
  * The kind of reference the subject names, which the pill's glyph shows: the
  * pull request a publication came from, else its reference. A name that
@@ -133,13 +115,8 @@ function referenceKind(subject: ChromeSubject): ReferenceKind | undefined {
  * applies.
  */
 function publicationSlot(input: SlotInput): ReactNode {
-  const current = meta(input.subject);
-  const detail = attributed(current.detail, input.subject.author);
-  const phrase = shownPhrase(
-    current.state,
-    current.detail,
-    input.subject.author,
-  );
+  // A pull request's publication is also somebody's, so its author leads.
+  const current = { ...meta(input.subject), author: input.subject.author };
   const label = input.subject.label;
   const compact = input.placement.compact;
   return (
@@ -148,20 +125,13 @@ function publicationSlot(input: SlotInput): ReactNode {
         <PublicationPill waiting>
           {compact && <PillDot state={current.state} />}
           <ReferenceTriggerWait />
-          <PublicationMeta
-            state={current.state}
-            phrase={phrase}
-            sha={current.sha}
-          />
+          <PublicationMeta status={current} />
         </PublicationPill>
       ) : (
         <PublicationTrigger
           label={label}
           kind={referenceKind(input.subject)}
-          state={current.state}
-          detail={detail}
-          phrase={phrase}
-          sha={current.sha}
+          status={current}
           open={input.panel === "switcher"}
           onOpen={() => input.onPanel("switcher")}
         />

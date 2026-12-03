@@ -20,8 +20,9 @@ import {
 /**
  * The chrome around every viewer screen and the entries into its stage. The
  * ready stage is checked in `viewer-ready-stage.spec.ts`, the stage's recovery
- * in `viewer-recovery.spec.ts`, its build cards in `viewer-builds.spec.ts` and
- * the panels' rows in `viewer-panels.spec.ts`.
+ * in `viewer-recovery.spec.ts`, its build cards in `viewer-builds.spec.ts`,
+ * the panels' rows in `viewer-panels.spec.ts` and the narrowing full bar in
+ * `viewer-narrowing.spec.ts`.
  */
 
 /**
@@ -189,54 +190,6 @@ for (const viewport of ["desktop", "mobile"] as const)
           });
       }
     });
-
-    if (viewport === "desktop")
-      test(
-        "the full bar keeps History's label and the SHA at 1180px, then drops them and the divider: " +
-          label,
-        async ({ page }) => {
-          await page.goto(url("standalone"));
-          const viewer = page.locator(".mokly-viewer");
-          const pill = viewer.locator(
-            ".fo-package-slot-center:not(.fo-package-slot-compact) .fo-canvas-pill",
-          );
-          const history = viewer
-            .getByRole("button", { name: "History", exact: true })
-            .filter({ visible: true });
-          const more = viewer.getByRole("button", {
-            name: "More",
-            exact: true,
-          });
-          // Each width sits between two of the bar's rules, widest first.
-          for (const [width, shown] of [
-            [1180, { label: "History", sha: true, rule: true }],
-            [1174, { label: "History", sha: false, rule: true }],
-            [1100, { label: "", sha: false, rule: true }],
-            [1040, { label: "", sha: false, rule: false }],
-          ] as const) {
-            await page.setViewportSize({ width, height: size.height });
-            const at = ` at ${width}px`;
-            await expect(history, "History" + at).toHaveText(shown.label);
-            await expect(pill.locator(".mono-value"), "SHA" + at).toBeVisible({
-              visible: shown.sha,
-            });
-            // A ready branch's pill shows no phrase, so its divider, which
-            // gives way at the same width, stands for it.
-            await expect(
-              pill.locator(".fo-canvas-pill-rule"),
-              "divider" + at,
-            ).toBeVisible({ visible: shown.rule });
-            await expect(
-              pill.locator('.fo-top-state > [aria-hidden="true"]'),
-              "dot" + at,
-            ).toBeVisible();
-            await expect(more, "More" + at).toBeHidden();
-          }
-          await page.setViewportSize({ width: 1000, height: size.height });
-          await expect(more).toBeVisible();
-          await expect(history).toHaveCount(0);
-        },
-      );
 
     if (viewport === "desktop")
       test(

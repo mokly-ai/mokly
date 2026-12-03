@@ -95,16 +95,3 @@ test("a pull request without an observed author names no author", async () => {
     "#8 Retain the author login, Ready, 76d15b6",
   );
 });
-
-test("a ready pill shows no state phrase, only a pull request's author", async () => {
-  // The dot shows that the publication is ready, and the tooltip names the
-  // state in words. Every other state shows its phrase.
-  const { shownPhrase } = await import("../../../screens/viewer/slots");
-  assert.equal(shownPhrase("ready", "Ready"), undefined);
-  assert.equal(shownPhrase("ready", "Ready", "octocat"), "octocat");
-  assert.equal(
-    shownPhrase("publishing", "Publishing now", "octocat"),
-    "octocat · Publishing now",
-  );
-  assert.equal(shownPhrase("failed", "Unable to publish"), "Unable to publish");
-});
