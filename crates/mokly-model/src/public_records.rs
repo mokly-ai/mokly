@@ -38,6 +38,17 @@ pub struct CatalogueVisual {
     pub views: Vec<CatalogueView>,
 }
 
+/// The story rendered by one component page.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
+pub struct CatalogueStory {
+    /// Display name in Storybook.
+    pub name: String,
+    /// Address in the published Storybook, when available.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub url: Option<String>,
+}
+
 /// Literal page record discriminant.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 pub enum CataloguePageKind {

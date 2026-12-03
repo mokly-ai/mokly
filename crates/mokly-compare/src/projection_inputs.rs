@@ -10,6 +10,11 @@ use crate::comparison_types::{ComparisonResult, EntryClassification};
 use crate::error::Result;
 use crate::projection_context::Context;
 
+/// Append the caller input changes of the paired views of one entry.
+///
+/// A view whose two sides have the same document bytes has no input change,
+/// because the instance markers of those bytes carry each instance key and props
+/// key. It skips the base usage read, which can compose the base document again.
 pub(crate) fn append(
     path: &str,
     detail: &EntryDetail,
@@ -19,6 +24,9 @@ pub(crate) fn append(
     result: &ComparisonResult,
 ) -> Result<()> {
     for document in &classification.documents {
+        if document.same_document {
+            continue;
+        }
         let Some(route) = &document.before_route else {
             continue;
         };

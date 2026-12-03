@@ -25,5 +25,11 @@
 - **Related:**
   - `plans/follow-ups/viewer-data-hides-detail-paths.md` has the same class of problem, and the same kind of export answers both.
   - `plans/follow-ups/detail-position-error-not-exported.md`: the same kind of decision. Its recommended option exports the position error of the detail decoder from `@mokly/viewer`, a new public export, as B here adds one. The user can answer both with one rule for new public exports.
+  - [story-mockup-details-rows.md](./story-mockup-details-rows.md): the same
+    class: the story artboards copy the viewer's Details rows, and they draw
+    them wrong.
+  - [canvas-component-heads-details-rows.md](./canvas-component-heads-details-rows.md):
+    the same class: the Canvas component heads copy the viewer's Details rows,
+    and they draw them wrong.
 - **Recommendation:** B. One rule then drives the shell and its drawings.
 - **Action:** ask the user, because B adds a public export to a Mokly package, which no requirement covers.

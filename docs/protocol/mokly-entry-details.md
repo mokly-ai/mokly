@@ -47,8 +47,8 @@ Each file has a head, a record table and its entries:
 Each entry carries its `path` and its `details`: the description, the
 rationale and the related docs, which the
 [index records](./mokly-catalogue.md#index-records) do not carry. A screen or
-component entry also carries `props`, the entry's own props or a variant's
-merged props, in the shape of the
+component entry also carries its [complete props](./mokly-entry-props.md#one-model)
+as `props`, in the shape of the
 [canonical wire props](./mokly-component-props.md#canonical-wire-props). It
 carries one view for each view of its index record, in the same order. Each
 view carries the `documentKey` of its document and its usage, which names

@@ -149,16 +149,21 @@ The exact message is
 `{module} export {name} ({viewport}, {colorScheme}): unexported component {title} from {definedIn}`.
 The prefix identifies the invoking entry. The defining module can be an
 imported helper. If its module is outside the owned repository sources,
-`{definedIn}` is `unknown module`. Mokly never registers an unreachable
-component page.
+`{definedIn}` is `unknown module`. Under the Vite adapter, a
+[split between folder graphs](./mokly-vite-adapter-graph-splits.md#splits-between-graphs)
+adds the clause
+`; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}`
+to the end of the message. Mokly never registers an unreachable component
+page.
 
 ## Instances And Ownership
 
 `moklyInstance` is wrapper-only kebab-case input, stripped before consumer
 rendering; `mokly-instance` is its attribute form on a component element in
-an HTML body. Its default, scope, stable key, duplicate rules, and sentinels
-belong to [Component Instance Identity](./mokly-instances.md). Each rendered
-instance is an ownership region of the composed tree under the
+an HTML body. Its fallbacks, scope, stable key, numbered ids, and sentinels
+belong to [Component Instance Identity](./mokly-instances.md) and its
+[id rules](./mokly-instance-ids.md). Each rendered instance is an ownership
+region of the composed tree under the
 [comparison contract](./mokly-comparison.md#markers): the core attaches the
 region to an HTML component it renders, and reads a sidecar fragment's
 markers into the same regions. Usage derives from those regions, so only
@@ -187,15 +192,17 @@ configured and declared stylesheets. Serve, `build`,
 and Changes use the same rendered documents. Nothing is written to the
 repository.
 
-The index record of a component carries `slots`, `suppliedSlots`, `views`,
-and `variantOf` exactly on a variant, under the
-[catalogue contract](./mokly-catalogue.md); a parent has its own views and an
-empty `suppliedSlots`. The family file of the
-[entry details](./mokly-entry-details.md) carries `propSchema` and `controls`
-once for the family, each entry's `props` in the wire form, per-view usage
-and resource evidence, and the usage lists.
-Comparison metadata and props contain no timestamps, absolute checkout paths,
-function bodies, or transient control values. Only data props are serialized
+A component's index record carries `slots`, `suppliedSlots` and `views`.
+Only a variant carries `variantOf` under the
+[catalogue contract](./mokly-catalogue.md). A parent has its own views and an
+empty `suppliedSlots`. The parent and each variant of a stories file carry
+`story`, the story that the page renders, under the
+[Storybook link rules](./mokly-storybook-links.md#the-story-field). The
+[family file](./mokly-entry-details.md) carries the prop schema and controls
+once, and each entry's props in wire form, per-view usage and resource
+evidence. It also carries the usage lists.
+Mokly adds no timestamp, absolute checkout path, function body, or transient
+control value to comparison metadata or props. Only data props are serialized
 as values; slots serialize ownership references and rendered material, never
 React elements or executable definitions. Inspector values come from the
 recorded props. Source metadata is repository-relative and secondary to the

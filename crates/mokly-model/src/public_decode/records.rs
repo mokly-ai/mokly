@@ -63,6 +63,7 @@ fn component<E: Error>(raw: &mut Record) -> Result<CatalogueComponentFields, E> 
         visual: visual(raw)?,
         slots: raw.required("slots")?,
         supplied_slots: raw.required("suppliedSlots")?,
+        story: raw.optional("story")?,
         comparison: raw.required("comparison")?,
     })
 }

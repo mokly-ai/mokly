@@ -5,7 +5,7 @@
 - **Added:** 2026-11-16, from the branch
   `calummoore/mokly-base-usage-without-restore-g972`, a new problem that the
   options check of its plan found.
-- **Location:** `crates/mokly-compare/src/projection_removed.rs:84-95`,
+- **Location:** `crates/mokly-compare/src/projection_removed.rs` (`details`),
   `crates/mokly-graph/src/session.rs:191` and line 207,
   `crates/mokly-graph/src/session_render.rs:150-153`,
   `crates/mokly-server/src/comparison_graph.rs:205-214`, and
@@ -33,8 +33,8 @@
   - `projection_removed::details` builds the entry detail of each removed
     entry. For each base document plan of the entry, it calls
     `result.before.render(&plan.route)` at
-    `crates/mokly-compare/src/projection_removed.rs:85`. It then copies only
-    the usage of that document into the matching detail view, at lines 90-93.
+    `projection_removed::details` in `crates/mokly-compare/src/projection_removed.rs`.
+    It copies only the usage of that document into the matching detail view.
   - The details of removed pages and documents have no views, because their
     plans have no viewport. Their reads therefore copy nothing.
   - `result.before` is the base capture. When the base validation summary
@@ -61,7 +61,7 @@
     See `crates/mokly-static/src/comparison_output.rs`.
   - On 2026-11-16, `RenderGeneration::comparison_usage` was added in
     `crates/mokly-graph/src/types.rs`. Its default reads `comparison_document`.
-    A capture returns the retained usage of a kept view without a restore, and
+    A capture decodes a kept view's facts without restoring the document, and
     reads other views from its source. Wrappers that add checks keep the
     default, such as `FrozenResources` in
     `crates/mokly-server/src/comparison_graph.rs`. Wrappers that add no checks
@@ -81,8 +81,10 @@
     - `FrozenResources` checks the document digest on both reads, at
       `crates/mokly-server/src/comparison_graph.rs:205-214`.
     - Complete base validation walks every closure before the comparison
-      starts. `crates/mokly-graph/src/session_collection.rs:64-80` runs the
-      capture jobs and records their closures.
+      starts. The session schedules the capture jobs at
+      `crates/mokly-graph/src/session_collection.rs:64-78` and checks their
+      result at lines 79-83. Each job reads its input at
+      `crates/mokly-graph/src/collection_jobs.rs:90-92`.
   - The `marker-reads-head-twice` follow-up proposed a cancellation check at
     the start of `CapturedGeneration::comparison_document`. On 2026-12-02,
     #671 removed the head reads. The cancellation proposal now lives in
@@ -141,7 +143,7 @@
   2026-11-16.
 - **Related:**
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its option B changes `capture_with_bound` and `CapturedGeneration::render`, which this item names.
-  - `plans/follow-ups/detail-view-match-copies.md`: it moves the view match at `projection_removed.rs:90-92` that this item's function holds.
+  - `plans/follow-ups/detail-view-match-copies.md`: it moves the view match of `projection_removed::details`.
   - `plans/follow-ups/duplicate-head-closure-walk.md`: the same code, the document job `artifact` and its closure walk in `crates/mokly-graph/src/session_render.rs`. Its option B lets a closure read walk the closure once. Option B here skips that document job for a removed entry over a base without a capture. The two fixes do not conflict.
   - `plans/follow-ups/removed-component-unproven-empty-lists.md`: the same function. Its options A and B check that the usage which `projection_removed::details` copies into each historical view is ready, before `projection_removed::workspaces` gives the usage lists. B, C and D here change how `details` reads that usage, so the check must read the value that the fix here produces.
   - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same loop of
@@ -152,6 +154,12 @@
     loop with any read. Options B, C, and D here move the loop to a usage read,
     which the check of its option B does not cover. Neither item waits for
     the other.
+  - `plans/follow-ups/input-changes-from-view-comparison.md`: the same kind of
+    second base read, for the input changes of the workspace projection. Its
+    option B carries the props of changed instances in the comparison result,
+    which the recorded call of 2026-11-16 here weighed for whole usages. Its
+    option D skips the base usage read of a removed view, whose usage this
+    item copies. Neither item waits for the other.
 - **Recommendation:** C. It removes the restore and keeps every check and
   error of the current reads. B is simpler, and it gives a base without a
   capture the checks of a captured base. Choose B if the user accepts that

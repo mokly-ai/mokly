@@ -29,13 +29,12 @@ removed entry.
 
 - Screens and components emit one view per effective viewport and colour
   scheme, sorted mobile/light, mobile/dark, desktop/light, desktop/dark; the
-  light-only fallback stays in the viewer. A component parent's views render
-  its own props, and a variant's views render the merged props of the
-  [entry props contract](./mokly-entry-props.md). Documents copy the
-  catalogue's `colorSchemes` and have no views, and their detail carries one
-  document key per scheme. A page's detail carries one document key; pages
-  and use cases have no views and no usage, and a page's resource evidence is
-  in its detail.
+  light-only fallback stays in the viewer. Component parents and variants
+  render their own [complete props](./mokly-entry-props.md#one-model).
+  Documents copy the catalogue's `colorSchemes` and have no views. Their
+  detail carries one document key per scheme. A page's detail carries one
+  document key and its resource evidence. Pages and use cases have no views
+  or usage.
 - A current entry's comparison state is never `removed`; that state is valid
   only inside `removedEntries`. A current entry whose aggregate state is
   `removed` because some of its views were removed projects as `changed`; its

@@ -2,10 +2,11 @@
  * The head of Inspect: the routed entry's title, its `Component` tag, its
  * change status and its description, then its Details rows in the order of
  * the shell design: Path, whose folder segments are breadcrumbs, Source,
- * the address that a screen declares, Moved from, Schemes, Changed views,
- * Location, Variant of, Tags, Related docs and Used by. The rationale
- * follows in its own section. This container reads the catalogue, and
- * `@mokly/ui/inspect-panel` and `@mokly/ui/metadata-row` draw the parts.
+ * Story and Storybook of a stories entry, the address that a screen
+ * declares, Moved from, Schemes, Changed views, Location, Variant of, Tags,
+ * Related docs and Used by. The rationale follows in its own section. This
+ * container reads the catalogue, and `@mokly/ui/inspect-panel` and
+ * `@mokly/ui/metadata-row` draw the parts.
  */
 
 import type { ReactNode } from "react";
@@ -35,6 +36,7 @@ import {
 } from "./details_rows.js";
 import { targetHead } from "./head.js";
 import { useShellStore, type ShellStore } from "./store_context.js";
+import { StoryRows } from "./story_rows.js";
 import { SCHEME_LABELS, type ChangedView } from "./view_marks.js";
 
 /** The schemes a screen renders in, named for the reader. */
@@ -90,6 +92,7 @@ function DetailRows({
       <MetadataRow label="Source">
         <MetadataCode>{entry.details.sourcePath}</MetadataCode>
       </MetadataRow>
+      <StoryRows entry={entry} removed={removed !== undefined} />
       {entry.kind === "screen" && entry.address ? (
         <MetadataRow label="Address" mark="data-inspect-address">
           <MetadataCode>{entry.address}</MetadataCode>

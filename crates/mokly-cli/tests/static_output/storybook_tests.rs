@@ -1,0 +1,104 @@
+//! Static Storybook families use the public index and detail readers.
+
+use std::collections::BTreeSet;
+use std::fs;
+
+use mokly_model::family_validation::FamilyValidation;
+use mokly_model::namespace;
+use mokly_model::public_records::CatalogueComponent;
+use mokly_model::readers;
+use mokly_model::usage::CatalogueUsage;
+
+use super::diagnostic_support::fixture::{fixture, write};
+
+#[test]
+fn stories_share_a_family_file_and_keep_implicit_slot_usage() {
+    let root = fixture();
+    write(
+        root.path(),
+        "specs/badge.tsx",
+        "export function Badge({children}) { return <b>{children}</b>; }",
+    );
+    write(
+        root.path(),
+        "specs/badge.stories.tsx",
+        r#"import { Badge } from "./badge.js";
+export default { title: "Badge", component: Badge };
+export const Main = { render: () => <Badge /> };
+export const Compact = { render: () => <Badge>Compact</Badge> };"#,
+    );
+    write(
+        root.path(),
+        "specs/composite.stories.tsx",
+        r#"import { Badge } from "./badge.js";
+export default { title: "Composite" };
+export const Main = { render: () => <Badge><span>Label</span></Badge> };"#,
+    );
+    let result = root
+        .command()
+        .args(["build", "--no-changes", "--strict", "--out", "site"])
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+
+    let output = root.path().join("site");
+    let index = fs::read_to_string(output.join(namespace::viewer("index.json"))).unwrap();
+    let index = readers::index(&index).unwrap();
+    let badge_records: Vec<_> = index
+        .components
+        .iter()
+        .filter(|component| component.fields().entry.path.starts_with("badge"))
+        .collect();
+    let [
+        CatalogueComponent::Parent(badge),
+        CatalogueComponent::Variant(compact),
+    ] = badge_records.as_slice()
+    else {
+        panic!("expected a Badge parent and variant in the index");
+    };
+    assert_eq!(badge.fields.entry.path, "badge");
+    assert_eq!(badge.fields.story.as_ref().unwrap().name, "Main");
+    assert!(badge.fields.slots.is_empty());
+    assert_eq!(compact.fields.entry.path, "badge/Compact");
+    assert_eq!(compact.fields.story.as_ref().unwrap().name, "Compact");
+    assert_eq!(compact.variant_of, "badge");
+
+    let entries = output.join(namespace::viewer("entries"));
+    let files: BTreeSet<_> = fs::read_dir(&entries)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    assert_eq!(
+        files,
+        BTreeSet::from(["badge.json".into(), "composite.json".into()])
+    );
+    let badge_family =
+        readers::detail(&fs::read_to_string(entries.join("badge.json")).unwrap()).unwrap();
+    assert_eq!(
+        badge_family
+            .iter()
+            .map(|detail| detail.entry.path.as_str())
+            .collect::<Vec<_>>(),
+        ["badge", "badge/Compact"]
+    );
+    let composite_family =
+        readers::detail(&fs::read_to_string(entries.join("composite.json")).unwrap()).unwrap();
+    let mut validation = FamilyValidation::new(&index, badge_family.iter());
+    validation.validate_family(&badge_family).unwrap();
+    validation.validate_family(&composite_family).unwrap();
+    let CatalogueUsage::Ready {
+        instances, slots, ..
+    } = &composite_family[0].views[0].usage
+    else {
+        panic!("expected ready usage");
+    };
+    assert_eq!(instances.len(), 1);
+    assert_eq!(instances[0].component_id, "badge");
+    assert_eq!(slots.len(), 1);
+    assert_eq!(slots[0].name, "children-0");
+    assert_eq!(slots[0].instance_key, instances[0].key);
+}

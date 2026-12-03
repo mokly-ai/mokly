@@ -13,7 +13,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::bundle::BundleState;
 use crate::input_stamp::InputStamp;
-use crate::leases::BundleLease;
+use crate::leases::{BundleEpoch, BundleLease};
 use crate::physical_inputs::PhysicalInputsMock;
 use crate::runtime::Runtime;
 use crate::{bundle_inputs, render_environment};
@@ -74,15 +74,20 @@ fn folder_file_changes_reject_a_retained_marked_generation() {
             persistence_identity: None,
             repository: "/repo".into(),
             settings,
-            lease: Arc::new(BundleLease {
-                id: "retained".into(),
-                epoch: 1,
-                pool: runtime.pool.clone(),
+            storybook_entries: Default::default(),
+            lease: runtime.bundle_leases.remember(BundleLease {
+                epoch: BundleEpoch {
+                    id: "retained".into(),
+                    number: 1,
+                    pool: runtime.pool.clone(),
+                },
+                class_maps_digest: digest(b"{}"),
             }),
-            class_maps_digest: digest(b"{}"),
             definitions: definitions(),
             modules: BTreeMap::from([("entry.ts".into(), vec![])]),
+            folder_graphs: Default::default(),
             module_digests: BTreeMap::new(),
+            imported_assets: Default::default(),
             render: render_environment::RenderEnvironment::default(),
             stamp: InputStamp {
                 files: BTreeMap::from([("/repo/entry.ts".into(), Some("source".into()))]),

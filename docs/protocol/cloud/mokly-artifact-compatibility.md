@@ -94,7 +94,7 @@ versions. The cloud uses them together.
 | Catalogue index                        | 11                             | Plan checks, Changes count, check links, screens and the app's viewer |
 | Entry detail                           | 5                              | The receiver's content check and the app's viewer                     |
 | Static deployment file                 | 1                              | Served unchanged; the receiver parses none                            |
-| Frame probe wire envelope              | 4                              | Packaged frame adapter and frame probe                                |
+| Frame probe wire envelope              | 5                              | Packaged frame adapter and the served frame probe                     |
 | Removed page/document preview metadata | 3                              | Packaged removed-preview reader                                       |
 | Historical snapshot identity domain    | `mokly-historical-snapshot-v3` | Package-generated 64 lowercase hex identity                           |
 
@@ -117,7 +117,7 @@ A producer version string never authorizes a different schema.
 Decision: the receiver has no `moklyVersion` floor, because the version gates
 above already answer 426 to every earlier producer: releases up to 0.16 write
 envelope 2, 0.17 writes index 8, 0.18 to 0.24 write index 9, and 0.25.0
-writes index 10. A separate release floor would refuse no extra producer. The
+and 0.25.1 write index 10. A separate release floor would refuse no extra producer. The
 [content check](../mokly-upload-validation.md#catalogue-content) already checks
 each detail version, and the receiver parses no preview file. Accepting only
 the workspace version would refuse compatible published releases.
@@ -135,7 +135,7 @@ the comparison paths per
 
 ## Stored And Served Paths
 
-Exports use these paths; the cloud stores and serves them unchanged.
+Exports use these paths; the cloud stores them unchanged and serves them unchanged, except the [frame probe](./catalogue-hosting.md#frame-probe).
 
 | Export-relative path                                                        | Purpose                                                                                   |
 | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -195,12 +195,12 @@ transport is a change to the viewer package and its protocol. See
 
 ## Frame Boundary
 
-Published pages use `mokly-viewer/client/frame-probe.js` on channel
-`mokly-frame-probe` at the [listed](../mokly-format-versions.md#version-inventory)
-wire version. The [earlier probe rules](../mokly-frame-probe-wire.md#earlier-probes)
-say which earlier pages run. For a rejected page, the viewer asks the reader to
-update Mokly and publish again.
-Republish such catalogues after the matching app deploys. Stored publications are not converted.
+Published pages load `mokly-viewer/client/frame-probe.js` on channel
+`mokly-frame-probe`. The catalogue server answers that path with the probe of
+its own deploy, as [catalogue hosting](./catalogue-hosting.md#frame-probe) says,
+so the probe speaks the [listed](../mokly-format-versions.md#version-inventory)
+wire version. The page data that the probe reads has no version of its own. A
+change to it raises a catalogue format version. Stored publications are not converted.
 
 The public index and detail readers gate versions and return copies.
 They do not validate content. The receiver checks the content, as

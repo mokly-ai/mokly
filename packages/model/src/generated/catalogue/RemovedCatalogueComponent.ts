@@ -3,6 +3,7 @@
 import type { CatalogueChanges } from "./CatalogueChanges.js";
 import type { CatalogueComponentKind } from "./CatalogueComponentKind.js";
 import type { CatalogueDetails } from "./CatalogueDetails.js";
+import type { CatalogueStory } from "./CatalogueStory.js";
 import type { CatalogueView } from "./CatalogueView.js";
 import type { ColorScheme } from "./ColorScheme.js";
 import type { ComparisonSelection } from "./ComparisonSelection.js";
@@ -29,6 +30,10 @@ slots: Array<string>,
  * Supplied slot names; empty on a parent.
  */
 suppliedSlots: Array<string>,
+/**
+ * The story shown on this page, for entries from stories files.
+ */
+story?: CatalogueStory,
 /**
  * Component comparison eligibility.
  */

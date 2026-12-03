@@ -54,7 +54,9 @@ fallback exists for any boundary.
   folder, entry nodes hold only variants, and folder records can set a title.
 - Version 11 keeps those tree rules. It moves props, prop schemas, controls,
   display text and document keys to entry detail 5. The parent record of
-  each current family holds the id of its family file.
+  each current family holds the id of its family file. Storybook
+  [index fields](./mokly-storybook-links.md#the-story-field) and
+  [usage records](./mokly-component-usage-records.md) use these versions.
 
 ## Catalogue Model
 

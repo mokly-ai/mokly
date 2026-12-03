@@ -54,9 +54,10 @@ pub(crate) fn validate(
             .ok_or_else(|| invalid(ContractViolation::UsageReference))?;
         let component = components
             .iter()
-            .find(|component| component.fields().entry.path == receiver.component_id)
+            .map(CatalogueComponent::fields)
+            .find(|component| component.entry.path == receiver.component_id)
             .ok_or_else(|| invalid(ContractViolation::UsageReference))?;
-        if !component.fields().slots.contains(&slot.name) {
+        if component.story.is_none() && !component.slots.contains(&slot.name) {
             return Err(invalid(ContractViolation::UsageReference));
         }
         let mut edges = vec![format!("i:{}", receiver.key)];

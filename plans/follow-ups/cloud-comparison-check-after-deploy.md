@@ -42,7 +42,7 @@
     marks each view that the change reaches.
     `tests/static_changes_same_document.test.ts:72-81` shows this. A
     stylesheet address names the repository path of the stylesheet, not its
-    bytes, under `docs/protocol/mokly-imported-styles.md:24-29`. So the setup
+    bytes, under `docs/protocol/mokly-imported-styles.md:32-40`. So the setup
     below also changes the markup of one screen.
   - A stylesheet change counts only on the views whose elements the changed
     rule matches, under `docs/guides/catalogue/changes.md:25-33`.
@@ -70,7 +70,7 @@
     origin.
   - The embedded viewer sends its comparison and removed-preview reads
     without credentials. So a private catalogue answers them with 401, under
-    `docs/protocol/cloud/catalogue-hosting.md:179-182`.
+    `docs/protocol/cloud/catalogue-hosting.md:201-204`.
     [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md)
     records that gap. So the check needs a public project.
   - On the free plan, a new project is public. On the Team plan, a new
@@ -82,8 +82,8 @@
     `docs/protocol/cloud/product-accounts-and-roles.md:150-153`. A workspace
     holds one project for each repository and config path, under
     `docs/protocol/cloud/platform-model.md:205-207`.
-  - Mokly 0.25.0 shipped the comparison layout and writes index 10.
-    Main-preview with the index 11 receiver refuses that release. Use the
+  - Mokly 0.25.0 shipped the comparison layout. Releases 0.25.0 and 0.25.1
+    write index 10. Main-preview with the index 11 receiver refuses both. Use the
     workspace CLI for this proof until an index 11 release ships. The
     Publish Proof section of `docs/ops/deploy.md` uses `@mokly/mokly@latest`.
   - The automatic tests run the viewer against local hosts, not against the

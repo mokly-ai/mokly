@@ -33,6 +33,7 @@ use crate::prefetch_state::Flights;
 use crate::reference_index::ReferenceIndex;
 use crate::requests::Requests;
 use crate::resource_inputs::ResourceObserver;
+use crate::stylesheet_text::{KeptStylesheet, StylesheetTexts};
 use crate::types::{
     ComparisonCapture, DocumentPlan, RenderGeneration, RenderSummary, ResourcePlan,
     TemporaryDocument,
@@ -59,6 +60,7 @@ pub(crate) struct State {
     pub(crate) stylesheet_imports: BTreeMap<String, ImportKind>,
     pub(crate) stylesheet_resolution_files: BTreeSet<String>,
     pub(crate) stylesheet_resolution_roots: BTreeMap<String, PathBuf>,
+    pub(crate) stylesheet_text: StylesheetTexts,
     pub(crate) generation_key: String,
     pub(crate) document_keys: BTreeSet<String>,
     pub(crate) matchers: Arc<styles::Matchers>,
@@ -81,6 +83,7 @@ pub(crate) struct SessionInput {
     pub(crate) stylesheet_imports: BTreeMap<String, ImportKind>,
     pub(crate) stylesheet_resolution_files: BTreeSet<String>,
     pub(crate) stylesheet_resolution_roots: BTreeMap<String, PathBuf>,
+    pub(crate) stylesheet_text: StylesheetTexts,
     pub(crate) directories: Vec<DirectoryDependency>,
     pub(crate) config: ResolvedConfig,
     pub(crate) catalogue: PreparedCatalogue,
@@ -237,6 +240,9 @@ impl RenderGeneration for Session {
     }
     fn resource_routes(&self) -> Vec<String> {
         self.state.resources.keys().cloned().collect()
+    }
+    fn kept_stylesheet(&self, route: &str) -> Option<KeptStylesheet> {
+        self.state.stylesheet_text.get(route)
     }
     fn render_props(&self, route: &str, props: &Props) -> Result<TemporaryDocument> {
         temporary::render(self, route, props)

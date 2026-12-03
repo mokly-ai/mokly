@@ -4,8 +4,7 @@ This runbook covers a Mokly change that changes a format that the receiver or
 the viewer reads. The cloud uses the workspace Mokly packages, so the Deploy
 run of the merge commit deploys such a change; no package release or pin bump
 is involved. The runbook holds the cutover to catalogue index 11 and entry
-detail 5, the frame upgrade from wire version 3 to 4, and the earlier 0.18
-format cutover from 0.14.
+detail 5, frame wire upgrades, and the earlier 0.18 format cutover from 0.14.
 [Deployment](./deploy.md) holds the publish proof commands.
 
 ## Index 11 Cutover
@@ -47,14 +46,21 @@ database reset, and the cloud converts no stored publication.
 
 ## Frame Upgrade
 
-1. Deploy the app and API from `main`. The workspace viewer requires frame
-   wire version 4, and pages from 0.19 use frame wire version 3.
-2. Republish each hosted catalogue with the workspace CLI from a clean
-   committed checkout of the deployed commit. Use the publish command below.
-3. Run the [publish proof](./deploy.md#publish-proof).
+1. Deploy the app, the API and the catalogue server from `main`. The
+   catalogue server sends the frame probe of the deployed commit to each page
+   that loads `mokly-viewer/client/frame-probe.js`, as
+   [catalogue hosting](../protocol/cloud/catalogue-hosting.md#frame-probe)
+   says. Those publications need no republish.
+2. Run the [publish proof](./deploy.md#publish-proof).
 
-The frame upgrade changes no other format. The upgrade needs no database reset. Existing publications keep their bytes.
-Their frame interaction needs a new publication from a matching CLI.
+A frame wire change on its own keeps the accepted upload and catalogue
+versions. It needs no database reset. Existing publications keep their bytes
+and their frame interaction needs no republication. An installed desktop shell
+with an older adapter needs a release that speaks the served probe's wire
+version.
+
+The earlier move from wire version 3 to 4 kept upload envelope 3, catalogue
+index 9, and entry detail 4.
 
 The steps below apply only to environments that still need the earlier
 0.18 format cutover from 0.14. Republish with the workspace CLI after that

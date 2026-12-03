@@ -1,5 +1,14 @@
 import { createHash } from "node:crypto";
 
+import type { ComponentWireValue } from "../generated/sidecar/ComponentWireValue.js";
+
+export const maxDataNodes = 10_000;
+export const maxDataDepth = 64;
+
+export function reservedDataKey(key: string): boolean {
+  return ["__proto__", "constructor", "prototype"].includes(key);
+}
+
 export class DataError extends Error {
   constructor(
     readonly path: string,
@@ -14,7 +23,7 @@ export function copyData(value: unknown, allowReservedKeys = false): unknown {
   let nodes = 0;
   const seen = new Set<object>();
   function visit(input: unknown, depth: number, at: string): unknown {
-    if (++nodes > 10_000 || depth > 64)
+    if (++nodes > maxDataNodes || depth > maxDataDepth)
       throw new DataError(at, "data exceeds its bounds");
     if (
       input === null ||
@@ -41,8 +50,7 @@ export function copyData(value: unknown, allowReservedKeys = false): unknown {
       if (
         !descriptor.enumerable ||
         !("value" in descriptor) ||
-        (!allowReservedKeys &&
-          ["__proto__", "constructor", "prototype"].includes(key))
+        (!allowReservedKeys && reservedDataKey(key))
       )
         throw new DataError(
           `${at}/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`,
@@ -77,29 +85,31 @@ export function copyData(value: unknown, allowReservedKeys = false): unknown {
 }
 
 /** Canonical tagged values preserve negative zero and UTF-16 key ordering. */
-export function encodeData(value: unknown): unknown {
+export function encodeData(value: unknown): ComponentWireValue {
   if (value === null) return ["null"];
   if (typeof value === "number")
     return ["number", Object.is(value, -0) ? "-0" : String(value)];
-  if (typeof value === "string" || typeof value === "boolean")
-    return [typeof value, value];
+  if (typeof value === "string") return ["string", value];
+  if (typeof value === "boolean") return ["boolean", value];
   if (Array.isArray(value)) return ["array", value.map(encodeData)];
   return ["object", encodeEntries(value as Record<string, unknown>)];
 }
 
 /** The tagged value of each key of plain data, in UTF-16 key order. */
-function encodeEntries(data: Record<string, unknown>): [string, unknown][] {
+function encodeEntries(
+  data: Record<string, unknown>,
+): [string, ComponentWireValue][] {
   return Object.keys(data)
     .sort()
     .map((key) => [key, encodeData(data[key])]);
 }
 
 /**
- * The wire props and the material key of props that `copyData` already
- * copied, from one encoding. The key equals `reviewMaterialKey` of the props.
+ * The wire props and the material key of validated plain props, from one
+ * encoding. The key equals `reviewMaterialKey` of the props.
  */
 export function encodeProps(props: Record<string, unknown>): {
-  props: Record<string, unknown>;
+  props: Record<string, ComponentWireValue>;
   key: string;
 } {
   const entries = encodeEntries(props);

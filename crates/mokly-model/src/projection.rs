@@ -138,6 +138,7 @@ pub fn index(model: &CatalogueModel, keys: &[ViewKey], state: &Publication) -> C
                 visual,
                 slots,
                 supplied_slots,
+                story,
                 ..
             } => {
                 let fields = CatalogueComponentFields {
@@ -146,6 +147,7 @@ pub fn index(model: &CatalogueModel, keys: &[ViewKey], state: &Publication) -> C
                     visual: projection_records::visual(visual, entry_keys, state.changes_status),
                     slots: slots.clone(),
                     supplied_slots: supplied_slots.clone(),
+                    story: story.clone(),
                     comparison: projection_records::comparison(state.changes_status),
                 };
                 result.components.push(match &entry.metadata.variant_of {

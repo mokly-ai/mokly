@@ -63,7 +63,8 @@
 - **Wider fix:** None. This is a cost, not a defect class.
 - **Previous examples:** None found.
 - **Related:** `plans/follow-ups/sidecar-render-later-gains.md` holds the
-  smaller later gains of the same plan.
+  style `Scope` element, the smaller later gain of the same plan that waits
+  for a decision.
 - **Recommendation:** A, when the build still misses its goal after the
   merged work. It removes the largest cost after React that Mokly controls
   in the sidecar, and the core already parses each fragment.

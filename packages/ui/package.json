@@ -1,6 +1,6 @@
 {
   "name": "@mokly/ui",
-  "version": "0.25.0",
+  "version": "0.25.1",
   "description": "Presentational components and stylesheets of the Mokly Browse shell.",
   "license": "MIT",
   "type": "module",
@@ -115,6 +115,10 @@
     "./entry-bar": {
       "types": "./dist/entry-bar/entry-bar.d.ts",
       "import": "./dist/entry-bar/entry-bar.js"
+    },
+    "./external-link": {
+      "types": "./dist/external-link/external-link.d.ts",
+      "import": "./dist/external-link/external-link.js"
     },
     "./floating-panel": {
       "types": "./dist/floating-panel/floating-panel.d.ts",

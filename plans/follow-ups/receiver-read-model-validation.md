@@ -10,7 +10,7 @@
   - **Read model:** the JSON that the Mokly core writes for the viewer: the
     catalogue index at `mokly-viewer/index.json`, and the entry details. In
     release `v0.24.0` of 2026-12-01, the index has version 9. Release
-    `v0.25.0` writes index 10. Each release uses entry detail version 4.
+    `v0.25.0` and `v0.25.1` write index 10. All three releases use entry detail version 4.
     The change to index 11 and entry detail 5 writes one family file for each current family, a
     parent and its variants, and one historical file for each removed entry.
   - **Receiver:** a catalogue service that accepts the uploads of
@@ -79,8 +79,8 @@
     keyword.
   - Before they discard unknown fields, the lenient readers walk the original
     JSON for private evidence and unsafe public paths. The walk permits
-    authored props and schema property names. It stops at a depth of 128 and
-    at 5,000,000 visited values.
+    authored props and schema property names. It stops at a depth of 128, or
+    256 inside prop data, and at 5,000,000 visited values.
   - The strict readers `readers::index` and `readers::detail` stay. They
     reject every unknown field.
   - `docs/protocol/mokly-catalogue-serialization.md`, section Versions, gives
@@ -271,8 +271,7 @@
     `crates/mokly-model/src/family_validation.rs:46`. After that change, the
     receiver accepts index version 11 only.
   - A release that writes index version 11 and entry detail version 5, for
-    the smoke test. Release `v0.25.0` writes index version 10 and entry
-    detail version 4.
+    the smoke test. Releases `v0.25.0` and `v0.25.1` write index version 10 and entry detail version 4.
 - **Done when:** The deployed Cloud receiver rejects the bad upload with 400
   or 422, and the CLI reports `upload-invalid-bundle`. It accepts the good
   upload, and the embedded viewer shows that catalogue. The status lines
@@ -298,6 +297,23 @@
     the same code. The content check of this task reads the stored index at
     Complete, through the `load` call at
     `crates/mkc-publications/src/completion.rs:131` that that item changes.
+  - [index-readers-accept-any-story-url.md](./index-readers-accept-any-story-url.md)
+    asks whether the core readers reject a `story.url` that is not a web
+    address. This task carries that rule to Mokly Cloud uploads.
+  - [index-readers-accept-misplaced-story.md](./index-readers-accept-misplaced-story.md)
+    asks whether the core readers reject a `story` field outside a current
+    component record. This task carries that rule to Mokly Cloud uploads.
+  - [public-reader-depth-limit.md](./public-reader-depth-limit.md) asks
+    whether the depth limit of 128 leaves the privacy walk of the lenient
+    readers. Today that limit rejects an index whose entry path has 64
+    segments, so this task inherits it.
+  - [usage-record-format-versions.md](./usage-record-format-versions.md)
+    records the earlier compatibility gap for story usage. Index 11 and
+    entry detail 5 carry those usage rules together. This task runs their
+    current readers at upload.
+  - The 2026-11-28 "The catalogue index nears the file ceiling" item
+    proposed moving per-entry fields out of the index. Index 11 does so and
+    already updates the receiver's index gate.
   - [receiver-buffered-decode-lint.md](./receiver-buffered-decode-lint.md)
     covers the same class: the core readers that this task runs on uploads
     parse the whole text into one `serde_json::Value`, and its lint covers

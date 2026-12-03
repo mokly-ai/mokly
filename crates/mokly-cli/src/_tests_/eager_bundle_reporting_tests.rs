@@ -87,10 +87,14 @@ fn eager_base_first_bundle_cache_reports_only_after_adoption() {
         entry_files: Vec::new(),
         renderer: None,
         stories_files: Vec::new(),
+        instance_name_props: None,
+        storybook_folders: Default::default(),
         source_root: "/base".into(),
         configuration_directory: ".".into(),
         repository_roots: Vec::new(),
         module_resolution: Default::default(),
+        vite: false,
+        vite_inputs: None,
     });
     let before = output.lock().unwrap().clone();
     let was_announced = announced.load(Ordering::Acquire);

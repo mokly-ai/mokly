@@ -6,9 +6,12 @@
   `calummoore/conductive-cheaper-sidecar-renders-63nf`. On 2026-12-02 Cal
   chose option B for that branch and asked to record H as a later gain that
   waits for a separate decision.
-- **Location:** `packages/mokly/src/authoring/components.ts:84`, the
+- **Location:** `packages/mokly/src/authoring/components.ts:73`, the
   `validatePropValues` call of each component instance, and
-  `packages/mokly/src/authoring/usage.ts:15`, `invocationSource`.
+  `packages/mokly/src/authoring/usage.ts:108-140`, `invocationSource`.
+  The component wrapper and the Storybook use at
+  `packages/mokly/src/sidecar/story-use-instance.ts:125-130` share the
+  `sourcePaths` map from `packages/mokly/src/sidecar/render-session.ts:73`.
 - **Reason:** A memo keeps state across renders, and the task of the branch
   above excluded a store or a cache of render results across views. Only the
   user can say whether such a memo falls under that exclusion.
@@ -36,6 +39,10 @@
     0.1 s.
   - A Conductive build renders the same components with the same props many
     times: in four views of each entry, and in the head and the base trees.
+  - Since branch `calummoore/conductive-sidecar-render-later-gains-2xfa`, each
+    render keeps one invocation-source result for each file name, in
+    `sourcePaths` of the render session. So a memo across renders saves only
+    the first resolution of each file in each render.
 - **Problem:** Each render validates props and resolves invocation sources
   again, also for an input that the same sidecar already checked.
 - **Impact if no action:** About 5% of the busy CPU of each sidecar stays on
@@ -45,7 +52,8 @@
 - **Options:**
   - **A.** Keep one invocation-source result for each file name within one
     render only. It keeps no state across renders, and it gains about 1%.
-    Effort: Small.
+    Branch `calummoore/conductive-sidecar-render-later-gains-2xfa` applied it
+    on 2026-12-02. Effort: Small.
   - **B.** Keep bounded memos across the renders of one sidecar: the
     validation verdict keyed by the schema and the props digest, and the
     invocation-source path keyed by the file name. The props digest must
@@ -58,9 +66,9 @@
   `packages/mokly/src/sidecar/export-name-cache.ts` is a bounded memo of one
   sidecar process.
 - **Related:** `plans/follow-ups/sidecar-render-later-gains.md` holds the
-  other later gains of the same plan. Its option A also keeps one
-  invocation-source result for each file within a render.
+  style `Scope` element, the other later gain of the same plan that waits for
+  a decision.
 - **Recommendation:** B, when the user confirms that a memo of a check is
-  not a cache of render results. Otherwise A.
+  not a cache of render results. Otherwise C, because A is already in place.
 - **Action:** ask the user, because the task excluded caches across views,
   and only the user can say whether a memo of a check is one.

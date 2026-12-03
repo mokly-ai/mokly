@@ -14,6 +14,9 @@ use unimock::{MockFn, Unimock, matching};
 use crate::error::Error;
 use crate::fingerprint::{CapturedTree, InputTree};
 
+#[path = "fingerprint_storybook_tests.rs"]
+mod fingerprint_storybook_tests;
+
 fn config() -> ResolvedConfig {
     ResolvedConfig {
         input: Config::default(),
@@ -27,7 +30,9 @@ fn config() -> ResolvedConfig {
                 files: None,
                 path: None,
                 transparent: None,
+                storybook: None,
             },
+            storybook: ".storybook".into(),
             directory: "/repo/specs".into(),
             identity: "/repo/specs".into(),
         }],

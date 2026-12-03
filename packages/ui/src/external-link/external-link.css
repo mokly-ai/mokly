@@ -1,0 +1,20 @@
+/* A link that leaves the catalogue, in the accent of a metadata value's
+   link: its words, then the external-link icon, which says that it opens in
+   a new tab. A label that only assistive technology reads says so too. */
+.mbk-external-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--mokly-accent, var(--_mokly-private-accent-default));
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mbk-external-link-note {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

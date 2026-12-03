@@ -62,6 +62,7 @@ export async function serve(
   environment: NodeJS.ProcessEnv = process.env,
   extra: string[] = [],
   watch = false,
+  sidecars = 1,
 ) {
   const managed = await serveProcess(
     [
@@ -71,7 +72,7 @@ export async function serve(
       "--port",
       "0",
       "--sidecars",
-      "1",
+      String(sidecars),
       ...extra,
     ],
     root,
@@ -154,20 +155,25 @@ export async function completed(
           await request(`${url}/mokly-viewer/index.json`, { signal })
         ).json(),
       );
-      const record = currentEntry(index, path);
-      assert.ok(record, `Missing live fixture entry: ${path}`);
-      const family = entryDetailRequest(record, true).path;
-      const detail = readDetailEntry(
-        await (
-          await request(`${url}/${familyDetailPath(family)}`, { signal })
-        ).json(),
-        path,
-      );
       if (
         options.requireReady &&
         ["unavailable", "disabled"].includes(index.changesStatus)
       )
         throw new Error(`Changes is ${index.changesStatus}`);
+      const record = currentEntry(index, path);
+      if (!record) {
+        await stream.read();
+        continue;
+      }
+      const family = entryDetailRequest(record, true).path;
+      const response = await request(`${url}/${familyDetailPath(family)}`, {
+        signal,
+      });
+      if (response.status === 404) {
+        await stream.read();
+        continue;
+      }
+      const detail = readDetailEntry(await response.json(), path);
       if (
         detail.revision === index.revision &&
         ["ready", "unavailable", "disabled"].includes(index.changesStatus) &&

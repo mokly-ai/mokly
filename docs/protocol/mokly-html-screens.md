@@ -170,8 +170,9 @@ JavaScript components render through the [sidecar](./mokly-sidecar.md), with
 slot placeholders that report their scope state. The
 [rendering contract](./mokly-rendering.md) owns document composition and
 assembly. Rendering writes nothing to the repository. Serve, `build`,
-Changes, and publish use the same rendering. An HTML-only catalogue never
-starts a sidecar.
+Changes, and publish use the same rendering. The
+[sidecar start rules](./mokly-sidecar-pool.md#sidecar-pool) say when a
+catalogue starts a sidecar.
 
 ## Diagnostics
 

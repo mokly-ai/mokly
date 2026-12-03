@@ -7,7 +7,7 @@
   review split off two test and docs findings.
 - **Location:** `crates/mokly-static/src/comparison_details.rs:58`,
   `crates/mokly-graph/src/workers.rs:239`,
-  `crates/mokly-graph/src/_tests_/stylesheet_workers_tests.rs:111`, and
+  `crates/mokly-graph/src/_tests_/stylesheet_workers_tests.rs:113`, and
   `crates/mokly-graph/workers.md:11`.
 - **Reason:** The fix is a new public module in `mokly-graph` that moves the
   stylesheet scheduler too, which is larger than the review fixes of the branch
@@ -41,7 +41,7 @@
   projection has a test with an overlapping failure,
   `a_failed_path_stops_every_projection_of_a_later_path_that_has_not_started`
   in `crates/mokly-static/src/_tests_/comparison_details_tests.rs:97`. The
-  stylesheet test (`stylesheet_workers_tests.rs:111`) has one failing root on a
+  stylesheet test (`stylesheet_workers_tests.rs:113`) has one failing root on a
   one-worker pool, so the same break passes every stylesheet test.
 - **Impact if no action:** Each new parallel caller repeats the stop, and a
   wrong copy does more work after a failure than serial code did, with no
@@ -121,6 +121,14 @@
     overlap test that C moves is a recorded case of that class.
   - `plans/follow-ups/indexed-overlap-test-hangs-serially.md`: the overlap test
     of the helper goes beside its test file and can use its deadline.
+  - `plans/follow-ups/serve-preparation-compresses-stylesheets.md`: its
+    option E compresses each stylesheet text in the root jobs that
+    `ThreadWorkers::stylesheets` schedules, which C here moves.
+  - `plans/follow-ups/preparation-passes-skip-cancel-check.md`: the same root
+    jobs. Its options D and E change the root jobs that
+    `ThreadWorkers::stylesheets` schedules and their scheduler, which C here
+    moves. Its option A checks only the loop after the jobs and the
+    watch-rules walk. Neither item waits for the other.
 - **Recommendation:** C. One helper owns the slots and the stop, and its tests
   cover the overlap for every caller.
 - **Action:** fix after merge, apply C, because it adds a public API in

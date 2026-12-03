@@ -145,7 +145,11 @@
         "design/canvas/stage/component-set/disabled",
         "design/canvas/stage/document/failed",
         "design/canvas/stage/document/loading",
-        "design/canvas/stage/home"
+        "design/canvas/stage/home",
+        "design/canvas/stories/failed",
+        "design/canvas/stories/storybook",
+        "design/canvas/stories/storybook/added",
+        "design/canvas/stories/storybook/changes-filter"
       ]
     },
     {
@@ -233,7 +237,11 @@
         "design/canvas/props/states/invalid-together",
         "design/canvas/stage/component-set/disabled",
         "design/canvas/stage/document/failed",
-        "design/canvas/stage/document/loading"
+        "design/canvas/stage/document/loading",
+        "design/canvas/stories/failed",
+        "design/canvas/stories/storybook",
+        "design/canvas/stories/storybook/added",
+        "design/canvas/stories/storybook/changes-filter"
       ]
     },
     {
@@ -274,7 +282,8 @@
         "design/canvas/outcomes/removed/loading",
         "design/canvas/outcomes/removed/long",
         "design/canvas/outcomes/removed/unavailable",
-        "design/canvas/stage/home"
+        "design/canvas/stage/home",
+        "design/canvas/stories/failed/changes"
       ]
     },
     {
@@ -329,7 +338,11 @@
         "design/canvas/props/states/invalid-together",
         "design/canvas/stage/component-set/disabled",
         "design/canvas/stage/document/failed",
-        "design/canvas/stage/document/loading"
+        "design/canvas/stage/document/loading",
+        "design/canvas/stories/failed",
+        "design/canvas/stories/storybook",
+        "design/canvas/stories/storybook/added",
+        "design/canvas/stories/storybook/changes-filter"
       ]
     },
     {
@@ -378,7 +391,8 @@
         "design/canvas/stage/document/failed",
         "design/canvas/stage/document/light-only",
         "design/canvas/stage/document/loading",
-        "design/canvas/stage/home"
+        "design/canvas/stage/home",
+        "design/canvas/stories/failed/changes"
       ]
     },
     {
@@ -428,7 +442,11 @@
         "design/canvas/props/states/expired",
         "design/canvas/props/states/invalid",
         "design/canvas/props/states/invalid-together",
-        "design/canvas/stage/component-set/disabled"
+        "design/canvas/stage/component-set/disabled",
+        "design/canvas/stories/failed",
+        "design/canvas/stories/storybook",
+        "design/canvas/stories/storybook/added",
+        "design/canvas/stories/storybook/changes-filter"
       ]
     },
     {
@@ -677,6 +695,16 @@
     },
     {
       "family": "canvas",
+      "component": "controls/external-link",
+      "reason": "The story states whose Details link the shown story in the published Storybook. A phone draws the link in the Inspect sheet.",
+      "only": [
+        "design/canvas/stories/failed",
+        "design/canvas/stories/storybook",
+        "design/canvas/stories/storybook/changes-filter"
+      ]
+    },
+    {
+      "family": "canvas",
       "component": "canvas/selection",
       "reason": "The selection states draw the selected instance on its frame, or the selected frame of a variant set.",
       "only": [
@@ -801,7 +829,9 @@
         "design/canvas/props/states/expired",
         "design/canvas/props/states/invalid",
         "design/canvas/props/states/invalid-together",
-        "design/canvas/stage/component-set/disabled"
+        "design/canvas/stage/component-set/disabled",
+        "design/canvas/stories/failed",
+        "design/canvas/stories/storybook/added"
       ]
     },
     {

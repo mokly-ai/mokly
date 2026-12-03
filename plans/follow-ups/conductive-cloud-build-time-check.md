@@ -8,8 +8,8 @@
   entry of "Template Releases" in the section "Live Evidence". It holds the
   480.8 s baseline, and step 4 records the results there.
 - **Reason:** The Mokly Cloud receiver accepts only index 11 after the
-  cutover. Release 0.25.0 writes index 10, so the managed build in step 3
-  needs a newer release.
+  cutover. Mokly releases through 0.25.1 write an older index. The managed
+  build in step 3 needs a newer release.
 
 - **Terms:**
   - Conductive: the repository `Firna-AI/conductive`, a large Mokly catalogue
@@ -62,6 +62,14 @@
   Its setting had changed at 23:46Z on 2026-11-30. The "Live Evidence"
   section of `docs/ops/build-template.md` records the rollouts and the build
   checks.
+  `mokly-build-v11` has the Dockerfile and the resources of v10. Its start
+  command turns on swap, which #631 added. Since 2026-12-03, the `mokly`
+  binary turns off transparent huge pages for its process at its start on
+  Linux, and a valid `MIMALLOC_ALLOW_THP` value in the environment keeps
+  priority. So a run of an `@mokly/mokly` release with that switch also
+  includes the cost of that change in its time. #687 closed the earlier
+  transparent huge pages item. Its build and publish measurements covered
+  the same cloud runner command.
 - **Task:**
   1. Use `@mokly/mokly` 0.23.0 as the old CLI and 0.24.0 as the new CLI.
      Release 0.24.0 from #619 on 2026-12-01 is the first release with parallel
@@ -81,12 +89,12 @@
      the "Maximum resident set size" of each run. Step 2 keeps
      `mokly-build-v10`, the template of the 480.8 s baseline, so that its runs
      compare with that baseline.
-  3. Wait for the first `@mokly/mokly` release newer than 0.25.0 that writes
+  3. Wait for the first `@mokly/mokly` release newer than 0.25.1 that writes
      catalogue index version 11. `crates/mokly-model/src/versions.rs:4` at its
      tag gives 11. The Mokly Cloud receiver accepts only that index version
      (`crates/mkc-mokly-contract/src/index.rs:15`). It refuses an older index
      with HTTP 426 and the message "Update Mokly to a release newer than
-     0.25.0, then publish again." (`crates/mkc-api/src/upload_error.rs:23`,
+     0.25.1, then publish again." (`crates/mkc-api/src/upload_error.rs:23`,
      `docs/protocol/cloud/rest-api-surface.md:145-148`). Update conductive
      to pin that release and push to its default branch. A push build of
      the default branch runs without Changes
@@ -132,8 +140,8 @@
     `plans/follow-ups/hosted-upload-reuse-check.md` and
     `plans/follow-ups/viewer-frames-refuse-desktop-host.md`: a shared wait
     for the first `@mokly/mokly` release that writes catalogue index 11.
-    Only the frame proof after the cutover shares that wait. Desktop 0.4.1
-    includes the frame changes from #633 and #634 and reads index 9.
+    Only the frame proof after the cutover shares that wait. Desktop 0.5.0
+    introduced wire version 5 and reads index 10.
   - `plans/follow-ups/stream-forwarders-untested.md`: a weaker link, the same
     measurement. A dropped forwarder turns off the parallel output reads that
     the `output.stage` span of step 2 measures. On conductive, assembly took
@@ -142,7 +150,3 @@
   - [default-sidecar-count.md](./default-sidecar-count.md): a shared cost, the
     build time of Conductive at `3371d05f2`. That item compared sidecar counts
     with `@mokly/mokly` 0.21.0 on the 8-vCPU template `mokly-build-v9`.
-  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md):
-    the same Conductive cloud build and runner code at
-    `crates/mkc-build-sandbox/src/command.rs:36`, so a time cost of turning off
-    transparent huge pages would show in the times of this task.

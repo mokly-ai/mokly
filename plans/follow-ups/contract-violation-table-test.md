@@ -69,6 +69,11 @@
     the `is_err()` loop of
     `crates/mokly-model/src/_tests_/public_reader_tests.rs`. One branch can
     add the four rows once.
+  - `plans/follow-ups/index-readers-accept-misplaced-story.md` and
+    `plans/follow-ups/index-readers-accept-any-story-url.md`: the same reader
+    contract. Each asks for a new rejection of the `story` field, with a new
+    `ContractViolation` variant. Under A or D here, each such variant needs its
+    own rejected document.
 - **Recommendation:** A. It is the test that the review proposed,
   and it gives every rule a rejected document without a new rejection. D
   best protects the codebase, but its exhaustive `match` adds a compile-time

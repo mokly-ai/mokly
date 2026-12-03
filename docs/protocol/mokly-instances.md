@@ -5,8 +5,10 @@ Status: Detail files that store no key, `propsKey`, `order` or `source` wait for
 ## Identity And Scope
 
 An instance is one logical use of a registered component inside an entry's
-render: a component element in an HTML screen, component, or page body, or a
-`defineComponent` wrapper in a React render or a Storybook story. Its
+render: a component element in an HTML screen, component, or page body, a
+`defineComponent` wrapper in a React render or a Storybook story, or a
+[story component use](./mokly-story-component-uses.md): a JSX element that
+renders the `component` of a stories entry's meta. Its
 `ComponentInstanceRecord` belongs to one view of one screen or component entry
 under the [usage records contract](./mokly-component-usage-records.md). The
 component root of its own entry's page is the entry owner, not a used
@@ -29,14 +31,12 @@ const key = sha256(JSON.stringify(preimage)); // lowercase hex
 Hash UTF-8 bytes with no trailing newline, salt, whitespace, or path prefix.
 The result is exactly 64 lowercase hexadecimal characters. The
 `mokly-instance-v1` domain string is a fixed protocol identifier,
-including its spelling. `id` is the validated local instance id: the
-`mokly-instance` attribute of a component element, or the `moklyInstance`
-prop of a wrapper, defaulting to the final segment of the registered
-component's resolved path, including after index collapse or a declared path
-override. Explicit values use lowercase kebab-case grammar; inferred defaults
-follow the component path's segment grammar. `owner` is `{ kind: "entry" }`
-or `{ kind: "instance", instanceKey }`. The receiving-slot key is the same
-digest operation over `["mokly-slot-v1", instanceKey, name]`.
+including its spelling. `id` is the validated local instance id of the
+[instance id rules](./mokly-instance-ids.md#ids), by default the final
+segment of the registered component's resolved path. `owner` is
+`{ kind: "entry" }` or `{ kind: "instance", instanceKey }`. The
+receiving-slot key is the same digest operation over
+`["mokly-slot-v1", instanceKey, name]`.
 
 The containing entry path, viewport, colour scheme, `componentId`, props, and
 source location are **not** in the instance preimage. In particular, moving an
@@ -55,22 +55,28 @@ owner and the region that contains the output can differ.
 ## Stability Rule
 
 A digest changes if and only if its serialized preimage changes, subject to the
-usual SHA-256 collision assumption. Edits that change it are:
+usual SHA-256 collision assumption. So it changes when one of these inputs
+changes:
 
-- Changing the effective instance id, including changing the final component
-  path segment when it supplies the default.
-- Changing input ownership between entry and instance, or moving the use to a
-  parent with a different instance key.
-- Changing the original receiving slot key, including entering or leaving a
-  slot, renaming its declared slot, or changing its receiving instance's key.
-- Changing an ancestor input key when that change propagates into this
-  instance's owner key or slot key.
+- The effective instance id, under the
+  [instance id rules](./mokly-instance-ids.md#ids) and the
+  [numbered id rules](./mokly-instance-ids.md#numbered-ids).
+- The input owner: the entry, or an instance with its instance key.
+- The original receiving slot key, or its absence. That key is the digest of
+  the key of the receiving instance and the slot name, under
+  [identity and scope](#identity-and-scope). The slot name is a declared slot
+  name or the name of an
+  [implicit slot](./mokly-story-component-uses.md#content).
 
 Edits that keep it, provided those inputs stay the same, are:
 
 - Editing data props, slot content, component implementation, styles or assets.
 - Reordering siblings, or inserting or removing other siblings with distinct
-  ids.
+  ids, when no number changes and no slot name changes. In the content of a
+  story component use, an element without a `key` takes the name of its
+  implicit slot from its position. So an edit that changes the position of
+  such an element, such as a reorder of a list, renames its slot. That edit
+  changes the digest of each instance in that slot.
 - Changing source filename, invocation line or column, comments or formatting.
 - Renaming an entry title or folder title, or moving the containing entry;
   moving between entry scopes can keep the digest but changes the scoped
@@ -82,10 +88,11 @@ Edits that keep it, provided those inputs stay the same, are:
 - Replacing the registered component while keeping an explicit local id;
   `componentId` is recorded separately and Changes can still be material.
 
-Duplicate local ids in the same input scope and placement are build errors.
-Repeated placement comes only from slot content that a component renders more
-than once with the same logical inputs. Never repair collisions with
-positional suffixes: that would break stability under reordering.
+An instance whose id an earlier instance of its input scope holds takes a
+number, with the `instance-numbered` warning, under the
+[numbered id rules](./mokly-instance-ids.md#numbered-ids). Repeated placement
+comes only from slot content that a component renders more than once with the
+same logical inputs, and it repeats no id.
 
 ## Record-Only Resolution
 
@@ -156,11 +163,16 @@ or a selected dependency root omits this optional source metadata.
 The sidecar supplies the location for a `defineComponent` wrapper through the
 JSX development shim of its [bundling rules](./mokly-sidecar.md#bundling). The
 location reaches only wrappers that `defineComponent` identified, through the
-reserved `__moklySource` prop. The wrapper strips `__moklySource` before prop and slot validation, hashing, and
-the consumer render, exactly as it strips `moklyInstance`. The name is
+reserved `__moklySource` prop. The shim passes the invocation `key` of a
+wrapper through the reserved `__moklyKey` prop. The wrapper strips
+`__moklySource` and `__moklyKey` before prop and slot validation, hashing, and
+the consumer render, exactly as it strips `moklyInstance`. Both names are
 reserved from authored props and slots, and no development runtime or
 attribute reaches the fragment. Programmatic `createElement` calls and
-transformed modules without invocation information omit `source`.
+transformed modules without invocation information omit `source`. The shim
+also supplies the location of a
+[story component use](./mokly-story-component-uses.md) to its record, and the
+story component receives no location prop.
 
 `source` is excluded from instance and slot keys, `propsKey`, direct-input
 comparison, and every Changes projection. Line shifts and source moves alone
@@ -190,6 +202,21 @@ box. An unrendered branch has no record, and an unrendered supplied slot has a
 slot record without a region. Region ids, parents, and placement counts are
 inspection coordinates, not identity.
 
+A branch that the render replaces is also unrendered, such as the content of a
+Suspense boundary that suspends or throws, in whose place the boundary renders
+its fallback. Its instances and their slots have no record, and a slot
+placement in it has no region, under the
+[marker rules](./mokly-sidecar-render-records.md#results) of a sidecar render.
+A later instance of the same input scope keeps the id that it took, such as
+`button-3` after a dropped `button-2`. Decision: a replaced branch is
+unrendered (track I decision 11, option B), because the product renders the
+fallback in its place. Keeping the render failure, option A, was rejected,
+because it stops the build for code that renders correctly. A warning was
+rejected, because `--strict` would then fail on that code. Closing up the
+numbers of later instances, option C, was rejected, because it rewrites the
+ids, the keys, and the markers that the render wrote, and the
+`instance-numbered` warning already asks for a name.
+
 The core fails the view as `build-invalid`, naming the entry, on an unknown,
 forged, unmatched, duplicate, crossing, or reordered marker in a fragment and
 on a region whose parent is wrong. Consumer output cannot author a marker: the
@@ -211,6 +238,8 @@ a missing logical instance and unavailable geometry are separate states.
 - [Tree comparison and Changes](./mokly-comparison.md)
 - [Component usage records](./mokly-component-usage-records.md)
 - [Registered components](./mokly-components.md)
+- [Instance ids](./mokly-instance-ids.md)
+- [Story component uses](./mokly-story-component-uses.md)
 - [HTML components](./mokly-html-components.md)
 - [Render sidecar](./mokly-sidecar.md)
 - [Frame adapter](./mokly-frame-adapter.md)

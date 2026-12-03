@@ -24,13 +24,14 @@ and `["mokly-slot-v1", instanceKey, name]`. Those domain strings are permanent
 protocol identifiers. Readers compute keys from their preimages and reject
 conflicting duplicates. Keys are not entry paths, selectors, or file names.
 
-`id` is the instance id of the [instance contract](./mokly-instances.md),
-which an HTML screen declares with `mokly-instance` and a React render with
-`moklyInstance`. `props` holds the instance's data props and `propsKey` their
-canonical digest. `source` is the optional invocation location: the component
-element's file, line, and column for an HTML screen, or the location the
-sidecar reports for a React render. It is secondary metadata and never enters
-keys, props digests, or Changes, and a detail file never carries it.
+An instance's `id` is its local id under the
+[instance id rules](./mokly-instance-ids.md#ids). Its `props` carry data props
+or the [recorded props](./mokly-story-component-uses.md#recorded-props) of a
+story component use. `propsKey` is the canonical digest of the props. In
+memory, the optional `source` records the file, line, and column of the HTML
+component element or the location that the sidecar reports for a React
+render. It never enters keys, props digests, or Changes. A detail file never
+carries it.
 
 ## Ownership And Ordering
 
@@ -126,12 +127,16 @@ instances has an explicit empty record. In a detail file a view's `usage`
 is `ready`, `pending`, or `unavailable` and never omitted.
 
 A receiver's [upload check](./mokly-upload-validation.md#catalogue-content)
-rejects an invalid `instanceKey` of a usage row, positions outside their
-table, cycles, incorrect ordering, conflicting duplicate records, and owners
-absent from the view. It ignores unknown fields, under the
-[serialization contract](./mokly-catalogue-serialization.md#versions). The
-viewer trusts the usage records of a detail file of its version, with one
-exception: it stops on a position outside its table and on a cycle of
-positions, because it cannot decode the view without them, and the route
+rejects an invalid usage row `instanceKey`, invalid positions, missing
+references, cycles, incorrect ordering, conflicting duplicate records, and
+owners absent from the view. It also rejects a slot whose receiving component
+does not declare its name. An instance of a stories entry accepts every slot
+name, because its [implicit slots](./mokly-story-component-uses.md#content)
+take their names from its content. The
+[`story` field](./mokly-storybook-links.md#the-story-field) of the component's
+index record marks a stories entry. The check ignores unknown fields under the
+[serialization contract](./mokly-catalogue-serialization.md#versions).
+The viewer uses the usage records of a detail file of its version. A position
+outside its table or a cycle of positions prevents decoding, and the route
 shows the unavailable state of the
 [shell fences](./mokly-shell-fences.md#fail-closed-rules).

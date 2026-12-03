@@ -12,7 +12,7 @@
   `crates/mokly-static/src/comparison_deferred.rs:73-92` (the loop of
   `write_embedded`), `crates/mokly-static/src/assembly_views.rs:24-50` (the
   page writes on the ordered stream), `crates/mokly-graph/src/types.rs:215`
-  (`schedule_comparison_stream`), and `docs/protocol/mokly-export.md:131-146`.
+  (`schedule_comparison_stream`), and `docs/protocol/mokly-export.md:133-148`.
 - **Reason:** On Conductive pull request #709, the case that the branch
   measured, the writer now renders no document, so the gain of this work
   shows only on pull requests whose views change.
@@ -42,7 +42,7 @@
     views, with a bound of 256 MiB, `DEFAULT_BASE_CAPTURE_BYTES` in
     `crates/mokly-compare/src/capture_weight.rs:9`. A read of a view that it
     keeps restores the view without a render. A read of another view renders
-    it again.
+    it again, unless the render cache still holds it.
   - **Conductive:** the repository `Firna-AI/conductive`, a large Mokly
     catalogue that the team uses to measure build time.
 - **Background:**
@@ -86,7 +86,7 @@
     kept view restores, and each other view renders through the source of
     the capture, on the calling thread. A base without a capture renders each
     document on one worker of the pool, through `pool.install` at
-    `crates/mokly-graph/src/workers.rs:230-234`, while the calling thread
+    `crates/mokly-graph/src/workers.rs:234-238`, while the calling thread
     waits.
   - Since #639, commit `d2155653a` of 2026-12-01, the page writes of static
     assembly read through the ordered stream, in
@@ -99,11 +99,11 @@
     `assembly_views.rs:123-126`. The writer maps a graph error through
     `graph`, at `comparison_files.rs:20-28`. `InputsChanged` stays
     `InputsChanged`, and every other graph error is a render error.
-  - `docs/protocol/mokly-export.md:131-146` is the memory rule of output
+  - `docs/protocol/mokly-export.md:133-148` is the memory rule of output
     assembly. Assembly holds at most twice the worker count of rendered
-    views, which wait for their turn in route order, at lines 133-134. The
+    views, which wait for their turn in route order, at lines 135-136. The
     comparison output holds at most 16 MiB of before documents that repeat a
-    current document, at lines 134-136.
+    current document, at lines 136-139.
   - On Conductive pull request #709, each side has 6,868 documents, and the
     base capture keeps 986. A build of #709 at commit `88c63463a`, without
     timings, wrote a comparison generation of 638 files and no before
@@ -197,7 +197,7 @@
     - Fail a stream that ends before it supplies every document with
       `IncompleteDocuments`.
     - Hold at most twice the worker count of rendered documents, under
-      `docs/protocol/mokly-export.md:133-134`. A deferred Skip route keeps
+      `docs/protocol/mokly-export.md:135-136`. A deferred Skip route keeps
       its name, not its bytes.
     - Keep the before resources, the public files, the viewer faces, the
       removed previews, and the details on the calling thread, in their
@@ -271,7 +271,7 @@
     worker count, at `crates/mokly-graph/src/comparison_stream.rs:48`.
   - `schedule_comparison_tasks` with one result slot for each route. It holds
     each result until the last task ends, so memory grows with the number of
-    documents, against `docs/protocol/mokly-export.md:131-146`.
+    documents, against `docs/protocol/mokly-export.md:133-148`.
   - A larger base capture bound. Memory then grows with the catalogue.
     Keeping every Conductive view needs about 256 MiB × 6,868 / 986, about
     1.75 GiB.
@@ -350,6 +350,23 @@
     stream of B here then goes through the forward of that reader, at
     `crates/mokly-compare/src/base_reader.rs:220-230`. Neither item waits for
     the other.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    the same cause in the workspace projection, which reads the same changed
+    base views before the writer. For a view that the base capture dropped,
+    that read composes the document unless the render cache still holds it,
+    and puts it in that cache, and the writer's render reuses it while the
+    cache still holds it. For a kept view, that read decodes usage from the captured document facts,
+    and the writer restores the document. Its option B removes those reads,
+    so the writer then composes each dropped view that the cache does not
+    hold, and the two items affect each other's gain. Neither item waits for
+    the other.
+  - [render-document-span-counts-cache-hits.md](./render-document-span-counts-cache-hits.md):
+    its Location names the Terms sentence above about the reads of a view
+    that the capture does not keep. Neither item waits for the other.
+  - [measurement-workload-proof-count.md](./measurement-workload-proof-count.md):
+    a rule that each measurement shows a count of the changed path. A
+    measurement of this item needs a workload whose views change. Neither
+    item waits for the other.
 - **Recommendation:** B. It reuses the ordered stream of the page writes,
   keeps the files, the `sameDocument` marker, and the first error, and saves
   about a sixth of the render time of a pull request whose views change.

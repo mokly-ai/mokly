@@ -31,6 +31,8 @@ pub trait Transaction: Send + Sync {
     fn recovery_path(&self) -> &Path;
     /// Validate added source protections before rendering or installation.
     fn protect(&mut self, inputs: Vec<PathBuf>) -> Result<()>;
+    /// Validate the roots and configuration inputs that discovery will use.
+    fn protect_roots(&mut self, roots: Vec<PathBuf>, inputs: Vec<PathBuf>) -> Result<()>;
     /// Open the private stage for exclusive writes before assembly.
     fn open_stage(&self, cancellation: Arc<dyn Cancellation>) -> Result<StageWriter>;
     /// Commit the prepared stage; all recovery is settled before returning.
@@ -168,6 +170,10 @@ impl Transaction for OutputTransaction {
     fn protect(&mut self, inputs: Vec<PathBuf>) -> Result<()> {
         self.boundary.inputs.extend(inputs);
         self.recheck()
+    }
+    fn protect_roots(&mut self, roots: Vec<PathBuf>, inputs: Vec<PathBuf>) -> Result<()> {
+        self.boundary.roots.extend(roots);
+        self.protect(inputs)
     }
     fn open_stage(&self, cancellation: Arc<dyn Cancellation>) -> Result<StageWriter> {
         StageWriter::open(

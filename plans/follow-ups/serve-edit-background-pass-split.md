@@ -8,17 +8,17 @@
 - **Location:**
   - `crates/mokly-server/src/background.rs:91`: `UsagePass::fill_window`, the
     `serve.background` span, and its window at line 99.
-  - `crates/mokly-server/src/work_background.rs`: `Workers::background_render`,
+  - `crates/mokly-server/src/work_background.rs:93`: `Workers::background_render`,
     the lookup, the batch admission, and the resumed render of one view.
   - `crates/mokly-cli/src/serve_watch.rs:119` (`WatchedInputs::candidate`),
     `crates/mokly-cli/src/serve_watch_plan.rs:104` (`PlanRecord::new`),
-    `crates/mokly-watch/src/plan.rs:165` (`Plan::resources`), and
+    `crates/mokly-watch/src/plan.rs:75` (`Plan::resources`), and
     `crates/mokly-watch/src/native.rs:172` (the native `replace`): the watch
     candidate of the first edit after a warm start, which W2 and W4 change.
   - `crates/mokly-sidecar/src/pool_affinity.rs:36` and `:58`: the generation
     rank that sends a render to an idle process that lacks its generation.
   - `crates/mokly-sidecar/src/pool_preparation.rs:150` (`Pool::prepare`),
-    `:173` (`Pool::restore`), and `:222` (`Pool::prerequisite`), which send
+    `:173` (`Pool::restore`), and `:223` (`Pool::prerequisite`), which send
     `restoreGeneration`, `cssModules`, `describe`, and `bindings` before the
     first render of a generation on a process.
   - `crates/mokly-sidecar/src/pool_releases.rs:70` (`record_release`) and
@@ -28,23 +28,23 @@
     idle slots one at a time.
   - `crates/mokly-sidecar/src/codec.rs:62`: the request encoder.
   - `packages/mokly/src/sidecar/transport.ts:8`: the frame decoder.
-  - `packages/mokly/src/sidecar/evaluate.ts:47`: the `new Function`
+  - `packages/mokly/src/sidecar/evaluate.ts:59`: the `new Function`
     evaluation of the bundle.
-  - `packages/mokly/src/sidecar/styles.ts:153` in `collectStyles`, and
+  - `packages/mokly/src/sidecar/styles.ts:163` in `collectStyles`, and
     `packages/mokly/src/sidecar/registry-index.ts:56` (`registryIndexOf`) and
     `:74` (`RegistryIndex`): the style registry index of C1. Its fallback is
-    `registryStyles` at `packages/mokly/src/sidecar/registry-styles.ts:92`,
+    `registryStyles` at `packages/mokly/src/sidecar/registry-styles.ts:161`,
     which parses the whole text on each call.
   - `crates/mokly-server/src/changes_execution.rs:22`: `changes.classify`, and
     `crates/mokly-cli/src/serve_base.rs:124`, where the kept-base check reads
     the dependency directories that the renders record.
-  - `crates/mokly-server/src/publication.rs:155` (`completed_many`) and `:205`
+  - `crates/mokly-server/src/shared_publication.rs:28` (`completed_many`) and `:77`
     (`changes`): the usage publication through
     `crates/mokly-server/src/evidence.rs:42` (`complete`), and the Changes
     publication through `crates/mokly-server/src/changes.rs:158` (`project`)
     and `crates/mokly-server/src/changes_detail.rs:29` (`apply`).
-  - `crates/mokly-compare/src/base_classification.rs:29` and
-    `crates/mokly-compare/src/base_freshness.rs:132`: the base pin, the
+  - `crates/mokly-compare/src/base_classification.rs:40-45` and
+    `crates/mokly-compare/src/base_freshness.rs:137`: the base pin, the
     kept-base check, and the comparisons.
   - `docs/protocol/mokly-on-demand.md:76`: the rule that no base capture or
     comparison starts before the pass of its state ends.
@@ -334,6 +334,17 @@
     shows that Node's module cache already shares the run-time modules of
     the sidecar across generations. This item leaves out the reuse of
     evaluated modules across generations for that risk.
+  - [serve-keeps-stale-dependency-usage.md](./serve-keeps-stale-dependency-usage.md)
+    changes the read site `crates/mokly-cli/src/serve_base.rs:124`. Its wider
+    fix C makes the kept-base check read the dependency evidence of the
+    prepared catalogue, not the directories that the renders record. D here
+    keeps that check after the renders for the old read. Neither item waits
+    for the other.
+  - [bundle-reply-resends-preparation.md](./bundle-reply-resends-preparation.md)
+    covers the same preparation on the bundling process. After a `bundle`
+    reply that returns a held generation, the pool sends that process its
+    class maps, a `describe`, and its bindings again. This item measured the
+    processes that did not bundle. Neither item waits for the other.
   - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md)
     holds the cost of the first edit after a warm start. This item measured
     its option H with W1 and C1. Its option I cuts the memory cost of H.

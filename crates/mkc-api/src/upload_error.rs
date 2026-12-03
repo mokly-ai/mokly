@@ -20,7 +20,7 @@ pub enum UploadError {
         code = "failed-precondition",
         reason = "upload-unsupported-version",
         severity = "warn",
-        message = "Update Mokly to a release newer than 0.25.0, then publish again."
+        message = "Update Mokly to a release newer than 0.25.1, then publish again."
     )]
     UnsupportedVersion,
     /// The publication failed validation.

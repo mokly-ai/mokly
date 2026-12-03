@@ -10,15 +10,16 @@ use tokio::time::timeout;
 
 use crate::checkout::Checkout;
 use crate::clock::BuildClock;
+use crate::command::Command;
 use crate::failure::Failure;
 use crate::install::Install;
-use crate::output::ProcessResult;
 use crate::process::remaining;
+use crate::process_log::ProcessResult;
 use crate::publish::Publish;
 
 #[async_trait]
 pub(crate) trait BuildSession: Send + Sync {
-    async fn execute(&self) -> Result<(), BuildOutcome>;
+    async fn prepare(&self) -> Result<Command, BuildOutcome>;
 }
 
 pub(crate) struct Session<'a> {
@@ -32,13 +33,13 @@ pub(crate) struct Session<'a> {
 
 #[async_trait]
 impl BuildSession for Session<'_> {
-    async fn execute(&self) -> Result<(), BuildOutcome> {
+    async fn prepare(&self) -> Result<Command, BuildOutcome> {
         self.start(BuildStep::Checkout).await?;
         self.checkout.checkout().await?;
         self.start(BuildStep::Install).await?;
         let installed = self.install.install().await?;
         self.start(BuildStep::Publish).await?;
-        self.publish.publish(installed.as_deref()).await
+        self.publish.prepare(installed.as_deref()).await
     }
 }
 

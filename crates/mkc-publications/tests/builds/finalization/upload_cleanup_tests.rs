@@ -5,8 +5,8 @@ use std::sync::{Arc, Mutex};
 
 use chrono::Duration;
 use mkc_build_interface::outcome::{BuildOutcome, BuildStep};
-use mkc_build_interface::runner::BuildRunnerMock;
-use mkc_publications::build_worker::service::BuildClaim;
+use mkc_build_interface::runner::{BuildRunResult, BuildRunnerMock};
+use mkc_publications::build_worker::service::{BuildClaim, BuildShutdown};
 use mkc_store_interface::publication::{PublicationFailure, PublicationState};
 use tokio::sync::oneshot;
 use unimock::{MockFn, Unimock, matching};
@@ -26,34 +26,36 @@ async fn ending_attempts_expire_all_their_unfinished_uploads_and_release_referen
         let upload = UploadExchange::create(&fixture);
         let (planned, received) = oneshot::channel();
         let planned = Mutex::new(Some(planned));
-        let runner = Unimock::new(BuildRunnerMock::run.some_call(matching!(_, _)).answers_arc(
-            Arc::new(move |_, request, sink| {
-                let upload = upload.clone();
-                let observed = observed.clone();
-                let planned = planned.lock().unwrap().take().unwrap();
-                Box::pin(async move {
-                    sink.step_started(request.attempt_operation_id, BuildStep::Publish)
-                        .await
-                        .unwrap();
-                    let first = upload.begin(&request);
-                    let second = upload.begin(&request);
-                    observed.lock().unwrap().extend([first, second]);
-                    planned.send(()).unwrap();
-                    if recover {
-                        future::pending().await
-                    } else {
-                        BuildOutcome::Completed
-                    }
-                })
-            }),
-        ));
+        let runner = Unimock::new(
+            BuildRunnerMock::run_detachable
+                .some_call(matching!(_, _, _))
+                .answers_arc(Arc::new(move |_, request, sink, _| {
+                    let upload = upload.clone();
+                    let observed = observed.clone();
+                    let planned = planned.lock().unwrap().take().unwrap();
+                    Box::pin(async move {
+                        sink.step_started(request.attempt_operation_id, BuildStep::Publish)
+                            .await
+                            .unwrap();
+                        let first = upload.begin(&request);
+                        let second = upload.begin(&request);
+                        observed.lock().unwrap().extend([first, second]);
+                        planned.send(()).unwrap();
+                        if recover {
+                            future::pending().await
+                        } else {
+                            BuildRunResult::Finished(BuildOutcome::Completed)
+                        }
+                    })
+                })),
+        );
         let worker = fixture.worker(Arc::new(runner), 4);
         let BuildClaim::Attempt(attempt) = worker.claim().unwrap() else {
             panic!("must start");
         };
         if recover {
             {
-                let execution = worker.execute(*attempt);
+                let execution = worker.execute(*attempt, BuildShutdown::default());
                 tokio::pin!(execution);
                 tokio::select! {
                     result = &mut execution => panic!("run must stay pending: {result:?}"),
@@ -66,7 +68,10 @@ async fn ending_attempts_expire_all_their_unfinished_uploads_and_release_referen
                 BuildClaim::Handled
             ));
         } else {
-            worker.execute(*attempt).await.unwrap();
+            worker
+                .execute(*attempt, BuildShutdown::default())
+                .await
+                .unwrap();
         }
         fixture.queries(&mut |queries| {
             let build = queries.build(fixture.project.id, id).unwrap().unwrap();

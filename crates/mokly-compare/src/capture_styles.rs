@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Write};
 use std::mem;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use flate2::Compression;
 use flate2::read::ZlibDecoder;
@@ -26,7 +26,7 @@ pub(crate) struct EncodedResource {
 
 enum Content {
     Asset,
-    Style(Option<Box<[u8]>>),
+    Style(Option<Arc<[u8]>>),
 }
 
 impl EncodedResource {
@@ -41,7 +41,9 @@ impl EncodedResource {
         encoder.write_all(&bytes).capture()?;
         Ok(Self {
             digest: Some(material::digest(&bytes)),
-            content: Content::Style(Some(encoder.finish().capture()?.into_boxed_slice())),
+            // This copies into an exact-size buffer and frees the encoder's spare
+            // capacity so the kept memory matches the charge.
+            content: Content::Style(Some(encoder.finish().capture()?.into())),
         })
     }
     /// Whether reads can replay CSS, including a missing stylesheet.
@@ -91,6 +93,12 @@ impl Tasks<'_> {
 
     fn read(&self, route: &str) -> Result<EncodedResource> {
         if route.starts_with("styles/") || route.to_ascii_lowercase().ends_with(".css") {
+            if let Some(kept) = self.source.kept_stylesheet(route) {
+                return Ok(EncodedResource {
+                    digest: Some(kept.digest),
+                    content: Content::Style(Some(kept.encoded)),
+                });
+            }
             capture_error::graph(EncodedResource::style(self.source.resource(route)?))
         } else {
             Ok(EncodedResource {

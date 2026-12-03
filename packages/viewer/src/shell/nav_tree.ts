@@ -1,5 +1,7 @@
 // Builds the Specs and Components sections from the one path tree.
 
+import type { CatalogueStory } from "@mokly/model";
+
 import type { ShellCatalogueRoutedEntry } from "../catalogue/scoped_types.js";
 import {
   folderTitleLookup,
@@ -49,6 +51,11 @@ export interface NavLeafNode {
   label: string;
   /** The entry's own title, used by search and accessible names. */
   title: string;
+  /**
+   * The story that the entry's page renders, by its name, present only on an
+   * entry of a stories file. Search matches the name.
+   */
+  story?: Pick<CatalogueStory, "name">;
   snapshotId?: string;
   /** Declared classification tags, present only when the entry has them. */
   tags?: readonly string[];
@@ -143,7 +150,7 @@ export function buildNavSections(
   });
 }
 
-/** One entry row, with the variants it discloses. */
+/** One entry row, with the variants it represents. */
 function leafNode(
   entry: ShellCatalogueRoutedEntry,
   titles: FolderTitleLookup,
@@ -157,6 +164,9 @@ function leafNode(
     kind: "leaf",
     label: entry.title,
     title: entry.title,
+    ...(entry.kind === "component" && entry.story
+      ? { story: { name: entry.story.name } }
+      : {}),
     ...(entry.tags.length > 0 ? { tags: [...entry.tags] } : {}),
     ...(folderTitles.length > 0 ? { folderTitles } : {}),
     ...(variants.length > 0 ? { variants } : {}),
@@ -165,7 +175,7 @@ function leafNode(
 
 /**
  * Project one tree node. A folder stays a folder row, and its own page, of any
- * kind, is its first child row. An entry row discloses only its variants. A
+ * kind, is its first child row. An entry row represents its variants. A
  * hidden folder hides every row below it, variants included.
  */
 function structuredNode(

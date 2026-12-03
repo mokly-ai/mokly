@@ -55,11 +55,11 @@
     changes no fixture." It also forbids normalizing content "beyond the
     client time and release attribution".
 - **Problem:** The requirement says that a release number does not change the
-  fixtures, but each release changes ten fixture files. The drift check fails
-  on each release pull request with "Mokly fixture drift: checksums.json,
-  dogfood.tar.gz, index-v10.json, [...]. Run cargo xtask mokly-fixtures and
-  review the changes." `Required CI` stays red until a person or an agent adds
-  a regeneration commit.
+  fixtures, but each release changes ten fixture files. On the 0.25.0
+  release pull request the drift check reported "Mokly fixture drift:
+  checksums.json, dogfood.tar.gz, index-v10.json, [...]. Run cargo xtask
+  mokly-fixtures and review the changes." The current files use versionless
+  names. `Required CI` stays red until someone adds a regeneration commit.
 - **Impact if no action:** Each release waits for a manual commit. Each push
   to `main` makes Release Please rewrite the release branch and drop that
   commit, so the commit must follow the last Release Please update.
@@ -124,6 +124,10 @@
     changes the same fixture runtime file.
   - `plans/follow-ups/tar-audit-exceptions-end.md`: it changes the fixture
     packer, and its drift check uses the same generator and archives.
+  - `plans/follow-ups/site-changelog-test-reads-release-content.md`: the same
+    symptom. A check of the release pull request fails `Required CI` until
+    someone adds a commit, and Release Please drops that commit on the next
+    push to `main`.
 - **Recommendation:** C. It meets the requirement in force and removes the
   manual step from every later release.
 - **Action:** ask the user, because no option is clearly best until a check

@@ -3,14 +3,13 @@
 ## Scope
 
 A build warning is a non-fatal diagnostic raised while a catalogue is
-validated, rendered, or encoded. It reports an ignored input, a structure that
-builds and works but degrades accessibility or conformance, or a file near its
-size limit, so the author can decide whether to change it. A warning never
-alters document bytes, the
-catalogue index, an entry detail, an HTTP response, or a timing record. This
-contract defines the record, who produces it, which command reports it, and
-the `--strict` option, including the exact warning lines. The broader
-terminal rules are in the
+validated, rendered, or encoded. It reports an ignored input, a story that
+could not render, a structure that degrades accessibility or conformance, or
+a file near its size limit. The author can decide whether to change it. A
+warning never alters document bytes, the catalogue index, an entry detail, an
+HTTP response, or a timing record. This contract defines the record, who
+produces it, which command reports it, and the `--strict` option, including
+the exact warning lines. The broader terminal rules are in the
 [terminal output contract](./mokly-terminal-output.md).
 
 ## Record
@@ -57,14 +56,19 @@ order, the operating system, or the absolute checkout path.
 | `html-unused-props`              | A declared prop that no body reference reads ([HTML screens](./mokly-html-screens.md#diagnostics))                                                                                                                                                  |
 | `html-ignore-attribute`          | An unknown attribute on an ignore wrapper in an authored body, a saved variant slot, or a page callback document ([HTML screens](./mokly-html-screens.md#links-and-markers))                                                                        |
 | `ignored-module`                 | A file that the head loads, when Changes runs, which Git ignores or which lies in a nested checkout or tracked submodule ([package selection](./mokly-comparison-packages.md#ignored-modules))                                                      |
+| `instance-numbered`              | An instance that takes a number for a repeated id ([instance ids](./mokly-instance-ids.md#numbered-ids))                                                                                                                                            |
 | `link-control-ancestor`          | A styled link control inside a warning-tier ancestor ([link controls](./mokly-link-controls.md))                                                                                                                                                    |
 | `link-control-descendant`        | A styled link control containing a warning-tier descendant ([link controls](./mokly-link-controls.md))                                                                                                                                              |
 | `marker-in-raw-text`             | A marker inside raw text of a sidecar fragment ([comparison](./mokly-comparison.md#markers))                                                                                                                                                        |
 | `props-not-data`                 | A non-data prop value excluded from an inferred schema ([entry props](./mokly-entry-props.md#schema-inference))                                                                                                                                     |
 | `props-unsafe-integer`           | An unsafe integer in props, schema keywords, or authored control metadata ([entry props](./mokly-entry-props.md#schema-inference))                                                                                                                  |
 | `props-control-bounds`           | A saved prop or story arg outside its editing bounds ([component controls](./mokly-component-controls.md))                                                                                                                                          |
+| `story-render-failed`            | A saved view whose story could not render ([Storybook story failures](./mokly-storybook-failures.md#the-warning))                                                                                                                                   |
+| `storybook-mock-without-vite`    | A selected preview file whose `sb.mock()` calls have no effect, because the Vite adapter is off ([Vite adapter Storybook mocks](./mokly-vite-adapter-storybook-mocks.md#mocks-without-the-adapter))                                                 |
+| `storybook-parameter-ignored`    | A malformed value of a story's `mokly` parameter that Mokly ignores ([Storybook stories](./mokly-storybook-setup.md#globals-for-views))                                                                                                             |
 | `stylesheet-extglob`             | A configuration stylesheet matcher with unsupported extglob syntax ([configuration](./mokly-configuration.md#shape))                                                                                                                                |
 | `stylesheet-owner`               | A renderer `resources` seed that names a stylesheet ([rendering](./mokly-rendering.md#renderer-module))                                                                                                                                             |
+| `vite-replaced-setting`          | A configuration setting that the Vite setup replaces ([Vite adapter](./mokly-vite-adapter.md#replaced-settings))                                                                                                                                    |
 
 Each producing contract defines its own message. A new producer adds a row
 here and defines its message in its own contract.

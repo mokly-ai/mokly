@@ -12,7 +12,7 @@ use mokly_model::output::ownership::{Entry, Ownership};
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::{BuildInventory, Comparison, Publication};
 use mokly_model::output::validation::{INDEX, MANIFEST, MARKER, digest};
-use mokly_model::versions::EXPORT_OWNERSHIP;
+use mokly_model::versions::{CATALOGUE_INDEX, EXPORT_OWNERSHIP};
 use mokly_publish::error::Result;
 use mokly_publish::snapshot::{BlobSource, Prepared};
 use serde_json::Value;
@@ -47,10 +47,10 @@ pub fn artifact(directory: PathBuf, comparison: bool, extra: &[(&str, &[u8])]) -
     });
     let index = match &comparison {
         Some(comparison) => format!(
-            "{{\"schemaVersion\":11,\"base\":\"{}\",\"baseCommit\":\"{}\"}}",
+            "{{\"schemaVersion\":{CATALOGUE_INDEX},\"base\":\"{}\",\"baseCommit\":\"{}\"}}",
             comparison.base_ref, comparison.base_sha
         ),
-        None => "{\"schemaVersion\":11}".to_owned(),
+        None => format!("{{\"schemaVersion\":{CATALOGUE_INDEX}}}"),
     };
     let metadata = publication
         .metadata(&BuildInventory {

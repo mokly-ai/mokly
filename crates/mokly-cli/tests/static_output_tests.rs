@@ -1,4 +1,4 @@
-//! The real CLI writes deterministic, complete static output without Node or Git.
+//! The real CLI writes deterministic static output with complete public fences.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -13,8 +13,11 @@ use mokly_model::usage::CatalogueUsage;
 use mokly_model::usage_schemas::UsageSchemas;
 use tempfile::TempDir;
 
+mod diagnostic_support;
 #[path = "process_support/progress.rs"]
 mod progress;
+#[path = "static_output/storybook_tests.rs"]
+mod storybook_tests;
 
 use progress::{RENDERING, masked_stdout};
 

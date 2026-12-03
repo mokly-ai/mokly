@@ -337,7 +337,8 @@ candidate with it. Add a Secret Manager version, then explicitly restart the
 API even when Helm values and image are unchanged. Follow
 [secret restart commands](./secrets.md). Keep the old key enabled until all
 old API pods have stopped, in-flight attempts have finished or been recovered,
-and a real build and inventory cleanup succeed with the replacement. Then
+and a real build and inventory cleanup succeed with the replacement. An
+in-flight attempt includes one that a new pod took over. Then
 disable the old secret version and delete the old E2B key. Never change a
 template or add a key version through Terraform.
 
@@ -348,10 +349,13 @@ If verification fails, restore the previous key version, or a previous build
 reference chosen as "Verify The Streaming Boundary" says, and restart the API.
 When no build reference qualifies, disable builds. No verified fallback
 release is kept for the release in use, so disabling builds is the accepted
-fallback (decided 2026-11-26). Keep keys needed by old pods until recovery completes.
+fallback (decided 2026-11-26). Keep the keys that old pods used until every
+attempt that they started has ended.
 
 Lease loss follows the
 [live-lease renewal rule](../protocol/cloud/cloud-builds.md#claims-leases-and-retries).
+A stopping pod hands off its publish steps under the
+[takeover rules](../protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover).
 Concurrent completion and attempt endings
 follow the [persistence lock order](../protocol/cloud/persistence-publication-storage.md#build-and-publication-lock-order).
 
@@ -362,6 +366,13 @@ schedules nothing and reports builds unavailable. Prune keeps its retention
 setting. Disabling does not cancel existing database rows; without a worker,
 queued rows and expired leases wait until builds are enabled again. One-shot
 lifetimes bound remaining sandboxes. CI publication remains available.
+
+A publish step that a stopping pod handed off during the disable also waits.
+Its publish process keeps running in its sandbox and can still publish before
+its deadline. When builds are enabled again, a worker takes the attempt over.
+The supervisor stops publish at its deadline. The worker reads its result
+under the [takeover poll rules](../protocol/cloud/cloud-build-takeover.md#poll-loop).
+A committed upload still ends the build `published`.
 
 ## Live Evidence
 

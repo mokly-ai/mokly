@@ -101,7 +101,7 @@ completion requests. The token's SHA-256 digest names one
 `build_upload_grants` row. Before any body byte is read on every request, at
 reservation and again in the ready transaction, the grant must be unexpired
 and unconsumed, and its build must belong to the path's project and be
-`running` on the grant's attempt with a live lease. Otherwise the request is
+`running` on the grant's attempt before the attempt's deadline. Otherwise the request is
 `upload-unauthorized`; a grant for another project is `upload-forbidden`. The
 one exception is a retried completion of the attempt a consumed grant made
 ready, which answers 201 again as the exchange promises, including after
@@ -116,8 +116,15 @@ expiry. Other attempt IDs, including another build in the same project, are
 `not-found`. These checks read Postgres on each request and transaction;
 replicas share no authorization cache or upload ledger.
 
-Build uploads require the same artifact versions as project uploads, those
-of the [version boundary](./mokly-artifact-compatibility.md#version-boundary). A build
+A build upload needs no live lease. So the publish process keeps uploading
+while its attempt passes from one worker to another, as
+[Worker stop and takeover](./cloud-build-lifecycle.md#worker-stop-and-takeover)
+defines. Decision: uploads follow the attempt, not its worker (decided
+2026-12-01). Rejected: a live-lease condition, because the publish process
+then gets `upload-unauthorized` between a hand-off and the takeover.
+
+Build uploads require the same artifact versions as project uploads under the
+[version boundary](./mokly-artifact-compatibility.md#version-boundary). A build
 token adds authorization and identity rules; it does not select another
 format.
 
@@ -155,6 +162,7 @@ so a refusal survives a retried 503 or an aborted sibling blob request.
 Every way a build attempt ends closes its unfinished uploads in the same
 transaction as the build transition. This includes normal finalization,
 infrastructure requeue, expired-lease recovery, cancellation and supersession.
+A takeover does not end the attempt, so it closes no upload.
 Use the attempt's stored start time to select its uploads. Conditionally move
 each still `uploading` or `validating` attempt to `failed` with `expired`,
 release its file references and append its failed event. Leave ready

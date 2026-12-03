@@ -1,7 +1,7 @@
 //! Every runner outcome persists; a committed publication wins over every one.
 
 use chrono::Duration;
-use mkc_publications::build_worker::service::BuildClaim;
+use mkc_publications::build_worker::service::{BuildClaim, BuildShutdown};
 use mkc_store_interface::build_state::BuildState;
 
 use super::cases::cases;
@@ -23,7 +23,10 @@ async fn every_lifecycle_outcome_finalizes_with_and_without_a_publication() {
                 panic!("case {index}, published {published} must start");
             };
             assert_started(&fixture, id, 1, 2);
-            worker.execute(*attempt).await.unwrap();
+            worker
+                .execute(*attempt, BuildShutdown::default())
+                .await
+                .unwrap();
             let (state, cause, exit) = if published {
                 (BuildState::Published, None, None)
             } else {

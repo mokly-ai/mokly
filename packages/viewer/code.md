@@ -28,7 +28,8 @@ The [package README](./README.md) describes the public entry points and usage.
   use case, or a removed page
 - [`src/shell/inspect_head.tsx`](./src/shell/inspect_head.tsx) — Inspect's
   head and its Details rows, whose catalogue lookups live in
-  `details_rows.tsx`; `inspect_variants.ts` builds the rows of Variants
+  `details_rows.tsx`; `story_rows.tsx` draws the Story and Storybook rows of
+  a stories entry, and `inspect_variants.ts` builds the rows of Variants
 - [`src/shell/inspect_frames.tsx`](./src/shell/inspect_frames.tsx) and
   [`src/shell/frames_filter.ts`](./src/shell/frames_filter.ts) — the Frames
   section, and the one Frames choice of the screens, which decides the shown

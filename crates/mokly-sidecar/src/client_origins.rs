@@ -60,6 +60,7 @@ impl Origins {
             modules,
             plan: None,
             epoch: 0,
+            already_described: false,
             cache: None,
             compile_count: 0,
         }))

@@ -7,8 +7,8 @@ storage and API-created projects/tokens, then drops the schema after its child
 processes exit.
 
 While the cloud runner's CLI floor stays at 0.25.0, the smoke publishes with
-the CLI from `npm run build`. Release 0.25.0 writes catalogue index 10 and
-the receiver refuses it with HTTP 426. After the floor rises to the first
+the CLI from `npm run build`. Releases 0.25.0 and 0.25.1 write catalogue
+index 10 and get HTTP 426. After the floor rises to the first
 index 11 release, the smoke installs `@mokly/mokly@latest` in an isolated
 prefix when it meets the floor. Otherwise it uses the workspace CLI. Its other dependencies resolve to versions published at
 least an hour before the run, or before that release when it is newer. So a
@@ -74,7 +74,7 @@ It publishes through the
    the eight-worker writes and enforces the eight-connection application pool
    plus the separate one-connection health bound.
 6. Exchanges one-use grants; fetches index HTML, a real screen fragment,
-   `404.html`, unknown routes and HEAD metadata; verifies expired grants,
+   the catalogue's own frame probe, `404.html`, unknown routes and HEAD metadata; verifies expired grants,
    tampering and removed membership fail.
 7. Verifies public immutable blob URLs, control-file denial, branch aliases,
    stale-cookie clearing, and cascading project cleanup. After a newer
@@ -121,7 +121,8 @@ It publishes through the
    smoke requires a stored upload envelope 3 with the installed version and a
    catalogue index 11 whose Changes count includes the changed screen.
    It compares the served files byte for byte with a strict
-   build of the same commit and base. The second run
+   build of the same commit and base. The frame probe path serves the
+   catalogue's own probe instead. The second run
    reports `Mokly catalogue already published for this commit.` and leaves
    one ready
    publication. The explicit canonical repository identity keeps the smoke

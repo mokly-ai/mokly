@@ -201,6 +201,11 @@
     each Serve edit compile complete and stable evidence, by capture or by
     promotion, the mechanisms that this item owns. So D there waits for this
     decision, because both change the decision of 2026-11-18.
+  - `plans/follow-ups/sidecar-shutdown-keeps-esbuild.md`, a weak link: the
+    same request loop at `packages/mokly/src/sidecar.ts:58-69`. Its option B
+    ends the sidecar process when the loop ends. The cancellation of B here
+    kills a worker through `cancel_busy`, not with `shutdown`, so the two
+    fixes do not conflict.
 - **Recommendation:** B, in its own change after the plan reuse work. It
   makes restarts after a pause warm and keeps each edit on the C1 path. C
   and D stay alternatives for that change. C is smaller, but the restart

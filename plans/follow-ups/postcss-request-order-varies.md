@@ -59,6 +59,11 @@
   - `plans/follow-ups/indexed-results-helper.md`: its option C moves
     `ThreadWorkers::stylesheets` onto a shared helper, which must keep the root
     order and the "first in root order" error rule that this item's options use.
+  - `plans/follow-ups/graph-preparation-compiles-roots-twice.md`: the same
+    request order. Its option B changes the order in which graph preparation
+    asks for roots, and its options C, D, and E hand graph preparation bundles
+    that the class-map pass compiled in its own order. Neither item waits for
+    the other.
 - **Recommendation:** A. It keeps the parallel gain and turns the
   open behaviour into a stated rule. B best protects output equality for a
   stateful plugin.

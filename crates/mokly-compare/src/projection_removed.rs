@@ -6,6 +6,7 @@ use mokly_model::axes::EntryKind;
 use mokly_model::projection;
 use mokly_model::public_detail::{EntryDetail, Workspace};
 use mokly_model::public_index::{CatalogueReadModel, RemovedEntry, RemovedPreview};
+use mokly_model::public_records::RemovedCatalogueRecord;
 use mokly_model::snapshot::RemovedPagePreview;
 use mokly_model::versions;
 
@@ -24,9 +25,12 @@ pub fn records(result: &ComparisonResult, historical: CatalogueReadModel) -> Vec
         .iter()
         .map(|removed| {
             let path = &removed.entry.metadata().path;
-            let entry = records
+            let mut entry = records
                 .remove(path)
                 .expect("the base projection contains every selected removed entry");
+            if let RemovedCatalogueRecord::Component(component) = &mut entry {
+                component.fields.story = None;
+            }
             RemovedEntry {
                 entry,
                 folder_titles: removed.folder_titles.clone(),

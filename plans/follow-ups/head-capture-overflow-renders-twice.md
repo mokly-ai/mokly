@@ -8,7 +8,7 @@
   `crates/mokly-compare/src/comparison_capture.rs:44`,
   `crates/mokly-compare/src/capture_collection.rs:78`,
   `crates/mokly-static/src/assembly_views.rs:87`, and
-  `docs/protocol/mokly-comparison-capture.md:5-18`.
+  `docs/protocol/mokly-comparison-capture.md:5-17`, `:19-31`, and `:56-69`.
 - **Reason:** Each fix changes requirements of a protocol doc, and on
   2026-11-30 the user chose a parallel second render first and left this fix
   for later.
@@ -72,6 +72,12 @@
   2026-12-01, two runs of `mokly build --no-changes` with the parallel second
   render measured the cost. Assembly still took 93 s and 110 s, of 255 s and
   272 s of build time.
+  A cold `mokly build --base 9d94cdcc` of Conductive pull request #709 on
+  2026-12-03 used packed views (`PackedView` in
+  `crates/mokly-graph/src/packed_view.rs`). It kept 6,651 of 6,868 head
+  views and rendered 152 views a second time during page writes. The
+  256 MiB bound can still drop packed views. It fit about 6,650 views of
+  this size in that run.
 - **Impact if no action:** Large builds and publishes spend most of their
   assembly time on renders that already ran. The cost grows with the number
   of views beyond the capture bound. Pull request builds with Changes can
@@ -93,7 +99,8 @@
     keeps no result across builds. In
     `docs/protocol/mokly-comparison-capture.md`, the rules for the bound,
     skipped views and reads from source change. A capture keeps every view,
-    in memory or on disk. Effort: Large.
+    in memory or on disk. The separate capture protocol page leaves room
+    for this rule under its 250-line cap. Effort: Large.
   - **C.** Let assembly write each head view to the private stage during the
     capture, at its turn in route order, so that assembly does not read the
     views again. The stage writer and its checkpoints then run during the
@@ -141,6 +148,13 @@
     `CapturedGeneration::comparison_document`, the read that option B here
     turns into a restore from disk for a dropped view. Neither item waits for
     the other.
+  - `plans/follow-ups/equal-key-base-views-render.md`: it removes base renders
+    of equal-key views. The head re-renders of this item stay under its options
+    B to E. Its option A reads them back from the render store in `build` and
+    `publish`, an approach that this item leaves out under
+    `docs/protocol/mokly-render-store.md:28-30`. The open branch
+    `calummoore/remote-cache-feature-jkjb` replaces that rule under Cal's
+    decision of 2026-12-01.
   - [default-sidecar-count.md](./default-sidecar-count.md): a shared cost, the
     second renders of the JavaScript views that neither the head capture nor
     the render cache holds. Since #639, the number of sidecars that the pool
@@ -159,6 +173,14 @@
     view that the head capture drops, 5,898 views for conductive. B here
     restores those views from disk, which also removes that cost of F. The
     change that lands second adapts.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    the same cause on the base side. The workspace projection composes a
+    base view that the base capture dropped again. A disk store from option B
+    here could serve those reads too. Neither item waits for the other.
+  - `plans/follow-ups/capture-route-store-order-and-charge.md`: it rewrites the
+    collector that this item cites at `capture_collection.rs:78-82`. Option B
+    here changes where dropped views live, beside that store. Neither item
+    waits for the other.
 - **Recommendation:** B. It removes the second render for every catalogue
   size and keeps the build check before any output write.
 - **Action:** ask the user, because each fix changes requirements in a

@@ -8,6 +8,8 @@ use tempfile::TempDir;
 use super::changes_support::{base, write};
 use super::links::link_directory;
 
+pub(super) const LOGO: &str = r#"<svg xmlns="http://www.w3.org/2000/svg"/>"#;
+
 const POSTCSS: &str = r#"
 import { createRequire } from "node:module";
 import { value } from "./bundled.mjs";
@@ -71,7 +73,7 @@ pub(super) fn warning_fixture() -> TempDir {
         ),
         (
             "packages/theme/package.json",
-            r#"{"name":"workspace-theme","exports":{"./tracked":"./esm/tracked.cjs","./untracked":"./esm/untracked.cjs","./ignored-source":"./esm/ignored-source.cjs","./root":"./root.cjs","./js":"./esm/package.mjs","./css":"./esm/package.css"}}"#,
+            r#"{"name":"workspace-theme","exports":{"./tracked":"./esm/tracked.cjs","./untracked":"./esm/untracked.cjs","./ignored-source":"./esm/ignored-source.cjs","./root":"./root.cjs","./js":"./esm/package.mjs","./css":"./esm/package.css","./logo.svg":"./esm/logo.svg"}}"#,
         ),
         (
             "packages/record/package.json",
@@ -157,6 +159,7 @@ pub(super) fn warning_fixture() -> TempDir {
             "packages/theme/esm/package.mjs",
             "export const other = 'Package';",
         ),
+        ("packages/theme/esm/logo.svg", LOGO),
         ("packages/theme/esm/skin.css", ".theme { color: red }"),
         ("packages/theme/esm/package.css", ".package { color: red }"),
         (
@@ -184,7 +187,7 @@ pub(super) fn warning_fixture() -> TempDir {
         ("untracked.css", ".untracked { color: green }"),
         (
             "specs/page.mockup.ts",
-            "import {definePage} from '@mokly/mokly'; import {label} from '../packages/theme/esm/index.mjs'; import {other} from 'workspace-theme/js'; import '../packages/theme/esm/skin.css'; export default definePage({title:'Page',description:'',relatedDocs:[],render:()=>`<!doctype html><html><head><title>Page</title></head><body>${label} ${other}</body></html>`});",
+            "import {definePage} from '@mokly/mokly'; import {label} from '../packages/theme/esm/index.mjs'; import {other} from 'workspace-theme/js'; import logo from 'workspace-theme/logo.svg'; import '../packages/theme/esm/skin.css'; export default definePage({title:'Page',description:'',relatedDocs:[],render:()=>`<!doctype html><html><head><title>Page</title></head><body>${label} ${other}<img src=\"${logo}\" alt=\"Logo\"></body></html>`});",
         ),
     ] {
         write(path, file, bytes);

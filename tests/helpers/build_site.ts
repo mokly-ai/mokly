@@ -1,7 +1,11 @@
+import fs from "node:fs/promises";
 import path from "node:path";
+
+import { currentDocumentPath } from "@mokly/model";
 
 import { runCaptured } from "../../scripts/verification/process.mjs";
 
+import { currentDetail } from "./detail_files.js";
 import { repositoryRoot } from "./fixture.js";
 import { timeFixturePhase } from "./fixture_timing.js";
 
@@ -35,4 +39,23 @@ export async function buildStaticCatalogue(
         );
     },
   );
+}
+
+/** Build the failed story and add its generated documents to the served fixture. */
+export async function buildFailedStoryCatalogue(cwd: string, served: string) {
+  const output = path.join(cwd, "failed-story-site");
+  await fs.writeFile(
+    path.join(cwd, "specs", "Broken.stories.tsx"),
+    `export default { title: "Failed story" };
+export const Broken = {
+  render() { throw new Error("The menu is unavailable"); },
+};`,
+  );
+  await buildStaticCatalogue(cwd, output);
+  const detail = await currentDetail(output, "Broken");
+  const documents = currentDocumentPath(detail.entry.path);
+  await fs.cp(path.join(output, documents), path.join(served, documents), {
+    recursive: true,
+  });
+  return detail;
 }

@@ -9,7 +9,7 @@
   `:68-107`, `crates/mokly-graph/src/session.rs:189-191`,
   `crates/mokly-compare/src/comparison_resources.rs:43` and `:48`,
   `crates/mokly-compare/src/move_fingerprint.rs:18`,
-  `crates/mokly-server/src/comparison_capture.rs:177`, and
+  `crates/mokly-server/src/comparison_capture.rs:178`, and
   `crates/mokly-server/src/comparison_graph.rs:202-208`.
 - **Reason:** The repeated walk is in the render graph, outside the diff of
   the comparison reuse branch, and that branch makes no code change for it.
@@ -92,11 +92,14 @@
     B, under a different root question: removed-entry usage without a
     document restore.
   - `embedded-document-closures.md`: the same closure read in Serve's
-    selected capture at `crates/mokly-server/src/comparison_capture.rs:177`.
+    selected capture at `crates/mokly-server/src/comparison_capture.rs:178`.
     Its option B changes the loop at line 181 after that read, and its option
     C changes the closure walk. Neither item waits for the other.
   - The 2026-12-01 equal-before proposal also addressed this walk. #667
     kept both live sides and skipped equal before snapshots in static output.
+  - `rebuild-rehashes-unchanged-resources.md`: the checked digest read of
+    each closure edge in `FrozenResources::closure` is one of the digest-only
+    reads that item lists. Neither item waits for the other.
 - **Recommendation:** B, after a later branch shows that each caller still
   catches an input change between the two walks. Otherwise keep A.
 - **Action:** ask the user, because B removes a failure path for inputs that

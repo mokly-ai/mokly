@@ -798,11 +798,12 @@ scheduled; see [maintenance](./maintenance.md) and
 ## Mokly Release Cutover
 
 A Mokly change that changes the upload or catalogue formats needs an ordered
-cutover after its merge, which deploys the receiver first.
-[Mokly release cutover](./mokly-release-cutover.md) gives the steps of each
-cutover. The index 11 cutover keeps every account, project and publication,
-and needs no database reset. The 0.19.0 frame upgrade needs republication
-without a database reset.
+cutover after its merge. Deploy the receiver first. The index 11 cutover keeps
+every account, project and publication and needs no database reset.
+[Mokly release cutover](./mokly-release-cutover.md) gives the steps for index
+11 and the earlier 0.18 cutover. A frame wire change on its own needs no
+database reset or republication, because the catalogue server serves its own
+frame probe.
 
 The dated proofs above remain historical evidence. Record a new credentialed
 proof after the cutover; local Markdown checks do not supply it.
@@ -818,9 +819,17 @@ always omit the key and API build settings.
 
 A template change rolls the API through changed values. A key-version change
 needs an explicit API restart; an identical Helm upgrade does not restart it.
-Keep the old template and key available through rollout and in-flight recovery.
+Keep the old template and key available through the rollout and until every
+attempt that an old pod started has ended.
 Keep the environment deployment ID unchanged so the new worker can reconcile
 old attempts. Prune receives build retention without an E2B credential.
+
+A rollout stops the old API pods, also while builds run. A stopping pod hands
+off publish at its takeover point. Another pod resumes the same attempt.
+A clean stop requeues earlier attempts immediately. They spend none of the
+build's five attempts. A crash or lost lease still spends an attempt. The
+[takeover rules](../protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover)
+define both paths.
 
 Standard deployment smoke proves HTTP, revision and migration readiness. It
 does not prove E2B access. On first enablement or template/key rotation, also

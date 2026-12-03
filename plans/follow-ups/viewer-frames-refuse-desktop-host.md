@@ -3,8 +3,8 @@
 - **Severity:** High (estimate: without the proof, a broken release leaves every desktop user without previews). **Effort:** Medium (estimate: two proofs, each with one smoke repository update, one cloud build and one manual check, and two release merges before the second). **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-10-30, from the post-merge tasks of the deleted `plans/desktop-app-shell.md`, on the branch `calummoore/plans-skill-update`. Narrowed on 2026-12-01, on the branch `calummoore/preview-could-not-be-loaded-baib`, which made the code change. Widened on 2026-12-01 with a proof before the smaller catalogue cutover, after the releases `@mokly/mokly` 0.24.0 and desktop 0.4.1.
-- **Location:** `packages/frame/src/probe/values.ts:119` (`hostOrigin`), `packages/desktop/src/_tests_/viewer.ts`, `.github/workflows/desktop-release.yml:161-164`, the `mokly-build-smoke` repository, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
-- **Reason:** Only the proof after the index 11 cutover waits, because it needs the index 11 releases of Mokly and the desktop shell.
+- **Location:** `packages/frame/src/probe/values.ts:119` (`hostOrigin`), `crates/mkc-catalogue-server/src/frame_probe.rs`, `packages/desktop/src/_tests_/viewer.ts`, `.github/workflows/desktop-release.yml:161-164`, the `mokly-build-smoke` repository, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
+- **Reason:** The proof needs the cloud probe deploy and an installed desktop shell with a compatible adapter and index reader. The proof after the index 11 cutover also needs the index 11 releases of Mokly and the desktop shell.
 
 - **Terms:**
   - **Desktop origin:** `mokly-app://desktop`, the origin from which the Electron shell serves the bundled web export of the app.
@@ -17,32 +17,79 @@
   - On 2026-12-01 the owner chose to accept a host origin of any scheme with an authority. The frame origin stays HTTP(S). `docs/protocol/mokly-frame-probe-wire.md` holds the rule.
   - `@mokly/mokly` 0.23.0 and desktop 0.4.0 were released before the change. The fix shipped on 2026-12-01 in `@mokly/mokly` 0.24.0 and desktop 0.4.1. The tags `v0.24.0` and `desktop-v0.4.1` both hold commit `b267fde0e`.
   - A later change, the index 11 change of the branch `calummoore/json-optimisation-plan-4bg8`, raises the catalogue index to version 11 and the entry detail to version 5. Its merge commit is the commit that brings `pub const CATALOGUE_INDEX: u32 = 11;` of `crates/mokly-model/src/versions.rs` to `main`. `git log --first-parent --format=%H -S 'CATALOGUE_INDEX: u32 = 11' origin/main -- crates/mokly-model/src/versions.rs` prints it. After the deploy of its merge commit, the receiver accepts only index 11, and the viewer reads only index 11 and entry detail 5, as the section "Index 11 Cutover" of `docs/ops/mokly-release-cutover.md` says. `@mokly/mokly` 0.24.0 writes index 9, and desktop 0.4.1 reads only index 9. Each release that holds the later change also holds this change, because this change merged to `main` first.
-  - On 2026-12-01 production accepted index 9. At `origin/main` commit `cced4990a` of that date, `crates/mkc-mokly-contract/src/index.rs:30` reads `json::schema_version(bytes, 9)`. That receiver accepted Mokly 0.24.0 publications for desktop 0.4.1. The receiver of #646 accepts only index 10, so the first proof needs an index 9 publication.
+  - On 2026-12-01 production accepted index 9. At `origin/main` commit `cced4990a` of that date, `crates/mkc-mokly-contract/src/index.rs:30` reads `json::schema_version(bytes, 9)`. That receiver accepted Mokly 0.24.0 publications for desktop 0.4.1. This was the setup of the proof proposed on that date. #646 raised the receiver and stored-index reader to index 10.
   - A release shell is built with the production API and app origins: `.github/workflows/desktop-release.yml:161-164` runs `packages/desktop/scripts/release-environment.py production`. So each proof signs in to production and opens the production project of the smoke repository.
   - The macOS app and the `.deb` register the `mokly` scheme of the sign-in handoff. An AppImage registers it only when the reader integrates it into the desktop, as `docs/protocol/cloud/desktop-app.md:185-188` says.
   - On 2026-12-01 the smoke repository's `main`, commit `8676aff` of 2026-11-27, pins `@mokly/mokly` 0.22.0 in `package.json` and `package-lock.json`. Its Welcome screen is `specs/welcome.screen.html`, with its variant `first-visit`. `docs/ops/build-template.md:282` calls it the one HTML screen with one variant.
   - Release Please opens one release pull request for Mokly, from the repository root, and one for the desktop shell, from the `packages` path. `.github/workflows/release.yml` publishes each release after its pull request merges, and `.github/workflows/desktop-release.yml` builds the desktop assets.
-  - The adapter reaches the shell only in a new desktop release, because the shell serves a bundled export. The frame probe reaches a catalogue only when the project publishes again with a CLI release that holds the change. Cloud builds use the CLI version of the project's lockfile.
+  - The adapter reaches the shell only in a new desktop release, because the shell serves a bundled export. Outside Mokly Cloud, the frame probe reaches a catalogue only when the project publishes again with a CLI release that holds the change.
   - The desktop smoke test publishes `crates/mkc-mokly-contract/fixtures/dogfood.tar.gz`. The change regenerated that fixture with `cargo xtask mokly-fixtures`, so the fixture holds the new frame probe, and the test expects a ready frame before any release.
-- **Task:** Run the proof twice, each time against production. Before each check, start the shell, and sign in through the browser handoff with an account that can read the production project of the smoke repository. On Linux, install the `.deb`, or integrate the AppImage into the desktop, so that the handoff reaches the shell.
-  - The first proof uses an index 9 publication from Mokly 0.24.0:
-    1. While production accepts index 9, update `@mokly/mokly` and `package-lock.json` in the smoke repository from 0.22.0 to 0.24.0 and merge it to `main`. The push starts a production Mokly Cloud build of `main`. After the index 10 receiver deploys, use a retained publication from Mokly 0.24.0.
-    2. Install desktop 0.4.1 from the feed, or update an installed shell to it, and sign in.
-    3. Open that publication and check that the Desktop and Mobile frames of the Welcome screen show their content and no "This preview could not be loaded." line.
-    4. Record the date, the shell version, the platform, the publication and the result in this item.
-  - The second proof runs after the deploy of the index 11 change:
-    1. Merge the Mokly release pull request that holds the merge commit of the index 11 change, and wait for the npm publish of `@mokly/mokly`. At the tag `v{version}` of that release, `crates/mokly-model/src/versions.rs` sets `CATALOGUE_INDEX` to 11 and `ENTRY_DETAIL` to 5. The receiver refuses an earlier release with HTTP 426 `upload-unsupported-version`.
-    2. Merge the desktop release pull request that holds the same merge commit, and wait for its release assets. At the tag `desktop-v{version}` of that release, `packages/viewer/src/catalogue/index_reader.ts` sets `CATALOGUE_INDEX_VERSION` to 11, and `detail_reader.ts` sets `ENTRY_DETAIL_VERSION` to 5. An earlier shell opens the version error, "This catalogue needs a compatible viewer", for the smoke publication.
-    3. Update `@mokly/mokly` and `package-lock.json` in the smoke repository to that Mokly release, and merge it to `main`. The push starts a production Mokly Cloud build of `main`.
-    4. Install or update the desktop shell to that desktop release, and sign in. Open the publication of that build, and check the same frames.
-    5. Record the result in the pull request that deletes this item.
-- **Impact if no action:** Nobody knows whether installed shells show previews. When the shell can read the catalogue index, the frame error persists if the shell or the published frame probe lacks the fix. A shell that reads index 11 opens the version error for an earlier catalogue index.
-- **Needs:** For the first proof: `@mokly/mokly` 0.24.0 and desktop 0.4.1, which exist, write access to the smoke repository, its production Mokly Cloud build, a production account that can read its project, and a Mac or Linux machine. For the second proof: also the deploy of the index 11 change and both index 11 releases.
-- **Done when:** This item records the first proof: the 0.4.1 shell shows the screen frames of a production smoke publication that 0.24.0 made. The pull request that deletes this item records the second proof: the first desktop release that reads index 11 shows the screen frames of a production smoke publication that the first Mokly release that writes index 11 made.
+  - On 2026-12-02 the user chose to serve the catalogue server's deployed
+    probe at `/mokly-viewer/client/frame-probe.js` for every admitted
+    publication. The "Frame Probe" section of
+    `docs/protocol/cloud/catalogue-hosting.md` defines it. An admitted
+    publication can use that probe without republication. Outside Mokly
+    Cloud a catalogue needs a new build to receive a new probe.
+  - #642 moved the probe to wire version 5. Desktop 0.4.1 speaks version 4
+    and shows the frame error after the cloud probe deploy. On 2026-12-02
+    the user accepted this while the product is not live. The desktop 0.5.0
+    release of 2026-12-03 brought the wire 5 adapter and the index 10
+    reader. `plans/follow-ups/frame-probe-answers-previous-wire-version.md`
+    holds the later fix.
+  - The proof proposed on 2026-12-01 used desktop 0.4.1 and a 0.24.0
+    publication. It required an index 9 viewer and the wire 4 probe.
+    The cloud probe deploy and the index 10 release supersede that setup.
+- **Task:** Start the shell and sign in through the browser handoff with
+  an account that can read the production smoke project. On Linux, install
+  the `.deb` or integrate the AppImage so the handoff reaches the shell.
+  - After the cloud probe deploy and while production still serves index
+    10, use desktop 0.5.0. Open the smoke catalogue and an existing
+    publication from Mokly 0.25.0 or 0.25.1. Check that the Desktop and
+    Mobile frames of the Welcome screen show their content. An older
+    smoke catalogue needs a new publish only if its index is unsupported.
+    Record the date, shell version, platform, publications and result.
+  - After the index 11 deploy, run the cutover proof:
+    1. Wait for the Mokly release that writes catalogue index 11 and
+       entry detail 5. Its tag sets those numbers in
+       `crates/mokly-model/src/versions.rs`. The receiver refuses older
+       indexes with HTTP 426 `upload-unsupported-version`.
+    2. Wait for the desktop release that includes the same cutover. Its
+       tag sets catalogue index 11 and entry detail 5 in the viewer's
+       readers. The earlier shell shows "This catalogue needs a compatible
+       viewer" when it opens an index 11 publication.
+    3. Update `@mokly/mokly` and `package-lock.json` in
+       `mokly-ai/mokly-build-smoke` to the index 11 release. The merge to
+       its default branch starts a production build.
+    4. Install or update to the index 11 desktop release and sign in.
+       Open the publication and check the same frames. Record the result
+       in the pull request that deletes this item.
+  - If the pre-cutover window has closed, record that fact. Check frame
+    delivery on a retained index 11 publication after a deploy that serves
+    a compatible probe. Use the existing publication URL.
+- **Impact if no action:** Nobody knows whether the installed shell shows
+  frames with the cloud's probe or whether the updated shell opens the new
+  catalogue format.
+- **Needs:** A Mac or Linux machine, a production account with access to the
+  smoke project, a cloud probe deploy, and a desktop release that speaks
+  its wire version. The cutover proof also needs the index 11 deploy,
+  the two index 11 releases and write access to the smoke repository.
+- **Done when:** The pull request that deletes this item records that an
+  installed shell shows the frames of a production index 11 publication.
+  The proof also shows that a catalogue keeps working after a compatible
+  cloud probe deploy at its existing URL. Use the index 10 window or a
+  retained index 11 publication for that check.
 - **Related:**
-  - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`: the same code. The desktop shell's origin decides whether its frames and its cookie test can pass.
-  - `plans/follow-ups/desktop-update-path-not-proven.md`: the same installed shell. That item installs `0.4.1`, the shell of the first proof here, and updates it to the first desktop release that reads index 11, the shell of the second proof. So one installed shell can serve both items.
-  - `plans/follow-ups/stable-publish-proof-incomplete.md` and `plans/follow-ups/hosted-upload-reuse-check.md`: a weaker link, the same wait. Both also wait for the first Mokly release that writes catalogue index 11, so their proofs can run in the same window as the second proof here.
-  - `plans/follow-ups/conductive-cloud-build-time-check.md`: a weaker link, the same wait. Its step 3 also waits for the first Mokly release that writes catalogue index 11, so it can run in the same window as the second proof here.
-  - `plans/follow-ups/mokly-018-release-cutover.md`: a weaker link, the same wait. Its step 7 runs the publish proof with the first release that writes index 11, in the same window as the second proof here.
-  - [desktop-release-before-layout-release.md](./desktop-release-before-layout-release.md): a weak link. It uses the same two release pull requests for the same class of cause: a viewer change reaches desktop installs only through a desktop release. The release steps here are done, because commit `b267fde0e` is in `v0.24.0` and in `desktop-v0.4.1`, so the orders of the two tasks do not conflict. The check of an installed shell here can run with that task. Neither item waits for the other.
+  - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`:
+    the desktop origin matters to both the frames and the cookie test.
+  - `plans/follow-ups/desktop-update-path-not-proven.md`: the same installed
+    shell. Its updated shell can serve the proof after the index 11 cutover.
+  - `plans/follow-ups/stable-publish-proof-incomplete.md`,
+    `plans/follow-ups/hosted-upload-reuse-check.md`, and
+    `plans/follow-ups/conductive-cloud-build-time-check.md`: each also
+    waits for the first Mokly release that writes catalogue index 11.
+  - `plans/follow-ups/mokly-018-release-cutover.md`: step 7 runs the
+    publish proof with the same release.
+  - [desktop-release-before-layout-release.md](./desktop-release-before-layout-release.md):
+    both use the desktop and npm release paths. The original host-origin
+    fix `b267fde0e` already shipped in `v0.24.0` and `desktop-v0.4.1`.
+    Neither item waits for the other.

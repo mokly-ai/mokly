@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::public_metadata::{CatalogueEntry, ComparisonSelection};
-use crate::public_records::CatalogueVisual;
+use crate::public_records::{CatalogueStory, CatalogueVisual};
 
 /// Literal screen record discriminant.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
@@ -124,6 +124,10 @@ pub struct CatalogueComponentFields {
     pub slots: Vec<String>,
     /// Supplied slot names; empty on a parent.
     pub supplied_slots: Vec<String>,
+    /// The story shown on this page, for entries from stories files.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub story: Option<CatalogueStory>,
     /// Component comparison eligibility.
     pub comparison: ComparisonSelection,
 }

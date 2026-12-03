@@ -89,7 +89,7 @@
 - **Impact if no action:** Required CI fails on healthy pull requests, and each author must rerun the job or ask why. One rerun of PR #341 failed again.
 - **Root question:** Why does the Example Serve worker sometimes end with an exit code other than 0 when the global teardown stops it?
 - **Options:**
-  - **A.** Reproduce the failure first. Repeat the failing shard on a pull-request checkout, a detached merge commit with no local `main` branch, and also on `main`. Record the exit code, the signal, and the Git command that exits with status 128, with its revision argument. Then make the stop deterministic, and add no retry. When the cause is a product bug in Serve, for example a reference poll that fails at shutdown and changes the exit code, write a failing test of it first. Effort: Medium.
+  - **A.** Reproduce the failure first. Repeat the browser shard of the failed CI job, with the shard count of that run, on a pull-request checkout, a detached merge commit with no local `main` branch, and also on `main`. CI has run nine browser shards since PR #594 of 2026-11-26, as `scripts/verification/ci-shards.json` sets, so the shards 3/4 and 4/4 of the earlier failures no longer exist. A shard selects the same specs only with the same `scripts/verification/browser-shard-weights.json`, which PRs #562, #564, #578, and #594 changed on 2026-11-26. So each repeat, also the one on `main`, uses the weights file of the failed run. Record the exit code, the signal, and the Git command that exits with status 128, with its revision argument. Then make the stop deterministic, and add no retry. When the cause is a product bug in Serve, for example a reference poll that fails at shutdown and changes the exit code, write a failing test of it first. Effort: Medium.
   - **B.** Make the host print the exit code and the signal of `server.stop()` beside the Serve output, then wait for the next failure in CI. This only improves the evidence, and a fix still needs A. Effort: Small.
 - **Left out:**
   - A retry of the stop or of the shard, because the flaky-test rule of the `testing` skill forbids a retry.
@@ -99,6 +99,10 @@
 - **Wider fix:** None. The cause is unknown, so no class of failure is known yet.
 - **Previous examples:** The deleted item `browser-host-cleanup-failure.md`, at the permalink above, recorded the same cleanup failure before PR #322 kept its inner errors.
 - **Related:**
+  - `plans/follow-ups/browser-cleanup-misses-running-setup.md`: the
+    same `serveHost` of `tests/browser/hosts.ts`. When the stop of this item
+    fails while a Serve fixture starts, the fixture drops the error today. That
+    item keeps it and the directory. Neither waits for the other.
   - `plans/follow-ups/flaky-serve-binary-kill-sigint.md`: the same `stop` in `scripts/verification/serve-process.mjs` and the same Node worker. That item records a failed stop in another test, where the SIGINT of `stop` ended the Node worker. Its option C changes `stop` for both items. Neither item waits for the other.
 - **Recommendation:** A. B shipped on 2026-11-26, so A is the only option left that fixes the failure, and it starts when a teardown failure names its exit code and signal. It still needs a reproducible failure or a named source. Until 2026-11-26 the recommendation was B, because the 21 clean runs of 2026-11-19 gave no failure to study. Before those runs it was A.
 - **Action:** fix after merge, apply A when a CI failure of the global teardown gives the exit code and the signal, because the user chose B on 2026-11-26 to get that evidence first.

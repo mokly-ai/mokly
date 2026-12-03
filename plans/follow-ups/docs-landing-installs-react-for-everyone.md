@@ -28,6 +28,9 @@
 - **Left out:** Keeping the command, because it fails the goal. A site test that compares the copy with the guide, because it tests package documentation.
 - **Wider fix:** C, because it removes the site's copy of the install steps.
 - **Previous examples:** Commit `7e35a06a` removed another package-dependent claim from the site's own pages.
-- **Related:** Since the Canvas site mockups of 2026-11-20, the drawing of the Install guide page under `docs/mockups/src/screens/design/site/` draws the base command first and the React install as a separate command, as the site page does (`apps/site/tests/browser/docs.spec.ts:156`). Its tests live in `docs/mockups/src/_tests_/design-site-docs-page.test.ts`.
+- **Related:**
+  - Since the Canvas site mockups of 2026-11-20, the drawing of the Install guide page under `docs/mockups/src/screens/design/site/` draws the base command first and the React install as a separate command, as the site page does (`apps/site/tests/browser/docs.spec.ts:156`). Its tests live in `docs/mockups/src/_tests_/design-site-docs-page.test.ts`.
+  - [react-optional-peers-block-react-18.md](./react-optional-peers-block-react-18.md):
+    a weak link. That item changes the install guide for a project on React 18.
 - **Recommendation:** C. It leaves no site copy of the install steps, so the landing cannot disagree with the Install page after a later change of the guide. If the user does not approve the removal, B is the next best.
 - **Action:** ask the user, because C removes content that is on `origin/main`.

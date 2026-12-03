@@ -7,11 +7,11 @@
   performance orchestrator, after a control run of unchanged `main` at
   `793d0c77d`.
 - **Location:**
-  - `packages/mokly/src/sidecar/bundle-recipe.ts:206` to line 215 and line 283
-    to line 291 (`bundleRecipe`): the salt, the identity inputs, and the late
+  - `packages/mokly/src/sidecar/bundle-recipe.ts:176` to line 185 and line 262
+    to line 270 (`bundleRecipe`): the salt, the identity inputs, and the late
     salt.
-  - `crates/mokly-render/src/graph.rs:149` to line 161.
-  - `crates/mokly-graph/src/graph.rs:248` to line 258
+  - The render input key in `crates/mokly-render/src/graph.rs` and
+    `crates/mokly-graph/src/graph.rs`
     (`Graph::prepare_generation`).
   - `crates/mokly-server/src/changes_execution.rs:143` to line 151: the
     classification id in `ChangesPass::prepare`, which starts at line 127.
@@ -78,9 +78,9 @@
     - The recipe rules give each incomplete compilation a fresh identity at
       each compile. Then the binary never reuses the definitions of an earlier
       generation for it.
-    - `describe` reuses the definitions of a live bundle with an equal
-      generation id, at `crates/mokly-render/src/bundle.rs:147` to line 165.
-      The salt prevents that match.
+    - `describe` in `crates/mokly-render/src/bundle.rs` reuses the
+      definitions of a live bundle with an equal generation id, through
+      `bundle_attempt::existing`. The salt prevents that match.
     - The whole-bundle views of an incomplete compile also never reuse an
       earlier render, because their key carries the same id.
   - Other compiles that get the salt:
@@ -91,25 +91,25 @@
       also get different ids.
   - A fresh process differs even without the salt:
     - A `full` compile also hashes its identity inputs, at
-      `bundle-recipe.ts:207` to line 215. They are the `jsconfig.json`
+      `bundle-recipe.ts:177` to line 185. They are the `jsconfig.json`
       candidates, the `extends` targets, and the resolved peer manifests.
     - They also include the `tsconfig.json` and `package.json` candidates above
       the source root, present or absent, from `physical-inputs.ts:87`.
       On 2026-11-24, #501 added the workspace lookup files that the compile
       observes, present or absent.
     - A Serve edit compile leaves all of them out of its identity, at
-      `bundle-recipe.ts:210` (`bundleRecipe`). A marked one still keeps the
+      `bundle-recipe.ts:180` (`bundleRecipe`). A marked one still keeps the
       workspace lookup files that it observes in its private lookup files,
-      for the live checks only. `bundleRecipe` adds them at line 126, through
-      `packages/mokly/src/sidecar/workspace-lookups.ts:210`
+      for the live checks only. `bundleRecipe` adds them at line 74, through
+      `packages/mokly/src/sidecar/workspace-lookups.ts:223`
       (`WorkspaceLookups.marked`). So the removal of the salt alone would not
       make a warm root and a fresh root equal.
-  - `crates/mokly-graph/src/render_inputs.rs:141` to line 165 gives the
+  - `crates/mokly-graph/src/render_inputs.rs:147` to line 171 gives the
     whole-bundle key to each module without its own key:
     - Stories files use it when the module graph does not name the preview.
       Entry modules use it when the graph does not name the renderer. All
       modules use it when the key calculation fails.
-    - Document keys read it at `crates/mokly-graph/src/planning.rs:144`, and
+    - Document keys read it at `crates/mokly-graph/src/planning.rs:163`, and
       fragment keys at `crates/mokly-graph/src/fragments.rs:65`. No other
       document or fragment key contains a generation id.
   - The control of 2026-11-21 used the release core and the npm packages of
@@ -263,7 +263,7 @@
     - Run the four-entry fixture above, `examples/basic`, and the default React
       variant of the [large fixture](../../tests/fixtures/large/README.md).
     - Also run a catalogue with a linked `.storybook` folder, as
-      `crates/mokly-render/tests/integration/key_fallback_tests.rs:50` builds,
+      `crates/mokly-render/tests/integration/key_fallback_tests.rs:58` builds,
       and a catalogue with a package-name `extends`.
     - Keep the probe and its results out of the repository, and add no test.
       Record the counts here, and then recommend A, C, or D.
@@ -338,6 +338,11 @@
     the same cause in `full` compiles. B measures such a catalogue.
   - [jsconfig-resolution-input.md](./jsconfig-resolution-input.md): render
     input keys omit some configuration files. C inherits that gap.
+  - [rejected-link-refresh-drops-bundle-reuse.md](./rejected-link-refresh-drops-bundle-reuse.md):
+    the same reuse of definitions by generation id. Its option D keys one
+    render record by generation, and it must keep that reuse keyed by the
+    generation id, which the salt relies on. Neither item waits for the
+    other.
   - [serve-edit-bundle-split.md](./serve-edit-bundle-split.md): the same
     identity code, because its option G of 2026-11-22 made the salt the only
     fresh part of a Serve edit identity.

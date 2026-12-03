@@ -12,7 +12,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use super::fixtures::{INSTALLATION, UPLOAD, request};
 use super::script::{checkout, complete, events};
-use super::support::Harness;
+use super::support::{Harness, accept_sandbox};
 
 #[tokio::test]
 async fn maps_every_terminal_stream_outcome_and_destroys_the_sandbox() {
@@ -162,6 +162,7 @@ async fn reads_all_ready_events_before_the_sink_runs() {
         },
     )));
     let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new((
+        accept_sandbox(),
         BuildLogSinkMock::step_started
             .each_call(matching!(_, _))
             .answers_arc(Arc::new(|_, _, _| Ok(()))),

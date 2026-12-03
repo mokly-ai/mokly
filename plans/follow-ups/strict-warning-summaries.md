@@ -3,10 +3,9 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: user item 186, with more lines from the second delta review.
-- **Location:** `docs/protocol/mokly-build-warnings.md:171-175`,
-  `crates/mokly-cli/src/grammar.rs:111`,
-  `crates/mokly-cli/src/grammar.rs:137`, and `README.md:166`. The lines are
-  those of 2026-12-02.
+- **Location:** "Strict Mode" in `docs/protocol/mokly-build-warnings.md`,
+  `crates/mokly-cli/src/grammar.rs:111` and `:137`, `README.md:166`, and
+  the other summaries in **Problem**.
 - **Reason:** The Rust rebuild merged with these summaries stale, and the fix
   reaches guides, protocol pages, and the CLI help, so it needs a separate docs
   branch.
@@ -31,13 +30,15 @@
   fails. On 2026-12-02 they are at:
   - `README.md:166` and `:173`, and `docs/guides/start/build.md:52`.
   - `docs/guides/cli/check.md:16`, `docs/guides/cli/build.md:26`, and
-    `docs/guides/cli/publish.md`.
+    `docs/guides/cli/publish.md:33` and `:105-106`.
   - `docs/guides/cli/serve.md:70`, `docs/guides/authoring/screens.md:236-237`,
     and `docs/guides/cli/options-and-exit-status.md:34` and `:51-52`.
-  - `docs/protocol/mokly-upload.md` and `docs/protocol/mokly-export.md`.
+  - `docs/protocol/mokly-upload.md:83` and the [Command](../../docs/protocol/mokly-export.md#command)
+    and [Output Transaction](../../docs/protocol/mokly-export.md#output-transaction)
+    sections of `docs/protocol/mokly-export.md`.
   - `docs/protocol/mokly-package.md:91`, and
     `docs/protocol/mokly-terminal-help.md:84` and `:120`.
-  - `examples/basic/specs/design/library/README.md`.
+  - `examples/basic/specs/design/library/README.md:349-350`.
   - `docs/protocol/cloud/mockup-links-and-flows.md:18-19`: "Every build,
     validation and publish that this repository runs uses `--strict`, so
     both errors and warnings must be fixed in source." A `base-dependencies`

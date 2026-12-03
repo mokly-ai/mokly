@@ -41,7 +41,7 @@ order; the site renders every guide that the workspace `@mokly/mokly` package
 supplies. The set of package guides that the site expects is fixed in the
 site, so a Mokly change that adds, removes or renames a guide updates that set
 in the same change rather than appearing unreviewed. The workspace package
-ships 34 guides, and the site expects exactly those 34.
+ships 35 guides, and the site expects exactly those 35.
 
 ## Information Architecture
 

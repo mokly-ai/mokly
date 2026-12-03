@@ -99,10 +99,11 @@ relationships, and union field placement. They ignore additive unknown
 fields in public records. Prop schemas still reject unknown keywords.
 The readers inspect the original JSON for private evidence and unsafe public
 paths before they discard unknown fields. The privacy walk permits authored
-props and schema property names. It limits depth to 128 and visits to
-5,000,000. The `index` and `detail` readers reject unknown fields through
-their re-encode comparison. Both detail readers check usage row instance
-keys and require positive counts.
+props and schema property names. It limits visits to 5,000,000 and record
+structure to 128 levels. Authored prop data takes the 256-level depth bound
+of the JSON decoder, because its tagged form nests deeper. The `index` and
+`detail` readers reject unknown fields through their re-encode comparison.
+Both detail readers check usage row instance keys and require positive counts.
 
 `detail_context::read` validates a current family file against its installed
 index, and `family_validation::FamilyValidation` validates the decoded family
@@ -113,7 +114,10 @@ index record, kind, exact views, and reason presence against ready included
 membership in the matching index record.
 `usage_context::validate` checks recorded props against component schemas,
 recomputes the shared props, instance, and slot keys, and checks references,
-cycles, input order, locations, and physical ranges. Historical callers supply
+cycles, input order, locations, and physical ranges. It also checks each slot
+name against the declared slots of the receiving component. An instance of a
+stories entry, whose index record carries `story`, skips the schema check and
+accepts every slot name. Historical callers supply
 the component schemas of the base catalogue. A structural detail read alone
 cannot validate relationships that need this context.
 
@@ -150,7 +154,9 @@ actual-instance `implementation` reason does not alter own view states.
 `routes` owns Rust artifact routes and portable relative URL operations,
 including comparison generation, snapshot-side, and removed-preview paths.
 
-`inference::infer` builds closed schemas from own and merged variant props.
+`inference::infer` builds a closed schema from one list of
+[complete prop sets](../../docs/protocol/mokly-entry-props.md#one-model). A
+top-level key is required when every set contains it.
 `data::merge_props` replaces top-level keys only. `wire_props` and `wire_decode`
 encode and decode tagged public props, including negative zero. Derived controls
 use the same binary64 values as the core. Plain prop decoding rounds integers
@@ -270,6 +276,13 @@ with the `test-support` feature in their dev-dependencies.
   `CatalogueReadModel`, `EntryDetailV5`, and `LiveDescriptorV3`.
   `public_detail.rs` also defines `EntryDetail`, one decoded entry of a
   detail file.
+- [`src/public_records.rs`](./src/public_records.rs) defines shared index
+  records, including `CatalogueStory` for Storybook components.
+- [`src/public_visual.rs`](./src/public_visual.rs) defines the separate current
+  screen and component parent and variant records. `CatalogueComponentFields`
+  carries the story for both component record types.
+- [`src/storybook.rs`](./src/storybook.rs) defines `StorybookEntry`, the
+  normalized entry that the sidecar and catalogue discovery share.
 - [`src/projection.rs`](./src/projection.rs) provides `index` and
   `pending_details`, which project a validated model into public records, and
   `families`, the parent and variant paths of each current family.

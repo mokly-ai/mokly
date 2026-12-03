@@ -7,7 +7,7 @@
   2026-12-02 by branch `calummoore/conductive-page-writes-at-full-cpu-998a`,
   a test finding of its review, to the indexed task forwards.
 - **Location:** `crates/mokly-graph/src/session.rs:181` and `:188`,
-  `crates/mokly-cli/src/capture_workers.rs:85` and `:88`,
+  `crates/mokly-cli/src/capture_workers.rs:88` and `:85`,
   `crates/mokly-compare/src/capture_generation.rs:134`.
 - **Reason:** The forwarders predate both branches that found them, and they
   live in three crates outside those branches' files.
@@ -33,7 +33,7 @@
   stream, `:134` for the tasks) forwards to its source; `Session`
   (`session.rs:181` and `:188`) calls its workers; `CancellableWorkers`
   (`crates/mokly-cli/src/cancelled_work.rs`) and the capture workers wrapper
-  (`capture_workers.rs:85` and `:88`) forward to their inner workers. The
+  (`capture_workers.rs:88` and `:85`) forward to their inner workers. The
   comparison and, since 2026-12-01 (#639, `d2155653a`), the static page writes
   read their views through the stream. Since 2026-12-02, the static workspace projection
   (`crates/mokly-static/src/comparison_details.rs`) runs one task for each
@@ -44,7 +44,7 @@
   `crates/mokly-compare/src/_tests_/scheduling/window_tests.rs:54-58` and
   `crates/mokly-compare/src/_tests_/scheduling/base_reader_tests.rs:70` assert
   the `CapturedGeneration` stream forward. The render-key jobs of
-  `RenderKeys::build_with_workers` (`crates/mokly-render/src/render_keys.rs:19-23`)
+  `RenderKeys::build_with_workers` (`crates/mokly-graph/src/render_inputs.rs:81-87`)
   also run through `comparison_tasks` and the `CancellableWorkers` and capture
   workers forwards, also in builds without Changes.
 - **Problem:** No test checks the `CapturedGeneration` task forward, or the
@@ -68,7 +68,7 @@
     - `Session`, both methods: use `collection_support::probe` in
       `crates/mokly-graph/src/_tests_/collection_support.rs` and a
       `RenderWorkersMock::comparison_tasks` or `comparison_stream` clause on its
-      workers, as `crates/mokly-graph/src/_tests_/render_parallel_tests.rs:126`
+      workers, as `crates/mokly-graph/src/_tests_/render_parallel_tests.rs:133`
       sets a `comparison_tasks` clause.
     - The capture workers wrapper, both methods: a mock inner in
       `crates/mokly-cli/src/_tests_/capture_workers_tests.rs`, or the wrapper
@@ -100,7 +100,7 @@
     `mokly-compare`, so a test in `mokly-static` reaches only one link, and it
     repeats the overlap proof of `indexed_workers_tests.rs`.
   - Serve's `DeferredWorkers` forwards
-    (`crates/mokly-cli/src/serve_eager_workers.rs:69` and `:68`), because they
+    (`crates/mokly-cli/src/serve_eager_workers.rs:72` and `:69`), because they
     are not on the build path.
 - **Wider fix:** B, because a missing forwarder then fails to compile, for
   every scheduler method and every new wrapper. It needs the user's approval,

@@ -6,7 +6,7 @@
 - **Location:**
   - `crates/mokly-publish/src/blob_body.rs:35-50`: each Blob reads its file in a `spawn_blocking` task.
   - `crates/mokly-publish/src/exchange.rs:74-76` and `:194`: a `410` response maps to a re-plan, which ends the round and starts a fresh Plan.
-  - `crates/mokly-publish/src/snapshot.rs:155-188`: each `Blob::Installed` holds its own clone of `Arc<dyn BlobSource>`.
+  - `crates/mokly-publish/src/snapshot.rs:122-131`: each `Blob::Installed` holds its own clone of `Arc<dyn BlobSource>`.
   - `crates/mokly-cli/src/publication/source.rs`: `InstalledBlobs`, which holds a `cap-std` directory handle of the installed output.
   - `crates/mokly-cli/src/publication_runtime.rs:70-71`: the build adapter that creates `InstalledBlobs`.
   - `crates/mokly-cli/src/publication/command.rs:120-145`: the command drops the prepared upload, then removes the private directory.

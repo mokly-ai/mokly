@@ -23,7 +23,7 @@
   - **Bundling process:** the sidecar process that ran the `bundle` request of
     a generation, so it holds that generation already.
   - **Release:** the moment when the last core owner of a render generation
-    drops it. `BundleLease::drop` in `crates/mokly-render/src/leases.rs` then
+    drops it. `BundleEpoch::drop` in `crates/mokly-render/src/leases.rs` then
     records the release in the pool.
   - **Window:** the time from the end of `graph.prepare` to the start of
     `serve.background` on a watched Serve edit.
