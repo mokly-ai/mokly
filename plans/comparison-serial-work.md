@@ -111,8 +111,9 @@ to 1,355 MiB in the prototype runs. The peak use was 6,452 to 6,752 MiB and
 
 ## Decisions
 
-The options check of 2026-12-03, a fresh read-only Claude Opus agent, added
-the options E, F, G, and H, and the risks below. Its report is in
+On 2026-12-03 the performance orchestrator, for Cal, decided all three
+items: H, F, and J. The options check of 2026-12-03, a fresh read-only Claude
+Opus agent, added the options E, F, G, and H, and the risks below. Its report is in
 `.context/serial-work/options-check.md`. The letters are the letters of that
 check. Each item holds one root question.
 
@@ -140,6 +141,7 @@ check. Each item holds one root question.
 - **Previous examples:** Commit `8ce9a1ee8` added the cold batch for the head startup and kept base-borrowed roots serial.
 - **Recommendation:** H, in place of A, which the first draft recommended as part of a combined option. H reuses a tested parallel path, keeps Serve unchanged, keeps the head-record reuse and the miss reasons, and needs none of the guard and key work of A. The options check also recommended H.
 - **Action:** ask the user, because the orchestrator asked to approve the planned change before product code.
+- **Decision:** H, on 2026-12-03, by the performance orchestrator, for Cal. Reason given: H reuses the tested ordered parallel pass, keeps Serve serial, and keeps the head-record reuse and the miss reasons.
 
 ### 2. Side permits leave the comparison's sidecars idle
 
@@ -169,6 +171,7 @@ check. Each item holds one root question.
 - **Previous examples:** The output window of [base and head capture](../docs/protocol/mokly-comparison-capture.md) reads views through a window, and the sidecar capacity, not a read permit, limits how many render at once.
 - **Recommendation:** F, in place of B, which the first draft recommended as part of a combined option. F gives the measured gain of the B prototype, bounds the calls where the pool chooses processes, and removes the permit logic from the comparison. The options check recommended G and named F as the option that best protects the codebase. On the E2B template G equals B, and where memory admission lowers the capacity, a common read limit can hold both places with reads of one side while the other sidecar idles.
 - **Action:** ask the user, because the orchestrator asked to approve the planned change before product code.
+- **Decision:** F, without the common read limit of G, on 2026-12-03, by the performance orchestrator, for Cal. Reason given: the bound sits where the pool chooses a process, so a call on any thread counts, and the permit logic leaves the comparison. Where memory lowers the capture capacity, F lets more compositions run at once than `main`, but those are small and core-side, and the sidecar calls, which hold the large memory, stay bounded for each source root. A common read limit could fill both places with reads of one side while the other sidecar idles.
 
 ### 3. Base preparation cannot overlap the head capture
 
@@ -190,6 +193,7 @@ check. Each item holds one root question.
 - **Previous examples:** The Serve eager preparation of `docs/protocol/mokly-eager-base-preparation.md`.
 - **Recommendation:** J. The gain is small beside its contract change, and items 1 and 2 meet the goal.
 - **Action:** ask the user, because the orchestrator asked whether the base preparation can overlap the head capture.
+- **Decision:** J, on 2026-12-03, by the performance orchestrator, for Cal. Reason given: a gain of about 4 s does not justify a contract change on a CPU-bound phase.
 
 ## Risks from the options check
 
@@ -230,7 +234,7 @@ change in the milestone that changes their code.
 
 Depends on: 1
 
-This milestone follows option H of item 1.
+This milestone implements decision 1, option H.
 
 - [ ] Write the red test first: a base attempt bundles its class-map roots
       through `RenderWorkers::stylesheets`, merges the maps in root order,
@@ -247,7 +251,8 @@ This milestone follows option H of item 1.
 
 Depends on: 1
 
-This milestone follows option F of item 2.
+This milestone implements decision 2, option F, without a common read
+limit.
 
 - [ ] Write the red tests first: the pool admits at most the bound of calls
       for each source root, a waiting call continues after a release, a stop
