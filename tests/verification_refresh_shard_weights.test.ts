@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
 
 import {
   completeAppRun,
+  downloadReports,
   greenMainRuns,
 } from "../scripts/verification/refresh-shard-weights.mjs";
 
@@ -67,4 +71,24 @@ test("the app weights come from the newest run in which every App checks shard p
     jobIds: [101, 102],
   });
   assert.equal(await completeAppRun(request, ["30", "20"]), null);
+});
+
+test("the refresh removes partial reports from a failed download", async (context) => {
+  const reports = await fs.mkdtemp(
+    path.join(os.tmpdir(), "mokly-shard-reports-"),
+  );
+  context.after(() => fs.rm(reports, { recursive: true, force: true }));
+
+  const used = await downloadReports(
+    ["30", "20", "10"],
+    reports,
+    async (runId, directory) => {
+      await fs.mkdir(directory);
+      await fs.writeFile(path.join(directory, "report.json"), "{}\n");
+      return runId !== "20";
+    },
+  );
+
+  assert.deepEqual(used, ["30", "10"]);
+  assert.deepEqual((await fs.readdir(reports)).sort(), ["10", "30"]);
 });

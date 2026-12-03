@@ -55,24 +55,41 @@ export async function completeAppRun(request, runIds) {
   return null;
 }
 
-async function refreshReportWeights(repository, runIds) {
-  const reports = path.join(SCRATCH, "reports");
+/**
+ * Download the reports of each run into its own directory under `reports`,
+ * and resolve to the IDs of the runs whose download passed. The directory
+ * of a failed download is removed, so that no partial report of that run
+ * reaches the weights.
+ */
+export async function downloadReports(runIds, reports, download) {
   const used = [];
   for (const runId of runIds) {
+    const directory = path.join(reports, runId);
+    if (await download(runId, directory)) {
+      used.push(runId);
+    } else {
+      await fs.rm(directory, { recursive: true, force: true });
+      process.stderr.write(
+        `Run ${runId} is left out of the browser and viewer weights: its reports could not be downloaded.\n`,
+      );
+    }
+  }
+  return used;
+}
+
+async function refreshReportWeights(repository, runIds) {
+  const reports = path.join(SCRATCH, "reports");
+  const used = await downloadReports(runIds, reports, (runId, directory) => {
     const download = spawnSync(
       "gh",
       [
         ...["run", "download", runId, "--repo", repository],
-        ...["--pattern", "verification-*", "--dir", path.join(reports, runId)],
+        ...["--pattern", "verification-*", "--dir", directory],
       ],
       { stdio: "inherit" },
     );
-    if (download.status === 0) used.push(runId);
-    else
-      process.stderr.write(
-        `Run ${runId} is left out of the browser and viewer weights: its reports could not be downloaded.\n`,
-      );
-  }
+    return download.status === 0;
+  });
   const counts = await writeShardWeights(reports);
   return `Browser and viewer: ${counts.browser} specs and ${counts.viewer} files from ${used.length} runs.`;
 }

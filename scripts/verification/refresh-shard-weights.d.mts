@@ -11,3 +11,10 @@ export function completeAppRun(
   request: GitHubRequest,
   runIds: readonly string[],
 ): Promise<{ runId: string; jobIds: number[] } | null>;
+
+/** Download each run's reports, and remove the directory of a failed download. */
+export function downloadReports(
+  runIds: readonly string[],
+  reports: string,
+  download: (runId: string, directory: string) => boolean | Promise<boolean>,
+): Promise<string[]>;
