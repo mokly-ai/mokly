@@ -30,5 +30,6 @@
 - **Left out:** A test that reads `controls.css` and checks the text of the `::after` rule. It checks one rule's text, not the press, so a positioned wrapper elsewhere passes it. Fewer than three approaches are real, because the choice is between the two direct presses and a sweep of every row.
 - **Wider fix:** C. It covers the press area and the hover fill of every drawn list in one sweep.
 - **Previous examples:** None found.
+- **Related:** [canvas-covered-link-sweep.md](canvas-covered-link-sweep.md): the same kind of sweep, with `document.elementFromPoint`, for the live page links of the Canvas artboards. One answer can settle both.
 - **Recommendation:** C. It checks the press and the hover on every drawn list, so a list with its own frame cannot lose either without notice.
 - **Action:** ask the user, because C adds a test for a whole class of defect, and the user approves each such test.
