@@ -9,7 +9,7 @@
   `crates/mokly-cli/src/serve_eager_native.rs:160`,
   `crates/mokly-render/src/bundle.rs:249` and line 263,
   `crates/mokly-render/src/stylesheet_class_maps.rs:48` and line 66,
-  `crates/mokly-graph/src/evaluation.rs:33`, and `src/bundler.rs:476` of the
+  `crates/mokly-graph/src/evaluation.rs:36`, and `src/bundler.rs:476` of the
   `lightningcss` 1.0.0-alpha.72 dependency.
 - **Reason:** Nobody measured the effect, and the branch that found it changes
   only render input key scheduling, so the measurement is a separate task.
@@ -81,7 +81,8 @@
     `RenderWorkers::stylesheets`. `class_maps` calls it at
     `crates/mokly-render/src/bundle.rs:249` and line 263, and `describe`
     calls `class_maps`. Stylesheet resource evaluation calls it at
-    `crates/mokly-graph/src/evaluation.rs:33`.
+    `crates/mokly-graph/src/evaluation.rs:36`, when neither the render cache
+    nor the kept stylesheet text of the generation holds the stylesheet.
   - Nobody checked which threads run these two call sites. On a thread
     outside every pool, they also use the global Rayon pool.
   - Since #451 on 2026-11-21, `class_maps` compiles up to four plain-CSS roots
@@ -188,3 +189,6 @@
   - `plans/follow-ups/eager-base-competes-with-head-usage.md` shares a cost:
     eager base preparation can bundle base roots on the global Rayon pool
     during the head usage pass.
+  - `plans/follow-ups/serve-preparation-compresses-stylesheets.md`: the same
+    code, `SerialStylesheets`, the stylesheet root jobs, and the compile in
+    `Session::resource`. Neither item waits for the other.

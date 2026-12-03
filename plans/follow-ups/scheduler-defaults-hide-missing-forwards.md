@@ -121,6 +121,10 @@
     `CaptureWorkers`, whose early renders in Serve reach the capture pool
     through the `prefetch_tasks` default. B gives `CaptureWorkers` an explicit
     `prefetch_tasks` body.
+  - `plans/follow-ups/serve-preparation-compresses-stylesheets.md`: its
+    option E keeps the serial `stylesheets` default that B here removes, and
+    its option F adds a new `RenderWorkers` call, the case that this item
+    describes.
 - **Recommendation:** B. A missing forward then cannot compile, so no wrapper
   can lose a parallel phase in silence.
 - **Action:** ask the user, because B adds a build error, which only the user

@@ -105,6 +105,10 @@
     that the closure walk also calls. B here changes the type of generated
     assets. Neither item waits for the other, because they change different
     lookups.
+  - [rebuild-rehashes-unchanged-resources.md](./rebuild-rehashes-unchanged-resources.md):
+    the same struct. Its option G adds a stylesheet digest to `ResourcePlan`
+    at `crates/mokly-graph/src/types.rs:53` and changes both of its builders.
+    Neither item waits for the other.
 - **Recommendation:** B. It gives generated media types one source, fixes the
   three types that differ from the contract, and makes a generated JSON
   branch impossible to write. C is the smaller fix when only the three types

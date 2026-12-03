@@ -95,6 +95,9 @@
     selected capture at `crates/mokly-server/src/comparison_capture.rs:177`.
     Its option B changes the loop at line 181 after that read, and its option
     C changes the closure walk. Neither item waits for the other.
+  - `rebuild-rehashes-unchanged-resources.md`: the checked digest read of
+    each closure edge in `FrozenResources::closure` is one of the digest-only
+    reads that item lists. Neither item waits for the other.
 - **Recommendation:** B, after a later branch shows that each caller still
   catches an input change between the two walks. Otherwise keep A.
 - **Action:** ask the user, because B removes a failure path for inputs that

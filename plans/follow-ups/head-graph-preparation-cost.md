@@ -205,6 +205,10 @@
     lines 60-62 read edges only from lowercase `.css`, `.html`, and `.htm`
     names. There is no shared cause or fix, so neither item waits for the
     other.
+  - [serve-preparation-compresses-stylesheets.md](./serve-preparation-compresses-stylesheets.md):
+    the same span, `graph.prepare`, in Serve edits. Since 2026-12-03 each head
+    preparation also compresses and hashes its stylesheets, so one
+    measurement setup can serve both items. Neither item waits for the other.
 - **Recommendation:** B. No option is clearly best until a split names the
   work inside `graph.prepare.documents`, and B names it without a product
   change. D best protects the codebase, at Large effort.
