@@ -25,8 +25,8 @@ export const WELCOME_VARIANTS = [
 /**
  * Welcome's four frames on a branch without changes, where Welcome is the
  * version of the branch point, without the introduction that the canonical
- * branch adds. Its link stays inert, because Canvas links stay inside the
- * Canvas family.
+ * branch adds. It stands on a branch of its own, so its links stay
+ * inert.
  */
 export function unrevisedWelcomeFrames() {
   return screenFrames((viewport) => (

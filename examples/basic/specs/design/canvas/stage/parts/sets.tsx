@@ -1,12 +1,7 @@
 import type { ArtboardViewport } from "../../../parts/artboards.js";
 import { COMPONENT_NAVIGATION } from "../../../parts/component_nav_data.js";
-import { CANVAS_PAGES as C } from "../../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../../parts/entries.js";
-import {
-  ActionBrowse,
-  ToolbarBrowse,
-  type ChosenActionVariant,
-} from "../../parts/inspect_sets.js";
+import { ActionBrowse, ToolbarBrowse } from "../../parts/inspect_sets.js";
 import {
   TOOLBAR_INSTANCES,
   type ToolbarInstanceId,
@@ -21,6 +16,12 @@ import {
 } from "../../parts/set_sketches.js";
 import { VariantSetArtboard } from "../../parts/set_stage.js";
 import { SET_FITS } from "../../parts/sketches.js";
+import {
+  CHOSEN_PAIRS,
+  SET_PAIRS,
+  type ChosenActionVariant,
+  type TabPair,
+} from "../../parts/tab_pairs.js";
 
 /**
  * A drawn state of the Action's set: Browse with nothing chosen, Default
@@ -31,14 +32,13 @@ type ActionSetState =
   | { tab: "browse"; chosen?: ChosenActionVariant | undefined }
   | { tab: "inspect"; chosen?: "disabled" | undefined };
 
-/** The artboard of each drawn state of the Action's set. */
+/** The artboard of each drawn state of the Action's set, from its pair. */
 function actionPage(state: ActionSetState) {
-  if (state.tab === "inspect")
-    return state.chosen === undefined
-      ? C.componentSetInspect
-      : C.componentSetDisabledInspect;
-  if (state.chosen === "default") return C.componentSetDefault;
-  return state.chosen === "disabled" ? C.componentSetDisabled : C.componentSet;
+  const pair =
+    state.chosen === undefined
+      ? SET_PAIRS.action
+      : CHOSEN_PAIRS.serve[state.chosen];
+  return pair[state.tab];
 }
 
 /**
@@ -86,18 +86,22 @@ export function ActionSet({
   );
 }
 
-/** The artboard of each drawn state of the Toolbar's set. */
+/**
+ * The pair of each drawn state of the Toolbar's set: nothing selected, or
+ * one of its Actions selected, which Browse keeps without drawing it.
+ */
+const TOOLBAR_PAIRS = {
+  none: SET_PAIRS.toolbar,
+  primary: SET_PAIRS.toolbarPrimary,
+  secondary: SET_PAIRS.toolbarSecondary,
+} as const satisfies Record<ToolbarInstanceId | "none", TabPair>;
+
+/** The artboard of each drawn state of the Toolbar's set, from its pair. */
 function toolbarPage(
   tab: "browse" | "inspect",
   selected: ToolbarInstanceId | undefined,
 ) {
-  if (selected !== undefined)
-    return tab === "inspect"
-      ? TOOLBAR_INSTANCES[selected].page
-      : C.componentSetToolbarBrowse;
-  return tab === "inspect"
-    ? C.componentSetToolbarInspect
-    : C.componentSetToolbar;
+  return TOOLBAR_PAIRS[selected ?? "none"][tab];
 }
 
 /**

@@ -79,8 +79,8 @@ shell's focus glow, not an outline: the package's `--mbk-focus-glow`, or the
 same mix of `--cv-signal-deep` where no package element passes that property
 down, and a 2px `Highlight` outline in forced colours.
 
-`design-canvas-changes.css` sets the shipped comparison evidence in Inspect's
-type without the evidence's package stylesheet. No design sheet imports that
+`design-canvas-changes.css` sets the shipped comparison evidence in the right
+panel's type without the evidence's package stylesheet. No design sheet imports that
 stylesheet.
 
 Keep shared host resets at zero specificity so component styles render

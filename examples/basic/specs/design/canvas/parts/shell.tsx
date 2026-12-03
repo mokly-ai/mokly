@@ -14,6 +14,7 @@ import {
   DesignNavigation,
   useDesignNavigation,
 } from "../../parts/design_navigation.js";
+import { DepictedTabScope } from "../../parts/sketch_links.js";
 import { TopBar } from "../../parts/top_bar.js";
 
 import { CanvasCatalogue, type CatalogueView } from "./catalogue.js";
@@ -108,7 +109,8 @@ export function CanvasRoot({
  * the compact form's dock. A desktop render draws both floating panels and
  * the zoom pill, and turns compact below the shell's breakpoint. A mobile
  * render draws only the sheet it shows open, and the dock, whose Fit takes
- * the zoom pill's place.
+ * the zoom pill's place. The canvas knows the selected tab, so the page
+ * sketches on it follow their links on Browse alone.
  */
 export function CanvasShell(props: CanvasShellProps) {
   return (
@@ -169,7 +171,9 @@ function CanvasWork(props: CanvasShellProps) {
       data-cv-sheet={expanded ? "expanded" : undefined}
       style={fit}
     >
-      <div className="cv-canvas">{children}</div>
+      <div className="cv-canvas">
+        <DepictedTabScope tab={props.tab}>{children}</DepictedTabScope>
+      </div>
       {!compact && zoom !== undefined ? (
         <div className="cv-zoom-place">
           <zoomPill.Component

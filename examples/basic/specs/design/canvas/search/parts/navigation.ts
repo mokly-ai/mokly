@@ -8,7 +8,7 @@ import { TAG_FILTERS } from "./tags.js";
 /**
  * A search state of Welcome among the Canvas artboards: the picker's button
  * opens the same query with the picker toggled, and each tag chip, in the
- * picker and in Inspect's Tags row, opens its filter with the picker closed,
+ * picker and in Browse's Tags row, opens its filter with the picker closed,
  * or, for the entered tag, the overview.
  */
 function tags(active: CatalogueTag | null, picker: boolean) {

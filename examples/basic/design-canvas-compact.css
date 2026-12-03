@@ -120,14 +120,21 @@
     display: none;
   }
 
+  /* While nothing is selected, the head of a phone's Layers tree holds a
+     label for each frame of the picker, and the frame's own rule below shows
+     the picked frame's label with the frame. */
+  .cv-layers-pick {
+    display: none;
+  }
+
   .cv-work:has(option[value="mobile-light"]:checked)
-    .cv-frame[data-cv-frame="mobile-light"],
+    :is(.cv-frame, .cv-layers-pick)[data-cv-frame="mobile-light"],
   .cv-work:has(option[value="mobile-dark"]:checked)
-    .cv-frame[data-cv-frame="mobile-dark"],
+    :is(.cv-frame, .cv-layers-pick)[data-cv-frame="mobile-dark"],
   .cv-work:has(option[value="desktop-light"]:checked)
-    .cv-frame[data-cv-frame="desktop-light"],
+    :is(.cv-frame, .cv-layers-pick)[data-cv-frame="desktop-light"],
   .cv-work:has(option[value="desktop-dark"]:checked)
-    .cv-frame[data-cv-frame="desktop-dark"] {
+    :is(.cv-frame, .cv-layers-pick)[data-cv-frame="desktop-dark"] {
     display: block;
   }
 

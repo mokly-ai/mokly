@@ -43,7 +43,7 @@ function ExcludedOnly({ viewport }: { viewport: ArtboardViewport }) {
     >
       <CanvasStage
         entry={entry}
-        frames={detailsFrames()}
+        frames={detailsFrames({ inert: true })}
         view={DETAILS_VIEW}
         zoom={FITS.welcome}
       />

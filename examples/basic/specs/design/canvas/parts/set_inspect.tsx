@@ -39,7 +39,7 @@ export function ActionInspect({
     <InspectBody
       layers={
         <InspectLayers
-          frame={disabled ?? first}
+          frames={[disabled ?? first]}
           nodes={
             disabled === undefined ? ACTION_LAYERS.own : ACTION_LAYERS.disabled
           }
@@ -100,7 +100,7 @@ export function ToolbarInspect({
     <InspectBody
       layers={
         <InspectLayers
-          frame={instance?.frame ?? first}
+          frames={[instance?.frame ?? first]}
           nodes={TOOLBAR_LAYERS.nodes}
           view={{
             selected: layerAt(TOOLBAR_LAYERS.nodes, instance?.page),

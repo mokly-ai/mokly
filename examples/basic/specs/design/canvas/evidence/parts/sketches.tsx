@@ -13,8 +13,8 @@ import {
 /**
  * Welcome on a branch whose changed stylesheet reaches it: the version
  * before, and the current version, whose navigation and link the changed
- * styles restyle. Its link stays inert, because Canvas links stay inside the
- * Canvas family.
+ * styles restyle. It stands on a branch of its own, so its links stay
+ * inert.
  */
 function styledWelcome(viewport: ArtboardViewport, version: FrameVersion) {
   return (

@@ -12,6 +12,13 @@ import { SEARCH_NAVIGATION_STATES } from "../search/parts/navigation.js";
 import { TAG_FILTERS } from "../search/parts/tags.js";
 
 import { CANVAS_PAGES as C, type CanvasDestination } from "./destinations.js";
+import {
+  CHOSEN_PAIRS,
+  SET_PAIRS,
+  browseOf,
+  inspectOf,
+  type TabPair,
+} from "./tab_pairs.js";
 
 /**
  * The authored transitions of a Canvas artboard's own controls. Each names
@@ -85,11 +92,20 @@ const fitted = (
 ) => ({ canvas: { ...tab, fit } });
 
 /**
- * A selection on the Toolbar's set keeps its fitted zoom, and its Browse tab
- * opens the set in Browse, which keeps the selection without drawing it.
+ * The two artboards of a state of a variant set: each keeps its fitted
+ * zoom, and its other tab opens the other. On Browse, the set keeps a
+ * selection on a frame without drawing it.
  */
-const toolbarSelection = (fit: CanvasDestination) =>
-  fitted(fit, { browseTab: C.componentSetToolbarBrowse });
+const fittedPair = (pair: TabPair) => ({
+  browse: fitted(pair.browse, inspectOf(pair)),
+  inspect: fitted(pair.inspect, browseOf(pair)),
+});
+
+const ACTION = fittedPair(SET_PAIRS.action);
+const TOOLBAR = fittedPair(SET_PAIRS.toolbar);
+const PRIMARY = fittedPair(SET_PAIRS.toolbarPrimary);
+const SECONDARY = fittedPair(SET_PAIRS.toolbarSecondary);
+const DISABLED = fittedPair(CHOSEN_PAIRS.serve.disabled);
 
 /**
  * A selection on Details zooms its phone frame: Browse opens Details in
@@ -133,32 +149,20 @@ export const CANVAS_NAVIGATION_STATES = {
     changes: C.catalogue,
     canvas: { fit: C.overview, ...tabs },
   },
-  [C.componentSet]: fitted(C.componentSet, {
-    inspectTab: C.componentSetInspect,
-  }),
-  [C.componentSetInspect]: fitted(C.componentSetInspect, {
-    browseTab: C.componentSet,
-  }),
-  [C.componentSetDefault]: fitted(C.componentSetDefault, {
-    inspectTab: C.propsEditing,
-  }),
-  [C.componentSetDisabled]: fitted(C.componentSetDisabled, {
-    inspectTab: C.componentSetDisabledInspect,
-  }),
-  [C.componentSetDisabledInspect]: fitted(C.componentSetDisabledInspect, {
-    browseTab: C.componentSetDisabled,
-  }),
-  [C.componentSetToolbar]: fitted(C.componentSetToolbar, {
-    inspectTab: C.componentSetToolbarInspect,
-  }),
-  [C.componentSetToolbarInspect]: fitted(C.componentSetToolbarInspect, {
-    browseTab: C.componentSetToolbar,
-  }),
-  [C.componentSetToolbarBrowse]: fitted(C.componentSetToolbarBrowse, {
-    inspectTab: C.componentSetPrimary,
-  }),
-  [C.componentSetPrimary]: toolbarSelection(C.componentSetPrimary),
-  [C.componentSetSecondary]: toolbarSelection(C.componentSetSecondary),
+  [C.componentSet]: ACTION.browse,
+  [C.componentSetInspect]: ACTION.inspect,
+  [C.componentSetDefault]: fitted(
+    C.componentSetDefault,
+    inspectOf(CHOSEN_PAIRS.serve.default),
+  ),
+  [C.componentSetDisabled]: DISABLED.browse,
+  [C.componentSetDisabledInspect]: DISABLED.inspect,
+  [C.componentSetToolbar]: TOOLBAR.browse,
+  [C.componentSetToolbarInspect]: TOOLBAR.inspect,
+  [C.componentSetToolbarBrowse]: PRIMARY.browse,
+  [C.componentSetPrimary]: PRIMARY.inspect,
+  [C.componentSetToolbarSecondaryBrowse]: SECONDARY.browse,
+  [C.componentSetSecondary]: SECONDARY.inspect,
   [C.document]: { canvas: { fit: C.document } },
   // A branch of its own: only Fit opens an artboard of its story.
   [C.documentLightOnly]: { canvas: { fit: C.documentLightOnly } },

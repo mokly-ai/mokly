@@ -1,4 +1,7 @@
-import type { LayersTreeRow } from "../../library/inspector/layers-tree.js";
+import type {
+  LayersTreeRow,
+  LayersTreeState,
+} from "../../library/inspector/layers-tree.js";
 
 import type { CanvasDestination } from "./destinations.js";
 import type { CanvasInstance } from "./instances.js";
@@ -69,12 +72,6 @@ export interface LayersView {
   hover?: LayerNode | undefined;
   /** Rows that the reader opened beyond the default depth. */
   open?: readonly LayerNode[] | undefined;
-  /**
-   * Component rows only, as a frame without element details lists them:
-   * each component under the component that holds it on the page, as the
-   * usage ranges nest.
-   */
-  componentsOnly?: boolean | undefined;
   /** The artboard that renders the tree, which the selected row opens. */
   design?: CanvasDestination | undefined;
 }
@@ -127,11 +124,14 @@ function rowState(node: LayerNode, view: LayersView) {
  * Every other element row and every component row stands closed. Inside a
  * component that the reader opens, the rows follow the same rule. A
  * selection opens each row on its path, and a hovered row keeps its path
- * open.
+ * open. With component rows only, as a frame without element details lists
+ * them, each component stands under the component that holds it on the
+ * page, as the usage ranges nest.
  */
-export function layerRows(
+function layerRows(
   nodes: readonly LayerNode[],
-  view: LayersView = {},
+  view: LayersView,
+  componentsOnly: boolean,
 ): LayersTreeRow[] {
   const opened = new Set([
     ...ancestorsOf(nodes, view.selected),
@@ -140,13 +140,13 @@ export function layerRows(
   ]);
   const rows: LayersTreeRow[] = [];
   const visit = (node: LayerNode, depth: number) => {
-    if (view.componentsOnly && node.kind !== "component") {
+    if (componentsOnly && node.kind !== "component") {
       for (const child of node.children) visit(child, depth);
       return;
     }
     const open =
       (node.kind !== "component" && holdsComponent(node)) || opened.has(node);
-    const parent = view.componentsOnly
+    const parent = componentsOnly
       ? holdsComponent(node)
       : node.children.length > 0;
     const to = node === view.selected ? (view.design ?? node.to) : node.to;
@@ -169,7 +169,7 @@ export function layerRows(
  * The number of instances and of distinct components in a view's tree, as
  * the head's count line names them.
  */
-export function layerCounts(nodes: readonly LayerNode[]): {
+function layerCounts(nodes: readonly LayerNode[]): {
   instances: number;
   components: number;
 } {
@@ -179,5 +179,28 @@ export function layerCounts(nodes: readonly LayerNode[]): {
   return {
     instances: instances.length,
     components: new Set(instances.map((node) => node.name)).size,
+  };
+}
+
+/** How a frame's tree reads: its rows, or why it shows none. */
+export type LayersStatus = LayersTreeState["status"];
+
+/**
+ * The tree of one frame, as the Layers part takes it: waiting or
+ * unavailable with nothing to list, or the frame's rows with the counts of
+ * the same nodes. A frame without element details lists its component rows
+ * alone, so no tree shows that status above element rows, and no rows go
+ * without their counts.
+ */
+export function frameLayers(
+  nodes: readonly LayerNode[],
+  status: LayersStatus,
+  view: LayersView = {},
+): LayersTreeState {
+  if (status === "waiting" || status === "unavailable") return { status };
+  return {
+    status,
+    ...layerCounts(nodes),
+    rows: layerRows(nodes, view, status === "components"),
   };
 }

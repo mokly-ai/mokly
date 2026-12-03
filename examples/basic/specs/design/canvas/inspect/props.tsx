@@ -3,7 +3,7 @@ import { defineScreen } from "@mokly/mokly";
 import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
-import { useShownFrame } from "../parts/inspect_layers.js";
+import { shownFrames } from "../parts/inspect_layers.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
 import { CanvasShell } from "../parts/shell.js";
@@ -19,14 +19,14 @@ import { CanvasStage } from "../parts/stage.js";
 function Props({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.welcome;
   const frames = welcomeFrames();
-  const shown = useShownFrame(frames, viewport);
+  const shown = shownFrames(frames, viewport);
   return (
     <CanvasShell
       catalogue={{ filter: "all", activeKey: "welcome" }}
       compactZoom={FITS.phone}
       design={CANVAS_PAGES.props}
       entry={entry}
-      panel={<WelcomeInspect frame={shown} initial="props" open={["props"]} />}
+      panel={<WelcomeInspect frames={shown} initial="props" open={["props"]} />}
       sheet="panel"
       tab="inspect"
       viewport={viewport}

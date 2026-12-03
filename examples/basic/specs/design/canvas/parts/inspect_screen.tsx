@@ -5,15 +5,10 @@ import type { CanvasElement } from "./elements.js";
 import { InspectFold, InspectSelection } from "./inspect.js";
 import { InspectElementSelected } from "./inspect_element.js";
 import { ScreenUsage } from "./inspect_folds.js";
-import {
-  InspectBody,
-  InspectLayers,
-  layerAt,
-  type LayersStatus,
-} from "./inspect_layers.js";
+import { InspectBody, InspectLayers, layerAt } from "./inspect_layers.js";
 import { InspectSelected } from "./inspect_selection.js";
 import type { InstanceRecords, SelectionFrame } from "./instances.js";
-import type { LayerNode } from "./layers.js";
+import type { LayerNode, LayersStatus } from "./layers.js";
 
 /** A folded section of Inspect, by its name. */
 type InspectFoldName = "props" | "usage";
@@ -27,10 +22,11 @@ export interface ScreenInspectState<Id extends string> {
   /** The element that the reader selected on a frame, in place of an instance. */
   element?: CanvasElement | undefined;
   /**
-   * The frame whose page the Layers tree lists while nothing is selected:
-   * the first shown frame, or a phone's one frame.
+   * The frames whose page the Layers tree lists while nothing is selected:
+   * the first shown frame, or a phone's picker frames, of which the head
+   * names the picked one.
    */
-  frame?: SelectionFrame | undefined;
+  frames?: readonly SelectionFrame[] | undefined;
   /** The selected instance's frame gives no element details. */
   unavailable?: boolean | undefined;
   /**
@@ -105,8 +101,9 @@ export function ScreenInspect<Id extends string>(
   const { design, element, initial, instances, layers, open = [] } = state;
   const instance =
     state.selected === undefined ? undefined : instances[state.selected];
-  const frame = instance?.frame ?? element?.frame ?? state.frame;
-  if (frame === undefined)
+  const selected = instance?.frame ?? element?.frame;
+  const frames = selected === undefined ? state.frames : [selected];
+  if (frames === undefined)
     throw new Error("Inspect lists the frame that holds the selection.");
   const status: LayersStatus =
     state.records ?? (state.unavailable ? "components" : "elements");
@@ -114,7 +111,7 @@ export function ScreenInspect<Id extends string>(
     <InspectBody
       layers={
         <InspectLayers
-          frame={frame}
+          frames={frames}
           nodes={layers}
           share={state.share}
           status={status}

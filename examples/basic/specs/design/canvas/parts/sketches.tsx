@@ -55,12 +55,14 @@ export const SET_FITS = {
 
 /**
  * Welcome's four frames: its current version on the canonical branch, the
- * revised Welcome with its introduction, in each viewport and scheme. Its
- * link stays inert, because Canvas links stay inside the Canvas family.
+ * revised Welcome with its introduction, in each viewport and scheme. On a
+ * Browse artboard, its links open the artboards of the screens that they
+ * name, as the catalogue's rows do; on Inspect and on the Changes tab, they
+ * stay inert.
  */
 export function welcomeFrames() {
   return screenFrames((viewport) => (
-    <MiniWelcome compact={viewport === "mobile"} inert revised />
+    <MiniWelcome compact={viewport === "mobile"} revised />
   ));
 }
 

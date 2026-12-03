@@ -7,6 +7,11 @@ import type {
   PreviewRegions,
 } from "./depicted_view.js";
 import { labelBox } from "./mini_action.js";
+import {
+  SketchLink,
+  type SketchTarget,
+  type SketchTargets,
+} from "./sketch_links.js";
 
 /**
  * A depicted form of the example's Welcome or Details screen. The revised
@@ -14,9 +19,12 @@ import { labelBox } from "./mini_action.js";
  */
 export type MiniForm = "details" | "welcome" | "welcome-revised";
 
-/** The Action that a form's real screen renders as its own instance. */
+/**
+ * The Action that a form's real screen renders as its own instance, by its
+ * id, which also names the screen that it opens.
+ */
 interface MiniAction {
-  id: string;
+  id: SketchTarget;
   label: string;
   tone: "primary" | "secondary";
   /** Its fixed width, which the label never changes. */
@@ -136,49 +144,62 @@ export function miniView(form: MiniForm): DepictedView {
 /**
  * A form's own instances in the mini screen: its Action, the screen's link,
  * and its Toolbar with the Toolbar's two Actions. Each row keeps a fixed
- * height, so the instances lie at the boxes of their regions.
+ * height, so the instances lie at the boxes of their regions. Each Action
+ * opens the artboard of the screen that it names, where the caller gives
+ * one, and is inert otherwise.
  */
 export function MiniInstances({
   form,
   link,
+  targets,
 }: {
   form: MiniForm;
   link: ReactNode;
+  targets: SketchTargets;
 }) {
   const { action, toolbar } = INSTANCES[form];
   return (
     <>
-      <span
+      <SketchLink
         className={`mbk-shot-action mbk-shot-action--${action.tone} mbk-shot-own-action`}
         style={{ width: action.width }}
+        to={targets[action.id]}
       >
         {action.label}
-      </span>
+      </SketchLink>
       <div className="mbk-shot-link-row">{link}</div>
-      <MiniToolbarCard {...toolbar} />
+      <MiniToolbarCard {...toolbar} targets={targets} />
     </>
   );
 }
 
-/** The two Actions that the example's Toolbar renders, by their labels. */
+/**
+ * The two Actions that the example's Toolbar renders, by their labels, and
+ * the screen that each opens.
+ */
 const TOOLBAR_ACTIONS = [
-  { label: "Browse details", tone: "primary" },
-  { label: "Browse welcome", tone: "secondary" },
+  { label: "Browse details", tone: "primary", to: "details" },
+  { label: "Browse welcome", tone: "secondary", to: "welcome" },
 ] as const;
 
 /**
  * A depicted Toolbar: its title, its slot's text where the caller fills the
  * slot, and the two Actions that the example's Toolbar renders, in a row on
  * a desktop and in a component document, and stacked in a phone. In a
- * component document, each Action's label keeps its measured width.
+ * component document, each Action's label keeps its measured width. Each
+ * Action opens the artboard of the screen that it names, where the caller
+ * gives one, and is inert otherwise.
  */
 export function MiniToolbarCard({
   measured = false,
+  targets = {},
   text,
   title,
 }: {
   /** The card stands in its component document, at the measured layout. */
   measured?: boolean | undefined;
+  /** The artboards that the Actions open; none keeps them inert. */
+  targets?: SketchTargets | undefined;
   text?: string | undefined;
   title: string;
 }) {
@@ -187,14 +208,15 @@ export function MiniToolbarCard({
       <strong>{title}</strong>
       {text === undefined ? null : <span>{text}</span>}
       <div className="mbk-shot-toolbar-actions">
-        {TOOLBAR_ACTIONS.map(({ label, tone }) => (
-          <span
+        {TOOLBAR_ACTIONS.map(({ label, to, tone }) => (
+          <SketchLink
             className={`mbk-shot-action mbk-shot-action--${tone}`}
             key={label}
             style={measured ? labelBox(label) : undefined}
+            to={targets[to]}
           >
             {label}
-          </span>
+          </SketchLink>
         ))}
       </div>
     </div>

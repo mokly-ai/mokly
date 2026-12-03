@@ -58,7 +58,9 @@ export function RemovedInspect({
 }) {
   return (
     <InspectBody
-      layers={<InspectLayers frame={frame} nodes={[]} status="unavailable" />}
+      layers={
+        <InspectLayers frames={[frame]} nodes={[]} status="unavailable" />
+      }
     >
       <InspectFrameSelected frame={frame} initial variant="Compact" />
       <InspectFold name="props" title="Props">
@@ -86,17 +88,17 @@ export type InspectionState = "unavailable" | "waiting";
  * without inspection metadata, the catalogue has not been checked.
  */
 export function InspectionInspect({
-  frame,
+  frames,
   state,
 }: {
-  /** The shown frame, whose page the tree lists. */
-  frame: SelectionFrame;
+  /** The shown frames, whose page the tree lists. */
+  frames: readonly SelectionFrame[];
   state: InspectionState;
 }) {
   const waiting = state === "waiting";
   return (
     <ScreenInspect
-      frame={frame}
+      frames={frames}
       instances={DETAILS_INSTANCES}
       layers={DETAILS_LAYERS.nodes}
       props={{

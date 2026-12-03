@@ -1,7 +1,8 @@
 /**
  * The Props and controls artboards of the Canvas viewer family: the edit
- * states of Inspect's Props section. `../../parts/destinations.ts` spreads
- * them into `CANVAS_PAGES`, so Canvas links reach them.
+ * states of Inspect's Props section, and a static build's chosen variants
+ * on Browse. `../../parts/destinations.ts` spreads them into
+ * `CANVAS_PAGES`, so Canvas links reach them.
  */
 export const PROPS_PAGES = {
   propsEditing: "design/canvas/props/editing",
@@ -17,6 +18,8 @@ export const PROPS_PAGES = {
   propsPreparingFailed: "design/canvas/props/preparing/failed",
   propsPublished: "design/canvas/props/read-only",
   propsPublishedDisabled: "design/canvas/props/read-only/disabled",
+  propsPublishedBrowse: "design/canvas/props/read-only/browse",
+  propsPublishedDisabledBrowse: "design/canvas/props/read-only/disabled-browse",
   propsNoProps: "design/canvas/props/read-only/no-props",
   propsLoading: "design/canvas/props/loading",
   propsLoadingFailed: "design/canvas/props/loading/failed",

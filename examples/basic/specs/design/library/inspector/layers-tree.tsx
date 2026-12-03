@@ -2,21 +2,12 @@ import { defineComponent } from "@mokly/mokly";
 
 import { DEEP_LAYERS } from "../../canvas/parts/layer_components.js";
 import { WELCOME_LAYERS } from "../../canvas/parts/layer_screens.js";
-import { layerCounts, layerRows } from "../../canvas/parts/layers.js";
+import { frameLayers } from "../../canvas/parts/layers.js";
 import { libraryMetadata } from "../metadata.js";
-import {
-  destination,
-  enumOptions,
-  flag,
-  text,
-  type LibraryProps,
-} from "../schemas.js";
+import { destination, flag, text, type LibraryProps } from "../schemas.js";
 
 import { LayersTreeView } from "./layers-tree.view.js";
 
-const status = {
-  enum: ["elements", "components", "waiting", "unavailable"],
-} as const;
 const row = {
   type: "object",
   additionalProperties: false,
@@ -31,42 +22,77 @@ const row = {
     destination,
   },
 } as const;
+/**
+ * The tree's state, as the shipped instance tree's usage holds it: waiting
+ * or unavailable with nothing to count, or listed, with the frame's counts
+ * and its rows, element rows, or component rows alone where the frame gives
+ * no element details.
+ */
+const tree = {
+  anyOf: [
+    {
+      type: "object",
+      additionalProperties: false,
+      required: ["status"],
+      properties: { status: { const: "waiting" } },
+    },
+    {
+      type: "object",
+      additionalProperties: false,
+      required: ["status"],
+      properties: { status: { const: "unavailable" } },
+    },
+    {
+      type: "object",
+      additionalProperties: false,
+      required: ["status", "instances", "components", "rows"],
+      properties: {
+        status: { enum: ["elements", "components"] },
+        instances: { type: "integer", minimum: 0 },
+        components: { type: "integer", minimum: 0 },
+        rows: { type: "array", items: row },
+      },
+    },
+  ],
+} as const;
+/** A frame that the head names: its id, and its label. */
+const frame = {
+  type: "object",
+  additionalProperties: false,
+  required: ["id", "label"],
+  properties: { id: text, label: text },
+} as const;
 const propSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["frame", "status", "rows"],
+  required: ["frames", "tree"],
   properties: {
-    frame: text,
-    status,
-    instances: { type: "integer", minimum: 0 },
-    components: { type: "integer", minimum: 0 },
-    rows: { type: "array", items: row },
+    frames: { type: "array", minItems: 1, items: frame },
+    tree,
     separator: flag,
     share: { type: "integer", minimum: 20, maximum: 80 },
   },
 } as const;
 export type LayersTreeProps = LibraryProps<typeof propSchema>;
 
+/** The state of one frame's tree, which one builder makes from its nodes. */
+export type LayersTreeState = LayersTreeProps["tree"];
+
 /** One row of the tree, as the view draws it. */
-export type LayersTreeRow = LayersTreeProps["rows"][number];
+export type LayersTreeRow = Extract<
+  LayersTreeState,
+  { rows: unknown }
+>["rows"][number];
 
 const { nodes, primaryLink, slotParagraph, toolbar } = WELCOME_LAYERS;
-const counts = layerCounts(nodes);
+
+/** Welcome's Mobile · Light frame, which the samples of its page name. */
+const MOBILE_LIGHT = [{ id: "mobile-light", label: "Mobile · Light" }];
 
 /** Welcome's Mobile · Light frame at the tree's default depth. */
 const welcome = {
-  frame: "Mobile · Light",
-  status: "elements",
-  ...counts,
-  rows: layerRows(nodes),
-  separator: true,
-} as const satisfies LayersTreeProps;
-
-/** Own props hold only the keys that every saved variant sets. */
-const own = {
-  frame: welcome.frame,
-  status: welcome.status,
-  rows: welcome.rows,
+  frames: MOBILE_LIGHT,
+  tree: frameLayers(nodes, "elements"),
   separator: true,
 } as const satisfies LayersTreeProps;
 
@@ -75,12 +101,11 @@ export const layersTree = defineComponent({
     "inspector",
     "layers-tree",
     "Layers tree",
-    "The layers of one frame's page at the top of Inspect: its head with the frame and the count line, then a row for each open element, component, and slot.",
+    "The layers of one frame's page: its head with the frame and the count line, then a row for each open element, component, and slot.",
   ),
   propSchema,
-  props: own,
+  props: welcome,
   controls: {
-    status: { kind: "select", label: "Status", options: enumOptions(status) },
     separator: { kind: "boolean", label: "Separator" },
   },
   render: LayersTreeView,
@@ -89,48 +114,53 @@ export const layersTree = defineComponent({
     {
       slug: "element",
       title: "Element selected",
-      props: { ...welcome, rows: layerRows(nodes, { selected: primaryLink }) },
+      props: {
+        ...welcome,
+        tree: frameLayers(nodes, "elements", { selected: primaryLink }),
+      },
     },
     {
       slug: "slot",
       title: "Slot content selected",
       props: {
         ...welcome,
-        rows: layerRows(nodes, { selected: slotParagraph }),
+        tree: frameLayers(nodes, "elements", { selected: slotParagraph }),
       },
     },
     {
       slug: "hover",
       title: "Row hover",
-      props: { ...welcome, rows: layerRows(nodes, { hover: toolbar }) },
+      props: {
+        ...welcome,
+        tree: frameLayers(nodes, "elements", { hover: toolbar }),
+      },
     },
     {
       slug: "components",
       title: "Element details unavailable",
       props: {
         ...welcome,
-        status: "components",
-        rows: layerRows(nodes, { componentsOnly: true, open: [toolbar] }),
+        tree: frameLayers(nodes, "components", { open: [toolbar] }),
       },
     },
     {
       slug: "waiting",
       title: "Waiting",
-      props: { ...own, status: "waiting", rows: [] },
+      props: { ...welcome, tree: frameLayers(nodes, "waiting") },
     },
     {
       slug: "unavailable",
       title: "Unavailable",
-      props: { ...own, status: "unavailable", rows: [] },
+      props: { ...welcome, tree: frameLayers(nodes, "unavailable") },
     },
     {
       slug: "deep",
       title: "Deep rows",
       props: {
-        frame: "Desktop · Light",
-        status: "elements",
-        ...layerCounts(DEEP_LAYERS.nodes),
-        rows: layerRows(DEEP_LAYERS.nodes, { selected: DEEP_LAYERS.selected }),
+        frames: [{ id: "desktop-light", label: "Desktop · Light" }],
+        tree: frameLayers(DEEP_LAYERS.nodes, "elements", {
+          selected: DEEP_LAYERS.selected,
+        }),
         separator: true,
       },
     },

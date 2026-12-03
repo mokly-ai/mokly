@@ -55,8 +55,10 @@ export function registerComparisonDesign() {
     page,
   }) => {
     const modes = page.getByRole("list", { name: "Comparison mode" });
-    // Each step frame's title is the link that opens the step's screen.
-    const steps = page.locator(".cv-frames").getByRole("link");
+    // Each step frame's title is the link that opens the step's screen. On
+    // Browse, the links of the page sketches inside the frames follow too,
+    // so the titles are the links of the frames' labels.
+    const steps = page.locator(".cv-frames .cv-frame-label").getByRole("link");
     // A desktop shows every step, in step order, and no compare mode.
     await page.goto(design("design/canvas/flows/tour", "desktop"));
     await expect(steps).toHaveText(["Welcome", "Details"]);

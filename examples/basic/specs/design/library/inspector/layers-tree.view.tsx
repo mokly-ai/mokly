@@ -6,7 +6,11 @@ import { count } from "../../../../../../packages/ui/src/count/count.js";
 import { useCurrentPage } from "../../parts/design_navigation.js";
 import { CanvasGlyph } from "../canvas/glyphs.js";
 
-import type { LayersTreeProps, LayersTreeRow } from "./layers-tree.js";
+import type {
+  LayersTreeProps,
+  LayersTreeRow,
+  LayersTreeState,
+} from "./layers-tree.js";
 
 /** The glyph of each kind of row. */
 const GLYPHS = {
@@ -20,22 +24,14 @@ const GLYPHS = {
  * instances, or the line that says why the tree shows none, and the line of
  * a frame without element details.
  */
-function HeadLines({
-  components,
-  instances,
-  status,
-}: {
-  components: number | undefined;
-  instances: number | undefined;
-  status: LayersTreeProps["status"];
-}) {
-  if (status === "waiting")
+function HeadLines({ tree }: { tree: LayersTreeState }) {
+  if (tree.status === "waiting")
     return (
       <p className="cv-layers-line" role="status">
         Waiting for the component preview.
       </p>
     );
-  if (status === "unavailable")
+  if (tree.status === "unavailable")
     return (
       <p className="cv-layers-line">
         Component inspection is unavailable for this view.
@@ -44,16 +40,40 @@ function HeadLines({
   return (
     <>
       <p className="cv-layers-line">
-        {instances === undefined || instances === 0
+        {tree.instances === 0
           ? "No registered components are used in this view."
-          : `${count(instances, "instance")} · ${count(components ?? 0, "component")}`}
+          : `${count(tree.instances, "instance")} · ${count(tree.components, "component")}`}
       </p>
-      {status === "components" ? (
+      {tree.status === "components" ? (
         <p className="cv-layers-line">
           Element details aren’t available for this frame.
         </p>
       ) : null}
     </>
+  );
+}
+
+/**
+ * The frame that the head names: the frame that the tree lists, or, on a
+ * phone with nothing selected, one label for each frame that the picker
+ * offers, of which the compact form shows the picked frame's.
+ */
+function FrameName({ frames }: { frames: LayersTreeProps["frames"] }) {
+  const [only, ...others] = frames;
+  return (
+    <span className="cv-layers-frame">
+      {others.length === 0
+        ? only?.label
+        : frames.map((frame) => (
+            <span
+              className="cv-layers-pick"
+              data-cv-frame={frame.id}
+              key={frame.id}
+            >
+              {frame.label}
+            </span>
+          ))}
+    </span>
   );
 }
 
@@ -128,15 +148,12 @@ function Row({ row }: { row: LayersTreeRow }) {
  * reader dragged it, the tree takes up to that share of the height.
  */
 export function LayersTreeView({
-  components,
-  frame,
-  instances,
-  rows,
+  frames,
   separator,
   share,
-  status,
+  tree,
 }: LayersTreeProps) {
-  const listed = status === "elements" || status === "components";
+  const rows = "rows" in tree ? tree.rows : [];
   const split:
     (CSSProperties & Record<"--cv-layers-share", string>) | undefined =
     share === undefined ? undefined : { "--cv-layers-share": `${share}%` };
@@ -144,15 +161,11 @@ export function LayersTreeView({
     <section aria-label="Layers" className="cv-layers" style={split}>
       <div className="cv-layers-head">
         <h3 className="cv-layers-title">
-          Layers <span className="cv-layers-frame">{frame}</span>
+          Layers <FrameName frames={frames} />
         </h3>
-        <HeadLines
-          components={components}
-          instances={instances}
-          status={status}
-        />
+        <HeadLines tree={tree} />
       </div>
-      {!listed || rows.length === 0 ? null : (
+      {rows.length === 0 ? null : (
         <div className="cv-layers-scroll">
           <ul className="cv-layers-rows">
             {rows.map((row, index) => (

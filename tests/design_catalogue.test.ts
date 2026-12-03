@@ -11,6 +11,7 @@ import {
   scopeViolations,
 } from "./helpers/design_catalogue_checks.js";
 import { highlightViolations } from "./helpers/design_highlight.js";
+import { layersHeadLines, layersRows } from "./helpers/design_layers.js";
 import {
   expectationViolations,
   tagViolations,
@@ -128,6 +129,37 @@ test(
       );
       for (const frame of frames) assert.equal(frame.owner.kind, "entry");
     }
+  },
+);
+
+test(
+  "the Layers tree counts its components and lists component rows alone without element details",
+  setup,
+  async () => {
+    const catalogue = await served();
+    const views = (path: string) =>
+      catalogue.views.filter((view) => view.path === path);
+    // The standalone sample counts Welcome's four instances of two
+    // components.
+    for (const view of views("design/library/inspector/layers-tree"))
+      assert.deepEqual(
+        layersHeadLines(view),
+        ["4 instances · 2 components"],
+        view.route,
+      );
+    // A frame without element details lists its component rows alone, each
+    // under the component that holds it on the page.
+    for (const view of views("design/canvas/layers/components"))
+      assert.deepEqual(
+        layersRows(view),
+        [
+          { kind: "component", depth: 0, name: "Action · details" },
+          { kind: "component", depth: 0, name: "Toolbar · toolbar" },
+          { kind: "component", depth: 1, name: "Action · primary" },
+          { kind: "component", depth: 1, name: "Action · secondary" },
+        ],
+        view.route,
+      );
   },
 );
 

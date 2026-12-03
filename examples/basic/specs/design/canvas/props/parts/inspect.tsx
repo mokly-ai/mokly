@@ -60,7 +60,7 @@ export function ChosenVariantInspect({
     <InspectBody
       layers={
         <InspectLayers
-          frame={frame}
+          frames={[frame]}
           nodes={LAYERS[chosen]}
           status={details === undefined ? "elements" : "waiting"}
         />

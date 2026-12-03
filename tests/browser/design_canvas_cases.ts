@@ -19,8 +19,9 @@ const framesToggle = (page: Page, frames: string) =>
  * picker shows, and keeps one row per scheme; the frame picker lists a
  * screen's Mobile frames first; a Dark phone picks a screen's Mobile · Dark
  * and a chosen variant's Dark frame; a frame below 60% draws no highlight
- * labels; a selection's box model and padding redline follow the selected
- * element's own box.
+ * labels; the head of a phone's Layers tree names the picked frame while
+ * nothing is selected; a selection's box model and padding redline follow
+ * the selected element's own box.
  */
 export function registerCanvasCases(
   test: typeof baseTest,
@@ -81,6 +82,24 @@ export function registerCanvasCases(
       stageFrame(page, "desktop-light").locator(".mbk-highlight-mask"),
     ).toBeVisible();
     await expect(labels("desktop-light")).toHaveCount(0);
+  });
+
+  test("mobile: the Layers head names the frame that the picker shows while nothing is selected", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(design("design/canvas/layers/default", "mobile"));
+    const head = page
+      .getByRole("region", { name: "Layers", exact: true })
+      .getByRole("heading");
+    const named = (label: string) => head.getByText(label, { exact: true });
+    await expect(named("Mobile · Light")).toBeVisible();
+    await page
+      .getByRole("combobox", { name: "Frame" })
+      .selectOption("desktop-light");
+    await expect(stageFrame(page, "desktop-light")).toBeVisible();
+    await expect(named("Desktop · Light")).toBeVisible();
+    await expect(named("Mobile · Light")).toBeHidden();
   });
 
   test("mobile: the Frames filter hides the picked Canvas frame that it turns off", async ({

@@ -111,7 +111,7 @@ export function InvoiceInspect({ element }: { element: CanvasElement }) {
     <InspectBody
       layers={
         <InspectLayers
-          frame={element.frame}
+          frames={[element.frame]}
           nodes={INVOICE_LAYERS.nodes}
           view={{ selected: layerAt(INVOICE_LAYERS.nodes, element.page) }}
         />

@@ -133,7 +133,7 @@
       "source": "design/canvas/flows/tour",
       "within": "cv-frames",
       "name": "Return to welcome",
-      "target": null
+      "target": "design/canvas/overview"
     },
     {
       "source": "design/canvas/flows/tour",
@@ -1838,6 +1838,78 @@
       "within": "cv-sel",
       "name": "Action",
       "target": "design/canvas/inspect/selection/primary"
+    },
+    {
+      "source": "design/canvas/browse/link",
+      "within": "cv-frames",
+      "name": "Open the details screen",
+      "target": "design/canvas/outcomes/added"
+    },
+    {
+      "source": "design/canvas/browse/highlight",
+      "within": "cv-frames",
+      "name": "View details",
+      "target": "design/canvas/outcomes/added"
+    },
+    {
+      "source": "design/canvas/layers/default",
+      "within": "cv-frames",
+      "name": "Open the details screen",
+      "target": null
+    },
+    {
+      "source": "design/canvas/props/read-only",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/props/read-only/browse"
+    },
+    {
+      "source": "design/canvas/props/read-only/browse",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/props/read-only"
+    },
+    {
+      "source": "design/canvas/props/read-only/browse",
+      "within": "cv-variants",
+      "name": "Disabled",
+      "target": "design/canvas/props/read-only/disabled-browse"
+    },
+    {
+      "source": "design/canvas/props/read-only/disabled-browse",
+      "within": "cv-variants",
+      "name": "Default",
+      "target": "design/canvas/props/read-only/browse"
+    },
+    {
+      "source": "design/canvas/props/read-only/disabled-browse",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/props/read-only/disabled"
+    },
+    {
+      "source": "design/canvas/props/read-only/disabled",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/props/read-only/disabled-browse"
+    },
+    {
+      "source": "design/canvas/stage/component-set/toolbar-secondary",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/stage/component-set/toolbar-secondary-browse"
+    },
+    {
+      "source": "design/canvas/stage/component-set/toolbar-secondary-browse",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/stage/component-set/toolbar-secondary"
     }
   ],
   "tagStates": [

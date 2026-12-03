@@ -27,6 +27,8 @@ const STAGE_PAGES = {
   componentSetToolbarInspect:
     "design/canvas/stage/component-set/toolbar-inspect",
   componentSetToolbarBrowse: "design/canvas/stage/component-set/toolbar-browse",
+  componentSetToolbarSecondaryBrowse:
+    "design/canvas/stage/component-set/toolbar-secondary-browse",
   componentSetPrimary: "design/canvas/stage/component-set/toolbar-primary",
   componentSetSecondary: "design/canvas/stage/component-set/toolbar-secondary",
   document: "design/canvas/stage/document",

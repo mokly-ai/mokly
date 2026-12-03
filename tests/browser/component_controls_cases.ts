@@ -192,8 +192,21 @@ export function registerComponentControls() {
       "Open this catalogue locally to edit props.",
     );
     await expect(props.locator("input, select")).toHaveCount(0);
-    // Disabled chosen in the static build keeps its saved props read-only.
-    await page.goto(
+    // Browse holds Variants: the static build's Disabled opens the static
+    // build's Disabled, whose Inspect keeps its saved props read-only.
+    await panelTab(page, "Browse").click();
+    await expect(page).toHaveURL(
+      designDocumentUrl("design/canvas/props/read-only/browse", "desktop"),
+    );
+    await variantLink(page, "Disabled").click();
+    await expect(page).toHaveURL(
+      designDocumentUrl(
+        "design/canvas/props/read-only/disabled-browse",
+        "desktop",
+      ),
+    );
+    await panelTab(page, "Inspect").click();
+    await expect(page).toHaveURL(
       designDocumentUrl("design/canvas/props/read-only/disabled", "desktop"),
     );
     await expect(props.locator("input, select")).toHaveCount(0);

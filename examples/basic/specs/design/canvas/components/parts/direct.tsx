@@ -88,9 +88,8 @@ function inputChanges(): EvidenceInputChange[] {
  * `parts/mini_screens.tsx` draws it, whose own Action always reads the
  * example's label: here the own Action takes the given label and keeps its
  * width, above the Toolbar with the title and the slot text of the example's
- * Welcome. The link stays inert, because Canvas links stay inside the Canvas
- * family. A comparison is not highlighted, so the sketch draws no highlight
- * layer.
+ * Welcome. A comparison draws its link inert, and it is not highlighted,
+ * so the sketch draws no highlight layer.
  */
 function OwnLabelWelcome({
   compact,

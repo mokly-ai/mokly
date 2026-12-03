@@ -6,7 +6,7 @@ import {
 } from "../../parts/artboards.js";
 import { detailsFrames } from "../parts/changes_sketches.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
-import { useShownFrame } from "../parts/inspect_layers.js";
+import { shownFrames } from "../parts/inspect_layers.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
@@ -54,7 +54,7 @@ function Inspection({
 }) {
   const entry = CANVAS_ENTRIES.details;
   const frames = detailsFrames();
-  const shown = useShownFrame(frames, viewport);
+  const shown = shownFrames(frames, viewport);
   return (
     <CanvasShell
       catalogue={{ filter: "all", activeKey: "details" }}
@@ -66,7 +66,7 @@ function Inspection({
         tab === "browse" ? (
           <InspectionBrowse state={state} />
         ) : (
-          <InspectionInspect frame={shown} state={state} />
+          <InspectionInspect frames={shown} state={state} />
         )
       }
       sheet="panel"

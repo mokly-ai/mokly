@@ -95,9 +95,17 @@ const TOOLBAR_STATES = [
   setState(
     "toolbar-browse",
     "Toolbar's Action on Browse",
-    "The Toolbar's first Action stays selected while Browse shows: the canvas draws no selection, and Variants checks the Toolbar itself, the variant of the frame that holds the selection. On a phone, the Browse sheet is open, with no pill above the dock.",
+    "The Toolbar's first Action stays selected while Browse shows: the canvas draws no selection, and Variants checks the Toolbar itself, the variant of the frame that holds the selection. Inspect returns to the first Action. On a phone, the Browse sheet is open, with no pill above the dock.",
     (viewport) => (
       <ToolbarSet selected="primary" tab="browse" viewport={viewport} />
+    ),
+  ),
+  setState(
+    "toolbar-secondary-browse",
+    "Toolbar's second Action on Browse",
+    "The Toolbar's second Action stays selected while Browse shows: the canvas draws no selection, Variants checks the Toolbar itself, and Inspect returns to the second Action. On a phone, the Browse sheet is open, with no pill above the dock.",
+    (viewport) => (
+      <ToolbarSet selected="secondary" tab="browse" viewport={viewport} />
     ),
   ),
 ];

@@ -10,6 +10,11 @@ import { CANVAS_PAGES } from "./destinations.js";
 import { CANVAS_ENTRIES, type CanvasEntry } from "./entries.js";
 import { InspectFrames, InspectHead } from "./inspect.js";
 import { InspectVariants } from "./inspect_variants.js";
+import {
+  CHOSEN_PAIRS,
+  type CatalogueBuild,
+  type ChosenActionVariant,
+} from "./tab_pairs.js";
 
 /**
  * A variant set's Frames filter: its frames are its saved variants in each
@@ -56,9 +61,6 @@ export function ComponentHead({
   );
 }
 
-/** A saved variant of the Action that Browse shows chosen. */
-export type ChosenActionVariant = "default" | "disabled";
-
 /**
  * Browse for the Action, a leaf component, which opens as its variant set:
  * its own example's row, then its saved variants', eight frames in all. The
@@ -66,16 +68,21 @@ export type ChosenActionVariant = "default" | "disabled";
  * shows it chosen, so it is a picture. A variant in the list opens its own
  * page, which selects its Light frame, and on a phone its frame of the
  * appearance's scheme, and Browse checks it: Default and Disabled open the
- * set with that variant chosen. No artboard shows Secondary chosen, so it is
- * a picture. A leaf renders no registered component, so Highlight
+ * set of the same build with that variant chosen, so a static build's rows
+ * open only states of a static build. No artboard shows Secondary chosen,
+ * so it is a picture. A leaf renders no registered component, so Highlight
  * components is unavailable.
  */
 export function ActionBrowse({
+  build = "serve",
   chosen,
 }: {
+  /** The build that depicts the set, whose states the Variants rows open. */
+  build?: CatalogueBuild | undefined;
   /** The saved variant whose frame choosing it selected. */
   chosen?: ChosenActionVariant | undefined;
 }) {
+  const pairs = CHOSEN_PAIRS[build];
   return (
     <>
       <ComponentHead
@@ -88,12 +95,12 @@ export function ActionBrowse({
           {
             label: "Default",
             current: chosen === "default",
-            to: CANVAS_PAGES.componentSetDefault,
+            to: pairs.default.browse,
           },
           {
             label: "Disabled",
             current: chosen === "disabled",
-            to: CANVAS_PAGES.componentSetDisabled,
+            to: pairs.disabled.browse,
           },
           { label: "Secondary" },
         ]}

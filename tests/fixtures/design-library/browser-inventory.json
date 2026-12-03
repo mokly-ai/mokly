@@ -606,7 +606,19 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/props/read-only/browse",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/props/read-only"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/props/read-only/disabled",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/props/read-only"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/props/read-only/disabled-browse",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/props/read-only"
   },
@@ -735,6 +747,12 @@
   {
     "kind": "screen",
     "path": "design/canvas/stage/component-set/toolbar-secondary",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/stage/component-set"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/stage/component-set/toolbar-secondary-browse",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/stage/component-set"
   },

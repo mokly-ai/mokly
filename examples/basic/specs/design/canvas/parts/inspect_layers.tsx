@@ -1,27 +1,20 @@
 import type { ReactNode } from "react";
 
 import { optional, useDesignInstance } from "../../library/composition.js";
-import {
-  layersTree,
-  type LayersTreeProps,
-} from "../../library/inspector/layers-tree.js";
-import { useRenderedAppearance } from "../../parts/appearance.js";
+import { layersTree } from "../../library/inspector/layers-tree.js";
 import type { ArtboardViewport } from "../../parts/artboards.js";
 
 import type { CanvasDestination } from "./destinations.js";
 import type { CanvasFrameSpec } from "./frames.js";
 import type { SelectionFrame } from "./instances.js";
 import {
-  layerCounts,
-  layerRows,
+  frameLayers,
   type LayerNode,
+  type LayersStatus,
   type LayersView,
 } from "./layers.js";
 import { usePanelSheet } from "./panel.js";
-import { openingFrame } from "./picked_frames.js";
-
-/** How a frame's tree reads: its rows, or why it shows fewer. */
-export type LayersStatus = LayersTreeProps["status"];
+import { pickerFrames } from "./picked_frames.js";
 
 /** The node of a view's tree that opens the artboard, if any. */
 export function layerAt(
@@ -38,60 +31,50 @@ export function layerAt(
 }
 
 /**
- * The frame whose page Inspect lists while nothing is selected: the first
- * shown frame on the wide canvas, and on a phone the one frame that the
- * compact form shows, in the scheme that the artboard renders in.
+ * The frames whose page Inspect lists while nothing is selected: the first
+ * shown frame on the wide canvas, and on a phone each frame that the frame
+ * picker offers, in the picker's order, of which the head names the picked
+ * one. A screen's frames share one tree.
  */
-export function useShownFrame(
+export function shownFrames(
   frames: readonly CanvasFrameSpec[],
   viewport: ArtboardViewport,
-): SelectionFrame {
-  const scheme = useRenderedAppearance();
-  const id =
-    viewport === "mobile" ? openingFrame(frames, scheme) : frames[0]?.id;
-  const frame = frames.find((each) => each.id === id);
-  if (frame === undefined) throw new Error("A stage shows a frame.");
-  return { id: frame.id, label: frame.label };
+): readonly SelectionFrame[] {
+  const shown =
+    viewport === "mobile" ? pickerFrames(frames) : frames.slice(0, 1);
+  if (shown.length === 0) throw new Error("A stage shows a frame.");
+  return shown.map(({ id, label }) => ({ id, label }));
 }
 
 /**
- * The Layers tree of one frame at the top of Inspect: the frame that holds
- * the selection, else the first shown frame. Its rows follow the frame's
- * element map, or, where the frame gives no element details, its component
- * rows alone. The wide panel draws the separator under the tree, where the
- * reader may have dragged it; the Inspect sheet of a phone has none.
+ * The Layers tree at the top of Inspect: the tree of the frame that holds
+ * the selection, else of the shown frames, whose head names the frame. Its
+ * rows follow the frame's element map, or, where the frame gives no element
+ * details, its component rows alone. The wide panel draws the separator
+ * under the tree, where the reader may have dragged it; the Inspect sheet of
+ * a phone has none.
  */
 export function InspectLayers({
-  frame,
+  frames,
   nodes,
   share,
   status = "elements",
   view = {},
 }: {
-  frame: SelectionFrame;
+  /** The frame that the tree lists, or a phone's picker frames. */
+  frames: readonly SelectionFrame[];
   nodes: readonly LayerNode[];
   /** The share of Inspect's height where the reader dragged the separator. */
   share?: number | undefined;
   status?: LayersStatus | undefined;
   view?: LayersView | undefined;
 }) {
-  const instance = useDesignInstance("layers");
   const sheet = usePanelSheet();
-  const listed = status === "elements" || status === "components";
   return (
     <layersTree.Component
-      moklyInstance={instance}
-      frame={frame.label}
-      status={status}
-      {...(listed ? layerCounts(nodes) : {})}
-      rows={
-        listed
-          ? layerRows(nodes, {
-              ...view,
-              componentsOnly: status === "components",
-            })
-          : []
-      }
+      moklyInstance={useDesignInstance("layers")}
+      frames={frames.map(({ id, label }) => ({ id, label }))}
+      tree={frameLayers(nodes, status, view)}
       separator={!sheet}
       {...optional("share", sheet ? undefined : share)}
     />

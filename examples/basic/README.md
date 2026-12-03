@@ -170,7 +170,7 @@ screen derives its states from real props instead.
 `specs/design/components/controls/parts/copy.ts` holds the settled copy of
 the controls in Inspect's Props section.
 
-`specs/design/canvas/` holds the Canvas viewer family: 56 screens and 80
+`specs/design/canvas/` holds the Canvas viewer family: 56 screens and 83
 saved variants in fourteen folders, which the
 [Canvas inventory](../../docs/protocol/mokly-shell-canvas-inventory.md)
 lists. A screen opens as four frames on a dot-grid canvas, between the
@@ -192,7 +192,7 @@ thirteen shared parts, the `canvas` and `panels` groups of
 Layers tree, implement their own markup, because `@mokly/ui` does not provide
 them yet; the `canvas` group's pointer pictures the reader's input, which the
 viewer never draws.
-The [library README](./specs/design/library/README.md#canvas-viewer-parts)
+The [Canvas viewer parts](./specs/design/library/canvas-parts.md) page
 describes them. `specs/design/parts/canvas_palette.ts` maps the Canvas
 palette of `@mokly/ui`, imported by repository path, to the custom properties
 of a Canvas root. The `design/canvas/**` route of the configuration links the

@@ -113,7 +113,9 @@
         "design/canvas/props/preparing",
         "design/canvas/props/preparing/failed",
         "design/canvas/props/read-only",
+        "design/canvas/props/read-only/browse",
         "design/canvas/props/read-only/disabled",
+        "design/canvas/props/read-only/disabled-browse",
         "design/canvas/props/read-only/no-props",
         "design/canvas/props/states",
         "design/canvas/props/states/error",
@@ -127,6 +129,7 @@
         "design/canvas/stage/component-set/inspect",
         "design/canvas/stage/component-set/toolbar-browse",
         "design/canvas/stage/component-set/toolbar-inspect",
+        "design/canvas/stage/component-set/toolbar-secondary-browse",
         "design/canvas/stage/home"
       ]
     },
@@ -205,7 +208,9 @@
         "design/canvas/props/preparing",
         "design/canvas/props/preparing/failed",
         "design/canvas/props/read-only",
+        "design/canvas/props/read-only/browse",
         "design/canvas/props/read-only/disabled",
+        "design/canvas/props/read-only/disabled-browse",
         "design/canvas/props/read-only/no-props",
         "design/canvas/props/states",
         "design/canvas/props/states/error",
@@ -217,7 +222,8 @@
         "design/canvas/stage/component-set/disabled-inspect",
         "design/canvas/stage/component-set/inspect",
         "design/canvas/stage/component-set/toolbar-browse",
-        "design/canvas/stage/component-set/toolbar-inspect"
+        "design/canvas/stage/component-set/toolbar-inspect",
+        "design/canvas/stage/component-set/toolbar-secondary-browse"
       ]
     },
     {
@@ -306,7 +312,9 @@
         "design/canvas/props/preparing",
         "design/canvas/props/preparing/failed",
         "design/canvas/props/read-only",
+        "design/canvas/props/read-only/browse",
         "design/canvas/props/read-only/disabled",
+        "design/canvas/props/read-only/disabled-browse",
         "design/canvas/props/states",
         "design/canvas/props/states/error",
         "design/canvas/props/states/expired",
@@ -315,7 +323,8 @@
         "design/canvas/stage/component-set/default",
         "design/canvas/stage/component-set/disabled",
         "design/canvas/stage/component-set/disabled-inspect",
-        "design/canvas/stage/component-set/toolbar-browse"
+        "design/canvas/stage/component-set/toolbar-browse",
+        "design/canvas/stage/component-set/toolbar-secondary-browse"
       ]
     },
     {
@@ -434,9 +443,12 @@
         "design/canvas/outcomes/moved/inspect",
         "design/canvas/outcomes/removed-variant/inspect",
         "design/canvas/outcomes/removed/inspect",
+        "design/canvas/props/read-only/browse",
+        "design/canvas/props/read-only/disabled-browse",
         "design/canvas/stage/component-set/default",
         "design/canvas/stage/component-set/disabled",
-        "design/canvas/stage/component-set/toolbar-browse"
+        "design/canvas/stage/component-set/toolbar-browse",
+        "design/canvas/stage/component-set/toolbar-secondary-browse"
       ]
     },
     {
@@ -555,6 +567,8 @@
         "design/canvas/outcomes/added",
         "design/canvas/outcomes/removed-variant/inspect",
         "design/canvas/overview",
+        "design/canvas/props/read-only/browse",
+        "design/canvas/props/read-only/disabled-browse",
         "design/canvas/search/tags",
         "design/canvas/search/tags/forms",
         "design/canvas/search/tags/forms-picker",
@@ -600,6 +614,8 @@
         "design/canvas/evidence/unchanged",
         "design/canvas/evidence/unchanged/action",
         "design/canvas/outcomes/removed-variant/inspect",
+        "design/canvas/props/read-only/browse",
+        "design/canvas/props/read-only/disabled-browse",
         "design/canvas/stage/component-set/default",
         "design/canvas/stage/component-set/disabled"
       ]
@@ -658,7 +674,9 @@
         "design/canvas/props/preparing",
         "design/canvas/props/preparing/failed",
         "design/canvas/props/read-only",
+        "design/canvas/props/read-only/browse",
         "design/canvas/props/read-only/disabled",
+        "design/canvas/props/read-only/disabled-browse",
         "design/canvas/props/states",
         "design/canvas/props/states/error",
         "design/canvas/props/states/expired",

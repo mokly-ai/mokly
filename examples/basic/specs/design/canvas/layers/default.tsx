@@ -2,7 +2,7 @@ import { defineScreen } from "@mokly/mokly";
 
 import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
-import { useShownFrame } from "../parts/inspect_layers.js";
+import { shownFrames } from "../parts/inspect_layers.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS, WELCOME_VIEW, welcomeFrames } from "../parts/sketches.js";
@@ -31,7 +31,7 @@ function Default({ viewport }: { viewport: ArtboardViewport }) {
       panel={
         <WelcomeInspect
           design={L.layersDefault}
-          frame={useShownFrame(frames, viewport)}
+          frames={shownFrames(frames, viewport)}
         />
       }
       sheet="panel"

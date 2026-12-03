@@ -95,7 +95,7 @@ export function DefaultInspect({
     <InspectBody
       layers={
         <InspectLayers
-          frame={frame}
+          frames={[frame]}
           nodes={ACTION_LAYERS.default}
           status={details === undefined ? "elements" : "waiting"}
         />
