@@ -34,7 +34,7 @@
     `crates/mokly-static/src/assembly_views.rs` reads its views.
   - View pass: the flow of a `mokly build` or `mokly publish` with Changes
     since 2026-12-03, under `docs/protocol/mokly-build-pass.md`. Each view
-    goes through its base read, its head read, its comparison, and its
+    goes through its head read, its base read, its comparison, and its
     writes, and no side has a capture.
 - **Background:**
   - The head capture renders every view in a sliding window. The smaller of
@@ -56,7 +56,7 @@
     request builds run) captures no side. Its view pass reads each head view
     once. Since commit `6b6dfa06d` each slot reads the head first, and a base
     view with the same document key on both sides takes the head composition
-    from the render cache. A head-only build still fills the head
+    while the render cache holds it. A head-only build still fills the head
     capture.
   - Cal is the maintainer of Mokly (`calummoore` on GitHub), who decides the
     performance work. The per-view pass work is the branch
@@ -89,7 +89,8 @@
     Small.
   - **B.** Let the head capture write each view that does not fit its memory
     bound to a private disk store, and let assembly restore it from there.
-    Each view renders once. Disk use grows with the catalogue. Nobody
+    Each view renders once. The strict check still runs before assembly.
+    Disk use grows with the catalogue. Nobody
     measured it for conductive. The store must not be inside the private
     stage, because installation renames the stage into the output
     (`crates/mokly-static/src/transaction.rs:221`). A store beside the stage
@@ -170,6 +171,10 @@
   - `plans/follow-ups/capture-summary-charge-skips-block-rounding.md`: its
     option B can add an import to `capture_weight.rs`, which moves line 12
     that this item cites. Update the line in the same change.
+  - `plans/follow-ups/storybook-merge-small-costs.md`: shared evidence. Its
+    older #709 build counted renders after both captures, including views
+    that a capture did not keep. The build predates the view pass. Neither
+    item waits for the other.
 - **Recommendation:** C. It renders each head view once in the flow that
   builds with Changes already run. It costs less than B, and it removes the
   head capture and its code. B best protects the codebase, because one disk

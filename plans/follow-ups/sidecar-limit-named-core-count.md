@@ -44,5 +44,7 @@
   - [root-switch-reap-wait.md](./root-switch-reap-wait.md): the same class. Its **Terms** entry "Slot" calls the default sidecar limit "the core count".
   - [same-route-waits-hold-workers.md](./same-route-waits-hold-workers.md): the same class. Its **Terms** entry "Worker permit" calls the Serve worker count "the core count of the machine".
   - [serve-file-delivery-shutdown.md](./serve-file-delivery-shutdown.md): the same class. Its **Terms** entry "Worker permit" calls the Serve worker count "the core count of the machine".
+  - [storybook-merge-small-costs.md](./storybook-merge-small-costs.md): the same code. Its sidecar count gives the default limit as the logical CPUs that the process can use, from `entry.rs:77` and `options.rs:50`, and it quotes the words of `docs/protocol/mokly-sidecar.md:17`, which options A to C here change. So the fix of this item also updates that sentence of the linked item. Neither item waits for the other.
+  - [restore-decoder-charge.md](./restore-decoder-charge.md): the same class. Its **Problem** calls the render workers "one per core", but `Services::with_profile` in `crates/mokly-cli/src/render_runtime.rs` sizes them with `available_parallelism()`.
 - **Recommendation:** C. The protocol, the help, and the code then use one name for the count that the code reads.
 - **Action:** ask the user, because B and C change help blocks that the terminal help protocol fixes word for word.

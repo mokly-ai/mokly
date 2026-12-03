@@ -82,22 +82,26 @@
     admission can hold that capacity below the default limit. So a lower
     default limit can slow the assembly of a large catalogue whose head
     capture drops views.
-  - Since 2026-12-03, a build with Changes fills no head capture. It runs the
-    view pass of `docs/protocol/mokly-build-pass.md`, which reads, compares,
-    and writes each view in a window of the same size. Each slot reads the
-    head view, then the base view, since commit `6b6dfa06d`. A view whose
-    document key, the hash of its render inputs, is equal on both sides
-    renders once, for the head. Every
-    other read of a JavaScript view renders on a sidecar.
+  - Since 2026-12-03, `build` and `publish` with Changes use the view pass of
+    `docs/protocol/mokly-build-pass.md` with no captures. The pass has twice
+    the normal worker count and holds at most four views per pass thread.
+    Each slot reads the head view, then the base view, since commit
+    `6b6dfa06d`. The document key is the hash of the view's render inputs.
+    A view with the same key on both sides renders for the head. The base
+    takes that composition while the render cache holds it. Other JavaScript
+    reads can need their own sidecar render.
   - On Conductive pull request #709, an E2B build with Mokly at commit
     `3dea0cd2c` counted 9,596 sidecar renders: 6,868 base views and 2,728
     head views whose keys moved. That build read the base first.
-  - The view pass limits the reads that run at once on each side. The limit
-    is half of the smaller of the worker count and the sidecar capacity, and
-    at least one (`crates/mokly-compare/src/build_comparison.rs:168`,
-    `crates/mokly-compare/src/comparison_read_limit.rs:23-28`). With four
-    sidecars, that is two reads on each side. So a lower default limit can
-    slow every build with Changes of a large JavaScript catalogue.
+  - The view pass limits reads of slots that have a base view. It starts
+    with the smaller of the capture worker count and the sidecar capacity
+    (`crates/mokly-cli/src/capture_workers.rs:53-57`,
+    `crates/mokly-compare/src/build_comparison.rs:169`). The base gets half,
+    rounded down, and the head gets the rest. Each gets at least one read
+    (`crates/mokly-compare/src/pass_read_limit.rs:21-28`). Four slots give
+    each side two reads. Three give the head two reads and the base one.
+    A lower default limit can slow a build with Changes of a large
+    JavaScript catalogue.
 - **Problem:** Machines with many logical CPUs and enough free memory still
   start one sidecar per logical CPU under load. Memory admission stops growth
   only when the memory estimate runs short. On the example catalogue of
@@ -173,7 +177,7 @@
       limit there from 4 to 2. Before you choose D, record the topology with
       `lscpu` in a sandbox of each template.
     - A lower limit also lowers the planned root limits of the view pass,
-      under `docs/protocol/mokly-build-pass.md:77-88`. They split N, the
+      under `docs/protocol/mokly-build-pass.md:85-96`. They split N, the
       sidecar capacity when the view pass starts, between the head and the
       base, and each limit is at least one. On Conductive pull request #709,
       an N of 4 gives the head 3 sidecars and the base 1. An N of 2 gives each
@@ -228,9 +232,12 @@
     grows, and a larger factor lowered the lowest MemAvailable of a build on
     the template.
   - [page-write-window-head-of-line.md](./page-write-window-head-of-line.md):
-    a shared cost, the renders in the ordered window of twice the worker
-    count. One slow view there stops new renders, and the sidecar capacity
-    bounds how many render at once.
+    a shared cost, the renders in the ordered assembly window of twice the
+    worker count for head-only builds. One slow view there stops new
+    renders, and the sidecar capacity bounds how many render at once.
+  - [storybook-merge-small-costs.md](./storybook-merge-small-costs.md): a weak
+    link, the same code. Its sidecar count gives the default limit that the
+    decision here changes. Neither item waits for the other.
 - **Recommendation:** B. It removes most of the idle memory with a small
   change, and C can follow when large catalogues need it.
 - **Action:** ask the user, because option B changes the default pool size

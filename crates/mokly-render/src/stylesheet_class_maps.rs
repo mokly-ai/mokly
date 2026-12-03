@@ -5,7 +5,7 @@ use std::panic::resume_unwind;
 use std::thread;
 
 use mokly_css::error::Result;
-use mokly_css::types::{StylesheetBundler, StylesheetRoot};
+use mokly_css::types::{Bundle, StylesheetBundler, StylesheetRoot};
 
 use crate::render_environment::ClassMaps;
 use crate::stylesheet_cache::CachedStylesheets;
@@ -18,6 +18,9 @@ use crate::stylesheet_store::{Miss, StylesheetCache};
 pub(crate) trait ClassMapCompiler: StylesheetBundler {
     /// Merge the roots in encounter order under the supplied machine parallelism bound.
     fn class_maps(&self, roots: &[StylesheetRoot], parallelism: usize) -> Result<ClassMaps>;
+
+    /// Bundle a root that later roots exclude, before their class maps are prepared.
+    fn closure_bundle(&self, root: &StylesheetRoot) -> Result<Bundle>;
 }
 
 impl ClassMapCompiler for CachedStylesheets {
@@ -48,6 +51,29 @@ impl ClassMapCompiler for CachedStylesheets {
             maps.extend(self.bundle(root)?.css_modules);
         }
         Ok(maps)
+    }
+
+    /// While the attempt is cold, a plain-CSS fork bundles the root and keeps no record, so a
+    /// later class-map batch still finds empty stores. Its dependency usage applies at once, as
+    /// the usage of a stored bundle does. Other attempts bundle through the stores.
+    fn closure_bundle(&self, root: &StylesheetRoot) -> Result<Bundle> {
+        let cold = lock(&self.shared).is_empty()
+            && lock(&self.local).is_empty()
+            && self.head.upgrade().is_none();
+        let Some(fork) = cold.then(|| self.inner.deferred()).flatten() else {
+            return self.bundle(root);
+        };
+        let key = self.key(root);
+        let miss = match self.lookup(&key) {
+            Ok(record) => return self.deliver(&record),
+            Err(miss) => miss,
+        };
+        let compilation = self.compile(root, miss, fork.compiler.as_ref());
+        fork.usage.replay();
+        let compilation = compilation?;
+        let bundle = compilation.bundle.clone();
+        lock(&self.closure_compilations).keep(key, compilation);
+        Ok(bundle)
     }
 }
 

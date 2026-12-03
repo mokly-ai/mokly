@@ -9,8 +9,10 @@
   `crates/mokly-cli/src/serve_eager_native.rs:160`,
   `crates/mokly-cli/src/serve_capture_workers.rs:25-27`,
   `crates/mokly-render/src/bundle_styles.rs:123`, `:171`, `:178`, and `:225`,
-  `crates/mokly-render/src/bundle_style_roots.rs:83`,
-  `crates/mokly-render/src/stylesheet_class_maps.rs:48` and line 66,
+  `crates/mokly-render/src/bundle_style_roots.rs:84`,
+  `crates/mokly-render/src/stylesheet_class_maps.rs:51` for the serial
+  `bundle` call, `:59-76` for `closure_bundle`, and `:92` for the scoped
+  threads of `parallel_maps`,
   `crates/mokly-graph/src/evaluation.rs:35`, and `src/bundler.rs:476` of the
   `lightningcss` 1.0.0-alpha.72 dependency.
 - **Reason:** Nobody measured the effect, and the branch that found it changes
@@ -93,8 +95,8 @@
       `compiler.class_maps` at `crates/mokly-render/src/bundle_styles.rs:178`,
       or under the Vite adapter one `compiler.bundle` call for each root at
       line 171. It then bundles uncovered modules at line 225.
-    - `prepare_roots` bundles the renderer root and each preview root to get
-      their closures, at `crates/mokly-render/src/bundle_style_roots.rs:83`.
+    - `prepare_roots` calls `closure_bundle` for the renderer root and each
+      preview root at `crates/mokly-render/src/bundle_style_roots.rs:84`.
       The class-map pass calls it, and so does graph preparation at
       `crates/mokly-render/src/graph.rs:227`.
     - Under the Vite adapter, graph preparation first bundles each local root
@@ -106,12 +108,20 @@
     every pool, they also use the global Rayon pool.
   - Since #451 on 2026-11-21, `class_maps` compiles up to four plain-CSS roots
     at once when the stylesheet store is empty. Each compile runs on its own
-    scoped thread, at `crates/mokly-render/src/stylesheet_class_maps.rs:66`.
+    scoped thread, in `parallel_maps` at
+    `crates/mokly-render/src/stylesheet_class_maps.rs:92`.
     These threads belong to no pool. So their import loads run on the global
     Rayon pool.
-  - That batch needs empty local and shared stores and no live head store, at
-    `stylesheet_class_maps.rs:31-34`. Otherwise each root compiles in order on
-    the calling thread, at line 48.
+  - The batch needs empty local and shared stores, no live head store, and
+    distinct root keys, at `stylesheet_class_maps.rs:34-41`. It needs at
+    least two roots and two workers. The compiler must supply a plain-CSS
+    fork for each root. Other attempts call `bundle` for each root in order
+    on the calling thread, at line 51.
+  - Since #698, a cold plain-CSS attempt compiles renderer and preview
+    closures on the calling thread through `closure_bundle`. It replays
+    dependency usage at once. It keeps compilations that fit in a separate
+    byte budget, so the batch still finds empty stores. The serial `bundle`
+    path can reuse those compilations at `stylesheet_cache.rs:196-207`.
   - The class-map pass runs in each side preparation of a JavaScript
     catalogue: in Serve, in `mokly build`, and in `mokly publish`. So `build`
     and `publish` also use the global Rayon pool.
@@ -241,11 +251,6 @@
     each remove some compilations of graph preparation, and its A and F also
     some base compilations of the class-map pass. Neither item waits for the
     other.
-  - `plans/follow-ups/cold-stylesheet-batch-after-prerequisites.md`: the same
-    code, the batch of cold roots on scoped threads. Its fix lets the batch
-    run after the renderer and the previews compile, so more roots would
-    bundle on scoped threads and the global Rayon pool. Neither item waits for
-    the other.
   - `plans/follow-ups/validation-identity-holds-input-lock.md`: the same call,
     the compile of stylesheet resource evaluation at
     `crates/mokly-graph/src/evaluation.rs:35`. Its possible self-deadlock comes
@@ -255,7 +260,12 @@
     the other.
   - `plans/follow-ups/coalesce-document-composition.md`: the same code,
     `CachedStylesheets::bundle` in `crates/mokly-render/src/stylesheet_cache.rs`.
-    Every direct call site here reaches it, except the batch of cold roots.
+    The cold closure compile and the class-map batch call `compile` directly.
+    The other call sites use `bundle`.
     Its options C and D make concurrent misses of one root wait for one
     compile, so fewer `lightningcss` runs repeat. Neither item waits for the
     other.
+  - `plans/follow-ups/closure-root-compiles-twice-in-batch.md`: a weak link,
+    the same batch threads. Its option A takes one compile of each renderer or
+    preview root off the scoped threads of `class_maps`, whose bundles step 5
+    here traces. Neither item waits for the other.

@@ -49,6 +49,7 @@
     listed view and frees each slot at completion. So no byte bound and no lead
     bound apply. Since 2026-12-03, `build` and `publish` start no early
     renders. They run the view pass of `docs/protocol/mokly-build-pass.md`.
+    The pass reads the head first in each slot and builds no base capture.
   - Each early job calls `Session::raw` at `session_prefetch.rs:29`, inserts the
     result into the render cache at line 31, and completes its flight at line 36.
   - `Flight::complete` keeps a strong `Arc` only when a capture reader already
@@ -315,6 +316,10 @@
     again when the render cache evicts the first composition. Its option B
     holds entries in the render cache, like option C here, and changes the
     same eviction rule. Neither item waits for the other.
+  - `plans/follow-ups/storybook-merge-small-costs.md`: shared evidence. Its
+    older #709 build counted repeats when the base capture reached an early
+    result that the render cache no longer held. Serve still uses that
+    capture read path. Neither item waits for the other.
 - **Recommendation:** A. It bounds the lead with no memory outside the cache
   charge, keeps every protocol rule, and keeps the compact restore as its
   fallback. D best protects the codebase, at a Large cost and with a new bound.

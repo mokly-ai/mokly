@@ -42,5 +42,6 @@
   - `plans/follow-ups/retained-evidence-decodes-closure-twice.md`: the same code. Its option C adds a read through `Session` and `ViewValidation`, the types that C here changes.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md` and `plans/follow-ups/page-write-window-head-of-line.md`: the same code. Both name `SlotReads::run`, and the second names the side read limit that the open branch deletes.
   - `plans/follow-ups/render-document-span-counts-cache-hits.md`: detection. The `render.document` span records `cache_hit`, but no timing record prints it. Its fix would show each miss of a second read, which A needs.
+  - `plans/follow-ups/storybook-merge-small-costs.md`: a shared cost. Its measured #709 build included early base renders. A cache miss in the view pass adds another render and the per-render sidecar costs that item measures. Neither item waits for the other.
 - **Recommendation:** C. It makes the rule of one render for each equal-key view hold whatever the cache evicts, with no protocol change and no extra memory. B follows the design call of 2026-12-03, but it changes the eviction rule of the render cache.
 - **Action:** fix after merge, apply C, because no run has shown a miss, and a miss needs eviction inside the short wait of one slot.
