@@ -20,7 +20,7 @@ import {
   type ComparisonOptions,
 } from "../src/shell/use_comparison.js";
 
-import { indexFixture } from "./catalogue_v9_fixture.js";
+import { indexFixture } from "./catalogue_v10_fixture.js";
 import { flush } from "./data_fakes.js";
 import { ShellStoreFixture } from "./shell_markup.js";
 

@@ -8,6 +8,7 @@ import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
 import type { SlotDraft } from "../generated/sidecar/SlotDraft.js";
 
 import type { RenderContext } from "./types.js";
+import type { SourcePaths } from "./usage.js";
 
 export const brand = Symbol.for("mokly.definition");
 export const wrapperBrand = Symbol.for("mokly.component");
@@ -35,6 +36,8 @@ export interface RenderSession {
   context: RenderContext;
   sourceRoot: string;
   dependencyRoots: readonly string[];
+  /** The invocation source path of each file name of this render. */
+  sourcePaths: SourcePaths;
   location: string;
   inputOrders: Map<string, Map<string, number>>;
   instances: InstanceDraft[];

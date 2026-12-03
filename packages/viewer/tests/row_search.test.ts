@@ -20,7 +20,7 @@ import { shellContext } from "../src/shell/projection.js";
 import type { ShellRoute } from "../src/shell/routes.js";
 import { defaultSelection, revealSelection } from "../src/shell/selection.js";
 
-import { shellModelFixture } from "./catalogue_v9_fixture.js";
+import { shellModelFixture } from "./catalogue_v10_fixture.js";
 import {
   publishedScreen,
   publishedModel,
@@ -47,7 +47,6 @@ function rows(sections: readonly NavSectionNode[]) {
       else {
         found.set(node.entryId, node);
         visit(node.variants ?? []);
-        visit(node.members ?? []);
       }
     }
   };
@@ -80,10 +79,15 @@ const titled = (hidden?: true) => [
     "account",
     "Account",
     [
-      e("account/profile", [
-        e("account/profile/unverified"),
-        e("account/profile/security"),
-      ]),
+      f(
+        "account/profile",
+        "Your profile",
+        [
+          e("account/profile", [e("account/profile/unverified")]),
+          e("account/profile/security"),
+        ],
+        { index: "account/profile" },
+      ),
     ],
     hidden ? { hidden } : {},
   ),
@@ -133,7 +137,7 @@ test("search matches a folder's resolved title and shows every row below it", ()
   );
 });
 
-test("Changes activation searches a removed variant as its row does", () => {
+test("search matches a removed variant as its row does, and Changes activation still opens the parent", () => {
   const parent = { path: "start/welcome", title: "Welcome" };
   const removed = "start/welcome/old";
   const model = publishedModel({
@@ -183,9 +187,8 @@ test("Changes activation searches a removed variant as its row does", () => {
     assert.equal(navLeafVisible(row!, selection, changed), opens, search);
     const activated = changesActivation(catalogue, changed, selection, route);
     assert.equal(
-      activated.view.kind === "target" &&
-        activated.view.target.entry.path === removed,
-      opens,
+      activated.view.kind === "target" && activated.view.target.entry.path,
+      parent.path,
       search,
     );
   }

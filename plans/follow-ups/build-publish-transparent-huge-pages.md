@@ -16,7 +16,7 @@
   - **Core:** the `mokly` Rust process of the crate `mokly-cli`, without the
     Node sidecar processes that render the entries.
   - **mimalloc:** the global allocator of the core at
-    `crates/mokly-cli/src/main.rs:99`, version 3.3.2 from `libmimalloc-sys`
+    `crates/mokly-cli/src/main.rs:100`, version 3.3.2 from `libmimalloc-sys`
     0.1.49 under `mimalloc` 0.1.52.
   - **THP:** transparent huge pages, the 2 MiB pages that the Linux kernel
     gives to memory that a process marks with `madvise(MADV_HUGEPAGE)`.
@@ -208,7 +208,7 @@
       binary and its child processes unless `MIMALLOC_ALLOW_THP` is set. The
       second said that Serve keeps the mimalloc setting.
     - An update of the Key Code entry of `src/allocator.rs` in
-      `crates/mokly-cli/README.md:331-334`, and of the module doc of
+      `crates/mokly-cli/README.md:349-352`, and of the module doc of
       `crates/mokly-cli/src/allocator.rs`.
     - `libc` is already a `cfg(unix)` dependency of `mokly-cli`.
 - **Problem:** With THP on, the memory that no process RSS explains was 878 MiB
@@ -336,6 +336,11 @@
     the same code. Its option B moves `configure_temporary_files` out of the
     start of `entry_publish::run`, where a THP switch of this item goes. The
     two changes do not depend on each other.
+  - [heap-growth-gains-missed-template.md](./heap-growth-gains-missed-template.md):
+    the same cause. The sidecars held most of the memory at the lowest point
+    of these builds. A larger heap growth factor for the sidecars lowered that
+    point in a Conductive PR #709 build on the template. So a later change of
+    that factor can need the memory that option D here frees.
 - **Recommendation:** D. It keeps today's `publish` time while nothing needs
   the memory, and it frees about 900 MiB for the change that does.
 - **Action:** ask the user, because A and D trade about 1.1% of `publish` time

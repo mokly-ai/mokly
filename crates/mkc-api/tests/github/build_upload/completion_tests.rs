@@ -14,13 +14,13 @@ use super::support::{
 };
 
 #[test]
-fn a_ready_completion_consumes_the_grant_and_only_its_201_can_repeat() {
+fn a_ready_completion_after_lease_expiry_consumes_the_grant_and_only_its_201_can_repeat() {
     let Some(mut app) = Harness::start() else {
         return;
     };
     app.sign_in();
     let project = app.install_project();
-    let attempt = start(&app, &project, 30, Duration::zero(), Some(42));
+    let attempt = start(&app, &project, 30, Duration::minutes(3), Some(42));
     let catalogue = catalogue(&attempt, None);
     let planned = json(plan(&app, &attempt, catalogue.plan.clone()), 200);
     let id = upload_id(&planned);

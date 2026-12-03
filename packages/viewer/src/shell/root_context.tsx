@@ -24,6 +24,8 @@ export class ShellElements {
   readonly root = createRef<HTMLDivElement>();
   readonly main = createRef<HTMLElement>();
   readonly navigation = createRef<HTMLElement>();
+  /** Inspect's Variants list, whose links open variants as rows do. */
+  readonly variants = createRef<HTMLElement>();
   readonly tagToggle = createRef<HTMLButtonElement>();
   readonly tagPicker = createRef<HTMLDivElement>();
   readonly markers = createRef<HTMLDivElement>();

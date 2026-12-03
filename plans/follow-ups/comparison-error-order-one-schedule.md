@@ -46,7 +46,7 @@
   and kept single-property tests.
 - **Previous examples:** Review finding 2 of 2026-12-01 on branch
   `calummoore/cpu-performance-issue-59gf`, the same gap in the static assembly
-  test, fixed in commit `c742f15ea`.
+  test, fixed in commit `d2155653a` (#639), which squashed that branch.
 - **Related:**
   - `plans/follow-ups/rust-test-assertions-in-branches.md`: it removes assertions inside branches on a case, so option A must not add one.
   - `plans/follow-ups/capture-batch-test-ignores-workers.md`: the same class, `mokly-compare` test cases that name more schedules than they run.

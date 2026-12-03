@@ -7,7 +7,9 @@ use std::sync::Arc;
 
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::cancelled_work::CancellableWorkers;
-use mokly_cli::capture_workers::{CaptureWorkers, CountedWorkers, PoolCaptureCapacity};
+use mokly_cli::capture_workers::{
+    CaptureWorkers, CountedWorkers, EarlyRenderThreads, PoolCaptureCapacity,
+};
 use mokly_cli::grammar::{Common, SidecarSource};
 use mokly_cli::render_counts::CaptureCounts;
 use mokly_cli::static_build::Phases;
@@ -26,8 +28,7 @@ use mokly_sidecar::cgroup_memory::{CgroupMemory, SystemMemoryFiles};
 use mokly_sidecar::host_memory::NoMemoryLimits;
 use mokly_sidecar::host_memory::{HostMemory, MemoryEstimate, MemoryLimits, SysinfoMemory};
 use mokly_sidecar::pool::{Pool, SidecarPool};
-use mokly_sidecar::pool_admission::PoolCapacity;
-use mokly_sidecar::pool_options::{Launch, PoolOptions};
+use mokly_sidecar::pool_options::{Launch, PoolOptions, Recycling};
 use mokly_sidecar::process_clock::SystemClock;
 use mokly_sidecar::process_factory::NodeFactory;
 use mokly_sidecar::process_memory::SystemMemory;
@@ -50,24 +51,29 @@ pub(super) fn cache() -> Arc<dyn RenderCache> {
     ))
 }
 
-/// One command's request and capacity capabilities share the same process pool.
-pub(super) trait CommandPool: SidecarPool + PoolCapacity {}
-
-impl CommandPool for Pool {}
+/// Select the runtime policy of the command that owns these services.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum CommandProfile {
+    /// A persistent Serve process with its foreground and capture workers.
+    Serve,
+    /// A single build or publish run.
+    OneShot,
+}
 
 pub(super) struct Services {
     pub(super) runtime: Arc<Runtime>,
-    pub(super) pool: Arc<dyn CommandPool>,
+    pub(super) pool: Arc<Pool>,
     pub(super) reporter: Arc<dyn Reporter>,
     pub(super) counts: Option<Arc<CaptureCounts>>,
 }
 
 impl Services {
+    /// Create services with the capture and sidecar policies of this command.
     #[expect(
         clippy::too_many_arguments,
         reason = "the composition root passes independent runtime seams"
     )]
-    pub(super) fn new(
+    pub(super) fn with_profile(
         tree: Arc<dyn SourceTree>,
         cwd: &Path,
         repository: &Path,
@@ -77,7 +83,9 @@ impl Services {
         cache: Arc<dyn RenderCache>,
         reporting: Reporting,
         phases: Option<Arc<dyn Phases>>,
+        profile: CommandProfile,
     ) -> Result<Self> {
+        let one_shot = profile == CommandProfile::OneShot;
         let clock = Arc::new(SystemClock::new());
         let size = common.sidecars.and_then(NonZeroUsize::new).expect(
             "CLI option normalization sets a positive sidecar count before runtime creation",
@@ -97,7 +105,8 @@ impl Services {
                     diagnostics.clone(),
                     Arc::new(SystemMemory),
                 )
-                .with_timings(common.debug_timings),
+                .with_timings(common.debug_timings)
+                .with_heap_growth(one_shot),
             ),
             clock,
             Launch {
@@ -115,10 +124,14 @@ impl Services {
                 timeout_ms: common.sidecar_timeout_ms,
             },
         )
+        .with_recycling(match profile {
+            CommandProfile::Serve => Recycling::RenderCountAndMemory,
+            CommandProfile::OneShot => Recycling::MemoryOnly,
+        })
         .with_bundle_store(bundles);
         #[cfg(debug_assertions)]
         let pool = test_render_deadline(pool);
-        let pool: Arc<dyn CommandPool> = Arc::new(match common.sidecar_source {
+        let pool = Arc::new(match common.sidecar_source {
             SidecarSource::Default => pool.with_memory_admission(memory()),
             SidecarSource::Explicit => pool,
         });
@@ -129,6 +142,10 @@ impl Services {
             inner: workers.clone(),
             capture: workers,
             capacity: Arc::new(PoolCaptureCapacity { pool: pool.clone() }),
+            early_render_threads: match profile {
+                CommandProfile::Serve => EarlyRenderThreads::Shared,
+                CommandProfile::OneShot => EarlyRenderThreads::Own,
+            },
         });
         let (workers, counts) = capture_reporting(workers, phases);
         let runtime = runtime(tree, pool.clone(), workers, cancellation, cache);

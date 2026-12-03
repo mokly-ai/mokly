@@ -1,14 +1,24 @@
 //! Pure chunk cutting and incremental plain CLI error-code parsing.
 
+use std::collections::VecDeque;
+
 use mkc_build_interface::cli_code::MoklyCliCode;
 use mkc_build_interface::log::MAX_CHUNK_BYTES;
 
-use crate::redact::Redactor;
+use crate::redact::{REDACTED, Redacted, Redactor, Replacement};
+
+/// The redacted chunk and the number of raw bytes that it covers.
+pub(crate) struct OutputChunk {
+    pub(crate) bytes: Vec<u8>,
+    pub(crate) raw_bytes: usize,
+}
 
 /// Per-stream redaction and coalescing state.
 pub(crate) struct OutputBuffer {
     redactor: Redactor,
     ready: Vec<u8>,
+    cut_bytes: usize,
+    replacements: VecDeque<Replacement>,
 }
 
 impl OutputBuffer {
@@ -16,40 +26,84 @@ impl OutputBuffer {
         Self {
             redactor: Redactor::new(tokens),
             ready: Vec::new(),
+            cut_bytes: 0,
+            replacements: VecDeque::new(),
         }
     }
 
-    pub(crate) fn push(&mut self, bytes: &[u8], finished: bool) -> Vec<u8> {
+    pub(crate) fn push(&mut self, bytes: &[u8], finished: bool) {
         let redacted = self.redactor.push(bytes, finished);
-        self.ready.extend_from_slice(&redacted);
-        redacted
+        self.stage(redacted);
     }
 
-    pub(crate) fn cut(&mut self, timer: bool, finished: bool) -> Vec<Vec<u8>> {
+    pub(crate) fn truncate(&mut self) {
+        let redacted = self.redactor.truncate();
+        self.stage(redacted);
+    }
+
+    fn stage(&mut self, redacted: Redacted) {
+        let offset = self.cut_bytes + self.ready.len();
+        self.replacements
+            .extend(
+                redacted
+                    .replacements
+                    .into_iter()
+                    .map(|replacement| Replacement {
+                        start: offset + replacement.start,
+                        raw_bytes: replacement.raw_bytes,
+                    }),
+            );
+        self.ready.extend(redacted.bytes);
+    }
+
+    pub(crate) fn cut(&mut self, timer: bool, finished: bool) -> Vec<OutputChunk> {
         let mut chunks = Vec::new();
-        while !self.ready.is_empty() {
-            let limit = self.ready.len().min(MAX_CHUNK_BYTES);
+        let mut consumed = 0;
+        while consumed < self.ready.len() {
+            let ready = &self.ready[consumed..];
+            let limit = ready.len().min(MAX_CHUNK_BYTES);
             let due = timer && chunks.is_empty();
-            if !due && !finished && self.ready.len() < MAX_CHUNK_BYTES {
+            if !due && !finished && ready.len() < MAX_CHUNK_BYTES {
                 break;
             }
-            let newline = self.ready[..limit]
+            let newline = ready[..limit]
                 .iter()
                 .rposition(|byte| *byte == b'\n')
                 .map(|index| index + 1);
-            let cut = if let Some(newline) = newline {
-                newline
-            } else if due || finished || self.ready.len() >= MAX_CHUNK_BYTES {
-                boundary(&self.ready, limit, finished)
-            } else {
-                break;
-            };
+            let cut = newline.unwrap_or_else(|| boundary(ready, limit, finished));
+            let (cut, raw_bytes) = self.count_raw_bytes(cut);
             if cut == 0 {
                 break;
             }
-            chunks.push(self.ready.drain(..cut).collect());
+            chunks.push(OutputChunk {
+                bytes: self.ready[consumed..consumed + cut].to_vec(),
+                raw_bytes,
+            });
+            consumed += cut;
+            self.cut_bytes += cut;
         }
+        self.ready.drain(..consumed);
         chunks
+    }
+
+    /// Move a cut before a split replacement so every range can resume redaction.
+    fn count_raw_bytes(&mut self, mut cut: usize) -> (usize, usize) {
+        let mut raw_bytes = cut;
+        while let Some(replacement) = self.replacements.front() {
+            let start = replacement.start - self.cut_bytes;
+            if start >= cut {
+                break;
+            }
+            if start + REDACTED.len() > cut {
+                raw_bytes -= cut - start;
+                cut = start;
+                break;
+            }
+            raw_bytes += replacement.raw_bytes;
+            raw_bytes -= REDACTED.len();
+            self.replacements.pop_front();
+        }
+        (cut, raw_bytes)
     }
 }
 

@@ -25,7 +25,7 @@ pub(super) fn grant(
 }
 
 #[test]
-fn mint_and_consume_bind_the_live_attempt_to_its_ready_head() {
+fn mint_and_consume_bind_the_running_attempt_to_its_ready_head_after_lease_expiry() {
     let Some(f) = fixture() else {
         return;
     };
@@ -34,6 +34,7 @@ fn mint_and_consume_bind_the_live_attempt_to_its_ready_head() {
     let a = attempt(f.now);
     let g = grant(b.id, &a);
     let publication = f.publication(&b);
+    let at = a.lease_expires_at;
     f.store
         .transaction(&mut Callback(&mut |q| {
             assert!(!q.mint_build_grant(&g)?);
@@ -55,10 +56,10 @@ fn mint_and_consume_bind_the_live_attempt_to_its_ready_head() {
             q.insert_publication(&wrong_publication)?;
             assert!(!q.consume_build_grant(g.id, wrong_publication.id, &|| f.now)?);
             q.insert_publication(&publication)?;
-            assert!(q.consume_build_grant(g.id, publication.id, &|| f.now)?);
-            assert!(!q.consume_build_grant(g.id, publication.id, &|| f.now)?);
+            assert!(q.consume_build_grant(g.id, publication.id, &|| at)?);
+            assert!(!q.consume_build_grant(g.id, publication.id, &|| at)?);
             let consumed = q.build_grant(&g.token_digest)?.unwrap();
-            assert_eq!(consumed.consumed_at, Some(f.now));
+            assert_eq!(consumed.consumed_at, Some(at));
             assert_eq!(consumed.outcome, Some(UploadOutcome::Accepted));
             assert_eq!(
                 q.build(f.project.id, b.id)?.unwrap().publication_id,
@@ -120,7 +121,7 @@ fn ranked_outcomes_keep_refusals_through_outages_and_accepted_wins() {
 }
 
 #[test]
-fn cancellation_and_lease_or_grant_expiry_refuse_consumption() {
+fn cancellation_and_grant_expiry_refuse_consumption() {
     let Some(f) = fixture() else {
         return;
     };
@@ -134,7 +135,6 @@ fn cancellation_and_lease_or_grant_expiry_refuse_consumption() {
             q.start_build(b.id, &a)?.unwrap();
             q.mint_build_grant(&g)?;
             q.insert_publication(&p)?;
-            assert!(!q.consume_build_grant(g.id, p.id, &|| a.lease_expires_at)?);
             assert!(!q.consume_build_grant(g.id, p.id, &|| a.deadline_at)?);
             q.cancel_build(f.project.id, b.id, f.now)?;
             assert!(!q.consume_build_grant(g.id, p.id, &|| f.now)?);

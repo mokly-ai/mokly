@@ -213,12 +213,12 @@ To establish the invariant, Browse must:
 
 1. remove `aria-current` from every other row;
 2. open each ancestor disclosure of the active row, including its Specs or
-   Components section and, for an entry with variants or one of its variants,
-   the parent row's variant list defined by the
-   [variant contract](./mokly-variants.md);
+   Components section. The active row of a variant is its parent's row, as
+   the [variant navigation contract](./mokly-variant-navigation.md) defines;
 3. preserve unrelated folder disclosures;
 4. clear a search query only when it would hide the destination;
-5. switch Changes to All only when the destination is not changed;
+5. switch Changes to All only when the destination is not changed and its
+   row, a variant's parent's row, is not in Changes;
 6. reapply navigation visibility after those adjustments; and
 7. scroll the active row into the nearest visible part of the catalogue pane.
 

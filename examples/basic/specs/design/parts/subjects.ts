@@ -119,7 +119,7 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
     description:
       "The account holder's name, email address, and photo, with the settings kept beside them.",
     rationale:
-      "The profile is the Profile folder's own page, so it leads the folder: its row opens the profile and lists the security and notification settings after its own variant.",
+      "The profile is the Profile folder's own page, so it leads the folder: its row opens the profile and lists its own variant, and the security and notification settings follow it.",
     relatedDocs: false,
     schemes: "light",
     source: "specs/account/profile/index.mockup.tsx",
@@ -129,7 +129,7 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
   profileSecurity: {
     description: "The password, two-step sign-in, and signed-in devices.",
     rationale:
-      "Security settings live in the Profile folder, so the profile's row lists them and their breadcrumbs end in the profile it belongs to.",
+      "Security settings live in the Profile folder, so they follow the profile in that folder and their breadcrumbs end in the profile it belongs to.",
     relatedDocs: false,
     schemes: "light",
     source: "specs/account/profile/security.mockup.tsx",

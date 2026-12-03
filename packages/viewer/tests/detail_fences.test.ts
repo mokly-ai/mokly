@@ -6,7 +6,7 @@ import type { EntryDetailV4 } from "@mokly/model";
 import { detailKey, fenceDetail } from "../src/catalogue/detail_fences.js";
 import { readEntryDetail } from "../src/catalogue/detail_reader.js";
 
-import { indexFixture, rawDetailFixtures } from "./catalogue_v9_fixture.js";
+import { indexFixture, rawDetailFixtures } from "./catalogue_v10_fixture.js";
 
 const OTHER = "d".repeat(64);
 const RETIRED =

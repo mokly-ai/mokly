@@ -5,7 +5,7 @@
 
 import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
 
-import { rawDetailFixtures, rawIndexFixture } from "./catalogue_v9_fixture.js";
+import { rawDetailFixtures, rawIndexFixture } from "./catalogue_v10_fixture.js";
 
 type Raw = Record<string, unknown>;
 

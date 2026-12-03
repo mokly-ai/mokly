@@ -7,8 +7,8 @@
   finding of its review. The performance orchestrator passed it to Cal on
   2026-12-02.
 - **Location:** `crates/mokly-graph/src/types.rs:191-221`,
-  `crates/mokly-graph/src/workers.rs:107-168`, and
-  `crates/mokly-graph/workers.md:34-55`.
+  `crates/mokly-graph/src/workers.rs:112-177`, and
+  `crates/mokly-graph/workers.md:34-59`.
 - **Reason:** The fix adds a build error, which needs the user's approval.
 
 - **Source:** Review.
@@ -21,8 +21,9 @@
   - **Scheduler methods:** the methods of the `RenderGeneration` and
     `RenderWorkers` traits in `crates/mokly-graph` that place work on the
     render workers or report their capacity: the indexed tasks, the ordered
-    stream, the capture window, the prefetch tasks, the background lookup,
-    the stylesheets, the closure, the document, and the parallelism reads.
+    stream, the capture window, the prefetch tasks, the early-render
+    workers, the background lookup, the stylesheets, the closure, the
+    document, and the parallelism reads.
   - **Forward:** a wrapper's own body for a scheduler method that calls its
     inner generation or workers.
 - **Background:** A build reaches the render workers through wrappers:
@@ -30,11 +31,14 @@
   `crates/mokly-graph`, and `CancellableWorkers` and `CaptureWorkers` in
   `crates/mokly-cli`, down to `ThreadWorkers`. Most scheduler methods have a
   default body that runs the work on the calling thread. Two defaults call
-  another method instead: `prefetch_tasks` calls `capture_window`
-  (`workers.rs:120-126`), and both `capture_parallelism` defaults return
+  other methods instead: `prefetch_tasks` asks `early_render_workers` for the
+  workers of the batch and calls their `capture_window`
+  (`workers.rs:129-136`), and both `capture_parallelism` defaults return
   `comparison_parallelism` (`types.rs:195-197`, `workers.rs:116-118`).
-  `ThreadWorkers` relies on both, and `CaptureWorkers` relies on the
-  `prefetch_tasks` default to send early renders to its capture pool. The
+  `ThreadWorkers` relies on both. `CaptureWorkers` relies on the
+  `prefetch_tasks` default and writes its own `early_render_workers`, which
+  keeps the early renders of Serve on its capture pool and gives those of
+  `build` and `publish` a short-lived pool. The
   "Wrapper forwards" section of `crates/mokly-graph/workers.md` lists the
   forwards that each wrapper must write. A wrapper that does not write one
   silently gets the default.
@@ -57,9 +61,10 @@
     wrapper without a forward fails to compile:
     - `ThreadWorkers` gets explicit bodies for `prefetch_tasks` and
       `capture_parallelism`, and `CaptureWorkers` for `prefetch_tasks`. They
-      take these bodies from the defaults today. `CaptureWorkers` already
-      writes its own `capture_parallelism`
-      (`crates/mokly-cli/src/capture_workers.rs:50-55`).
+      take these bodies from the defaults today. Every implementation also
+      writes `early_render_workers`. `CaptureWorkers` already writes its own
+      `early_render_workers` and `capture_parallelism`
+      (`crates/mokly-cli/src/capture_workers.rs:64-69`).
     - Intentional serial implementations get explicit serial bodies: for
       example `RecordingGeneration` in
       `crates/mokly-compare/src/reuse_generation.rs` and `SerialStylesheets`
@@ -113,8 +118,8 @@
     which bundles on the calling thread through the `stylesheets` default. B
     gives that struct an explicit serial body.
   - `plans/follow-ups/background-base-render-pool.md`: it names
-    `CaptureWorkers`, whose early renders reach the capture pool through the
-    `prefetch_tasks` default. B gives `CaptureWorkers` an explicit
+    `CaptureWorkers`, whose early renders in Serve reach the capture pool
+    through the `prefetch_tasks` default. B gives `CaptureWorkers` an explicit
     `prefetch_tasks` body.
 - **Recommendation:** B. A missing forward then cannot compile, so no wrapper
   can lose a parallel phase in silence.

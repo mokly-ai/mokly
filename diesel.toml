@@ -65,7 +65,7 @@ filter = { only_tables = ["^publication_screen_views$"] }
 [print_schema.build]
 file = "crates/mkc-db/src/schema/build.rs"
 with_docs = true
-filter = { only_tables = ["^builds$"] }
+filter = { only_tables = ["^builds$", "^build_publish_launch_intents$"] }
 
 [print_schema.build_output]
 file = "crates/mkc-db/src/schema/build_output.rs"

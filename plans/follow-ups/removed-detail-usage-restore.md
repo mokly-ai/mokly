@@ -5,10 +5,10 @@
 - **Added:** 2026-11-16, from the branch
   `calummoore/mokly-base-usage-without-restore-g972`, a new problem that the
   options check of its plan found.
-- **Location:** `crates/mokly-compare/src/projection_removed.rs:82` and
-  line 90, `crates/mokly-graph/src/session.rs:171` and line 187,
-  `crates/mokly-graph/src/session_render.rs:68`,
-  `crates/mokly-server/src/comparison_graph.rs:104` and line 109, and
+- **Location:** `crates/mokly-compare/src/projection_removed.rs:91` and
+  line 99, `crates/mokly-graph/src/session.rs:191` and line 207,
+  `crates/mokly-graph/src/session_render.rs:150-153`,
+  `crates/mokly-server/src/comparison_graph.rs:205-214`, and
   `CapturedGeneration::render` in
   `crates/mokly-compare/src/capture_generation.rs` and `capture_with_bound` in
   `crates/mokly-compare/src/comparison_capture.rs`.
@@ -33,8 +33,8 @@
   - `projection_removed::details` builds the entry detail of each removed
     entry. For each base document plan of the entry, it calls
     `result.before.render(&plan.route)` at
-    `crates/mokly-compare/src/projection_removed.rs:82`. It then copies only
-    the usage of that document into the matching detail view, at line 90.
+    `crates/mokly-compare/src/projection_removed.rs:91`. It then copies only
+    the usage of that document into the matching detail view, at line 99.
   - The details of removed pages and documents have no views, because their
     plans have no viewport. Their reads therefore copy nothing.
   - `result.before` is the base capture. When the base validation summary
@@ -44,11 +44,11 @@
     view, that read decompresses the document and decodes its tree. For
     another view, it reads `comparison_document` of the source.
   - Serve runs this projection when it accepts a classification, at
-    `crates/mokly-server/src/changes_execution.rs:135`. It runs it again when
+    `crates/mokly-server/src/changes_execution.rs:152`. It runs it again when
     it publishes that classification as ready, at
-    `crates/mokly-server/src/changes.rs:174`. Both calls reach
+    `crates/mokly-server/src/changes.rs:185`. Both calls reach
     `crates/mokly-server/src/comparison_metadata.rs:53`. A static build with
-    Changes runs it once, at `crates/mokly-static/src/comparison_output.rs:33`.
+    Changes runs it once, at `crates/mokly-static/src/comparison_output.rs:32`.
   - On 2026-11-16, `RenderGeneration::comparison_usage` was added in
     `crates/mokly-graph/src/types.rs`. Its default reads `comparison_document`.
     A capture returns the retained usage of a kept view without a restore, and
@@ -59,18 +59,19 @@
     stayed on `render`.
   - On a base without a capture, `render` checks more than
     `comparison_document`:
-    - `Session::render` at `crates/mokly-graph/src/session.rs:187` runs the
-      document job at `crates/mokly-graph/src/session_render.rs:68` on the
+    - `Session::render` at `crates/mokly-graph/src/session.rs:207` runs the
+      document job at `crates/mokly-graph/src/session_render.rs:150-153` on the
       render worker pool. The job walks the public closure of the view again
       and checks the links. It wraps a closure or link failure in
       `GraphError::Attempt` with the document warnings.
     - `Session::comparison_document` at
-      `crates/mokly-graph/src/session.rs:171` checks only the links. It
+      `crates/mokly-graph/src/session.rs:191` checks only the links. It
       returns a link failure without that wrapper.
     - `FrozenResources` checks the document digest on both reads, at
-      `crates/mokly-server/src/comparison_graph.rs:104` and line 109.
+      `crates/mokly-server/src/comparison_graph.rs:205-214`.
     - Complete base validation walks every closure before the comparison
-      starts, at `crates/mokly-graph/src/session_collection.rs:74`.
+      starts. The capture jobs run at
+      `crates/mokly-graph/src/session_collection.rs:64-78`.
   - The performance task of 2026-11-16 that found this path required equal
     public output, errors, input change order, and capture memory bounds.
 - **Problem:** Each kept base view of a removed entry decompresses and
@@ -125,6 +126,14 @@
 - **Related:**
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its option B changes `capture_with_bound` and `CapturedGeneration::render`, which this item names.
   - `plans/follow-ups/detail-view-match-copies.md`: it moves the view match at `projection_removed.rs:97` that this item's function holds.
+  - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same loop of
+    `projection_removed::details`, whose reads can start after cancellation.
+    Its option A checks before each read in that loop. Its option B checks at
+    the start of `CapturedGeneration::comparison_document`, which this item
+    names. Its recommended option D uses a checking reader that covers the
+    loop with any read. Options B, C, and D here move the loop to a usage read,
+    which the check of its option B does not cover. Neither item waits for
+    the other.
 - **Recommendation:** C. It removes the restore and keeps every check and
   error of the current reads. B is simpler, and it gives a base without a
   capture the checks of a captured base. Choose B if the user accepts that

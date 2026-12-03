@@ -162,7 +162,7 @@
      - At a count of 2, Serve starts no eager base preparation, at
        `crates/mokly-cli/src/serve_eager.rs:75` (`EagerAttempts::configure`).
        An exact count also starts the pool without memory admission, at
-       `crates/mokly-cli/src/render_runtime.rs:119` (`Services::new`).
+       `crates/mokly-cli/src/render_runtime.rs:136` (`Services::with_profile`).
      - With the new value, the harness passes neither `--sidecars` nor
        `MOKLY_SIDECARS` to Serve.
      - Keep 2 as the harness default, so that each existing command keeps

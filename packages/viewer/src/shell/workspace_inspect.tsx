@@ -29,6 +29,7 @@ import {
   type FramesHighlightControl,
   type FramesSectionModel,
 } from "./inspect_frames.js";
+import { useShellRoot } from "./root_context.js";
 import { scrollToStartWithin } from "./scroll_within.js";
 
 /** A folded section's content and its count, where one is known. */
@@ -60,6 +61,7 @@ export interface WorkspaceInspectModel {
 
 export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
   const selection = useRef<HTMLElement>(null);
+  const variantsRef = useShellRoot()?.elements.variants;
   const reveal = model.reveal;
   useEffect(() => {
     const section = selection.current;
@@ -69,7 +71,7 @@ export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
     <InspectPanel>
       {model.head}
       {model.evidence}
-      <InspectVariants variants={model.variants} />
+      <InspectVariants sectionRef={variantsRef} variants={model.variants} />
       <InspectFrames
         highlight={model.highlight}
         model={model.frames}

@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use mokly_cli::capture_workers::{CaptureCapacity, CaptureWorkers};
+use mokly_cli::capture_workers::{CaptureCapacity, CaptureWorkers, EarlyRenderThreads};
 use mokly_graph::error::Result;
 use mokly_graph::workers::{RenderWorkers, ThreadWorkers};
 
@@ -29,5 +29,10 @@ pub(super) fn workers(
         inner,
         capture,
         capacity: Arc::new(Capacity { sidecars }),
+        early_render_threads: EarlyRenderThreads::Shared,
     }))
 }
+
+#[cfg(test)]
+#[path = "_tests_/serve_capture_policy_tests.rs"]
+mod serve_capture_policy_tests;

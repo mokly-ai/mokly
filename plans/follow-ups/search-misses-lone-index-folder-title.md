@@ -1,0 +1,33 @@
+# Search misses a folder title above only its own page
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-01, from finding 15 of the review of the branch `calummoore/disallow-screen-children-sdkp`.
+- **Location:** `packages/viewer/src/registry/folder_titles.ts:11-36`, with `folderTitles` at `:15-30`, `packages/viewer/src/registry/catalogue_hierarchy.ts`, and `packages/viewer/tests/row_search.test.ts`.
+- **Reason:** The defect is Low and Rare, so the fix rule of the review defers it, and the fix stays in the viewer's title lookup.
+
+- **Terms:**
+  - **Own page:** the entry that a folder shows as its own page, from an `index` module, a `README.md`, an `index.md`, or `slug: "index"`. It takes the folder's path.
+  - **Folder record:** a `_folder.json` or `defineFolder` record that can set a folder's `title`, `hidden` flag, and `order`.
+  - **Search row:** the one record that search compares for an entry, with the resolved titles of every folder at or above its path, from `searchRow` in `packages/viewer/src/shell/search_query.ts`.
+- **Background:**
+  - The search rule in `docs/protocol/mokly-folders.md` (Titles) says that a query matches an entry when it matches the resolved title of any folder at or above its path, so a matching folder title keeps its entries, variants, and own page.
+  - `folderTitles` in `packages/viewer/src/registry/folder_titles.ts:15-30` collects titles only for the path prefixes above each entry, from `ancestorsByPath`. In `catalogue_hierarchy.ts`, a folder's own page keeps its parent's titles (`child.path === node.path ? titles : ...`).
+  - A screen or component that is its folder's only member and has no folder record stands in the folder's place, so its row has no folder above it. With a folder record, the folder stays a folder row, and the screen is its only child.
+  - Since the user decision of 2026-12-01, a folder record may set `title` for a folder whose own page is a screen or component. Before it, `crates/mokly-catalogue/src/folders.rs` rejected that title.
+  - A folder node in `packages/viewer/src/registry/hierarchy.ts` holds `children`, which are folder nodes and entry nodes. An entry node's `children` are its variants, never folders. The test helpers `folderNode`, `entryNode`, and `treeHierarchy` of `packages/viewer/tests/tree_fixture.ts` build such trees through `createCatalogue`.
+- **Problem:** When a folder record titles a folder that holds only its own screen or component, that title is not in the folder title lookup. A search for the record title then hides the folder row and its page, because `navNodeVisible` shows a folder only while a child row matches.
+- **Impact if no action:** A reader who searches for such a folder's record title finds nothing. The case needs a record title that matches neither the path nor the entry's own title.
+- **Root question:** How does search match the resolved title of every folder at or above an entry, the entry's own folder included, as the search rule says?
+- **Options:**
+  - **A.** Build the lookup in `folder_titles.ts` from the folder nodes of `hierarchy.tree`: walk the folder nodes and their folder children, and record each folder node's `path` and `label`, hidden folders included, because the visibility rules hide those rows elsewhere. Every folder row's title is then searchable. Fix the comments at `folder_titles.ts:11-13` and `:33-36`. Add a case to `row_search.test.ts` with a record title that differs from the slug and from the entry title, above a lone screen. Effort: Small.
+  - **B.** Keep the derivation from `ancestorsByPath`, and add each own page's folder title to its own ancestry list in `catalogue_hierarchy.ts`. This changes the breadcrumbs, which read the same list, so they need a separate guard. Effort: Small.
+  - **C.** Record each folder node's `path` and `label` in a new `folderTitlesByPath` map on `CatalogueHierarchy` while `convert` runs in `catalogue_hierarchy.ts`, and have `folderTitlesAt` read it. The derivation from `ancestorsByPath` and its `WeakMap` cache go. The new field joins the hierarchy's field list in `plans/follow-ups/nav-section-reuse-field-contract.md`. Effort: Small.
+- **Left out:** A title source in the public index, because its folder nodes already carry the resolved titles and the index format must not change again after version 10. Matching group labels in `navNodeVisible`, because route reveal and Changes activation read the search row and would then disagree with the tree.
+- **Wider fix:** A. A and C both read the tree's own folder nodes, so a new tree shape cannot drop a title again. A does it without a new hierarchy field.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/nav-section-reuse-field-contract.md`: it names the same files, and option C adds a hierarchy field that its field contract must cover.
+  - `plans/follow-ups/route-reveal-one-visibility-rule.md`: it works on the same search row and on `navNodeVisible`, which the Left out line uses as a reason.
+- **Recommendation:** A. It changes one source file and one test, keeps its cache, and reads the titles that the tree renders.
+- **Action:** fix after merge, apply A, because the defect is Low and Rare and the fix rule defers such a defect.

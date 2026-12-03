@@ -2,7 +2,7 @@
 
 use mkc_build_interface::cli_code::MoklyCliCode;
 use mkc_build_interface::outcome::{BuildOutcome, BuildStep};
-use mkc_publications::build_worker::service::BuildClaim;
+use mkc_publications::build_worker::service::{BuildClaim, BuildShutdown};
 use mkc_store_interface::build_state::{BuildFailure, BuildState, UploadOutcome};
 
 use super::support::{assert_finished, assert_started, controlled_fixture, runner, schedule};
@@ -41,7 +41,10 @@ async fn assert_checkout_failure(cli_error: &str, cause: BuildFailure) {
         panic!("the checkout failure must start");
     };
     assert_started(&fixture, id, 1, 2);
-    worker.execute(*attempt).await.unwrap();
+    worker
+        .execute(*attempt, BuildShutdown::default())
+        .await
+        .unwrap();
     let build = assert_finished(
         &fixture,
         id,
@@ -163,7 +166,10 @@ async fn failed_publish_grant_outcomes_and_cli_codes_finalize_in_postgres() {
             panic!("case {index} must start");
         };
         assert_started(&fixture, id, 1, 2);
-        worker.execute(*attempt).await.unwrap();
+        worker
+            .execute(*attempt, BuildShutdown::default())
+            .await
+            .unwrap();
         assert_finished(&fixture, id, state, cause, exit, step, 4);
     }
 }

@@ -1,7 +1,8 @@
 //! Plan reservations send ordered batches and check every hash before writing.
 
-use mkc_domain::blob::BlobKey;
+use mkc_domain::blob::{BlobHash, BlobKey};
 use mkc_mokly_contract::error::Rejection;
+use mkc_mokly_contract::inventory::MARKER_PATH;
 use mkc_store_interface::blob::Blob;
 
 use crate::error::Error;
@@ -98,7 +99,18 @@ enum Rejected {
 fn reservation_rejects_the_first_bad_hash_without_writing_blobs_or_paths() {
     let bundle = bundle();
     let valid = reservation_blob_rows(&bundle, None);
-    let mut hashes: Vec<_> = valid.keys().cloned().collect();
+    // The conflicting plan rewrites the marker, so only file hashes stay in both plans.
+    let marker = bundle
+        .artifacts()
+        .into_iter()
+        .find(|artifact| artifact.path == MARKER_PATH)
+        .unwrap();
+    let marker_hash = BlobHash::digest(&marker.bytes);
+    let mut hashes: Vec<_> = valid
+        .keys()
+        .filter(|hash| **hash != marker_hash)
+        .cloned()
+        .collect();
     hashes.sort();
     assert!(
         hashes.len() >= 3,

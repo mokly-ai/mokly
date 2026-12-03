@@ -3,12 +3,10 @@
 import type { CSSProperties, Ref } from "react";
 
 import {
-  ComponentVariantIcon,
   DocumentIcon,
   FlowIcon,
   PageIcon,
   ScreenIcon,
-  VariantIcon,
   WorkspaceIcon,
 } from "../icons/icons.js";
 
@@ -48,20 +46,8 @@ export function rowStyle(depth: number): CSSProperties {
   };
 }
 
-/** The glyph of a row: its entry kind, or a variant of a screen or component. */
-function LinkGlyph({
-  kind,
-  variant,
-}: {
-  kind: NavigationEntryKind;
-  variant: boolean;
-}) {
-  if (variant)
-    return (
-      <span className="mbk-nav-ico variant mbk-reset">
-        {kind === "component" ? <ComponentVariantIcon /> : <VariantIcon />}
-      </span>
-    );
+/** The glyph of a row: its entry kind. */
+function LinkGlyph({ kind }: { kind: NavigationEntryKind }) {
   if (kind === "use-case")
     return (
       <span className="mbk-nav-ico flow mbk-reset">
@@ -94,13 +80,10 @@ function LinkGlyph({
 export function RowLink({
   currentRef,
   link,
-  variant,
 }: {
   /** Receives the link while it is the current page's row. */
   currentRef?: Ref<HTMLAnchorElement> | undefined;
   link: NavigationLink;
-  /** Whether the row is a variant in an entry's list. */
-  variant: boolean;
 }) {
   const row = {
     "aria-current": link.current ? ("page" as const) : undefined,
@@ -120,7 +103,7 @@ export function RowLink({
   };
   const content = (
     <>
-      <LinkGlyph kind={link.kind} variant={variant} />
+      <LinkGlyph kind={link.kind} />
       {link.label}
       <span className="mbk-nav-changed-text mbk-reset" data-nav-changed-text="">
         Changed

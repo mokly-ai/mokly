@@ -49,10 +49,15 @@ test("a viewport-height hero cannot grow its comparison", async ({ page }) => {
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route("**/snapshots/**/alignment-late.svg", async (route) => {
-    await held;
-    await route.continue().catch(() => undefined);
-  });
+  await page.route(
+    /\/(?:snapshots\/before|static)\/alignment-late\.svg$/u,
+    async (route) => {
+      if (route.request().frame().url() !== "about:srcdoc")
+        return route.continue();
+      await held;
+      await route.continue().catch(() => undefined);
+    },
+  );
   await openComparison(page, comparisonPaths.tall, "desktop", "Overlay");
   const desktop = comparisonSection(page, "desktop");
   const spacer = desktop.locator("[data-comparison-spacer]");

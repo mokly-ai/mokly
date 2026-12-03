@@ -126,6 +126,28 @@ test("the variants list links each variant, a set's chooses one, and the current
   assert.equal(within(set!).getByText("Picture").tagName, "SPAN");
 });
 
+test("a changed variant carries the changed dot and its word, and an unchanged one neither", () => {
+  render(
+    <InspectVariants
+      variants={[
+        { current: true, href: "/view/home/", key: "h", label: "Home" },
+        {
+          changed: true,
+          current: false,
+          href: "/view/home/empty/",
+          key: "e",
+          label: "Empty",
+        },
+      ]}
+    />,
+  );
+  const [home, empty] = screen.getAllByRole("link");
+  assert.equal(home!.querySelector("[data-inspect-variant-changed]"), null);
+  assert.equal(home!.textContent, "Home");
+  assert.ok(empty!.querySelector("[data-inspect-variant-changed]"));
+  assert.equal(empty!.textContent, "EmptyChanged");
+});
+
 test("a path's folder segments are breadcrumbs: a link, a reveal, then text", () => {
   const revealed: string[] = [];
   const { container } = render(

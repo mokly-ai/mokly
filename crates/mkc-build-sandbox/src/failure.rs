@@ -5,7 +5,7 @@ use mkc_build_interface::outcome::BuildOutcome;
 use thiserror::Error;
 
 /// Safe facts for infrastructure outcomes and cleanup warnings.
-#[derive(Debug, Error)]
+#[derive(Clone, Copy, Debug, Error)]
 pub(crate) enum Failure {
     #[error("[mkc-build-sandbox/failure] invalid deployment identity")]
     Deployment,
@@ -19,6 +19,20 @@ pub(crate) enum Failure {
     Destroy,
     #[error("[mkc-build-sandbox/failure] credential file write failed")]
     Write,
+    #[error("[mkc-build-sandbox/failure] publish supervisor file write failed")]
+    SupervisorWrite,
+    #[error("[mkc-build-sandbox/failure] publish supervisor launch intent was not recorded")]
+    SupervisorIntent,
+    #[error("[mkc-build-sandbox/failure] publish supervisor failed to launch")]
+    SupervisorLaunch,
+    #[error("[mkc-build-sandbox/failure] publish supervisor heartbeat stopped")]
+    SupervisorHeartbeat,
+    #[error("[mkc-build-sandbox/failure] publish supervisor result could not be read")]
+    SupervisorRecordRead,
+    #[error(
+        "[mkc-build-sandbox/failure] publish output reads stopped making progress after completion"
+    )]
+    SupervisorReadStalled,
     #[error("[mkc-build-sandbox/failure] log sink failed")]
     Sink,
     #[error("[mkc-build-sandbox/failure] log sink exhausted its delivery budget")]

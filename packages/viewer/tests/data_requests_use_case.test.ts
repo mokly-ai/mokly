@@ -6,7 +6,7 @@ import type { CatalogueReadModel } from "@mokly/model";
 import { routeDetailRequests } from "../src/shell/data_requests.js";
 import { routeFromUrl } from "../src/shell/routes.js";
 
-import { catalogueFixture, indexFixture } from "./catalogue_v9_fixture.js";
+import { catalogueFixture, indexFixture } from "./catalogue_v10_fixture.js";
 
 const HOME = "product/browse/home";
 const DETAILS = "product/browse/details";
