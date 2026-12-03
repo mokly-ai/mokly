@@ -4,7 +4,7 @@
  * the panel lists it after Inspect and Changes, and the dock names it while
  * it is the current tab. The shell passes its content to the panel and
  * never reads it. A host's value names a tab of the panel: `inspect`,
- * `changes`, or the host tab's `id`. Any other value names Inspect.
+ * `changes`, or `host`. Any other value names Inspect.
  */
 
 import { createContext, useContext } from "react";
@@ -34,21 +34,9 @@ export function useHostTab(): ViewerHostTab | undefined {
 }
 
 /**
- * The tab of the panel that a host's value names. The panel's own names
- * come first, and a value that names no tab names Inspect.
+ * The tab of the panel that a host's value names. A value that names no tab,
+ * such as one from a host without types, names Inspect.
  */
-export function panelTabOf(
-  value: ViewerPanelTab,
-  hostTab: ViewerHostTab | undefined,
-): PanelStripTab {
-  if (value === "inspect" || value === "changes") return value;
-  return hostTab !== undefined && value === hostTab.id ? "host" : "inspect";
-}
-
-/** The host's value of a tab of the panel. */
-export function panelTabValue(
-  tab: PanelStripTab,
-  hostTab: ViewerHostTab | undefined,
-): ViewerPanelTab {
-  return tab === "host" ? (hostTab?.id ?? "inspect") : tab;
+export function panelTabOf(value: ViewerPanelTab): PanelStripTab {
+  return value === "changes" || value === "host" ? value : "inspect";
 }

@@ -67,6 +67,12 @@ export interface ShellStore {
    * it unmounts, so the dock and the comparison mode follow the panel.
    */
   showPanelTab(tab: PanelStripTab | undefined): void;
+  /**
+   * A host shows the right panel on a tab: the tab is chosen as the reader
+   * chooses one, and in the compact layout the panel's sheet opens while an
+   * entry's panel is mounted.
+   */
+  showPanel(tab: PanelStripTab): void;
   /** Open a sheet of the compact layout, which closes the other, or close it. */
   setSheet(sheet: ShellSheet | undefined): void;
   setSheetExpanded(expanded: boolean): void;

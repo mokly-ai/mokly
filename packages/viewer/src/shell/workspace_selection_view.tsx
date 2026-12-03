@@ -166,6 +166,9 @@ export function useWorkspaceSelection({
         <SelectionPill
           {...pill}
           onOpen={() => {
+            // The pill names the selection, so it opens Inspect, which shows
+            // it, also while the host's tab is current.
+            store.choosePanelTab("inspect");
             store.setSheet("panel");
             picks.reveal();
           }}

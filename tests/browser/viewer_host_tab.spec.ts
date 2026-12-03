@@ -3,7 +3,9 @@
  * of the viewer API: the host's content fills the panel and scrolls its own
  * parts, content taller than the panel scrolls the tab's slot, in the
  * compact layout the dock names the host tab and opens the sheet on it, and
- * a long label leaves Fit and the sheet's close control in reach.
+ * a long label leaves Fit and the sheet's close control in reach. A host's
+ * `showPanel` opens the sheet, the host hears whether the panel shows, and
+ * the selection pill opens Inspect.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -13,6 +15,7 @@ import type { HarnessHostTab } from "../../packages/viewer/tests/browser_host_ta
 import { LONG_LABEL } from "../../packages/viewer/tests/browser_host_tab_label.js";
 
 import { test } from "./browser_test.js";
+import { canvasFrame } from "./workspace_actions.js";
 
 import type {} from "./viewer_harness.js";
 
@@ -154,4 +157,53 @@ test("a long host label ends in an ellipsis, so Fit and the sheet's close contro
   await expect(
     dock.getByRole("button", { name: "Fit", exact: true }),
   ).toBeInViewport({ ratio: 1 });
+});
+
+/** The values of the harness's events of one name, in order. */
+function events(page: Page, name: string): Promise<unknown[]> {
+  return page.evaluate(
+    (name) =>
+      window.viewerHarness
+        .get("one")
+        .events.filter((event) => event.name === name)
+        .map((event) => event.value),
+    name,
+  );
+}
+
+test("in the compact layout, showPanel opens the sheet on the host tab, and the selection pill opens Inspect", async ({
+  page,
+}) => {
+  await start(page, 390, "fill");
+  const root = page.locator("#one");
+  const agent = root.getByRole("tab", { name: "Agent", exact: true });
+  await expect(
+    root.getByRole("group", { name: "Canvas controls" }),
+  ).toBeVisible();
+  await page.evaluate(() =>
+    window.viewerHarness.get("one").ref.current.showPanel("host"),
+  );
+  await expect(agent).toHaveAttribute("aria-selected", "true");
+  await expect(root.locator("[data-host-composer]")).toBeVisible();
+  await expect.poll(() => events(page, "panel-shown")).toEqual([true]);
+  await root.getByRole("button", { name: "Close panel", exact: true }).click();
+  await expect.poll(() => events(page, "panel-shown")).toEqual([true, false]);
+  // A click on a frame selects while the host tab is current, and the pill
+  // that names the selection opens Inspect, which shows it.
+  await page
+    .frameLocator(`#one ${canvasFrame("mobile")}`)
+    .getByRole("button", { name: "Visible", exact: true })
+    .click();
+  const pill = root.locator("[data-selection-pill]");
+  await expect(pill).toBeVisible();
+  await pill.click();
+  await expect(
+    root.getByRole("tab", { name: "Inspect", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(
+    root.locator('[data-inspect-section="selection"]'),
+  ).toBeVisible();
+  await expect
+    .poll(() => events(page, "panel-tab"))
+    .toEqual(["host", "inspect"]);
 });

@@ -30,10 +30,9 @@
   - **A.** Handle the key on each tab button and move from that button's
     position. Each choice stays a proposal. Effort: Small.
   - **B.** Track the focused tab as its own state. Effort: Medium.
-  - **C.** Arrow keys move focus only, and Enter, Space or a click proposes
-    the tab. This changes the strip's keyboard behaviour on `main`. Effort:
-    Small.
 - **Left out:** A fix in the viewer's store, because the strip owns focus.
+  Arrow keys that only move focus, because the inspector design states that
+  each key selects the tab it moves to (Cal, 2026-12-03).
 - **Wider fix:** A. The event gives the starting tab for every user of the
   strip.
 - **Previous examples:** `account-shell-remounts-drop-focus.md`.

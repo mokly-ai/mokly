@@ -15,8 +15,9 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | `selection`                          | Complete host-owned `ViewerSelection`                                                                                                                         |
 | `onSelectionChange`                  | Receives viewer selection proposals                                                                                                                           |
 | `slots`                              | Host content for `topBarStart`, `topBarCenter`, `topBarEnd`, `railStart`, `railEnd`, `changesStart`, `hostTab`, `sidePanel`, `stageOverlay`, and `emptyState` |
-| `panelTab`                           | Host-owned tab of the right panel: `"inspect"`, `"changes"`, or the `id` of the host tab                                                                      |
+| `panelTab`                           | Host-owned tab of the right panel: `"inspect"`, `"changes"`, or `"host"`                                                                                      |
 | `onPanelTabChange`                   | Receives each tab of the right panel that the reader chooses, and without `panelTab` each change of the tab                                                   |
+| `onPanelShownChange`                 | Receives each change of whether the right panel shows: in the wide layout while an entry shows, and on a phone while its sheet is open                        |
 | `markers`                            | Host-owned content anchored to component instances                                                                                                            |
 | `onMarkerChange`                     | Reports each marker as visible, hidden, or unavailable                                                                                                        |
 | `onScreenNavigate`                   | Reports committed navigation for host routing                                                                                                                 |
@@ -28,11 +29,14 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 The top bar places `topBarStart` after the Mokly mark, `topBarCenter` in the
 middle of the bar, and `topBarEnd` after the search. `changesStart` adds
 content to the right panel's Changes tab. `hostTab` takes
-`{ id, label, icon, content }` and adds one tab to the right panel, after
+`{ label, icon, content }` and adds one tab to the right panel, named
+`"host"`, after
 Inspect and Changes: its body holds `content`, and while it is the current
 tab, the compact layout's dock draws `icon` and `label`. Pass `panelTab` with
-`onPanelTabChange` to choose the shown tab, such as from a control of your
-own. A value that names no tab of the panel shows Inspect. The tab's
+`onPanelTabChange` to choose the shown tab. A control of your own can call
+`showPanel("host")` on the handle, which also opens the panel's sheet on a
+phone, and mark itself pressed while `onPanelShownChange` reports that the
+panel shows on your tab. A value that names no tab of the panel shows Inspect. The tab's
 `content` can mount again when the reader opens another entry, so keep a
 draft or a scroll position in your own app's state. `sidePanel` takes
 `{ content, width }`, and `stageOverlay` takes `{ content, pointerEvents }`,
@@ -49,6 +53,7 @@ home body when no entry is selected.
 | `scrollToInstance(instance)`    | Bring an exact instance into view                                    |
 | `startPick()`                   | Start component picking after the current view is inspectable        |
 | `cancelPick()`                  | Idempotently cancel active or pending picking                        |
+| `showPanel(tab)`                | Choose a tab of the right panel, and on a phone open its sheet       |
 
 Highlighting, scrolling, and picking are asynchronous because preview frames
 can be loading. Await their promises and handle rejection. The

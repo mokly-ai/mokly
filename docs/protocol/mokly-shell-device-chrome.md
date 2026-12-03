@@ -152,7 +152,8 @@ frame at a time:
   current tab. With nothing selected, the dock holds Catalogue alone. The dock
   hides while a sheet is open.
 - While an instance is selected, a pill above the dock names the selection and
-  opens the panel sheet. The pill hides while a sheet is open.
+  opens the panel sheet on Inspect, which shows the selection, also while
+  another tab is current. The pill hides while a sheet is open.
 - The top bar has no menu button: the dock's Catalogue opens the catalogue
   sheet, and a sheet's close control closes it.
 - With Highlight components on, the frame draws its highlight also while the

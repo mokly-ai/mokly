@@ -24,6 +24,7 @@ import {
   useOptionalShellInspectionController,
   type ShellFrameSession,
 } from "../shell/frame_registry.js";
+import { panelTabOf } from "../shell/host_tab.js";
 import { useShellStore } from "../shell/store_context.js";
 
 import { useHostBridgeEvents } from "./host_bridge_events.js";
@@ -31,6 +32,7 @@ import { useViewerEvidenceRestoration } from "./host_bridge_evidence.js";
 import { registerHostBridgeFailureBarrier } from "./host_bridge_failure.js";
 import { useHostBridgeHighlight } from "./host_bridge_highlight.js";
 import { useHostBridgeLifecycle } from "./host_bridge_lifecycle.js";
+import { usePanelShownReport } from "./host_bridge_panel.js";
 import { activateViewerPick } from "./host_bridge_pick.js";
 import { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import {
@@ -65,6 +67,7 @@ export function ViewerHostBridge({
   );
   const store = useShellStore();
   const latestStore = useRef(store);
+  usePanelShownReport(callbacks);
   const active = useRef(false);
   const [presentation, setPresentation] = useState<
     ViewerInspectionPresentation | undefined
@@ -232,6 +235,9 @@ export function ViewerHostBridge({
       cancelPick: () => {
         if (picking.active || picking.activating)
           clearInspection({ reason: "cancelled" });
+      },
+      showPanel(tab) {
+        flushSync(() => latestStore.current.showPanel(panelTabOf(tab)));
       },
     }),
     [

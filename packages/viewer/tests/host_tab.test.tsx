@@ -2,8 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
+import { createRef } from "react";
 
-import type { ViewerPanelTab, ViewerSelection } from "../src/host/types.js";
+import type {
+  MoklyViewerHandle,
+  ViewerPanelTab,
+  ViewerSelection,
+} from "../src/host/types.js";
 
 import { flush } from "./data_fakes.js";
 import {
@@ -22,7 +27,7 @@ test("the host tab follows Inspect and Changes, and panelTab shows its content i
   const viewer = await renderHostedViewer(t, {
     defaultSelection: home,
     onPanelTabChange: (next) => heard.push(next),
-    panelTab: "agent",
+    panelTab: "host",
     slots: { hostTab: agentTab },
   });
   const shown = panel(viewer.container);
@@ -58,7 +63,7 @@ test("a host that names the tab hears the reader's choice, and the panel shows t
     onPanelTabChange: (next: ViewerPanelTab) => heard.push(next),
     slots: { hostTab: agentTab },
   };
-  const viewer = await renderHostedViewer(t, { ...props, panelTab: "agent" });
+  const viewer = await renderHostedViewer(t, { ...props, panelTab: "host" });
   act(() => {
     fireEvent.click(tab(viewer.container, "Inspect"));
   });
@@ -74,6 +79,8 @@ test("a value that names no tab of the panel shows Inspect", async (t) => {
   const viewer = await renderHostedViewer(t, {
     defaultSelection: home,
     onPanelTabChange: () => undefined,
+    // A host without types can pass any value.
+    // @ts-expect-error -- "history" names no tab of the panel.
     panelTab: "history",
     slots: { hostTab: agentTab },
   });
@@ -115,7 +122,7 @@ test("without panelTab the viewer keeps the tab and reports each change", async 
       fireEvent.click(tab(viewer.container, label));
     });
   assert.deepEqual(panel(viewer.container).selected, ["Agent"]);
-  assert.deepEqual(heard, ["agent", "changes", "agent"]);
+  assert.deepEqual(heard, ["host", "changes", "host"]);
 });
 
 test("while the host tab is current, a click on a frame selects the instance, and the host tab stays current", async (t) => {
@@ -123,7 +130,7 @@ test("while the host tab is current, a click on a frame selects the instance, an
   const viewer = await renderHostedViewer(t, {
     defaultSelection: home,
     onPanelTabChange: (next) => heard.push(next),
-    panelTab: "agent",
+    panelTab: "host",
     slots: { hostTab: agentTab },
   });
   const selection = viewer.container.querySelector<HTMLElement>(
@@ -174,7 +181,7 @@ test("the host tab stays current through in-shell navigation", async (t) => {
   });
   assert.equal(row.getAttribute("aria-current"), "page");
   assert.deepEqual(panel(viewer.container).selected, ["Agent"]);
-  assert.deepEqual(heard, ["agent"]);
+  assert.deepEqual(heard, ["host"]);
 });
 
 test("a link in the host tab's content stays the host's", async (t) => {
@@ -183,7 +190,7 @@ test("a link in the host tab's content stays the host's", async (t) => {
     defaultSelection: home,
     onPanelTabChange: () => undefined,
     onSelectionChange: (selection) => proposed.push(selection),
-    panelTab: "agent",
+    panelTab: "host",
     slots: { hostTab: agentTab },
   });
   // The window hears the click last: it reads whether the shell took the
@@ -206,4 +213,26 @@ test("a link in the host tab's content stays the host's", async (t) => {
   }
   assert.deepEqual(taken, [false]);
   assert.deepEqual(proposed, []);
+});
+
+test("showPanel selects a tab as the reader does, and the host hears that the panel shows", async (t) => {
+  const heard: ViewerPanelTab[] = [];
+  const shown: boolean[] = [];
+  const ref = createRef<MoklyViewerHandle>();
+  const viewer = await renderHostedViewer(t, {
+    defaultSelection: home,
+    onPanelShownChange: (next) => shown.push(next),
+    onPanelTabChange: (next) => heard.push(next),
+    ref,
+    slots: { hostTab: agentTab },
+  });
+  // The wide layout shows the entry's panel.
+  assert.deepEqual(shown, [true]);
+  await act(async () => {
+    ref.current?.showPanel("host");
+    await flush();
+  });
+  assert.deepEqual(panel(viewer.container).selected, ["Agent"]);
+  assert.deepEqual(heard, ["host"]);
+  assert.deepEqual(shown, [true]);
 });

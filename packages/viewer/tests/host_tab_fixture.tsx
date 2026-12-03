@@ -28,7 +28,6 @@ export const ACTION_KEY = "a1".repeat(32);
 
 /** The host's Agent tab, whose content links to another catalogue entry. */
 export const agentTab: ViewerHostTab = {
-  id: "agent",
   label: "Agent",
   icon: <svg data-agent-glyph="" />,
   content: (

@@ -11,6 +11,7 @@ import type { Dispatch, SetStateAction } from "react";
 
 import type { PanelStripTab } from "@mokly/ui/panel-tabs";
 
+import { compactShell } from "./layout_breakpoint.js";
 import type { ShellState } from "./store_state.js";
 
 /** A host's part in the right panel's tab. */
@@ -72,11 +73,21 @@ export function panelTabActions(
     setState((current) =>
       current.panelTab === tab ? current : { ...current, panelTab: tab },
     );
+  const choose = (tab: PanelStripTab) => {
+    const named = control?.named;
+    if (named === undefined) keep(tab);
+    else if (tab !== named) control?.onChange(tab);
+  };
   return {
-    choosePanelTab(tab: PanelStripTab) {
-      const named = control?.named;
-      if (named === undefined) keep(tab);
-      else if (tab !== named) control?.onChange(tab);
+    choosePanelTab: choose,
+    showPanel(tab: PanelStripTab) {
+      choose(tab);
+      if (!compactShell()) return;
+      setState((current) =>
+        current.panelShown === undefined || current.sheet === "panel"
+          ? current
+          : { ...current, sheet: "panel", sheetExpanded: false },
+      );
     },
     setPanelTab(tab: PanelStripTab) {
       if (control?.named === undefined) keep(tab);

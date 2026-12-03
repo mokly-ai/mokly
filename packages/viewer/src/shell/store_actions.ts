@@ -12,7 +12,7 @@ import {
   encodeDisclosureMap,
 } from "./disclosure_storage.js";
 import { toggledFilter } from "./frames_filter.js";
-import { NARROW_SHELL } from "./layout_breakpoint.js";
+import { compactShell } from "./layout_breakpoint.js";
 import { navigationFiltering } from "./nav_model.js";
 import {
   folderRevealPath,
@@ -116,7 +116,7 @@ export function shellStore(input: StoreActionsInput): ShellStore {
         );
         if (proposal) input.propose(proposal.selection, proposal.rawQuery);
       }
-      const sheet = catalogueSheetShown();
+      const sheet = compactShell();
       input.setState((current) => {
         const selection = input.embedded
           ? current.selection
@@ -252,13 +252,6 @@ export function persistDisclosures(
       return;
     }
   }
-}
-
-/** Whether the catalogue is a sheet of the compact layout at the current width. */
-function catalogueSheetShown(): boolean {
-  return (
-    typeof window !== "undefined" && window.matchMedia(NARROW_SHELL).matches
-  );
 }
 
 function copyText(text: string): void {

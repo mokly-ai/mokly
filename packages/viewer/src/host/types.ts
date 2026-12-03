@@ -69,12 +69,13 @@ export interface ViewerError {
   /** Version diagnostics for a host's details surface, separate from product copy. */
   details?: string;
 }
-/** `"inspect"`, `"changes"`, or the `id` of the host tab. */
-export type ViewerPanelTab = string;
-/** The host's own tab of the right panel, which the strip lists last. */
+/** A tab of the right panel: Inspect, Changes, or the host's own tab. */
+export type ViewerPanelTab = "inspect" | "changes" | "host";
+/**
+ * The host's own tab of the right panel, which the strip lists last.
+ * `panelTab`, `onPanelTabChange` and `showPanel` name it `"host"`.
+ */
 export interface ViewerHostTab {
-  /** The tab's name in `panelTab` and `onPanelTabChange`. */
-  id: string;
   label: string;
   /** The glyph that the compact dock draws before the label. */
   icon: ReactNode;
@@ -103,6 +104,12 @@ export interface MoklyViewerHandle {
   scrollToInstance(instance: InstanceRef): Promise<void>;
   startPick(): Promise<void>;
   cancelPick(): void;
+  /**
+   * Show the right panel on `tab`: select the tab, as a reader's choice
+   * does, and in the compact layout open the panel's sheet. While no entry
+   * shows, the viewer has no panel to show.
+   */
+  showPanel(tab: ViewerPanelTab): void;
 }
 export interface ViewerEvents {
   onSelectionChange?: (selection: ViewerSelection) => void;
@@ -117,6 +124,12 @@ export interface ViewerEvents {
    * viewer keeps the tab, each change of it.
    */
   onPanelTabChange?: (tab: ViewerPanelTab) => void;
+  /**
+   * Hears each change of whether the right panel shows: in the wide layout
+   * while an entry shows, and in the compact layout while its sheet is
+   * open. Before the first call, the panel does not show.
+   */
+  onPanelShownChange?: (shown: boolean) => void;
   onError?: (error: ViewerError) => void;
 }
 export type SelectionProps =

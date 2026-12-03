@@ -160,7 +160,8 @@ const start = (id: string, options: HostOptions = {}) => {
     onPickStart: () => log("pick-start"),
     onPickEnd: (event) => log("pick-end", event),
     onMarkerChange: (states) => log("markers", states),
-    onPanelTabChange: (tab: string) => log("panel-tab", tab),
+    onPanelTabChange: (tab) => log("panel-tab", tab),
+    onPanelShownChange: (shown) => log("panel-shown", shown),
     onError: (error) => log("error", error),
   } as MoklyViewerProps;
   if (options.slots || options.topBarSlots)

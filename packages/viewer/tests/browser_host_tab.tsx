@@ -48,7 +48,6 @@ export function harnessHostTab(kind: HarnessHostTab): ViewerHostTab {
       </div>
     );
   return {
-    id: "agent",
     label: kind === "long" ? LONG_LABEL : "Agent",
     icon: <svg data-agent-glyph="" height="19" width="19" />,
     content,
