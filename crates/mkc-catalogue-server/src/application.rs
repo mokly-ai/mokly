@@ -26,6 +26,7 @@ use tokio::net::TcpListener;
 use crate::cache::{BlobCache, LruBlobCache};
 use crate::catalogue::PublishedCatalogue;
 use crate::error::{ErrorResultExt, Result};
+use crate::frame_probe::FrameProbe;
 use crate::http::{CatalogueHandler, Handler};
 use crate::router::{RouterBuilder, RouterFactory};
 
@@ -102,6 +103,11 @@ impl ApplicationFactory for SystemApplicationFactory {
             files,
             cache,
             locations,
+            frame_probe: FrameProbe::load(
+                settings.frame_probe.as_deref(),
+                settings.frame_probe_required,
+            )
+            .context("load the catalogue frame probe")?,
         });
         let origins = AdmittedOrigins::new(settings.app_origin.clone(), settings.desktop_client);
         let handler = Arc::new(CatalogueHandler {
