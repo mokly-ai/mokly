@@ -161,7 +161,8 @@ The tree is a tree widget with one tab stop. Up and Down move between the
 rows, Right opens a row, Left closes it or moves to its parent, and Enter
 selects. Enter on a slot row opens or closes it, as a press does. Decision of
 the element inspection orchestrator on 2026-12-02: one tab stop for the tree,
-not one for each row, because a view has a median of 222 elements.
+not one for each row, because a view of the example catalogue holds a median
+of 261 elements.
 
 ## Indent And Width
 
