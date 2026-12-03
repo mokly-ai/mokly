@@ -120,17 +120,16 @@ jobs:
       - name: Set up Rust
         run: rustup toolchain install
       # The cache key hashes every installed toolchain. The runner image's
-      # toolchain changes with the image, so uninstall every toolchain except
-      # the pin before restoring.
+      # channel toolchain, such as stable, changes with the image. Remove
+      # channel toolchains to keep only the exact release pin.
       - &pinned-rust-toolchain
         name: Keep only the pinned Rust toolchain
         shell: bash
         run: |
-          pinned=$(rustup show active-toolchain | cut -d ' ' -f 1)
           for toolchain in $(rustup toolchain list --quiet | tr -d '\r'); do
-            if [ "$toolchain" != "$pinned" ]; then
-              rustup toolchain uninstall "$toolchain"
-            fi
+            case "$toolchain" in
+              stable-* | beta-* | nightly-*) rustup toolchain uninstall "$toolchain" ;;
+            esac
           done
       # Shard 1 caches Clippy metadata and the installed audit tool. The test
       # shards share a separate entry.

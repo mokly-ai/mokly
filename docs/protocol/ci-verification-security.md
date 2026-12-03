@@ -91,8 +91,9 @@ covers the runner platform, the pinned toolchain, the Cargo environment, the
 lockfile, and the workspace manifests. The Repository checks key also covers
 the audit tool lockfile and installer.
 
-Before each restore, every CI job and both Stripe catalogue jobs remove
-every toolchain of the runner image except the pin.
+Before each restore, every CI job and both Stripe catalogue jobs remove the
+runner image's channel toolchains, such as `stable`. The exact release pin
+stays installed.
 Decision: keep only the pin, because the cache action hashes every installed
 toolchain, and the runner image's own toolchain changes with each image
 release. Jobs on two image releases saved each entry under two keys, and the
@@ -140,8 +141,10 @@ headroom under the 10 GB limit.
 
 An owner in CI on `main` builds from an empty target folder when its restore
 is not an exact match. The entry that it saves then holds only the dependency
-builds of its own commit. This costs one cold build of each such owner on the
-first `main` run after a key change. Decision: build from empty, because a
+builds of its own commit. Each such owner builds cold on every `main` run
+whose restore has no exact match. This occurs after a key change until a run
+saves the new entry, and after an eviction. A cancelled or failed run saves
+nothing. Decision: build from empty, because a
 save after a partial restore keeps the older builds beside the new ones for
 up to a week. Such saved entries were 1.7 to 1.8 times a fresh build, for
 example 823 MB against about 461 MB for the Repository test entry.
