@@ -1,0 +1,55 @@
+/** External web links: the rules that both frame transports share. No React. */
+
+import { frameLinkActivation } from "./activation.js";
+
+/** The longest external link address that a frame reports. */
+export const EXTERNAL_URL_LIMIT = 2048;
+
+/** An absolute `http` or `https` URL, in the normalized form of the URL parser. */
+export function webUrl(value: unknown): value is string {
+  if (
+    typeof value !== "string" ||
+    value.length > EXTERNAL_URL_LIMIT ||
+    !/^https?:\/\//.test(value)
+  )
+    return false;
+  try {
+    return new URL(value).href === value;
+  } catch {
+    return false;
+  }
+}
+
+/** A web URL on an origin other than the frame document's own origin. */
+export function externalUrl(
+  value: unknown,
+  frameOrigin: string,
+): value is string {
+  return webUrl(value) && new URL(value).origin !== frameOrigin;
+}
+
+/**
+ * The address of an activated external link of `doc`, or `undefined` when the
+ * activation is not one. A download or an Alt activation stays native.
+ */
+export function externalLinkActivation(
+  event: MouseEvent,
+  doc: Document,
+): string | undefined {
+  const link = (event.target as Element | null)?.closest?.(
+    "a[href], area[href]",
+  );
+  if (
+    !link ||
+    link.ownerDocument !== doc ||
+    !frameLinkActivation(event, link.hasAttribute("download"))
+  )
+    return;
+  let href: string;
+  try {
+    href = new URL(link.getAttribute("href")!, doc.baseURI).href;
+  } catch {
+    return;
+  }
+  return externalUrl(href, new URL(doc.URL).origin) ? href : undefined;
+}

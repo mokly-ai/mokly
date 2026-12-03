@@ -1,4 +1,8 @@
-/** Root-scoped navigation for authenticated events from visible frame sessions. */
+/**
+ * Root-scoped navigation for authenticated events from visible frame
+ * sessions. A catalogue link routes in the shell, and an external link opens
+ * in a new tab.
+ */
 
 import { useEffect, useRef } from "react";
 
@@ -19,12 +23,11 @@ export function ShellFrameEventRouter() {
   useEffect(() => {
     if (!registry) return;
     return registry.subscribeEvents((session, event) => {
-      if (
-        event.type !== "navigation" ||
-        !registry.inspection.visibleSessions().includes(session)
-      )
-        return;
-      routeNavigation(latest.current, event.navigation);
+      if (!registry.inspection.visibleSessions().includes(session)) return;
+      if (event.type === "navigation")
+        routeNavigation(latest.current, event.navigation);
+      else if (event.type === "external-link")
+        latest.current.openFrame(event.url, "_blank");
     });
   }, [registry]);
   return null;

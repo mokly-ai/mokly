@@ -1,4 +1,5 @@
 import type { FrameNavigation, InstanceBoundary } from "../frame_adapter.js";
+import { externalLinkActivation } from "../navigation/external.js";
 
 import { canvasKey, canvasPointerInput } from "./canvas_input.js";
 import { contentBox } from "./content_box.js";
@@ -172,16 +173,25 @@ export const probeRuntime = (
       error = inspectionError(failure);
     }
     let navigation: FrameNavigation | undefined;
+    let external: string | undefined;
     if (hit?.key && active) {
       event.preventDefault();
       event.stopImmediatePropagation();
-    } else navigation = navigate(event);
-    if (navigation && events.includes("navigation")) event.preventDefault();
+    } else {
+      navigation = navigate(event);
+      if (!navigation) external = externalLinkActivation(event, doc);
+    }
+    if (
+      (navigation && events.includes("navigation")) ||
+      (external && events.includes("external-link"))
+    )
+      event.preventDefault();
     try {
       if (error) fail(error);
       if (hit?.key) emit({ type: "click", key: hit.key, boxes: hit.boxes });
     } finally {
       if (navigation) emit({ type: "navigation", navigation });
+      else if (external) emit({ type: "external-link", url: external });
     }
   };
   // A search key loses its default action, such as the browser's own search

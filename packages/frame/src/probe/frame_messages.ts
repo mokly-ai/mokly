@@ -4,6 +4,7 @@
  */
 
 import type { InstanceBoundary } from "../frame_adapter.js";
+import { webUrl } from "../navigation/external.js";
 
 import {
   envelope,
@@ -146,14 +147,16 @@ export const validFrameMessage = (
       return messageFields(value, 1) && typeof value.visible === "boolean";
     case "canvas-scroll":
       return (
-        version === 5 &&
+        version >= 5 &&
         messageFields(value, 3) &&
         coordinate(value.deltaX, -1000000) &&
         coordinate(value.deltaY, -1000000) &&
         deltaMode(value.deltaMode)
       );
     case "canvas-press":
-      return version === 5 && messageFields(value, 0);
+      return version >= 5 && messageFields(value, 0);
+    case "external-link":
+      return version >= 6 && messageFields(value, 1) && webUrl(value.url);
     case "error":
       return (
         messageFields(value, 2) &&

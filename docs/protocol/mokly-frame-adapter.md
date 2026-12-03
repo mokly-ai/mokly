@@ -59,6 +59,7 @@ type FrameEvent =
   | { type: "hover"; key: string | null; boxes: readonly Box[] }
   | { type: "click"; key: string; boxes: readonly Box[] }
   | { type: "navigation"; navigation: FrameNavigation }
+  | { type: "external-link"; url: string }
   | { type: "pick-end"; reason: "escape" }
   | { type: "geometry" }
   | CanvasInputEvent
@@ -130,7 +131,7 @@ not lost behind a stale result.
 
 Automatic inspection subscriptions require that frame's own ready, validated,
 bounded usage. Pending or unavailable usage and usage limit failures still
-allow navigation and opted-in canvas input. Ordinary pointer input then
+allow navigation, external links, and opted-in canvas input. Ordinary pointer input then
 triggers no hover or click measurement, geometry refresh, or instance event.
 Both adapters share this rule. Explicit inspection requests still reject
 unavailable usage.

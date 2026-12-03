@@ -15,6 +15,7 @@ import {
   DEFAULT_EVENTS,
   EVENTS,
   VERSION_5_EVENTS,
+  VERSION_6_EVENTS,
   type ProbeEventType,
 } from "../probe/values.js";
 
@@ -43,7 +44,8 @@ export function frameUsage(usage: CatalogueUsage): ProbeMetadata {
 export function knownKey(usage: ProbeMetadata, key: string): boolean {
   return !usage.error && metadataKeys(usage).includes(key);
 }
-const NAVIGATION_AND_CANVAS = ["navigation", ...CANVAS_EVENTS] as const;
+const NAVIGATION = ["navigation", "external-link"] as const;
+const NAVIGATION_AND_CANVAS = [...NAVIGATION, ...CANVAS_EVENTS] as const;
 
 /**
  * Navigation and canvas input are independent of inspection evidence. The
@@ -54,8 +56,7 @@ export function frameEvents(
   canvasInput?: boolean,
   canvasScroll?: boolean,
 ): readonly ProbeEventType[] {
-  if (canvasInput !== true)
-    return usage.error ? ["navigation"] : DEFAULT_EVENTS;
+  if (canvasInput !== true) return usage.error ? NAVIGATION : DEFAULT_EVENTS;
   const events = usage.error ? NAVIGATION_AND_CANVAS : EVENTS;
   return canvasScroll === true
     ? events
@@ -85,8 +86,11 @@ export function wireEvents(
   events: readonly ProbeEventType[],
   version: WireVersion,
 ): readonly ProbeEventType[] {
-  if (version === 5) return events;
-  return events.filter(
-    (type) => !VERSION_5_EVENTS.some((name) => name === type),
-  );
+  const newer: readonly ProbeEventType[] =
+    version === 6
+      ? []
+      : version === 5
+        ? VERSION_6_EVENTS
+        : [...VERSION_5_EVENTS, ...VERSION_6_EVENTS];
+  return events.filter((type) => !newer.includes(type));
 }

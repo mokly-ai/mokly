@@ -6,7 +6,7 @@ import { validMessage } from "../dist/probe/frame_messages.js";
 const valid = (fields: object) =>
   validMessage({
     channel: "mokly-frame-probe",
-    version: 5,
+    version: 6,
     nonce: "1".repeat(32),
     ...fields,
   });
@@ -81,7 +81,7 @@ test("canvas key and focus wire values reject names and booleans of the wrong ty
     assert.equal(valid({ type: "canvas-focus", visible }), false);
 });
 
-test("canvas scroll and press messages take their exact fields in version 5 only", () => {
+test("canvas scroll and press messages take their exact fields from version 5 on", () => {
   const scroll = {
     type: "canvas-scroll",
     deltaX: -1_000_000,

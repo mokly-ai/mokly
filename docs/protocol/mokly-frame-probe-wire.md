@@ -105,8 +105,8 @@ native-link activations; the host revalidates paths against its catalogue and
 resolves URLs. Primary versus modified/middle activation follows the
 [enhanced navigation rules](./mokly-navigation.md#enhanced-navigation-and-safe-degradation).
 The host owns navigation/new-context actions, using `noopener`; the frame probe
-never navigates a top window. Ordinary unmarked/download/external links stay
-frame-owned. Asynchronous popup restrictions fail safely without granting the
+never navigates a top window. Ordinary unmarked and download links stay
+frame-owned. External links follow [version 6](#wire-protocol-v6). Asynchronous popup restrictions fail safely without granting the
 frame popup permission. Cross-origin inspection is not permission to inspect
 nested documents or trust arbitrary messages from consumer scripts.
 
@@ -198,14 +198,25 @@ reports both events under the
 at most one scroll message per animation frame and at most 60 per second. It
 sends a press message immediately.
 
+## Wire Protocol v6
+
+Version 6 keeps every rule of [version 5](#wire-protocol-v5). Its envelope
+carries `version: 6`. Its `subscribe` request accepts one more event name,
+`external-link`, and its list holds at most 13 unique names. The probe sends
+`external-link` with one field, `url`, under the
+[external link rules](./mokly-frame-link-navigation.md#external-links).
+
 ### Earlier Probes
 
-After each load, a version 5 adapter sends the version 5 `hello`. Then it
-sends the version 4 `hello`, and then the version 3 `hello` and the version 3
-`dispose`, all with the same nonce. A probe ignores a message of another
+After each load, a version 6 adapter sends the version 6 `hello`. Then it
+sends the version 5 and version 4 `hello`, and then the version 3 `hello` and
+the version 3 `dispose`, all with the same nonce. A probe ignores a message of another
 version. Only a `ready` with the mount's nonce, from the exact frame and
 origin, counts.
 
+- A version 5 `ready` starts a version 5 session. Every later message in both
+  directions carries `version: 5`. Its subscription never names
+  `external-link`, so the page's external links stay frame-owned.
 - A version 4 `ready` starts a version 4 session. Every later message in both
   directions carries `version: 4` and follows the version 4 rules. Its
   subscription never names `canvas-scroll` or `canvas-press`, so the frame's
@@ -214,9 +225,9 @@ origin, counts.
   probe has already stopped its work, because the `dispose` follows its
   `hello`.
 
-Decision: the adapter runs a version 4 session, not a rejection, because a
-page that the released Mokly built then still works and loses only the
-plain-wheel pan. Decision: the adapter rejects a version 3 page and names it
+Decision: the adapter runs a version 5 or 4 session, not a rejection,
+because a page that an earlier Mokly built then still works and loses only
+the newer reports. Decision: the adapter rejects a version 3 page and names it
 as built by an earlier Mokly, not a version 3 session, because that session
 would lose measurement and canvas input.
 

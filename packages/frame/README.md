@@ -63,7 +63,7 @@ selects `postMessageAdapter`. The
 [frame probe handshake and wire protocol](../../docs/protocol/mokly-frame-probe-wire.md)
 define the cross-origin session, and the
 [frame link navigation contract](../../docs/protocol/mokly-frame-link-navigation.md)
-defines the navigation events that the host resolves.
+defines the navigation and external link events that the host resolves.
 
 ### Usage updates
 
@@ -191,8 +191,9 @@ of spelling them in source.
   origin. It requests instance box models and document content boxes from
   the probe.
 - [`src/adapters/earlier_probe.ts`](./src/adapters/earlier_probe.ts) — the
-  version 4 and version 3 handshakes and the check of their replies. Through
-  them `postMessageAdapter` runs a version 4 session without the plain-wheel
+  version 5, version 4, and version 3 handshakes and the check of their
+  replies. Through them `postMessageAdapter` runs a version 5 session without
+  external links, a version 4 session that also lacks the plain-wheel
   forwarding, and rejects a version 3 page with `version`.
 - [`src/adapters/probe_events.ts`](./src/adapters/probe_events.ts) —
   `probeFrameEvent`, which turns a validated probe event message into its
@@ -211,11 +212,13 @@ of spelling them in source.
   same-origin adapter outside the public adapter contract
 - [`src/probe`](./src/probe/README.md) — the frame probe IIFE and
   `probeRuntime`, the shared core for geometry, instance box models, document
-  content boxes, hover, click, picks, Escape, navigation and canvas input
+  content boxes, hover, click, picks, Escape, navigation, external links and
+  canvas input
 - [`src/navigation`](./src/navigation) — the link rules that only the frame
-  code uses: `frameLinkActivation` in `activation.ts`, `parseLogicalMarker`
-  and `logicalMarker` in `logical.ts`, and `parseBrowsingTarget` in
-  `target.ts`
+  code uses: `frameLinkActivation` in `activation.ts`,
+  `externalLinkActivation` and `externalUrl` in `external.ts`,
+  `parseLogicalMarker` and `logicalMarker` in `logical.ts`, and
+  `parseBrowsingTarget` in `target.ts`
 - [`scripts/build.mjs`](./scripts/build.mjs) — removes `dist`, compiles the
   package with `tsconfig.build.json`, and bundles the frame probe
 - [`scripts/probe-bundle.mjs`](./scripts/probe-bundle.mjs) — `bundleProbe`,

@@ -61,6 +61,8 @@ export type FrameEvent =
   | { type: "hover"; key: string | null; boxes: readonly Box[] }
   | { type: "click"; key: string; boxes: readonly Box[] }
   | { type: "navigation"; navigation: FrameNavigation }
+  /** An activated link to another web origin, for the host to open in a new tab. */
+  | { type: "external-link"; url: string }
   | { type: "pick-end"; reason: "escape" }
   | { type: "geometry" }
   | {

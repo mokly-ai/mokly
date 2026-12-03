@@ -83,6 +83,10 @@ export type MessageBody =
       navigation: FrameNavigation;
     }
   | {
+      type: "external-link";
+      url: string;
+    }
+  | {
       type: "pick-end";
       reason: "escape";
     }
@@ -104,12 +108,12 @@ export type HostMessage = Message & {
     | "subscribe";
 };
 /**
- * A wire version that a host speaks: 5, the probe's own, and 4, which a page
- * that the released Mokly built still speaks.
+ * A wire version that a host speaks: 6, the probe's own, and 5 and 4, which
+ * pages that earlier Mokly releases built still speak.
  */
-export type WireVersion = 4 | 5;
+export type WireVersion = 4 | 5 | 6;
 /** The wire version of this probe. */
-export const WIRE_VERSION = 5;
+export const WIRE_VERSION = 6;
 export type Message = MessageBody & {
   channel: "mokly-frame-probe";
   version: WireVersion;

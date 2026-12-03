@@ -174,6 +174,22 @@ Rebuild and republish every hosted catalogue with the matching viewer and
 receiver. A hosted service that stores catalogues from an earlier release
 must reset them. The upload exchange is unchanged.
 
+## Upgrade to frame wire version 6
+
+A click on a link to another website in a frame now opens that site in a new
+browser tab. Before, the site loaded inside the frame, and most sites refuse
+that. The frame probe reports these links to the host, so its wire version
+moves from 5 to 6. Version 6 adds the `external-link` event, and a
+subscription holds at most 13 names. `postMessageAdapter` still shows pages
+that an earlier release built. Their external links still load in the frame.
+
+- Rebuild and republish each hosted catalogue with this release, so that its
+  external links open in a new tab.
+- Update each custom frame adapter that sends wire messages to the frame
+  probe. Use version 6.
+- A host that handles `FrameEvent` itself gets the new `external-link` event.
+  The Mokly viewer opens its URL in a new tab.
+
 ## Upgrade to frame wire version 5
 
 The frame probe can now forward the plain wheel and each press of a page to
