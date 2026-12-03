@@ -115,10 +115,14 @@
     replaces that fact, so those options then read the proof. Neither item
     waits for the other.
   - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
-    its option B extends `Consumer::consume` and `DocumentComparison` beside
-    these facts. Option C here replaces `same_document`, which the
-    same-document skip of the workspace projection reads. Neither item waits
-    for the other.
+    its option B computes changed caller props in `Consumer::consume`,
+    beside these facts, and keeps them off `DocumentComparison`. Option C
+    here replaces `same_document`, which the same-document skip of the
+    workspace projection reads. Neither item waits for the other.
+  - [kept-view-charge-misses-new-fields.md](./kept-view-charge-misses-new-fields.md):
+    the reuse charge of Serve's kept view comparisons sums the fields of
+    `DocumentComparison` by hand. Options B and C here change those fields,
+    which its options must charge. Neither item waits for the other.
 - **Recommendation:** B. It is the smallest change that makes a missing
   proof read the document.
 - **Action:** fix after merge, apply B, because it changes

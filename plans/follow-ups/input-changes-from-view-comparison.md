@@ -9,13 +9,13 @@
   base usage read of a same-document view.
 - **Location:** `crates/mokly-compare/src/projection_inputs.rs:47`,
   `crates/mokly-compare/src/comparison_consumer.rs:221-237`,
-  `crates/mokly-compare/src/reuse_usage.rs:24-40`,
-  `crates/mokly-compare/src/comparison_types.rs:31-49`, and
+  `crates/mokly-compare/src/reuse_usage.rs:28-48`,
+  `crates/mokly-compare/src/comparison_types.rs:82-103`,
+  `crates/mokly-compare/src/reuse_weight.rs:16-71`, and
   `crates/mokly-static/src/comparison_details.rs:25`.
 - **Reason:** On 2026-12-03 the performance orchestrator split this fix from
   the same-document skip, because on Conductive pull request #709 the skip
-  alone removes every base composition of these reads, and an open change to
-  the view comparison then edited the files next to the ones that B extends.
+  alone removes every base composition of these reads.
 
 - **Source:** Design.
 - **Category:** Performance.
@@ -56,15 +56,28 @@
     usage is a copy of the same base usage
     (`crates/mokly-compare/src/projection_removed.rs:90-100`), so its read
     cannot list an input change either.
+  - After the projection, the comparison writer renders the base document of
+    each changed view, one at a time
+    (`crates/mokly-static/src/assembly.rs:151-152`,
+    `crates/mokly-static/src/comparison_files.rs:64`). Both reads go through
+    the render cache of the base session: the projection's read fills it
+    (`crates/mokly-graph/src/session.rs:191-199`), and the writer's render
+    checks it first (`crates/mokly-graph/src/session_lookup.rs:27-30`).
   - Serve projects its details through the same code, at
     `crates/mokly-server/src/changes_detail.rs:82` and
-    `crates/mokly-server/src/comparison_metadata.rs:55`.
+    `crates/mokly-server/src/comparison_metadata.rs:55`. Serve keeps the
+    accepted `ComparisonResult` until the next accepted classification
+    (`crates/mokly-server/src/changes.rs:146-155`,
+    `crates/mokly-server/src/snapshot.rs:34`), and no bound charges it.
   - The view comparison holds both usages of each paired view in
     `Consumer::consume` (`comparison_consumer.rs:221-237`). For a view that
-    Serve reuses, `reuse_usage::collect` reads them (`reuse_usage.rs:24-40`).
+    Serve reuses, `reuse_usage::collect` reads them (`reuse_usage.rs:28-48`).
     Both keep only the instance key, the component path, and the owner of
     each instance (`InstanceLink::of`,
-    `crates/mokly-compare/src/comparison_views.rs:55-76`), not the props.
+    `crates/mokly-compare/src/comparison_views.rs:55-76`), not the props. The
+    results of `Consumer::consume` reach `ComparisonResult` through
+    `PairViews` (`comparison_views.rs:107-112`) and
+    `crates/mokly-compare/src/comparison.rs`.
   - Conductive pull request #709 (`Firna-AI/conductive` at `fa86dd8b1`,
     base `9d94cdcc`) has 6,868 views on each side, and each capture keeps
     986 of them. Every view is a same-document view. In a timed
@@ -72,7 +85,9 @@
     machine, `main` `56c586ed0` ran 9,796 sidecar renders (`render.fragment`
     spans) and 11,764 document renders in `output.stage`, which took 80.3 s.
     With the skip, the same build ran 5,882 sidecar renders and 5,882
-    document renders there, in 44.6 s.
+    document renders there, in 44.6 s. A timed build of the same `main` on
+    the E2B template counted 5,882 base compositions and 4,096 sidecar
+    renders for these reads. The counts differ between hosts and runs.
 - **Problem:** A paired view whose documents differ still reads its base
   usage at `crates/mokly-compare/src/projection_inputs.rs:47`. When the base
   capture did not keep that base view, the read composes it again through
@@ -81,7 +96,7 @@
   input change.
 - **Impact if no action:** A large pull-request build or publish that
   changes many views composes each changed base view beyond the capture bound
-  a second time, and Serve's Changes publications read them too.
+  again in `output.stage`, and Serve's Changes publications read them too.
 - **Root question:** How does the output get the base props that
   `inputChanges` compares for a changed view, without composing the base view
   again?
@@ -91,26 +106,54 @@
     Effort: Small.
   - **B.** Compute each paired view's input changes where the view
     comparison holds both usages, in `Consumer::consume` and
-    `reuse_usage::collect`, before `InstanceLink::of` drops the props. Carry
-    them on the view's `DocumentComparison`, which the projection already
-    reads through `EntryClassification.documents`.
+    `reuse_usage::collect`, before `InstanceLink::of` drops the props. Keep
+    only the base props of each changed instance, because the projection
+    already holds the current props in the head usage of the detail.
+    - Carry the changes in a record for publication only, which reaches the
+      projection through `PairViews` and `ComparisonResult`
+      (`crates/mokly-compare/src/comparison_types.rs:82-103`). Do not put
+      them on `DocumentComparison` or `ImmutableView`. Serve keeps those
+      types in its reuse cache, and `reuse_weight::owned` charges their heap
+      field by field against a fixed 32 MiB bound
+      (`crates/mokly-compare/src/reuse_weight.rs:16-71`,
+      `docs/protocol/mokly-comparison-reuse.md`). Uncharged props there could
+      pass that bound. For a view that Serve reuses, compute the changes from
+      the usage reads of `reuse_usage::collect`.
     - The counterpart map can come from the pairing, which exists before the
       views compare (`crates/mokly-compare/src/comparison.rs:119-129`, before
       lines 134-142). `Context::new` builds the map from the pairing and the
       two catalogue models (`projection_context.rs:26-39`).
-    - The projection copies the carried changes, adds the titles and the
-      variant path, and reads no base usage. The same-document skip at
-      `projection_inputs.rs:27-29` and the reads of removed views go too.
-    - The carried props stay in the result until the end of `output.stage`,
-      and in Serve for each kept classification. Measure them on a Conductive
-      pull request with changed views, for example #709 with an edit of a
-      widely used component in its head, because #709 itself has no changed
-      view.
-    - Cal's rule of 2026-12-03 for every performance change applies:
-      interleaved pairs of untimed builds against `main`, the peak memory of
-      the whole build within 2% of `main` on the mean of the pairs, and the
-      lowest MemAvailable within 200 MiB of `main` in each pair. When B
-      breaks the rule, keep A, C, or D, and ask the user.
+    - The projection copies the carried changes, adds the titles, the current
+      props, and the variant path, and reads no base usage. The same-document
+      skip at `projection_inputs.rs:27-29` and the reads of removed views go
+      too.
+    - For a changed view, B saves a composition only where the render cache
+      would not serve the comparison writer. Elsewhere B moves the
+      composition from the parallel projection to the one-at-a-time writer.
+      So judge B by the time of the whole build.
+    - In `build` and `publish`, the carried props stay in the result until
+      the end of `output.stage`. In Serve, the accepted `ComparisonResult`
+      keeps them until the next accepted classification, with no charge, so
+      measure a Serve Changes publication too.
+    - Measure B on a pull request whose head changes the caller props of many
+      views, because #709 itself has no changed view, and an edit of a
+      component's own markup changes views but no caller prop. One such head
+      is #709 with a new value of one prop in every caller of a widely used
+      component. Before you read the memory results, record the number of
+      carried changes and their serialized size. Also compute the largest
+      payload that B can keep on #709: the sum of the props of each instance
+      whose props the entry supplies and whose component has a counterpart,
+      from the `inputChanges` and the view usage of the published details,
+      `mokly-viewer/entries/{path}.json`.
+    - Cal's rule of 2026-12-03 for every performance change applies. Cal
+      gave it in the instructions of the performance work, not in this
+      repository: interleaved pairs of untimed builds against `main`, the
+      time goal that the performance orchestrator sets for each change, the
+      peak memory of the whole build within 2% of `main` on the mean of the
+      pairs, and the lowest MemAvailable within 200 MiB of `main` in each
+      pair. When B breaks the rule or gives no time gain, cap the carried
+      props with a fixed byte bound, so that a view past the bound keeps its
+      base usage read, or keep A, C, or D, and ask the user.
     - Add a test that compares the carried changes with the read-based
       result. Commit `90509eac9` added two facts of each document to
       `Consumer::consume` in the same way, `same_document` and
@@ -141,8 +184,8 @@
     does not display that prop
     (`docs/protocol/mokly-component-comparison-records.md`), so the skip
     would drop input changes.
-- **Wider fix:** B, because it removes the second composition of every base
-  view for this read, for every catalogue size.
+- **Wider fix:** B, because it removes the base usage reads of the projection
+  for every catalogue size.
 - **Previous examples:**
   - `plans/follow-ups/removed-detail-usage-restore.md`, where removed details
     restore base documents for usage.
@@ -154,8 +197,8 @@
   - `plans/follow-ups/removed-detail-usage-restore.md`: the same kind of
     second read, for removed details. Its recorded call of 2026-11-16
     rejected a retained copy of whole usages in the comparison result for
-    memory. B keeps only the props of changed instances, and the memory rule
-    in B decides. Neither item waits for the other.
+    memory. B keeps only the base props of changed instances, and the memory
+    rule in B decides. Neither item waits for the other.
   - `plans/follow-ups/detail-view-match-copies.md`: it changes the view match
     at `projection_inputs.rs:36-40`, in the loop that B, C, and D change.
   - `plans/follow-ups/shared-component-counterpart-map.md`: it changes the
@@ -167,10 +210,16 @@
   - `plans/follow-ups/unchanged-uncaptured-views-render-base.md`: the same
     cause, a base capture that drops views, in the view comparison. Neither
     item waits for the other.
-  - `plans/follow-ups/frame-fact-defaults-to-skip.md`: it changes the same
-    `DocumentComparison` facts and `Consumer::consume` lines that B extends.
-    Its option C replaces `same_document`, which the skip reads. Neither item
-    waits for the other.
+  - `plans/follow-ups/parallel-snapshot-renders.md`: the same cause in the
+    comparison writer, which renders the same changed base views in
+    `output.stage`. Its gain also shows only on pull requests whose views
+    change, the workload that B needs. With B, the writer composes the views
+    that the projection no longer reads, so the two items affect each
+    other's gain. Neither item waits for the other.
+  - `plans/follow-ups/frame-fact-defaults-to-skip.md`: it changes the
+    `DocumentComparison` facts that `Consumer::consume` sets, beside the
+    usages that B reads there. Its option C replaces `same_document`, which
+    the skip reads. Neither item waits for the other.
   - `plans/follow-ups/indexed-results-helper.md`: with B, the projection reads
     no base view, so its tasks become cheap, and the helper keeps the
     stylesheet scheduler as its main caller.
@@ -184,9 +233,16 @@
   - `plans/follow-ups/terminal-interrupt-names-no-restores.md`: its option A
     names the same base usage read, which B removes. Neither item waits for
     the other.
-- **Recommendation:** B. It removes the base compositions of the projection
+  - `plans/follow-ups/kept-view-charge-misses-new-fields.md`: the charge of
+    Serve's kept view comparisons sums named fields by hand, so a field with
+    heap on `DocumentComparison` would escape it. B keeps its props off those
+    types. Neither item waits for the other.
+  - `plans/follow-ups/measurement-workload-proof-count.md`: a rule that each
+    measurement shows a count of the changed path. B records the number of
+    carried changes for that reason. Neither item waits for the other.
+- **Recommendation:** B. It removes the base usage reads of the projection
   for every changed and removed view, and the comparison already holds both
-  usages, so only the changed props stay longer.
+  usages, so only the base props of changed instances stay longer.
 - **Action:** fix after merge, apply B, because the performance orchestrator
   (the agent session that runs the official performance checks and merges
   for Cal) chose it on 2026-12-03, under Cal's delegation of the Conductive

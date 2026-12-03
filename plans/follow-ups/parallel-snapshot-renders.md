@@ -350,6 +350,16 @@
     stream of B here then goes through the forward of that reader, at
     `crates/mokly-compare/src/base_reader.rs:220-230`. Neither item waits for
     the other.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    the same cause in the workspace projection, which reads the same changed
+    base views before the writer and fills the render cache that the
+    writer's renders check. Its option B removes those reads, so the writer
+    then composes those views, and the two items affect each other's gain.
+    Neither item waits for the other.
+  - [measurement-workload-proof-count.md](./measurement-workload-proof-count.md):
+    a rule that each measurement shows a count of the changed path. A
+    measurement of this item needs a workload whose views change. Neither
+    item waits for the other.
 - **Recommendation:** B. It reuses the ordered stream of the page writes,
   keeps the files, the `sameDocument` marker, and the first error, and saves
   about a sixth of the render time of a pull request whose views change.
