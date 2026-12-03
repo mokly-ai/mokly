@@ -132,6 +132,7 @@
         "design/canvas/stage/component-set/toolbar-secondary-browse",
         "design/canvas/stage/home",
         "design/canvas/stories/failed",
+        "design/canvas/stories/failed/inspect",
         "design/canvas/stories/storybook",
         "design/canvas/stories/storybook/added",
         "design/canvas/stories/storybook/changes-filter"
@@ -229,6 +230,7 @@
         "design/canvas/stage/component-set/toolbar-inspect",
         "design/canvas/stage/component-set/toolbar-secondary-browse",
         "design/canvas/stories/failed",
+        "design/canvas/stories/failed/inspect",
         "design/canvas/stories/storybook",
         "design/canvas/stories/storybook/added",
         "design/canvas/stories/storybook/changes-filter"
@@ -335,6 +337,7 @@
         "design/canvas/stage/component-set/toolbar-browse",
         "design/canvas/stage/component-set/toolbar-secondary-browse",
         "design/canvas/stories/failed",
+        "design/canvas/stories/failed/inspect",
         "design/canvas/stories/storybook",
         "design/canvas/stories/storybook/added",
         "design/canvas/stories/storybook/changes-filter"
@@ -428,6 +431,8 @@
         "design/canvas/props/states/expired",
         "design/canvas/props/states/invalid",
         "design/canvas/props/states/invalid-together",
+        "design/canvas/props/states/later-edit",
+        "design/canvas/props/states/later-pending",
         "design/canvas/stage/component-set/disabled-inspect",
         "design/canvas/stage/component-set/inspect",
         "design/canvas/stage/component-set/toolbar-inspect",
@@ -436,7 +441,8 @@
         "design/canvas/stage/document",
         "design/canvas/stage/document/light-only",
         "design/canvas/stage/home",
-        "design/canvas/stories/failed/changes"
+        "design/canvas/stories/failed/changes",
+        "design/canvas/stories/failed/inspect"
       ]
     },
     {
@@ -662,7 +668,7 @@
     {
       "family": "canvas",
       "component": "controls/external-link",
-      "reason": "The story states whose Details link the shown story in the published Storybook. A phone draws the link in the Inspect sheet.",
+      "reason": "The story states whose Details link the shown story in the published Storybook. A phone draws the link in the open Browse sheet.",
       "only": [
         "design/canvas/stories/failed",
         "design/canvas/stories/storybook",
@@ -714,7 +720,8 @@
         "design/canvas/stage/component-set/disabled",
         "design/canvas/stage/component-set/disabled-inspect",
         "design/canvas/stage/component-set/toolbar-primary",
-        "design/canvas/stage/component-set/toolbar-secondary"
+        "design/canvas/stage/component-set/toolbar-secondary",
+        "design/canvas/stories/failed/inspect"
       ]
     },
     {
@@ -814,11 +821,14 @@
         "design/canvas/props/states/expired",
         "design/canvas/props/states/invalid",
         "design/canvas/props/states/invalid-together",
+        "design/canvas/props/states/later-edit",
+        "design/canvas/props/states/later-pending",
         "design/canvas/stage/component-set/disabled-inspect",
         "design/canvas/stage/component-set/inspect",
         "design/canvas/stage/component-set/toolbar-inspect",
         "design/canvas/stage/component-set/toolbar-primary",
-        "design/canvas/stage/component-set/toolbar-secondary"
+        "design/canvas/stage/component-set/toolbar-secondary",
+        "design/canvas/stories/failed/inspect"
       ]
     },
     {
@@ -860,9 +870,12 @@
         "design/canvas/props/states/expired",
         "design/canvas/props/states/invalid",
         "design/canvas/props/states/invalid-together",
+        "design/canvas/props/states/later-edit",
+        "design/canvas/props/states/later-pending",
         "design/canvas/stage/component-set/disabled-inspect",
         "design/canvas/stage/component-set/inspect",
-        "design/canvas/stage/component-set/toolbar-inspect"
+        "design/canvas/stage/component-set/toolbar-inspect",
+        "design/canvas/stories/failed/inspect"
       ]
     },
     {
@@ -898,7 +911,8 @@
         "design/canvas/props/states/invalid-together",
         "design/canvas/stage/component-set/disabled-inspect",
         "design/canvas/stage/component-set/toolbar-primary",
-        "design/canvas/stage/component-set/toolbar-secondary"
+        "design/canvas/stage/component-set/toolbar-secondary",
+        "design/canvas/stories/failed/inspect"
       ]
     },
     {
@@ -927,8 +941,7 @@
         "design/canvas/props/states/invalid",
         "design/canvas/props/states/invalid-together",
         "design/canvas/stage/component-set/disabled-inspect",
-        "design/canvas/stories/failed",
-        "design/canvas/stories/storybook/added"
+        "design/canvas/stories/failed/inspect"
       ]
     },
     {

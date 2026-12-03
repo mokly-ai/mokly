@@ -103,7 +103,10 @@ records of the Element selection states in the same form, with each element's
 owner and source. `../canvas/parts/layer_screens.ts` and
 `../canvas/parts/layer_components.ts` hold the Layers trees of the depicted
 views, which follow the element maps and the usage records of the example's
-static build, and one builder of `../canvas/parts/layers.ts` turns a tree,
+static build. The failed story's tree, in
+`../canvas/stories/parts/inspect.tsx`, follows the error document that Mokly
+writes in place of a story that could not render. One builder of
+`../canvas/parts/layers.ts` turns a tree,
 its status, and the reader's state of it into the tree's prop, the rows with
 the counts of the same nodes: at the default depth only the element and slot
 rows that hold a component stand open, so the paths down to the outermost

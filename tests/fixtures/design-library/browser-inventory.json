@@ -802,6 +802,12 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/stories/failed/inspect",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/stories/failed"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/stories/storybook",
     "colorSchemes": ["light", "dark"]
   },

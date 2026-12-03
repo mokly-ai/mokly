@@ -1348,6 +1348,51 @@
       "target": "design/canvas/stories/storybook/added"
     },
     {
+      "source": "design/canvas/stories/failed",
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/stories/failed/inspect"
+    },
+    {
+      "source": "design/canvas/stories/failed/inspect",
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/stories/failed"
+    },
+    {
+      "source": "design/canvas/stories/failed/inspect",
+      "within": "cv-ptabs",
+      "name": "Changes",
+      "target": "design/canvas/stories/failed/changes"
+    },
+    {
+      "source": "design/canvas/stories/failed/changes",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/stories/failed"
+    },
+    {
+      "source": "design/canvas/stories/failed/changes",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/stories/failed/inspect"
+    },
+    {
+      "source": "design/canvas/stories/storybook/added",
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": null
+    },
+    {
+      "source": "design/canvas/stories/failed/inspect",
+      "viewports": ["desktop"],
+      "within": "mbk-nav",
+      "namePattern": "^Menu\\s*Changed$",
+      "target": null
+    },
+    {
       "source": "design/canvas/stage/catalogue",
       "within": "mbk-nav",
       "namePattern": "^Farewell",
