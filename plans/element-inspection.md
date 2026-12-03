@@ -1812,10 +1812,13 @@ in `.context/element-inspection/m17/`.
 - A press or Enter on a slot row opens or closes it, and the pointer on it
   draws no canvas outline. Reason: a slot row selects nothing, as a folder row
   of the catalogue tree.
-- At the default depth, a slot row that holds a component stands open. In the
-  compact layout, the tree lists the picked frame. Reason: the paths down to
-  the outermost components then stay open, and the compact layout shows one
-  frame.
+- At the default depth, a slot row that holds a component stands open.
+  Reason: the paths down to the outermost components then stay open.
+- The tree lists the frame that holds the selection, else the first frame that
+  the canvas draws, in both layouts. Reason: a compact variant set draws its
+  whole set until a selection picks a frame, so a rule for the picked frame
+  left that state with no tree. Review finding 6 of the Milestone 17 branch
+  replaced the call that the compact layout lists the picked frame.
 - In Inspect, while Highlight components is on, an element selection focuses
   the highlight on the element's holding component when that component is
   nested. Reason: the selection takes the highlight's nested focus, and
@@ -1837,8 +1840,11 @@ in `.context/element-inspection/m17/`.
   A stopped click sends no `navigation`, and the state stops no key, wheel,
   pinch, or touch scroll. Reason: decision 20's A, the canvas input rules, and
   decision 19's A.
-- In an entry that shows the Browse tab alone, a highlight label only draws,
-  and the clicks over it reach the page. In Changes, while Highlight
+- In an entry without an Inspect tab, a highlight label only draws, and the
+  clicks over it reach the page. The pages call such an entry "an entry
+  without an Inspect tab", because a use case such as the Example tour also
+  shows Changes. Review findings 4 and 201 of the Milestone 17 branch set
+  this wording. In Changes, while Highlight
   components is on, a click on an outlined region selects nothing and follows
   no link. Reason: decision 21's A, and the calls of 2026-12-02 and 2026-12-03
   in "Highlight components".
@@ -1852,6 +1858,40 @@ in `.context/element-inspection/m17/`.
   top bar rules, the frame's Inspect state, the explorer's inspection
   boundary, and its component page comparisons. Each split kept every heading
   that another page or a README links.
+- Calls of the review fix round of the Milestone 17 branch:
+  - "Clicks By Tab" holds the complete Inspect rule for each kind of
+    activation. A modified or a middle click keeps its default action. On a
+    marked link it selects nothing, and the navigation contract sets where the
+    destination opens. On another target it selects as a click does, because
+    the click message carries no modifier. Reason: decision 20's A stops only
+    unmodified primary presses and clicks.
+  - The tab rules of "Clicks By Tab" hold in current frames. Comparison
+    documents and a removed entry's earlier version stay read-only in every
+    tab. Reason: the pane and removed preview contracts guard those documents.
+  - The viewer's rule that turns the frame's Inspect state on in Inspect lives
+    in "Clicks By Tab", and the frame page links it. Reason: the frame
+    contract binds every host, and the tab rules have one home.
+  - The navigation contract acts only on a `navigation` that a frame sends.
+    Reason: a frame sends none for an activation that its Inspect state, a
+    pick, or a highlight stops, so the contract names no tab.
+  - The settle rule of a state call lives once, in the state channel section.
+    Reason: a replaced call resolves with no request, so the Inspect page
+    cannot promise that the frame applied its state.
+  - The Changes contract defines once that a comparison shows while Changes is
+    selected and its mode is not Current. Reason: Current is a compare mode,
+    and the edit reset and the highlight switch use that one condition.
+  - The Layers head states its lines once, in order: the usage line, then the
+    element-details line when usage is ready. The separator's grip turns
+    accent-coloured while hovered, focused, or dragged, as the catalogue's
+    grip does. Reason: one ordered rule, and the catalogue separator as the
+    model.
+  - The sections "Portable And Comparison Output" and "Browse Presentation"
+    of the navigation contract moved to `docs/protocol/mokly-navigation-presentation.md`
+    for the 250-line cap, so that the navigation contract could take its new
+    rule.
+  - Fit is a picture on each screen whose selection, or whose highlight on
+    Inspect, holds the canvas at 100%. Reason: no artboard shows those states
+    at another zoom.
 
 ### Size and cost
 
@@ -2933,9 +2973,16 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
 - [x] Update the follow-up items that name a changed protocol section, as the
       `plans` skill says, and fix the links to the deleted item.
       Branch: `calummoore/element-inspection-docs-m17-a2js`.
+- [x] Apply the fix-now findings of review round 1 of this branch to the pages
+      and the follow-up items, as the findings file says. The fixes split off
+      `docs/protocol/mokly-navigation-presentation.md` and delete
+      `plans/follow-ups/shell-design-names-retry-for-comparisons.md`, whose
+      sentence the shell design page no longer has.
+      Branch: `calummoore/element-inspection-docs-m17-a2js`.
 
 Evidence: `.context/element-inspection/m17/` holds the ledger, the briefs, and
-the report of each part.
+the report of each part. The review of the branch is in
+`.context/reviews/calummoore/element-inspection-docs-m17-a2js/findings.md`.
 
 ## Milestone 18: Browse and Inspect in the shell
 

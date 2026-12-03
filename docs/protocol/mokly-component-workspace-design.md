@@ -25,8 +25,8 @@ not render newly entered prop values. Highlighting uses the fixture's overlay
 geometry and never dims an ancestor of a highlighted component.
 
 Disable highlighting when no registered components exist, inspection is
-unavailable, a compare mode other than Current shows, or the screen was removed
-and has no current preview. The tooltip and accessible description
+unavailable, a [comparison shows](./mokly-changes-controls.md#changes-tab), or
+the screen was removed and has no current preview. The tooltip and accessible description
 state that specific reason; zero usage must not be confused with missing data.
 Each artboard draws the toggle in the state that the shell shows for its view.
 Decision: the shell's state, not a disabled toggle where an artboard gives no
@@ -99,7 +99,8 @@ no compare modes, unless a changed component affects it or another shown row
 of its variant set compares under the
 [screen controls](./mokly-changes-controls.md#screen-controls). When only
 another row compares, the entry's own row keeps its current frames while a
-mode shows. An Unmodified entry uses control marks plus `Changed views` for
+[comparison shows](./mokly-changes-controls.md#changes-tab). An Unmodified
+entry uses control marks plus `Changed views` for
 changes elsewhere. Removed screens show their badge
 without modes over their previous version under
 [removed previews](./mokly-removed-previews.md). Temporary prop

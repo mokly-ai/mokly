@@ -11,12 +11,11 @@ Light and Dark views for both viewports through Mokly's authoring: the
 entries inherit the configured `colorSchemes`, and every view renders once
 per scheme. The Browse shell shows both renders of an entry under the [frame
 scheme rules](./mokly-viewer-appearance.md#interface-appearance-and-frame-schemes).
-A shared render context carries the renderer's `input.colorScheme` to the
-artboard roots as a pass-through, not a second theme setting, and each
-artboard's `data-mbk-appearance` reflects that requested scheme. Rendered
-pages must not read the building or viewing machine's system theme; the top
-bar's `auto-appearance` sample uses the requested scheme as its deterministic
-system-theme fixture.
+Each artboard draws the scheme that the renderer's `input.colorScheme` asks
+for, with no second theme setting. The artboard's `data-mbk-appearance`
+states that scheme. Rendered pages must not read the building or viewing
+machine's system theme; the top bar's `auto-appearance` sample uses the
+requested scheme as its deterministic system-theme fixture.
 
 Each artboard that draws a top bar draws exactly one appearance control: the
 registered `chrome/appearance-selector` composed into the top bar. It depicts

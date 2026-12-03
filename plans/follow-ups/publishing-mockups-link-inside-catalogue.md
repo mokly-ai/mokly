@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium (estimate). **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from Milestone 6D finding 3 and final review finding 2 of the Milestone 7 review TODO in the deleted `plans/desktop-app-shell.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `docs/mockups/src/screens/product/viewer/unpublished-stage.tsx:18-33`, `docs/mockups/src/screens/product/viewer/switcher-screen.tsx:20-33`, `docs/mockups/src/screens/product/viewer/share-screen.tsx:152-164`, `docs/mockups/src/screens/product/page-parts.tsx:15-78` and `docs/protocol/cloud/product-mockups-viewer.md:78-79`.
+- **Location:** `docs/mockups/src/screens/product/viewer/unpublished-stage.tsx:18-33`, `docs/mockups/src/screens/product/viewer/switcher-screen.tsx:20-33`, `docs/mockups/src/screens/product/viewer/share-screen.tsx:152-164`, `docs/mockups/src/screens/product/page-parts.tsx:15-78` and `docs/protocol/cloud/product-mockups-viewer.md:74-75`.
 - **Reason:** The fix removes link targets that exist on `origin/main`, and that removal needs the user's approval.
 - **Checked:** 2026-10-31, at commit `f568853e`. The choice is still open. The three actions still draw the external glyph and still link inside the catalogue.
 - **Category:** Mockup.
@@ -11,7 +11,7 @@
 - **Terms:**
   - **Set up publishing:** The viewer action that sends an administrator to the site's publishing guide when a project has nothing published.
   - **External glyph:** The icon that marks an action that leaves the app.
-- **Background:** Each of the three mockups links **Set up publishing** inside the catalogue. The stage and the switcher link it to `product/account/project-created/empty`. The Share panel links it to `product/account/project-created`. The mockup `Action` turns its `to` value into catalogue navigation. The action draws the external glyph. `docs/protocol/cloud/product-mockups-viewer.md:78-79` says that the action leaves the app for the site's CI setup guide.
+- **Background:** Each of the three mockups links **Set up publishing** inside the catalogue. The stage and the switcher link it to `product/account/project-created/empty`. The Share panel links it to `product/account/project-created`. The mockup `Action` turns its `to` value into catalogue navigation. The action draws the external glyph. `docs/protocol/cloud/product-mockups-viewer.md:74-75` says that the action leaves the app for the site's CI setup guide.
 - **Problem:** The drawings say that the action leaves the app, but their links stay inside the catalogue.
 - **Impact if no action:** A reviewer who follows the mockup link reaches a screen that the product never opens from this action.
 - **Root question:** How does a mockup draw an action that leaves the app?

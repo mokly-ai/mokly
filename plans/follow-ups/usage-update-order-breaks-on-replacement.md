@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-03, from `calummoore/element-inspection-frame-answers-m22-apng`, review round 2, finding 1. The first pass recommended A. The finding check of the same day lowered the severity from Medium to Low, widened the problem, added D, E, and F, and recommended D.
-- **Location:** `packages/frame/src/adapters/message_state_channel.ts:31-36` (`remove`), `:45` (the check of a call's predecessor), `:92-116` (`kind`, which replaces a waiting call), and `:117-126` (`group`), `packages/frame/src/adapters/post_message_adapter.ts:158-170` (`updateUsage`), `docs/protocol/mokly-frame-adapter-cross-origin.md:18-49` (section "State Channel")
+- **Location:** `packages/frame/src/adapters/message_state_channel.ts:31-36` (`remove`), `:45` (the check of a call's predecessor), `:92-116` (`kind`, which replaces a waiting call), and `:117-126` (`group`), `packages/frame/src/adapters/post_message_adapter.ts:158-170` (`updateUsage`), `docs/protocol/mokly-frame-adapter-cross-origin.md:18-52` (section "State Channel")
 - **Reason:** The best option adds a requirement for the order of a usage update's messages, which no protocol page states yet, and the defect changes no visible output today.
 
 - **Terms:**

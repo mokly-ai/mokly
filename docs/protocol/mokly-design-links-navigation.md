@@ -31,6 +31,8 @@ artboard that shows its outcome, and a control without one is a depiction.
 | Right panel: Browse / Inspect / Changes tab                                             | The artboard of the same entry on that tab, such as `design/canvas/overview` / `design/canvas/layers/default` / `design/canvas/changes/current` for Welcome                                  |
 | Zoom pill: Zoom in                                                                      | `design/canvas/stage/zoomed` from Welcome                                                                                                                                                    |
 | Zoom pill: Fit                                                                          | The fitted artboard of the same state: the artboard itself, or `design/canvas/overview` from `design/canvas/stage/zoomed`, `design/canvas/browse/link`, and `design/canvas/browse/highlight` |
+| Zoom pill: Fit on an open tag picker                                                    | The same search with the picker closed                                                                                                                                                       |
+| Zoom pill: Fit where a selection, or the highlight on Inspect, holds a screen at 100%   | A depiction, because no artboard shows that state at another zoom                                                                                                                            |
 | Layers row, highlight label                                                             | The artboard that selects that component or element, such as `design/canvas/inspect/selection`                                                                                               |
 | Dock's current tab, selection pill                                                      | The artboard with the panel sheet open, such as `design/canvas/inspect/sections` from `design/canvas/inspect/selection`                                                                      |
 | Selection head, Used by row                                                             | The artboard of that component or consumer, such as `design/canvas/stage/component-set`                                                                                                      |
@@ -84,8 +86,8 @@ Inspect tab of `design/canvas/outcomes/added/changes` opens
 
 On `design/canvas/layers/default/highlight`, the Action · primary row opens
 `design/canvas/layers/default/highlight-nested`, which keeps Highlight
-components on. A highlight label of an entry that shows the Browse tab alone,
-such as the Example tour, is a depiction. The links inside a page sketch
+components on. A highlight label of an entry without an Inspect tab, such as
+the Example tour, is a depiction. The links inside a page sketch
 follow only on an artboard of the Browse tab: the sketches of Welcome and
 Details, the Toolbar's set, and the Getting started page. On Inspect, on the
 Changes tab, in a library sample, and on a branch of its own, these links are

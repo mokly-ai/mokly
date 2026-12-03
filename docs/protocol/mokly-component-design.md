@@ -142,9 +142,9 @@ screen uses affect its preview.” A component in Welcome's position ends with
 on a branch that changed only `styles/actions.css`. Its excluded stylesheet
 evidence stays in the Browse tab after the head, and it has no Changes tab or
 Changes row. Comparison evidence appears only in the comparison details, or in
-the Browse tab for an entry without Changes. Its typed fixture records show
-output/variant changes, paired prop values, and related changed components;
-they do not generate visual-analysis prose or a separate banner. See the
+the Browse tab for an entry without Changes. The evidence shows the changes of
+the output and of the variant, the paired prop values, and the related changed
+components. It shows no visual-analysis prose and no separate banner. See the
 [workspace evidence contract](./mokly-component-workspace-design.md#comparison-details).
 
 ## Screen Inspection
@@ -183,8 +183,8 @@ Unavailable inspection never claims a zero count. Welcome's Usage in
 `design/canvas/inspect/sections` shows an explicit empty Used by list.
 
 Disabled highlight controls explain whether there are no registered components,
-inspection is unavailable, a compare mode other than Current shows, or the
-screen was removed.
+inspection is unavailable, [a comparison shows](./mokly-changes-controls.md#changes-tab),
+or the screen was removed.
 Highlight chips have a small gap above an intact rounded outline, shared by
 outer and nested regions.
 

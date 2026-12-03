@@ -129,9 +129,10 @@ Highlight components switch with an accessible checked state. The filter sits
 in the [Browse tab](./mokly-component-inspector-design.md#browse), and the
 switch keeps one state in every tab. It starts off. A component page
 highlights the registered components that its frames render; when they render
-none, the switch stays disabled and states that reason. In Current, turning it
-on dims each shown frame while its registered component regions keep their
-original appearance. Outlines and labels identify visible regions. The
+none, the switch stays disabled and states that reason. While no
+[comparison shows](./mokly-changes-controls.md#changes-tab), turning it on dims
+each shown frame, and its registered component regions keep their original
+appearance. Outlines and labels identify visible regions. The
 [inspection boundary](./mokly-component-inspection-boundary.md) fixes how the
 shell draws the masks, where their bounds come from, and which frames it
 inspects. Below 60% zoom the labels hide, under
@@ -167,9 +168,9 @@ opening would select each row that a keyboard reader opens.
 While the switch is on, the selected tab sets what a click on a frame does,
 under the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab):
 
-- In the Browse tab, every highlight only draws its masks and its labels, and
-  the page keeps its clicks and its links. The frames stay in mode `off`, so
-  hover and click report any component under the
+- In the Browse tab, every highlight only draws its masks and its labels.
+  Every click outside the labels reaches the page, so its links follow. The
+  frames stay in mode `off`, so hover and click report any component under the
   [highlight rule](./mokly-viewer-selection.md#selection-events-and-imperative-use)
   of the selection contract, which records this decision of Cal.
 - In Inspect, a click selects highlighted components only. A click on an
@@ -179,15 +180,15 @@ under the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab):
   and it selects nothing. Normal frame navigation returns when the switch is
   off.
 
-A highlight label is a shell control over the frame, except in an entry that
-shows the Browse tab alone, such as a use case. There a label only draws, and
-the clicks over it reach the page. A label that is a control takes the clicks
-over its own area, also where it covers a page link. In Inspect, it selects
-its component. In the Browse tab, it selects its component and selects
-Inspect, and every click outside the labels reaches the page. Decision of the
-element inspection orchestrator on 2026-12-02: a label in the Browse tab also
-selects Inspect, because the selected component shows in Selection, which
-Inspect holds.
+A highlight label is a shell control over the frame, except in
+[an entry without an Inspect tab](./mokly-component-inspector-design.md#right-panel),
+such as a use case. There a label only draws, and the clicks over it reach the
+page. A label that is a control takes the clicks over its own area, also where
+it covers a page link. In Inspect, it selects its component. In the Browse tab,
+it selects its component and selects Inspect. Decision of the element
+inspection orchestrator on 2026-12-02: a label in the Browse tab also selects
+Inspect, because the selected component shows in Selection, which Inspect
+holds.
 
 Escape ends the highlight in every tab. In the Browse tab, it returns focus to
 the switch. In Inspect and in Changes, where the switch does not show, focus
@@ -197,10 +198,11 @@ hover nor pointer precision is required. Labels must not rely on colour alone.
 Turning off highlighting removes all masks and listeners and returns the
 unmodified screen. Route changes and a full page load turn it off and clear
 stale instance selection. A viewport or theme change rebinds usage to the new
-document; preserve a selection only if its identity still exists. Entering a
-compare mode other than Current turns highlighting off; the switch is
-unavailable in those modes, whose snapshots stay unmodified. Removed screens
-also disable it because there is no current preview to inspect.
+document; preserve a selection only if its identity still exists. When a
+[comparison shows](./mokly-changes-controls.md#changes-tab), highlighting
+turns off. The switch is unavailable while it shows, and its snapshots stay
+unmodified. Removed screens also disable it because there is no current
+preview to inspect.
 
 ## Mockups
 

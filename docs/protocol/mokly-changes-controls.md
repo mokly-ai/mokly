@@ -154,8 +154,10 @@ Changes is the selected tab, each key selects an offered mode unless focus is
 in a text field. The frames of the canvas show the chosen mode only while
 Changes is the selected tab; the Browse tab and Inspect show their current
 versions, and the chosen mode and its loaded comparison stay, so a return to
-Changes shows that mode without a new load. Side by side adds a chip for each frame of a compared
-row, such as Desktop · Light, and the chosen chip names the compared frame.
+Changes shows that mode without a new load. A comparison shows while Changes
+is the selected tab and its compare mode is not Current. Side by side adds a
+chip for each frame of a compared row, such as Desktop · Light, and the chosen
+chip names the compared frame.
 Every mode other than Current adds the Scroll together switch and Refresh. The
 [comparison panes](./mokly-comparison-panes.md#layout) define what each mode
 shows.

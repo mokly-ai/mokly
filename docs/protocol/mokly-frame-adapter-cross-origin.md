@@ -28,8 +28,11 @@ The channel sends at most one request of each kind at a time. While a request
 of a kind is out, a later call of that kind waits. A call that a newer call of
 the same kind replaces before its request goes out resolves at once, with no
 request. When the reply comes, the channel sends the newest waiting state of
-that kind, also when it equals the state of that reply. Each call whose
-request goes out settles with the reply to that request.
+that kind, also when it equals the state of that reply.
+
+Each call whose request goes out settles with the reply to that request. The
+frame applies the state of a request before it replies with `ack`. So such a
+call resolves only after the frame applies its state.
 
 A state request waits for a free slot under the
 [limit of pending requests](./mokly-frame-probe-wire.md#cross-origin-mount-and-handshake),

@@ -89,9 +89,9 @@ The Canvas states of the canonical branch depict these entries:
   and its canvas shows the Light frames alone.
 - Payment terms, which moved unchanged, opens as one reading frame, and its
   right panel also has Changes.
-- The `Getting started` page, which the branch did not modify, opens as one
-  reading frame. A page has no Inspect, so its panel shows the Browse tab
-  alone.
+- The `Getting started` page opens as one reading frame. A page has no
+  Inspect tab, and the branch did not modify this page, so it has no Changes
+  tab. Its panel shows the Browse tab alone.
 - Invoice, which moved with edits, compares in Overlay on its Light frames
   with the version at its previous path. It is an HTML screen without
   components, so an element selected on it shows its own template line.
@@ -170,15 +170,16 @@ itself:
 - Zoom in on the overview opens `design/canvas/stage/zoomed`, whose Fit
   returns to the overview, as the Fit of `design/canvas/browse/link` and of
   `design/canvas/browse/highlight` does. The Fit of an open tag picker opens
-  the same search with the picker closed. Every other Fit opens its own fitted
-  artboard.
+  the same search with the picker closed. Every other Fit follows the Fit rows
+  of the [navigation controls](./mokly-design-links-navigation.md#navigation-controls).
 - A Layers row, a highlight label and the owner chip open the artboard that
   shows their component or element selected, and a variant in the Browse tab
   opens the artboard that shows it chosen. Each is a picture where no such
   artboard exists. On `design/canvas/layers/default/highlight`, the
   Action · primary row opens `design/canvas/layers/default/highlight-nested`.
-  The Example tour shows the Browse tab alone, so its highlight labels are
-  pictures. A sheet's close opens the artboard that shows the sheet closed.
+  The Example tour is an entry without an Inspect tab, so its highlight
+  labels are pictures. A sheet's close opens the artboard that shows the
+  sheet closed.
 - Payment terms has no Changes artboard, so its Changes tab is a picture.
 - On a branch of its own, a row or a control opens an artboard of that branch,
   and every other row or control is a picture.

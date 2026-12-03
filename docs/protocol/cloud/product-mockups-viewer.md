@@ -8,11 +8,7 @@ Its paths match the current source and generated catalogue.
 ## Viewer
 
 Six screens on the [package host](./viewer-host.md#package-host): two
-entries into the stage, and the four panels its slots open. Screen modules live
-under `src/screens/product/viewer/`; each screen's entry is
-`src/entries/product/viewer/<screen>.mockup.tsx`, with the screens of
-Standalone and Pull request in `standalone/` and `pull-request/` directories
-matching their folders. Every one
+entries into the stage, and the four panels its slots open. Every one
 renders the same chrome, so the family reads as one application. Every viewer
 drawing draws the cloud's own chrome, panels and cards in the Canvas palette
 with Geist, and its `@mokly/ui` parts with the package's own stylesheet.
@@ -187,9 +183,8 @@ and the link points at the whole catalogue; `product/viewer/share/catalogue` dra
 as a variant of `product/viewer/share`.
 
 The version failure has its own sibling at
-`product/viewer/standalone/version`, with source entry
-`src/entries/product/viewer/standalone/version.mockup.tsx`. It composes the
-shared failure card with both viewports and schemes, uses the exact copy
+`product/viewer/standalone/version`. It composes the shared failure card
+with both viewports and schemes, uses the exact copy
 from [Viewer host](./viewer-host.md#version-failure), places `ViewerError.details` in a
 closed Details disclosure and offers one Reload action. One shared
 error-details component owns this markup and combines optional diagnostics

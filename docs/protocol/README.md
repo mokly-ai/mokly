@@ -160,6 +160,7 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 
 - [Active Catalogue Visibility](./mokly-viewer-catalogue-visibility.md)
 - [Canvas Selection](./mokly-viewer-selection-canvas.md)
+- [Catalogue Navigation Presentation](./mokly-navigation-presentation.md)
 - [Changes Screen Controls](./mokly-changes-controls.md)
 - [Comparison Pane Presentation](./mokly-comparison-panes.md)
 - [Comparison Scroll Together](./mokly-comparison-scroll-together.md)

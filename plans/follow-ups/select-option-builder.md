@@ -33,3 +33,4 @@
 - **Related:** `plans/follow-ups/protocol-pages-lag-recorded-calls.md`: the same status line. `docs/protocol/mokly-component-controls.md:3` links this item in its first sentence, and option B of that item rewrites the second sentence, on the element map of a render response. The line's third sentence says that the shell has no Browse tab yet. Keep the other sentences when either change edits the line.
 - **Recommendation:** E. It covers every source of options with no new build error.
 - **Action:** fix after merge, apply E, because the user chose E on 2026-11-02 and asked for it in a later branch.
+- **Done when:** One option builder makes every select, also from Storybook, and it keeps each value once and only values that the property schema accepts. The status lines of `docs/protocol/mokly-component-controls.md` and `docs/protocol/mokly-component-props.md` no longer link this item.

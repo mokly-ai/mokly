@@ -4,22 +4,19 @@ Status: Not built yet. [Milestone 20 of the element inspection plan](../../plans
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md#inspect-state).
 It defines the Inspect state of a mounted frame. The state lets the viewer
-select in a frame, and the page does not act on that selecting press or
-click.
+select in a frame. [Presses And Clicks](#presses-and-clicks) says what the
+state stops.
 
 ## State
 
 `MountedFrame.inspect(true)` turns the state on, and `inspect(false)` turns it
-off. A call resolves when the frame applies the state. Each mount starts with
-the state off. Disposal ends the state.
+off. Each mount starts with the state off. Disposal ends the state.
 
 The state needs no instance usage and no passed runtime check. A usage update
 keeps the state. Escape does not end the state.
 
-The viewer turns the state on in the frames of its canvas while the Inspect
-tab is selected. It turns the state off while the Browse tab or the Changes
-tab is selected. The [clicks by tab](./mokly-viewer-selection-canvas.md#clicks-by-tab)
-say what a click selects in each tab.
+The [clicks by tab](./mokly-viewer-selection-canvas.md#clicks-by-tab) say in
+which tab the viewer turns the state on.
 
 ## Presses And Clicks
 
@@ -44,10 +41,12 @@ stopped click sends no `navigation`. The
 stopped press still reaches the canvas.
 
 The state stops no other press and no other click. So a modified or a middle
-click on a marked link still sends `navigation` with its activation, and the
-host opens the destination in a new tab. The state stops no keydown, no
-wheel, no pinch, and no touch scroll. Escape still reaches the canvas as
-`canvas-key` under the [key rules](./mokly-frame-canvas-input.md#keys).
+click on a marked link still sends `navigation` with its activation. The host
+opens the destination under the
+[navigation contract](./mokly-navigation.md#enhanced-navigation-and-safe-degradation).
+The state stops no keydown, no wheel, no pinch, and no touch scroll. Escape
+still reaches the canvas as `canvas-key` under the
+[key rules](./mokly-frame-canvas-input.md#keys).
 
 ## Frame Mode
 
@@ -74,14 +73,16 @@ without `inspect` keeps the default action of each press and click, under the
 rules of its frame mode.
 
 Decision by Cal on 2026-12-03: an optional method with one wire message turns
-the state on and off, because custom adapters and pages that earlier Mokly
-versions built keep working, and the state stays apart from highlights and
-picks, which set the frame mode. A fourth frame mode, such as `inspect`, was
-rejected, because a custom adapter can get a mode that it does not know, and
-the viewer must set the mode again after each highlight or pick. A shell layer
-over the frames that takes every pointer event was rejected, because it needs
-a new point request, a round trip for each hover, and separate paths for focus
-and the wheel.
+the state on and off. With an optional method, custom adapters and pages that
+earlier Mokly versions built keep working. The state also stays apart from
+highlights and picks, which set the frame mode.
+
+A fourth frame mode, such as `inspect`, was rejected, because a custom adapter
+can get a mode that it does not know. With such a mode, each highlight or pick
+sets its own mode, so the viewer must set `inspect` again after each one. A
+shell layer over the frames that takes every pointer event was rejected. Such
+a layer needs a new point request, a round trip for each hover, and separate
+paths for focus and the wheel.
 
 ## Related Docs
 

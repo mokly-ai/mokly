@@ -184,10 +184,11 @@ Overlay, Difference and Swipe, with the keys 1 to 5. Current starts selected. A
 row that does not compare keeps its current frames. Overlay, Difference and
 Swipe show both versions in each compared frame; Side by side shows one chosen
 frame's pair. Diffs load on demand on the same canvas while navigation, the
-Browse tab, Inspect, Refresh, and Retry stay available. Static catalogues
-without comparison data have no Changes tab. Decision: compare on every frame
-of the compared rows, not on one chosen view, because the canvas shows every
-viewport and scheme at once.
+Browse tab, Inspect, and Refresh stay available. The
+[comparison lifecycle](./mokly-comparison-panes.md#lifecycle) gives the
+loading state and its recovery. Static catalogues without comparison data have
+no Changes tab. Decision: compare on every frame of the compared rows, not on
+one chosen view, because the canvas shows every viewport and scheme at once.
 
 Loading, failure, evidence, and ignored details stay secondary and never report
 a count or a percentage of changed pixels. The

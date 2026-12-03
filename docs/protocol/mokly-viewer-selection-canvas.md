@@ -1,6 +1,6 @@
 # Canvas Selection
 
-Status: The right panel has no Browse tab, and the canvas selects no element yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab and the canvas rules of each tab, and [Milestone 20](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds the frame's Inspect state. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element clicks, Escape on an element, and the hover outline, [Milestone 21](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds Escape from a nested component, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree.
+Status: The right panel has no Browse tab, and the canvas selects no element yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab and the canvas rules of each tab, and it turns the frame's Inspect state on and off with the tab. [Milestone 20](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds the frame's Inspect state. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element clicks, Escape on an element, and the hover outline, [Milestone 21](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds Escape from a nested component, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree.
 
 This continues the [selection contract](./mokly-viewer-selection.md). The
 [canvas stage](./mokly-shell-canvas-stage.md) defines the canvas and its zoom,
@@ -18,6 +18,13 @@ tabs, Browse, Inspect, and Changes, and the tab that a page load or a
 navigation selects. In the
 [compact layout](./mokly-shell-device-chrome.md#compact-layout), the dock
 names the selected tab.
+
+The click rules of each tab hold in the current frames, the documents that a
+[frame adapter](./mokly-frame-adapter.md) mounts. A comparison document and a
+removed entry's earlier version stay read-only in every tab, under the
+[pane contract](./mokly-comparison-panes.md#presentation) and the
+[removed previews contract](./mokly-removed-previews.md#frames-and-lifecycle).
+A click there selects nothing, and no link opens, modified or not.
 
 Decision by Cal on 2026-12-02: the canvas has one mode for each intent, the
 Browse tab to use the page and Inspect to select, because one mode for each
@@ -47,18 +54,27 @@ In the Browse tab, the canvas acts as the page:
 - A click on the empty canvas clears a selected frame and ends the active
   frame.
 
-In Inspect, a click selects:
+In Inspect, the canvas selects:
 
-- A click or a tap on a frame selects the innermost component instance under
-  the pointer, under the
+- An unmodified primary click or a tap on a frame selects, and so does Enter
+  or Space on a focused control. It selects the innermost component instance
+  under the pointer, under the
   [hover rule](./mokly-viewer-selection.md#selection-events-and-imperative-use),
   or a plain element under the
-  [element clicks](./mokly-viewer-element-selection.md#clicks). No default
-  action runs.
-- Enter or Space on a focused control selects, as a click does.
-- A link does not follow, and a checkbox or a disclosure in the page does not
-  toggle. The frame's [Inspect state](./mokly-frame-adapter.md#inspect-state)
-  stops these actions.
+  [element clicks](./mokly-viewer-element-selection.md#clicks). While a host
+  pick is active, the click answers the pick instead, as in every tab.
+- While Inspect is selected, the viewer turns on the
+  [Inspect state](./mokly-frame-adapter.md#inspect-state) of each current
+  frame. While the Browse tab or Changes is selected, it turns the state off.
+- On a mount with the Inspect state, an unmodified activation runs no default
+  action, under the
+  [press and click rules](./mokly-frame-inspect-state.md#presses-and-clicks).
+  A link does not follow, and a checkbox or a disclosure in the page does not
+  toggle.
+- Under the Inspect state, a modified or a middle click keeps its default
+  action. On a marked link, it selects nothing, under the rule of every tab
+  below. On another target, it selects as a click does, because the frame's
+  `click` event carries no modifier.
 - A mount without the optional `inspect` method keeps the default action of
   each press and click, under the
   [adapter rules](./mokly-frame-inspect-state.md#adapters). On such a mount, a
@@ -102,8 +118,11 @@ In every tab:
 - The wheel, a swipe, a pinch, pan, zoom, and Fit keep the rules of the
   [canvas stage](./mokly-shell-canvas-stage.md#pan-zoom-and-fit): the active
   frame scrolls its page, and elsewhere the wheel pans the canvas.
-- A modified or a middle click on a marked link opens its destination in a new
-  browser tab, and it selects nothing.
+- A modified or a middle click on a marked link selects nothing, and the
+  [navigation contract](./mokly-navigation.md#enhanced-navigation-and-safe-degradation)
+  sets where its destination opens. This rule does not apply when a host pick
+  or a highlight takes the click under its
+  [frame mode](./mokly-frame-adapter.md#public-interface).
 - While a host pick is active, a click answers the pick under the
   [selection contract](./mokly-viewer-selection.md#selection-events-and-imperative-use),
   and the canvas selection stays as it is.
@@ -115,9 +134,9 @@ In every tab:
   or Changes shows, and only Inspect draws it. A route change clears it.
 
 Decision of the element inspection orchestrator on 2026-12-02: in Inspect too,
-a modified or a middle click opens its destination and selects nothing,
-because the navigation contract requires it, and no selecting gesture uses a
-modifier.
+a modified or a middle click on a marked link selects nothing and follows the
+navigation contract, because that contract owns modified activation, and no
+selecting gesture uses a modifier.
 
 ## Selected Instance
 

@@ -1,6 +1,6 @@
 # Shell Canvas Frames, Preview Scheme And Compact Layout
 
-Status: The dock and the panel sheet have no Browse tab, the pill names no element, and the Inspect sheet holds no Layers tree yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab and the rules of each tab, [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the pill of an element, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree to the Inspect sheet.
+Status: The dock and the panel sheet have no Browse tab, the pill and the frame's label show no element selection, and the Inspect sheet holds no Layers tree yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab and the rules of each tab, [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the pill and the label of an element selection, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree to the Inspect sheet.
 
 ## Canvas Frames
 
@@ -28,8 +28,8 @@ side by side, at one zoom.
   dark tag, which reads as `Step 1`, and the step's title. Where one frame
   stands for the entry, as in the compact layout, the entry's slug leads the
   name: `welcome · Mobile · Light`. The label of the frame that holds a
-  selection that the canvas draws, a selected instance or the frame itself,
-  reads in the signal colour.
+  selection that the canvas draws reads in the signal colour, for any kind of
+  selection: the frame itself, an instance, or an element.
 - **Size tag** — above the frame's right edge: the nominal width and height in
   CSS pixels, such as `1280 × 800`. The size tag reads whole CSS pixels,
   rounded, so a component's document of 147.73 × 86 reads `148 × 86`. The

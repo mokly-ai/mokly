@@ -36,6 +36,11 @@ from the tree, so a new selection scrolls them to the Selection section.
   the Selection section below it.
 - Up and Down move the separator by 16px, Home and End move it to its bounds,
   and a double-click restores the starting share of two fifths.
+- The separator's grip turns accent-colored while it is hovered,
+  keyboard-focused, or dragged, as the grip of the
+  [catalogue's separator](./mokly-shell-design-navigation.md#catalogue-panel)
+  does. The [focus design](./mokly-shell-design-focus.md#focus) keeps this
+  accent grip for every split separator.
 - The shell keeps the reader's split for each origin, as it keeps the
   [catalogue's width](./mokly-shell-design-navigation.md#catalogue-panel).
 
@@ -58,28 +63,30 @@ the vertical.
 ## Head
 
 The tree lists one frame's page: the frame that holds the selection, else the
-first shown frame. In the compact layout, the shown frame is the picked frame.
-The head holds the label `Layers`, the label of that frame, such as
-`Mobile · Light`, and the count line of the frame's view, such as
-`12 instances · 5 components`.
+first frame that the canvas draws. The
+[compact layout](./mokly-shell-device-chrome.md#compact-layout) says which
+frames a phone's canvas draws. The head holds the label `Layers` and the label
+of that frame, such as `Mobile · Light`. Below them, the head shows its lines
+in this order:
 
-In these states, a line in the head stands in place of the count line:
-
-- While the frame's usage is pending, the head reads
-  `Waiting for the component preview.`, and the tree shows no rows.
-- A view without a registered component reads
-  `No registered components are used in this view.` above its element rows.
-- While the frame's usage is unavailable, the head reads
-  `Component inspection is unavailable for this view.`, and the tree shows no
-  rows. A frame that holds no page, such as the frame of a removed variant,
-  shows this line too. The tree keeps such a frame while it holds the
-  selection.
-
-A frame without element details keeps its count line. Below it, the head reads
-`Element details aren’t available for this frame.`, as
-[Frames Without Element Details](#frames-without-element-details) says. The
-same line stands below the head of the
-[Selection](./mokly-component-inspector-design.md#selection) section.
+1. The usage line, which is one of these:
+   - While the frame's usage is pending: `Waiting for the component preview.`
+     The tree shows no rows.
+   - While the frame's usage is unavailable:
+     `Component inspection is unavailable for this view.` The tree shows no
+     rows. A frame that holds no page, such as the frame of a removed variant,
+     shows this line too. The tree keeps such a frame while it holds the
+     selection.
+   - While the usage is ready and the view has no registered component:
+     `No registered components are used in this view.`, above the element
+     rows.
+   - Otherwise, the count line of the frame's view, such as
+     `12 instances · 5 components`.
+2. The element-details line, `Element details aren’t available for this frame.`,
+   while the usage is ready and the frame has no
+   [element details](#frames-without-element-details). The same line stands
+   below the head of the
+   [Selection](./mokly-component-inspector-design.md#selection) section.
 
 ## Rows
 
@@ -183,9 +190,8 @@ catalogue.
 
 A frame without element details shows component rows only. They nest as the
 usage ranges nest on the page, so each component row stands under the
-component that holds it. The head shows the count line and the line
-`Element details aren’t available for this frame.` The rule covers these
-frames:
+component that holds it. The [head](#head) shows the element-details line
+below its usage line. The rule covers these frames:
 
 - A mount whose adapter has no
   [element methods](./mokly-frame-elements.md#public-interface).
@@ -201,7 +207,9 @@ can point at the wrong elements.
 ## Mockups
 
 The [inspector design](./mokly-component-inspector-design.md#design-mockups)
-lists the artboards that draw the tree.
+lists the artboards of the Layers pages. The
+[Canvas design inventory](./mokly-shell-canvas-inventory.md) lists every
+artboard.
 
 ## Related Docs
 

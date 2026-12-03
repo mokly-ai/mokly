@@ -7,8 +7,9 @@ title, and how a link targets a component parent or a variant.
 
 ## Compare Modes
 
-In a compare mode, each shown frame of a compared row compares its own view, and
-a row that does not compare, such as an Added one, keeps its current frames.
+While a [comparison shows](./mokly-changes-controls.md#changes-tab), each shown
+frame of a compared row compares its own view, and a row that does not compare,
+such as an Added one, keeps its current frames.
 Sibling-mode retention, read-only Props, disabled highlighting, and response
 fencing follow [variant navigation](./mokly-variant-navigation.md). A removed
 component variant stays eligible with a missing current side.

@@ -10,8 +10,10 @@
     `CanvasCatalogue` gets each row's destination.
   - `examples/basic/specs/design/canvas/stories/parts/branch.ts:167-205` and
     `:228-243`, where the stories branch sets the Menu's rows and targets.
-  - `examples/basic/specs/design/canvas/components/parts/branch.ts:82-97`,
-    `:139-169`, and `:203-237`, the shared Action rows and removal targets.
+  - `examples/basic/specs/design/canvas/components/parts/branch.ts:86-102`
+    (`ACTION_ROWS`), `:144-161` (`REMOVAL_BRANCH_ROWS`), and `:208-248`
+    (`REMOVAL_TARGETS` and `removalChanges`), the shared Action rows and
+    removal targets.
   - `examples/basic/specs/design/parts/variant_nav_data.ts:26-68` and
     `examples/basic/specs/design/canvas/outcomes/parts/removed_branches.ts:142-152`,
     the rows and targets of Welcome's variant group.
@@ -21,8 +23,13 @@
     and
     `examples/basic/specs/design/library/chrome/catalogue-navigation.view.tsx:60-67`,
     which derive the variant mark and current row.
-  - `tests/fixtures/design/expectations.json:1381-1445`, the Action and Menu
-    link expectations.
+  - The Action and Menu link expectations: the `links` entries of
+    `tests/fixtures/design/expectations.json` within `mbk-nav` whose
+    `namePattern` starts with `^Action` or `^Menu`. Their `source` paths are
+    `design/canvas/components/removed/consumer` and `/consumer-changes` for
+    the Action, and `design/canvas/stories/storybook/added`,
+    `design/canvas/stories/failed`, `/failed/changes`, and `/failed/inspect`
+    for the Menu.
   - [Changes Rows](../../docs/protocol/mokly-variant-navigation.md#changes-rows),
     [Tree](../../docs/protocol/mokly-shell-design-navigation.md#tree),
     [Transitions](../../docs/protocol/mokly-shell-design-catalogue.md#transitions),
@@ -116,7 +123,11 @@
     current state from a variant still uses the parent's destination.
     Correct the Action and Compact records on the removal branch. Use the
     existing mark records for Menu and Welcome. Apply the approved outcome
-    of the removal item to both Farewell and both Compact artboards.
+    of the removal item to each artboard that draws the removal branch in
+    the Changes filter, which means each caller of `removalChanges`. Today
+    these are the five artboards under `design/canvas/components/removed`:
+    the base path, `/browse`, and `/changes` for Compact, and `/consumer`
+    and `/consumer-changes` for Farewell.
     Update the link expectations and the affected design navigation,
     Component Pages, and inventory text.
     Effort: Medium.

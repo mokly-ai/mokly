@@ -10,16 +10,16 @@ canvas while an entry is selected. The
 its size, and the [compact layout](./mokly-shell-device-chrome.md#compact-layout)
 owns its bottom sheet. Its head is a strip of text tabs: Browse, Inspect, and
 Changes, in that order, each where the entry has it. Every entry has the Browse
-tab. An entry whose Inspect would hold nothing shows the Browse tab alone, with
-Changes where the entry has it: a page, a Markdown document, a use case, and a
-removed screen's previous version. Changes shows when the Changes filter lists
-the entry, or when the canvas offers the compare modes under the
-[Changes screen controls](./mokly-changes-controls.md#screen-controls), as a
-variant set does while any shown row compares. Decision: an entry whose canvas
-offers the compare modes but that the Changes filter does not list, such as a
-screen that only a changed component affects or an unmodified parent whose
-saved variant changed, also has Changes, because its comparison lives in that
-tab.
+tab. An entry whose Inspect would hold nothing has no Inspect tab: a page, a
+Markdown document, a use case, and a removed screen's previous version. Its
+panel shows the Browse tab, and Changes where the entry has it. Changes shows
+when the Changes filter lists the entry, or when the canvas offers the compare
+modes under the [Changes screen controls](./mokly-changes-controls.md#screen-controls),
+as a variant set does while any shown row compares. Decision: an entry whose
+canvas offers the compare modes but that the Changes filter does not list,
+such as a screen that only a changed component affects or an unmodified parent
+whose saved variant changed, also has Changes, because its comparison lives in
+that tab.
 
 The selected tab sets what a click on the canvas does, under the
 [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) contract:
@@ -230,12 +230,12 @@ entry's files derive from its path under the
 | `design/canvas/elements/outside`     | An element outside every component; a saved state selects Invoice's pay button                                                                                                                                                                     |
 | `design/canvas/elements/path`        | The Toolbar's top element selected from its Layers row; a saved state selects the row one step down                                                                                                                                                |
 | `design/canvas/elements/unavailable` | A frame without element details, where component inspection stays and the Layers tree shows component rows only                                                                                                                                    |
-| `design/canvas/stage/component-set`  | A variant set on the Browse tab; saved states choose a variant, show the set on Inspect, and select the Toolbar's Actions on Inspect and on the Browse tab                                                                                         |
+| `design/canvas/stage/component-set`  | A variant set on the Browse tab; saved states choose a variant, show the set on Inspect, and select the Toolbar's Actions on Inspect; on the Browse tab, a selection made in Inspect stays, which the canvas does not draw                         |
 | `design/canvas/outcomes/added`       | Details, an added screen, on the Browse tab; saved states show Changes, Details on Inspect with nothing selected and no phone sheet (`inspect`), the same state with the Inspect sheet open (`inspect-sheet`), and its instances selected          |
 | `design/canvas/browse/link`          | Welcome on the Browse tab with the pointer on a link: no outline, and a click follows the link                                                                                                                                                     |
 | `design/canvas/browse/highlight`     | Highlight components on in the Browse tab: the masks and the labels draw, and the links still follow                                                                                                                                               |
 | `design/canvas/browse/variant`       | The Toolbar's variant set on the Browse tab, with Default chosen in Variants                                                                                                                                                                       |
-| `design/canvas/browse/page`          | A page with the Browse tab alone                                                                                                                                                                                                                   |
+| `design/canvas/browse/page`          | An unchanged page, which has no Inspect tab, so its panel shows the Browse tab alone                                                                                                                                                               |
 | `design/canvas/browse/selection`     | Welcome on the Browse tab while a selection made in Inspect stays, which the canvas does not draw                                                                                                                                                  |
 | `design/canvas/layers/default`       | Inspect with nothing selected and the Layers tree at its default depth; saved states close the phone sheet (`closed`), turn Highlight components on (`highlight`), and select a nested Action at the highlight's nested depth (`highlight-nested`) |
 | `design/canvas/layers/element`       | An element selected, with its path and its own row open in the Layers tree; a saved state shows a row hover and its canvas outline (`hover`)                                                                                                       |

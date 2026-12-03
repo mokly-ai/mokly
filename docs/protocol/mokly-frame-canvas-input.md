@@ -44,11 +44,12 @@ zoom, its limits and its speed.
 
 `FrameMount.canvasScroll: true` asks a mount with `canvasInput` to forward
 `canvas-scroll` from the start. `MountedFrame.canvasScroll(forward)` turns the
-forwarding on or off for a mounted frame, and resolves when the frame applies
-the choice. Without `canvasInput`, both are ignored. A mount of a version 4
-probe never forwards `canvas-scroll`, and its `canvasScroll` resolves without a
-change. Decision: the host turns the scroll forwarding on and off, not the
-frame itself, because only the host knows which frame is active.
+forwarding on or off for a mounted frame. A call settles under the
+[state channel rules](./mokly-frame-adapter-cross-origin.md#state-channel).
+Without `canvasInput`, both are ignored. A mount of a version 4 probe never
+forwards `canvas-scroll`, and its `canvasScroll` resolves without a change.
+Decision: the host turns the scroll forwarding on and off, not the frame
+itself, because only the host knows which frame is active.
 
 The frame holds no wheel or gesture listener while the subscription names
 none of `canvas-wheel`, `canvas-pinch` and `canvas-scroll`. A wheel or gesture

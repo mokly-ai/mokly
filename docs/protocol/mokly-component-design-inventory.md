@@ -127,7 +127,9 @@ open only states of the static build.
   the choice of the Menu's own frame, so its example in Variants is a
   picture.
 - On a phone, each state on the Browse tab opens the Browse sheet over the
-  stage, so the Story and Storybook rows show.
+  stage. The section
+  [Storybook Stories](./mokly-component-design.md#storybook-stories) of the
+  component explorer design gives the Details rows of each story page.
 - The catalogue shows one Menu row, with the changed mark of its variants.
   In the Changes filter, the row opens the Menu's own page,
   `design/canvas/stories/storybook/changes-filter`, and keeps the filter, on

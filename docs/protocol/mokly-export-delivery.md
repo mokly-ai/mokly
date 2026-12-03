@@ -158,7 +158,7 @@ and accepted only under the removed-entry fence. Unknown, stale, and
 mismatched identities stay unavailable.
 
 Static frame-link enhancement uses the same canonical path and activation
-rules as [Browse navigation](./mokly-navigation.md#browse-presentation).
+rules as [Browse navigation](./mokly-navigation-presentation.md#browse-presentation).
 Canonical `/view/<path>/` pages need no alias or redirect. The
 [navigation contract](./mokly-navigation.md) applies unchanged: trusted
 ownership-checked link markers only, immediate-frame parent enhancement,

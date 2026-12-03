@@ -36,7 +36,7 @@ its own source line, and the Layers tree's slot row names the writer.
 
 In Inspect the canvas selection holds a frame, an instance, or an element, and
 at most one of them. The innermost component instance under the pointer
-decides each click:
+decides each click that selects:
 
 - A click selects the element under the pointer when that component is the
   selected component, or the holding component of the selected element.
@@ -45,11 +45,10 @@ decides each click:
   at once, with or without a selection.
 
 So the first click on a frame selects the innermost component instance under
-the pointer, as the
+the pointer. The
 [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) contract
-says. These rules hold for every click in Inspect, and no click in Inspect
-follows a link. In the Browse tab, a click acts on the page and selects
-nothing.
+says which activations select in each tab, and what every other activation
+does.
 
 Decision by Cal on 2026-12-02: the innermost component under the pointer
 decides, because the first click then selects a component at every nesting

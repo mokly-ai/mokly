@@ -117,29 +117,23 @@ its switch are native controls that work in place.
 12. **Box model:** the padding of each side and the content width and height.
     Controls: each side, the content width and the content height. It is one
     image whose name gives the same numbers in words.
-13. **Layers tree:** the frames that its head names, each with an id and a
-    label; the tree's state; a separator flag; and an optional share of the
-    panel's height, from 20 to 80 percent. The state is waiting, unavailable,
-    or a list with its status `elements/components`, the instance and
-    component counts, and the rows. A row has a kind
-    `component/element/slot`, a depth from 0 to 64, a name, an optional
-    detail, an optional disclosure `open/closed`, an optional state
-    `selected/hover`, and an optional destination. Control: separator.
-    The head holds the label `Layers`, the labels of its frames, and the
-    count line, such as `12 instances · 5 components`. A waiting state holds
-    `Waiting for the component preview.` in place of the count line, and an
-    unavailable state holds
-    `Component inspection is unavailable for this view.` A list without an
-    instance holds `No registered components are used in this view.` in
-    place of the count line. The status `components` adds the line
-    `Element details aren’t available for this frame.` and lists component
-    rows alone. A row draws its disclosure, the glyph of its kind, its name
-    and its detail, such as `Action · primary`, or `children · from Welcome`
-    for a slot row. Each level indents 12px from an 8px root inset, with one
-    faint 1px guide for each ancestor level. A name never wraps and never ends
-    in an ellipsis. The rows scroll both ways in a region of their own, and
-    the hover fill and the selected fill span the region's whole scroll
-    width. A row links to the artboard that shows its component or element
+13. **Layers tree:** the frame that the tree lists, or each frame of a
+    phone's frame picker, each with an id and a label; the tree's state; a
+    separator flag; and an optional share of the panel's height, from 20 to
+    80 percent. The state is waiting, unavailable, or a list with its status
+    `elements/components`, the instance and component counts, and the rows.
+    A row has a kind `component/element/slot`, a depth from 0 to 64, a name,
+    an optional detail, an optional disclosure `open/closed`, an optional
+    state `selected/hover`, and an optional destination. Control: separator.
+    The head names one frame and shows the lines that the
+    [Head](./mokly-viewer-layers.md#head) and
+    [Frames Without Element Details](./mokly-viewer-layers.md#frames-without-element-details)
+    sections of the Layers page give. A row draws its disclosure, the glyph of
+    its kind, and its name, which the
+    [Rows](./mokly-viewer-layers.md#rows) section of that page gives. The rows
+    indent, scroll, and fill as its
+    [Indent And Width](./mokly-viewer-layers.md#indent-and-width) section
+    says. A row links to the artboard that shows its component or element
     selected, or is a picture of itself. The separator is a picture of its
     grip under the tree. With a share, the tree takes up to that share of the
     panel's height.
