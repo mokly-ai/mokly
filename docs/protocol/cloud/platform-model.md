@@ -206,11 +206,18 @@ no repository link and starts with `automaticBuilds` false. A workspace allows
 one project per stored identity and config path. A duplicate returns
 `duplicate-project` with the existing project ID, whether either project has a link.
 
-[Billing plan gates](./billing-plan-gates.md#plan-gated-writes) defines the
-visibility of a new project on each plan and the plan that a change to private
-needs. Changing a project to public and editing an existing private project do
-not require Team. Public visibility grants anonymous project reads and
-publication reads; it never grants mutations or member/token-directory access.
+Project creation with either input accepts an optional `visibility`, `public`
+or `private`. Without it, the new project takes its plan's default.
+[Billing plan gates](./billing-plan-gates.md#plan-gated-writes) defines that
+default on each plan and the plan that a private project needs, at creation or
+by a change. Decision: an absent `visibility` takes the default rather than
+being refused, so a caller that offers no choice, such as a script, still
+creates a project.
+
+Creating a public project, changing a project to public and editing an
+existing private project do not require Team. Public visibility grants
+anonymous project reads and publication reads; it never grants mutations or
+member/token-directory access.
 A private transition takes effect on the next request. Lists under a
 workspace still require membership. Approval policy is persisted as false;
 enabling it returns `operation-unavailable` because there is no review

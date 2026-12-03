@@ -71,8 +71,14 @@ The design of decision 1 E, made by the agent on 2026-12-03:
   uses the record once and removes it. On a wide screen, the hand-over goes to
   the recorded page with the pane open and the landing's query, so the pane
   confirms the plan over the step. On a compact screen, the full-screen pane
-  confirms the plan as today. When the confirmation ends, or at once for a
-  cancelled landing, the app replaces the address with the recorded page.
+  confirms the plan as today. Once a read reports Team, or at once for a
+  cancelled landing, the app replaces the address with the recorded page. A
+  delayed or failed confirmation keeps the pane, because `web-app.md` says a
+  successful return never falls through to a second Upgrade offer. The docs
+  implementor made this call on 2026-12-03.
+- The record is made each time the Billing pane opens over a product page,
+  also when the reader switches to Billing inside the open dialog. The draft
+  also survives a reload, because it lives in the tab.
 - Without a live record, the landing behaves as today. The API still builds
   every return address.
 
@@ -86,6 +92,10 @@ Contract owners:
 - [Product mockups: account](../docs/protocol/cloud/product-mockups-account.md).
 - [REST API](../docs/protocol/cloud/rest-api.md).
 - [Settings dialog](../docs/protocol/cloud/settings-dialog.md).
+- [Settings dialog mockups](../docs/protocol/cloud/settings-mockups.md) and
+  [Product mockups: settings](../docs/protocol/cloud/product-mockups-settings.md).
+- [Web product shell](../docs/protocol/cloud/web-product-shell.md) and
+  [Product navigation](../docs/protocol/cloud/product-navigation.md).
 - The [app README](../packages/app/README.md) and the
   [account entry guide](../packages/app/account-entry.md).
 
@@ -347,17 +357,21 @@ the choice and the upgrade flow.
 
 Depends on: 1
 
-- [ ] Update the create row of `docs/protocol/cloud/billing-plan-gates.md`:
+- [x] Update the create row of `docs/protocol/cloud/billing-plan-gates.md`:
       the optional visibility input, its plan default, and `plan-required`
       for private on Free.
-- [ ] Update `docs/protocol/cloud/platform-model.md`,
+- [x] Update `docs/protocol/cloud/platform-model.md`,
       `docs/protocol/cloud/product-accounts-and-roles.md` and
       `docs/protocol/cloud/rest-api.md` to match.
-- [ ] Update the state table of `docs/protocol/cloud/product-mockups-account.md`.
-- [ ] Update `docs/protocol/cloud/billing-subscriptions.md` and
+- [x] Update the state table of `docs/protocol/cloud/product-mockups-account.md`.
+- [x] Update `docs/protocol/cloud/billing-subscriptions.md` and
       `docs/protocol/cloud/settings-dialog.md` with the Checkout return of
       decision 1.
-- [ ] Update `packages/app/account-entry.md`.
+- [x] Update `packages/app/account-entry.md`.
+- [x] Move the Recovery section of `product-mockups-account.md` to
+      `docs/protocol/cloud/product-mockups-recovery.md`, so the page stays
+      under its line cap.
+- The report is in `.context/project-visibility-on-create/report-m2-docs.md`.
 
 ## Milestone 3: API
 
@@ -390,6 +404,11 @@ Depends on: 1, 2, 3
       landing to it, as the design of decision 1 E says.
 - [ ] Add logic tests and Playwright specs for each state above.
 - [ ] Smoke-test the step in the browser on Free and on Team.
+- [ ] Remove the status lines that link this milestone, in
+      `billing-plan-gates.md`, `product-accounts-and-roles.md`,
+      `billing-subscriptions.md`, `settings-dialog.md`,
+      `web-product-shell.md`, `product-navigation.md` and
+      `packages/app/account-entry.md`.
 
 ## Milestone 5: Verification, commit, review, and pull request
 

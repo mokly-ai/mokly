@@ -1,5 +1,10 @@
 # Billing Subscriptions
 
+Status: A Checkout landing does not return to the page beneath the Billing
+pane yet.
+[Milestone 4: App](../../../plans/project-visibility-on-create.md#milestone-4-app)
+builds the return.
+
 This document owns the Stripe subscription shape, how the plan derives from
 the subscription, the trial, the Checkout and Portal flows, and the billing
 configuration. The plan catalogue, seat counting, roles, and copy are in
@@ -76,6 +81,13 @@ state and re-reads billing until the webhook has landed or a bounded wait of
 thirty seconds ends with one retry. After a read that reports Team, switching
 panes or closing settings uses the reconciled plan without a page reload. The
 cancelled landing is the pane as it was.
+
+A return URL names only the Billing pane. When the tab opened that pane over a
+page, the landing brings the reader back to that page, as
+[Settings dialog](./settings-dialog.md#history-and-entry-points) defines.
+Decision: the tab, not the API, remembers that page, so the client supplies no
+return URL. A return path sent with the Checkout request was rejected, because
+a press that reuses a stored Checkout request keeps the first press's URLs.
 
 The desktop app's window opens Checkout in the system browser, so the return
 lands there, not in the window. The window's first focus after it opened

@@ -1,5 +1,10 @@
 # Billing Plan Gates
 
+Status: The repository step and the CLI form do not offer Private yet, so no
+form shows the plan's consequence before a create.
+[Milestone 4: App](../../../plans/project-visibility-on-create.md#milestone-4-app)
+adds the choice to both forms.
+
 This document owns the writes that a workspace's plan gates and what
 happens when a Team workspace returns to `free`. The plan catalogue, seat
 counting, roles, and copy are in [Billing](./billing.md); the subscription
@@ -13,21 +18,29 @@ request and Checkout, and workspace deletion ends a live subscription. Every
 check reads the workspace's current plan, and a plan change never races a
 gated write: the write observes the plan either before or after the change.
 
-| Write                                       | On `free`                                                | On `team`            |
-| ------------------------------------------- | -------------------------------------------------------- | -------------------- |
-| Create project                              | Created `public`; there is no visibility input on create | `private` by default |
-| Change project visibility to `private`      | Refused with `plan-required`                             | Allowed              |
-| Upload a publication to a `private` project | Refused with 403 `upload-plan-required` before the body  | Allowed              |
-| `requestBuild` for a `private` project      | Refused with `plan-required`                             | Allowed              |
-| Start Checkout with a live subscription     | Refused with `subscription-active`                       | Same                 |
-| Delete a workspace with a live subscription | Cancels the subscription at Stripe, then deletes         | Same                 |
+| Write                                       | On `free`                                                      | On `team`                                 |
+| ------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------- |
+| Create project                              | `public` by default; `private` is refused with `plan-required` | `private` by default; `public` is allowed |
+| Change project visibility to `private`      | Refused with `plan-required`                                   | Allowed                                   |
+| Upload a publication to a `private` project | Refused with 403 `upload-plan-required` before the body        | Allowed                                   |
+| `requestBuild` for a `private` project      | Refused with `plan-required`                                   | Allowed                                   |
+| Start Checkout with a live subscription     | Refused with `subscription-active`                             | Same                                      |
+| Delete a workspace with a live subscription | Cancels the subscription at Stripe, then deletes               | Same                                      |
 
 `plan-required` is `failed-precondition` 400 with
-`data: {requiredPlan: "team", feature: "private-projects"}`. For a visibility
-change, it is reported inside the visibility modal through the write-failure
-composition, immediately above the **Make private** confirmation. An owner
-gets **Open billing**, which leaves the modal for the Billing pane; everyone
-else gets “Ask an owner to upgrade to Team.”
+`data: {requiredPlan: "team", feature: "private-projects"}`. A refused create
+creates nothing. For a visibility change, it is reported inside the visibility
+modal through the write-failure composition, immediately above the **Make
+private** confirmation. An owner gets **Open billing**, which leaves the modal
+for the Billing pane; everyone else gets “Ask an owner to upgrade to Team.”
+On Free, choosing Private on the repository step or the CLI form shows the
+“Private visibility on free” copy of [Billing](./billing.md#copy) under the
+choice, with the same role rule, before any write. **Create project** stays
+disabled while Private is chosen on Free, so neither form sends a create that
+the plan refuses. An owner's **Open billing** opens the Billing pane over the
+form, as
+[Product accounts and roles](./product-accounts-and-roles.md#accounts-and-onboarding)
+defines.
 Invitations, grants and project counts are not limited on either plan.
 Publication retention does not depend on the plan.
 

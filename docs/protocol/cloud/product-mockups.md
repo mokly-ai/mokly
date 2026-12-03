@@ -113,7 +113,7 @@ composition and recovery.
 
 ## Recovery
 
-See [Recovery](./product-mockups-account.md#recovery) for the unmatched-route
+See [Recovery inventory](./product-mockups-recovery.md) for the unmatched-route
 screen and its repeated state drawings.
 
 ## Workspace And Project

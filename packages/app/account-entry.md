@@ -1,5 +1,11 @@
 # Account Entry
 
+Status: The repository step and the CLI form do not offer the Public and
+Private choice or keep the reader's answers yet, and a Checkout landing does
+not return to the page beneath the Billing pane.
+[Milestone 4: App](../../plans/project-visibility-on-create.md#milestone-4-app)
+builds them.
+
 This is the account entry guide for the [App package](./README.md).
 
 Sign-in is one magic-link process for new and returning readers; GitHub
@@ -45,3 +51,16 @@ when the workspace connects several, and the `github` settings pane lists,
 removes and adds the workspace's accounts. The step rules are
 [Product accounts and roles](../../docs/protocol/cloud/product-accounts-and-roles.md)
 and the pane's are [GitHub accounts](../../docs/protocol/cloud/settings-dialog-github.md).
+
+The repository step and the CLI form both offer **Public** or **Private**,
+and the choice starts at the plan's default. On Free, choosing Private shows
+the plan's consequence. An owner gets **Open billing**, which opens the Billing
+pane over the form, and everyone else reads “Ask an owner to upgrade to Team.”
+**Create project** stays disabled while Private is chosen on Free. Each form
+keeps its answers in the tab until it creates the project. When the Billing
+pane opens over a page, the tab records that page, and a Checkout landing for
+that workspace returns there, so an owner who upgrades comes back to the
+filled form. The form rules are in
+[Product accounts and roles](../../docs/protocol/cloud/product-accounts-and-roles.md#accounts-and-onboarding)
+and the return's are in
+[Settings dialog](../../docs/protocol/cloud/settings-dialog.md#history-and-entry-points).

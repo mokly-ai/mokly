@@ -1,5 +1,10 @@
 # Web Product Shell
 
+Status: A compact Checkout landing does not return to the page beneath the
+Billing pane yet.
+[Milestone 4: App](../../../plans/project-visibility-on-create.md#milestone-4-app)
+builds the return.
+
 The signed-in web application composes the settings surfaces and the published
 viewer into one browser-history contract. Read [Web application](./web-app.md)
 for routes, sessions and API access, [Settings dialog](./settings-dialog.md) for
@@ -73,6 +78,7 @@ What each surface costs the history stack:
 | Close an overlay the application opened                                 | undo that entry (`back()`) |
 | Switch pane, correct a value, change the selection, move between panels | replace                    |
 | Clear the Checkout return parameter from the billing pane's address     | replace                    |
+| Return a compact Checkout landing to the page the tab recorded          | replace                    |
 | Resolve a reference alias, open another publication or project          | router navigation          |
 
 Closing an overlay undoes the entry rather than writing another over it, so

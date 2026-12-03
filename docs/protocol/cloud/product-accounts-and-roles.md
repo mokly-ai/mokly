@@ -1,5 +1,10 @@
 # Product Accounts And Roles
 
+Status: The repository step and the CLI form do not draw **Visibility** or
+keep the reader's answers yet.
+[Milestone 4: App](../../../plans/project-visibility-on-create.md#milestone-4-app)
+builds both.
+
 Account entry and onboarding, the workspace and project roles, the slug
 rules, and the states every owning screen has. The routes these screens live
 on, their resolution and fallbacks, and the navigation shell are in
@@ -85,30 +90,59 @@ it is "Don’t see it? Manage repository access". With one bound account, the
 link opens that installation's manage page on GitHub in a new tab. With several
 bound accounts, it opens the `github` settings pane.
 
-Config path and the project slug with its address preview follow the select.
-**Create project** submits the selected repository's API identifier. Below the
-select, **Publish with the CLI instead** opens `/:workspace/-/new/cli` for
-owners, admins and members. Reviewers get no link. An empty list shows the
+Config path, the project slug with its address preview and **Visibility**
+follow the select. **Create project** submits the selected repository's API
+identifier and the chosen visibility. Below the select, **Publish with the CLI
+instead** opens `/:workspace/-/new/cli` for owners, admins and members.
+Reviewers get no link. An empty list shows the
 disabled select over "No repositories yet". The manage sentence and CLI link
 remain available to their authorized roles. A failed read offers **Try again**.
 The select contains only repositories the App can read.
 
 The CLI form is `/:workspace/-/new/cli`, step 3 of the setup strip. Its title is
-**Publish with the CLI**. It asks for **Repository**, Config path and the
-project slug with its address preview, then offers **Create project**. Repository
-accepts the [CLI identity grammar](./platform-model.md#projects-and-visibility).
+**Publish with the CLI**. It asks for **Repository**, Config path, the project
+slug with its address preview and **Visibility**, then offers **Create
+project**. Repository accepts the
+[CLI identity grammar](./platform-model.md#projects-and-visibility).
 The back link opens the repository step when the workspace has a connected
 installation. Otherwise it opens `/install?workspaceId=W`. The form creates a
 project without a repository link, which publishes with the CLI by hand or from
 CI through a project token.
 
+Both forms draw **Visibility** as a choice of **Public** or **Private** above
+**Create project**. It starts at the plan's default that
+[Billing plan gates](./billing-plan-gates.md#plan-gated-writes) defines. The
+line under it says who can open the project's publications: “Anyone with the
+link will be able to open this project’s publications.” for Public, and “Only
+project members will be able to open this project’s publications.” for
+Private.
+
+On Free, choosing Private adds “Private projects are on Team” under that line.
+An owner gets **Open billing**, which opens the `billing` settings pane over
+the form, and everyone else gets “Ask an owner to upgrade to Team.” **Create
+project** stays disabled while Private is chosen on Free. Once the workspace
+reads Team, the form removes the plan line, and **Create project** creates the
+project private.
+
+Decision: the form names the plan when the reader chooses Private, because it
+already knows the plan, and it creates nothing until the reader presses
+**Create project**. Opening the Billing pane on that choice, and creating the
+project without a second press once the plan reads Team, were rejected,
+because each surprises the reader.
+
+Each form keeps the reader's answers for its workspace in the browser tab: the
+repository, the config path, a slug the reader edited, and the visibility.
+When the form opens again in that tab, for example after a reload, the
+full-screen Billing route or Checkout, it restores those answers. Creating the
+project forgets them. A Checkout landing returns to the form that opened the
+Billing pane, as
+[Settings dialog](./settings-dialog.md#history-and-entry-points) defines.
+
 A project belongs to one workspace and has one repository identity and config
 path. It can also link an installed repository chosen by its API identifier.
 Its required slug is suggested from the repository and config path, remains
-editable, and previews the resulting address. A free workspace's project is
-created public and the repository step and the finished project both say so,
-while a Team workspace's projects stay private by default (see
-[Billing plan gates](./billing-plan-gates.md)). The config
+editable, and previews the resulting address. The project takes the
+visibility that its form chose, and the finished project shows it. The config
 path defaults to `mokly.config.json`. It accepts a
 repository-relative path that ends in `.json` and rejects absolute paths, `..`
 segments and every other extension, as

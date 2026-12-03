@@ -14,7 +14,7 @@ Its paths match the current source and generated catalogue.
 | `product/account/connect-desktop`   | The browser's account; Open Mokly and Use another account                             | Link without a valid challenge                                     | Open Mokly refused beside it; try again                                                         |
 | `product/account/create-workspace`  | Name, slug, address preview and Create                                                | Empty name, disabled submit                                        | Invalid, reserved or taken slug beside its field                                                |
 | `product/account/install-app`       | Install on GitHub, the one action; the CLI form beneath                               | Nothing bound (repeats the canonical drawing)                      | Suspended on GitHub; resume there, then install                                                 |
-| `product/account/choose-repository` | Repository select grouped by account, config path, slug/address; the CLI form beneath | No repositories yet; manage repository access                      | Load failure, retry; taken slug with a suggested recovery                                       |
+| `product/account/choose-repository` | Repository select by account, config path, slug/address, visibility; CLI form beneath | No repositories yet; manage repository access                      | Load failure, retry; taken slug with a suggested recovery                                       |
 | `product/account/project-created`   | Address, repository/config, publishing; Open                                          | Nothing publishing; the CI setup guide leads                       | This project couldn't load; retry                                                               |
 | `product/account/invitation-accept` | Accepting a pending invitation                                                        | Link unavailable to this account; sign in with the invited address | Temporary failure; retry                                                                        |
 
@@ -96,7 +96,8 @@ leads into the viewer where the build runs, and Publish from CI — the CI setup
 guide — sits beneath the body as the family's one outbound documentation link.
 With nothing publishing, Publish from CI leads and Open project follows into
 the project's viewer, so its empty state is a situation of its own rather than
-a repeat of the canonical drawing.
+a repeat of the canonical drawing. In its `private` variant,
+`product/account/project-created/private`, the Visibility fact reads Private.
 
 Every data-backed screen's loading variant keeps the shell and draws the wait
 that its screen reaches. A form whose write runs — sending the link,
@@ -163,10 +164,12 @@ canonical page draws a workspace with two connected GitHub accounts, so the
 select takes one section for each account, titled with the account name.
 Under the field one sentence says "Don’t see it? Manage repository access".
 With several accounts, its link opens the GitHub accounts pane. Config path,
-the project slug with its address preview and **Create project** follow. The
-empty page draws the select disabled over "No repositories yet", with the same
-sentence. A list that fails says "Repositories couldn’t load" and offers **Try
-again**. Screens beside the step draw its other situations:
+the project slug with its address preview, **Visibility** and **Create
+project** follow. **Visibility** is the registered `design/segmented` at the
+free plan's Public, with its line, and waits disabled while the step reads or
+writes. The empty page draws the select disabled over "No repositories yet",
+with the same sentence. A list that fails says "Repositories couldn’t load"
+and offers **Try again**. Screens beside the step draw its other situations:
 
 | Path                                            | What it draws                                                                                                                        |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -175,18 +178,26 @@ again**. Screens beside the step draw its other situations:
 | `product/account/choose-repository/slug-taken`  | The taken-address refusal, and as its Empty variant an address suggestion that could not load                                        |
 | `product/account/choose-repository/creating`    | The step while its write runs: the form, with **Create project** busy with "Creating…"                                               |
 | `product/account/choose-repository/cli`         | The CLI form with its empty, loading and error states, and its wait for the workspace as the `workspace-loading` variant             |
+| `product/account/choose-repository/private`     | An owner who chose Private on the free plan: "Private projects are on Team", **Open billing** and **Create project** disabled        |
+| `product/account/choose-repository/cli/private` | The CLI form with Private chosen on the free plan, as the `private` screen draws it for an owner                                     |
+
+On the `private` screen, **Open billing** opens
+`product/settings/billing/repository-step`. Its `member` variant asks an owner
+in place of **Open billing**. Its `team` variant starts at Private with no plan
+line, and **Create project** leads to `product/account/project-created/private`.
 
 The CLI form, `/:workspace/-/new/cli`, is step 3 of the strip, with the title
-**Publish with the CLI**. It asks for **Repository**, Config path and the
-project slug with its address preview, then **Create project**. The repository
-is the Mokly CLI's repository identity, `<host>/<owner>/<name>`, and the
-drawings name a repository on a host other than github.com. **Back** returns to
-the repository step when the workspace has a connected account, and to the
-install step otherwise. The canonical page draws a workspace with connected
-accounts. The empty page draws the untouched form for a workspace with nothing
-installed: the placeholder shows the identity's shape, the strip does not claim
-the install step, and **Back** returns to the install step. The loading page
-draws the project in creation. The error page draws the `duplicate-project`
+**Publish with the CLI**. It asks for **Repository**, Config path, the project
+slug with its address preview and **Visibility**, then **Create project**. The
+repository is the Mokly CLI's repository identity, `<host>/<owner>/<name>`, and
+the drawings name a repository on a host other than github.com. **Back**
+returns to the repository step when the workspace has a connected account, and
+to the install step otherwise. **Visibility** is drawn as on the repository
+step. The canonical page draws a workspace with connected accounts. The empty
+page draws the untouched form for a workspace with nothing installed: the
+placeholder shows the identity's shape, the strip does not claim the install
+step, and **Back** returns to the install step. The loading page draws the
+project in creation. The error page draws the `duplicate-project`
 refusal. The sentence beside **Create project** links to the project that
 exists, the control keeps its label, and the reference stays under it.
 
@@ -233,15 +244,3 @@ The situations declaration lists all twelve callback states at these paths.
 
 The drawings of desktop sign-in and of the desktop app's web setup are in
 [Product mockups: desktop app](./product-mockups-account-desktop.md).
-
-## Recovery
-
-The Recovery folder sits at Product's top level. Its screen modules live under
-`src/screens/product/recovery/`, and its entry is
-`src/entries/product/recovery/not-found.mockup.tsx`.
-`product/recovery/not-found` is the app-owned screen for an unmatched product path. Its
-mobile and desktop views say the page could not be found and offer exactly
-one action, **Open dashboard**, to `/dashboard`. They show no raw URL, framework
-copy, sitemap link, viewer chrome, product data or invented fixture value. The
-route performs no data read, so its Empty, Loading and Error variants repeat the
-canonical screen with that reason recorded in the situations declaration.

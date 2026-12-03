@@ -1,5 +1,10 @@
 # Product Navigation
 
+Status: A Checkout landing does not return to the page beneath the Billing
+pane yet.
+[Milestone 4: App](../../../plans/project-visibility-on-create.md#milestone-4-app)
+builds the return.
+
 The product's routes, their resolution and fallbacks, and the navigation shell
 around the hosted viewer. Accounts, onboarding, roles and settings are in
 [Product accounts and roles](./product-accounts-and-roles.md). See
@@ -159,6 +164,7 @@ retry. An unmatched app path renders the Mokly not-found screen instead.
 | `?settings=` with no pane, or an unknown pane              | The settings index, then the first available pane                                                            |
 | `?settings=project` with no project in scope               | The dialog without the Project section, on the first available pane                                          |
 | `/:workspace/-/settings…` with no project                  | The workspace's destination as for `/:workspace`, hosting the dialog on the named pane                       |
+| Checkout landing, live record of the page beneath Billing  | The recorded page, as [Settings dialog](./settings-dialog.md#history-and-entry-points) defines               |
 | `/settings…` on mobile                                     | The full-screen settings route; no viewer is required                                                        |
 | Unmatched product path                                     | App-owned not-found screen with one action to `/dashboard`; no product data is read                          |
 

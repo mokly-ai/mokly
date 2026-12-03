@@ -10,7 +10,9 @@ component rendered inside the registered dialog frame on desktop, over the same
 viewer stage placeholder the Viewer family uses, and inside the registered
 full-screen settings layer on mobile. The stage keeps its slots blank under the
 dialog: it names nothing, draws no control and carries no landmark, because the
-dialog is the subject of those entries. Screen modules live under
+dialog is the subject of those entries. The one exception is
+`product/settings/billing/repository-step`, whose desktop dialog opens over the
+repository step that opened it. Screen modules live under
 `src/screens/product/settings/`; a pane's entry is
 `src/entries/product/settings/<pane>.mockup.tsx`, or sits in a `<pane>/`
 directory beside the screens of its folder. The
@@ -109,6 +111,7 @@ five drawings:
 | `product/settings/billing/unpriced`              | `product/settings/billing`            | Screen   | Team without amounts when a configured price is unverified, with the Pricing link                 |
 | `product/settings/billing/checkout-opening`      | `product/settings/billing`            | Screen   | Upgrade to Team busy with Opening… until the page leaves for Checkout                             |
 | `product/settings/billing/portal-opening`        | `product/settings/billing`            | Screen   | Manage billing busy with Opening… until the page leaves for the Customer Portal                   |
+| `product/settings/billing/repository-step`       | `product/settings/billing`            | Screen   | The free plan's pane over the repository step that opened it; on mobile, its full-screen route    |
 | `product/settings/danger/scope-loading`          | `product/settings/danger`             | Variant  | The pane asked for by address while the scope loads: bars for the project's name                  |
 
 The Account and GitHub accounts panes each carry a fourth variant, `desktop`,
@@ -136,11 +139,12 @@ chosen role adds and its monthly price. The read-only Access pane lists existing
 grants without pricing a write it cannot make.
 
 `product/account/choose-repository` requires a project slug suggested from the
-repository and config path and previews the resulting address. It says that a
-free workspace's project is public and a Team workspace's project is
-private; the Workspace pane's own empty state carries the
-free-plan consequence too. The created-project screen carries the project's
-resulting visibility fact once.
+repository and config path and previews the resulting address. Its Visibility
+choice starts at Public on the free plan and at Private on Team. On the free
+plan, Private draws the plan consequence, whose Open billing for an owner opens
+`product/settings/billing/repository-step`. The Workspace pane's own empty
+state says that projects are public on the free plan. The created-project
+screen carries the project's resulting visibility fact once.
 
 `product/viewer/standalone/plan` draws, as a screen beside `product/viewer/standalone`, the
 private project on the free plan whose stage card offers an owner Open billing

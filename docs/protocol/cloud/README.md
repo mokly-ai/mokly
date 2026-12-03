@@ -194,8 +194,9 @@ Change a doc only when a requirement or a decision changes.
 - Product inventories: [account](./product-mockups-account.md) with its
   [desktop app](./product-mockups-account-desktop.md) drawings,
   [settings](./product-mockups-settings.md), [viewer](./product-mockups-viewer.md)
-  with its [builds](./product-mockups-viewer-builds.md), and
-  [Mac app](./product-mockups-mac-app.md).
+  with its [builds](./product-mockups-viewer-builds.md),
+  [Mac app](./product-mockups-mac-app.md), and
+  [recovery](./product-mockups-recovery.md).
 - [Product API](../../api/README.md) — the OpenAPI document generated from the
   Rust contract, and its conventions.
 

@@ -1,5 +1,10 @@
 # Settings Dialog
 
+Status: The tab does not record the page beneath the Billing pane yet, so a
+Checkout landing does not return to it.
+[Milestone 4: App](../../../plans/project-visibility-on-create.md#milestone-4-app)
+builds the record and the return.
+
 Settings for the account, the workspace and the project are panes of one
 dialog layered over the viewer the user is in, in the `settings` slot of the
 [package host](./viewer-host.md#package-host). Opening settings never
@@ -166,9 +171,12 @@ On desktop these routes redirect to the project's viewer (the workspace's
 last opened project for workspace routes) with `?settings=` set,
 preserving any query state. When the workspace has no project, the redirect
 targets the workspace's destination in the Navigation table with the same
-`?settings=` value, so the dialog still opens over the page the user is on. Share and help links use the
-route form so they work on every surface; the complete table of terminal
-destinations is in
+`?settings=` value, so the dialog still opens over the page the user is on. A
+Checkout landing with a live record of the page beneath the Billing pane
+redirects to that page instead, as
+[History and entry points](#history-and-entry-points) defines. Share and help
+links use the route form so they work on every surface; the complete table of
+terminal destinations is in
 [Navigation](./product-navigation.md#resolution-and-fallbacks).
 
 ## History And Entry Points
@@ -198,6 +206,27 @@ reference and one **Try again**; a failed Check again read stays beside that
 control with the same failure fragment. Only a successful Free read enters the
 delayed state. Either return value is removed from the address without adding
 a history entry.
+
+Each time the `billing` pane opens over a product page, the tab records that
+page for the pane's workspace. The record holds the page's path, and its query
+without the dialog's keys and `checkout`. On a compact surface, the tab makes
+the record before the full-screen route replaces the page. A later record
+replaces an earlier one. A record lapses one hour after the tab makes it,
+which is the life of a stored Checkout request.
+
+A Checkout landing, success or cancelled, for the workspace of a live record
+uses the record once and removes it:
+
+- On desktop, the landing redirects to the recorded page with the pane open
+  and the landing's query, in place of the project's viewer or the
+  workspace's destination. The pane confirms the plan over that page.
+- On a compact surface, the full-screen pane confirms the plan as above. Once
+  a read reports Team, or at once for a cancelled landing, the app replaces
+  the landing's address with the recorded page, without adding a history
+  entry.
+
+A landing without a live record, such as one in the browser where the desktop
+app opened Checkout, follows [URL grammar](#url-grammar).
 
 ## States
 
