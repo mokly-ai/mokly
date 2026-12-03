@@ -143,7 +143,8 @@ frame at a time:
   wheel and a swipe scroll the shown frame's document without a tap first.
 - The dock floats at the bottom centre of the canvas: a group named
   `Canvas controls` with 44px targets. It holds Catalogue, which opens the
-  catalogue sheet; the right panel's current tab, Inspect or Changes, which
+  catalogue sheet; the right panel's current tab, Inspect, Changes or the
+  [host tab](./mokly-viewer-api.md#host-tab), which
   names what a tap on the frame does and opens the panel sheet; and Fit. Fit
   shows only while the canvas holds a section, as the
   [zoom pill](./mokly-shell-canvas-stage.md#canvas) does. So while the
