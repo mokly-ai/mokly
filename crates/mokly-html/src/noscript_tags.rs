@@ -2,6 +2,7 @@
 
 use crate::foreign_content::Namespace;
 use crate::normalization::ATTRIBUTE;
+use crate::serialize::escape;
 use crate::text_mode::{TextMode, Token};
 use crate::tree::{Element, Node, RegionKind, walk};
 
@@ -32,6 +33,33 @@ impl<'a> Tag<'a> {
         Self {
             name,
             end: End::Written,
+        }
+    }
+
+    /// Write the element's start tag, including any authored attributes.
+    pub(crate) fn write_start(&self, element: &Element, output: &mut String, plaintext: bool) {
+        output.push('<');
+        output.push_str(self.name);
+        for attribute in &element.attributes {
+            if plaintext && attribute.name == ATTRIBUTE {
+                continue;
+            }
+            output.push_str(&format!(
+                " {}=\"{}\"",
+                attribute.name,
+                escape(&attribute.value)
+            ));
+        }
+        output.push_str(if self.end == End::SelfClosing {
+            "/>"
+        } else {
+            ">"
+        });
+        if element.is_html()
+            && matches!(element.name.as_str(), "pre" | "textarea" | "listing")
+            && matches!(element.children.first(), Some(Node::Text(text)) if text.starts_with('\n'))
+        {
+            output.push('\n');
         }
     }
 

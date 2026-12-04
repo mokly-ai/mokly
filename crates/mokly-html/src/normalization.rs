@@ -96,7 +96,7 @@ fn reparse(
     let source = nodes.clone();
     let mut repair = Repair::default();
     let marked = normalization_annotate::annotate(nodes, &mut repair);
-    let serialized = serialize::document_with_options(&marked, false, Some(NOSCRIPT_WRAPPER_MARK));
+    let serialized = serialize::for_normalization(&marked, false);
     let mut parsed = parse::html(DeliveredHtml::document(&serialized.html));
     let plaintext_ok = serialized.plaintext.as_ref().is_none_or(|start| {
         confirmed_plaintext(&parsed, &start.id)
@@ -110,7 +110,7 @@ fn reparse(
     if !plaintext_ok || !confirmed_raw_text(&parsed, &serialized.raw_text) {
         repair = Repair::default();
         let retry = normalization_annotate::annotate_with_plaintext(source, &mut repair, false);
-        let retried = serialize::document_with_options(&retry, true, Some(NOSCRIPT_WRAPPER_MARK));
+        let retried = serialize::for_normalization(&retry, true);
         parsed = parse::html(DeliveredHtml::document(&retried.html));
     } else if let Some(start) = &serialized.plaintext {
         normalized_plaintext::close_root(&mut parsed, &repair, &start.id);

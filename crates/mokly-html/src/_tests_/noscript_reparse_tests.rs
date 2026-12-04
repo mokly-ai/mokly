@@ -53,6 +53,106 @@ fn generated_foreign_fallback_wrappers_keep_one_clean_parent_without_warnings() 
 }
 
 #[test]
+fn a_popped_foreign_fallback_wrapper_leaves_authored_ancestors_open() {
+    for (body, parents) in [
+        (
+            concat!(
+                "<svg id='outer'><g id='group'><foreignObject id='integration'><svg id='inner-svg'>",
+                "<noscript><ui-note></ui-note></noscript><text id='label'>label</text>",
+                "</svg></foreignObject></g></svg>",
+                "<svg id='later-svg'><g id='later-group'><rect id='rect'/></g><circle id='circle'/></svg>",
+            ),
+            &[
+                ("label", "foreignObject", "integration"),
+                ("integration", "g", "group"),
+                ("later-svg", "noscript", "fallback"),
+                ("rect", "g", "later-group"),
+                ("circle", "svg", "later-svg"),
+            ][..],
+        ),
+        (
+            concat!(
+                "<math id='outer'><mrow id='group'><mtext id='integration'><math id='inner-math'>",
+                "<noscript><ui-note></ui-note></noscript><mi id='label'>x</mi>",
+                "</math></mtext></mrow></math><math id='later-math'><mo id='operator'>+</mo></math>",
+            ),
+            &[
+                ("label", "mtext", "integration"),
+                ("integration", "mrow", "group"),
+                ("later-math", "noscript", "fallback"),
+                ("operator", "math", "later-math"),
+            ][..],
+        ),
+    ] {
+        let fallback = format!("<noscript id='fallback'>{body}<p id='after'>after</p></noscript>");
+        let catalogue = support::prepared_html(&fallback, "<div id='moved'>component</div>");
+        let document = compose_document(&catalogue);
+        for &(child, name, id) in parents {
+            assert_eq!(
+                parent_of(&document.tree, child),
+                Some((name, Some(id))),
+                "{child} in {body}"
+            );
+        }
+        assert_eq!(
+            parent_of(&document.tree, "after"),
+            Some(("noscript", Some("fallback")))
+        );
+        assert_eq!(document.warnings, [foster_parented("noscript")]);
+    }
+}
+
+#[test]
+fn escaped_retry_keeps_a_generated_fallback_wrapper_without_warnings() {
+    let source = "<noscript id='inner'>fallback</noscript>";
+    let catalogue = support::prepared_html("<noscript><ui-note></ui-note></noscript>", source);
+    let inner = parse::html(DeliveredHtml::fragment(source)).pop().unwrap();
+    let fallback = element(
+        "noscript",
+        &[("id", "fallback")],
+        vec![
+            component_output(inner),
+            element("span", &[("id", "later")], vec![]),
+        ],
+    );
+    let mut children = parse::html(DeliveredHtml::fragment(
+        "<math><annotation-xml></annotation-xml></math>",
+    ));
+    let annotation = children[0].children_mut().unwrap()[0]
+        .children_mut()
+        .unwrap();
+    annotation.push(element("input", &[], vec![]));
+    annotation.push(element(
+        "svg",
+        &[],
+        vec![element(
+            "foreignObject",
+            &[],
+            vec![element(
+                "style",
+                &[],
+                vec![Node::Text("a{content:'<img src=x>'}".into())],
+            )],
+        )],
+    ));
+    children.push(fallback);
+    let (tree, warnings) = reparse_body(children, &catalogue);
+    let published = serialize::html(&tree);
+    assert!(
+        !walk(&tree).any(|node| matches!(node, Node::Element(element) if element.name == "img")),
+        "{published}"
+    );
+    assert!(published.contains("&lt;img src=x&gt;"), "{published}");
+    assert!(!published.contains(ATTRIBUTE), "{published}");
+    assert_eq!(parent_of(&tree, "inner"), Some(("applet", None)));
+    assert_eq!(
+        parent_of(&tree, "later"),
+        Some(("noscript", Some("fallback")))
+    );
+    assert_eq!(warnings, [], "{published}");
+}
+
+#[test]
 fn authored_fallback_groups_keep_normal_parent_checks() {
     for (group, source) in [
         ("applet", "<div><applet><b>fallback</b></applet></div>"),
@@ -98,20 +198,38 @@ fn reparse_fallback(
     children: Vec<Node>,
     catalogue: &PreparedCatalogue,
 ) -> (Vec<Node>, Vec<Warning>) {
+    reparse_body(vec![element("noscript", &[], children)], catalogue)
+}
+
+fn reparse_body(children: Vec<Node>, catalogue: &PreparedCatalogue) -> (Vec<Node>, Vec<Warning>) {
     let entry = catalogue
         .model
         .entries
         .iter()
         .find(|entry| entry.metadata.path == "home")
         .unwrap();
-    let page = element("body", &[], vec![element("noscript", &[], children)]);
-    reparse(vec![page], entry, catalogue)
+    reparse(vec![element("body", &[], children)], entry, catalogue)
+}
+
+fn parent_of<'a>(nodes: &'a [Node], child_id: &str) -> Option<(&'a str, Option<&'a str>)> {
+    walk(nodes).find_map(|node| {
+        match node {
+        Node::Element(parent) if parent.children.iter().any(|child| {
+            matches!(child, Node::Element(element) if element.get("id") == Some(child_id))
+        }) => Some((parent.name.as_str(), parent.get("id"))),
+        _ => None,
+    }
+    })
 }
 
 /// Graft the component output into a table. The parser moves the output
 /// but leaves its region markers in the table, so the element parent check must warn.
 fn table_with_component(output: Node) -> Node {
-    let component = Node::Region {
+    element("table", &[], vec![component_output(output)])
+}
+
+fn component_output(output: Node) -> Node {
+    Node::Region {
         region: Region {
             id: "r-0".into(),
             kind: RegionKind::Instance {
@@ -122,8 +240,7 @@ fn table_with_component(output: Node) -> Node {
             },
         },
         children: vec![output],
-    };
-    element("table", &[], vec![component])
+    }
 }
 
 fn foster_parented(parent: &str) -> Warning {

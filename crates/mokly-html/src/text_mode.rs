@@ -217,6 +217,24 @@ impl TextMode {
         }
     }
 
+    /// Close a generated wrapper only when its own frame is the end tag's target.
+    pub(crate) fn close_wrapper(&mut self, token: Token) -> bool {
+        if self.plaintext
+            || !self.open.get(token.index).is_some_and(|frame| {
+                frame.token == token
+                    && self
+                        .names
+                        .get(&frame.name)
+                        .and_then(|indices| indices.last())
+                        == Some(&token.index)
+            })
+        {
+            return false;
+        }
+        self.truncate(token.index);
+        true
+    }
+
     fn truncate(&mut self, index: usize) {
         while self.open.len() > index {
             self.pop();

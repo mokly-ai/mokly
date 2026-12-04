@@ -2,6 +2,7 @@
 
 use mokly_catalogue::html_input::DeliveredHtml;
 
+use crate::normalization::{ATTRIBUTE, NOSCRIPT_WRAPPER_MARK};
 use crate::tree::Node;
 use crate::{parse, serialize};
 
@@ -203,10 +204,9 @@ fn parse_fallback(fallback: &str) -> Vec<Node> {
 }
 
 fn assert_fallback_tree(tree: &[Node], expected: &[Node]) {
-    for html in [
-        serialize::html(tree),
-        serialize::document_with_options(tree, true, None).html,
-    ] {
+    let escaped = serialize::for_normalization(tree, true).html;
+    let wrapper_mark = format!(" {ATTRIBUTE}=\"{NOSCRIPT_WRAPPER_MARK}\"");
+    for html in [serialize::html(tree), escaped.replace(&wrapper_mark, "")] {
         let off = parse::html(DeliveredHtml::document(&html));
         assert_eq!(off, expected, "{html}");
         assert_scripting_on(&html, expected.to_vec());
