@@ -3,6 +3,12 @@ import type { PresenceLocation, PresenceView } from "../api/types";
 import type { Person } from "./people";
 import { samePlace } from "./place";
 
+/**
+ * How long Follow waits for a person whose tabs all left the reader's list:
+ * the live presence contract's expiry of a connection without a heartbeat.
+ */
+export const absenceMs = 30_000;
+
 /** Whom the reader follows, and how far the reader's view has caught up. */
 export type Follow =
   | { kind: "off" }
@@ -12,8 +18,12 @@ export type Follow =
       leader: string;
       /** Whether the reader's socket reconnects, so nothing moves. */
       paused: boolean;
+      /** Whether the reader's list holds no tab of the person, so nothing moves. */
+      absent: boolean;
       /** The places that Follow opened and the reader's page has not shown. */
       opening: readonly PresenceLocation[];
+      /** The newest place that Follow opened while no page could open it. */
+      queued: PresenceLocation | undefined;
       /** Whether the person's view waits for the reader's stage to show it. */
       waiting: boolean;
     };
@@ -88,7 +98,9 @@ export function startFollow(leader: Person, reader: ReaderSide): FollowStep {
       kind: "on",
       leader: leader.id,
       paused: false,
+      absent: false,
       opening: [],
+      queued: undefined,
       waiting: false,
     },
     leader,
@@ -97,9 +109,10 @@ export function startFollow(leader: Person, reader: ReaderSide): FollowStep {
 }
 
 /**
- * The person's tabs changed. Following stops when the last tab of the person
- * leaves or expires. Otherwise the reader goes to the person's new place, or
- * takes their new view. Nothing moves while the reader's socket reconnects.
+ * The person's tabs changed. While the reader's list holds no tab of the
+ * person, Follow waits for one. Otherwise the reader goes to the person's new
+ * place, or takes their new view. Nothing moves while the reader's socket
+ * reconnects.
  */
 export function leaderMoved(
   follow: Follow,
@@ -107,16 +120,16 @@ export function leaderMoved(
   reader: ReaderSide,
 ): FollowStep {
   if (follow.kind === "off" || follow.paused) return unchanged(follow);
-  if (!leader) return unchanged(notFollowing);
-  return catchUp(follow, leader, reader);
+  if (!leader) return unchanged({ ...follow, absent: true });
+  return catchUp({ ...follow, absent: false }, leader, reader);
 }
 
 /**
- * The reader's page shows another place. A place that Follow opened, or the
- * person's own, keeps following; any other is the reader's own navigation,
- * such as a press on another screen or Back, and stops it. Once the page
- * shows the last place that Follow opened, the reader catches up with any
- * move that the person made meanwhile.
+ * The reader's page shows another place. The last place that Follow opened,
+ * or the person's own, means the page caught up, and the reader then catches
+ * up with any move that the person made meanwhile. An earlier place that
+ * Follow opened is still on its way. Any other place is the reader's own
+ * navigation, such as a press on another screen or Back, and stops following.
  */
 export function readerMoved(
   follow: Follow,
@@ -126,12 +139,21 @@ export function readerMoved(
   const place = reader.place;
   if (follow.kind === "off" || place === undefined) return unchanged(follow);
   if (place === null) return unchanged(notFollowing);
-  const opened = follow.opening.findIndex((target) => samePlace(target, place));
-  const theirs = leader?.location;
-  if (opened < 0 && !(theirs && samePlace(place, theirs)))
-    return unchanged(notFollowing);
-  if (opened >= 0 && opened < follow.opening.length - 1)
-    return unchanged(follow);
+  const last = follow.opening.at(-1);
+  if (last === undefined || !samePlace(place, last)) {
+    // A page shows the places that Follow opened in order, so the first
+    // match and every place before it are behind the page.
+    const opened = follow.opening.findIndex((target) =>
+      samePlace(target, place),
+    );
+    if (opened >= 0)
+      return unchanged({
+        ...follow,
+        opening: follow.opening.slice(opened + 1),
+      });
+    const theirs = leader?.location;
+    if (!theirs || !samePlace(place, theirs)) return unchanged(notFollowing);
+  }
   const arrived = { ...follow, opening: [] };
   return leader && !follow.paused
     ? catchUp(arrived, leader, reader)
@@ -163,7 +185,8 @@ export function socketDown(follow: Follow): Follow {
 
 /**
  * The first list after the reader's socket opened again. Following resumes
- * at once when the list holds the person, and it stops when it does not.
+ * at once when the list holds the person, and it waits for the person when it
+ * does not.
  */
 export function socketBack(
   follow: Follow,
@@ -171,6 +194,35 @@ export function socketBack(
   reader: ReaderSide,
 ): FollowStep {
   if (follow.kind === "off" || !follow.paused) return unchanged(follow);
-  if (!leader) return unchanged(notFollowing);
-  return catchUp({ ...follow, paused: false }, leader, reader);
+  const back = { ...follow, paused: false };
+  if (!leader) return unchanged({ ...back, absent: true });
+  return catchUp({ ...back, absent: false }, leader, reader);
+}
+
+/**
+ * Whether Follow waits for a tab of the person while the reader's socket is
+ * open. The wait ends after `absenceMs`.
+ */
+export function waitsForLeader(follow: Follow): boolean {
+  return follow.kind === "on" && follow.absent && !follow.paused;
+}
+
+/** The wait for the person ended with no tab of theirs: following stops. */
+export function absenceEnded(follow: Follow): Follow {
+  return waitsForLeader(follow) ? notFollowing : follow;
+}
+
+/** No page can open a place now: Follow keeps the newest for the next page. */
+export function queue(follow: Follow, location: PresenceLocation): Follow {
+  return follow.kind === "on" ? { ...follow, queued: location } : follow;
+}
+
+/** A page attached: it opens the place that Follow keeps for it. */
+export function attached(follow: Follow): FollowStep {
+  if (follow.kind === "off" || follow.queued === undefined)
+    return unchanged(follow);
+  return {
+    follow: { ...follow, queued: undefined },
+    commands: [{ kind: "navigate", location: follow.queued }],
+  };
 }

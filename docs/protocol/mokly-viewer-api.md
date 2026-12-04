@@ -93,7 +93,7 @@ interface StageView {
   y: number;
 }
 interface StageViewEvent {
-  /** Null while the canvas holds no section. */
+  /** Null while the canvas holds no section or when the viewer ends its reports. */
   view: StageView | null;
   /** Whether the reader's own input moved the view. */
   reader: boolean;

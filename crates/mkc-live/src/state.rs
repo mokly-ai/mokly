@@ -209,8 +209,10 @@ impl State {
             .min();
     }
 
-    pub(super) fn shutdown(&mut self, replica: ReplicaId) -> TickBatch {
-        self.stopped = true;
+    pub(super) fn shutdown(&mut self, replica: ReplicaId) -> Option<TickBatch> {
+        if mem::replace(&mut self.stopped, true) {
+            return None;
+        }
         self.pending = PendingEvents::default();
         let mut projects = mem::take(&mut self.changes);
         for updates in projects.values_mut() {
@@ -224,6 +226,6 @@ impl State {
                 .left
                 .extend(active.close());
         }
-        TickBatch { replica, projects }
+        Some(TickBatch { replica, projects })
     }
 }

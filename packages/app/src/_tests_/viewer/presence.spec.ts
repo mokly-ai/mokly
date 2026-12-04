@@ -1,8 +1,10 @@
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, Locator, Page } from "@playwright/test";
 
 import { settingsPath } from "../../navigation/paths";
+import { publicationPathFor } from "../addresses";
 import { expect, freshEmail, open, signIn, test } from "../harness";
 import { currentUserId, grantProject } from "../members";
+import { publish } from "../publish";
 
 import { canvasFrame, publishedProject, publishedViewerReady } from "./support";
 
@@ -123,6 +125,54 @@ test("a member goes to another once, follows them onto each screen, and Stop end
     page.getByRole("button", { name: guestName + ", Start" }),
   ).toBeVisible();
   expect(screenOf(page)).toBe("notice");
+  await guest.context().close();
+});
+
+/** The zoom that a zoom pill shows, such as `63%`, once it shows one. */
+async function zoomOf(pill: Locator): Promise<string> {
+  await expect(pill).toContainText(/\d+%/);
+  return /\d+%/.exec((await pill.textContent()) ?? "")?.[0] ?? "";
+}
+
+test("Go to on the same screen of another publication keeps the reader's own zoom and pan", async ({
+  page,
+  browser,
+}) => {
+  const { made, guest, guestName } = await twoReaders(page, browser);
+  const other = await publish(made.token, made.projectId, {
+    branch: "feature/presence",
+  });
+  await openScreen(
+    guest,
+    await publicationPathFor(page, made.projectId, other.id),
+    "start",
+  );
+  await openScreen(page, made.publicationPath, "start");
+  const pill = page.getByRole("group", { name: "Zoom" });
+  let zoom = await zoomOf(pill);
+  for (const step of [1, 2]) {
+    await pill.getByRole("button", { name: "Zoom in" }).click();
+    await expect(pill, "zoom step " + step).not.toContainText(zoom);
+    zoom = await zoomOf(pill);
+  }
+  const frame = canvasFrame(page, "Start — desktop");
+  const before = await frame.boundingBox();
+  if (!before) throw new Error("the reader's canvas shows no Start frame");
+
+  await page
+    .getByRole("button", { name: guestName + ", Start · presence" })
+    .click();
+  await page.getByRole("menuitem", { name: "Go to" }).click();
+  await expect(page).toHaveURL(new RegExp(`publications/${other.id}`));
+  await publishedViewerReady(page);
+  await expect(pill).toContainText(zoom);
+  const offset = async () => {
+    const after = await frame.boundingBox();
+    return after
+      ? Math.max(Math.abs(after.x - before.x), Math.abs(after.y - before.y))
+      : Number.POSITIVE_INFINITY;
+  };
+  await expect.poll(offset).toBeLessThan(2);
   await guest.context().close();
 });
 

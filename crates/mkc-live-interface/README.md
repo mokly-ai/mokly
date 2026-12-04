@@ -21,7 +21,8 @@ notices, relayed events and gaps as they occur. Its readiness signal becomes
 true after the first subscription. A relay message can mark lost events for
 its project.
 Relay messages can also carry participant heartbeats, departures and requests
-to sync presence.
+to sync presence. `LiveRelay::shutdown` closes publication for the replica
+and reports completion after the final departures.
 
 ## Quick Start
 
@@ -47,6 +48,7 @@ cargo clippy -p mkc-live-interface --all-targets --all-features -- -D warnings
 
 - The socket message envelopes and their schemas. [messages.rs](./src/messages.rs)
 - Participant and presence event fields. [presence.rs](./src/presence.rs)
+- The shared entry-path rules and presence length limit. [presence_path.rs](./src/presence_path.rs)
 - `LiveRelay` and the batches and events it exchanges. [relay.rs](./src/relay.rs)
 - The errors shared by the hub and relay. [error.rs](./src/error.rs)
 

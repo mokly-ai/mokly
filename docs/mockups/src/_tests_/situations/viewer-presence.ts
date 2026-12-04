@@ -3,7 +3,8 @@ import type { ProductSituation } from "../product-situation";
 /**
  * The people who have the project open, beside the standalone viewer: two
  * people, with many people, following and a reconnect as its states, and the
- * menu that a person's avatar opens, with the list of people as its state.
+ * menu that a person's avatar opens, with the list of people and the menu
+ * that a row of the list opens in the list's place as its states.
  */
 export const viewerPresenceSituations = [
   {
@@ -52,6 +53,14 @@ export const viewerPresenceSituations = [
     family: "viewer",
     screen: "standalone",
     name: "people",
+    parent: "product/viewer/standalone/person-menu",
+    states: ["default"],
+  },
+  {
+    path: "product/viewer/standalone/person-menu/from-list",
+    family: "viewer",
+    screen: "standalone",
+    name: "from-list",
     parent: "product/viewer/standalone/person-menu",
     states: ["default"],
   },

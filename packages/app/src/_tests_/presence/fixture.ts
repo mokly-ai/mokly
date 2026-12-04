@@ -202,7 +202,9 @@ export function presenceFixture() {
     },
   });
   presence.start();
-  presence.attach({ navigate: (location) => navigations.push(location) });
+  const detach = presence.attach({
+    navigate: (location) => navigations.push(location),
+  });
   presence.stage(stageHandle(views));
   const turn = (shown: boolean) => {
     visible = shown;
@@ -219,6 +221,8 @@ export function presenceFixture() {
     drop: socket.drop,
     failOpen: socket.failOpen,
     hear: socket.hear,
+    /** The reader's page goes, as between two routes, and opens nothing. */
+    detach,
     hide: () => turn(false),
     show: () => turn(true),
     /** The reader's page shows a screen of the publication. */
@@ -226,14 +230,9 @@ export function presenceFixture() {
       presence.place({ publication: from, location: place(screenPath, from) });
     },
     /** The reader's stage shows a section, as after an entry opens. */
-    shows(zoom = 1) {
+    shows(zoom = 1, screenPath = "specs/home") {
       presence.stageViewChange({
-        view: {
-          zoom,
-          frame: { screenPath: "specs/home", colorScheme: "light" },
-          x: 0,
-          y: 0,
-        },
+        view: { zoom, frame: { screenPath, colorScheme: "light" }, x: 0, y: 0 },
         reader: false,
       });
     },

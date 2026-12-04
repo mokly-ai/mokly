@@ -8,11 +8,11 @@ import { act, render } from "@testing-library/react";
 import { createElement } from "react";
 import type { ReactNode } from "react";
 
-import type { ClientEvent, Project } from "../../api/types";
+import type { ClientEvent, PresenceLocation, Project } from "../../api/types";
 import type { ReaderPlace } from "../../presence/store";
 import { session } from "../session/fixture";
 
-import { place, publication } from "./fixture";
+import { place, publication, tab } from "./fixture";
 
 // The scope and the hooks read the document's presence from `./document`. It
 // resolves to the double, whose presence runs on the test's clock.
@@ -54,10 +54,10 @@ const onHome: ReaderPlace = { publication, location: place("specs/home") };
 
 /** The project's pages over the double, loaded once the hook is in place. */
 async function load() {
-  const { clock, made } = await import("./document-double");
+  const { clock, documentPresence, made } = await import("./document-double");
   const { ProjectPresenceScope } = await import("../../presence/scope");
   const { PresenceWithoutPlace } = await import("../../presence/page");
-  const { usePresencePlace, useProjectPresence } =
+  const { usePresencePage, usePresencePlace, useProjectPresence } =
     await import("../../presence/use-presence");
 
   /** A viewer page of a project, which reports the screen it shows. */
@@ -71,8 +71,20 @@ async function load() {
     return null;
   }
 
+  /** A viewer page that also opens each place that presence asks it to. */
+  function OpeningPage(props: {
+    projectId: string;
+    opened: PresenceLocation[];
+  }) {
+    const presence = useProjectPresence(props.projectId, reader, true);
+    usePresencePage(presence, onHome, (at) => props.opened.push(at));
+    return null;
+  }
+
   return {
     clock,
+    /** The reader's presence of a project, held or still in its grace. */
+    presenceOf: (projectId: string) => documentPresence.peek(projectId, reader),
     /** Each presence that the registry made of a project, in order. */
     madeOf: (projectId: string) =>
       made.filter((entry) => entry.projectId === projectId),
@@ -81,6 +93,8 @@ async function load() {
       createElement(ProjectPresenceScope, { project: address, children: page }),
     viewerPage: (projectId: string, viewer: string, member = true) =>
       createElement(ViewerPage, { projectId, viewer, member }),
+    openingPage: (projectId: string, opened: PresenceLocation[]) =>
+      createElement(OpeningPage, { projectId, opened }),
     settingsPage: () =>
       createElement(PresenceWithoutPlace, { session: signedIn, project }),
   };
@@ -137,6 +151,33 @@ test("a page that reports nothing keeps the presence, and another reader or anot
   assert.equal(second?.socket.listened(), true);
   act(() => clock.tick(1));
   assert.equal(second?.socket.listened(), false);
+  view.unmount();
+});
+
+test("leaving the project's pages ends Follow, so a move of the person in the grace opens nothing when the reader comes back", async () => {
+  const { clock, madeOf, openingPage, pages, presenceOf } = await loaded;
+  const opened: PresenceLocation[] = [];
+  const view = render(pages("acme/follow", openingPage("follow", opened)));
+  const [held] = madeOf("follow");
+  const presence = presenceOf("follow");
+  if (!held || !presence) throw new Error("the page holds no presence");
+  act(() => held.socket.open(tab("maya-1", "maya", { location: place() })));
+  act(() => presence.startFollowing("maya"));
+  assert.equal(presence.bar().following?.id, "maya");
+
+  view.rerender(pages("acme/other", null));
+  act(() =>
+    held.socket.hear({
+      type: "location",
+      connection: "maya-1",
+      location: place("specs/pricing"),
+    }),
+  );
+  act(() => clock.tick(5_000));
+  view.rerender(pages("acme/follow", openingPage("follow", opened)));
+  assert.equal(presenceOf("follow"), presence);
+  assert.deepEqual(opened, []);
+  assert.equal(presence.bar().following, undefined);
   view.unmount();
 });
 

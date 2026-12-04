@@ -116,6 +116,41 @@ fn the_live_operation_requires_a_session_and_documents_the_upgrade_and_refusals(
 }
 
 #[test]
+fn presence_paths_share_the_entry_path_schema_and_limit_both_fields() {
+    let schema = &document()["components"]["schemas"]["PresencePath"];
+    assert_eq!(schema["allOf"][0]["$ref"], "#/components/schemas/EntryPath");
+    let location = validator_at("/components/schemas/PresenceLocation");
+    let frame = validator_at("/components/schemas/PresenceFrame");
+    let mut place = json!({
+        "publication": "00000000-0000-0000-0000-000000000001",
+        "branch": "main",
+        "pullRequest": null,
+        "screenPath": "a".repeat(256),
+        "viewport": "both",
+        "colorScheme": "light",
+    });
+    let mut anchor = json!({
+        "publication": "00000000-0000-0000-0000-000000000001",
+        "screenPath": "a".repeat(256),
+        "colorScheme": "light",
+    });
+    assert!(location.is_valid(&place));
+    assert!(frame.is_valid(&anchor));
+
+    place["screenPath"] = json!("a".repeat(257));
+    anchor["screenPath"] = place["screenPath"].clone();
+    assert!(!location.is_valid(&place));
+    assert!(!frame.is_valid(&anchor));
+
+    place["screenPath"] = Value::Null;
+    anchor["screenPath"] = Value::Null;
+    assert!(location.is_valid(&place));
+    assert!(!frame.is_valid(&anchor));
+    place.as_object_mut().unwrap().remove("screenPath");
+    assert!(!location.is_valid(&place));
+}
+
+#[test]
 fn pages_reuse_the_named_item_component() {
     let schemas = document()["components"]["schemas"].as_object().unwrap();
     let mut count = 0;

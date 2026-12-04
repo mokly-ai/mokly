@@ -115,10 +115,11 @@ end mark.
 
 ## Across Replicas
 
-The list of a socket holds the connections of every replica. Replicas exchange
-presence in relay messages on the relay channel of the live channel, each
-under its payload limit. Beside its events and its gap mark, a relay message
-can carry:
+The list of a socket holds the connections of every replica. When its replica
+had no socket of the project, the first list can miss those of other
+replicas, which join within 10 seconds. Replicas exchange presence in relay
+messages on the relay channel of the live channel, each under its payload
+limit. Beside its events and its gap mark, a relay message can carry:
 
 - `present`: heartbeat entries. An entry is a participant of the sending
   replica, with its kept state.
@@ -138,7 +139,11 @@ relayed event of a presence kind already carries its `connection`.
   a known one. When it adds a connection or changes its state, the replica
   sends `join` to its sockets of the project.
 - A connection that closes leaves at once. Its replica sends `leave` to its
-  own sockets of the project and relays the leave.
+  own sockets of the project and relays the leave. A full send queue keeps
+  the departure until the sender can send it.
+- On graceful shutdown, the replica stops taking new relay work. The relay
+  sends the final departures after its pending work. The replica waits up to
+  five seconds from the start of shutdown for the relay.
 - A remote connection without a heartbeat entry for 30 seconds leaves, and the
   replica sends `leave` to its sockets of the project.
 - A replica relays a sync request for a project when it registers its first
@@ -173,10 +178,14 @@ most 30 of each in a second, so the socket stays under the rate limit of the
 live channel. It adds its publication to each frame anchor.
 
 When a tab shows again, it sends its `location` again, so the tab that the
-reader looks at becomes their most recently active tab. Decision: a repeated
-`location`, not a visibility field on each participant, because the others
-already take the tab whose `location` arrived last, and a new field would
-change the hub and the wire format.
+reader looks at becomes their most recently active tab. A hidden tab keeps
+each new place, also one that Follow opens, until it shows, and after a
+socket opens while it is hidden, its `location` and `view` wait until it
+shows. After the reader leaves the pages of the project, the tab sends no
+`location` again until a page of the project shows a place. Decision: a
+repeated `location`, not a visibility field on each participant, because the
+others already take the tab whose `location` arrived last, and a new field
+would change the hub and the wire format.
 
 ### People
 
@@ -193,9 +202,10 @@ change the hub and the wire format.
   because the top bits of FNV-1a alone change little between IDs that differ
   only at their end.
 - The place of a person is the place of their most recently active tab: the
-  connection whose `location`, `cursor` or `view` the app received last, or,
-  before any, the connection that comes last in the list. The menu of the
-  person, Go to and Follow use that tab.
+  connection whose `location`, `view` or non-null `cursor` the app received
+  last, or, before any, the connection that comes last in the list. The menu
+  of the person, Go to and Follow use that tab. A null `cursor` does not
+  count, because a tab sends one as it hides.
 - The catalogue shows each person on the row of the screen of their place,
   while that place names the publication of the reader.
 - The canvas shows the cursor and the selection of each other connection whose
@@ -204,24 +214,28 @@ change the hub and the wire format.
 ### Go To And Follow
 
 - Go to opens the publication, the screen, the viewport and the colour scheme
-  of the place of the person once. It copies no zoom and no pan: the canvas
-  opens the entry as for any navigation. A person whose place names no
-  publication offers no Go to and no Follow.
+  of the place of the person once, and keeps the zoom and the pan of the
+  reader: when the place shows the frame of the reader's last stage view, a
+  frame of its screen in a viewport that it names, the stage takes that view
+  as it first shows a section there, unless the reader moves the view first.
+  Otherwise the canvas opens the entry as for any navigation. Decision: the
+  frame, not the layout of the section, which the app cannot compare. A
+  person whose place names no publication offers no Go to and no Follow.
 - Follow goes to the person, and then keeps the reader in step. It goes to
   each new place of the person. It sets the view of the person on the stage of
   the reader each time that view changes, and each time the stage of the
-  reader shows a section after a Go to. The reader keeps their own scroll
-  inside each frame.
+  reader shows a section after Follow opens a place. The reader keeps their
+  own scroll inside each frame.
 - Follow stops when the reader moves: a change of the stage view that the
   viewer reports as the reader's own, or a navigation of the reader's own,
-  such as a click on another screen or Back. The Stop control of the bar also
-  stops it.
-- Follow stops when the last connection of the person leaves or expires. While
-  the socket of the reader reconnects, Follow pauses. When the socket opens
-  again, Follow resumes at once if the new list holds the person, and it stops
-  if not. Decision: a pause, not a stop, because a reconnect is brief. Follow
-  stops when the person leaves, because the bar would otherwise show a follow
-  whose view no longer moves.
+  such as a click on another screen, Back, or a move off the pages of the
+  project. The Stop control of the bar also stops it.
+- While the list of the reader holds no connection of the person, Follow
+  pauses. It resumes when a connection of the person appears, and it stops
+  when none appears within 30 seconds, the expiry of a connection. While the
+  socket of the reader reconnects, Follow pauses, and the 30 seconds start
+  when it opens again. Decision: a pause, not a stop, because each reconnect
+  makes a new connection, and a first list can miss the person.
 
 ### Reconnect
 

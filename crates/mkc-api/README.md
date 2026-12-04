@@ -59,7 +59,8 @@ to listen and one to send.
 [Environments](../../docs/ops/environment.md#workload-settings) counts every
 database session of an API pod. Tests can inject an in-memory relay.
 On SIGTERM or Ctrl-C, the hub signals close code 1001. The server waits for
-the upgraded sockets to finish during graceful shutdown.
+the upgraded sockets to finish. It also gives the relay up to five seconds
+from the start of shutdown to send final presence departures.
 [Live channel](../../docs/protocol/cloud/live-channel.md) and
 [live presence](../../docs/protocol/cloud/live-presence.md)
 
@@ -386,7 +387,7 @@ setting or test detection that selects the fake runner. The
 - [publishing_storage.rs](./src/publishing_storage.rs) — shared local and GCS composition for immutable content and replaceable seed objects.
 - [application.rs](./src/application.rs) defines the application entry points and factories. `ConfiguredApplicationFactory` accepts provider factories, a live relay and clock, and `WorkerIntervals` for embedded use.
 - [application_composition.rs](./src/application_composition.rs) runs migrations, connects the store, selects the mailer, and composes the services and workers.
-- [application_server.rs](./src/application_server.rs) serves the router and runs the workers. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. Shutdown closes the upgraded sockets and waits for the build worker to hand off its work.
+- [application_server.rs](./src/application_server.rs) serves the router and runs the workers. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. Shutdown waits for the live channel to stop and for the build worker to hand off its work.
 - [application_shutdown.rs](./src/application_shutdown.rs) handles SIGTERM and Ctrl-C.
 - [contract/document.rs](./src/contract/document.rs) — `ApiDoc` merges the area contracts, schema adapters, security schemes and deferred types.
 - [contract/parameters.rs](./src/contract/parameters.rs) — shared header and pagination parameters for the operation stubs.
@@ -396,7 +397,7 @@ setting or test detection that selects the fake runner. The
 - [contract/metadata.rs](./src/contract/metadata.rs) — derives deferred operation markers from `Operation::implemented()` after the area merges.
 - [contract/builds.rs](./src/contract/builds.rs) — the five cloud build contracts, including member-only reads with anonymous `not-found` transport.
 - The project WebSocket operation and message components. [contract/live.rs](./src/contract/live.rs)
-- WebSocket admission, hub and Postgres relay composition, and tracking of upgraded sockets. [live/handler.rs](./src/live/handler.rs)
+- WebSocket admission, relay composition, and shutdown of the sockets and relay. [live/handler.rs](./src/live/handler.rs)
 - Read-only session and project access checks. [live/access.rs](./src/live/access.rs)
 - Socket message delivery, keepalive, and close codes. [live/socket.rs](./src/live/socket.rs)
 - `src/contract/deferred/` — request and response types for comment and approval operations that return 503 until implemented.

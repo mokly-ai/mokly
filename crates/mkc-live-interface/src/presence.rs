@@ -1,6 +1,5 @@
 //! Participant and event shapes shared by sockets and replicas.
 
-use mkc_domain::entry_path::EntryPath;
 use mkc_domain::ids::{PublicationId, UserId};
 use serde::{Deserialize, Serialize};
 #[cfg(feature = "openapi")]
@@ -8,9 +7,10 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::presence_fields::{
-    branch, coordinate, instance_key, location_path, present_option, pull_request, required_option,
-    screen_path, step_index, zoom,
+    branch, coordinate, instance_key, present_option, pull_request, required_option, step_index,
+    zoom,
 };
+use crate::presence_path::PresencePath;
 
 /// The kind of connection that takes part in presence.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -84,10 +84,9 @@ pub struct PresenceLocation {
     #[cfg_attr(feature = "openapi", schema(required, minimum = 1))]
     pub pull_request: Option<u64>,
     /// The entry path, or null when the reader is at catalogue home.
-    #[serde(deserialize_with = "location_path")]
-    #[cfg_attr(feature = "openapi", schema(required, value_type = Option<String>,
-        max_length = 256, pattern = "^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$"))]
-    pub screen_path: Option<EntryPath>,
+    #[serde(deserialize_with = "required_option")]
+    #[cfg_attr(feature = "openapi", schema(required))]
+    pub screen_path: Option<PresencePath>,
     /// The viewport setting in the bar.
     pub viewport: LocationViewport,
     /// The colour scheme in the bar.
@@ -137,10 +136,7 @@ pub struct PresenceFrame {
     /// The publication that owns the frame.
     pub publication: PublicationId,
     /// The entry path of the screen.
-    #[serde(deserialize_with = "screen_path")]
-    #[cfg_attr(feature = "openapi", schema(value_type = String, max_length = 256,
-        pattern = "^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$"))]
-    pub screen_path: EntryPath,
+    pub screen_path: PresencePath,
     /// The viewport, absent on a reading frame.
     #[serde(
         default,

@@ -1,9 +1,9 @@
-import { MockLink } from "@mokly/mokly";
-
 import type { PresencePerson } from "../../../fixtures/presence";
 
-import { Menu, Popover } from "./account-menu";
+import { Popover } from "./account-menu";
 import { FollowGlyph, GoToGlyph } from "./glyphs";
+import { Menu, MenuRow } from "./menu-rows";
+import { personDestinations } from "./presence-destinations";
 import { PersonAvatar, placeOf } from "./presence-person";
 
 /**
@@ -12,20 +12,13 @@ import { PersonAvatar, placeOf } from "./presence-person";
  * viewport, and the rows of the registered panel's bottom sheet on a touch
  * one. A person's menu names them and where they are, then offers Go to and
  * Follow. The list of people names each one with their place, and each row
- * opens that person's menu.
+ * opens that person's menu in the list's place. Each row and each item leads
+ * through `presence-destinations.ts` to a drawing of its own person, or
+ * nowhere where no drawing shows that person's outcome.
  */
 
-/** The drawing of a person's open menu, which each row of the list opens. */
-export const personMenuPath = "product/viewer/standalone/person-menu";
-
-/** The drawing of the list of people, a state of the person's menu. */
-export const peoplePath = personMenuPath + "/people";
-
-/** Where a person's menu leads: the drawings of Go to and of Follow. */
-export interface PersonDestinations {
-  goTo: string;
-  follow: string;
-}
+/** The name of the list's popover and of the list itself. */
+export const peopleLabel = "People here";
 
 /** Who the menu is for: the avatar, the name and the place. */
 function Identity({
@@ -57,44 +50,42 @@ function Identity({
  */
 function PersonItems({
   person,
-  to,
   marked,
 }: {
   person: PresencePerson;
-  to: PersonDestinations;
   marked: boolean;
 }) {
+  const { goTo, follow } = personDestinations(person);
   return (
     <Menu
       label={person.name}
       marked={marked ? "go-to" : undefined}
       rows={[
-        { id: "go-to", label: "Go to", glyph: <GoToGlyph />, to: to.goTo },
-        {
-          id: "follow",
-          label: "Follow",
-          glyph: <FollowGlyph />,
-          to: to.follow,
-        },
+        { id: "go-to", label: "Go to", glyph: <GoToGlyph />, to: goTo },
+        { id: "follow", label: "Follow", glyph: <FollowGlyph />, to: follow },
       ]}
     />
   );
 }
 
-/** A person's menu, open under their avatar. */
+/**
+ * A person's menu, open under the control that opened it: their avatar, or
+ * the control of the list whose row opened it in the list's place. The
+ * popover takes the name of that control's menu, as the live popover does.
+ */
 export function PersonMenu({
   person,
   reader,
-  to,
+  popover,
 }: {
   person: PresencePerson;
   reader: string | undefined;
-  to: PersonDestinations;
+  popover: string;
 }) {
   return (
-    <Popover label={person.name}>
+    <Popover label={popover}>
       <Identity person={person} reader={reader} />
-      <PersonItems person={person} to={to} marked />
+      <PersonItems person={person} marked />
     </Popover>
   );
 }
@@ -104,16 +95,10 @@ export function PersonMenu({
  * name the person and their place, so the sheet draws no identity of its
  * own. Each row is a 44px touch target.
  */
-export function PersonSheetRows({
-  person,
-  to,
-}: {
-  person: PresencePerson;
-  to: PersonDestinations;
-}) {
+export function PersonSheetRows({ person }: { person: PresencePerson }) {
   return (
     <div className="fo-canvas-menu-body fo-canvas-menu-sheet">
-      <PersonItems person={person} to={to} marked={false} />
+      <PersonItems person={person} marked={false} />
     </div>
   );
 }
@@ -134,16 +119,15 @@ function PeopleItems({
 }) {
   const [first] = people;
   return (
-    <div className="fo-canvas-menu-list" role="menu" aria-label="People here">
+    <div className="fo-canvas-menu-list" role="menu" aria-label={peopleLabel}>
       {people.map((person) => (
-        <MockLink
+        <MenuRow
           key={person.key}
+          row={{ to: personDestinations(person).menu }}
           className={
             "fo-canvas-menu-row fo-presence-menu-row" +
             (marked && person === first ? " fo-canvas-menu-row-marked" : "")
           }
-          to={personMenuPath}
-          role="menuitem"
         >
           <span className="fo-canvas-menu-glyph">
             <PersonAvatar person={person} size="small" />
@@ -152,7 +136,7 @@ function PeopleItems({
           <span className="fo-presence-menu-place">
             {placeOf(person, reader)}
           </span>
-        </MockLink>
+        </MenuRow>
       ))}
     </div>
   );
@@ -167,7 +151,7 @@ export function PeopleMenu({
   reader: string | undefined;
 }) {
   return (
-    <Popover label="People here">
+    <Popover label={peopleLabel}>
       <PeopleItems people={people} reader={reader} marked />
     </Popover>
   );

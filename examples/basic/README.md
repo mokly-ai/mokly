@@ -181,11 +181,10 @@ startup views of `specs/design/canvas/loading/` draw no chrome, because the
 shell draws none before the catalogue arrives. The family's shared scaffolds,
 instance records
 and destinations live in `specs/design/canvas/parts/`, and each folder keeps
-the parts of its own states in its own `parts/` directory. The family's
-thirteen shared parts, the `canvas` and `panels` groups of
-`specs/design/library/`, the inspector's Frames filter and box model and the
-row readers of the `chrome` group, implement their own markup, because
-`@mokly/ui` does not provide them yet. The Presence folder depicts the
+the parts of its own states in its own `parts/` directory. The
+[Canvas viewer parts](../../docs/protocol/mokly-design-component-library-canvas.md)
+inventory lists the family's shared parts in `specs/design/library/` and says
+which of them render their `@mokly/ui` part. The Presence folder depicts the
 canvas of a host that shows the other people who have the catalogue open:
 their pointers, their selections and the readers of each catalogue row.
 The [library README](./specs/design/library/README.md#canvas-viewer-parts)

@@ -5,22 +5,16 @@ import { CatalogueLinks } from "../../../components/catalogue-links";
 import { manyPeople, menuPerson, twoPeople } from "../../../fixtures/presence";
 import { pullRequest } from "../../../fixtures/publications";
 
-import { peoplePath, personMenuPath } from "./presence-menu";
+import {
+  followingPath,
+  manyPath,
+  peoplePath,
+  personMenuPath,
+  presencePath,
+} from "./presence-destinations";
 import { compactLabel } from "./published-bar";
 import { PullRequestPage } from "./pull-request-page";
 import { StandalonePage } from "./standalone-page";
-
-/** The drawing of two people, beside which the other presence states stand. */
-export const presencePath = "product/viewer/standalone/presence";
-
-/**
- * The drawing of following, which Follow in a person's menu opens: the
- * reader follows Alex onto the pull request.
- */
-export const followingPath = presencePath + "/following";
-
-/** The drawing of many people, over which the menus open. */
-export const manyPath = presencePath + "/many";
 
 /**
  * Links below the artboard to what the people open: a person's menu and the
@@ -79,7 +73,7 @@ export function ViewerPresenceManyScreen({ viewport }: { viewport: Viewport }) {
  * Following Alex, who reads the pull request: the reader's view moved with
  * Alex's onto it, so the chrome names the pull request. The bar says whom
  * the reader follows, with Stop, and Alex's avatar carries a ring in Alex's
- * colour. A pan, a zoom, a press on another screen or a key press stops it.
+ * colour.
  */
 export function ViewerPresenceFollowingScreen({
   viewport,
@@ -105,8 +99,8 @@ export function ViewerPresenceFollowingScreen({
 
 /**
  * The live channel reconnects: the bar keeps the people it last knew, faded
- * and disabled, with Reconnecting before them, until the channel opens again
- * or their presence expires. Cursors and selections hide meanwhile.
+ * and disabled, after the retry glyph, which Reconnecting titles. Cursors
+ * and selections hide meanwhile.
  */
 export function ViewerPresenceReconnectingScreen({
   viewport,

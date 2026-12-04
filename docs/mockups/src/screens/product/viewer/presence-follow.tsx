@@ -9,8 +9,7 @@ import { PersonAvatar } from "./presence-person";
  * the publication pill, because following moved the reader to that
  * publication, and because the bar keeps its centre in the middle, so a part
  * in the end slot takes twice its width from the centre. The compact bar
- * draws it in place of the people's control. A pan, a zoom, a press on
- * another screen or a key press also stops following.
+ * draws it in place of the people's control.
  */
 
 /**

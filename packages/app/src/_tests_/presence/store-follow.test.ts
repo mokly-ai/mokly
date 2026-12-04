@@ -147,7 +147,7 @@ test("Follow keeps on through a refit, a search and the stage's own moves", () =
   assert.deepEqual(live.views.at(-1), staged(3));
 });
 
-test("Follow stops when the person's last tab leaves, not before", () => {
+test("Follow pauses when the person's last tab leaves, resumes when a tab of theirs joins within 30 seconds, and stops after 30 seconds without one", () => {
   const live = presenceFixture();
   live.at();
   live.shows();
@@ -159,35 +159,110 @@ test("Follow stops when the person's last tab leaves, not before", () => {
   live.hear({ type: "leave", connection: "maya-2" });
   assert.equal(following(live), "maya");
   live.hear({ type: "leave", connection: "maya-1" });
-  assert.equal(following(live), undefined);
+  assert.equal(following(live), undefined, "the bar draws no absent person");
+  live.clock.tick(29_999);
   live.hear({
     type: "join",
     participant: tab("maya-3", "maya", { location: place("specs/pricing") }),
   });
+  assert.equal(following(live), "maya");
+  assert.deepEqual(live.navigations, [place("specs/pricing")]);
+
+  live.hear({ type: "leave", connection: "maya-3" });
+  live.clock.tick(30_000);
+  live.hear({
+    type: "join",
+    participant: tab("maya-4", "maya", { location: place("specs/account") }),
+  });
   assert.equal(following(live), undefined);
-  assert.deepEqual(live.navigations, []);
+  assert.deepEqual(live.navigations, [place("specs/pricing")]);
 });
 
-test("Follow pauses while the socket reconnects, resumes at once when the new list holds the person, and stops when it does not", () => {
-  for (const holds of [true, false]) {
+test("Follow pauses while the socket reconnects, resumes at once when the new list holds the person, and waits 30 seconds for them when it does not", () => {
+  const moved = tab("maya-1", "maya", {
+    location: place("specs/pricing"),
+    view: view(3, "specs/pricing"),
+  });
+  const cases = [
+    { name: "the list holds them", holds: true, wait: 0, follows: true },
+    { name: "they join in time", holds: false, wait: 29_999, follows: true },
+    { name: "the wait ends first", holds: false, wait: 30_000, follows: false },
+  ];
+  for (const { name, holds, wait, follows } of cases) {
     const live = followingMaya();
     live.drop();
     live.failOpen();
-    assert.equal(following(live), "maya");
-    const moved = tab("maya-1", "maya", {
-      location: place("specs/pricing"),
-      view: view(3, "specs/pricing"),
-    });
+    assert.equal(following(live), "maya", name);
     live.open(...(holds ? [moved] : []));
-    assert.equal(following(live), holds ? "maya" : undefined);
+    assert.equal(following(live), holds ? "maya" : undefined, name);
+    live.clock.tick(wait);
     if (!holds) live.hear({ type: "join", participant: moved });
-    assert.equal(following(live), holds ? "maya" : undefined);
+    assert.equal(following(live), follows ? "maya" : undefined, name);
     assert.deepEqual(
       live.navigations,
-      holds ? [place("specs/pricing")] : [],
-      String(holds),
+      follows ? [place("specs/pricing")] : [],
+      name,
     );
   }
+});
+
+test("the wait for the person stops while the socket reconnects, and starts again when the socket opens", () => {
+  const live = followingMaya();
+  live.hear({ type: "leave", connection: "maya-1" });
+  live.clock.tick(20_000);
+  live.drop();
+  live.failOpen();
+  live.clock.tick(20_000);
+  live.open();
+  live.clock.tick(29_999);
+  live.hear({
+    type: "join",
+    participant: tab("maya-2", "maya", { location: place() }),
+  });
+  assert.equal(following(live), "maya");
+});
+
+test("Follow catches up with a person who comes back to a place before the reader's page shows it, and a later move of the reader's own still stops it", () => {
+  const live = followingMaya();
+  for (const screen of ["specs/pricing", "specs/account", "specs/pricing"])
+    live.hear({
+      type: "location",
+      connection: "maya-1",
+      location: place(screen),
+    });
+  assert.deepEqual(live.navigations, [
+    place("specs/pricing"),
+    place("specs/account"),
+    place("specs/pricing"),
+  ]);
+  live.at("specs/pricing");
+  assert.equal(following(live), "maya");
+  live.at("specs/account");
+  assert.equal(following(live), undefined);
+});
+
+test("a page that attaches opens the place that Follow kept for it only while Follow still waits for it", () => {
+  const live = followingMaya();
+  live.detach();
+  live.hear({
+    type: "location",
+    connection: "maya-1",
+    location: place("specs/pricing"),
+  });
+  const opened: unknown[] = [];
+  const detach = live.presence.attach({ navigate: (at) => opened.push(at) });
+  assert.deepEqual(opened, [place("specs/pricing")]);
+
+  detach();
+  live.hear({
+    type: "location",
+    connection: "maya-1",
+    location: place("specs/account"),
+  });
+  live.at("specs/other");
+  live.presence.attach({ navigate: (at) => opened.push(at) });
+  assert.equal(following(live), undefined);
+  assert.deepEqual(opened, [place("specs/pricing")]);
 });
 
 test("a person whose page shows no publication offers no Go to and no Follow", () => {

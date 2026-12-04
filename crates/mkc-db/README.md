@@ -27,6 +27,12 @@ stays below the line cap.
 Migrations are append-only. Each migration is a `<YYYYMMDDHHMM>_<description>`
 directory with an `up.sql` and a `down.sql` that reverses it, and
 `migration-lock.txt` records the checksum of every SQL file.
+An `up.sql` that changes values in existing rows records the ID of each row
+that it changes, and the value that it assigns where that value differs
+between rows. Its `down.sql` restores only the recorded rows that still hold
+the assigned value, and then drops the record, as
+`202611011910_build_failure_causes` does. A condition on the current values
+alone can miss a changed row or restore a row that the `up.sql` left alone.
 `cargo xtask migration-immutability` fails when a file listed in the lock on
 `origin/main` changes, so a merged migration is frozen: change a schema with
 a new migration, never by editing SQL that has merged. There are no seed

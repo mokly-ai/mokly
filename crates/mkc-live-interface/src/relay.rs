@@ -1,6 +1,8 @@
 //! Tick publication and live subscription contracts for relay adapters.
 
 use std::collections::BTreeMap;
+use std::future::Future;
+use std::pin::Pin;
 
 use mkc_domain::ids::ProjectId;
 use serde::{Deserialize, Serialize};
@@ -87,7 +89,10 @@ pub enum InboundEvent {
     Gap,
 }
 
-/// The transport for project notices and client events between replicas.
+/// Completion of a relay's final publication.
+pub type RelayShutdown = Pin<Box<dyn Future<Output = Result<()>> + Send>>;
+
+/// The transport for project notices, presence and client events between replicas.
 #[unimock::unimock(api = LiveRelayMock)]
 pub trait LiveRelay: Send + Sync {
     /// Report whether the relay has subscribed at least once.
@@ -102,6 +107,12 @@ pub trait LiveRelay: Send + Sync {
     /// batch into messages for the same transport transaction. An empty batch
     /// needs no transport operation.
     fn publish(&self, batch: TickBatch) -> Result<()>;
+
+    /// Stop admitting this replica's updates and queue its final departures.
+    ///
+    /// The returned future reports the result after the sender processes its
+    /// earlier publications and completes the final one. The caller limits the wait.
+    fn shutdown(&self, departures: TickBatch) -> RelayShutdown;
 
     /// Subscribe to new notices, relay messages, and gaps.
     ///

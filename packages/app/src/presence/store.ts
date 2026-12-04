@@ -2,13 +2,14 @@ import type {
   MoklyViewerHandle,
   StagePointer,
   StageSelection,
+  StageView,
   StageViewEvent,
 } from "@mokly/viewer";
 
 import type { PresenceLocation, PresenceMessage } from "../api/types";
 import type { LiveClient, LiveState } from "../data/live-client";
 
-import type { Follow, FollowStep, ReaderSide } from "./follow";
+import type { Follow, ReaderSide } from "./follow";
 import {
   leaderMoved,
   notFollowing,
@@ -18,25 +19,21 @@ import {
   stageMoved,
   startFollow,
 } from "./follow";
+import { FollowSession } from "./follow-session";
+import type { PresenceHost } from "./follow-session";
+import { GoToView } from "./go-to";
 import { Outbox } from "./outbox";
 import type { PresenceClock } from "./outbox";
-import { canvasOf, emptyCanvas, peopleOf } from "./people";
+import { peopleOf } from "./people";
 import type { Person } from "./people";
 import {
   presenceCursor,
   presenceSelection,
   presenceView,
   samePlace,
-  stageView,
 } from "./place";
 import { applyPresence, emptyRoster } from "./roster";
-import {
-  barSnapshot,
-  canvasSnapshot,
-  emptyBar,
-  leaderChanged,
-} from "./snapshots";
-import type { PresenceBar } from "./snapshots";
+import { PresenceSnapshots, leaderChanged } from "./snapshots";
 
 /** Where the reader is, as the page says. */
 export interface ReaderPlace {
@@ -44,11 +41,6 @@ export interface ReaderPlace {
   publication: string | undefined;
   /** The place that `location` sends; null when it names no publication. */
   location: PresenceLocation | null;
-}
-
-/** What a page does for presence: open a person's place. */
-export interface PresenceHost {
-  navigate: (location: PresenceLocation) => void;
 }
 
 export interface PresenceOptions {
@@ -74,22 +66,25 @@ export class ProjectPresence {
   private opened = false;
   private failed = false;
   private listing = false;
-  private follow: Follow = notFollowing;
   private page: ReaderPlace | undefined;
   private section = false;
-  private host: PresenceHost | undefined;
-  private queued: PresenceLocation | undefined;
-  private handle: MoklyViewerHandle | null = null;
-  private barShown: PresenceBar = emptyBar;
-  private canvasShown = emptyCanvas;
-  private readonly listeners = new Set<() => void>();
+  /** The reader's last stage view, which Go to keeps. */
+  private view: StageView | null = null;
+  private readonly kept = new GoToView();
+  private readonly shown = new PresenceSnapshots();
   private readonly outbox: Outbox;
+  private readonly following: FollowSession;
   private leave: (() => void) | undefined;
 
   constructor(private readonly options: PresenceOptions) {
     this.outbox = new Outbox(
       (event) => options.live.send(options.projectId, event),
       options.clock,
+    );
+    this.following = new FollowSession(
+      options.clock.later,
+      (id) => this.people.find((person) => person.id === id),
+      () => this.refresh(),
     );
   }
 
@@ -106,6 +101,7 @@ export class ProjectPresence {
       if (visible()) this.outbox.shown();
       else this.outbox.hidden();
     });
+    if (!visible()) this.outbox.hidden();
     this.leave = () => {
       leaveLive();
       stopWatching();
@@ -113,22 +109,32 @@ export class ProjectPresence {
     };
   }
 
+  /**
+   * No page of the project holds the presence: the reader left its pages.
+   * Follow ends with the move that it keeps for a page, Go to keeps no view,
+   * and the tab keeps no place to send again. The socket and the people stay.
+   */
+  idle() {
+    this.page = undefined;
+    this.section = false;
+    this.kept.drop();
+    this.following.set(notFollowing);
+    this.outbox.away();
+    this.refresh();
+  }
+
   /** Leave the project's presence. */
   stop() {
+    this.idle();
     this.leave?.();
     this.leave = undefined;
   }
 
-  readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
+  readonly subscribe = this.shown.subscribe;
 
-  readonly bar = () => this.barShown;
+  readonly bar = this.shown.bar;
 
-  readonly canvas = () => this.canvasShown;
+  readonly canvas = this.shown.canvas;
 
   /** The reader's page shows a place; undefined while it resolves one. */
   place(next: ReaderPlace | undefined) {
@@ -136,6 +142,7 @@ export class ProjectPresence {
     this.page = next;
     this.outbox.place(next?.location);
     const after = next?.location;
+    this.kept.placed(after);
     const moved =
       after === undefined ||
       before === undefined ||
@@ -143,24 +150,22 @@ export class ProjectPresence {
       after === null ||
       !samePlace(before, after);
     if (moved) this.section = false;
-    if (after !== undefined && moved) this.run(readerMoved(...this.step()));
+    if (after !== undefined && moved)
+      this.following.run(readerMoved(...this.step()));
     this.refresh();
   }
 
-  /** Let a page open places; returns the function that detaches it. */
+  /**
+   * Let a page open places, also the one that Follow keeps for the next page;
+   * returns the function that detaches it.
+   */
   attach(host: PresenceHost): () => void {
-    this.host = host;
-    const queued = this.queued;
-    this.queued = undefined;
-    if (queued) host.navigate(queued);
-    return () => {
-      if (this.host === host) this.host = undefined;
-    };
+    return this.following.attach(host);
   }
 
-  /** The viewer's handle, which sets the view that Follow takes. */
+  /** The viewer's handle, which sets the views of Follow and Go to. */
   readonly stage = (handle: MoklyViewerHandle | null) => {
-    this.handle = handle;
+    this.following.stage(handle);
     this.section = false;
   };
 
@@ -171,14 +176,18 @@ export class ProjectPresence {
     );
   };
 
-  readonly stageViewChange = ({ view, reader }: StageViewEvent) => {
+  readonly stageViewChange = (event: StageViewEvent) => {
+    const { view, reader } = event;
     const publication = this.page?.publication;
     this.outbox.stageView(
       publication === undefined ? null : presenceView(view, publication),
     );
+    this.view = view;
     this.section = view !== null;
+    const kept = this.kept.viewed(event, this.page?.location);
+    if (kept) this.following.keep(kept);
     const [follow, leader, side] = this.step();
-    this.run(
+    this.following.run(
       stageMoved(follow, { shows: view !== null, reader }, leader, side),
     );
     this.refresh();
@@ -193,13 +202,15 @@ export class ProjectPresence {
     );
   };
 
-  /** Open the place of a person once. */
+  /** Open the place of a person once, keeping the reader's own view. */
   goTo(person: string) {
     const place = this.people.find(({ id }) => id === person)?.location;
+    if (place) this.kept.open(place, this.page?.location, this.view);
+    else this.kept.drop();
     const commands = place
       ? [{ kind: "navigate" as const, location: place }]
       : [];
-    this.run({ follow: notFollowing, commands });
+    this.following.run({ follow: notFollowing, commands });
     this.refresh();
   }
 
@@ -207,12 +218,13 @@ export class ProjectPresence {
   startFollowing(person: string) {
     const leader = this.people.find(({ id }) => id === person);
     if (!leader?.location) return;
-    this.run(startFollow(leader, this.side()));
+    this.kept.drop();
+    this.following.run(startFollow(leader, this.side()));
     this.refresh();
   }
 
   stopFollowing() {
-    this.follow = notFollowing;
+    this.following.set(notFollowing);
     this.refresh();
   }
 
@@ -223,7 +235,7 @@ export class ProjectPresence {
       this.opened = true;
       this.listing = true;
       this.outbox.opened();
-    } else this.follow = socketDown(this.follow);
+    } else this.following.set(socketDown(this.following.state));
     this.refresh();
   }
 
@@ -233,21 +245,15 @@ export class ProjectPresence {
   }
 
   private hear(message: PresenceMessage) {
-    const before = this.leader();
+    const before = this.following.leader();
     this.roster = applyPresence(this.roster, message);
     this.people = peopleOf(this.roster, this.options.reader);
     if (message.type === "presence" && this.listing) {
       this.listing = false;
-      this.run(socketBack(...this.step()));
-    } else if (leaderChanged(before, this.leader()))
-      this.run(leaderMoved(...this.step()));
+      this.following.run(socketBack(...this.step()));
+    } else if (leaderChanged(before, this.following.leader()))
+      this.following.run(leaderMoved(...this.step()));
     this.refresh();
-  }
-
-  private leader(): Person | undefined {
-    const follow = this.follow;
-    if (follow.kind === "off") return undefined;
-    return this.people.find(({ id }) => id === follow.leader);
   }
 
   private side(): ReaderSide {
@@ -255,35 +261,14 @@ export class ProjectPresence {
   }
 
   private step(): [Follow, Person | undefined, ReaderSide] {
-    return [this.follow, this.leader(), this.side()];
-  }
-
-  private run(step: FollowStep) {
-    this.follow = step.follow;
-    for (const command of step.commands) {
-      if (command.kind === "view")
-        this.handle?.setStageView(stageView(command.view));
-      else if (this.host) this.host.navigate(command.location);
-      else this.queued = command.location;
-    }
+    return [this.following.state, this.following.leader(), this.side()];
   }
 
   private refresh() {
-    const reconnecting = this.opened && this.socket === "down" && this.failed;
-    const bar = barSnapshot(this.barShown, this.people, {
-      reconnecting,
-      following: this.leader()?.id,
+    this.shown.update(this.roster, this.people, {
+      reconnecting: this.opened && this.socket === "down" && this.failed,
+      following: this.following.leader()?.id,
+      publication: this.page?.publication,
     });
-    // While the channel reconnects, the canvas draws no pointer and no
-    // selection, and the catalogue keeps the people's last places.
-    const roster = reconnecting ? emptyRoster : this.roster;
-    const canvas = canvasSnapshot(
-      this.canvasShown,
-      canvasOf(roster, bar.people, this.page?.publication),
-    );
-    if (bar === this.barShown && canvas === this.canvasShown) return;
-    this.barShown = bar;
-    this.canvasShown = canvas;
-    for (const listener of this.listeners) listener();
   }
 }

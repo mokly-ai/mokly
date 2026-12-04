@@ -1,6 +1,8 @@
 /** What the registry keeps: a presence that starts and stops. */
 export interface Presence {
   start: () => void;
+  /** No holder holds the presence: the reader left the project's pages. */
+  idle: () => void;
   stop: () => void;
 }
 
@@ -26,10 +28,10 @@ interface Entry<T> {
 /**
  * One presence for each project and reader in the document. The layout route
  * of the project's pages holds it while the reader is on one of them. When the
- * last holder lets it go, it stops after `graceMs`, so an address that passes
- * through another route, such as a permalink that resolves to the project,
- * keeps the same socket, people and follow, and the others see no leave and
- * join.
+ * last holder lets it go, the presence goes idle at once and stops after
+ * `graceMs`, so an address that passes through another route, such as a
+ * permalink that resolves to the project, keeps the same socket and people,
+ * and the others see no leave and join.
  */
 export function createPresenceRegistry<T extends Presence>(options: {
   make: (projectId: string, reader: string) => T;
@@ -63,6 +65,7 @@ export function createPresenceRegistry<T extends Presence>(options: {
           released = true;
           held.holders -= 1;
           if (held.holders > 0) return;
+          held.presence.idle();
           held.cancelStop = options.later(options.graceMs, () => {
             held.cancelStop = undefined;
             if (held.holders > 0 || entries.get(key) !== held) return;

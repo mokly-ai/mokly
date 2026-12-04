@@ -11,6 +11,7 @@ import type {
   KeyboardEvent,
   PointerEvent,
   ReactNode,
+  Ref,
   RefObject,
 } from "react";
 
@@ -92,17 +93,20 @@ function documentOrder(first: HTMLElement, second: HTMLElement): number {
  * and End go to the first and the last. Enter and Space press a row, as a
  * button and a link take them, and Space follows a link too. A key pressed
  * anywhere else in the body, such as in the Theme choice, is left alone.
- * `firstRef` receives the first row, which a popover focuses as it opens.
+ * `firstRef` receives the first row, which a popover focuses as it opens, and
+ * `bodyRef` the body itself.
  */
 export function MenuBody({
   first,
   firstRef,
+  bodyRef,
   className,
   style,
   children,
 }: {
   first: string;
   firstRef?: RefObject<HTMLElement | null>;
+  bodyRef?: Ref<HTMLDivElement>;
   className: string;
   style?: CSSProperties;
   children: ReactNode;
@@ -139,7 +143,12 @@ export function MenuBody({
   };
   return (
     <MenuFocusContext.Provider value={focus}>
-      <div className={className} style={style} onKeyDown={onKeyDown}>
+      <div
+        ref={bodyRef}
+        className={className}
+        style={style}
+        onKeyDown={onKeyDown}
+      >
         {children}
       </div>
     </MenuFocusContext.Provider>

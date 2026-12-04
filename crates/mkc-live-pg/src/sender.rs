@@ -13,6 +13,7 @@ use tokio_postgres::{Client, Config, NoTls};
 use crate::backoff::Backoff;
 use crate::payload::{RELAY_CHANNEL, encode, encode_gaps};
 use crate::pending_gaps::{PendingGaps, tick_projects};
+use crate::publications::{PendingPublications, Publication};
 use crate::relay::{Failure, PgConnection};
 
 const NOTIFY_BATCH: &str = "
@@ -39,8 +40,12 @@ impl Sender {
         config: Config,
         batches: mpsc::Receiver<TickBatch>,
         gaps: Arc<PendingGaps>,
+        pending: Arc<PendingPublications>,
     ) {
-        run_sender(batches, &gaps, &|| Box::pin(Self::connect(&config))).await;
+        run_sender(batches, &gaps, &pending, &|| {
+            Box::pin(Self::connect(&config))
+        })
+        .await;
     }
 
     async fn publish(&mut self, payloads: &[String]) -> Result<()> {
@@ -59,32 +64,45 @@ impl Sender {
 pub(super) async fn run_sender(
     mut batches: mpsc::Receiver<TickBatch>,
     gaps: &PendingGaps,
+    pending: &PendingPublications,
     connect: &Connector<'_>,
 ) {
     let mut sender = None;
     let mut backoff = Backoff::default();
     let mut next_attempt = None;
     let mut dropped_ticks = 0_u64;
-    while let Some(batch) = batches.recv().await {
+    while let Some(publication) = pending.recv(&mut batches).await {
+        let batch = match publication {
+            Publication::Tick(batch) => batch,
+            Publication::Final(final_publication) => {
+                let batch = final_publication.departures;
+                let result = async {
+                    if tick_projects(&batch).next().is_none() {
+                        return Ok(());
+                    }
+                    let payloads = encode_batch(gaps, batch)?;
+                    send_tick(&mut sender, connect, gaps, payloads).await
+                }
+                .await;
+                let _ = final_publication.completed.send(result);
+                return;
+            }
+        };
         if next_attempt.is_some_and(|at| Instant::now() < at) {
             gaps.extend(tick_projects(&batch));
             dropped_ticks = dropped_ticks.saturating_add(1);
             continue;
         }
         let projects = tick_projects(&batch).collect::<Vec<_>>();
-        let encoded = match encode(batch) {
-            Ok(encoded) => encoded,
+        let payloads = match encode_batch(gaps, batch) {
+            Ok(payloads) => payloads,
             Err(error) => {
                 gaps.extend(projects);
                 tracing::warn!(%error, "live relay could not encode a tick");
                 continue;
             }
         };
-        if let Some((project, update_bytes)) = encoded.largest_dropped_update {
-            tracing::warn!(%project, update_bytes, "live relay dropped oversized updates from a tick");
-        }
-        gaps.extend(encoded.dropped_projects);
-        match send_tick(&mut sender, connect, gaps, encoded.payloads).await {
+        match send_tick(&mut sender, connect, gaps, payloads).await {
             Ok(()) => {
                 if dropped_ticks != 0 {
                     tracing::info!(dropped_ticks, "live sender reconnected");
@@ -105,6 +123,15 @@ pub(super) async fn run_sender(
             }
         }
     }
+}
+
+fn encode_batch(gaps: &PendingGaps, batch: TickBatch) -> Result<Vec<String>> {
+    let encoded = encode(batch)?;
+    if let Some((project, update_bytes)) = encoded.largest_dropped_update {
+        tracing::warn!(%project, update_bytes, "live relay dropped oversized updates from a tick");
+    }
+    gaps.extend(encoded.dropped_projects);
+    Ok(encoded.payloads)
 }
 
 async fn send_tick(

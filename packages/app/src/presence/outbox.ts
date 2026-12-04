@@ -75,15 +75,20 @@ class Throttle<T> {
  * What the reader's tab tells the others of the project about itself. It
  * keeps the reader's place, view and selection, sends each change while the
  * socket is open, and sends all three again when a socket opens. The server
- * keeps no pointer, so a pointer goes only as the reader moves it.
+ * keeps no pointer, so a pointer goes only as the reader moves it. A hidden
+ * tab sends nothing that makes it the reader's most recently active tab: it
+ * keeps its place, and the view of a socket that opened, until it shows.
  */
 export class Outbox {
-  /** Undefined until the page knows its place. */
+  /** Undefined until a page of the project knows its place. */
   private location: PresenceLocation | null | undefined;
   private view: PresenceView | null = null;
   private selection: PresenceSelection | null = null;
   /** Whether the last pointer that went named a point. */
   private pointing = false;
+  private visible = true;
+  /** Whether a socket opened while the tab was hidden and has no view yet. */
+  private viewOwed = false;
   private readonly views: Throttle<PresenceView | null>;
   private readonly cursors: Throttle<PresenceCursor | null>;
 
@@ -99,23 +104,43 @@ export class Outbox {
     });
   }
 
-  /** A socket opened: send the place, the view and the selection. */
+  /**
+   * A socket opened: send the place, the view and the selection. A hidden tab
+   * sends its place and its view when it shows.
+   */
   opened() {
     this.pointing = false;
     this.cursors.drop();
-    if (this.location !== undefined)
-      this.send({ type: "location", location: this.location });
-    this.views.soon(this.view);
+    if (this.visible) {
+      if (this.location !== undefined)
+        this.send({ type: "location", location: this.location });
+      this.viewOwed = false;
+      this.views.soon(this.view);
+    } else {
+      this.views.drop();
+      this.viewOwed = true;
+    }
     this.send({ type: "selection", selection: this.selection });
   }
 
-  /** The reader's place; undefined while the page resolves it. */
+  /**
+   * The reader's place; undefined while the page resolves it. A hidden tab
+   * keeps a new place until it shows.
+   */
   place(location: PresenceLocation | null | undefined) {
     if (location === undefined) return;
     if (this.location !== undefined && sameLocation(this.location, location))
       return;
     this.location = location;
-    this.send({ type: "location", location });
+    if (this.visible) this.send({ type: "location", location });
+  }
+
+  /**
+   * The reader left the project's pages: the tab keeps no place to send
+   * again, until a page of the project shows one.
+   */
+  away() {
+    this.location = undefined;
   }
 
   stageView(view: PresenceView | null) {
@@ -134,17 +159,23 @@ export class Outbox {
 
   /** The tab hid: its pointer leaves the others' stages. */
   hidden() {
+    this.visible = false;
     if (this.pointing) this.cursors.soon(null);
     else this.cursors.drop();
   }
 
   /**
    * The tab showed again: its place goes again, so the others take this tab,
-   * which the reader looks at, as the reader's most recently active tab.
+   * which the reader looks at, as the reader's most recently active tab, and
+   * so does the view that a socket opened without.
    */
   shown() {
+    this.visible = true;
     if (this.location !== undefined)
       this.send({ type: "location", location: this.location });
+    if (!this.viewOwed) return;
+    this.viewOwed = false;
+    this.views.soon(this.view);
   }
 
   dispose() {

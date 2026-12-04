@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { ClientEvent } from "../../api/types";
 
-import { frame, place, presenceFixture } from "./fixture";
+import { frame, place, presenceFixture, tab } from "./fixture";
 
 const shown = {
   screenPath: "specs/home",
@@ -144,6 +144,62 @@ test("a tab that shows again sends its place again, once it knows one and while 
   assert.deepEqual(kinds(live.sent, "location").slice(4), [
     { type: "location", location: null },
   ]);
+});
+
+test("a hidden tab that follows a person keeps the place that Follow opens, and sends it when the tab shows", () => {
+  const live = presenceFixture();
+  live.at("specs/home");
+  live.shows();
+  live.open(tab("maya-1", "maya", { location: place("specs/home") }));
+  live.presence.startFollowing("maya");
+  live.hide();
+  const start = live.sent.length;
+  live.hear({
+    type: "location",
+    connection: "maya-1",
+    location: place("specs/pricing"),
+  });
+  assert.deepEqual(live.navigations, [place("specs/pricing")]);
+  live.at("specs/pricing");
+  live.clock.tick(100);
+  assert.deepEqual(kinds(live.sent.slice(start), "location"), []);
+  live.show();
+  assert.deepEqual(kinds(live.sent.slice(start), "location"), [
+    { type: "location", location: place("specs/pricing") },
+  ]);
+});
+
+test("a socket that opens while the tab is hidden sends the selection, then the place and the view when the tab shows", () => {
+  const live = presenceFixture();
+  live.at("specs/home");
+  live.presence.stageViewChange({
+    view: { zoom: 0.5, frame: shown, x: 1, y: 2 },
+    reader: true,
+  });
+  live.hide();
+  live.open();
+  live.clock.tick(100);
+  assert.deepEqual(live.sent, [{ type: "selection", selection: null }]);
+  live.show();
+  live.clock.tick(100);
+  assert.deepEqual(live.sent.slice(1), [
+    { type: "location", location: place("specs/home") },
+    { type: "view", view: { zoom: 0.5, frame: frame(), x: 1, y: 2 } },
+  ]);
+});
+
+test("after the reader leaves the project's pages, a tab that shows sends no place again until a page of the project shows one", () => {
+  const live = presenceFixture();
+  live.at("specs/home");
+  live.open();
+  live.presence.idle();
+  live.hide();
+  live.show();
+  assert.deepEqual(kinds(live.sent, "location"), [
+    { type: "location", location: place("specs/home") },
+  ]);
+  live.at("specs/home");
+  assert.equal(kinds(live.sent, "location").length, 2);
 });
 
 test("the place goes when it changes, the selection at once, and nothing goes again after a resync", () => {

@@ -24,6 +24,8 @@ export function Action({
   whole,
   lead,
   iconOnly,
+  hasPopup,
+  expanded,
   content,
 }: {
   label: string;
@@ -57,6 +59,10 @@ export function Action({
   block?: boolean;
   /** Keep a constrained chrome label on one ellipsized line. */
   singleLine?: boolean;
+  /** The control opens a menu, which assistive technology announces. */
+  hasPopup?: "menu";
+  /** Whether the control's menu is open in the drawing. */
+  expanded?: boolean;
 }) {
   // The registered Button refuses an `undefined` prop value, so each optional
   // prop reaches it only when the caller gave it one.
@@ -70,6 +76,8 @@ export function Action({
     ...(block === undefined ? {} : { block }),
     ...(singleLine === undefined ? {} : { singleLine }),
     ...(lead === undefined ? {} : { lead }),
+    ...(hasPopup === undefined ? {} : { hasPopup }),
+    ...(expanded === undefined ? {} : { expanded }),
     ...(content === undefined ? {} : { content }),
   };
   const control = (

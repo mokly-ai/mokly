@@ -1,6 +1,7 @@
 import { defineScreen } from "@mokly/mokly";
 
 import {
+  ViewerListedMenuScreen,
   ViewerPeopleMenuScreen,
   ViewerPersonMenuScreen,
 } from "../../../../screens/product/viewer/presence-menu-screen";
@@ -9,6 +10,7 @@ import {
 const screens = {
   default: ViewerPersonMenuScreen,
   people: ViewerPeopleMenuScreen,
+  "from-list": ViewerListedMenuScreen,
 };
 
 export default defineScreen({
@@ -19,6 +21,7 @@ export default defineScreen({
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
     "docs/protocol/cloud/product-mockups-viewer-presence.md",
+    "docs/protocol/cloud/live-presence.md",
     "docs/protocol/cloud/viewer-chrome.md",
   ],
   tags: ["product", "canvas", "viewer", "presence", "menu"],
@@ -26,7 +29,7 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "people"] } },
+    properties: { state: { enum: ["default", "people", "from-list"] } },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -38,9 +41,17 @@ export default defineScreen({
       slug: "people",
       title: "Standalone · Person menu · People here",
       description:
-        "Standalone — the list of people: the full bar's overflow lists the four that its stack has no room for, and the compact bar's control lists all seven. Each row names a person and where they are, and opens their menu. A phone opens the list as a bottom sheet titled People here.",
+        "Standalone — the list of people: the full bar's overflow lists the four that its stack has no room for, and the compact bar's control lists all seven. Each row names a person and where they are, and opens their menu in the list's place. The rows of Alex and Jordan Lee lead to the drawings of their menus.",
       tags: ["product", "canvas", "viewer", "presence", "menu"],
       props: { state: "people" },
+    },
+    {
+      slug: "from-list",
+      title: "Standalone · Person menu · From the list",
+      description:
+        "Standalone — Jordan Lee's menu, which their row in the list opens in the list's place: under the overflow on the full bar, and under the compact bar's control. Go to leads to many people on the branch, where Jordan Lee is. No drawing follows Jordan Lee, so Follow leads nowhere in the catalogue. A phone opens the menu as a bottom sheet titled with Jordan Lee and their place.",
+      tags: ["product", "canvas", "viewer", "presence", "menu"],
+      props: { state: "from-list" },
     },
   ],
 });

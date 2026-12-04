@@ -6,8 +6,9 @@ import { PersonAvatar } from "./presence-avatar";
 import type { AvatarPerson } from "./presence-avatar";
 
 /**
- * Whom the reader follows, and the way to stop. A pan, a zoom, a press on
- * another screen or a key press also stops following.
+ * Whom the reader follows, and the way to stop. The live presence contract,
+ * `docs/protocol/cloud/live-presence.md`, says which moves of the reader also
+ * stop following.
  */
 interface FollowProps {
   person: AvatarPerson;

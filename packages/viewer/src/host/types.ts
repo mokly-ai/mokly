@@ -56,6 +56,7 @@ export interface StageView {
   y: number;
 }
 export interface StageViewEvent {
+  /** Null while the canvas holds no section or when the viewer ends its reports. */
   view: StageView | null;
   reader: boolean;
 }
@@ -149,6 +150,7 @@ export interface MoklyViewerHandle {
   scrollToInstance(instance: InstanceRef): Promise<void>;
   startPick(): Promise<void>;
   cancelPick(): void;
+  /** Move the stage while no reader move waits for its report. */
   setStageView(view: StageView): void;
 }
 export interface ViewerEvents {

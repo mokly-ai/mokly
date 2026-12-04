@@ -1,0 +1,102 @@
+import type { MoklyViewerHandle, StageView } from "@mokly/viewer";
+
+import type { PresenceLocation } from "../api/types";
+
+import type { Follow, FollowStep } from "./follow";
+import {
+  absenceEnded,
+  absenceMs,
+  attached,
+  notFollowing,
+  queue,
+  waitsForLeader,
+} from "./follow";
+import type { PresenceClock } from "./outbox";
+import type { Person } from "./people";
+import { stageView } from "./place";
+
+/** What a page does for presence: open a person's place. */
+export interface PresenceHost {
+  navigate: (location: PresenceLocation) => void;
+}
+
+/**
+ * Follow as it runs in the reader's tab: its state, its wait for a person
+ * whose tabs all left the reader's list, the page that opens the places of
+ * Follow and Go to, and the stage that takes their views.
+ */
+export class FollowSession {
+  private follow: Follow = notFollowing;
+  private cancelWait: (() => void) | undefined;
+  private host: PresenceHost | undefined;
+  private handle: MoklyViewerHandle | null = null;
+
+  constructor(
+    private readonly later: PresenceClock["later"],
+    /** The person of a user ID, while the reader's list holds them. */
+    private readonly person: (id: string) => Person | undefined,
+    /** The wait for an absent person ended Follow. */
+    private readonly ended: () => void,
+  ) {}
+
+  get state(): Follow {
+    return this.follow;
+  }
+
+  /** The person whom the reader follows, while the reader's list holds them. */
+  leader(): Person | undefined {
+    const follow = this.follow;
+    return follow.kind === "off" ? undefined : this.person(follow.leader);
+  }
+
+  /** Take Follow's next state, and wait for an absent person while it does. */
+  set(next: Follow) {
+    this.follow = next;
+    if (!waitsForLeader(next)) {
+      this.cancelWait?.();
+      this.cancelWait = undefined;
+      return;
+    }
+    this.cancelWait ??= this.later(absenceMs, () => {
+      this.cancelWait = undefined;
+      this.set(absenceEnded(this.follow));
+      this.ended();
+    });
+  }
+
+  /**
+   * Take a step: Follow's next state, then each place to open and each view
+   * to set. Without a page, Follow keeps the newest place for the next one.
+   */
+  run(step: FollowStep) {
+    this.set(step.follow);
+    for (const command of step.commands) {
+      if (command.kind === "view")
+        this.handle?.setStageView(stageView(command.view));
+      else if (this.host) this.host.navigate(command.location);
+      else this.set(queue(this.follow, command.location));
+    }
+  }
+
+  /**
+   * Let a page open places, also the one that Follow keeps for the next page;
+   * returns the function that detaches it.
+   */
+  attach(host: PresenceHost): () => void {
+    this.host = host;
+    this.run(attached(this.follow));
+    return () => {
+      if (this.host === host) this.host = undefined;
+    };
+  }
+
+  /** The viewer's handle, which sets the views of Follow and Go to. */
+  stage(handle: MoklyViewerHandle | null) {
+    this.handle = handle;
+  }
+
+  /** Give the stage back a view of the reader's own, as Go to keeps it. */
+  keep(view: StageView) {
+    this.handle?.setStageView(view);
+  }
+}

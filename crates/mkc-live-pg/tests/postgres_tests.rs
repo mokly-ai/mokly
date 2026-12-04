@@ -28,6 +28,8 @@ mod build_notices;
 mod clock;
 #[path = "postgres/database.rs"]
 mod database;
+#[path = "postgres/departures.rs"]
+mod departures;
 #[path = "postgres/presence.rs"]
 mod presence;
 #[path = "postgres/support.rs"]

@@ -211,6 +211,32 @@ them, and the report is `.context/live-presence-cursors/reports/m2-docs.md`.
   pages keep the reader present, with no place.
 - **The contract names the colour hash, 2026-12-04,** so a second client
   draws the same colour for a person.
+- **A view key, not any key, stops Follow, 2026-12-04.** This replaces the
+  "key press" of the call "Following stops when the reader moves". A canvas
+  key that moves the view stops Follow. Search and Escape do not.
+- **A reader's own move wins over a host view in the same frame,
+  2026-12-04.** While a reader move waits for its report, `setStageView`
+  does nothing, so Follow stops and the reader keeps the view. Review
+  finding 2.
+- **Follow pauses for any absence of the person, 2026-12-04.** This
+  replaces the call that Follow stops when the leader leaves or expires.
+  Follow pauses when the reader's list holds no connection of the person,
+  resumes when one appears, and stops after the 30-second expiry. A
+  reconnect of either side then keeps Follow. Review finding 101.
+- **Go to keeps the reader's own zoom and pan, 2026-12-04,** as Cal decided
+  on 2026-11-24. The contract text that let Go to open in Fit was wrong. The
+  view is kept where the destination shows the reader's frame, and another
+  layout opens in Fit. Review finding 204.
+- **A hidden tab sends nothing that counts as activity, 2026-12-04.** A null
+  cursor is not activity, and a hidden tab keeps its place changes until it
+  shows, so a hidden follower does not take the person's place. Review
+  finding 205.
+- **Ending a viewer ends its reports, 2026-12-04.** The viewer reports null
+  for its selection, view and pointer when it unmounts. Review finding 202.
+- **Rule for these calls, 2026-12-04.** A call that changes a rule which this
+  branch wrote from an earlier call of mine, and which no recorded decision
+  of Cal covers, is my own call. A change to a rule on `origin/main`, to a
+  published package, to the API, or to a check waits for Cal.
 - **New pages hold the overflow.** `mokly-viewer-presence.md` and
   `mokly-frame-probe-wire-v6.md` exist because their parent pages are at the
   250-line cap.

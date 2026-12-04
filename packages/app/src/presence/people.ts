@@ -43,8 +43,9 @@ export const emptyCanvas: CanvasPresence = {
 };
 
 /**
- * A person's most recently active tab: the one whose place, pointer or view
- * the client heard last, or, before it heard any, the last one in the list.
+ * A person's most recently active tab: the one whose place, view or pointer
+ * on the stage the client heard last, or, before it heard any, the last one
+ * in the list.
  */
 function activeTab(
   tabs: readonly Participant[],

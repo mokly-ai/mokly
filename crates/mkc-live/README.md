@@ -21,6 +21,9 @@ Each socket gets a random connection ID. The hub sends its initial presence
 list and later changes, and sends a fresh list after each resync. Dropping
 the handle removes the connection.
 
+`LiveHub::shutdown` closes the sockets and starts the final relay publication.
+The caller can wait for its completion within its shutdown limit.
+
 The `test-support` feature provides `MemoryRelay`. Share one relay across
 test hubs to pass client events and inject notices or gaps.
 

@@ -17,6 +17,11 @@ export interface BarPresence {
   following?: PresencePerson;
   /** Whether the live channel reconnects, so the people wait. */
   reconnecting?: boolean;
+  /**
+   * The menu that the drawing opens over the bar: a person's, or the list of
+   * people. The control under which it stands is drawn open.
+   */
+  menu?: PresencePerson | "people";
 }
 
 /** The branch of the drawings, by the compact bar's name. */

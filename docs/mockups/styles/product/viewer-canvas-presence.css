@@ -267,21 +267,3 @@
 [data-color-scheme] .fo-presence-menu-head {
   padding-bottom: 0;
 }
-
-/* Where each open menu stands: its end edge on the end edge of the control
-   that opens it. After the people, the full bar's end slot holds History's
-   clock, Share and the avatar, and the compact bar holds More. */
-[data-color-scheme] .fo-presence-menu-layer.fo-full-bar-only {
-  inset-inline-end: calc(
-    var(--fo-canvas-bar-end) + var(--fo-presence-menu-end)
-  );
-}
-[data-color-scheme] .fo-presence-menu-layer.fo-compact-bar-only {
-  inset-inline-end: calc(var(--fo-canvas-compact-end) + 5.75rem);
-}
-[data-color-scheme] .fo-presence-menu-person {
-  --fo-presence-menu-end: 10.6875rem;
-}
-[data-color-scheme] .fo-presence-menu-people {
-  --fo-presence-menu-end: 9.25rem;
-}

@@ -10,7 +10,7 @@ use mkc_domain::ids::ProjectId;
 use mkc_live::connection::ClientEventKind;
 use mkc_live::memory::MemoryRelay;
 use mkc_live_interface::messages::Notice;
-use mkc_live_interface::relay::ProjectNotice;
+use mkc_live_interface::relay::{LiveRelay, ProjectNotice};
 use mkc_store_interface::store::{Callback, Store};
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime::SystemRuntime;
@@ -52,6 +52,13 @@ impl Harness {
     }
 
     pub(super) fn start_with_relay(relay: Arc<MemoryRelay>) -> Option<Self> {
+        Self::start_with_transport(relay.clone(), relay)
+    }
+
+    pub(super) fn start_with_transport(
+        relay: Arc<MemoryRelay>,
+        transport: Arc<dyn LiveRelay>,
+    ) -> Option<Self> {
         let schema = ScratchSchema::create("live_api")?;
         let listener = BoundListener::bind();
         let address = listener.address;
@@ -59,7 +66,7 @@ impl Harness {
         let clock = Arc::new(Clock::new());
         let app = ConfiguredApplicationFactory {
             runtime: clock.clone(),
-            live_relay: Some(relay.clone()),
+            live_relay: Some(transport),
             live_event_kinds: &[ClientEventKind {
                 name: TEST_EVENT_KIND,
                 coalesce_key: None,

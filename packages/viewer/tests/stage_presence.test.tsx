@@ -122,6 +122,66 @@ test("a selected variant frame reports its own entry path and clears on Escape",
   ]);
 });
 
+test("unmount clears the reported selection, view and pointer once", async (t) => {
+  const variant = "components/action/default";
+  const { canvas, mounts, nextFrame, pointers, selections, viewer, views } =
+    await stageViewer(t, variant);
+  const ref = { ...DESKTOP, screenPath: variant };
+  const stage = canvas.querySelector(".mbk-canvas-stage");
+  const frame = canvas.querySelector(
+    `iframe[data-workspace-variant="${variant}"]`,
+  );
+  const mount = mounts.find(({ url }) => url.pathname.includes(variant));
+  assert.ok(stage && frame && mount?.onEvent);
+  t.mock.method(
+    stage,
+    "getBoundingClientRect",
+    () => new DOMRect(0, 0, 1800, 1100),
+  );
+  t.mock.method(
+    frame,
+    "getBoundingClientRect",
+    () => new DOMRect(50, 50, 100, 100),
+  );
+  fireEvent.pointerOver(frame, {
+    pointerType: "mouse",
+    clientX: 60,
+    clientY: 70,
+  });
+  mount.onEvent({
+    type: "canvas-pointer",
+    x: 10,
+    y: 20,
+    scrollX: 0,
+    scrollY: 0,
+  });
+  nextFrame();
+  assert.deepEqual(pointers.at(-1), { frame: ref, x: 10, y: 20, dx: 0, dy: 0 });
+  assert.deepEqual(selections.at(-1), { frame: ref });
+  assert.ok(views.at(-1)?.view);
+  const starts = {
+    pointers: pointers.length,
+    selections: selections.length,
+    views: views.length,
+  };
+
+  mount.onEvent({
+    type: "canvas-pointer",
+    x: 11,
+    y: 21,
+    scrollX: 0,
+    scrollY: 0,
+  });
+  viewer.unmount();
+  assert.deepEqual(selections.slice(starts.selections), [null]);
+  assert.deepEqual(views.slice(starts.views), [{ view: null, reader: false }]);
+  assert.deepEqual(pointers.slice(starts.pointers), [null]);
+  nextFrame();
+  assert.equal(views.length, starts.views + 1);
+  assert.equal(pointers.length, starts.pointers + 1);
+  assert.equal(selections.length, starts.selections + 1);
+});
+
 test("the pointer uses document points and gap offsets, and skips touch and frames without pointer reports", async (t) => {
   const { canvas, mounts, nextFrame, pointers } = await stageViewer(t, HOME);
   const stage = canvas.querySelector(".mbk-canvas-stage");

@@ -1,6 +1,6 @@
 import { Popover } from "@firna/ui/popover";
-import { useRef } from "react";
-import type { ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
+import type { ReactNode, RefCallback } from "react";
 
 import { Icon } from "../components/icons";
 import { useCompact } from "../layout/viewport";
@@ -10,7 +10,7 @@ import { PresenceMenuBody } from "./presence-menu";
 import type {
   BarPerson,
   MenuActions,
-  MenuTarget,
+  MenuChoice,
   OpenMenu,
 } from "./presence-menu";
 
@@ -21,9 +21,12 @@ export interface PresenceSlotInput {
   /** Whether the live channel reconnects, so the people wait. */
   reconnecting: boolean;
   following?: BarPerson;
-  /** The open menu, which lives above the bar, as More's state does. */
+  /**
+   * The open menu, which lives above the bar, as More's state does, with
+   * what its control shows now.
+   */
   menu?: OpenMenu;
-  onMenu: (menu: OpenMenu | undefined) => void;
+  onMenu: (menu: MenuChoice | undefined) => void;
   onGoTo: (id: string) => void;
   onFollow: (id: string) => void;
   onStop: () => void;
@@ -49,41 +52,72 @@ export function ReconnectStatus() {
  * One control of the people and the menu that it opens: a non-modal popover
  * under it on a pointer viewport. On a touch viewport the viewer screen opens
  * the menu as the panel's bottom sheet instead, and the control only reports
- * it open.
+ * it open. The menu shows what the control names now. When the control goes
+ * while focus is on it or in its menu, `onFocusLost` hears of it.
  */
 export function MenuControl({
   input,
   control,
-  target,
   label,
   trigger,
+  onFocusLost,
 }: {
   input: PresenceSlotInput;
   control: string;
-  target: MenuTarget;
   label: string;
-  trigger: (open: boolean, toggle: () => void) => ReactNode;
+  /** Draws the control; `anchor` takes the element that holds it. */
+  trigger: (
+    open: boolean,
+    toggle: () => void,
+    anchor: RefCallback<HTMLElement>,
+  ) => ReactNode;
+  onFocusLost?: () => void;
 }) {
   const touch = useCompact();
   const first = useRef<HTMLElement | null>(null);
   const shown = input.menu?.control === control ? input.menu : undefined;
-  const show = (next: MenuTarget | undefined) =>
-    input.onMenu(next && { control, target: next });
+  const choose = (person?: string) =>
+    input.onMenu(person === undefined ? { control } : { control, person });
   const actions: MenuActions = {
-    onShow: show,
+    onPerson: choose,
     onGoTo: input.onGoTo,
     onFollow: input.onFollow,
   };
+  const anchor = useRef<HTMLElement | null>(null);
+  const body = useRef<HTMLElement | null>(null);
+  const holdAnchor = useCallback((element: HTMLElement | null) => {
+    anchor.current = element;
+  }, []);
+  const holdBody = useCallback((element: HTMLDivElement | null) => {
+    body.current = element;
+  }, []);
+  const lost = useRef(onFocusLost);
+  useLayoutEffect(() => {
+    lost.current = onFocusLost;
+  });
+  // The control goes before its elements leave the page, so focus is still
+  // where the reader had it.
+  useLayoutEffect(
+    () => () => {
+      const active = anchor.current?.ownerDocument.activeElement;
+      if (!active) return;
+      if (anchor.current?.contains(active) || body.current?.contains(active))
+        lost.current?.();
+    },
+    [],
+  );
   return (
     <Popover
       {...menuPopover}
       label={label}
       open={shown !== undefined && !touch}
-      onOpenChange={(open) => show(open ? target : undefined)}
+      onOpenChange={(open) => input.onMenu(open ? { control } : undefined)}
       initialFocusRef={first}
       trigger={() =>
-        trigger(shown !== undefined, () =>
-          show(shown === undefined ? target : undefined),
+        trigger(
+          shown !== undefined,
+          () => (shown === undefined ? choose() : input.onMenu(undefined)),
+          holdAnchor,
         )
       }
     >
@@ -94,6 +128,7 @@ export function MenuControl({
             people={input.people}
             actions={actions}
             firstRef={first}
+            bodyRef={holdBody}
             style={popoverBody(placement)}
           />
         )

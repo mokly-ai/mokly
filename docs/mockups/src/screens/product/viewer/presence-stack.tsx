@@ -12,9 +12,11 @@ import type { SlotBar } from "./published-bar";
  * before More on the compact bar. Each control is the registered Button
  * through `Action`, which a published slot leads nowhere, as the bar's other
  * controls do. A person's avatar opens their menu with Go to and Follow, and
- * the overflow and the compact control open the list of people. Their look
- * is `viewer-canvas-presence.css`, which `viewer.css` imports, so the
- * application draws the people from the same rules.
+ * the overflow and the compact control open the list of people. Each control
+ * says that it opens a menu, and a drawing of an open menu draws its control
+ * open, as the live controls do. Their look is `viewer-canvas-presence.css`,
+ * which `viewer.css` imports, so the application draws the people from the
+ * same rules.
  */
 
 /** How many avatars the full bar draws before its overflow control. */
@@ -25,6 +27,37 @@ export const fullStack = 3;
  * keeps the room for its reference's name.
  */
 const compactStack = 1;
+
+/** A control of the people, by the names that the live controls use. */
+export type PresenceControl = `person:${string}` | "others" | "compact";
+
+/**
+ * The control under which one composition draws the open menu. A person's
+ * menu stands under their avatar where the full bar's stack draws them. A
+ * row of the list opens a person's menu in the list's place, so the menu of
+ * a person in the overflow stands under the overflow, and on the compact bar
+ * every menu stands under its one control.
+ */
+export function openControl(
+  bar: SlotBar,
+  presence: BarPresence,
+): PresenceControl | undefined {
+  const { menu } = presence;
+  if (menu === undefined) return undefined;
+  if (bar.compact) return "compact";
+  const stacked =
+    menu !== "people" &&
+    presence.people.slice(0, fullStack).some(({ key }) => key === menu.key);
+  return stacked ? `person:${menu.key}` : "others";
+}
+
+/**
+ * The class of a control's wrapper: `fo-presence-open` marks the control
+ * whose menu the drawing opens, which is the menu's anchor.
+ */
+function wrapperClass(base: string, open: boolean): string {
+  return base + (open ? " fo-presence-open" : "");
+}
 
 /**
  * One person in the full bar's stack: their avatar laid over the registered
@@ -38,19 +71,22 @@ function PersonTrigger({
   person,
   reader,
   followed,
+  open,
   waiting,
 }: {
   person: PresencePerson;
   reader: string | undefined;
   followed: boolean;
+  open: boolean;
   waiting: boolean;
 }) {
   const name = personName(person, reader);
   return (
     <span
-      className={
-        "fo-presence-person" + (followed ? " fo-presence-followed" : "")
-      }
+      className={wrapperClass(
+        "fo-presence-person" + (followed ? " fo-presence-followed" : ""),
+        open,
+      )}
       data-person-color={person.color}
       title={name}
     >
@@ -62,6 +98,8 @@ function PersonTrigger({
         size="sm"
         block
         singleLine
+        hasPopup="menu"
+        expanded={open}
         disabled={waiting}
       />
       <PersonAvatar person={person} />
@@ -75,15 +113,17 @@ function PersonTrigger({
  */
 function OthersTrigger({
   others,
+  open,
   waiting,
 }: {
   others: readonly PresencePerson[];
+  open: boolean;
   waiting: boolean;
 }) {
   const count = "+" + String(others.length);
   return (
     <span
-      className="fo-presence-person"
+      className={wrapperClass("fo-presence-person", open)}
       title={others.map(({ name }) => name).join(", ")}
     >
       <Action
@@ -94,6 +134,8 @@ function OthersTrigger({
         size="sm"
         block
         singleLine
+        hasPopup="menu"
+        expanded={open}
         disabled={waiting}
       />
       <span
@@ -109,13 +151,15 @@ function OthersTrigger({
 /**
  * The compact bar's one control for the people: the first avatar and the
  * count of the rest, which opens the list of people, or, for one person,
- * their menu.
+ * their menu. Its wrapper carries the mark of the open control.
  */
 function CompactTrigger({
   presence,
+  open,
   waiting,
 }: {
   presence: BarPresence;
+  open: boolean;
   waiting: boolean;
 }) {
   const { people } = presence;
@@ -126,24 +170,30 @@ function CompactTrigger({
       ? personName(only, presence.reader)
       : String(people.length) + " people here";
   return (
-    <Action
-      instance="viewer-presence-compact"
-      label={name}
-      tone="quiet"
-      size="sm"
-      singleLine
-      disabled={waiting}
-      content={
-        <span className="fo-presence-face">
-          {people.slice(0, compactStack).map((person) => (
-            <PersonAvatar key={person.key} person={person} size="small" />
-          ))}
-          {rest > 0 && (
-            <span className="fo-presence-face-count">{"+" + String(rest)}</span>
-          )}
-        </span>
-      }
-    />
+    <span className={wrapperClass("fo-presence-compact", open)}>
+      <Action
+        instance="viewer-presence-compact"
+        label={name}
+        tone="quiet"
+        size="sm"
+        singleLine
+        hasPopup="menu"
+        expanded={open}
+        disabled={waiting}
+        content={
+          <span className="fo-presence-face">
+            {people.slice(0, compactStack).map((person) => (
+              <PersonAvatar key={person.key} person={person} size="small" />
+            ))}
+            {rest > 0 && (
+              <span className="fo-presence-face-count">
+                {"+" + String(rest)}
+              </span>
+            )}
+          </span>
+        }
+      />
+    </span>
   );
 }
 
@@ -178,12 +228,17 @@ export function PresenceSlot({
 }) {
   const waiting = presence.reconnecting === true;
   const root = "fo-presence" + (waiting ? " fo-presence-waiting" : "");
+  const open = openControl(bar, presence);
   if (bar.compact)
     return (
       <span className={root}>
         {waiting && <ReconnectStatus />}
         {presence.following === undefined ? (
-          <CompactTrigger presence={presence} waiting={waiting} />
+          <CompactTrigger
+            presence={presence}
+            open={open === "compact"}
+            waiting={waiting}
+          />
         ) : (
           <CompactFollow person={presence.following} />
         )}
@@ -201,11 +256,16 @@ export function PresenceSlot({
             person={person}
             reader={presence.reader}
             followed={person.key === presence.following?.key}
+            open={open === `person:${person.key}`}
             waiting={waiting}
           />
         ))}
         {others.length > 0 && (
-          <OthersTrigger others={others} waiting={waiting} />
+          <OthersTrigger
+            others={others}
+            open={open === "others"}
+            waiting={waiting}
+          />
         )}
       </span>
     </span>

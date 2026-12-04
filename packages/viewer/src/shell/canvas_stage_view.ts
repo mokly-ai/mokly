@@ -5,6 +5,7 @@ import type {
   CanvasView,
 } from "@mokly/ui/canvas-stage";
 
+import { sameJsonValue } from "../catalogue/json_values.js";
 import type { StageView, StageViewEvent } from "../host/types.js";
 
 import {
@@ -77,20 +78,26 @@ function readerMoved(previous: StageSample, next: StageSample): boolean {
     return false;
   if (before.fitKey !== after.fitKey) {
     return (
-      before.schemes !== after.schemes ||
-      before.useCaseAxes !== after.useCaseAxes ||
-      before.viewportFilterRevision !== after.viewportFilterRevision
+      (before.schemes !== after.schemes ||
+        before.useCaseAxes !== after.useCaseAxes ||
+        before.viewportFilterRevision !== after.viewportFilterRevision) &&
+      !sameJsonValue(readStageView(previous), readStageView(next))
     );
   }
-  return previous.extent === next.extent && previous.view !== next.view;
+  return (
+    previous.extent === next.extent &&
+    (previous.view.zoom !== next.view.zoom ||
+      Math.round(previous.view.x) !== Math.round(next.view.x) ||
+      Math.round(previous.view.y) !== Math.round(next.view.y))
+  );
 }
 
 /** Read committed canvas views and apply host commands through the UI handle. */
 export class CanvasStageView {
   section: StageSection;
   private canvasView: CanvasSample | undefined;
-  private reported: StageSample | undefined;
-  private hostView: CanvasView | undefined;
+  private committed: StageSample | undefined;
+  private readerPending = false;
   private applying: { move: StageMove; section: StageSection } | undefined;
   private readonly queued: StageView[] = [];
 
@@ -99,6 +106,7 @@ export class CanvasStageView {
     private readonly stage: HTMLElement,
     private readonly canvas: HTMLElement,
     private readonly handle: CanvasStageHandle,
+    private readonly reportsView: () => boolean,
   ) {
     this.section = section;
   }
@@ -106,14 +114,33 @@ export class CanvasStageView {
   update(view: CanvasView, extent: CanvasExtent): void {
     const changed = view !== this.canvasView?.view;
     this.canvasView = { view, extent };
+    const previous = this.committed;
+    const current = this.layout();
+    // The section's tracks can arrive before the canvas commits its refit.
+    if (
+      !changed &&
+      previous &&
+      current &&
+      (view.fitted || !sameSection(previous.section, current.section))
+    )
+      return;
+    this.committed = current;
+    if (!changed) return;
     const applying = this.applying;
-    if (!changed || !applying) return;
     this.applying = undefined;
-    if (!sameSection(applying.section, this.section)) {
+    const sameTarget = applying && sameSection(applying.section, this.section);
+    if (
+      !(sameTarget && matchesMove(view, applying.move)) &&
+      previous &&
+      current &&
+      readerMoved(previous, current) &&
+      this.reportsView()
+    )
+      this.readerPending = true;
+    if (this.readerPending || (applying && !sameTarget)) {
       this.queued.length = 0;
       return;
     }
-    if (matchesMove(view, applying.move)) this.hostView = view;
     while (!this.applying && this.queued.length > 0) {
       const target = this.queued.shift();
       if (target) this.setView(target);
@@ -139,7 +166,7 @@ export class CanvasStageView {
 
   readView(): StageViewEvent | undefined {
     const layout = this.layout();
-    const previous = this.reported;
+    const previous = this.committed;
     // A resize can be visible to the DOM before the canvas commits its refit.
     if (
       layout?.view.fitted &&
@@ -148,16 +175,16 @@ export class CanvasStageView {
         previous.room.height !== layout.room.height)
     )
       return undefined;
-    this.reported = layout;
+    this.committed = layout;
+    const reader = this.readerPending;
+    this.readerPending = false;
     if (!layout) return { view: null, reader: false };
-    const reader =
-      previous !== undefined &&
-      layout.view !== this.hostView &&
-      readerMoved(previous, layout);
     return { view: readStageView(layout), reader };
   }
 
   setView(target: StageView): void {
+    if (this.readerPending && this.reportsView()) return;
+    this.readerPending = false;
     const layout = this.layout();
     if (!layout) return;
     if (this.applying) {

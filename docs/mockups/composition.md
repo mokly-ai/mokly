@@ -48,9 +48,11 @@ primitives. The Canvas sheets draw the cloud's own parts of the viewer:
 surface, `viewer-canvas-panels.css` the panels that the slots open,
 `viewer-canvas-menu.css` the open account and More menus,
 `viewer-canvas-check.css` the Mokly check in the Changes tab,
-`viewer-canvas-settings.css` the settings dialog and its layer, and
+`viewer-canvas-settings.css` the settings dialog and its layer,
 `viewer-canvas-presence.css` the people in the bar, whom the reader follows and
-the menus that the people open.
+the menus that the people open, and `viewer-canvas-presence-menu.css`, which
+only the menu drawings import, where a drawing stands those menus: under the
+control that the drawing draws open.
 `viewer.css`,
 which the application links, imports the stage, panel, settings, menu, check
 and presence sheets, so every product drawing and the application draw those

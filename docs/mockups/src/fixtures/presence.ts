@@ -109,8 +109,14 @@ export const manyPeople: readonly PresencePerson[] = [
 ];
 
 /**
- * The person whose menu the drawings open and whom the following drawing
- * follows: Alex, on the pull request, so Go to and Follow both move the
- * reader to another publication.
+ * The person whose menu the drawings open under their avatar and whom the
+ * following drawing follows: Alex, on the pull request, so Go to and Follow
+ * both move the reader to another publication.
  */
 export const menuPerson: PresencePerson = alex;
+
+/**
+ * The person whose menu a row of the list opens in the list's place: Jordan
+ * Lee, whom the full bar's stack has no room for, at Home on the branch.
+ */
+export const listedPerson: PresencePerson = jordan;

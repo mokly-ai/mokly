@@ -155,7 +155,7 @@ test("the compact bar draws one control for everyone, which a host can open in i
   assert.deepEqual(rows(), ["Go to", "Follow"]);
 });
 
-test("a menu closes when its people leave, and while the channel reconnects the people wait", () => {
+test("a person's menu closes on departure and an open list follows replacement people", () => {
   const { rerender } = render(stack([]));
   const others = () =>
     screen.getByRole("button", { name: /^\d+ more (?:person|people)$/u });
@@ -175,13 +175,14 @@ test("a menu closes when its people leave, and while the channel reconnects the 
         maya,
         sam,
         alex,
-        { ...priya, id: "noor" },
-        { ...jordan, id: "tomas" },
+        { ...priya, id: "noor", name: "Noor" },
+        { ...jordan, id: "tomas", name: "Tomas" },
       ],
     }),
   );
-  assertSameElement(screen.queryByRole("menu"), null);
+  assert.deepEqual(rows(), ["Noor, Checkout", "Tomas, Home"]);
   rerender(stack([], { reconnecting: true }));
+  assertSameElement(screen.queryByRole("menu"), null);
   assert.equal(screen.getByRole("status").textContent, "Reconnecting");
   assert.deepEqual(
     screen
@@ -193,6 +194,64 @@ test("a menu closes when its people leave, and while the channel reconnects the 
   rerender(stack([], { people: [{ ...maya, place: undefined }] }));
   fireEvent.click(screen.getByRole("button", { name: "Maya Chen" }));
   assertSameElement(screen.queryByRole("menu"), null);
+});
+
+test("an open overflow lists the current people behind its count", () => {
+  const { rerender } = render(stack([]));
+  fireEvent.click(screen.getByRole("button", { name: "2 more people" }));
+  rerender(stack([], { people: [sam, alex, priya, jordan] }));
+  assert.equal(
+    screen
+      .getByRole("button", { name: "1 more person" })
+      .getAttribute("aria-expanded"),
+    "true",
+  );
+  assert.deepEqual(rows(), ["Jordan Lee, Home"]);
+  fireEvent.click(screen.getByRole("menuitem", { name: "Jordan Lee, Home" }));
+  assert.deepEqual(rows(), ["Go to", "Follow"]);
+  rerender(stack([], { people: [jordan, alex, priya, sam] }));
+  assertSameElement(screen.queryByRole("menu"), null);
+});
+
+test("overflow stays closed and moves focus to the last avatar when its control disappears", () => {
+  const four = [maya, sam, alex, priya];
+  const { rerender } = render(stack([], { people: four }));
+  fireEvent.click(screen.getByRole("button", { name: "1 more person" }));
+  assertSameElement(
+    document.activeElement,
+    screen.getByRole("menuitem", { name: "Priya Shah, Checkout" }),
+  );
+  const three = [sam, alex, priya];
+  rerender(stack([], { people: three }));
+  assertSameElement(screen.queryByRole("menu"), null);
+  const focused = document.activeElement;
+  rerender(stack([], { people: [...three, jordan] }));
+  assertSameElement(screen.queryByRole("menu"), null);
+  assertSameElement(
+    focused,
+    screen.getByRole("button", { name: "Priya Shah, Checkout" }),
+  );
+  assertSameElement(document.activeElement, focused);
+});
+
+test("the compact control reports whether the host sheet is open", () => {
+  const sheets: AvatarMenuTarget[] = [];
+  const host = {
+    compact: true,
+    onSheet: (target: AvatarMenuTarget) => sheets.push(target),
+  };
+  const { rerender } = render(stack([], { ...host, sheetOpen: false }));
+  const control = screen.getByRole("button", { name: "5 people here" });
+  fireEvent.click(control);
+  assert.deepEqual(sheets, [
+    { kind: "people", ids: ["maya", "sam", "alex", "priya", "jordan"] },
+  ]);
+  assert.equal(control.getAttribute("aria-expanded"), "false");
+  rerender(stack([], { ...host, sheetOpen: true }));
+  assert.equal(control.getAttribute("aria-expanded"), "true");
+  assertSameElement(screen.queryByRole("menu"), null);
+  rerender(stack([], { ...host, sheetOpen: false }));
+  assert.equal(control.getAttribute("aria-expanded"), "false");
 });
 
 test("a person whose id names another control opens only their own menu", () => {

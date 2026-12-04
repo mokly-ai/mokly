@@ -8,7 +8,7 @@ use std::time::Duration;
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_live_interface::error::{Error, Result};
 use mkc_live_interface::presence::{Participant, ParticipantKind};
-use mkc_live_interface::relay::{InboundEvent, LiveRelay, ReplicaId, TickBatch};
+use mkc_live_interface::relay::{InboundEvent, LiveRelay, RelayShutdown, ReplicaId, TickBatch};
 use parking_lot::Mutex;
 use tokio::runtime::Handle;
 use tokio::sync::broadcast;
@@ -27,8 +27,10 @@ pub trait LiveHub: Send + Sync {
     /// Register a socket after the route authorizes its account and project.
     fn register(&self, project: ProjectId, user: UserId, name: String) -> Result<Connection>;
 
-    /// Stop admitting sockets and signal close code 1001 to every socket.
-    fn shutdown(&self);
+    /// Stop admitting sockets, signal close code 1001 and begin relay shutdown.
+    ///
+    /// The first call returns the relay's completion. The caller limits the wait.
+    fn shutdown(&self) -> Option<RelayShutdown>;
 }
 
 /// A running live hub for one replica.
@@ -106,20 +108,18 @@ impl LiveHub for ReplicaHub {
         ))
     }
 
-    fn shutdown(&self) {
+    fn shutdown(&self) -> Option<RelayShutdown> {
         let mut state = self.state.lock();
+        let batch = state.shutdown(self.replica)?;
         self.task.abort();
-        let batch = state.shutdown(self.replica);
-        if !batch.projects.is_empty() {
-            publish(self.relay.as_ref(), batch);
-        }
+        Some(self.relay.shutdown(batch))
     }
 }
 
 impl Drop for ReplicaHub {
     fn drop(&mut self) {
         self.task.abort();
-        self.state.lock().shutdown(self.replica);
+        let _ = self.state.lock().shutdown(self.replica);
     }
 }
 

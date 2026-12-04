@@ -8,7 +8,8 @@
  * person, their menu. A row of the list opens that person's menu in its
  * place. A menu opens as a popover under its control; on a compact bar, a
  * host that draws its menus in a bottom sheet hears of the menu in `onSheet`
- * instead. A press outside, Escape and a choice close the popover.
+ * instead. An open list follows the people of its control. A press outside,
+ * Escape, a choice or the departure of its control closes the popover.
  *
  * The person whom the reader follows carries a ring in their colour. While
  * the host's live channel reconnects, the people wait: their controls are
@@ -16,13 +17,7 @@
  * as the status Reconnecting.
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-
-import {
-  AvatarMenu,
-  PeopleMenu,
-  type PresencePerson,
-} from "../avatar-menu/avatar-menu.js";
+import type { PresencePerson } from "../avatar-menu/avatar-menu.js";
 import { CanvasIcon } from "../icons/canvas-icons.js";
 import {
   PersonAvatar,
@@ -30,6 +25,7 @@ import {
 } from "../person-avatar/person-avatar.js";
 
 import { StackControl } from "./stack-control.js";
+import { useStackMenu } from "./stack-menu.js";
 
 /** How many avatars the full bar draws before the count of the rest. */
 const FULL_STACK = 3;
@@ -37,12 +33,6 @@ const FULL_STACK = 3;
 /** A menu of the people: one person's menu, or the list of some people. */
 export type AvatarMenuTarget =
   { kind: "person"; id: string } | { kind: "people"; ids: readonly string[] };
-
-/** The open popover: the control under which it stands, and its menu. */
-interface OpenMenu {
-  control: string;
-  target: AvatarMenuTarget;
-}
 
 /**
  * The key of a person's control, apart from the keys of the count and the
@@ -79,6 +69,7 @@ export function AvatarStack({
   onSheet,
   people,
   reconnecting = false,
+  sheetOpen = false,
 }: {
   /** Whether the stack draws the compact bar's one control. */
   compact?: boolean | undefined;
@@ -88,99 +79,43 @@ export function AvatarStack({
   onGoTo(id: string): void;
   /**
    * Opens a menu of the compact control in the host's own bottom sheet. Without
-   * it, the compact control opens a popover too.
+   * it, the compact control opens a popover. Pass `sheetOpen` when the sheet
+   * opens and closes. A sheet list reads the latest `people`.
    */
   onSheet?: ((target: AvatarMenuTarget) => void) | undefined;
   /** The other people, in the order in which they arrived. */
   people: readonly PresencePerson[];
   /** Whether the host's live channel reconnects, so the people wait. */
   reconnecting?: boolean | undefined;
+  /** Whether the host's compact people sheet is open. */
+  sheetOpen?: boolean | undefined;
 }) {
-  const root = useRef<HTMLDivElement>(null);
-  const controls = useRef(new Map<string, HTMLButtonElement>());
-  const firstRow = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState<OpenMenu>();
-  const byId = new Map(people.map((person) => [person.id, person]));
-  // A menu of a person who left, or of people who all left, closes.
-  const shown =
-    open === undefined || reconnecting
-      ? undefined
-      : open.target.kind === "person"
-        ? byId.has(open.target.id)
-          ? open
-          : undefined
-        : open.target.ids.some((id) => byId.has(id))
-          ? open
-          : undefined;
-  // A menu that closed stays closed, also when its people come back.
-  useEffect(() => {
-    if (open && !shown) setOpen(undefined);
-  }, [open, shown]);
-  useLayoutEffect(() => {
-    if (shown) firstRow.current?.focus();
-  }, [shown]);
-  useEffect(() => {
-    const element = root.current;
-    if (!shown || !element) return;
-    const press = (event: PointerEvent) => {
-      if (!(event.target instanceof Node) || !element.contains(event.target))
-        setOpen(undefined);
-    };
-    const document = element.ownerDocument;
-    document.addEventListener("pointerdown", press, true);
-    return () => document.removeEventListener("pointerdown", press, true);
-  }, [shown]);
-
-  const close = () => {
-    const control = shown?.control;
-    setOpen(undefined);
-    if (control !== undefined) controls.current.get(control)?.focus();
-  };
-  const choose = (pick: (id: string) => void, id: string) => {
-    close();
-    pick(id);
-  };
-  const toggle = (control: string, target: AvatarMenuTarget) => {
-    if (shown?.control === control) setOpen(undefined);
-    else if (compact && onSheet) onSheet(target);
-    else setOpen({ control, target });
-  };
-  const menuOf = (control: string) => {
-    if (shown?.control !== control) return undefined;
-    const { target } = shown;
-    if (target.kind === "people")
-      return (
-        <PeopleMenu
-          firstRowRef={firstRow}
-          onClose={close}
-          onPerson={(id) =>
-            setOpen({ control, target: { kind: "person", id } })
-          }
-          people={target.ids.flatMap((id) => byId.get(id) ?? [])}
-        />
-      );
-    const person = byId.get(target.id);
-    return person ? (
-      <AvatarMenu
-        firstRowRef={firstRow}
-        onClose={close}
-        onFollow={() => choose(onFollow, person.id)}
-        onGoTo={() => choose(onGoTo, person.id)}
-        person={person}
-      />
-    ) : undefined;
-  };
-  const control = (key: string) => (button: HTMLButtonElement | null) => {
-    if (!button) return;
-    controls.current.set(key, button);
-    return () => {
-      controls.current.delete(key);
-    };
-  };
-
-  const everyone = people.map((person) => person.id);
   const [first] = people;
+  const avatars = people.slice(0, FULL_STACK);
   const others = people.slice(FULL_STACK);
+  const menuPeople = new Map<string, readonly PresencePerson[]>();
+  if (!reconnecting) {
+    if (compact) {
+      if (first && !onSheet) menuPeople.set("compact", people);
+    } else {
+      for (const person of avatars)
+        menuPeople.set(personControl(person.id), [person]);
+      if (others.length > 0) menuPeople.set("others", others);
+    }
+  }
+  const lastAvatar = avatars.at(-1);
+  const overflowFocus =
+    compact && first
+      ? "compact"
+      : others.length === 0 && lastAvatar
+        ? personControl(lastAvatar.id)
+        : undefined;
+  const { control, menuOf, overflowRef, root, shown, toggle } = useStackMenu({
+    menuPeople,
+    onFollow,
+    onGoTo,
+    overflowFocus: reconnecting ? undefined : overflowFocus,
+  });
   return (
     <div
       className="mbk-avatar-stack mbk-reset"
@@ -193,7 +128,7 @@ export function AvatarStack({
         {compact && first !== undefined ? (
           <StackControl
             disabled={reconnecting}
-            expanded={shown?.control === "compact"}
+            expanded={onSheet ? sheetOpen : shown === "compact"}
             kind="compact"
             label={
               people.length === 1
@@ -201,14 +136,15 @@ export function AvatarStack({
                 : `${people.length} people here`
             }
             menu={menuOf("compact")}
-            onPress={() =>
-              toggle(
-                "compact",
-                people.length === 1
-                  ? { kind: "person", id: first.id }
-                  : { kind: "people", ids: everyone },
-              )
-            }
+            onPress={() => {
+              if (!onSheet) toggle("compact");
+              else
+                onSheet(
+                  people.length === 1
+                    ? { kind: "person", id: first.id }
+                    : { kind: "people", ids: people.map(({ id }) => id) },
+                );
+            }}
             ref={control("compact")}
             title={people.map((person) => person.name).join(", ")}
           >
@@ -222,21 +158,16 @@ export function AvatarStack({
         ) : null}
         {compact
           ? null
-          : people.slice(0, FULL_STACK).map((person) => (
+          : avatars.map((person) => (
               <StackControl
                 disabled={reconnecting}
-                expanded={shown?.control === personControl(person.id)}
+                expanded={shown === personControl(person.id)}
                 followed={person.id === following}
                 key={person.id}
                 kind="person"
                 label={personLabel(person)}
                 menu={menuOf(personControl(person.id))}
-                onPress={() =>
-                  toggle(personControl(person.id), {
-                    kind: "person",
-                    id: person.id,
-                  })
-                }
+                onPress={() => toggle(personControl(person.id))}
                 ref={control(personControl(person.id))}
                 style={personColorStyle(person.color)}
                 title={personLabel(person)}
@@ -246,17 +177,13 @@ export function AvatarStack({
             ))}
         {compact || others.length === 0 ? null : (
           <StackControl
+            containerRef={overflowRef}
             disabled={reconnecting}
-            expanded={shown?.control === "others"}
+            expanded={shown === "others"}
             kind="others"
             label={`${others.length} more ${others.length === 1 ? "person" : "people"}`}
             menu={menuOf("others")}
-            onPress={() =>
-              toggle("others", {
-                kind: "people",
-                ids: others.map((person) => person.id),
-              })
-            }
+            onPress={() => toggle("others")}
             ref={control("others")}
             title={others.map((person) => person.name).join(", ")}
           >

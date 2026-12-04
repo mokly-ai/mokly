@@ -20,10 +20,11 @@ the viewer shows no people to them.
 - The document keeps one `ProjectPresence` for each project and reader. The
   layout route of the project's pages holds it while the reader moves
   between them, also onto a page without a viewer. When the reader leaves
-  the project's pages, or the address names another project, it leaves
-  after 10 seconds, so an address that passes through another route, such
-  as a permalink or the settings index, keeps the same socket, the people
-  and the follow, and the others see no leave and join.
+  the project's pages, or the address names another project, Follow ends at
+  once, the tab does not send its old place again, and the presence leaves
+  after 10 seconds. So an address that passes through another route, such as
+  a permalink or the settings index, keeps the same socket and the people,
+  and the others see no leave and join.
 - The viewer page reports its place: the publication and the selection that
   it shows, nothing while its address resolves, and no place while it shows
   no publication, such as a build or an unpublished branch. The project's
@@ -31,18 +32,26 @@ the viewer shows no people to them.
 - The tab sends its place on each change, its view and its pointer at most
   once for each animation frame and at most 30 times a second, and its
   selection at once. When a socket opens, it sends its place, view and
-  selection again. When the tab hides, it sends a null pointer. When the tab
-  shows again, it sends its place again.
+  selection again. When the tab hides, it sends a null pointer. A hidden tab
+  keeps each new place, and the place and the view of a socket that opened
+  while it was hidden, until it shows. When the tab shows again, it sends
+  its place again.
 - The bar shows a reconnect after a socket that had opened closes and the
   next one fails before it opens. Until a socket opens again, the people
   wait, faded and disabled, and the canvas draws no pointer and no selection.
 - A person's place is the place of the tab that the client heard last of
-  their place, pointer or view, else of their last tab in the list. Go to
-  opens that place once. Follow opens it and each later place, and sets the
+  their place, view or pointer on the stage, else of their last tab in the
+  list. Go to opens that place once. When that place shows the frame of the
+  reader's last view, the stage takes that view back as it first shows a
+  section there. Follow opens the place and each later place, and sets the
   person's view each time it changes and once the stage shows a section of
   the place. Follow stops on the reader's own view move or navigation, on
-  Stop, and when the person's last tab leaves. It pauses while the socket is
-  down, and the first list after the socket opens resumes it or stops it.
+  Stop, and when the reader leaves the project's pages. It pauses while the
+  socket is down or the list holds no tab of the person, and it stops after
+  30 seconds of an open socket without one.
+- A menu of the people shows the current people of the control that opened
+  it, and closes when that control goes. When the count of the full bar goes
+  while it or its list holds focus, the last avatar takes the focus.
 - A person's colour is the index of the eight people colours that the
   contract's hash of the user ID gives. The bar draws the colour by its name,
   in the viewer's order.
@@ -54,16 +63,20 @@ the viewer shows no people to them.
   `src/api/live-messages.ts` narrows each text frame of a socket to its
   generated type and keeps only the contract's fields.
 - `src/presence/store.ts` — `ProjectPresence`: the live subscription, the
-  place that the page reports, the viewer's callbacks and handle, Go to and
-  Follow, and the `bar` and `canvas` snapshots that React reads.
-  `snapshots.ts` keeps each snapshot's identity while it draws the same.
+  place that the page reports, the viewer's callbacks, Go to and Follow, and
+  the `bar` and `canvas` snapshots that React reads. `snapshots.ts` holds
+  the snapshots and keeps each one's identity while it draws the same.
+  `idle` ends Follow when no page of the project holds the presence.
 - `src/presence/roster.ts` applies the list, joins, leaves and events, and
   `people.ts` gives each other person once with their most recently active
   tab, and the pointers, selections and readers of the reader's publication.
-- `src/presence/follow.ts` — the follow state machine. `outbox.ts` holds what
-  the tab sends and the send limits. `place.ts` gives the reader's place with
-  the contract's bounds, a frame's anchor and the words of a place.
-  `colors.ts` gives a person's colour.
+- `src/presence/follow.ts` — the follow state machine. `follow-session.ts`
+  runs it: its wait for an absent person, the move that it keeps for the
+  next page, and the page and the stage that take its places and views.
+  `go-to.ts` keeps the reader's view across one Go to. `outbox.ts` holds
+  what the tab sends, the send limits and what a hidden tab keeps.
+  `place.ts` gives the reader's place with the contract's bounds, a frame's
+  anchor and the words of a place. `colors.ts` gives a person's colour.
 - `app/[workspace]/[project]/_layout.tsx` mounts `ProjectPresenceScope`
   from `src/presence/scope.tsx` over every page of a project. Its holder,
   `holder.ts`, keeps the project's presence while the reader moves between
@@ -71,11 +84,14 @@ the viewer shows no people to them.
   another project.
 - `src/presence/document.ts` — the document's `registry.ts` of one presence
   for each project and reader, on the browser's clock with a 10-second
-  grace. `use-presence.ts` holds the hooks of a page, and `page.tsx` the
-  presence of a page that shows no publication.
+  grace, which tells the presence when its last holder lets it go.
+  `use-presence.ts` holds the hooks of a page, and `page.tsx` the presence
+  of a page that shows no publication.
 - `src/screens/viewer/presence.tsx` — `useViewerPresence`: the viewer page's
   place, how it opens a person's place, the bar's people with the menu that
   is open, and that menu as the panel's bottom sheet on a touch viewport.
+  `src/viewer/presence-controls.ts` gives the controls of the people and
+  what the open menu shows of its control's current people.
 - `src/viewer/presence-stack.tsx` draws the people in the bar's end slot,
   `presence-control.tsx` the popover that a control of the people opens and
   the reconnect status, `presence-menu.tsx` a person's menu and the list of
@@ -90,12 +106,13 @@ the viewer shows no people to them.
 with a test clock: `fixture.ts` opens, drops and answers its socket, keeps
 what it sends with the time, and keeps each place that it opens and each
 view that it sets. `store-send.test.ts`, `store-people.test.ts`,
-`store-follow.test.ts` and `store-reconnect.test.ts` check the contract's
-rules through it. `scope.test.ts` renders the layout's scope over the
-project's pages, with `document-double.ts` in place of the document's
-registry. It checks that a page without a viewer keeps the reader present,
-and that a reader without member access takes no part.
-`src/_tests_/data/live-presence.test.ts` checks the live
-client's part, `src/_tests_/api/live-messages.test.ts` the parser, and
-`src/_tests_/viewer/presence-bar.test.ts` the bar's people as Node draws
-them.
+`store-follow.test.ts`, `store-go-to.test.ts` and `store-reconnect.test.ts`
+check the contract's rules through it. `scope.test.ts` renders the layout's
+scope over the project's pages, with `document-double.ts` in place of the
+document's registry. It checks that a page without a viewer keeps the
+reader present, that a reader without member access takes no part, and that
+leaving the pages ends Follow. `src/_tests_/data/live-presence.test.ts`
+checks the live client's part, `src/_tests_/api/live-messages.test.ts` the
+parser, `src/_tests_/viewer/presence-bar.test.ts` the bar's people as Node
+draws them, and `src/_tests_/viewer/presence-stack.test.ts` their menus and
+focus in a DOM.

@@ -9,6 +9,7 @@ import type { CSSProperties, ReactNode, Ref } from "react";
 
 export function StackControl({
   children,
+  containerRef,
   disabled,
   expanded,
   followed = false,
@@ -22,6 +23,8 @@ export function StackControl({
 }: {
   /** What the button draws: an avatar, the count, or the compact face. */
   children: ReactNode;
+  /** Receives the control and its popover together for focus restoration. */
+  containerRef?: Ref<HTMLSpanElement> | undefined;
   disabled: boolean;
   /** Whether the control's menu is open, as a popover or in a sheet. */
   expanded: boolean;
@@ -44,6 +47,7 @@ export function StackControl({
       className="mbk-avatar-stack-control mbk-reset"
       data-followed={followed ? "" : undefined}
       data-kind={kind}
+      ref={containerRef}
       style={style}
     >
       <button

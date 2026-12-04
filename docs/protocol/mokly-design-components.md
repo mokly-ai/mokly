@@ -17,10 +17,10 @@ registration. Its public stylesheet imports the package stylesheets of the
 component and of each package component that it renders. The component keeps
 no copy of that markup or CSS. Decision: the mockup renders
 the package component, not its own copy kept aligned by tests, because two
-implementations drift and one serves the product and its mockups. Ten
-inventory components render a package component. The thirteen
-[Canvas viewer parts](./mokly-design-component-library-canvas.md), which the
-package does not provide, implement their own markup and stylesheet.
+implementations drift and one serves the product and its mockups. The
+[Canvas viewer parts](./mokly-design-component-library-canvas.md) page says
+which Canvas parts render their package part and which keep their own markup
+and stylesheet.
 
 A desktop render follows the shell's
 [layout breakpoint](./mokly-shell-device-chrome.md#responsive-behavior), so

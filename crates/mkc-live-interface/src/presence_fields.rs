@@ -1,6 +1,5 @@
 //! Validation for the bounded fields of presence messages.
 
-use mkc_domain::entry_path::EntryPath;
 use serde::de::Error;
 use serde::{Deserialize, Deserializer};
 
@@ -37,32 +36,6 @@ pub(super) fn pull_request<'de, D: Deserializer<'de>>(
         return Err(D::Error::custom("pull request must be positive"));
     }
     Ok(number)
-}
-
-fn check_path<T: Error>(path: &EntryPath) -> Result<(), T> {
-    if path.as_str().len() <= 256 {
-        Ok(())
-    } else {
-        Err(T::custom("screen path is longer than 256 characters"))
-    }
-}
-
-pub(super) fn screen_path<'de, D: Deserializer<'de>>(
-    deserializer: D,
-) -> Result<EntryPath, D::Error> {
-    let path = EntryPath::deserialize(deserializer)?;
-    check_path(&path)?;
-    Ok(path)
-}
-
-pub(super) fn location_path<'de, D: Deserializer<'de>>(
-    deserializer: D,
-) -> Result<Option<EntryPath>, D::Error> {
-    let path = Option::<EntryPath>::deserialize(deserializer)?;
-    if let Some(path) = &path {
-        check_path(path)?;
-    }
-    Ok(path)
 }
 
 pub(super) fn step_index<'de, D: Deserializer<'de>>(

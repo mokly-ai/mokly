@@ -1,5 +1,8 @@
+import { canvasOf, emptyCanvas } from "./people";
 import type { CanvasPresence, Person } from "./people";
 import { sameLocation } from "./place";
+import { emptyRoster } from "./roster";
+import type { Roster } from "./roster";
 
 /** What the bar shows of the other people. */
 export interface PresenceBar {
@@ -85,6 +88,53 @@ export function canvasSnapshot(
   )
     return previous;
   return { cursors, selections, readers };
+}
+
+/**
+ * What React reads of the people: the bar's and the canvas's snapshots, and
+ * the listeners that hear when one of them changes.
+ */
+export class PresenceSnapshots {
+  private barShown: PresenceBar = emptyBar;
+  private canvasShown: CanvasPresence = emptyCanvas;
+  private readonly listeners = new Set<() => void>();
+
+  readonly subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  readonly bar = () => this.barShown;
+
+  readonly canvas = () => this.canvasShown;
+
+  /**
+   * Draw the people again. While the channel reconnects, the canvas draws no
+   * pointer and no selection, and the catalogue keeps the people's last
+   * places.
+   */
+  update(
+    roster: Roster,
+    people: readonly Person[],
+    next: {
+      reconnecting: boolean;
+      following: string | undefined;
+      publication: string | undefined;
+    },
+  ) {
+    const bar = barSnapshot(this.barShown, people, next);
+    const drawn = next.reconnecting ? emptyRoster : roster;
+    const canvas = canvasSnapshot(
+      this.canvasShown,
+      canvasOf(drawn, bar.people, next.publication),
+    );
+    if (bar === this.barShown && canvas === this.canvasShown) return;
+    this.barShown = bar;
+    this.canvasShown = canvas;
+    for (const listener of this.listeners) listener();
+  }
 }
 
 /**

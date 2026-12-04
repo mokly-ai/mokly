@@ -31,7 +31,7 @@ test("the bar shows each other person once, in the order in which they arrived, 
   );
 });
 
-test("a person's place is their most recently active tab: the last place, pointer or view heard, else the last tab of the list", () => {
+test("a person's place is their most recently active tab: the last place, view or pointer on the stage heard, else the last tab of the list", () => {
   const live = presenceFixture();
   live.at();
   live.open(
@@ -41,6 +41,10 @@ test("a person's place is their most recently active tab: the last place, pointe
   assert.deepEqual(people(live), [["maya", "Maya Chen", "specs/pricing"]]);
 
   live.hear({ type: "cursor", connection: "maya-1", cursor: null });
+  assert.deepEqual(people(live), [["maya", "Maya Chen", "specs/pricing"]]);
+
+  const pointer = { frame: frame(), x: 1, y: 2, dx: 0, dy: 0 };
+  live.hear({ type: "cursor", connection: "maya-1", cursor: pointer });
   assert.deepEqual(people(live), [["maya", "Maya Chen", "specs/home"]]);
 
   live.hear({
@@ -59,6 +63,34 @@ test("a person's place is their most recently active tab: the last place, pointe
     location: place("specs/account"),
   });
   assert.deepEqual(people(live), [["maya", "Maya Chen", "specs/account"]]);
+});
+
+test("the pointer clear of a tab that hid leaves the person at the place of the tab that showed, in either order", () => {
+  const pointer = { frame: frame(), x: 1, y: 2, dx: 0, dy: 0 };
+  const clear = { type: "cursor", connection: "maya-1", cursor: null } as const;
+  const shown = {
+    type: "location",
+    connection: "maya-2",
+    location: place("specs/pricing"),
+  } as const;
+  for (const order of [
+    [shown, clear],
+    [clear, shown],
+  ]) {
+    const live = presenceFixture();
+    live.at();
+    live.open(
+      tab("maya-1", "maya", { location: place("specs/home") }),
+      tab("maya-2", "maya", { location: place("specs/pricing") }),
+    );
+    live.hear({ type: "cursor", connection: "maya-1", cursor: pointer });
+    for (const message of order) live.hear(message);
+    assert.deepEqual(
+      people(live),
+      [["maya", "Maya Chen", "specs/pricing"]],
+      order.map(({ type }) => type).join(" then "),
+    );
+  }
 });
 
 test("a join adds or replaces its tab in place, a leave removes one, and an unknown tab's event changes nothing", () => {

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import type { CSSProperties, RefObject } from "react";
+import type { CSSProperties, Ref, RefObject } from "react";
 
 import { FollowGlyph, GoToGlyph } from "./glyphs";
 import { MenuBody, MenuList } from "./menu-list";
@@ -18,6 +18,15 @@ export interface BarPerson extends AvatarPerson {
 export type MenuTarget =
   { kind: "person"; id: string } | { kind: "people"; ids: readonly string[] };
 
+/**
+ * The menu that the reader chose: the control that opened it, and after a
+ * press on a row of its list, that row's person.
+ */
+export interface MenuChoice {
+  control: string;
+  person?: string;
+}
+
 /** The open menu: the control that opened it, and what it shows now. */
 export interface OpenMenu {
   control: string;
@@ -26,8 +35,8 @@ export interface OpenMenu {
 
 /** What the rows of the menus do. */
 export interface MenuActions {
-  /** Show another menu in the place of this one. */
-  onShow: (target: MenuTarget) => void;
+  /** Show a person's menu in the place of the list. */
+  onPerson: (id: string) => void;
   onGoTo: (id: string) => void;
   onFollow: (id: string) => void;
 }
@@ -100,7 +109,7 @@ function peopleItems(
     label: person.name,
     place: person.place,
     glyph: <PersonAvatar person={person} size="small" />,
-    onSelect: () => actions.onShow({ kind: "person", id: person.id }),
+    onSelect: () => actions.onPerson(person.id),
   }));
 }
 
@@ -109,6 +118,7 @@ function peopleItems(
  * Follow, or the list of people; in the panel's bottom sheet, whose title
  * names the person or the list, the rows alone. A popover's first row takes
  * focus as the menu opens and as a row shows another menu in its place.
+ * `bodyRef` receives the element that holds the rows.
  */
 export function PresenceMenuBody({
   target,
@@ -116,6 +126,7 @@ export function PresenceMenuBody({
   actions,
   sheet = false,
   firstRef,
+  bodyRef,
   style,
 }: {
   target: MenuTarget;
@@ -123,6 +134,7 @@ export function PresenceMenuBody({
   actions: MenuActions;
   sheet?: boolean;
   firstRef?: RefObject<HTMLElement | null>;
+  bodyRef?: Ref<HTMLDivElement>;
   style?: CSSProperties;
 }) {
   const own = useRef<HTMLElement | null>(null);
@@ -142,6 +154,7 @@ export function PresenceMenuBody({
       key={key}
       first={items[0]?.id ?? ""}
       firstRef={first}
+      bodyRef={bodyRef}
       className={
         sheet
           ? "fo-canvas-menu-body fo-canvas-menu-sheet"

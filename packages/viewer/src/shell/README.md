@@ -579,9 +579,10 @@ draws on the canvas's frames, so the canvas keeps its pan, zoom, Fit and
 keys; while the state of a comparison covers the canvas, its keys stop.
 
 `use_stage_presence.ts` connects the visible canvas to the embedded viewer's
-stage callbacks. `canvas_stage_view.ts` reads the view and applies host
-commands through the canvas handle. `canvas_stage_pointer.ts` combines pointer
-input from the canvas with the session's `canvas-pointer` reports.
+stage callbacks. `canvas_stage_view.ts` reads each committed view and applies
+host commands through the canvas handle. `canvas_stage_pointer.ts` keeps the
+pointer in host coordinates and maps it through the current layout and scroll.
+`stage_presence.ts` sends the last clears when the viewer unmounts.
 `workspace_selection_view.tsx` sends the active Inspect selection to the same
 host. [Viewer presence](../../../../docs/protocol/mokly-viewer-presence.md)
 

@@ -73,25 +73,20 @@ export function participatingAreas(
   });
 }
 
-function framePointer(
-  hover: Extract<Hover, { kind: "frame" }>,
-  areas: readonly ParticipatingArea[],
-  stage: HTMLElement,
-): StagePointer | null | undefined {
-  const area = areas.find(({ session }) => session.element === hover.element);
-  if (!area) return null;
-  const sample = hover.sample;
-  const bounds = stage.getBoundingClientRect();
-  // Moving into a frame can precede the document's first report at that point.
-  if (!sample) return pointInArea(hover.point, bounds) ? undefined : null;
-  if (sample !== area.sample || sample.x === null || sample.y === null)
-    return null;
-  const point = framePagePoint(hover.element, {
-    x: sample.x - sample.scrollX,
-    y: sample.y - sample.scrollY,
-  });
-  if (!pointInArea(point, bounds)) return null;
-  return { frame: area.frame, x: sample.x, y: sample.y, dx: 0, dy: 0 };
+function viewportPoint(
+  sample: FramePointerEvent | undefined,
+): Point | undefined {
+  if (!sample || sample.x === null || sample.y === null) return;
+  return { x: sample.x - sample.scrollX, y: sample.y - sample.scrollY };
+}
+
+function samePoint(first: Point, second: Point | undefined): boolean {
+  // Removing scroll from document coordinates can introduce rounding noise.
+  return (
+    second !== undefined &&
+    Math.abs(first.x - second.x) < 1e-9 &&
+    Math.abs(first.y - second.y) < 1e-9
+  );
 }
 
 function canvasPointer(
@@ -113,6 +108,37 @@ function canvasPointer(
     dx: point.x - edge.x,
     dy: point.y - edge.y,
   };
+}
+
+function stagePointer(
+  hover: Hover,
+  point: Point,
+  areas: readonly FrameArea[],
+  participating: readonly ParticipatingArea[],
+  zoom: number,
+): StagePointer | null | undefined {
+  if (hover.kind === "frame") {
+    const area = participating.find(
+      ({ session }) => session.element === hover.element,
+    );
+    if (area) {
+      const { sample } = hover;
+      const overFrame = pointInArea(point, area);
+      // The host hears entry before the document's first report at that point.
+      if (overFrame && !sample) return undefined;
+      if (sample !== area.sample || sample.x === null || sample.y === null) {
+        if (overFrame) return null;
+      } else {
+        const screen = framePagePoint(hover.element, {
+          x: sample.x - sample.scrollX,
+          y: sample.y - sample.scrollY,
+        });
+        if (samePoint(hover.point, screen))
+          return { frame: area.frame, x: sample.x, y: sample.y, dx: 0, dy: 0 };
+      }
+    }
+  }
+  return canvasPointer(areas, participating, zoom, point);
 }
 
 /** Give the parent precedence when a late frame report arrives after an exit. */
@@ -143,11 +169,19 @@ export function bindStagePointer(
   canvas.addEventListener("pointerover", move, true);
   canvas.addEventListener("pointermove", move, true);
   canvas.addEventListener("pointerleave", leave);
-  const stop = registry?.subscribeEvents((session, event) => {
+  const stop = registry?.subscribeEvents((session, event, previous) => {
     if (event.type !== "canvas-pointer" || session.layout?.stage !== stageRef)
       return;
-    if (hover?.kind === "frame" && hover.element === session.element)
-      hover = { ...hover, sample: event };
+    if (hover?.kind === "frame" && hover.element === session.element) {
+      const viewport = viewportPoint(event);
+      // A scroll-only report repeats the previous viewport point. Keep the
+      // last pointer input in host coordinates while the canvas moves.
+      const point =
+        viewport && !samePoint(viewport, viewportPoint(previous))
+          ? framePagePoint(session.element, viewport)
+          : hover.point;
+      hover = { ...hover, point, sample: event };
+    }
     refresh();
   });
   const changed = registry?.subscribe(refresh);
@@ -155,6 +189,7 @@ export function bindStagePointer(
     read(layout: StageLayout | undefined): StagePointer | null | undefined {
       const stage = stageRef.current;
       if (!stage || !layout || !hover || !registry) return null;
+      if (!pointInArea(hover.point, stage.getBoundingClientRect())) return null;
       const { view } = layout;
       const areas = frameAreas(layout, view.zoom);
       const participating = participatingAreas(
@@ -162,15 +197,13 @@ export function bindStagePointer(
         registry.values(),
         stageRef,
       );
-      if (hover.kind === "frame")
-        return framePointer(hover, participating, stage);
-      if (!pointInArea(hover.point, stage.getBoundingClientRect())) return null;
       const origin = drawnOrigin(view);
       const canvasBounds = canvas.getBoundingClientRect();
-      return canvasPointer(areas, participating, view.zoom, {
+      const point = {
         x: hover.point.x - canvasBounds.left - origin.x,
         y: hover.point.y - canvasBounds.top - origin.y,
-      });
+      };
+      return stagePointer(hover, point, areas, participating, view.zoom);
     },
     dispose() {
       stop?.();

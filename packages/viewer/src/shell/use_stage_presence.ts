@@ -83,6 +83,7 @@ export function useStagePresence(
       room,
       element,
       control,
+      presence.reportsView,
     );
     tracker.current = current;
     if (latestView.current)

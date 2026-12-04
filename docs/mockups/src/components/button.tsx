@@ -71,6 +71,13 @@ export const buttonInput = componentInput({
        * It takes the place of the lead, the arrow and the chevron.
        */
       iconOnly: { type: "boolean" },
+      /**
+       * The Button opens a menu, which assistive technology announces before
+       * a press, through `aria-haspopup`.
+       */
+      hasPopup: { enum: ["menu"] },
+      /** Whether the menu that the Button opens is open, as `aria-expanded`. */
+      expanded: { type: "boolean" },
     },
   },
   props: { label: "Get started", tone: "primary" },
@@ -131,6 +138,8 @@ export const buttonInput = componentInput({
       accessibilityLabel,
       lead,
       iconOnly,
+      hasPopup,
+      expanded,
       content,
     },
     { viewport },
@@ -170,6 +179,8 @@ export const buttonInput = componentInput({
         hitSlop={viewport === "mobile" ? undefined : 8}
         disabled={disabled}
         busy={busy}
+        hasPopup={hasPopup}
+        expanded={expanded}
         onPress={staticNoop}
         testID={"firna-button-" + tone}
         trailing={

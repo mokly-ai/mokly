@@ -25,6 +25,10 @@ the projects of updates that the relay drops and reports them in its next
 successful transaction. One warning per batch with oversized updates records
 the project and serialized size of the largest dropped update.
 
+When the send queue fills, the relay keeps departures and sends them after
+the queued batch. On graceful shutdown, the relay stops taking updates,
+then reports the result of the final publication after the earlier work.
+
 The workers reconnect with a delay that starts at 500 milliseconds and
 doubles up to 15 seconds. The sender drops incoming ticks during its reconnect
 wait. Its first successful send logs the number of ticks lost during the
@@ -64,6 +68,7 @@ replica IDs because Postgres notification channels span the database.
 - Creates `PostgresRelay` and owns the two connection tasks. [relay.rs](./src/relay.rs)
 - Subscribes to both channels and reports a gap after reconnecting. [listener.rs](./src/listener.rs)
 - Sends all messages of one tick in one transaction and manages sender recovery. [sender.rs](./src/sender.rs)
+- Orders queued ticks, retained departures and the final publication. [publications.rs](./src/publications.rs)
 - Gives each worker the same bounded reconnect delays. [backoff.rs](./src/backoff.rs)
 - Records projects whose updates the relay dropped. [pending_gaps.rs](./src/pending_gaps.rs)
 - Splits and decodes notification payloads. [payload.rs](./src/payload.rs)

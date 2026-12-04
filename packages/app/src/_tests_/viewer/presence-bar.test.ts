@@ -126,7 +126,7 @@ test("while the channel reconnects, the people wait disabled after the Reconnect
 test("a person's menu names them and their place, then Go to and Follow; one without a place offers neither; the list names each person and place", async () => {
   const { PresenceMenuBody } = await import("../../viewer/presence-menu");
   const actions = {
-    onShow: () => undefined,
+    onPerson: () => undefined,
     onGoTo: () => undefined,
     onFollow: () => undefined,
   };

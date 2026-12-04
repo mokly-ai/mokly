@@ -33,6 +33,8 @@ point in it names no one document.
 is over the [stage](./mokly-shell-canvas-stage.md#canvas). It reports at most
 once per animation frame, with the latest position. Over a floating panel or
 the zoom pill, the pointer is off the stage. A touch contact reports nothing.
+When the canvas or a document moves under a still pointer, the report names
+the new point under the pointer.
 
 - Over a frame that takes part, the report names that frame. `x` and `y` give
   the pointer's point in the frame's document, and `dx` and `dy` are 0.
@@ -64,6 +66,8 @@ a Fit by the pointer, the wheel, a pinch, a touch, the zoom pill or a canvas
 key, also when a frame forwards that input, and the refit after the reader
 changes the Frames filter. It is false for a view that the host sets, for a
 refit after the stage changes size, and for the view of an entry that opens.
+The viewer reports a reader move even if the reader returns to the last
+reported view in the same animation frame.
 The reader's own navigation reaches the host through `onSelectionChange`.
 
 `setStageView` takes the zoom of the view, within the canvas's zoom range, and
@@ -71,8 +75,10 @@ moves the canvas so that the frame's point stands at the stage's centre. The
 canvas then leaves Fit, and `onStageViewChange` reports the view with `reader`
 false. When the canvas does not show the frame, the canvas takes the zoom
 about the stage's centre. A call while the canvas holds no section does
-nothing. A view that leaves the zoom and the drawn position of the canvas as
-they are changes nothing and reports nothing.
+nothing. While a reader move waits for its report, the viewer ignores host
+view commands and discards any queued host views. This keeps the reader's
+move on the canvas when Follow ends. A view that leaves the zoom and the
+drawn position of the canvas as they are changes nothing and reports nothing.
 
 Decision: a point of a frame, not a point of the canvas, because the layout of
 the section differs between the wide and the compact layout and with the
@@ -86,6 +92,12 @@ reader keeps their own scroll inside a frame.
 [canvas selection](./mokly-viewer-selection-canvas.md). A selected instance
 reports its frame and its key. A selected frame reports its frame alone. The
 report is null when the selection clears.
+
+## End Of Reports
+
+When the viewer unmounts, it reports null for each pointer, view, and
+selection that it last reported as active. The final view report has
+`reader` false.
 
 ## Other Readers
 

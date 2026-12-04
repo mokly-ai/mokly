@@ -19,6 +19,7 @@ each catalogue row, are in the
 | `product/viewer/standalone/presence/reconnecting` | The live channel reconnects                                        |
 | `product/viewer/standalone/person-menu`           | Alex's menu with Go to and Follow, open under Alex's avatar        |
 | `product/viewer/standalone/person-menu/people`    | The list of people, open under the overflow or the compact control |
+| `product/viewer/standalone/person-menu/from-list` | Jordan Lee's menu, which their row opens in the list's place       |
 
 The modules of these screens live under `src/screens/product/viewer/`, and
 their entries are `src/entries/product/viewer/standalone/presence.mockup.tsx`
@@ -50,10 +51,11 @@ the person looks at once, and keeps the reader's own zoom and pan. Follow goes
 there too, then keeps the reader's view in step with the person's screen, zoom
 and pan. The overflow opens the list of the people that the stack has no room
 for, and the compact control the list of everyone. A row of the list names a
-person and their place, and opens that person's menu. A desktop opens each as
-a non-modal popover under its control. A phone opens each as the panel's
-bottom sheet, titled with the person and their place or with People here,
-whose rows are 44px touch targets.
+person and their place, and opens that person's menu in the list's place,
+under the control that opened the list. A desktop opens each as a non-modal
+popover under its control, and draws that control open. A phone opens each as
+the panel's bottom sheet, titled with the person and their place or with
+People here, whose rows are 44px touch targets.
 
 While the reader follows somebody, the full bar draws Following and the name,
 with Stop, beside the publication pill, after the pill's badges. Decision: the
@@ -63,14 +65,19 @@ width from the centre. The compact bar draws one control in place of the
 people's control: the avatar in a ring of the person's colour and the close
 glyph, with Following between them on a compact bar of at least 30rem. Its
 name is Stop following and the person's name. The followed person's avatar in
-the stack carries a ring in their colour. A pan, a zoom, a press on another
-screen or a key press also stops following.
+the stack carries a ring in their colour.
+[Live presence](./live-presence.md#go-to-and-follow) says what else stops
+following.
 
 While the live channel reconnects, the bar keeps the people that it last knew,
 faded and disabled, after the retry glyph, which Reconnecting titles and
 assistive technology reads as a status. The bar spends no room on the word,
 because a reconnect is brief. Cursors and selections hide meanwhile.
+[Live presence](./live-presence.md#reconnect) says when the reconnect shows
+and how long the bar keeps the people.
 
 Catalogue-only links below each artboard lead to the menus, to the canonical
 viewer that draws the reader alone, and from a menu to what Go to and Follow
-open.
+open. A row of the list, and Go to and Follow in a person's menu, lead to a
+drawing of the same person, or nowhere when no drawing shows that person's
+outcome.

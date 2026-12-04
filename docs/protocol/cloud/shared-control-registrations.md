@@ -78,8 +78,11 @@ supplies it in its `slots` map. The label, or an `accessibilityLabel`, stays
 the Button's name and holds every word that the parts show. The content takes
 the place of the lead, the `icon`, the `arrow` and the `chevron`, and draws
 them itself where it needs them; the icon-only form and a busy Button's working
-word take its place. It holds no interactive node. Every one of these props,
-and the slot, is optional.
+word take its place. It holds no interactive node. A Button that opens a menu
+takes `hasPopup: "menu"`, which assistive technology announces before a press,
+and `expanded`, which says whether that menu is open, so a drawing of an open
+menu draws its control open. Every one of these props, and the slot, is
+optional.
 
 Target size follows the viewport too. Mobile keeps `minTouchTarget={44}`, so
 every action is at least 44px (WCAG 2.1 — 2.5.5, AAA). Desktop keeps the size

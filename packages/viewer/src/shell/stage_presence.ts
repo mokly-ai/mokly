@@ -9,6 +9,8 @@ import type {
   ViewerEvents,
 } from "../host/types.js";
 
+import { runCleanup } from "./cleanup.js";
+
 interface StagePresenceSource {
   readPointer(): StagePointer | null | undefined;
   readView(): StageViewEvent | undefined;
@@ -33,8 +35,31 @@ export class StagePresence {
       this.running = false;
       if (this.pending !== undefined) cancelAnimationFrame(this.pending);
       this.pending = undefined;
+      this.clearReports();
     };
   }
+
+  private clearReports(): void {
+    const { onStagePointer, onStageSelectionChange, onStageViewChange } =
+      this.events();
+    const { pointer, selection, view } = this;
+    this.pointer = null;
+    this.selection = null;
+    this.view = undefined;
+    runCleanup([
+      () => {
+        if (selection) onStageSelectionChange?.(null);
+      },
+      () => {
+        if (view) onStageViewChange?.({ view: null, reader: false });
+      },
+      () => {
+        if (pointer) onStagePointer?.(null);
+      },
+    ]);
+  }
+
+  reportsView = (): boolean => this.events().onStageViewChange !== undefined;
 
   attach(source: StagePresenceSource): () => void {
     this.source = source;
@@ -47,13 +72,15 @@ export class StagePresence {
   }
 
   setView(view: StageView): void {
-    this.source?.setView(view);
+    if (this.running) this.source?.setView(view);
   }
 
   reportSelection(selection: StageSelection | null): void {
-    if (!this.running || sameJsonValue(this.selection, selection)) return;
+    const report = this.events().onStageSelectionChange;
+    if (!this.running || !report || sameJsonValue(this.selection, selection))
+      return;
     this.selection = selection;
-    this.events().onStageSelectionChange?.(selection);
+    report(selection);
   }
 
   refresh = (): void => {
@@ -72,11 +99,12 @@ export class StagePresence {
       const event = this.source
         ? this.source.readView()
         : { view: null, reader: false };
-      if (event && !sameJsonValue(this.view, event.view)) {
+      if (event && (event.reader || !sameJsonValue(this.view, event.view))) {
         this.view = event.view;
         onStageViewChange(event);
       }
     } else this.view = undefined;
+    if (!this.running) return;
     if (onStagePointer) {
       const pointer = this.source ? this.source.readPointer() : null;
       if (pointer !== undefined && !sameJsonValue(this.pointer, pointer)) {

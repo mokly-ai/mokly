@@ -310,11 +310,18 @@ in the order in which they arrived: three avatars at most and the count of
 the rest on a full bar, or one control on a compact bar. A person's avatar
 opens `AvatarMenu`, their identity and place with Go to and Follow, and the
 count opens `PeopleMenu`, whose rows open a person's menu; each opens as a
-popover under its control, or, with `onSheet`, in the host's own sheet. The
-person whom the reader follows carries a ring in their colour, and while the
-host's channel reconnects, the people wait, disabled and faded after the
-retry glyph. `FollowBar` draws whom the reader follows with Stop, as the full
-bar's chip or the compact bar's control.
+popover under its control. An open list follows the people behind its
+control. When the overflow control disappears, focus in the control or its
+menu moves to the last visible avatar or to the compact control.
+
+A compact host can use `onSheet` to open its own sheet. Pass `sheetOpen` to
+reflect the sheet's state on the compact control. Draw the sheet's list from
+the current `people`.
+
+The person whom the reader follows carries a ring in their colour. While the
+host's channel reconnects, the people wait, disabled and faded after the retry
+glyph. `FollowBar` draws whom the reader follows with Stop, as the full bar's
+chip or the compact bar's control.
 
 `FloatingPanel` draws a panel that floats over the canvas at its `side`, the
 catalogue at the left or the right panel at the right, and below the layout

@@ -6,5 +6,6 @@ mod backoff;
 mod listener;
 mod payload;
 mod pending_gaps;
+mod publications;
 pub mod relay;
 mod sender;

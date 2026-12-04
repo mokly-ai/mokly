@@ -1,3 +1,6 @@
+import { useLayoutEffect, useRef } from "react";
+import type { View } from "react-native";
+
 import { Action } from "../components/action";
 import { personColors } from "../presence/colors";
 
@@ -5,12 +8,10 @@ import { useCompactBar } from "./bar-width";
 import { PersonAvatar } from "./presence-avatar";
 import { MenuControl, ReconnectStatus } from "./presence-control";
 import type { PresenceSlotInput } from "./presence-control";
+import { personControl, stackAvatars, stackOthers } from "./presence-controls";
 import { CompactFollow } from "./presence-follow";
 import { personLabel } from "./presence-menu";
 import type { BarPerson } from "./presence-menu";
-
-/** How many avatars the full bar draws before the count of the rest. */
-const fullStack = 3;
 
 /**
  * One person in the full bar's stack: their avatar laid over the quiet
@@ -21,19 +22,21 @@ const fullStack = 3;
 function PersonControl({
   input,
   person,
+  buttonRef,
 }: {
   input: PresenceSlotInput;
   person: BarPerson;
+  buttonRef: (button: View | null) => void;
 }) {
   const followed = input.following?.id === person.id;
   return (
     <MenuControl
       input={input}
-      control={"person:" + person.id}
-      target={{ kind: "person", id: person.id }}
+      control={personControl(person.id)}
       label={person.name}
-      trigger={(open, toggle) => (
+      trigger={(open, toggle, anchor) => (
         <span
+          ref={anchor}
           className={
             "fo-presence-person" + (followed ? " fo-presence-followed" : "")
           }
@@ -52,6 +55,7 @@ function PersonControl({
             disabled={input.reconnecting}
             onPress={toggle}
             testID="viewer-person"
+            buttonRef={buttonRef}
           />
           <PersonAvatar person={person} />
         </span>
@@ -62,24 +66,46 @@ function PersonControl({
 
 /**
  * The full bar's people: three avatars at most, each overlapping the one
- * before it, then the count of the rest, which opens the list of them.
+ * before it, then the count of the rest, which opens the list of them. When
+ * the count goes while focus is on it or in its list, the last avatar takes
+ * the focus.
  */
 function FullStack({ input }: { input: PresenceSlotInput }) {
-  const others = input.people.slice(fullStack);
+  const avatars = stackAvatars(input.people);
+  const others = stackOthers(input.people);
   const count = "+" + String(others.length);
+  const buttons = useRef(new Map<string, View>());
+  const refocus = useRef(false);
+  const last = avatars.at(-1)?.id;
+  useLayoutEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    if (last !== undefined) buttons.current.get(last)?.focus();
+  });
   return (
     <span className="fo-presence-stack">
-      {input.people.slice(0, fullStack).map((person) => (
-        <PersonControl key={person.id} input={input} person={person} />
+      {avatars.map((person) => (
+        <PersonControl
+          key={person.id}
+          input={input}
+          person={person}
+          buttonRef={(button) => {
+            if (button) buttons.current.set(person.id, button);
+            else buttons.current.delete(person.id);
+          }}
+        />
       ))}
       {others.length > 0 && (
         <MenuControl
           input={input}
           control="others"
-          target={{ kind: "people", ids: others.map(({ id }) => id) }}
           label="People here"
-          trigger={(open, toggle) => (
+          onFocusLost={() => {
+            refocus.current = true;
+          }}
+          trigger={(open, toggle, anchor) => (
             <span
+              ref={anchor}
               className="fo-presence-person"
               title={others.map(({ name }) => name).join(", ")}
             >
@@ -127,11 +153,6 @@ function CompactControl({ input }: { input: PresenceSlotInput }) {
     <MenuControl
       input={input}
       control="compact"
-      target={
-        alone
-          ? { kind: "person", id: first.id }
-          : { kind: "people", ids: input.people.map(({ id }) => id) }
-      }
       label={alone ? first.name : "People here"}
       trigger={(open, toggle) => (
         <Action

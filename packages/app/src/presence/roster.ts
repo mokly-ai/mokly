@@ -15,9 +15,9 @@ export interface Roster {
   /** The last pointer of each connection whose pointer is on its stage. */
   readonly cursors: ReadonlyMap<string, PresenceCursor>;
   /**
-   * When the client last heard each connection's place, pointer or view, as
-   * a count of such events, so a person's most recently active tab is the
-   * connection with the highest count.
+   * When the client last heard each connection's place, view or pointer on
+   * the stage, as a count of such events, so a person's most recently active
+   * tab is the connection with the highest count.
    */
   readonly heard: ReadonlyMap<string, number>;
   /** How many such events the client has heard. */
@@ -61,8 +61,9 @@ function replaced(roster: Roster, list: readonly Participant[]): Roster {
  * participant or replaces the entry of its connection in place, and a leave
  * removes one. An event replaces the value of its kind for its connection,
  * and an event or a leave of a connection that the roster does not hold
- * changes nothing. A place, a pointer or a view also marks its connection as
- * the one heard from last.
+ * changes nothing. A place, a view or a pointer on the stage also marks its
+ * connection as the one heard from last. A pointer that leaves the stage does
+ * not, because a tab that hides sends one.
  */
 export function applyPresence(
   roster: Roster,
@@ -90,10 +91,15 @@ export function applyPresence(
       events: roster.events,
     };
   if (message.type === "cursor") {
-    const cursors =
-      message.cursor === null
-        ? without(roster.cursors, message.connection)
-        : new Map(roster.cursors).set(message.connection, message.cursor);
+    if (message.cursor === null)
+      return {
+        ...roster,
+        cursors: without(roster.cursors, message.connection),
+      };
+    const cursors = new Map(roster.cursors).set(
+      message.connection,
+      message.cursor,
+    );
     return heardFrom({ ...roster, cursors }, message.connection);
   }
   const participants = new Map(roster.participants);

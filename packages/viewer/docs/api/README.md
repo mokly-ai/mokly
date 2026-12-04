@@ -35,6 +35,9 @@ middle of the bar, and `topBarEnd` after the search. `sidePanel` takes
 where the host chooses `"none"` or `"auto"`. `emptyState` replaces only the
 home body when no entry is selected.
 
+When the viewer unmounts, its stage callbacks clear the last active pointer,
+view, and selection. [Viewer presence](../../../../docs/protocol/mokly-viewer-presence.md#end-of-reports)
+
 ## `MoklyViewerHandle`
 
 | Method                          | Purpose                                                              |
@@ -46,6 +49,9 @@ home body when no entry is selected.
 | `startPick()`                   | Start component picking after the current view is inspectable        |
 | `cancelPick()`                  | Idempotently cancel active or pending picking                        |
 | `setStageView(view)`            | Move the canvas to another reader's zoom and centre                  |
+
+`setStageView` has no effect while a reader move waits for its report.
+[Stage view](../../../../docs/protocol/mokly-viewer-presence.md#stage-view)
 
 Highlighting, scrolling, and picking are asynchronous because preview frames
 can be loading. Await their promises and handle rejection. The

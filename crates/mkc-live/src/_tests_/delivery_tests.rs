@@ -114,7 +114,7 @@ async fn shutdown_closes_pending_and_empty_queues_with_1001() {
     join(&mut pending).await;
     relay.inject_notice(notice(PROJECT, 17));
     assert_eq!(receive(&mut empty).await, notice_message(17));
-    hub.shutdown();
+    let relay_finished = hub.shutdown().unwrap();
 
     assert_eq!(
         poll_receive(&mut pending).await,
@@ -129,4 +129,5 @@ async fn shutdown_closes_pending_and_empty_queues_with_1001() {
         hub.register(PROJECT, USER, "Reader".into()),
         Err(Error::HubStopped)
     ));
+    relay_finished.await.unwrap();
 }

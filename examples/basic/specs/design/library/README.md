@@ -4,15 +4,15 @@
 
 These twenty-three components render both Mokly's design artboards and the
 independent pages under **Components → Design → Shared components**. This is the
-consumer's mockup library. Ten render the `@mokly/ui` component that the shipped
-shell uses: each view imports its component, and each component sheet imports the
-package stylesheets of the component and of each package component that it
-renders, each by its repository path under `packages/ui/src`, so each side of a
-comparison renders its own package files. The thirteen parts of the Canvas viewer
-implement their own markup, apart from two that render the package's part in
-the same way: the cursor and the row readers; [Canvas viewer
-parts](#canvas-viewer-parts) describes them. The Mokly browser shell itself
-remains in the package source.
+consumer's mockup library. The ten outside the Canvas viewer render the
+`@mokly/ui` component that the shipped shell uses: each view imports its
+component, and each component sheet imports the package stylesheets of the
+component and of each package component that it renders, each by its
+repository path under `packages/ui/src`, so each side of a comparison renders
+its own package files. The [Canvas viewer parts inventory](../../../../../docs/protocol/mokly-design-component-library-canvas.md)
+says which of the thirteen parts of the Canvas viewer render their package
+part in the same way, and [Canvas viewer parts](#canvas-viewer-parts)
+describes them. The Mokly browser shell itself remains in the package source.
 
 The artboards follow the same rule for every other part that a package component
 provides, such as the Canvas scaffolds of `../canvas/parts/`, the panels and

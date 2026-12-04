@@ -17,6 +17,7 @@ use tokio::time::advance;
 use uuid::Uuid;
 
 use crate::pending_gaps::PendingGaps;
+use crate::publications::PendingPublications;
 use crate::sender::run_sender;
 
 use super::{Failure, INBOUND_CAPACITY, PENDING_TICKS, PostgresRelay, Workers};
@@ -32,8 +33,10 @@ async fn disconnected_sender_drains_ticks_and_backs_off_connection_attempts() {
     let (outbound, batches) = mpsc::channel(PENDING_TICKS);
     let gaps = Arc::new(PendingGaps::default());
     let sender_gaps = gaps.clone();
+    let pending = Arc::new(PendingPublications::default());
+    let sender_pending = pending.clone();
     let sender = tokio::spawn(async move {
-        run_sender(batches, &sender_gaps, &|| {
+        run_sender(batches, &sender_gaps, &sender_pending, &|| {
             observed.fetch_add(1, Ordering::Relaxed);
             Box::pin(ready(Err(Error::internal(Failure::SenderClosed))))
         })
@@ -44,6 +47,7 @@ async fn disconnected_sender_drains_ticks_and_backs_off_connection_attempts() {
         outbound,
         ready: watch::channel(false).1,
         gaps,
+        pending,
         workers: Some(Workers {
             listener: tokio::spawn(ready(())),
             sender,

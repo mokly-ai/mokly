@@ -29,4 +29,5 @@ export const viewerPresenceOwners = {
   "product/viewer/standalone/presence/reconnecting": presenceBar,
   "product/viewer/standalone/person-menu": presenceBar,
   "product/viewer/standalone/person-menu/people": presenceBar,
+  "product/viewer/standalone/person-menu/from-list": presenceBar,
 } as const satisfies Record<string, Owner>;

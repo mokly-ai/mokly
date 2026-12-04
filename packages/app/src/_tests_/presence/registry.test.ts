@@ -5,13 +5,17 @@ import { createPresenceRegistry } from "../../presence/registry";
 
 import { TestClock } from "./fixture";
 
-/** A presence that counts its starts and stops. */
+/** A presence that counts its starts, idles and stops. */
 function counted() {
   return {
     starts: 0,
+    idles: 0,
     stops: 0,
     start() {
       this.starts += 1;
+    },
+    idle() {
+      this.idles += 1;
     },
     stop() {
       this.stops += 1;
@@ -38,8 +42,10 @@ test("a project's presence stays for the next page within its grace, and stops a
   first.release();
   clock.tick(20_000);
   assert.deepEqual([made.length, made[0]?.stops], [1, 0]);
+  assert.equal(made[0]?.idles, 0, "a page still holds the presence");
 
   other.release();
+  assert.equal(made[0]?.idles, 1, "the last holder lets it go");
   clock.tick(9_000);
   const next = registry.acquire("project", "reader");
   assert.equal(next.presence, first.presence);

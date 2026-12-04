@@ -1769,7 +1769,7 @@ export interface components {
             /** @description The publication that owns the frame. */
             publication: components["schemas"]["PublicationId"];
             /** @description The entry path of the screen. */
-            screenPath: string;
+            screenPath: components["schemas"]["PresencePath"];
             /** @description The viewport, absent on a reading frame. */
             viewport?: components["schemas"]["FrameViewport"];
             /** @description The colour scheme of the frame. */
@@ -1791,13 +1791,13 @@ export interface components {
              * @description The pull request shown in the bar, or null for a branch.
              */
             pullRequest: number | null;
-            /** @description The entry path, or null when the reader is at catalogue home. */
-            screenPath: string | null;
+            screenPath: components["schemas"]["PresencePath"] | null;
             /** @description The viewport setting in the bar. */
             viewport: components["schemas"]["LocationViewport"];
             /** @description The colour scheme in the bar. */
             colorScheme: components["schemas"]["PresenceColorScheme"];
         };
+        PresencePath: components["schemas"]["EntryPath"] & string;
         /** @description The selected frame or instance. */
         PresenceSelection: {
             /** @description The selected frame or the frame of a selected instance. */

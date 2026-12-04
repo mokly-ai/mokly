@@ -23,6 +23,7 @@ export default defineScreen({
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
     "docs/protocol/cloud/product-mockups-viewer-presence.md",
+    "docs/protocol/cloud/live-presence.md",
     "docs/protocol/cloud/live-channel.md",
   ],
   tags: ["product", "canvas", "viewer", "presence"],
@@ -52,7 +53,7 @@ export default defineScreen({
       slug: "following",
       title: "Standalone · Presence · Following",
       description:
-        "Standalone — the reader follows Alex, so the view moved with Alex's onto pull request #1 and moves with Alex's screen, zoom and pan. The bar says Following Alex, with Stop, and Alex's avatar carries a ring in Alex's colour. A pan, a zoom, a press on another screen or a key press also stops it.",
+        "Standalone — the reader follows Alex, so the view moved with Alex's onto pull request #1 and moves with Alex's screen, zoom and pan. The bar says Following Alex, with Stop, and Alex's avatar carries a ring in Alex's colour.",
       tags: ["product", "canvas", "viewer", "presence"],
       props: { state: "following" },
     },
@@ -60,7 +61,7 @@ export default defineScreen({
       slug: "reconnecting",
       title: "Standalone · Presence · Reconnecting",
       description:
-        "Standalone — the live channel reconnects. The bar keeps the people it last knew, faded and disabled, with Reconnecting before them, until the channel opens or their presence expires. Cursors and selections hide meanwhile. A phone says Reconnecting to assistive technology only.",
+        "Standalone — the live channel reconnects. The bar keeps the people it last knew, faded and disabled, after the retry glyph, which Reconnecting titles. Cursors and selections hide meanwhile. A phone says Reconnecting to assistive technology only.",
       tags: ["product", "canvas", "viewer", "presence"],
       props: { state: "reconnecting" },
     },

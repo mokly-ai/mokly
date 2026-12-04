@@ -7891,10 +7891,8 @@
             "description": "The publication that owns the frame."
           },
           "screenPath": {
-            "type": "string",
-            "description": "The entry path of the screen.",
-            "maxLength": 256,
-            "pattern": "^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$"
+            "$ref": "#/components/schemas/PresencePath",
+            "description": "The entry path of the screen."
           },
           "viewport": {
             "$ref": "#/components/schemas/FrameViewport",
@@ -7946,13 +7944,15 @@
             "minimum": 1
           },
           "screenPath": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The entry path, or null when the reader is at catalogue home.",
-            "maxLength": 256,
-            "pattern": "^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PresencePath",
+                "description": "The entry path, or null when the reader is at catalogue home."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "viewport": {
             "$ref": "#/components/schemas/LocationViewport",
@@ -7963,6 +7963,17 @@
             "description": "The colour scheme in the bar."
           }
         }
+      },
+      "PresencePath": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/EntryPath"
+          },
+          {
+            "type": "string",
+            "maxLength": 256
+          }
+        ]
       },
       "PresenceSelection": {
         "type": "object",
