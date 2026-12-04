@@ -6,8 +6,8 @@ plan, as the `plans` skill says. Cal approved the plan on 2026-12-04 ("plan
 is approved"). The same day, agents-panel decision 180 narrowed it to v1:
 Mokly's own E2B sandboxes only, with Claude only. The parts that only
 members' own machines need are under "Later work". Cal answered decision
-202 on 2026-12-04. Decisions 200, 201, 203
-and 204 are open.
+202 on 2026-12-04. Decisions 200, 201, 203,
+204, 205, 206 and 207 are open.
 
 Mokly Cloud adds an agents panel beside its viewer, in the
 [agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md)
@@ -563,6 +563,114 @@ code still keeps its row.
   Futex is an earlier name of the same owner.
 - **Action:** ask the user, because only the user knows the owner of the
   runner, D and G change the release packages, and G adds a gate.
+
+### 205. No planner check for bounded prune deletes (open)
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Review, item 276 of the Milestone 7 prune review.
+- **Category:** Performance.
+- **Location:** `crates/mkc-store-pg/tests/maintenance/plans_tests.rs` and
+  `crates/mkc-store-pg/src/session_retention.sql`.
+- **Background:** The persistence rules require bounded prune deletes. When
+  no single index serves both the filter and the order of a delete, each
+  batch reads and sorts every eligible row. Finding 274 found this in the
+  link delete, and Milestone 7 fixed it. The session delete has the same
+  shape.
+- **Problem:** No test makes sure that every bounded prune delete reads an
+  index in its batch order.
+- **Impact if no action:** A large backlog can time out in every run, and its
+  rows stay after their retention window.
+- **Root question:** How does the test suite show that every bounded prune
+  delete reads an index in its batch order?
+- **Options:**
+  - **A.** Extend `plans_tests.rs` so that each bounded prune delete must
+    show an index scan with an `Index Cond` and no full `Sort` node, and fix
+    each delete that fails, the session delete first. Effort: Medium.
+  - **B.** Fix only the session delete in a later branch, with its own
+    planner check. Effort: Small.
+- **Left out:** A shared builder, because it cannot prove that an index
+  serves its key. A longer statement timeout, because the protocol sets five
+  seconds.
+- **Wider fix:** A.
+- **Recommendation:** A. The class has two cases already.
+- **Action:** ask the user, because A adds a test for a defect class, and
+  the session delete is on `main`, outside this plan.
+
+### 206. Work-tree programs can run with turn credentials (open)
+
+- **Severity:** High. **Effort:** Medium.
+- **Source:** Review, item 306 of the Milestone 6 re-review.
+- **Category:** Security.
+- **Location:** `crates/mokly-cli/src/entry.rs:142`,
+  `crates/mokly-cli/src/connect/serve/select.rs:94`, and agent-runner
+  `runner-agents/src/environment.rs:58` at `ae0c8c4`.
+- **Background:** `connect` finds `claude` only on absolute `PATH` entries.
+  Every child of `connect` still inherits the full `PATH` and
+  `LD_LIBRARY_PATH`, and a relative or empty entry resolves into the work
+  tree.
+- **Problem:** A `claude` that is an `env python3` launcher, and serve's
+  checkout shim, an `env node` launcher, can each run a work-tree
+  interpreter. An empty `LD_LIBRARY_PATH` entry loads work-tree libraries.
+  Each can read the turn's credential file.
+- **Impact if no action:** With a relative or empty entry, code from the
+  checkout can take a turn's token, for one turn (decision 6 A). In v1 the
+  sandbox template sets `PATH`, so the exposure is mainly on members' own
+  machines, which are later work.
+- **Root question:** Which `PATH` does each process that `connect` starts
+  get, so that no work-tree file runs as a program or an interpreter that
+  the process finds by name?
+- **Options:**
+  - **D.** A private env file with the absolute `PATH` entries, as the
+    runner's `agents.env_file`. It misses serve's shim. Effort: Small.
+  - **E.** At start, before any thread starts, `connect` keeps only the
+    absolute entries of `PATH` and `LD_LIBRARY_PATH` and removes a variable
+    left empty. The connect page states the rule for every child. Effort:
+    Medium.
+  - **F.** Keep the code, and narrow the reason of 304's rule to "`connect`
+    never chooses a work-tree `claude`". Effort: Small.
+  - **G.** Every child gets only named variables. The list is a product
+    decision. Effort: Large.
+- **Left out:** A wrapper that pins Claude's interpreter, because serve's
+  shim and the turn's commands still search by name. A refusal when `PATH`
+  holds a relative entry, because it is a new refusal.
+- **Wider fix:** G.
+- **Recommendation:** E. Only a rule for every child closes serve's shim
+  too, and it needs no runner change.
+- **Action:** ask the user, because the finding is a security problem after
+  both fix rounds of Milestone 6, so a third fix round needs the user.
+
+### 207. Runner cleanup can kill an unrelated process (open)
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium.
+- **Source:** Review, item 307 of the Milestone 6 re-review.
+- **Category:** Product bug.
+- **Location:** agent-runner `runner-agents/src/process.rs:64-88` at
+  `ae0c8c4`, from `crates/mokly-cli/src/connect/runner/supervisor.rs:50`.
+- **Background:** The runner starts each Claude process in its own process
+  group and sends that group a final `SIGKILL` at each stop.
+- **Problem:** The runner reaps the group leader before the final signal.
+  A new process group of the same user can take the same number before
+  that signal.
+- **Impact if no action:** Rarely, a stop kills an unrelated process of the
+  member, which can lose unsaved work.
+- **Root question:** How does `connect` make each stop of an agent reach
+  only that agent's processes, on every stop path?
+- **Options:**
+  - **A.** In agent-runner, keep the leader unreaped until the final group
+    signal (`waitid` with `WNOWAIT`), then move the pin. One runner change
+    and one pin move also carry the force-stop follow-up of 301. Effort:
+    Medium.
+  - **C.** One shared Unix process-ownership library for Mokly and
+    agent-runner. Effort: Large.
+  - **D.** In Mokly, start Claude through a hidden `mokly` holder process
+    that leads the group. One more process per turn. Effort: Large.
+- **Left out:** A check of the group just before the signal, because a race
+  stays. No group signal after the leader exits, because it leaves orphans.
+- **Wider fix:** C.
+- **Recommendation:** A, in the agent-runner change that the follow-up of
+  301 already plans.
+- **Action:** ask the user, because the finding can lose data after both
+  fix rounds of Milestone 6, and A changes agent-runner.
 
 ## Design
 
