@@ -1,6 +1,6 @@
 # Mokly Connect
 
-Status: The command is not built yet. [Milestone 5](../../plans/mokly-connect.md#milestone-5-the-connect-command-with-serve) builds the command and its serve, and [Milestone 6](../../plans/mokly-connect.md#milestone-6-the-embedded-runner) builds its embedded runner. The serve contract for a host origin waits for [decision 200](../../plans/mokly-connect.md#200-who-builds-the-local-mode-work-that-v1-needs-open) of that plan.
+Status: The embedded runner and the host origin for serve are not built yet. [Milestone 6](../../plans/mokly-connect.md#milestone-6-the-embedded-runner) builds the runner. [Milestone 5](../../plans/mokly-connect.md#milestone-5-the-connect-command-with-serve) passes the host origin to serve after [decision 200](../../plans/mokly-connect.md#200-who-builds-the-local-mode-work-that-v1-needs-open) of that plan.
 
 `mokly connect` links a checkout to a host over the
 [connect link](./mokly-connect-link.md). It starts a `mokly serve` for the
@@ -32,6 +32,11 @@ required. A missing or empty value fails with `cli-invalid` before the command
 starts serve. Value options follow the
 [value rules of publish](./mokly-upload.md#cli). `--config` follows
 [configuration discovery](./mokly-configuration.md#configuration-discovery).
+
+On `connect`, the global option `--debug-timings` only selects
+[plain output](./mokly-terminal-output.md#output-mode). The command writes no
+[timing records](./mokly-timings.md#opt-in-timings). Decision: the option stays
+accepted, because a `cli-invalid` refusal adds a failure to a harmless option.
 
 The endpoint is an absolute `https:` URL with no userinfo and no fragment. An
 `http:` endpoint is allowed only for a loopback host: `localhost`, an address
@@ -66,7 +71,7 @@ commit. The exchange describes the checkout with these values:
 - `branch` is the symbolic branch of Git, or `null` when the checkout is
   detached. The command also sends `null` when the name of the branch breaks
   the grammar of [`branch`](./mokly-connect-link.md#exchange). It then prints
-  a warning line, as [Output](#output) says. The command reads no CI variables.
+  the `branch` line, as [Output](#output) says. The command reads no CI variables.
 - `headSha` is the commit of `HEAD`.
 - `checkoutId` is the first 16 hexadecimal characters of the SHA-256 of the
   machine ID, the real path of the work tree root, and `configPath`, each
@@ -76,6 +81,11 @@ The machine ID is a random 128-bit value in hexadecimal. The command creates
 it once in the state folder and reads it after that. It is not a secret.
 Decision: the identity includes the machine ID, because two machines can hold
 one repository at the same path.
+
+When the command cannot read or write the machine ID there, it prints one
+warning line on stderr, as [Output](#output) says. It then uses a random
+machine ID for this run only. Decision: a run-only ID, not a failure, so that a
+home folder that cannot be written does not stop the link.
 
 The state folder is `$XDG_STATE_HOME/mokly` on Linux, or
 `~/.local/state/mokly` when `XDG_STATE_HOME` is not set. On macOS it is
@@ -158,6 +168,35 @@ of the branch. The `linked` line comes after each opened socket. `<reason>` is
 the close reason of the host, with control characters escaped, or
 `token not accepted` after a 401 upgrade answer.
 
+The command writes these warnings to stderr, in the warning form of the
+[terminal output contract](./mokly-terminal-output.md#colour-glyphs-and-width).
+In plain mode, each warning is `! {message}`:
+
+```text
+! Serve could not start: <reason>. Retrying in <seconds> s.
+! A child process could not be ended: <reason>.
+! Serve output could not be read: <reason>.
+! A serve output line was too long to show.
+! Connect could not use the machine ID file. This run uses a temporary ID.
+```
+
+The `could not start` warning comes each time the command cannot start serve.
+Its `<seconds>` is the delay before serve starts again, the same value as
+`retryInSeconds` of the `stopped`
+[status line](./mokly-connect-link.md#status-channel). The `could not be ended`
+warning comes when the command cannot end serve or a process that checks the
+CLI of the checkout. The `could not be read` warning comes when the command
+cannot read the stderr of serve. The `machine ID` warning comes as
+[Checkout](#checkout) says. In a warning, `<reason>` is the error of the
+operating system, with the code and the link token redacted and control
+characters escaped. Decision: each failure that the command recovers from
+prints its cause, because the host sees only a `stopped` line.
+
+The command writes each stderr line of serve to its own stderr, redacted as
+[Secrets](#secrets) says. A serve line above 64 KiB is replaced by the
+`too long` warning. Errors keep the form of the
+[terminal error contract](./mokly-terminal-errors.md).
+
 ## Ends
 
 On `SIGINT` or `SIGTERM`, the command sends the goodbye status line, stops
@@ -189,15 +228,20 @@ Each failure prints one error under the
 [terminal error contract](./mokly-terminal-errors.md) and exits with status 1,
 as [exit statuses](./mokly-terminal-errors.md#exit-statuses) says.
 
-| Code                           | When                                                        |
-| ------------------------------ | ----------------------------------------------------------- |
-| `cli-invalid`                  | An option or a required value is missing or invalid         |
-| `config-missing`               | No configuration is found                                   |
-| `config-invalid`               | The configuration is invalid                                |
-| `git-failed`                   | The checkout, its commit or its repository cannot be read   |
-| `connect-unsupported-platform` | The command runs on Windows                                 |
-| `connect-refused`              | The host refuses the exchange, or its 200 answer is invalid |
-| `connect-unsupported-version`  | The host answers the exchange with 426                      |
+| Code                           | When                                                                                         |
+| ------------------------------ | -------------------------------------------------------------------------------------------- |
+| `cli-invalid`                  | An option or a required value is missing or invalid                                          |
+| `config-missing`               | No configuration is found                                                                    |
+| `config-invalid`               | The configuration is invalid                                                                 |
+| `git-failed`                   | The checkout, its commit or its repository cannot be read                                    |
+| `server-failed`                | The command cannot start its runtime, HTTP client or signal handlers, or find its own binary |
+| `connect-unsupported-platform` | The command runs on Windows                                                                  |
+| `connect-refused`              | The host refuses the exchange, or its 200 answer is invalid or does not arrive in time       |
+| `connect-unsupported-version`  | The host answers the exchange with 426                                                       |
+
+Decision: `server-failed` for the command's own start failures, as for a
+server that cannot start. A new connect code was rejected, because these
+failures are rare and the detail names the part that failed.
 
 The hint of `connect-unsupported-version` names the command that installs the
 newest CLI: `npm install @mokly/mokly@latest`. The command retries the exchange and the

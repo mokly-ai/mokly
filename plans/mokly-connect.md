@@ -594,6 +594,27 @@ where it says so.
   Changed on 2026-12-04 from my call of the same day, under which the API
   named the server in each turn, to follow the agents panel's call. Needed by
   agents-panel Milestone 33.
+  The server is the top-level command `mokly mcp`. The runner's own MCP
+  helper is the hidden argument under `connect`, so the two names never
+  clash. My call of 2026-12-04.
+- **A fixed address for serve.** `connect` opens one loopback address of its
+  own when it starts and forwards each request on it to the current serve.
+  `MOKLY_SERVE_ORIGIN` names that address for the whole life of the command,
+  and it answers 503 while serve is not ready. My call of 2026-12-04, from
+  item 290 of Milestone 6. Reason: a turn that starts before serve is ready,
+  or that runs across a serve restart, would otherwise hold no address or a
+  dead one.
+- **Secret runs and backend tools.** The runner always offers its
+  `run_with_secrets` tool, and no setting removes it. So in v1 the host
+  denies each secret request and offers no backend tools. My call of
+  2026-12-04, from item 291 of Milestone 6. The agents panel builds that host
+  rule. A runner setting that removes the tool is a follow-up item of
+  agent-runner.
+- **One `notify` version.** Milestone 6 moves `mokly-watch` from
+  `notify = "=9.0.0-rc.7"` to the release 9.0.0, because agent-runner's
+  `runner-files` needs `^9.0.0` and Cargo keeps one version in each range.
+  The watcher README already named 9.0.0 as the exit from the pin. My call of
+  2026-12-04, from item 292 of Milestone 6.
 - **The agent programs.** `connect` finds `claude` on its `PATH` and gives
   its path to the runner. The runner offers it only at its exact pin, and the
   session template installs that version (D5). `connect` logs one line for
@@ -782,7 +803,13 @@ merged commit.
       `with_git_credential_args`, `runner_cli::serve_mcp()`,
       `runner_cli::git_credential(operation)`, and
       `runner_agents::CLAUDE_VERSION`. Milestone 6 adds the dependency at this
-      commit. Items 217 to 219 of that review wait for Cal.
+      commit. Cal answered items 217 and 218 of that review on 2026-12-04:
+      "follow up". Each stays a follow-up item of agent-runner, of the kind
+      Fix after merge, for a later branch, and neither blocks this plan.
+      Until then, `connect` uses one `HelperCommands` value to register and
+      to parse its helper arguments (217), and it owns its own signals and
+      never calls `runner_cli::shutdown_signal()` (218). Item 219 waits for
+      Cal.
 
 ## Milestone 4: Link crate
 
@@ -803,33 +830,43 @@ Depends on: 2
 Depends on: 4. Only the TODO that passes `--host-origin` waits for
 decision 200.
 
-- [ ] Add `connect` to the grammar in `crates/mokly-cli`, with the help
+- [x] Add `connect` to the grammar in `crates/mokly-cli`, with the help
       snapshot and the refusal on Windows.
-- [ ] Read the checkout: its root, its identity, its normalised `origin`
+      Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
+- [x] Read the checkout: its root, its identity, its normalised `origin`
       remote, its configuration path, its branch and its head.
-- [ ] Find the checkout's CLI, fall back to the own binary, and supervise
+      Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
+- [x] Find the checkout's CLI, fall back to the own binary, and supervise
       serve. Needed by agents-panel Milestone 12.
+      Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
 - [ ] Pass `--host-origin` to serve, when decision 200 has given serve the
       flag.
-- [ ] Exchange the code, take the code and the endpoint from the
+      Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
+- [x] Exchange the code, take the code and the endpoint from the
       environment too, hold the link, and reconnect with a delay from 1
       second up to 30 seconds, or the `Retry-After` of a refusal. Needed by
       agents-panel Milestone 9.
-- [ ] Forward screen requests to serve with a loopback `Host` and without
+      Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
+- [x] Forward screen requests to serve with a loopback `Host` and without
       credential headers. Send the status lines and the goodbye. Needed by
       agents-panel Milestones 9 and 12, which read the serve states, ready
       included.
-- [ ] End on `SIGINT` and `SIGTERM`, and log the reason of an end from the
+      Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
+- [x] End on `SIGINT` and `SIGTERM`, and log the reason of an end from the
       host.
-- [ ] Test against a host of `mokly-link` in the same process: each refusal,
+      Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
+- [x] Test against a host of `mokly-link` in the same process: each refusal,
       the forwarding rules, a serve crash, and a reconnect.
-- [ ] Add the codes `connect-refused`, `connect-unsupported-version` and
+      Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
+- [x] Add the codes `connect-refused`, `connect-unsupported-version` and
       `connect-unsupported-platform` to the code table of
       `docs/protocol/mokly-terminal-errors.md`.
-- [ ] Update [the Mokly CLI README](../crates/mokly-cli/README.md). The
+      Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
+- [x] Update [the Mokly CLI README](../crates/mokly-cli/README.md). The
       members' guide `docs/guides/cli/connect.md` moved to "Later work" on
       2026-12-04, because guides describe what a member runs, and no member
       runs `connect` in v1.
+      Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
 
 ## Milestone 6: The embedded runner
 
