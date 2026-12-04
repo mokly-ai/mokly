@@ -1,10 +1,10 @@
 # The first click can come before the map
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-03, from the branch `calummoore/element-inspection-docs-m17-a2js`, pull request #697: the review of Milestone 17 of `plans/element-inspection.md`, which documents Browse, Inspect, and Layers.
-- **Location:** `docs/protocol/mokly-viewer-element-selection.md`, section "Maps" (lines 148-162), and `docs/protocol/mokly-viewer-layers.md`, section "Head" (lines 63-89). `plans/element-inspection.md:996-1008`, design section "Delivery", which records Cal's choice of 2026-12-03 and its load rule. `docs/protocol/mokly-frame-elements.md:85-89` and line 99 (section "Element Under The Pointer"). `packages/frame/src/probe/elements.ts:85-92` (`__eventElement`) and `packages/frame/src/probe/runtime.ts:154-155` (the emit of a `click`).
-- **Reason:** No requirement says what Inspect shows while a frame prepares element selection, and the recommended option adds a pending state with copy.
+- **Location:** `docs/protocol/mokly-viewer-element-selection.md`, section "Maps" (lines 148-162), and `docs/protocol/mokly-viewer-layers.md`, section "Head" (lines 63-89). `plans/element-inspection.md`, design section "Delivery", which records Cal's choice of 2026-12-03 and its load rule. `docs/protocol/mokly-frame-elements.md:85-89` and line 99 (section "Element Under The Pointer"). `packages/frame/src/probe/elements.ts:85-92` (`__eventElement`) and `packages/frame/src/probe/runtime.ts:154-155` (the emit of a `click`).
+- **Reason:** The work waits for Milestones 26, 27, 18, 21, and 19 of `plans/element-inspection.md`, which apply option A before that plan's branch merges into `main`.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -17,7 +17,7 @@
   - The right panel of the viewer has the tabs Browse, Inspect, and Changes. In Inspect, the first click on a frame selects the innermost component under the pointer. A click outside every component selects its element at once.
   - On 2026-12-03 Cal chose that a frame names an element only after a runtime check passes. Hover and click carry `element` only while the page matches the last passed check. A mount with no passed check reports no `element` (`docs/protocol/mokly-frame-elements.md:85-89`).
   - Cal rejected an element number paired with the count and the checksum at the event, because each host would then have to compare them (`docs/protocol/mokly-frame-elements.md:91-94`).
-  - The plan then moved the map read of Inspect. The viewer reads the map and runs the check when a frame first shows in Inspect, "so that the first click outside every component still selects its element" (`plans/element-inspection.md:1003-1006`).
+  - The plan then moved the map read of Inspect. The viewer reads the map and runs the check when a frame first shows in Inspect, "so that the first click outside every component still selects its element" (`plans/element-inspection.md`, design section "Delivery").
   - The element selection page states the same reason in its section "Maps": "The first click outside every component then still selects its element."
   - The read takes time: a GET of the map, the checks of a valid map, and a request to the frame.
   - Until the check passes, a click outside every component carries no instance key and no element. The frame then sends no event (`docs/protocol/mokly-frame-elements.md:99`, `runtime.ts:154-155`, `elements.ts:85-92`).
@@ -36,16 +36,16 @@
   - **F.** The published page carries the map's count and checksum, so the frame checks itself before its first event. It changes the page format and the probe. Cal did not choose this approach on 2026-12-03. Effort: Large.
 - **Shared assumptions:**
   - A frame names an element only after a runtime check passes. Source: Cal's choice of 2026-12-03. It stays.
-  - The viewer reads the map and runs the check when a frame first shows in Inspect. Source: the load rule that follows that choice (`plans/element-inspection.md:996-1002`). It stays, and **Left out** names an earlier read.
+  - The viewer reads the map and runs the check when a frame first shows in Inspect. Source: the load rule that follows that choice (`plans/element-inspection.md`, design section "Delivery"). It stays, and **Left out** names an earlier read.
 - **Left out:**
   - Starting the read earlier, because it only narrows the window.
   - An element number paired with the check values at the event, because it reverses Cal's choice of 2026-12-03.
-- **Wider fix:** E. The frame then reports each click that it cannot name, so the viewer can answer every click with a reason. Version 6 is not on `main` yet, so E can land with Milestone 20 if Cal answers before the element inspection branch merges into `main`. Milestone 20 of `plans/element-inspection.md`, on the element inspection branch `calummoore/json-data-views-mm0d`, builds the frame's Inspect state in wire version 6.
+- **Wider fix:** E. The frame then reports each click that it cannot name, so the viewer can answer every click with a reason. Version 6 is not on `main` yet, so E could land with Milestone 20. Cal chose A on 2026-12-04, so the element inspection branch does not build E. Milestone 20 of `plans/element-inspection.md`, on the element inspection branch `calummoore/json-data-views-mm0d`, builds the frame's Inspect state in wire version 6.
 - **Previous examples:** Commit `8e0ca928a` made the frame withhold element numbers until a check passes, and no earlier fix for the lost click exists.
 - **Related:**
   - [inspect-protection-during-replacement.md](./inspect-protection-during-replacement.md): the same cause. In both items, a frame shows in Inspect before it can select, and each asks what Inspect does meanwhile. One readiness state for each frame can answer both, with option B of each. Option A here also works with option B there: component clicks start when the Inspect state applies, and element clicks start when the check passes.
   - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same rule. Both items rest on the rule that an event names an element only after a passed check (`elements.ts:85-92`). Its option E writes each element's number into the page, so numbers need no check. A first click could then carry its element before the map arrives, and only the element's details would wait. Its other options keep the rule.
   - [layers-instance-copies-selection.md](./layers-instance-copies-selection.md): the same code. Its option D gives a canvas click the copy that holds the clicked element. Under options A, D, and E here, a component click before the check passes carries no element, so D falls back to the first copy, as for a frame without element details. Options C and F here give such a click its element.
-  - [page-change-after-check-stops-element-clicks.md](./page-change-after-check-stops-element-clicks.md): the same cause. That item asks what Inspect does after a page script changes a checked page, and its option C is E here. One flag can answer both.
-- **Recommendation:** A. Component clicks need no map and keep working, and the reader sees why an element click waits. D is the fallback that needs no new copy. E best protects the codebase, but it changes the version 6 click event.
-- **Action:** ask the user, because A adds a pending state with copy that no requirement covers, and it changes the reason that the plan records for Cal's choice of 2026-12-03.
+  - [page-change-after-check-stops-element-clicks.md](./page-change-after-check-stops-element-clicks.md): the same cause. That item asks what Inspect does after a page script changes a checked page, and its option C is E here. Cal chose A here on 2026-12-04. If Cal chooses that option C, one flag can also give a reason for a click before the first check.
+- **Recommendation:** A, which Cal chose on 2026-12-04. Component clicks need no map and keep working, and the reader sees why an element click waits. D was the fallback that needs no new copy. E best protects the codebase, but it changes the version 6 click event.
+- **Action:** fix now, apply A, because Cal chose A on 2026-12-04, and so approved the pending state with its copy. In `plans/element-inspection.md`, Milestone 26 draws the state and its copy, and Milestone 27 states it. Milestones 18 and 21 build it in the Selection section and in the Layers model. Milestone 19 shows it in the Layers head and deletes this item.

@@ -15,7 +15,7 @@
 - **Background:**
   - The device chrome page says: "Below the layout breakpoint, the shell draws the compact layout, with one frame at a time" (`docs/protocol/mokly-shell-device-chrome.md:115-116`).
   - The same section says: "A variant set shows the whole set until a selection picks a frame, and then shows that frame alone with the picker." (lines 139-141). The viewer shows every frame while no frame is picked (`canvas_compact.ts:120-124`).
-  - A design call of 2026-12-03 of the orchestrator of Milestone 17 rests on that rule (`plans/element-inspection.md:1817-1821`). The Layers tree lists the frame that holds the selection, else the first frame that the canvas draws. Its reason: a compact variant set draws its whole set until a selection picks a frame.
+  - A design call of 2026-12-03 of the orchestrator of Milestone 17 rests on that rule (`plans/element-inspection.md`, section "Design calls of Milestone 17"). The Layers tree lists the frame that holds the selection, else the first frame that the canvas draws. Its reason: a compact variant set draws its whole set until a selection picks a frame.
   - The panes page says that Side by side "starts on the first shown frame of a compared row, or on the picked frame in the compact layout, whose frame picker picks another frame's pair" (`docs/protocol/mokly-comparison-panes.md:150-152`).
   - A compact variant set has no picked frame and no picker until a selection picks a frame. The viewer then starts Side by side on the first compared frame (`comparedFrameKey`, `comparison_compared_frame.ts:42-47`).
   - The comment of that file repeats the claim: the first compared frame "in the compact layout is the picked frame, because the compact canvas shows that frame alone" (`comparison_compared_frame.ts:1-6`).
@@ -30,6 +30,6 @@
   - Change nothing, because the device chrome page then contradicts itself.
   - Only two approaches exist, because the item chooses whether the sentences or the behaviour change.
 - **Wider fix:** None, because the rule "Each fact lives in one place. Other docs link to it." of the `documentation` skill already covers this class. Under A, the panes page can link the compact layout rule in place of a copy.
-- **Previous examples:** The review of the Milestone 17 branch replaced a design call that the compact layout's Layers tree lists the picked frame (`plans/element-inspection.md:1817-1821`). A compact variant set has no picked frame before a selection.
+- **Previous examples:** The review of the Milestone 17 branch replaced a design call that the compact layout's Layers tree lists the picked frame (`plans/element-inspection.md`, section "Design calls of Milestone 17"). A compact variant set has no picked frame before a selection.
 - **Recommendation:** A. The variant set rule is built and the Layers tree rests on it, so the two sentences change, not the behaviour.
 - **Action:** fix after merge, apply A, because the two sentences are outside the scope of the review that found them.

@@ -1,18 +1,18 @@
 # A modified click can stay in the viewer
 
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-03, from the branch `calummoore/element-inspection-docs-m17-a2js`, pull request #697: the review of Milestone 17 of `plans/element-inspection.md`, which documents Browse, Inspect, and Layers.
 - **Location:**
   - `docs/protocol/mokly-navigation.md:152-161`, section "Enhanced Navigation And Safe Degradation".
   - `packages/viewer/src/shell/frame_event_router.tsx:43-49` (`routeNavigation`, the condition at line 46).
   - `packages/frame/src/navigation/target.ts:13-26` (`parseBrowsingTarget`) and `packages/frame/src/navigation/activation.ts:12-23` (`frameLinkActivation`).
-  - `plans/element-inspection.md:1195-1198`, the design call of 2026-12-02 in the design section "The canvas in each mode".
-  - Four plan passages that repeat that call. Two are the Browse cell and the Inspect cell of the row of a modified or middle click in the table of "The canvas in each mode" (`plans/element-inspection.md:1181`). The others are lines 1485-1486 in the design section "How the frame stops links in Inspect" and lines 3077-3078, the last TODO of Milestone 18.
-  - `plans/element-inspection.md:391`, the **Left out** line of the record of decision 8, which makes the same claim. That record is history, so no option changes it.
+  - `plans/element-inspection.md`, design section "The canvas in each mode": the design call of 2026-12-02 on a modified or a middle click.
+  - Four plan passages that repeat that call. Two are cells of the table of "The canvas in each mode". They are the Browse cell and the Inspect cell of the row of a modified or middle click. The third is the bullet "The calls above still hold in the Inspect state" in the design section "How the frame stops links in Inspect". The fourth is the last TODO of Milestone 18.
+  - `plans/element-inspection.md`, the **Left out** line of the record of decision 8, which makes the same claim. That record is history, so no option changes it.
   - `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By Tab", at lines 74-77, 121-125, and 136-139.
   - `tests/browser/browse_navigation_security.spec.ts:80-149` and `tests/browser/navigation_fixture.ts:26-32`.
-- **Reason:** The design call and the built router open different contexts for one gesture, and the option that matches the browser changes routing that `main` holds.
+- **Reason:** The work waits for Milestones 27 and 18 of `plans/element-inspection.md`, which state and build option B before that plan's branch merges into `main`.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -31,7 +31,7 @@
   - Milestone 17 of `plans/element-inspection.md` wrote the pages of Browse, Inspect, and the Layers tree. These pages send the reader to the navigation contract for where a destination opens. The canvas selection page does so for a modified or a middle click in every tab ("Clicks By Tab", lines 121-125 and 136-139). The Inspect state page does so for such a click on a marked link (`docs/protocol/mokly-frame-inspect-state.md:43-46`).
   - The browser spec "modified and explicit targets open only canonical parent-owned contexts" (`tests/browser/browse_navigation_security.spec.ts:64`) uses the links of `tests/browser/navigation_fixture.ts:26-32`. It clicks the default-target link of line 26 with Meta, Shift, Ctrl, and the middle button, at lines 80-132. It clicks the `_blank` and named links of lines 29-30 without a modifier, at lines 96-97 and 134-143. It clicks the `_top` and `_parent` links of lines 31-32 without a modifier, at lines 145-149. No browser step clicks a `_top`, `_parent`, or named marked link with a modifier or the middle button.
 - **Problem:** For a link with an explicit `_top` or `_parent` target, the design call and the built routing disagree.
-- **Impact if no action:** A reader who Ctrl-clicks such a link to keep their place in Inspect leaves the entry. Milestone 18 of `plans/element-inspection.md`, which builds Browse and Inspect in the shell, builds one side without a rule.
+- **Impact if no action:** A reader who Ctrl-clicks such a link to keep their place in Inspect leaves the entry.
 - **Root question:** Which destination context wins when a link names one context and the reader's modified click asks for another?
 - **Options:**
   - **A.** The link's explicit target wins, as built. The navigation contract states this order, and the four plan passages and their reason are corrected. Effort: Small.
@@ -48,5 +48,5 @@
 - **Related:**
   - The review of Milestone 17 made the pages link the navigation contract for where a destination opens. Its fixes of findings 5, 10, 101, and 309 did so. So among the docs, the answer changes only the navigation contract and the plan. It must not change which activations a frame forwards under the section "Forwarded Activations" of `docs/protocol/mokly-frame-link-navigation.md`.
   - [inspect-protection-during-replacement.md](./inspect-protection-during-replacement.md): the same pages. Both items rest on the section "Clicks By Tab" of the canvas selection page and the section "Enhanced Navigation And Safe Degradation" of the navigation contract. Each answer can change one of them. Neither answer depends on the other.
-- **Recommendation:** B. It matches the browser and the design call, and it keeps the reader in Inspect.
-- **Action:** ask the user, because B changes built routing behaviour that is on `main`.
+- **Recommendation:** B, which Cal chose on 2026-12-04. It matches the browser and the design call, and it keeps the reader in Inspect.
+- **Action:** fix now, apply B, because Cal chose B on 2026-12-04, and so approved the change of the routing that `main` holds. Milestone 27 of `plans/element-inspection.md` states the rule in the navigation contract, with a status line that links Milestone 18. It also corrects the plan passages that repeat the design call. Milestone 18 changes the router condition, adds the browser step, and deletes this item.

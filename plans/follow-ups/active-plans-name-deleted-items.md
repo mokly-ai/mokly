@@ -1,10 +1,10 @@
 # Active plans name deleted follow-up items
 
-- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Needs decision.
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review finding 55: the wider fix that the branch split off.
 - **Location:** `tests/markdown_links.test.ts:204-218` (the test "follow-up paths in Related and Previous examples fields resolve"), `tests/helpers/markdown_fields.ts` (`followUpPaths`), `xtask/tests/cli/markdown_tests.rs:7-27` (the fixture repository of the link test), `plans/commit-ordered-catalogue.md:7`, `plans/loading-states-match-content.md:76-78`.
-- **Reason:** The recommended option adds a stricter check, which the user's always-on rules keep for the user.
+- **Reason:** Cal chose A on 2026-12-04, and a separate pull request into `main`, outside the element inspection branch, applies it.
 
 - **Source:** Review.
 - **Category:** Repository rule.
@@ -22,7 +22,7 @@
   - On 2026-12-03 two active plans name a deleted item in a code span of their live text:
     - `plans/commit-ordered-catalogue.md:7` says: "This plan replaces `plans/follow-ups/branch-catalogue-follows-upload-order.md`." Commit `3f01b5f4e` (PR #375) deleted that item on 2026-11-20. Its parent, `525b4d7e5`, holds the item.
     - Decision 2 of `plans/loading-states-match-content.md`, "How a form shows that its write is running", says: "This answers the open follow-up `plans/follow-ups/install-step-hides-control-while-working.md`." (lines 76-78). A checked TODO of the same plan deleted that item (lines 526-529). `plans/follow-ups/loading-plan-names-deleted-item.md` holds the fix of this reference, and that fix does not wait for this item.
-  - The design section of `plans/element-inspection.md` also named `plans/follow-ups/private-comparison-overlay-blocks-current.md`, which commit `0ea64b910` deleted on 2026-12-01. Commit `460a5ab22` replaced the path with words and a permalink to the item at its last version on 2026-12-03 (`plans/element-inspection.md:1651-1654`).
+  - The design section of `plans/element-inspection.md` also named `plans/follow-ups/private-comparison-overlay-blocks-current.md`, which commit `0ea64b910` deleted on 2026-12-01. Commit `460a5ab22` replaced the path with words and a permalink to the item at its last version on 2026-12-03 (`plans/element-inspection.md`, design section "Cloud").
   - Decision 9 of `plans/element-inspection.md`, "How a broken element map is kept from showing wrong details", also named the path of an item that its branch had deleted. A review of 2026-12-02 found it, and the branch replaced the path with a permalink (lines 410-412).
   - Each later deletion can add a live reference that B must fix first, so the work grows while the item waits.
 - **Problem:** No check finds a code span in the live text of an active plan that names a deleted follow-up item, because the link test reads only Markdown links and the two item fields. Two such references stand in active plans. Two more reached plans and stood until a review or a plan fix found them.
@@ -38,10 +38,10 @@
 - **Wider fix:** B. A check holds the rule for each later deletion, where a one-time fix holds it once, and a warning holds it only when someone reads it.
 - **Previous examples:** The eleven stale references in follow-up items that [the item that asked for the check](https://github.com/mokly-ai/mokly/blob/d08473104780dff06aea04e8cbacb0791c14c9ee/plans/follow-ups/related-lines-name-deleted-items.md) listed. Milestone 15 of `plans/element-inspection.md` fixed them.
 - **Related:**
-  - `plans/follow-ups/markdown-check-lacks-pr-39-rules.md`: the same file. Its options B and C add stricter rules to `tests/markdown_links.test.ts`, and it recommends A, no change. The user can answer both items together.
-  - `plans/follow-ups/key-code-names-have-no-existence-check.md`: the same file and the same kind of fix. Its option B checks that each backticked name of a Key Code entry exists in the file that the entry links, as B here checks each follow-up path in a code span. Both are new checks that wait for the user, so the user can answer both together.
+  - `plans/follow-ups/markdown-check-lacks-pr-39-rules.md`: the same file. Its options B and C add stricter rules to `tests/markdown_links.test.ts`, and it recommends A, no change. Cal chose A here on 2026-12-04, which adds no check either.
+  - `plans/follow-ups/key-code-names-have-no-existence-check.md`: the same file and the same kind of fix. Its option B checks that each backticked name of a Key Code entry exists in the file that the entry links, as B here checks each follow-up path in a code span. That option is a new check that waits for the user. Cal chose A here on 2026-12-04, which adds no check.
   - `plans/follow-ups/loading-plan-names-deleted-item.md`: the direct fix of one live reference. B and C here are its wider fixes, and that fix does not wait for the answer here.
   - `plans/follow-ups/follow-up-code-lists-go-stale.md`: options that conflict. Its **Left out** rejects a test over the code places of item text, because the `testing` skill allows plans only a link check, and it names the follow-up path check as such a link check. B here makes that check read more plan text, but it still checks only that each named path exists.
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`: the same cause. The deletion of `private-comparison-overlay-blocks-current.md` left the stale facts that it holds, and the design section of `plans/element-inspection.md` named the same deleted item until commit `460a5ab22` fixed it on 2026-12-03.
-- **Recommendation:** B. Four cases show that the manual update of the `git-commit` skill does not hold for plans either, and C still lets a stale reference merge.
-- **Action:** ask the user, because B adds a stricter check, and the user's always-on rules say: "Do not add a new build error, rejection, gate, lint, or stricter validation without asking the user."
+- **Recommendation:** A, which Cal chose on 2026-12-04, not the recommended B. It adds no check, and it fixes the two live references by hand. The first recommendation was B. Four cases show that the manual update of the `git-commit` skill does not hold for plans either, and C still lets a stale reference merge.
+- **Action:** fix after merge, apply A, because Cal chose A on 2026-12-04, and a separate pull request into `main` applies it. It fixes the two live references of **Background** by hand. `plans/follow-ups/loading-plan-names-deleted-item.md` holds the fix of the reference in `plans/loading-states-match-content.md`. The reference in `plans/commit-ordered-catalogue.md` becomes a permalink to the deleted item at the parent commit `525b4d7e5`.

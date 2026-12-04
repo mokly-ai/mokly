@@ -1,7 +1,7 @@
 # Nested highlight tags cover each other
 
-- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Needs decision.
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-03, from the branch
   `calummoore/element-inspection-mockups-m16-a9kk`: item 2 of the fix round
   of its second review, which a design call of 2026-12-03 answered with
@@ -20,9 +20,9 @@
   `docs/protocol/mokly-component-workspace-design.md:35-37`; and
   `docs/protocol/mokly-viewer-selection-canvas.md:147-150` (section "Selected
   Instance").
-- **Reason:** The options trade tags that cover each other against canvas
-  behaviour that no requirement covers, so the mockups keep today's places
-  until the user chooses.
+- **Reason:** The work waits for Milestones 26, 27, and 19 of
+  `plans/element-inspection.md`, which apply option C before that plan's
+  branch merges into `main`.
 
 - **Source:** Implementation.
 - **Category:** Mockup.
@@ -68,15 +68,17 @@
     outline's corner or obscure the component, at outer and nested regions
     alike (`docs/protocol/mokly-component-workspace-design.md:35-37`). It
     says nothing of a chip that covers another chip or another instance.
-  - A design call of 2026-12-03 keeps today's places at the nested depth:
+  - A design call of 2026-12-03 kept today's places at the nested depth:
     each label stands 22px above its box, and the selection's tags draw as
     today. Reason: the highlight keeps today's rules in Inspect, under a
     design call of 2026-12-02, and a placement rule adds canvas behaviour
-    that no requirement covers. The explorer contract now states these
-    places at `docs/protocol/mokly-component-explorer.md:157-160`: "Each
-    label stands 22px above its box, and the selection's tags stand where the
-    canvas selection puts them, so a tag can cover a label." B and C change
-    that sentence too.
+    that no requirement covers. Cal's answer C of 2026-12-04 replaced that
+    call in `plans/element-inspection.md`, design section "Highlight
+    components". The explorer contract still states these places at
+    `docs/protocol/mokly-component-explorer.md:157-160`: "Each label stands
+    22px above its box, and the selection's tags stand where the canvas
+    selection puts them, so a tag can cover a label." B and C change that
+    sentence too.
 - **Problem:** On the phone render of
   `design/canvas/layers/default/highlight-nested`, the name tag covers the
   label `Action · primary`, the label `Action · secondary` covers the lower
@@ -129,9 +131,20 @@
     its option C makes the mockups' selection part render the package's
     `CanvasSelection`. B or C here then changes the package part only, so
     apply that item first, or change both parts.
-- **Recommendation:** A. It keeps today's label and tag rules in Inspect, as
-  the design calls of 2026-12-02 and 2026-12-03 do, and the user can still
-  choose B or C before the viewer builds the nested depth.
-- **Action:** ask the user, because B and C add canvas behaviour that no
-  requirement covers, and A keeps tags that cover each other, so no option
-  is clearly best.
+  - [instance-copies-share-one-outline.md](instance-copies-share-one-outline.md):
+    the same section "Selected Instance" of
+    `docs/protocol/mokly-viewer-selection-canvas.md`. That item sets the box,
+    and with it the size tag, of a selected copy. This item sets where the
+    name tag and the labels stand. Milestone 27 of
+    `plans/element-inspection.md` states both in that section. Neither answer
+    depends on the other.
+- **Recommendation:** C, which Cal chose on 2026-12-04, not the recommended
+  A. It places every stacked label, not only the selected instance's. The
+  first recommendation was A, which kept today's label and tag rules in
+  Inspect, as the design calls of 2026-12-02 and 2026-12-03 did.
+- **Action:** fix now, apply C, because Cal chose C on 2026-12-04,
+  and so approved the placement rule for every label at every depth. In
+  `plans/element-inspection.md`, Milestone 26 draws it on the highlight
+  artboards. Milestone 27 states it in the explorer contract, the workspace
+  design, and the canvas selection page. Milestone 19 builds it in
+  the viewer and deletes this item.

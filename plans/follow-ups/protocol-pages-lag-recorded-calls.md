@@ -1,10 +1,10 @@
 # Protocol pages lag recorded design calls
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review finding 54: the wider fix that the branch split off.
 - **Location:** `AGENTS.md:223-225` (the end-state rule) and lines 172-176 (status lines), the `plans` skill (`skills/plans/SKILL.md`, section "Milestones") and the `documentation` skill (`skills/documentation/SKILL.md`, section "Protocol docs change with the behaviour") in the shared skills repository `Firna-AI/skills`, `docs/protocol/mokly-component-controls.md:3` (the status line), lines 114-121 (`RenderSuccess`), and lines 135-147, `docs/protocol/mokly-element-map-routes.md:31-33` (the sentence on the map of a temporary render), `plans/element-inspection.md`, sections "Delivery", "Design calls of the core maps review", and "Milestone 7: Element selection in the viewer".
-- **Reason:** Each option changes the end-state rule of `AGENTS.md` or a rule of the shared skills, and only the user changes these rules.
+- **Reason:** Cal chose B on 2026-12-04, and two separate pull requests apply its rule, so this item stays until both merge.
 
 - **Source:** Review.
 - **Category:** Repository rule.
@@ -16,7 +16,7 @@
 - **Background:**
   - The `plans` skill says: "A later milestone that changes a requirement proposes the change as a decision and updates the protocol doc in the milestone that changes the code." The `documentation` skill says that a requirement change is a decision for the user, and that until the user answers, neither the behaviour nor the doc changes.
   - On 2026-12-02 the orchestrator of the core maps branch made a design call on review item 80 of that branch. The orchestrator is the agent that runs a branch, so the call was an orchestrator design call, not a user decision. `plans/element-inspection.md` records it under "Design calls of the core maps review": "A control render keeps its element map as a file of its preview bundle, and its response carries no map." The same entry says that the answer to review finding 95 of 2026-12-03 moved the read of that file, as for other maps, to the frame's first show in Inspect.
-  - The call removes `elements` from the control render response in "Milestone 7: Element selection in the viewer" of that plan. The TODO of that milestone says: "Keep a control render's element map as a file of its preview bundle in Serve, remove `elements` from the control render response, and read the map from the bundle under the load rule above. Update the controls contract and the routes page `docs/protocol/mokly-element-map-routes.md`."
+  - The call removes `elements` from the control render response in "Milestone 7: Element selection in the viewer" of that plan. The TODO of that milestone keeps the map as a file of the preview bundle in Serve. It removes `elements` from the control render response, and it reads the map from the bundle under the load rule. Under B here, Milestone 27 of that plan states this delivery in the controls contract and the routes page `docs/protocol/mokly-element-map-routes.md` first. Milestone 7 then removes the parts of their status lines that link it.
   - The controls contract still states the built delivery. `RenderSuccess` carries `elements: ElementMapV1 | null`, the element map of the temporary document (`docs/protocol/mokly-component-controls.md:120`), and lines 135-147 say how the shell uses it. Its status line says: "The shell does not read the element map of a render response yet" (line 3).
   - The design section of the plan states the new delivery since 2026-12-03: "A control preview of Serve keeps the map of its temporary document as a file of its preview bundle, so element inspection works on edited props too." (`plans/element-inspection.md`, section "Delivery"). So the protocol pages still state the old delivery, and so does `crates/mokly-server/README.md:110-111`, section "What This Crate Does", which describes the built code.
   - The new element map routes page described the response field too, and a review of 2026-12-02 found it. The branch then made the page name the controls contract as the owner of how a temporary render delivers its map, and it kept the built behaviour.
@@ -35,5 +35,9 @@
   - `plans/follow-ups/large-preview-maps-evict-sibling-previews.md`: the same design call. Under B, the controls contract states the map file of the preview bundle at once, and the options of that item change the budget text of the same contract.
   - `plans/follow-ups/preview-store-keeps-uncharged-bytes.md`: the same contract text. That item cites the `elements` field of the controls contract (`docs/protocol/mokly-component-controls.md:137-139`), which B here removes from the page.
   - `plans/follow-ups/select-option-builder.md`: the same status line. `docs/protocol/mokly-component-controls.md:3` links that item in its first sentence, and B here rewrites its second sentence, on the element map of a render response. The line's third sentence says that the shell has no Browse tab yet. Keep the other sentences when either change edits the line.
-- **Recommendation:** B. It settles the conflict in favour of the end-state rule, so the protocol shows the agreed behaviour, and its status line shows what is not built.
-- **Action:** ask the user, because each option changes the end-state rule of `AGENTS.md` or a rule of the shared skills, and only the user changes these rules.
+- **Recommendation:** B, which Cal chose on 2026-12-04. It settles the conflict in favour of the end-state rule, so the protocol shows the agreed behaviour, and its status line shows what is not built.
+- **Action:** fix after merge, apply B, because Cal chose B on 2026-12-04. That answer approved the change of the end-state rule and of the shared skills. Separate pull requests apply it.
+  - A pull request into `main` extends the end-state rule of `AGENTS.md` to recorded calls.
+  - A second pull request into the shared skills repository `Firna-AI/skills` changes the `plans` and `documentation` skills to match.
+  - Milestone 27, "Documentation of the answers of 2026-12-04", of `plans/element-inspection.md` applies the rule to that plan's own recorded call. The controls contract and the routes page then state the control render map of the Background. Their status lines link Milestone 7 of that plan.
+  - Keep this item until both pull requests merge.

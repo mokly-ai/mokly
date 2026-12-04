@@ -1,10 +1,10 @@
 # Copies of one instance share one outline
 
-- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Outside the scope.
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of `plans/element-inspection.md` listed after the review of pull request #697.
 - **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:143-155`, section "Selected Instance", with the box model rule at lines 144-146, and lines 198-207, section "Sizes". `packages/viewer/src/shell/instance_box_model.ts:49-63` (`boundaryBox`). `packages/frame/src/probe/inspection.ts:111-130` (`__boxModel`, which returns null for a key with more than one range at lines 117-118). The fixture `crates/mokly-graph/tests/fixtures/catalogue/specs/home.screen.html:31-35` with `crates/mokly-graph/tests/fixtures/catalogue/specs/components/card.component.html:19`.
-- **Reason:** The best option depends on the open answer of `plans/follow-ups/layers-instance-copies-selection.md`, which decides whether a selection names an instance or one of its copies.
+- **Reason:** The work waits for Milestones 27 and 21 of `plans/element-inspection.md`, which state and build option B before that plan's branch merges into `main`.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -17,7 +17,7 @@
   - The usage records allow copies: "Replaying a slot may place one logical instance several times", and repeated placements keep one instance key (`docs/protocol/mokly-component-usage-records.md:46-47` and lines 54-55). The fixture `slot-action` is a button in the default slot of a card, which renders that slot twice.
   - A frame gives no box model for a key with more than one range (`inspection.ts:117-118`). So the viewer outlines the smallest rectangle that holds the boxes of every copy (`boundaryBox`, `instance_box_model.ts:49-63`).
   - No view of the strict example build of 2026-12-03 at commit `630bd1b7f` repeats a region, so the example catalogue has no copies.
-  - `plans/follow-ups/layers-instance-copies-selection.md` asks whether a selection in Inspect names the instance or one copy. Under its options C and D, the outline uses the chosen copy. Under its options A and B, the selection keeps the key, and this item's question stays.
+  - `plans/follow-ups/layers-instance-copies-selection.md` asks whether a selection in Inspect names the instance or one copy. On 2026-12-04 Cal chose its option D. The selection keeps the chosen copy beside the instance key. The marked row, the opened path, the outlines, the scroll, and Escape use that copy.
 - **Problem:** For an instance with two copies, the outline covers both copies and the content between them. Its size tag gives the size of that rectangle, which no element of the page has, and no redline shows.
 - **Impact if no action:** A reader who selects one copy sees an outline and a size that match nothing on the page. The reader can take the size of the rectangle for the size of the component.
 - **Root question:** How does the canvas outline a selected instance whose copies sit apart on the page?
@@ -31,6 +31,7 @@
 - **Wider fix:** B. With C or D of `plans/follow-ups/layers-instance-copies-selection.md`, a selection names one region, so the outline, the size, the scroll, and Escape all use that region.
 - **Previous examples:** None found.
 - **Related:**
-  - [layers-instance-copies-selection.md](./layers-instance-copies-selection.md): the same code and work that waits for its answer. Under its C or D, a selection names one copy, so B here applies. Under its A or B, a selection keeps the key, so A or C here applies. Its E joins B or D and changes only the scroll. That item's problem also names the outline, and this item holds the outline question that its A and B leave open.
-- **Recommendation:** A. It draws only what the page shows, with no wire change and no new copy. B best protects the codebase if Cal chooses C or D of `plans/follow-ups/layers-instance-copies-selection.md`.
-- **Action:** ask the user, because the best option depends on the open answer of `plans/follow-ups/layers-instance-copies-selection.md`.
+  - [layers-instance-copies-selection.md](./layers-instance-copies-selection.md): the same code. Under its C or D, a selection names one copy, so B here applies. Under its A or B, a selection keeps the key, so A or C here applies. Cal chose its D on 2026-12-04, so B here applies. Its E joins B or D and changes only the scroll. That item's problem also names the outline, and this item holds the outline question that its A and B leave open.
+  - [nested-highlight-tags-overlap.md](./nested-highlight-tags-overlap.md): the same section "Selected Instance" of `docs/protocol/mokly-viewer-selection-canvas.md`. That item moves the selection's name tag to the place of the selected instance's label. This item sets the box, and with it the size tag, of a selected copy. Milestone 27 of `plans/element-inspection.md` states both in that section. Neither answer depends on the other.
+- **Recommendation:** B, without its wire change, which the orchestrator chose on 2026-12-04 as a design call. The outline and the size tag use the boxes of the chosen copy's range. A selected copy shows no padding redline, because the frame measures the box model of a whole key. Reason: Cal's answer D of 2026-12-04 to `plans/follow-ups/layers-instance-copies-selection.md` settles the outline, and the redline of a rare copy does not justify a new frame message. The first recommendation was A, before that answer.
+- **Action:** fix now, apply B without its wire change, because the design call of 2026-12-04 applies it under Cal's answer D to `plans/follow-ups/layers-instance-copies-selection.md`. The section "Design calls of 2026-12-04" of `plans/element-inspection.md` records the call. Milestone 27 of that plan states the box of a selected copy in the section "Selected Instance" of the canvas selection page. Milestone 21 builds it and deletes this item.

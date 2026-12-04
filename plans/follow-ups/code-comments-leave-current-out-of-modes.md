@@ -28,7 +28,7 @@
   - Change nothing, because the comments keep a second meaning of a contract term.
   - Only two approaches exist, because the item chooses between three comments and one predicate.
 - **Wider fix:** B. One predicate holds the condition, so a comment or a check cannot give "compare mode" a second meaning.
-- **Previous examples:** The review of Milestone 17 corrected the same term in the protocol pages. The Highlight components switch is disabled while a compare mode other than Current shows, not while a comparison is chosen (`plans/element-inspection.md:1851-1853`).
+- **Previous examples:** The review of Milestone 17 corrected the same term in the protocol pages. The Highlight components switch is disabled while a compare mode other than Current shows, not while a comparison is chosen (`plans/element-inspection.md`, section "Design calls of Milestone 17").
 - **Related:**
   - [highlight-reason-after-failed-details.md](./highlight-reason-after-failed-details.md): the same code. Its option C derives every disabled reason of the Highlight components switch in `inspectionAvailability`, the function whose comment A here rewords. Neither answer depends on the other.
 - **Recommendation:** B. One predicate names the condition that the contract defines once, and the comments then point to it.

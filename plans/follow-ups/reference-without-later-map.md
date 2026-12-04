@@ -1,10 +1,10 @@
 # No rule when the later build lacks the map
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, found while the work budget of the alignment went into the element references contract. Updated the same day: a moved screen also leaves no view at its old path, which changed the recommendation from B to A.
 - **Location:** `docs/protocol/mokly-element-references.md` (sections "Following A Reference", "Results", and "Implementation"), `docs/protocol/mokly-element-map.md` (section "Element Numbers"), `docs/protocol/mokly-catalogue-changes.md:46-50`, `docs/protocol/mokly-moves.md:143-144` and lines 168-169, `plans/follow-ups/cloud-element-comments-alignment-step.md`.
-- **Reason:** Each option sets what a host shows the user for such a reference, and no requirement covers it, so the user chooses.
+- **Reason:** The work waits for Milestone 25 of `plans/element-inspection.md`, which states option A before that plan's branch merges into `main`, and deletes this item.
 
 - **Source:** Implementation.
 - **Category:** Docs or spec.
@@ -28,8 +28,8 @@
 - **Wider fix:** None. One rule in the references contract covers every host.
 - **Previous examples:** The rule of the references contract for a host without the earlier map.
 - **Related:**
-  - `plans/follow-ups/cloud-element-comments-alignment-step.md`: work that waits for the answer. That task builds the first host, and it must show one of these states.
-  - `plans/follow-ups/alignment-gap-without-unique-run-loses-anchors.md`: the same protocol page. Both items wait for the user and change `docs/protocol/mokly-element-references.md`: that item the section "Alignment", this item the rule for a reference without a later map. No option of either item depends on the other.
-  - `plans/follow-ups/competing-guesses-lead-in-one-direction.md`: the same protocol page. Both items wait for the user and change `docs/protocol/mokly-element-references.md`: that item the last step of the section "Alignment", this item the rule for a reference without a later map. No option of either item depends on the other.
-- **Recommendation:** A, in place of the first recommendation B. A missing view does not show that the element is gone, because a moved screen also leaves no view at its old path and the read model does not always name the move, so only the state of A holds in every case.
-- **Action:** ask the user, because each option adds a state that a host shows the user, and no requirement covers it.
+  - `plans/follow-ups/cloud-element-comments-alignment-step.md`: work that waits for this fix. That task builds the first host, and it must show the state of option A, which Cal chose on 2026-12-04.
+  - `plans/follow-ups/alignment-gap-without-unique-run-loses-anchors.md`: the same protocol page. That item waits for the user. Both items change `docs/protocol/mokly-element-references.md`: that item the section "Alignment", this item the rule for a reference without a later map. No option of either item depends on the other.
+  - `plans/follow-ups/competing-guesses-lead-in-one-direction.md`: the same protocol page. That item waits for the user. Both items change `docs/protocol/mokly-element-references.md`: that item the last step of the section "Alignment", this item the rule for a reference without a later map. No option of either item depends on the other.
+- **Recommendation:** A, which Cal chose on 2026-12-04, in place of the first recommendation B. A missing view does not show that the element is gone, because a moved screen also leaves no view at its old path and the read model does not always name the move, so only the state of A holds in every case.
+- **Action:** fix now, apply A, because Cal chose A on 2026-12-04, and so approved the state that a host shows. Milestone 25 of `plans/element-inspection.md` states the rule in `docs/protocol/mokly-element-references.md`, section "Following A Reference".

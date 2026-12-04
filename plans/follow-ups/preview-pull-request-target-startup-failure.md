@@ -1,10 +1,10 @@
 # Preview workflow fails at startup on pull_request_target
 
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Outside the scope.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from pull request #666, branch `calummoore/desktop-captures-only-on-request-in-ci-k5h3`, while it waited for CI.
 - **Location:** `.github/workflows/preview.yml:6-8`, the `pull_request_target` trigger, and the Actions policies of the repository `mokly-ai/mokly` on GitHub. The file is unchanged since commit `895ad2d1c` of 2026-11-26.
-- **Reason:** The likely cause is a GitHub default of 2026-12-02, not pull request #666, and its fix needs admin access or a workflow decision.
+- **Reason:** Cal chose A on 2026-12-04, and the work happens outside the element inspection branch.
 
 - **Category:** Process.
 - **Terms:**
@@ -68,10 +68,10 @@
 - **Previous examples:** None found. No other `startup_failure` of this workflow occurred since the trigger came in with #350, commit `5cba4dc4b`, on 2026-11-20.
 - **Related:**
   - [preview-proof-runs-not-recorded.md](./preview-proof-runs-not-recorded.md): work that waits. Its task needs label, push, rerun, unlabel, and close runs of the `pull_request_target` event, which all fail at startup now.
-  - [preview-capture-after-workspace-sources.md](./preview-capture-after-workspace-sources.md): work that waits. Its task checks three jobs that only the `pull_request_target` run starts.
+  - [preview-capture-after-workspace-sources.md](./preview-capture-after-workspace-sources.md): work that waits. Its task checks three jobs. The capture job and the `release` job run only in the `pull_request_target` run. The third, "Preview required", also runs in the `pull_request` run, where it takes its skip path.
   - [preview-password-rollout.md](./preview-password-rollout.md): work that waits. Its task labels a pull request, signs in to its preview environment, and runs its Preview workflow again after a rotation.
   - [stale-previews-have-no-cleanup.md](./stale-previews-have-no-cleanup.md): the same code. Its **Background** says that unlabel or close destroys a preview, which is false while this failure lasts. Its option B, a nightly job, would remove previews without this event.
   - [closed-pr87-records-need-reconciliation.md](./closed-pr87-records-need-reconciliation.md): the same cause. Option E of its site cleanup record moves the close job of `.github/workflows/site.yml` to `pull_request_target`, which the same GitHub default would block.
   - [preview-jobs-share-one-comment-marker.md](./preview-jobs-share-one-comment-marker.md): the same jobs. D and E here move the `release` job, which writes the comment that the Pages jobs also write.
-- **Recommendation:** A. It restores the label lifecycle in the same settings that confirm the cause, with no change of the workflow or its trust rules. E best protects the codebase if the user does not want to allow an event that GitHub blocks by default.
-- **Action:** ask the user, because the policy of A needs admin access, which no agent has, and D and E change rules of the protocol docs.
+- **Recommendation:** A, which Cal chose on 2026-12-04. It restores the label lifecycle in the same settings that confirm the cause, with no change of the workflow or its trust rules. E best protects the codebase, because it needs no event that GitHub blocks by default.
+- **Action:** fix after merge, apply A, because Cal chose A on 2026-12-04, and a separate pull request into `main` applies it. Cal confirms the block in "Policy insights" and adds the Actions event policy for `.github/workflows/preview.yml` himself, because it needs admin access. The pull request records that policy in `docs/ops/preview.md`, so that a later admin keeps it. Delete this item when both are done.

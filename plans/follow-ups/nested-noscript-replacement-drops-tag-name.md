@@ -1,10 +1,10 @@
 # Nested noscript replacements drop the tag name
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review findings 51 and 52: their wider fix, which the branch split off.
 - **Location:** `crates/mokly-html/src/noscript_tags.rs` (`Tag::nested`), `crates/mokly-html/src/serialize.rs` (the element arm of `document_with_options`), `crates/mokly-html/src/_tests_/noscript_nested_tests.rs`, `docs/protocol/mokly-comparison-tree.md` (the paragraph on nested `noscript` end tags), `crates/mokly-html/README.md:99-109` (the same rule in the serializer paragraph).
-- **Reason:** Option B changes the serialization rule that `docs/protocol/mokly-comparison-tree.md` states, and no recorded user decision covers that change.
+- **Reason:** The work waits for Milestone 25 of `plans/element-inspection.md`, which applies option B before that plan's branch merges into `main`, and deletes this item.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -42,5 +42,5 @@
   - `plans/follow-ups/private-comments-force-noscript-replacement.md`: the same code. Its option D changes when `Tag::nested` writes a replacement, and B here changes what it writes. Do the two in one branch, or in order.
   - `plans/follow-ups/plaintext-parser-point.md`: the same code. Its option B keeps or replaces the context that the nested `noscript` rule reads in both serialization passes, and B here changes the bytes that the rule writes. No option of either item depends on the other.
   - `plans/follow-ups/ignore-region-drops-pre-line-feed.md`: the same rule. Its option B gives `start` in `serialize.rs` and the nested `noscript` rule one view of what a pass writes next, and B here changes what the nested `noscript` rule writes. No option of either item depends on the other.
-- **Recommendation:** B. It keeps every authored element with its tag name, so the fallback no longer depends on a replacement that parses and draws as the authored element.
-- **Action:** ask the user, because B changes the serialization rule of `docs/protocol/mokly-comparison-tree.md`, and no recorded user decision covers that change.
+- **Recommendation:** B, which Cal chose on 2026-12-04. It keeps every authored element with its tag name, so the fallback no longer depends on a replacement that parses and draws as the authored element.
+- **Action:** fix now, apply B, because Cal chose B on 2026-12-04, and so approved the change of the serialization rule of `docs/protocol/mokly-comparison-tree.md`. Milestone 25 of `plans/element-inspection.md` holds the work, with a parse round trip in the tests.

@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option G of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. Separate pull requests into `main` apply items 107, 113, 115, 118, and 122. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles `plans/follow-ups/instance-copies-share-one-outline.md` under Cal's answer to item 126. Five items stay open and wait for Cal: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/page-change-after-check-stops-element-clicks.md`, a new item of 2026-12-04, and `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md`, which shares its numbering rule. Under option A of the last item, the checksum of Milestone 25 changes a second time.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -88,6 +88,39 @@ Replaced ways:
     and their tests `docs/mockups/src/_tests_/folio.test.ts` and
     `docs/mockups/src/_tests_/viewer-recovery.spec.ts`;
   - the overlay rule of `docs/protocol/cloud/viewer.md:49-55`.
+- The tag checksum that hashes the full tag of each row → a checksum of one
+  fixed-width digest for each distinct tag. Cal chose this on 2026-12-04, as
+  option C of `plans/follow-ups/tag-checksum-work-bypasses-budget.md`.
+  Milestone 25 moves every consumer in one change and keeps no converter.
+  Consumers:
+  - the writer `number_body` in `crates/mokly-html/src/element_map.rs`
+  - the Rust reader, `validate` in
+    `crates/mokly-model/src/element_map_validation.rs` with `checksum_tag` in
+    `crates/mokly-model/src/element_map.rs`
+  - the frame check, `checksum` and `verify` in
+    `packages/frame/src/probe/elements.ts`
+  - the section "Checksum And Digest" of `docs/protocol/mokly-element-map.md`
+  - the shared corpus `packages/viewer/tests/fixtures/element-maps/` with its
+    three core maps, and the cloud contract fixtures under
+    `crates/mkc-mokly-contract/fixtures/`
+  - the Rust tests, the frame tests, and the example of
+    `crates/mokly-element-match/README.md` that pin checksum values
+- The region tuple with `placement` → the tuple without it. Cal chose this on
+  2026-12-04, as option D of
+  `plans/follow-ups/region-placement-repeats-region-order.md`. Milestone 25
+  moves every consumer in one change and keeps no converter. Consumers:
+  - the writer's `region_table` in `crates/mokly-html/src/element_map.rs`
+  - `ElementRegion` in `crates/mokly-model/src/element_map.rs`, its encoder
+    in `crates/mokly-model/src/element_map_encoding.rs`, and the generated
+    type `packages/model/src/generated/catalogue/ElementRegion.ts`
+  - the placement check of `validate_regions`, with
+    `ContractViolation::ElementPlacement`
+  - `region_keys` and `key` in `crates/mokly-element-match/src/regions.rs`
+  - the Rust tests that build region tuples, the corpus cases of the rule
+    `placement`, and the corpus README
+  - the sections "Format" and "Valid Maps" of the map page, and the step of
+    the section "Alignment" of `docs/protocol/mokly-element-references.md`
+    that pairs the regions
 
 ## Decisions
 
@@ -1006,6 +1039,14 @@ docs say "the Browse tab", so that they do not mean the whole shell.
   outside every component still selects its element. That also replaced
   the design call of 2026-12-01 that a component selection loads the map
   for the keyboard path, which decision 15's C removes.
+- On 2026-12-04 Cal chose option A of
+  `plans/follow-ups/inspect-first-click-before-map.md`. The read and the check
+  take time, so a first click can come before the check passes. Component
+  clicks work at once. The Layers head and the Selection section show that
+  element details are loading until the check passes. A click outside every
+  component selects its element only after the check passes. Milestones 26
+  and 27 draw and state this pending state, and Milestones 18, 19, and 21
+  build it.
 - Design call (2026-11-30): one file per document key, not a field of the
   entry detail. A detail loads on each navigation, and the maps are needed
   only for element work. The detail format and the cloud readers then stay as
@@ -1050,6 +1091,12 @@ docs say "the Browse tab", so that they do not mean the whole shell.
   checksum beside the count, because a moved element keeps the count but
   shifts the numbers. The checksum is a short non-cryptographic hash, because
   the probe has no room for SHA-256 and the frame is not trusted anyway.
+- Under Cal's answer C of 2026-12-04 to
+  `plans/follow-ups/tag-checksum-work-bypasses-budget.md`, the checksum uses
+  one fixed-width digest for each distinct tag. A reader then hashes each
+  string of the map's table once, and a fixed number of bytes for each row. So
+  the work of a check follows the file size and the row count. Milestone 25
+  builds it in the writer, the Rust reader, and the frame check.
 - The probe still sends only numbers, keys, and boxes. The viewer reads the
   tag, the classes, and the source from the map.
 - The [frame probe milestone](#milestone-6-frame-probe-element-messages)
@@ -1073,7 +1120,9 @@ docs say "the Browse tab", so that they do not mean the whole shell.
 - The canvas selection holds a frame, an instance, or an element. Under
   decision 2, a click on the selected component, or inside the component of
   the selected element, selects the element under the pointer. A click
-  outside every component selects its element at once. Escape goes up one
+  outside every component selects its element at once. Under Cal's answer A
+  of 2026-12-04 in the section "Delivery", such a click selects its element
+  only after the frame's runtime check passes. Escape goes up one
   step, and hover outlines what the next click selects. Decision 7 sets which
   component decides when components nest or hold slot content. Under
   decision 8's option I, these clicks apply in Inspect only. No click in
@@ -1272,14 +1321,17 @@ the five questions that the answers left open with design calls on
     large shared container does not hide its nested controls. The built
     viewer never drew this depth, so Milestone 19 builds it.
     `design/canvas/layers/default/highlight-nested` draws it.
-  - Design call (2026-12-03): at the nested depth, each label keeps today's
-    place 22px above its box, and the selection's tag draws as today, so a
-    tag can cover a label or a stacked neighbour. Reason: the highlight keeps
-    today's rules in Inspect (design call of 2026-12-02), and a placement rule
-    adds canvas behaviour that no requirement covers.
-    `design/canvas/layers/default/highlight-nested` shows it.
-    `plans/follow-ups/nested-highlight-tags-overlap.md` asks the user about a
-    placement rule.
+  - On 2026-12-04 Cal chose option C of
+    `plans/follow-ups/nested-highlight-tags-overlap.md` for the places of the
+    labels and the tags. The selection's name tag takes the place of the
+    selected instance's label, so the two never cover each other. A label
+    moves below its box when the box above it would hide the label. The rule
+    holds for every label at every depth. It replaced the design call of
+    2026-12-03 that kept each label 22px above its box and the selection's
+    tags as today. Under that call, a tag could cover a label or a stacked
+    neighbour. Milestone 26 draws the new places on
+    `design/canvas/layers/default/highlight-nested`, Milestone 27 states them,
+    and Milestone 19 builds them.
   - Opening or closing a Layers row selects nothing, so it does not focus.
   - Browse shows no tree, so its highlight draws the outermost components. A
     label in Browse selects its component and selects Inspect.
@@ -1384,7 +1436,10 @@ the five questions that the answers left open with design calls on
   every option of decision 14 needs, the frame's label, and today's
   Components count line, such as "12 instances · 5 components". The head
   also takes the waiting and unavailable states of the Components section,
-  so the tree needs no new copy beyond its label.
+  so the tree needs no new copy beyond its label. Cal's answer A of 2026-12-04
+  to `plans/follow-ups/inspect-first-click-before-map.md` adds one line to the
+  head, which says that element details are loading. Milestone 26 writes its
+  copy.
 - Design call (2026-12-03): a view without a registered component shows the
   line "No registered components are used in this view." in the tree's head,
   above its element rows. Reason: decision 15's C gives the head the
@@ -1446,7 +1501,9 @@ the five questions that the answers left open with design calls on
   click selects the element under the pointer when that component is the
   selected component or the component that holds the selected element.
   Otherwise it selects that component. A click outside every component
-  selects its element at once.
+  selects its element at once. Before the frame's runtime check passes, such
+  a click selects nothing, and Inspect shows that element details are
+  loading. Cal's answer A of 2026-12-04 in the section "Delivery" sets this.
 - Design call (2026-12-02): the element selection page drops "a click outside
   every link". Reason: under the Inspect state, no unmodified click follows a link.
 - Hover outlines what the next click selects, and a phone draws no hover, as
@@ -1562,11 +1619,17 @@ the five questions that the answers left open with design calls on
 - Each map row gains a 32-bit digest of the element's own text: its child
   text nodes, with whitespace collapsed. The digest holds no text. The docs
   milestone names the hash.
-- Each map holds a region table. For each region index it gives three
-  values:
+- Each map holds a region table. For each region index it gives two values:
   - the kind: the entry root, an instance, or a slot;
-  - the instance key or the slot key;
-  - the placement among the regions with the same key.
+  - the instance key or the slot key.
+- Under Cal's answer D of 2026-12-04 to
+  `plans/follow-ups/region-placement-repeats-region-order.md`, the table holds
+  no third value, the placement among the regions with the same key. The
+  alignment counts that placement from region order. Under his answer B of the
+  same day to `plans/follow-ups/layers-region-without-elements.md`, each region
+  that holds no element also records its place. The place is its parent
+  element and its position among the children of that parent. Milestone 25
+  builds both in one change of the map format.
 - Design call (2026-12-01): the region table goes in the map, so that the
   alignment needs only two maps and no entry details.
 - The alignment pairs regions by key and placement. Inside a pair it
@@ -1667,7 +1730,9 @@ state them. Each settles a detail that the decisions above leave open.
 - Region `n` of the map's region table is region `r-n` of the usage records.
 - The tag checksum and the text digest are 32-bit FNV-1a over UTF-8, because
   the probe computes FNV-1a in a few bytes. The own text joins the child text
-  nodes, collapses ASCII whitespace, and trims.
+  nodes, collapses ASCII whitespace, and trims. Cal's answer C of 2026-12-04 to
+  `plans/follow-ups/tag-checksum-work-bypasses-budget.md` changes the tag
+  checksum, as the section "Frames" says.
 - Serve answers maps with `no-store`, as the index and the details. A failed
   map read emits no `onError`.
 - A mount offers five optional element methods, and the viewer uses them only
@@ -1784,6 +1849,11 @@ an answer of Cal of 2026-12-03 and adds no rule beyond that answer.
   requests when the mount is disposed or times out. Reason: a usage update
   then reaches the probe in its own order, the stop, the highlight, and then
   the subscription, and no call waits after its mount ends.
+  - Cal's answer D of 2026-12-04 to
+    `plans/follow-ups/usage-update-order-breaks-on-replacement.md` adds an
+    exception to this order of the slots. A newer call that replaces a
+    waiting call of a usage update takes over its place. Milestone 27 states
+    it, and Milestone 20 builds it.
 
 ### Design calls of Milestone 17
 
@@ -1918,6 +1988,23 @@ in `.context/element-inspection/m17/`.
   heading stays on the canvas stage page with a pointer, because
   `packages/viewer/src/shell/README.md` links it, and this milestone changes
   no README outside `docs/protocol`.
+
+### Design calls of 2026-12-04
+
+The orchestrator made this call on 2026-12-04. It settles a detail that Cal's
+answers of 2026-12-04 leave open.
+
+- The outline of a selected instance with copies follows option B of
+  `plans/follow-ups/instance-copies-share-one-outline.md`, without the wire
+  change of that option. On 2026-12-04 Cal chose option D of
+  `plans/follow-ups/layers-instance-copies-selection.md`. The selection keeps
+  the chosen copy beside the instance key. The marked row, the opened path,
+  the outlines, the scroll, and Escape use that copy. So the outline and the
+  size tag use the boxes of the chosen copy's range. A selected copy shows no
+  padding redline. The frame measures the box model of a whole key, and it
+  gives none for a key with more than one range. Reason: Cal's answer D
+  settles the outline, and the redline of a rare copy does not justify a new
+  frame message. Milestone 27 states the rule, and Milestone 21 builds it.
 
 ### Size and cost
 
@@ -2265,19 +2352,29 @@ Wire version 6 evidence is in `.context/element-inspection/m6/wire-v6/checks.txt
 
 ## Milestone 7: Element selection in the viewer
 
-Depends on: 4, 6, 10, 13, 22
+Depends on: 4, 6, 10, 13, 22, 25, 27, 28
 
 Load the maps, hold an element selection, and add the host features. This
 milestone has no visible UI. The Layers model and the rules of decisions 16
 and 17 are Milestone 21. The map reader runs the shared corpus of
 Milestone 13. Milestone 22 first changes the frame rules that this milestone
-uses: the element events, the list delivery, and the settle rules.
+uses: the element events, the list delivery, and the settle rules. Under Cal's
+answers of 2026-12-04, Milestone 25 first changes the map format and its
+rules, and the map reader follows them. Milestone 27 first states the control
+render map in the pages, so this milestone narrows their status lines.
 
 - [ ] Add the map path and the map reader, with its version gate and the
       content check of decision 9's E, beside the index and detail readers
       in `packages/viewer/src/catalogue`. The model package keeps only the
       generated map types, because it holds only the rules that the frame
-      package and the viewer share.
+      package and the viewer share. The reader follows the format and the
+      rules of Milestone 25. It passes the shared corpus with the result that
+      Milestone 25 records for each case. The format and the rules are these:
+  - [ ] the tag checksum of one fixed-width digest for each distinct tag
+  - [ ] the region table without a placement, and the place of each region
+        that holds no element
+  - [ ] the key form, the owner order, and the root position
+  - [ ] the portable integer rule
 - [ ] Load a frame's map, and run the runtime check, when the frame first
       shows in Inspect, before the first element click. Cal chose option A
       of review finding 95 on 2026-12-03: a frame names an element only
@@ -2305,8 +2402,12 @@ uses: the element events, the list delivery, and the settle rules.
       markers, highlights, and scrolls.
 - [ ] Keep a control render's element map as a file of its preview bundle in
       Serve, remove `elements` from the control render response, and read the
-      map from the bundle under the load rule above. Update the controls
+      map from the bundle under the load rule above. Under Cal's answer B of
+      2026-12-04 to `plans/follow-ups/protocol-pages-lag-recorded-calls.md`,
+      Milestone 27 states this delivery in two pages. They are the controls
       contract and the routes page `docs/protocol/mokly-element-map-routes.md`.
+      Each page gets a status line that links this milestone. Remove those
+      parts of the status lines.
 - [ ] Add viewer tests for the loader, the reducer, and the host features.
 
 ## Milestone 8: Element selection UI
@@ -3024,12 +3125,14 @@ the report of each part. The review of the branch is in
 
 Tags: ui
 
-Depends on: 6, 7, 17, 20
+Depends on: 6, 7, 17, 20, 26, 27
 
 Add the two modes to the shell: the switch, the split panel, the first mode,
 and the canvas rules of each mode. Milestone 20 gives the frame's Inspect
 state. Milestone 7 gives the canvas selection with its element and its
-Escape rules, which the rules of each mode extend.
+Escape rules, which the rules of each mode extend. This milestone also builds
+Cal's answers of 2026-12-04 to items 127, 128, and 129. Milestones 26 and 27
+draw and state them first.
 
 - [ ] Add the Browse tab before Inspect and Changes, under decisions 13's A
       and 22's A. Change `PanelTab` in
@@ -3054,6 +3157,30 @@ Escape rules, which the rules of each mode extend.
 - [ ] Under decision 20's A, turn the frame's Inspect state on through the
       method that Milestone 20 adds while Inspect is selected, and off in
       Browse and Changes.
+- [ ] Apply option B of item 129,
+      `plans/follow-ups/inspect-protection-during-replacement.md`. Keep a
+      frame's page from taking input in Inspect until the frame's newest
+      `inspect` call has applied the state. A mount without the optional
+      `inspect` method takes input when it is ready. A loading frame in
+      Inspect then takes no scrolling and no focus.
+  - [ ] Change the canvas frame
+        `packages/viewer/src/shell/canvas_live_frame.tsx` and the frame
+        element of `packages/ui/src/preview-frame/preview-frame.tsx`. Add a
+        browser spec with a slow replacement in Inspect.
+  - [ ] Delete the item, and fix the links to it.
+- [ ] Apply option A of item 127,
+      `plans/follow-ups/inspect-first-click-before-map.md`. Below the
+      Selection head, show that element details are loading, with the copy
+      that Milestone 26 draws. The line shows from the frame's first show in
+      Inspect until its runtime check passes. Component clicks keep working
+      meanwhile. Milestone 19 shows the same state in the Layers head.
+- [ ] Apply option B of item 128,
+      `plans/follow-ups/modified-click-explicit-target.md`. A modified or a
+      middle click on a marked link opens the canonical URL in a new tab. This
+      holds also for a link with an explicit `_top` or `_parent` target.
+      Change the condition of `routeNavigation` in
+      `packages/viewer/src/shell/frame_event_router.tsx`. The browser step of
+      the last TODO checks it. Delete the item, and fix the links to it.
 - [ ] Apply the rules of each mode to the canvas selection of Milestone 7, as
       the table of the design section "Browse and Inspect" gives them. Keep
       today's scroll rules in every mode, under decision 19's A. Apply the
@@ -3075,17 +3202,23 @@ Escape rules, which the rules of each mode extend.
         `docs/guides/authoring/collections-and-tags.md`
   - [ ] `docs/guides/start/your-first-screen.md`
 - [ ] Add browser specs. A link follows in Browse and not in Inspect, Enter
-      selects in Inspect, and a modified click opens a new tab in both modes.
+      selects in Inspect, and a modified or a middle click on a marked link
+      opens a new tab in both modes. Under Cal's answer B of 2026-12-04 to
+      item 128, one step of `tests/browser/browse_navigation_security.spec.ts`
+      also clicks two links with a modifier. They are the `_top` and the
+      `_parent` links of `tests/browser/navigation_fixture.ts`.
 
 ## Milestone 19: The Layers tree
 
 Tags: ui
 
-Depends on: 7, 8, 17, 18, 21
+Depends on: 7, 8, 17, 18, 21, 26, 27
 
 Show the Layers tree of option I at the top of Inspect, with the Layers model
 of Milestone 21. The tree lives in Inspect, which Milestone 18 splits, so this
-milestone follows Milestone 18.
+milestone follows Milestone 18. It also builds Cal's answers of 2026-12-04 to
+items 123 and 127, on the canvas and in the tree's head. Milestones 26 and 27
+draw and state them first.
 
 - [ ] Add the tree to `@mokly/ui` under `packages/ui/src`, with kebab-case
       file names, from the mockups' design part. Rows indent 12px for each
@@ -3116,6 +3249,13 @@ milestone follows Milestone 18.
       element rows of a view without a registered component, and "Component
       inspection is unavailable for this view." for a frame that holds no
       page (design calls of 2026-12-03 in "The Layers tree").
+- [ ] Apply option A of item 127,
+      `plans/follow-ups/inspect-first-click-before-map.md`, in the head. The
+      head shows the line of Milestone 26 that says that element details are
+      loading. The line shows from the frame's first show in Inspect until its
+      runtime check passes. The model of Milestone 21 gives this state. This
+      milestone builds the last part of the answer, so delete the item, and
+      fix the links to it.
 - [ ] Give the resting grip of the Layers separator a contrast of 3:1 or more.
       The section "Palette And Ownership" of
       `docs/protocol/mokly-viewer-appearance.md` sets this minimum for control
@@ -3135,16 +3275,27 @@ milestone follows Milestone 18.
       Selecting a nested component focuses the highlight, which then draws
       that component and its siblings with their labels and dims the rest.
       Opening or closing a Layers row does not focus the highlight (design
-      calls of 2026-12-03 in "Highlight components"). At the nested depth,
-      each label keeps today's place 22px above its box, and the selection's
-      tag draws as today (design call of 2026-12-03 in "Highlight
-      components"). Milestone 16 moves the mockups that draw the section,
-      and Milestone 17 moves its protocol pages. The other consumers:
+      calls of 2026-12-03 in "Highlight components"). The labels and the tags
+      take the places of Cal's answer C of 2026-12-04, as the next TODO says.
+      Milestone 16 moves the mockups that draw the section, and Milestone 17
+      moves its protocol pages. The other consumers:
   - [ ] `packages/ui/src/instance-tree/` and its tests
   - [ ] `packages/viewer/src/shell/workspace_instances.tsx` and
         `workspace_panel.tsx`, and their tests
   - [ ] `docs/guides/catalogue/details.md`, with the
         `external docs implementor`
+- [ ] Apply option C of item 123,
+      `plans/follow-ups/nested-highlight-tags-overlap.md`. The selection's name
+      tag takes the place of the selected instance's label, so the two never
+      cover each other. A label moves below its box when the box above it
+      would hide the label. The rule holds for every label at every depth, as
+      the mockups of Milestone 26 draw it.
+  - [ ] Change the label places in
+        `packages/viewer/src/shell/workspace_inspection_labels.tsx` and
+        `packages/viewer/src/viewer/inspection_layer.tsx`. Change the tags of
+        `packages/ui/src/canvas-selection/canvas-selection.css` where the
+        mockups need it. Add tests for both rules.
+  - [ ] Delete the item, and fix the links to it.
 - [ ] Measure the tree on the example and with `npm run benchmark:large`.
       Save the numbers under `.context/element-inspection/`.
 - [ ] Add UI tests, and browser specs in Serve, in a static build, and with
@@ -3152,7 +3303,7 @@ milestone follows Milestone 18.
 
 ## Milestone 20: The frame's Inspect state
 
-Depends on: 6, 17, 22
+Depends on: 6, 17, 22, 27
 
 Give the frame the part of the Inspect mode that only the frame can do, under
 decision 20's A. This milestone adds its Inspect state message in this
@@ -3160,14 +3311,28 @@ branch, before the merge into `main`, so that the message lands with wire
 version 6. Cal's answer A of 2026-12-03 to review finding 102 requires this:
 after `main` takes the release window's new frame wire number, a later change
 of the frame messages waits for the next release window, as
-`docs/protocol/mokly-format-versions.md` says.
+`docs/protocol/mokly-format-versions.md` says. It also builds Cal's answers of
+2026-12-04 to items 121 and 124. Milestone 27 states them first in the frame
+pages.
 
-- [ ] Before building the state, apply Cal's answers to
-      `plans/follow-ups/usage-update-order-breaks-on-replacement.md`, the
-      order of a usage update's messages in the state channel, and
-      `plans/follow-ups/inspect-state-propagation-undecided.md`, whether the
-      state also stops the propagation of each press and click that it stops.
-      Write each answered rule into the frame pages with the code.
+- [ ] Apply option D of item 121,
+      `plans/follow-ups/usage-update-order-breaks-on-replacement.md`. In the
+      state channel of `postMessageAdapter`, a newer call that replaces a
+      waiting call of a usage update's group takes over its place.
+  - [ ] The channel keeps the waiting call at its place, with its group link.
+        It takes the newer call's state and settle functions, and it resolves
+        the replaced call's promise at once. A replacement outside a group
+        keeps its newer place.
+  - [ ] So a usage update sends its stop, its highlight, and its subscription
+        in that order. The order holds also while the stop waits for a pick
+        request.
+  - [ ] Add one test through `postMessageAdapter` that holds a
+        `pickElements(true)` reply. From a table of cases, the test replaces
+        the stop, the highlight, and the subscription in turn. Check the order
+        of the posted requests and the status of each call. Do not await a
+        call that a regression can leave waiting, because a frame test has no
+        time limit of its own.
+  - [ ] Delete the item, and fix the links to it.
 - [ ] Add the frame's Inspect state of decision 20's A to the shared
       runtime, the probe, and both adapters: an optional `MountedFrame`
       method, such as `inspect(on)`, and one wire message in version 6.
@@ -3177,15 +3342,25 @@ of the frame messages waits for the next release window, as
       today's rule. In `postMessageAdapter`, send the state through the state
       channel of Milestone 22, as a kind of its own. Decision 19's A adds no
       scroll rule to the state.
+- [ ] Apply option B of item 124,
+      `plans/follow-ups/inspect-state-propagation-undecided.md`. While the
+      Inspect state is on, the frame also stops the propagation of each press
+      and click that the state stops. It does so already for a click that a
+      highlight or a pick takes. Test it in the shared runtime. Delete the
+      item, and fix the links to it.
 - [ ] Add frame tests, raise the probe budget under decision 4, and
       regenerate the cloud contract fixtures with `cargo xtask mokly-fixtures`.
 
 ## Milestone 21: The Layers model in the viewer
 
-Depends on: 7, 17
+Depends on: 7, 17, 25, 27
 
 Build the data of the Layers tree and the rules of decisions 16's B and 17's
-C. This milestone has no visible UI.
+C. This milestone changes no component of `@mokly/ui`. It also builds Cal's
+answers of 2026-12-04 to items 125, 126, and 127 in the viewer's model. It
+builds the design call of 2026-12-04 on the outline of a copy too. That call
+changes only the boxes that the viewer gives the canvas selection. Milestone
+27 states these rules first.
 
 - [ ] Apply the holding component of decision 16's B and the Escape of
       decision 17's C in `packages/viewer/src/shell/canvas_selection.ts`.
@@ -3208,8 +3383,40 @@ C. This milestone has no visible UI.
       The head's states add the empty line of a view without a registered
       component and the unavailable line of a frame that holds no page
       (design calls of 2026-12-03 in "The Layers tree").
-- [ ] Add viewer tests for the Layers model and for the rules of decisions
-      16's B and 17's C.
+- [ ] Apply option B of item 125,
+      `plans/follow-ups/layers-region-without-elements.md`. The row of a region
+      that holds no element stands at the place that the map of Milestone 25
+      records for it. Such a region is an instance that renders nothing, or a
+      slot that holds only text. The place is the region's parent element and
+      its position among the children of that parent. Delete the item, and fix
+      the links to it.
+- [ ] Apply option D of item 126,
+      `plans/follow-ups/layers-instance-copies-selection.md`. When one instance
+      renders in several places, the selection keeps the instance key and
+      keeps the chosen copy beside it.
+  - [ ] A row gives its copy. A canvas click gives the copy that holds the
+        clicked element. A route, a host call, and a frame without element
+        details take the first copy. A component click before the frame's
+        runtime check passes carries no element, so it takes the first copy
+        too.
+  - [ ] The marked row, the opened path, the outlines, the scroll, and
+        Escape use that copy. Props, Used by, and the host events keep the
+        key. No frame message changes.
+  - [ ] Apply the design call of 2026-12-04 in "Design calls of 2026-12-04".
+        The outline and the size tag of a selected instance use the boxes of
+        the chosen copy's range. These boxes come from the boundary list that
+        `packages/viewer/src/shell/instance_box_model.ts` reads. A selected
+        copy shows no padding redline.
+  - [ ] Delete the item and
+        `plans/follow-ups/instance-copies-share-one-outline.md`, and fix the
+        links to them.
+- [ ] Apply option A of item 127,
+      `plans/follow-ups/inspect-first-click-before-map.md`. The model gives the
+      head's pending state, which says that element details are loading. The
+      state holds from the frame's first show in Inspect until its runtime
+      check passes. Milestone 19 shows it in the head and deletes the item.
+- [ ] Add viewer tests for the Layers model, for the rules of decisions 16's
+      B and 17's C, and for the answers of 2026-12-04 above.
 
 ## Milestone 22: Frame answers of 2026-12-03
 
@@ -3328,6 +3535,352 @@ shared skills repository `Firna-AI/skills`, not in this repository.
       and fix the links to it. When it has not merged at Milestone 12,
       record answer B and the open pull request in the item, keep the item,
       and tell Cal.
+
+## Milestone 26: Mockups of the answers of 2026-12-04
+
+Tags: mockup
+
+Depends on: none
+
+Draw Cal's answers of 2026-12-04 that change a screen. They are the places of
+the highlight labels and of the selection's tags, and the pending state of
+element details. The item numbers are those of Cal's answers, and each TODO
+names its follow-up item.
+
+- [ ] Apply option C of item 123,
+      `plans/follow-ups/nested-highlight-tags-overlap.md`. The selection's name
+      tag takes the place of the selected instance's label, so the two never
+      cover each other. A label moves below its box when the box above it
+      would hide the label. The rule holds for every label at every depth.
+  - [ ] Draw it on the highlight artboards in both viewports, such as
+        `design/canvas/layers/default/highlight-nested`. Change the mockups'
+        highlight and selection parts:
+        `examples/basic/specs/design/canvas/layers/parts/highlight.tsx`,
+        `examples/basic/specs/design/components/parts/highlight.tsx`,
+        `examples/basic/specs/design/library/canvas/selection.view.tsx`, and
+        `examples/basic/design-library/canvas/selection.css`.
+  - [ ] Before this answer, the phone frame of
+        `design/canvas/layers/default/highlight-nested`, Mobile · Light,
+        showed three overlaps. The name tag covered the label
+        `Action · primary`. The label `Action · secondary` covered the selected
+        Action, and the size tag covered the second Action. Save a picture of
+        that phone frame with the new places under
+        `.context/element-inspection/milestone-26/`.
+  - [ ] Update the **Location** and the **Background** of the item for the new
+        mockup places. The item stays until Milestone 19 builds the places in
+        the viewer, because only the viewer's places end its problem.
+- [ ] Apply option A of item 127,
+      `plans/follow-ups/inspect-first-click-before-map.md`. Component clicks
+      work at once. The Layers head and the Selection section show that
+      element details are loading until the frame's runtime check passes.
+      Draw this pending state as new saved states under `design/canvas/layers`,
+      in both viewports. Write its copy under the copy rules of the
+      `product-ui` skill.
+- [ ] Add the new saved states to `tests/fixtures/design/inventory.json`,
+      `tests/fixtures/design-library/browser-inventory.json`, and the two top
+      bar snapshots of the nightly matrix under
+      `crates/mokly-cli/tests/design_support/snapshots/`.
+- [ ] Run the mockup check named in `AGENTS.md`. Smoke-test the changed pages
+      through `npm run dev`.
+- [ ] Update the READMEs next to the changed mockups.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
+
+## Milestone 27: Documentation of the answers of 2026-12-04
+
+Depends on: 26
+
+Write the requirements of Cal's answers of 2026-12-04 that the frame, the
+shell, and the viewer build. Each changed page whose behaviour is not built
+yet starts with a status line, or widens its status line. The line links the
+milestone that builds each part. Milestone 25 writes the pages of the map
+format and of the alignment with its code. Milestone 28 writes the paths page
+with its code.
+
+- [ ] Apply option D of item 121,
+      `plans/follow-ups/usage-update-order-breaks-on-replacement.md`. In
+      `docs/protocol/mokly-frame-adapter-cross-origin.md`, section "State
+      Channel", state that a usage update sends its stop, its highlight, and
+      its subscription in that order. The order holds also while the stop
+      waits for a pick request. A newer call that replaces one of them takes
+      over its place, as an exception to the call order of the slots. The
+      status line links Milestone 20.
+- [ ] Apply option B of item 124,
+      `plans/follow-ups/inspect-state-propagation-undecided.md`. In
+      `docs/protocol/mokly-frame-inspect-state.md`, section "Presses And
+      Clicks", state that the frame also stops the propagation of each press
+      and click that the Inspect state stops. The status line links
+      Milestone 20.
+- [ ] Apply option D of item 126,
+      `plans/follow-ups/layers-instance-copies-selection.md`. State that the
+      selection keeps the chosen copy beside the instance key. The pages are
+      `docs/protocol/mokly-viewer-layers.md`, sections "Rows" and "Pointer And
+      Keys", and `docs/protocol/mokly-viewer-selection-canvas.md`. The status
+      lines link Milestone 21. The rules:
+  - [ ] A row gives its copy, and a canvas click gives the copy that holds the
+        clicked element. A route, a host call, and a frame without element
+        details take the first copy. A component click before the frame's
+        runtime check passes carries no element, so it takes the first copy
+        too.
+  - [ ] The marked row, the opened path, the outlines, the scroll, and Escape
+        use the chosen copy. Props, Used by, and the host events keep the key.
+  - [ ] Apply the design call of 2026-12-04 in "Design calls of 2026-12-04".
+        The section "Selected Instance" of the canvas selection page states
+        the box of a selected copy. The outline and the size tag use the boxes
+        of the chosen copy's range, and a selected copy shows no padding
+        redline.
+- [ ] Apply option A of item 127,
+      `plans/follow-ups/inspect-first-click-before-map.md`. State the pending
+      state of element details, with the copy of Milestone 26. Component
+      clicks work at once. The Layers head and the Selection section show that
+      element details are loading until the frame's runtime check passes. The
+      status lines link Milestones 18, 19, and 21. The pages:
+  - [ ] `docs/protocol/mokly-viewer-element-selection.md`, section "Maps".
+        Its decision of 2026-12-03 then no longer promises that the first
+        click outside every component selects its element.
+  - [ ] `docs/protocol/mokly-viewer-layers.md`, section "Head", and
+        `docs/protocol/mokly-component-inspector-design.md`, section
+        "Selection".
+  - [ ] The pages that list the Canvas artboards, such as
+        `docs/protocol/mokly-shell-canvas-inventory.md`. They list the new
+        saved states of Milestone 26, and so does the artboard table of the
+        inspector design.
+- [ ] Apply option B of item 128,
+      `plans/follow-ups/modified-click-explicit-target.md`. In
+      `docs/protocol/mokly-navigation.md`, section "Enhanced Navigation And
+      Safe Degradation", state the rule. A modified or a middle click on a
+      marked link opens the canonical URL in a new tab. This holds also for a
+      link with an explicit `_top` or `_parent` target. Give the page a status
+      line that links Milestone 18. Keep the section "Forwarded Activations"
+      of `docs/protocol/mokly-frame-link-navigation.md` as it is.
+  - [ ] Correct the plan passages that repeat the design call of 2026-12-02
+        in "The canvas in each mode". They are the Browse cell and the Inspect
+        cell of the row of a modified or middle click in its table. They also
+        include the bullet "The calls above still hold in the Inspect state"
+        of "How the frame stops links in Inspect". Each passage then covers a
+        link with an explicit `_top` or `_parent` target. The reason of the
+        call names Cal's answer B of 2026-12-04. The fourth passage, the last
+        TODO of Milestone 18, names the rule since 2026-12-04.
+- [ ] Apply option B of item 129,
+      `plans/follow-ups/inspect-protection-during-replacement.md`. In
+      `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By
+      Tab", state the rule. The viewer keeps a frame's page from taking input
+      in Inspect until the frame's newest `inspect` call has applied the
+      state. A mount without the optional `inspect` method takes input when it
+      is ready. A loading frame in Inspect then takes no scrolling and no
+      focus. Link the rule from the section "State" of
+      `docs/protocol/mokly-frame-inspect-state.md`. Check the wheel and focus
+      rules of `docs/protocol/mokly-shell-canvas-stage.md`, section "Active
+      Frame", against it. The status lines link Milestone 18.
+- [ ] Apply option C of item 123,
+      `plans/follow-ups/nested-highlight-tags-overlap.md`. State the places of
+      the labels and the tags, as the mockups of Milestone 26 draw them. The
+      selection's name tag takes the place of the selected instance's label.
+      At every depth, a label moves below its box when the box above it would
+      hide the label. The status lines link Milestone 19. The pages:
+  - [ ] `docs/protocol/mokly-component-explorer.md`, section "Highlight
+        Components", whose sentence on the places at the nested depth
+        changes.
+  - [ ] The label rule of `docs/protocol/mokly-component-workspace-design.md`,
+        section "Frames Filter And Highlighting", and the tags of
+        `docs/protocol/mokly-viewer-selection-canvas.md`, section "Selected
+        Instance".
+- [ ] Apply option B of item 125,
+      `plans/follow-ups/layers-region-without-elements.md`. In
+      `docs/protocol/mokly-viewer-layers.md`, section "Rows", state the place
+      of the row of a region that holds no element. Such a region is an
+      instance that renders nothing, or a slot that holds only text. The row
+      stands at the place that the map records for the region: its parent
+      element and its position among the children of that parent. The status
+      line links Milestone 21. While Milestone 25 is open, the line also links
+      Milestone 25, which adds that record to the map page.
+- [ ] Apply option B of item 113,
+      `plans/follow-ups/protocol-pages-lag-recorded-calls.md`, to this plan's
+      own recorded call. State the control render map of the design call on
+      review item 80 of the core maps branch. The section "Design calls of the
+      core maps review" records that call. The item stays until the two pull
+      requests of its rule merge.
+  - [ ] In `docs/protocol/mokly-component-controls.md`, section "Rendering
+        Boundary", the render keeps its element map as a file of its preview
+        bundle, and its response carries no map. The viewer reads that file
+        under the load rule of `docs/protocol/mokly-element-map.md`, section
+        "Reads".
+  - [ ] `docs/protocol/mokly-element-map-routes.md` states the same delivery.
+        The status lines of both pages link Milestone 7.
+- [ ] Keep each changed protocol page under the 250-line cap, and split a page
+      that passes it. Keep each heading that another page or a README links.
+- [ ] Update the follow-up items that name a changed protocol section, as the
+      `plans` skill says.
+
+## Milestone 25: Rust core answers of 2026-12-04
+
+Depends on: none
+
+Apply Cal's answers of 2026-12-04 to the open items of the element map, its
+readers, the alignment, and the serializer. One change of the element map
+format holds the answers to items 108, 117, and 125 together, before element
+maps reach `main`. No release and no commit of `main` holds element maps, so
+no stored map needs a migration. This milestone changes the map page, the
+references page, and the comparison tree page with its code.
+
+- [ ] Apply option C of item 108,
+      `plans/follow-ups/tag-checksum-work-bypasses-budget.md`. The tag
+      checksum uses one fixed-width digest for each distinct tag. A reader
+      then hashes each string of the map's table once, and a fixed number of
+      bytes for each row.
+  - [ ] Change the writer in `crates/mokly-html/src/element_map.rs`, the Rust
+        reader in `crates/mokly-model/src/element_map_validation.rs`, the frame
+        check in `packages/frame/src/probe/elements.ts`, and the section
+        "Checksum And Digest" of `docs/protocol/mokly-element-map.md`
+        together.
+  - [ ] Regenerate the checksum values that the Rust tests, the frame tests,
+        and the example of `crates/mokly-element-match/README.md` pin.
+        Regenerate also the corpus `packages/viewer/tests/fixtures/element-maps/`
+        with its three core maps.
+  - [ ] Run `npm run build`, and raise the probe budget under decision 4 if
+        the probe grows. Regenerate the cloud contract fixtures with
+        `cargo xtask mokly-fixtures`.
+- [ ] Apply option D of item 117,
+      `plans/follow-ups/region-placement-repeats-region-order.md`. Remove
+      `placement` from the region tuple. The alignment counts it from region
+      order. Remove the rule `placement` with its corpus cases, and
+      `ContractViolation::ElementPlacement`. Change the sections "Format" and
+      "Valid Maps" of the map page, and `crates/mokly-model/README.md`. Change
+      the step of the section "Alignment" of
+      `docs/protocol/mokly-element-references.md` that pairs the regions.
+      Regenerate the TypeScript types with `cargo xtask generate-types`.
+- [ ] Apply option B of item 125,
+      `plans/follow-ups/layers-region-without-elements.md`. For each region
+      that holds no element, the map records its parent element and its
+      position among the children of that parent. A region whose own content
+      is only nested regions with elements needs no record.
+  - [ ] Change the writer, the encoder
+        `crates/mokly-model/src/element_map_encoding.rs`, the checks of
+        `validate_regions`, the generated `ElementRegion` type, the corpus, and
+        the sections "Format" and "Valid Maps".
+  - [ ] Split `docs/protocol/mokly-element-map.md` for the 250-line cap. Keep
+        each heading that another page or a README links, and add the new
+        page to `docs/protocol/README.md`.
+  - [ ] Milestone 21 places the rows from this record, and it deletes the
+        item.
+- [ ] Apply option D of item 110,
+      `plans/follow-ups/region-key-form-and-owner-order-unchecked.md`. Add
+      three rules to the section "Valid Maps". Instance and slot keys are
+      lowercase 64-hex digests. A row whose parent has an owner region has one
+      with the same or a higher index. The `root` region is at index 0.
+  - [ ] The reader checks the key form and the root position for each region,
+        with `ContractViolation::ElementRegion` under the corpus rule
+        `region`. It checks the owner order for each row from its parent's
+        row, with a new variant such as `ElementOwner` under a new corpus rule
+        `owner`. The checks stay linear.
+  - [ ] Add a corpus case for each broken rule. Two cases break the key form:
+        an uppercase key, and a short key such as `card`. One case has a
+        `root` region after an `instance` region. One case has a row outside
+        its parent's owner region. The matcher tests of
+        `crates/mokly-element-match` use 64-hex keys.
+- [ ] Apply options A and C of item 111,
+      `plans/follow-ups/map-readers-disagree-on-json-input.md`. The map gets
+      one portable integer rule.
+  - [ ] Every integer field and the version accept each equivalent integral
+        spelling within one fixed, portable range. Align the Rust checks with
+        that rule, and turn on the serde_json feature `float_roundtrip` in
+        `crates/mokly-model/Cargo.toml`. State the rule in the section "Valid
+        Maps".
+  - [ ] Add the decimal version case to the shared corpus. Change the decimal
+        case of the test
+        `all_versioned_boundaries_reject_versions_before_payloads` for the map
+        reader.
+  - [ ] Decide the result for repeated object keys, lone surrogates, a
+        leading byte order mark, and invalid UTF-8 inside a string. Record the
+        result of each reader in the corpus, with a new field for the raw
+        bytes of a case of invalid UTF-8. Change the paragraph "The corpus
+        leaves out" of `packages/viewer/tests/fixtures/element-maps/README.md`.
+- [ ] Apply option E of item 109,
+      `plans/follow-ups/map-decoding-can-exhaust-host-memory.md`. One lookup,
+      two map reads and one `align` call, gets one memory budget in bytes.
+      Every platform counts the budget the same.
+  - [ ] The reads and the tables of the alignment charge the budget before
+        each allocation, through a structural charge such as one budgeted
+        constructor. A lookup past the budget gives a typed limit result.
+        `Work::new` in `crates/mokly-element-match/src/work.rs` and the test of
+        its default budget cover the memory limit too.
+  - [ ] Measure the memory of the largest pair that a host must accept, such
+        as two maps of 1,000,000 rows with one edit. Set the budget from that
+        measurement, and save the measurement under
+        `.context/element-inspection/`.
+  - [ ] State the budget and its limit result in
+        `docs/protocol/mokly-element-references.md`, section "Work Budget".
+- [ ] Apply option B of item 112,
+      `plans/follow-ups/nested-noscript-replacement-drops-tag-name.md`. Keep a
+      nested `noscript` with its name and its attributes. Close it with a
+      wrapper whose end tag closes it: an HTML `applet`, an SVG `g`, or a
+      MathML `mrow`.
+  - [ ] Change `Tag::nested` in `crates/mokly-html/src/noscript_tags.rs` and
+        the serializer. Update the paragraph on nested `noscript` end tags of
+        `docs/protocol/mokly-comparison-tree.md`, and the serializer paragraph
+        of `crates/mokly-html/README.md`.
+  - [ ] Update the tests of
+        `crates/mokly-html/src/_tests_/noscript_nested_tests.rs`. Add a parse
+        round trip that writes each authored tree, parses the bytes again, and
+        compares the trees.
+- [ ] Apply option A of item 116,
+      `plans/follow-ups/reference-without-later-map.md`. In
+      `docs/protocol/mokly-element-references.md`, section "Following A
+      Reference", state when a host cannot follow a reference. It cannot when
+      the later build has no view for its scope, or has the view but no map.
+      The host then shows the state of a missing or a broken earlier map.
+- [ ] Keep each changed protocol page under the 250-line cap.
+- [ ] Delete each follow-up item that this milestone fixes: those of items
+      108, 109, 110, 111, 112, 116, and 117. Fix the links to them in
+      `plans/`, `docs/`, and every `README.md`, and keep the **Related** lines
+      of the other items true.
+- [ ] Update the follow-up items that name a changed protocol section or one
+      of these answers, as the `plans` skill says. Examples are
+      `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md`,
+      `plans/follow-ups/contract-violation-table-test.md`, and
+      `plans/follow-ups/cloud-element-comments-alignment-step.md`.
+
+## Milestone 28: Path rules of authored files
+
+Depends on: none
+
+Apply Cal's answers of 2026-12-04 to three items on the repository path of an
+authored file. They are older problems. The shared path predicate
+`is_repository_path` of `crates/mokly-model/src/paths.rs` exists only on this
+branch, so their fix lands here.
+
+- [ ] Apply option A of item 114,
+      `plans/follow-ups/colon-source-paths-break-the-index.md`. At discovery,
+      check the repository path of each authored file with
+      `is_repository_path`. Fail the build with a diagnostic that names the
+      file.
+  - [ ] State the failure, with its code and its exact text, in
+        `docs/protocol/mokly-paths.md`, section "Diagnostics". No reader
+        changes. No published path then breaks the path rule: not in the
+        index, the element maps, or the usage records.
+  - [ ] Add a build test with a file whose path holds a colon, where the
+        platform allows such a name.
+- [ ] Apply option A of item 120,
+      `plans/follow-ups/backslash-file-names-get-wrong-paths.md`, with option A
+      of item 114. `relative` in `crates/mokly-catalogue/src/config.rs` joins
+      the components of the relative path with `/`. A Linux or macOS file name
+      then keeps its backslash. The check of item 114 then fails such a file
+      at discovery, with a diagnostic that names the real file. Add a test that
+      runs only where a file name can hold a backslash.
+- [ ] Apply option B of item 119,
+      `plans/follow-ups/index-source-path-accepts-nul.md`. The entry check of
+      the strict index reader uses `is_repository_path`. That check is the
+      `sourcePath` check of `metadata` in
+      `crates/mokly-model/src/public_validation.rs`.
+  - [ ] `readers::index` then rejects a NUL with
+        `ContractViolation::SourcePath`, and `readers::index_lenient` keeps its
+        `PublicPath` result. Add a NUL `sourcePath` case for both readers.
+  - [ ] Extend the entry of `src/paths.rs` in `crates/mokly-model/README.md` to
+        entry source paths.
+- [ ] Delete the three items, and fix the links to them. Keep the **Related**
+      lines of the other items true, such as those of
+      `plans/follow-ups/repository-path-rule-copies-differ.md` and
+      `plans/follow-ups/builds-write-source-paths-readers-reject.md`.
 
 ## Milestone 12: Verification, commit, review, and pull request
 

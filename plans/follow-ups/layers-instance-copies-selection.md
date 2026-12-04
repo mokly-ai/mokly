@@ -1,10 +1,10 @@
 # One instance can render in several places
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-03, from the branch `calummoore/element-inspection-docs-m17-a2js`, pull request #697: the review of Milestone 17 of `plans/element-inspection.md`, which documents Browse, Inspect, and Layers.
 - **Location:** `docs/protocol/mokly-viewer-layers.md`, sections "Rows" (lines 105-117) and "Pointer And Keys" (lines 151-172). `packages/viewer/src/shell/canvas_selection.ts:16-18` (`CanvasSelected`), `packages/viewer/src/shell/instance_box_model.ts:49-63` (`boundaryBox`), `packages/frame/src/probe/inspection.ts:111-130` (`__boxModel`) and lines 131-143 (`__scroll`), `docs/protocol/mokly-frame-adapter.md:153-154` (`scrollTo`), and the fixture `crates/mokly-graph/tests/fixtures/catalogue/specs/home.screen.html:31-35` with `crates/mokly-graph/tests/fixtures/catalogue/specs/components/card.component.html:19`.
-- **Reason:** No requirement says whether a selection in Inspect names an instance or one of its copies, and the recommended option adds the chosen copy to the selection.
+- **Reason:** The work waits for Milestones 27 and 21 of `plans/element-inspection.md`, which state and build option D before that plan's branch merges into `main`.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -22,13 +22,13 @@
   - No view of the strict example build of 2026-12-03 at commit `630bd1b7f` repeats a region, so the example catalogue has no copies.
   - The Layers page, `docs/protocol/mokly-viewer-layers.md`, puts a component row "above the top elements of each component region", so the tree gives each copy its own component row. A press on a row selects its instance, and the frame's page scrolls to the selection.
   - The canvas selection holds a frame and an instance key, and nothing else (`canvas_selection.ts:16-18`). The route of a Used by link names an instance by its key (`packages/viewer/src/shell/workspace_usage.tsx:31`). The public selection `ViewerSelection` names no instance.
-  - The host API names an instance with `InstanceRef`, whose `key` is the instance key: in hover and click events, markers, the pick, highlights, and `scrollToInstance` (`packages/viewer/src/host/types.ts:24-35` and lines 87-89).
+  - The host API names an instance with `InstanceRef`, whose `key` is the instance key: in hover and click events, markers, the pick, highlights, and `scrollToInstance` (`packages/viewer/src/host/types.ts:24-35`, line 39, line 55, and lines 87-89).
   - A frame without element details is a frame whose adapter has no element methods, whose map is missing or invalid, or whose runtime check failed. Its clicks carry no element, and its tree shows component rows only.
   - A frame scrolls to the first rendered range of a key (`docs/protocol/mokly-frame-adapter.md:153-154`, `inspection.ts:131-143`).
   - Today the selection outline is the smallest rectangle that holds the boxes of every copy (`instance_box_model.ts:49-63`). A frame gives no box model for a key with more than one range (`inspection.ts:117-118`).
   - Escape from a nested component selects its holding component. The usage ranges give the holding component of each copy.
 - **Problem:** When the reader presses the row of a second copy, the frame scrolls to the first copy. No rule says which row is marked, which copy the outlines draw, or where Escape goes. These can differ when two copies sit in different holding components.
-- **Impact if no action:** The reader chooses a copy and sees the frame jump to another one. Milestone 21 of `plans/element-inspection.md`, which builds the Layers model and Escape, then picks the rule.
+- **Impact if no action:** The reader chooses a copy and sees the frame jump to another one.
 - **Root question:** When one instance renders in several places on a page, does a selection in Inspect point at the instance or at one copy?
 - **Options:**
   - **A.** Mark every row of the selected key, and scroll to the first copy. Effort: Small.
@@ -56,6 +56,6 @@
   - [region-placement-repeats-region-order.md](./region-placement-repeats-region-order.md): the same data. The placement tells apart the regions of one kind and key, so it tells copies apart too. Its option D removes the stored placement, and region order still tells the copies apart, so neither answer depends on the other.
   - [layers-region-without-elements.md](./layers-region-without-elements.md): the same section "Rows" and the same Layers model. A copy of an instance that renders nothing is an empty region, and that item sets where its row stands. Neither answer depends on the other.
   - [inspect-first-click-before-map.md](./inspect-first-click-before-map.md): the same code. Under options A, D, and E of that item, a component click before the runtime check passes carries no element. D here then has no clicked element to give the copy, so it falls back to the first copy, as for a frame without element details. Options C and F of that item give such a click its element.
-  - [instance-copies-share-one-outline.md](./instance-copies-share-one-outline.md): the same code, and work that waits for the answer here. Today the outline of an instance with two copies covers both copies and the content between them. Under C or D here, that item outlines the chosen copy. Under A or B here, its own options decide the outline.
-- **Recommendation:** D. It gives the scroll, the marked row, the outlines, and Escape one rule with data that the viewer already loads. C best protects the codebase, at Large effort.
-- **Action:** ask the user, because D adds the chosen copy to the selection, and no requirement covers it.
+  - [instance-copies-share-one-outline.md](./instance-copies-share-one-outline.md): the same code. Today the outline of an instance with two copies covers both copies and the content between them. Under D here, a design call of 2026-12-04 outlines the chosen copy with option B of that item, without its wire change. Milestone 21 of `plans/element-inspection.md` builds both.
+- **Recommendation:** D, which Cal chose on 2026-12-04. It gives the scroll, the marked row, the outlines, and Escape one rule with data that the viewer already loads. C best protects the codebase, at Large effort.
+- **Action:** fix now, apply D, because Cal chose D on 2026-12-04, and so approved the chosen copy in the selection. Milestone 27 of `plans/element-inspection.md` states it in the Layers page and the canvas selection page. Milestone 21 builds it and deletes this item.

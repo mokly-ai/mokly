@@ -118,6 +118,25 @@
       `design-matrix` feature.
     - The scheduled workflow runs on the default branch. Pull request CI does
       not run the test. The complete gate only lints it.
+    - The history of the nightly runs on `main` shows how long a failure
+      stays. `gh run list --workflow design-attribution.yml` lists the runs.
+      Each line number below is a line of the code at that run.
+      - The workflow failed on `main` every night from 2026-10-31 to
+        2026-11-19. The run of 2026-10-31 stopped at a render error first:
+        the README of the design library linked the deleted plan
+        `plans/ui-package-shell-views.md`.
+      - The 19 runs from 2026-11-01 to 2026-11-19 failed because the source
+        text that the test edits had changed. The run of 2026-11-05, run
+        42014966548, failed with `assertion failed: source.contains(needle)`
+        at `crates/mokly-cli/tests/design_support/matrix.rs:98`. Commit
+        `cdced5e96` (#361) repaired the edit needles on 2026-11-19, and the
+        run of 2026-11-20 passed.
+      - The workflow failed again from 2026-11-21 to 2026-11-23, because a
+        count stood at 70 against a saved 69. The run of 2026-11-21, run
+        44897265130, failed with `left: 70` and `right: 69` at
+        `crates/mokly-cli/tests/design_support/scopes.rs:34`. The first
+        example under **Previous examples** gives the cause. The run of
+        2026-11-24 passed.
   - `tests/fixtures/design/adoption.json`, the adoption table, holds families
     and parts. A family is a group of design screens that one path pattern
     matches, now only `canvas`, `^design/canvas/`.
@@ -220,10 +239,10 @@
     the merge. The workflow builds the workspace before the test. Its guards
     allow at least three times a typical run, so a typical run takes at most
     30 minutes (`docs/protocol/ci-workflow.md:219-222`). A local run of the
-    test on commit `bb430c1b7` took 5 minutes 13 seconds. G is blocked,
-    because it changes the CI contract, which makes the workflow optional
-    and runs it only nightly and by hand. So a branch applies G only after
-    the user approves it. G joins D or E. Effort: Small.
+    test on commit `bb430c1b7` took 5 minutes 13 seconds. G changes the CI
+    contract, which makes the workflow optional and runs it only nightly and
+    by hand, so G needed the user's approval. Cal approved G on 2026-12-04.
+    G joins D or E. Effort: Small.
 - **Left out:**
   - A list that the tests take from the live catalogue: it passes when a
     screen is lost.
@@ -234,8 +253,7 @@
   - A list that the tests parse from the protocol docs: `AGENTS.md` forbids a
     test that asserts the words of a protocol page.
 - **Wider fix:** D. One list that every runner reads removes the screen lists
-  that go stale. G only detects a missed snapshot earlier, and it is
-  blocked.
+  that go stale. G only detects a missed snapshot earlier.
 - **Previous examples:**
   - On 2026-11-20, commit `3e09c615` on `main` added the saved variant
     `design/library/preview/device-frame/failed`. It updated the Node count
@@ -274,7 +292,9 @@
     list. A new screen that draws the link then needs no adoption edit for
     that rule.
 - **Recommendation:** D. One list replaces the separate screen lists, so a
-  new screen changes one list, not a copy in each runner.
+  new screen changes one list, not a copy in each runner. Cal chose G on
+  2026-12-04 to join D.
 - **Action:** fix after merge, apply D, because it reaches three test
-  harnesses and serves every branch that adds a design screen. G waits for
-  the user, because it changes the CI contract.
+  harnesses and serves every branch that adds a design screen. A separate
+  pull request into `main` applies G, because Cal chose G on 2026-12-04, and
+  so approved the change of the CI contract.

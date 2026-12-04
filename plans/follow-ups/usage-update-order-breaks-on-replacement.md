@@ -1,10 +1,10 @@
 # A replaced call breaks a usage update's order
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-03, from `calummoore/element-inspection-frame-answers-m22-apng`, review round 2, finding 1. The first pass recommended A. The finding check of the same day lowered the severity from Medium to Low, widened the problem, added D, E, and F, and recommended D.
 - **Location:** `packages/frame/src/adapters/message_state_channel.ts:31-36` (`remove`), `:45` (the check of a call's predecessor), `:92-116` (`kind`, which replaces a waiting call), and `:117-126` (`group`), `packages/frame/src/adapters/post_message_adapter.ts:158-170` (`updateUsage`), `docs/protocol/mokly-frame-adapter-cross-origin.md:18-52` (section "State Channel")
-- **Reason:** The best option adds a requirement for the order of a usage update's messages, which no protocol page states yet, and the defect changes no visible output today.
+- **Reason:** The work waits for Milestones 27 and 20 of `plans/element-inspection.md`, which state and build option D before that plan's branch merges into `main`.
 
 - **Terms:**
   - **State channel:** the part of `postMessageAdapter` that sends the frame's state changes: the element pick, the instance highlight, and the event subscription, each a kind of its own.
@@ -45,7 +45,7 @@
 - **Wider fix:** D. It keeps the order at every place of the group and for a later kind, with a change of about the size of A. A works only when the replaced call sits between two others.
 - **Previous examples:** None found. Commit `e50f01f16` fixed a related defect: a usage update that did not end the element pick.
 - **Related:**
-  - [inspect-state-propagation-undecided.md](./inspect-state-propagation-undecided.md): work that waits for the answer. The first TODO of Milestone 20 of `plans/element-inspection.md` applies the answers of both items before it builds the frame's Inspect state. That state becomes a fourth kind of this channel. Neither answer depends on the other.
-  - [inspect-protection-during-replacement.md](./inspect-protection-during-replacement.md): work that waits for the answer. Its option D sends the first Inspect state of a new mount through this channel, beside the first messages of that mount, so it needs an order across kinds. D here keeps an order across kinds, and E here drops it.
-- **Recommendation:** D. It keeps the stop first for each of the three states with a small change in one file. If Cal wants no order across kinds, E, because today the order has no visible effect.
-- **Action:** ask the user, because D adds a requirement for the order of a usage update's messages that no protocol page states, and E, which drops that order, is a real alternative with other costs.
+  - [inspect-state-propagation-undecided.md](./inspect-state-propagation-undecided.md): the same milestone. Milestone 20 of `plans/element-inspection.md` builds the answers of both items with the frame's Inspect state, which becomes a fourth kind of this channel. Neither answer depends on the other.
+  - [inspect-protection-during-replacement.md](./inspect-protection-during-replacement.md): the same Inspect state. On 2026-12-04 Cal chose its option B, not its option D. That option D would have sent the first Inspect state of a new mount through this channel, beside the first messages of that mount. So it needed an order across kinds.
+- **Recommendation:** D, which Cal chose on 2026-12-04. It keeps the stop first for each of the three states with a small change in one file. The other real choice was E, which drops the order across kinds, because today the order has no visible effect.
+- **Action:** fix now, apply D, because Cal chose D on 2026-12-04, and so approved the requirement for the order of a usage update's messages. Milestone 27 of `plans/element-inspection.md` states it in the section "State Channel". Milestone 20 builds it with its test and deletes this item.

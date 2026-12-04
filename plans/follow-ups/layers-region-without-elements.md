@@ -1,10 +1,10 @@
 # Layers cannot place a region without elements
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Needs decision.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-03, from the branch `calummoore/element-inspection-docs-m17-a2js`, pull request #697: the review of Milestone 17 of `plans/element-inspection.md`, which documents Browse, Inspect, and Layers.
-- **Location:** `docs/protocol/mokly-viewer-layers.md`, section "Rows" (lines 91-123, the rule at lines 113-117 and its decision at lines 119-123). `plans/element-inspection.md`, section "Design calls of Milestone 17" (lines 1803-1806). `docs/protocol/mokly-element-map.md:70-146` (section "Format": `parent` at lines 115-116, `region` at lines 117-121, and the region table at lines 132-139). `docs/protocol/mokly-component-usage-records.md:50-55` (the ranges). Option B changes `crates/mokly-html/src/element_map.rs:63-147` (`number_body`, the tree walk, with the region arm at lines 124-137) and lines 157-177 (`region_table`), `crates/mokly-model/src/element_map.rs:70-80` (`ElementRegion`), and `crates/mokly-model/src/element_map_validation.rs:100` (`validate_regions`).
-- **Reason:** No requirement places a region without elements in the Layers tree, and the recommended option changes the stored element map format.
+- **Location:** `docs/protocol/mokly-viewer-layers.md`, section "Rows" (lines 91-123, the rule at lines 113-117 and its decision at lines 119-123). `plans/element-inspection.md`, section "Design calls of Milestone 17". `docs/protocol/mokly-element-map.md:70-146` (section "Format": `parent` at lines 115-116, `region` at lines 117-121, and the region table at lines 132-139). `docs/protocol/mokly-component-usage-records.md:50-55` (the ranges). Option B changes `crates/mokly-html/src/element_map.rs:63-147` (`number_body`, the tree walk, with the region arm at lines 124-137) and lines 157-177 (`region_table`), `crates/mokly-model/src/element_map.rs:70-80` (`ElementRegion`), and `crates/mokly-model/src/element_map_validation.rs:100` (`validate_regions`).
+- **Reason:** The work waits for Milestones 25, 27, and 21 of `plans/element-inspection.md`, which apply option B before that plan's branch merges into `main`.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -39,7 +39,7 @@
     - A region whose own content is only nested regions with elements needs no record, because its row stands above its first element.
     - It changes the stored map format before element maps reach `main`.
     - The core writer changes: the tree walk `number_body` knows the parent and the position, and `region_table` builds the region records from the usage ranges.
-    - The map checks of every reader change: `validate_regions`, `crates/mokly-model/src/element_map_encoding.rs`, and the generated type `packages/model/src/generated/catalogue/ElementRegion.ts`.
+    - The map checks of every reader change, in `validate_regions`. The encoder of the writer, `crates/mokly-model/src/element_map_encoding.rs`, and the generated type `packages/model/src/generated/catalogue/ElementRegion.ts` change too.
     - The tests and fixtures change: the five Rust test files that build `ElementRegion` tuples, the corpus `packages/viewer/tests/fixtures/element-maps/cases.json`, and the three core maps beside it.
     - `crates/mkc-mokly-contract/fixtures/inventory.json` changes too, because it holds the SHA-256 of 10 element maps.
     - The sections "Format" and "Valid Maps" of `docs/protocol/mokly-element-map.md` state the field. The page has 250 lines, the cap for a protocol page, so it splits.
@@ -58,9 +58,10 @@
 - **Related:**
   - [region-placement-repeats-region-order.md](./region-placement-repeats-region-order.md): the same stored format. Its option D removes `placement` from each region, and B here adds data for each region that holds no element. Make one format change before `main` holds maps.
   - [tag-checksum-work-bypasses-budget.md](./tag-checksum-work-bypasses-budget.md): the same stored format. Its options C and E change the map format too, so one format change can hold both.
-  - [region-key-form-and-owner-order-unchecked.md](./region-key-form-and-owner-order-unchecked.md): the same region table. Its option F removes the region table, where B here can keep its data, and it is a format change too. Choose the two together.
+  - [region-key-form-and-owner-order-unchecked.md](./region-key-form-and-owner-order-unchecked.md): the same region table. Its option F removes the region table, where B here can keep its data, and it is a format change too. On 2026-12-04 Cal chose option D of that item, which keeps the table.
   - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same stored format. Its option A changes the meaning of `tagChecksum` or adds a field, so one format change can hold both.
   - [map-reader-skips-numbering-exclusions.md](./map-reader-skips-numbering-exclusions.md): the same rule list and the same corpus. Its option A adds two rules to section "Valid Maps" and cases to `cases.json`, as B here does. The map page has 250 lines, so the later of the two items splits the page.
   - [layers-instance-copies-selection.md](./layers-instance-copies-selection.md): the same section "Rows" and the same Layers model. A copy of an instance that renders nothing is an empty region, so its row stands where the answer here says. Neither answer depends on the other.
-- **Recommendation:** B. It gives the exact place from build data before the map format ships. If a slot that holds only text gets no row, A is the cheaper fit.
-- **Action:** ask the user, because B adds a field to the stored element map format, and no requirement covers it.
+  - [map-readers-disagree-on-json-input.md](./map-readers-disagree-on-json-input.md): the same rule list and the same corpus. Its options A and C add a rule to the section "Valid Maps" and cases to `packages/viewer/tests/fixtures/element-maps/cases.json`, as B here does. Milestone 25 of `plans/element-inspection.md` builds both answers.
+- **Recommendation:** B, which Cal chose on 2026-12-04. It gives the exact place from build data before the map format ships. If a slot that holds only text gets no row, A is the cheaper fit.
+- **Action:** fix now, apply B, because Cal chose B on 2026-12-04, and so approved the new field of the stored element map format. Milestone 25 of `plans/element-inspection.md` adds the record in one change of the map format with the answers to `plans/follow-ups/tag-checksum-work-bypasses-budget.md` and `plans/follow-ups/region-placement-repeats-region-order.md`. Milestone 27 states the rows, and Milestone 21 builds them and deletes this item.

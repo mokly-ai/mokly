@@ -29,6 +29,6 @@
   - Correct only one of the two pages, because the other keeps the wrong rule.
   - Only two approaches exist, because the item chooses which side of the mismatch is right.
 - **Wider fix:** None, because the rule "Each fact lives in one place. Other docs link to it." of the `documentation` skill already covers this class.
-- **Previous examples:** The second review fix round of Milestone 17 removed Refresh from the shell design page, under the design call "The shell design names no Refresh" (`plans/element-inspection.md:1900-1903`).
+- **Previous examples:** The second review fix round of Milestone 17 removed Refresh from the shell design page, under the design call "The shell design names no Refresh" (`plans/element-inspection.md`, section "Design calls of Milestone 17").
 - **Recommendation:** A. It keeps the rule that the code follows in one home, and the guide says what the reader sees.
 - **Action:** fix after merge, apply A, because the two lines are outside the scope of the review that found them.

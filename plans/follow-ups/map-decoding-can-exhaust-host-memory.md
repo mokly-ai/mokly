@@ -1,10 +1,10 @@
 # Map decoding can exhaust host memory
 
 - **Severity:** High. **Effort:** Large. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review finding 2.
 - **Location:** `crates/mokly-model/src/element_map.rs:30` (`ElementMapV1::strings`) and line 134 (the record decode of `read`), `crates/mokly-model/src/element_map_validation.rs` (the placement table of `validate_regions`, and `checked_paths` and the stack `open_elements` of `validate`), `crates/mokly-element-match/src/strings.rs:17-41` (`ids`, the table of string ids), `crates/mokly-element-match/src/regions.rs` (`pairs` and `region_keys`), `infra/helm/mokly-cloud/values.yaml:76` (the memory limit of the API Deployment) and line 79 (the memory limit of the API jobs), `docs/ops/environment.md` (section "API Upload Memory Sizing").
-- **Reason:** Each option that bounds a lookup adds a limit result for maps within the current limits, a new failure path, or more memory for each pod that runs the lookup, and the user weighs that cost.
+- **Reason:** The work waits for Milestone 25 of `plans/element-inspection.md`, which applies option E before that plan's branch merges into `main`, and deletes this item.
 
 - **Source:** Review.
 - **Category:** Security.
@@ -45,8 +45,8 @@
 - **Wider fix:** E. One memory budget for each lookup bounds every accepted shape, also shapes that nobody has found yet. E needs a structural charge: each table takes its memory from the budget, for example through its allocator or through one budgeted constructor. A charge at each call site would have missed the two read tables that the review fixes of 2026-12-02 added. B lowers the allocation of every accepted map, but it bounds no shape.
 - **Previous examples:** The index parser of Mokly Cloud also accepts index shapes whose owned strings pass the parse estimate of the same API sizing (`plans/follow-ups/index-parse-copies-titles.md`).
 - **Related:**
-  - `plans/follow-ups/tag-checksum-work-bypasses-budget.md`: the same read step. That item bounds the work of a read, and this item bounds its memory. Answer the two together, so that a reader gives one typed limit error.
-  - `plans/follow-ups/cloud-element-comments-alignment-step.md`: work that waits for the answer. That task runs the lookup on the server of Mokly Cloud, so it needs this bound first.
+  - `plans/follow-ups/tag-checksum-work-bypasses-budget.md`: the same read step. That item bounds the work of a read, and this item bounds its memory. On 2026-12-04 Cal chose C there and E here. C bounds the work with no limit error, so the typed limit result of E here is the only one.
+  - `plans/follow-ups/cloud-element-comments-alignment-step.md`: work that waits for this fix. That task runs the lookup on the server of Mokly Cloud, so it needs this bound first.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same class and the same sizing. Its option E charges each index parse to a byte budget, as option E here charges a lookup. If the API Deployment runs the lookup, one budget of that process can serve both.
   - `plans/follow-ups/screen-page-memory-bound.md`: the same class and the same sizing. A screen page of the API holds memory outside every enforced bound, as a lookup does here. Its option B reserves process-wide memory for a page, as option A here reserves host memory for a lookup. If the API Deployment runs the lookup, both items change the section "API Upload Memory Sizing" of `docs/ops/environment.md`.
   - `plans/follow-ups/serving-memory-limits-not-tuned.md`: the same sizing. If the API Deployment runs the lookup, option D here changes the memory limit that that task measures under real traffic.
@@ -58,5 +58,5 @@
   - `plans/follow-ups/tree-order-check-has-two-copies.md`: one more read table. The stack of open elements that its validator shares holds up to 1,000,000 numbers, about 8 MB, which A and E here must charge.
   - `plans/follow-ups/contract-violation-table-test.md`: the same enum. A and E here give the map reader a typed limit result. When that result is a new `ContractViolation` variant, the enum has 70 variants, and the counts of that item change.
   - `plans/follow-ups/screens-api-reparses-index.md`: the same sizing. Each screens page holds one of the two stored-index reads of the section "API Upload Memory Sizing". If the API Deployment runs the lookup, the memory of the lookup comes on top of those reads.
-- **Recommendation:** E, after the finding check. The first recommendation was A. E gives the host one enforceable bound for the reads and the tables of the alignment together, and every platform counts it the same. Without a bound, two maps of one-byte strings take 1,922 MiB with their input buffers, above the 1,536 MiB limit of the API Deployment.
-- **Action:** ask the user, because E adds a limit result for maps within the current file and row limits, and no recorded user decision covers it.
+- **Recommendation:** E, which Cal chose on 2026-12-04. The finding check moved the first recommendation from A to E. E gives the host one enforceable bound for the reads and the tables of the alignment together, and every platform counts it the same. Without a bound, two maps of one-byte strings take 1,922 MiB with their input buffers, above the 1,536 MiB limit of the API Deployment.
+- **Action:** fix now, apply E, because Cal chose E on 2026-12-04. That answer approved a limit result for maps within the current file and row limits. Milestone 25 of `plans/element-inspection.md` holds the work, with the measurement that sets the budget.

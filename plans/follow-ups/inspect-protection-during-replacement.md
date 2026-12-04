@@ -1,10 +1,10 @@
 # Inspect can lose protection during frame replacement
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-03, from the branch `calummoore/element-inspection-docs-m17-a2js`, pull request #697: the review of Milestone 17 of `plans/element-inspection.md`, which documents Browse, Inspect, and Layers.
 - **Location:** `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By Tab" (lines 66-81). `docs/protocol/mokly-frame-inspect-state.md`, section "State" (lines 10-19). `docs/protocol/mokly-frame-adapter-cross-origin.md`, section "State Channel" (lines 27-35). `docs/protocol/mokly-frame-adapter-same-origin.md:23-30` and lines 53-60. `docs/protocol/mokly-frame-adapter.md:119-126`. `docs/protocol/mokly-navigation.md:112-114` and lines 124-132. `docs/protocol/mokly-frame-probe-wire.md:40-43`. `packages/viewer/src/shell/frame_event_router.tsx:21-27`. Option B changes the canvas frame `packages/viewer/src/shell/canvas_live_frame.tsx:129` and the frame element of `packages/ui/src/preview-frame/preview-frame.tsx`.
-- **Reason:** No requirement says what keeps a click in Inspect from acting on a page before its frame applies the Inspect state, and the recommended option adds visible behaviour.
+- **Reason:** The work waits for Milestones 27 and 18 of `plans/element-inspection.md`, which state and build option B before that plan's branch merges into `main`.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -29,7 +29,7 @@
   - `postMessageAdapter` mounts a page on a separate origin. In it, an `inspect` call that a newer call replaces before its request goes out resolves at once, with no request. A call whose request goes out resolves after the frame applies its state.
   - Under a design call of 2026-12-03, a mount without `inspect` keeps the default action of each press and click in Inspect (the canvas selection page, lines 78-81). A frame adapter that a host writes itself, and a session of wire version 5 or 4, have no `inspect`.
 - **Problem:** The pages say when the viewer turns the state on. No rule says what keeps a click in Inspect from acting on the page before the frame applies the state.
-- **Impact if no action:** A reader can click a link in Inspect while a frame loads. The link follows, and the reader leaves the page. Milestones 18 and 20 of `plans/element-inspection.md`, which turn the state on with the tab and build it, then pick the rule.
+- **Impact if no action:** A reader can click a link in Inspect while a frame loads. The link follows, and the reader leaves the page.
 - **Root question:** While Inspect is selected, what keeps a click from acting on a frame's page until that frame applies its Inspect state?
 - **Options:**
   - **A.** State that a frame stops page actions through a replacement while Inspect stays selected. Add a browser check with a slow replacement.
@@ -67,8 +67,8 @@
   - The browser spec "logical activation stays host-owned during a frame source handoff" (`tests/browser/browse_navigation.spec.ts:152-198`) holds a replacement of a Markdown document's reading frame. It clicks a link in the old document, and the shell routes the link.
 - **Related:**
   - [inspect-first-click-before-map.md](./inspect-first-click-before-map.md): the same cause. In both items, a frame shows in Inspect before it can select, and each asks what Inspect does meanwhile. One readiness state for each frame can answer both, with option B of each. Option B here also works with option A there: component clicks start when the Inspect state applies, and element clicks start when the check passes.
-  - [usage-update-order-breaks-on-replacement.md](./usage-update-order-breaks-on-replacement.md): work that waits for the answer. Option D here sends the first Inspect state of a new mount beside its first messages, so it needs an order across message kinds.
+  - [usage-update-order-breaks-on-replacement.md](./usage-update-order-breaks-on-replacement.md): the same state channel. Option D here would have sent the first Inspect state of a new mount beside its first messages. So it needed an order across message kinds. Cal chose B here on 2026-12-04, so that order is not needed for this item.
   - [inspect-state-propagation-undecided.md](./inspect-state-propagation-undecided.md): the same page and the same milestone. That item sets what the state stops, and this item sets what holds before the state applies. Neither answer depends on the other.
   - [modified-click-explicit-target.md](./modified-click-explicit-target.md): the same pages. Both items rest on the section "Clicks By Tab" of the canvas selection page and the section "Enhanced Navigation And Safe Degradation" of the navigation contract. Each answer can change one of them. Neither answer depends on the other.
-- **Recommendation:** B. It is the only option that protects every frame in every window with no frame or wire change. Cal chose the Inspect state over a shell layer because of a point request and a round trip for each hover, and B needs neither.
-- **Action:** ask the user, because B adds visible behaviour that no requirement covers: a loading frame in Inspect takes no scrolling and no focus until its Inspect state applies.
+- **Recommendation:** B, which Cal chose on 2026-12-04. It is the only option that protects every frame in every window with no frame or wire change. Cal chose the Inspect state over a shell layer because of a point request and a round trip for each hover, and B needs neither.
+- **Action:** fix now, apply B, because Cal chose B on 2026-12-04, and so approved its visible behaviour. A loading frame in Inspect takes no scrolling and no focus until its Inspect state applies. Milestone 27 of `plans/element-inspection.md` states the rule in the section "Clicks By Tab" of the canvas selection page. Milestone 18 builds it with a browser spec and deletes this item.
