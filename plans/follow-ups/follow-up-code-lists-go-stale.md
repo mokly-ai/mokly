@@ -78,7 +78,7 @@
     the same class, item text that a later change makes stale. One pull
     request can change "Keeping an item current" for both items.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page, `skills/plans/references/follow-up-items.md`. Its option C changes "Writing an item" and "Checking new items" for copied claims that lose their conditions.
-  - `plans/follow-ups/active-plans-name-deleted-items.md`: options that conflict. Its option B extends the follow-up path check of `tests/markdown_links.test.ts` to the live text of active plans, so the check reads more plan text than **Left out** here allows for a link check. It still checks only that each named path exists.
+  - [`plans/follow-ups/active-plans-name-deleted-items.md`](https://github.com/mokly-ai/mokly/blob/f44456779a6728269a41c26433df633c8d2a1d86/plans/follow-ups/active-plans-name-deleted-items.md), which #705 resolved on 2026-12-04: options that conflicted. Its option B would have extended the follow-up path check of `tests/markdown_links.test.ts` to the live text of active plans. Cal chose its option A on 2026-12-04, which adds no check, so the conflict with **Left out** here is gone.
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same page. Its option B changes the item check of `follow-up-items.md`, beside the section that option B here changes.
 - **Recommendation:** B. One sentence keeps such lists checkable.
 - **Action:** ask the user, because B changes the shared skills of every

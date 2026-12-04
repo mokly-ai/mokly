@@ -32,10 +32,17 @@
   - `crates/mokly-cli/tests/design_support/matrix.rs:76`
   - `crates/mokly-cli/tests/design_support/snapshots/design_attribution_tests__design_support__matrix__top_bar_shared_rules.snap`
   - `crates/mokly-cli/tests/design_support/snapshots/design_attribution_tests__design_support__matrix__top_bar_implementation.snap`
+  - `crates/mokly-cli/tests/design_support/shared.rs:87`,
+    `crates/mokly-cli/tests/design_support/delivery.rs:95`, and
+    `crates/mokly-cli/tests/design_support/matrix.rs:80-86`, the three callers
+    that assert the two top bar snapshots, for option G
+  - `tests/helpers/design_expectations.ts:116`, a pattern, and
+    `tests/helpers/design_appearance_views.ts:17-21`, a list, which each name
+    the three startup pages, for option G
   - `.github/workflows/design-attribution.yml:2-19`, the triggers, and
-    `docs/protocol/ci-workflow.md:214-223`, for option H
-- **Reason:** The fix reaches three test harnesses and serves every branch
-  that adds a design screen, so one later branch does it for all.
+    `docs/protocol/ci-workflow.md:214-223`, where #705 applied option H
+- **Reason:** D and G reach three test harnesses and serve every branch that
+  adds a design screen, so one later branch does both for all.
 
 - **Source:** Review.
 - **Category:** Test.
@@ -244,10 +251,11 @@
     of their own. Today `scopes.rs` reads the approved screens from `screens`
     of `tests/fixtures/design/inventory.json`, and after D it reads the one
     list of D. G needs one shared list of the three startup pages, which
-    `tests/helpers/design_expectations.ts:116` and
-    `tests/helpers/design_appearance_views.ts:17-21` each keep today. G
-    replaces live test expectations. The review of #705 proposed it. Cal
-    chose it on 2026-12-04 as the wider fix for the top bar lists. Effort: Medium.
+    `tests/helpers/design_expectations.ts:116`, a pattern, and
+    `tests/helpers/design_appearance_views.ts:17-21`, a list, each name today. G
+    replaces live test expectations. The review of pull request #705 proposed
+    it. Cal chose it on 2026-12-04 as the wider fix for the top bar lists.
+    Effort: Medium.
   - **H.** Run `.github/workflows/design-attribution.yml` on each pull request
     that changes the design sources, the design fixtures, the matrix test, or
     the workflow. The design sources are `examples/basic/specs/design/`,
@@ -258,7 +266,7 @@
     `crates/mokly-cli/tests/design_support/`. The pull request check catches a
     missed snapshot before the merge. The workflow builds the workspace before
     the test. Its guards allow at least three times a typical run, so a typical
-    run takes at most 30 minutes (`docs/protocol/ci-workflow.md:219-222`). A
+    run takes at most 30 minutes (`docs/protocol/ci-workflow.md:220-222`). A
     local run of the test on commit `bb430c1b7` took 5 minutes 13 seconds. H
     needed Cal's approval, because the CI contract ran the optional workflow
     only nightly and by hand. Cal chose H on 2026-12-04 to join D or E. #705
@@ -300,7 +308,7 @@
     lines. The tag chip snapshot gained 10 Browse states and lost 41
     screens that show Inspect, because the head with its Tags row moved to
     Browse. The matrix then passed 27 of 27 tests.
-  - On 2026-12-03, #664 (commit `e7631becf`) added 8 design screens to
+  - On 2026-12-03, #664 (commit `e7631becf`) added 7 design screens to
     `inventory.json`, but only 6 lines to each top bar snapshot. It left out
     `design/library/chrome/top-bar -> design/canvas/stories/storybook/changes-filter`,
     and it wrote the counts 114, 211, and 111 before it added that screen.
@@ -320,9 +328,9 @@
     adoption table. Its options check the drawn shared link with no page
     list. A new screen that draws the link then needs no adoption edit for
     that rule.
-- **Recommendation:** D and G. One list replaces the separate screen lists,
-  so a new screen changes one list. G removes the top bar lists, which the
-  user chose on 2026-12-04.
+- **Recommendation:** D and G. D gives the three runners one list of design
+  screens, and G, which Cal chose on 2026-12-04, derives the top bar lists
+  from it.
 - **Action:** fix after merge, apply D and G, because they reach three test
-  harnesses and serve every branch that adds a design screen. #705 applied H
-  after Cal approved the CI contract change on 2026-12-04.
+  harnesses and serve every branch that adds a design screen. Cal chose G on
+  2026-12-04, and #705 applied H on the same day, so H needs no more work.

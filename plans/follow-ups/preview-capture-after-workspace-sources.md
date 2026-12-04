@@ -40,7 +40,9 @@
   `preview` label.
 - **Done when:** A dated result names the pull request, the Preview workflow
   run, and the result of each of the three jobs.
-- **Related:** `plans/follow-ups/preview-pull-request-target-startup-failure.md`:
-  work that waits. The three jobs of the task run only on
-  `pull_request_target`, and every run of that event fails at startup since
-  2026-12-02 23:45 UTC.
+- **Related:** [`plans/follow-ups/preview-pull-request-target-startup-failure.md`](https://github.com/mokly-ai/mokly/blob/f44456779a6728269a41c26433df633c8d2a1d86/plans/follow-ups/preview-pull-request-target-startup-failure.md),
+  which #705 resolved on 2026-12-04: work that waited. The capture job and
+  the deploy job of the task run only on `pull_request_target`. GitHub
+  stopped every run of that event at startup until 2026-12-04. Such runs have
+  passed since run 47325384945 at 11:27 UTC on 2026-12-04, so the task no
+  longer waits.
