@@ -1,0 +1,35 @@
+# No test keeps authored fixture inputs unchanged
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-03, from review finding 6 of the branch `calummoore/freeze-viewer-client-in-contract-uonq`: the blocked wider fix B of its check.
+- **Location:** `xtask/tests/cli/fixture_tests.rs:189-241` (the test `exports_carry_the_frozen_client_and_only_a_complete_refresh_replaces_it`), `xtask/tests/cli/fixture_support.rs:39-67` (`prepare()`, which builds each private fixture directory), `xtask/scripts/mokly-fixtures.mjs:153-161` (the `authored` set), and `docs/protocol/cloud/mokly-fixture-regeneration.md:41-43` and `:137-140` (the requirement).
+- **Reason:** The wider fix is a test for a class, which the outcome rules reserve for the user.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Contract fixtures:** the golden archives and JSON files under `crates/mkc-mokly-contract/fixtures/`. `cargo xtask mokly-fixtures` regenerates them, and the cloud contract tests read them.
+  - **Authored inputs:** the files of that directory that the generator lists as authored and must never write: the frozen source trees `src/` and `moves/src/`, the frozen viewer client `viewer-client.tar.gz`, the index corpus `index-v10-cases.json` with its Node modules `index-corpus.mjs` and `check-index-corpus.mjs`, and the README.
+  - **Drift check:** `cargo xtask mokly-fixtures --check`, which regenerates in temporary storage and fails when one fixture byte or file name differs. The complete gate, `cargo xtask check`, runs it.
+- **Background:**
+  - `docs/protocol/cloud/mokly-fixture-regeneration.md:137-140` says that the corpus, its Node check, the README, the frozen source trees and the frozen viewer client are the only authored inputs. Lines 41-43 say that the client is an authored input, not a golden file.
+  - The fixture tests of `xtask` run the real generator in private repositories that `prepare()` builds. Before the first run, the fixture directory of such a repository holds only authored inputs. `prepare()` copies no README into it.
+  - Some guards exist. A test requires that no `src/mokly-static` exists after a run (`xtask/tests/cli/fixture_tests.rs:156-161`). The generator refuses any entry beside `moves/src` (`xtask/scripts/mokly-fixtures.mjs:189-193`), and it fails when one of its six source edits finds a changed text (`:89-94`).
+  - The test named above requires the same `viewer-client.tar.gz` bytes after an ordinary regeneration and after a failed refresh (`xtask/tests/cli/fixture_tests.rs:198-201` and `:226-229`).
+- **Problem:** No test checks the bytes of the other authored inputs. A generator change that rewrites an existing file of a source tree or the corpus passes every test, as long as its output stays deterministic.
+- **Impact if no action:** An authored input can change during a regeneration, and the change shows only in a later diff review.
+- **Root question:** How does the gate fail when a regeneration changes any authored input?
+- **Options:**
+  - **A.** Keep the checks of the frozen viewer client and the partial guards only. Cost: a rewrite of another authored file stays undetected. Effort: Small.
+  - **B.** In the test named above, record the list and the bytes of every file in the private fixture directory before the ordinary run. Require the same list and bytes after the ordinary run and after each failed refresh, and the same except the client after the successful refresh. Put the snapshot helper in `xtask/tests/cli/fixture_support.rs`, because `xtask/tests/cli/fixture_tests.rs` has 288 of its 300 allowed lines. Cost: it is a test for a class, and it adds a helper. Effort: Small.
+- **Left out:**
+  - A self-check in the generator fails the goal: it is a new rejection that needs the user, and it misses a write that comes after it.
+  - The drift check fails the goal: it cannot see a changed input after a second run regenerated the fixtures from that input.
+- **Wider fix:** B. It catches a changed or added file among the authored inputs, also an input that a later change adds.
+- **Previous examples:** The partial guards in the background each cover one way to damage an input: an output in a source tree, an extra entry beside `moves/src`, and a changed edit text.
+- **Related:**
+  - `plans/follow-ups/fixture-inputs-change-during-regeneration.md`: the same authored inputs. Its option E makes a run that finds a changed input generate again instead of failing, so it can hide a write that B here wants to catch. Land B first, or make E report each changed input.
+  - `plans/follow-ups/fixture-outputs-written-one-by-one.md`: the same test and the same `authored` set. Both items extend the failed-refresh cases.
+- **Recommendation:** B. One helper and no extra generation run cover every file that the private fixture directory holds.
+- **Action:** ask the user, because B is a test for a class, which the outcome rules reserve for the user.
