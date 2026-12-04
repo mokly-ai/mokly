@@ -12,16 +12,25 @@
   selection as the wide layout does; and
   `docs/protocol/mokly-viewer-layers.md:153-156`, the page scroll to a Layers
   selection, which ignores the sheet. In the mockups:
-  `examples/basic/design-canvas-compact.css:12-20`, the sheet, and `:91-109`,
-  the compact stage, which gives `data-cv-pan` no effect; and, under
+  `examples/basic/design-canvas-compact.css:12-20`, the sheet, `:39-41`, the
+  expanded sheet, `:68-81`, the entry bar, and `:91-109`, the compact stage,
+  which gives `data-cv-pan` no effect; and, under
   `examples/basic/specs/design/canvas`, `parts/stage.tsx:241`, where the
   stage sets `data-cv-pan`, and the artboards that draw a selection under
   the open sheet: `layers/parts/highlight.tsx:130-169` (`NestedHighlight`),
   with its closed state at `layers/default.tsx:105-113` and its links at
   `layers/parts/navigation.ts:49-64`; `layers/sheet.tsx:25-42`;
-  `browse/variant.tsx:20-38`; and `stories/parts/artboard.tsx:20-56`.
-- **Reason:** The fix of option B adds product behaviour at the compact
-  layout that no requirement covers, so the user decides.
+  `browse/variant.tsx:20-38`; `stories/parts/artboard.tsx:20-56`; and the
+  expanded sheets at `layers/components.tsx:23`, `elements/path.tsx:33`,
+  `elements/unavailable.tsx:23`, `components/usage.tsx:68`,
+  `inspect/sections.tsx:34`, `elements/hover.tsx:50`, and
+  `layers/element.tsx:50`. The shipped sheet:
+  `packages/ui/src/floating-panel/floating-panel.css:106-133`. The pages
+  that list the expanded phone sheets:
+  `docs/protocol/mokly-shell-canvas-inventory.md:30-31`, its Phone sheet
+  column, and `docs/protocol/mokly-component-design-inventory.md:29`.
+- **Reason:** The fixes of options B and C add product behaviour at the
+  compact layout that no requirement covers, so the user decides.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -33,7 +42,7 @@
     selection.
   - **Inspect sheet:** the bottom sheet of the right panel on Inspect. It
     holds the Layers tree at its top and the details of the selection below
-    it.
+    it. It opens at its compact height, and its grabber expands it.
   - **Layers tree:** the tree at the top of Inspect that lists one frame's
     component instances, elements, and slots. A press on a row selects its
     component or element.
@@ -67,11 +76,17 @@
     (`docs/protocol/mokly-shell-device-chrome.md:145-147` and
     `docs/protocol/mokly-shell-canvas-stage.md:126-132`).
   - The mockups draw the sheet over the lower 64% of the work area, below
-    the 48px top bar (`examples/basic/design-canvas-compact.css:12-20`).
-    Their compact stage centres one frame below the entry bar, which names
-    the entry over the top of the canvas. It gives `.cv-view[data-cv-pan]`
-    the same rules as `.cv-view`, and it resets the margin of a pan, so a
-    pan has no effect there (`examples/basic/design-canvas-compact.css:91-109`).
+    the 48px top bar (`examples/basic/design-canvas-compact.css:12-20`), and
+    an expanded sheet over the lower 88% (`:39-41`). The entry bar, 52px
+    high at the top of the work area, names the entry over the canvas
+    (`:68-81`). At 390 × 844, the entry bar ends at y 100, and an expanded
+    sheet starts at y 144, so only 44px of canvas show between them. The
+    shipped sheet takes the same 64% and 88% of its area
+    (`packages/ui/src/floating-panel/floating-panel.css:106-133`). The
+    mockups' compact stage centres one frame below the entry bar. It gives
+    `.cv-view[data-cv-pan]` the same rules as `.cv-view`, and it resets the
+    margin of a pan, so a pan has no effect there
+    (`examples/basic/design-canvas-compact.css:91-109`).
   - On `design/canvas/layers/default/highlight-nested`, the Toolbar's first
     Action is selected. A build of commit `933c4715e` at 390 × 844 put the
     sheet's top at y 334.6. The second Action, the selected Action's
@@ -92,12 +107,32 @@
     `design/canvas/layers/default/highlight-nested-closed` draws the same
     selection with the phone's Inspect sheet closed. Close panel of the open
     sheet opens it, and its pill and its dock open the sheet again.
-  - Three other phone artboards draw a selection with the sheet open. In
-    `design/canvas/layers/sheet`, the sheet covers the selected second
-    Action. In `design/canvas/stories/failed` and
-    `design/canvas/browse/variant`, a frame is selected, and the sheet
-    covers part of its size tag. These places follow from the CSS and the
-    sizes of the sketches, and nobody measured them.
+  - A build of commit `b54994f2a` at 390 × 844 showed 14 phone artboards
+    besides `highlight-nested` that drew selection marks under an open
+    sheet, 10 of them with the sheet expanded:
+    - Five older artboards draw a selection under the expanded sheet, with
+      Close panel as a picture of itself, a control drawn with no link:
+      `design/canvas/layers/components`, `design/canvas/elements/path`, its
+      saved state `design/canvas/elements/path/actions`,
+      `design/canvas/elements/unavailable`, and
+      `design/canvas/components/usage`.
+    - Four more draw a selection under the expanded sheet, with a Close
+      panel link: `design/canvas/inspect/sections`,
+      `design/canvas/elements/hover`, `design/canvas/elements/hover/nested`,
+      and `design/canvas/layers/element/hover`. The tenth was
+      `loading-selected`, which the next bullet covers.
+    - Four draw the sheet at its compact height. In
+      `design/canvas/layers/sheet`, the sheet covers the selected second
+      Action. In `design/canvas/stories/failed`, its saved state
+      `design/canvas/stories/failed/inspect`, and
+      `design/canvas/browse/variant`, a frame is selected, and the sheet
+      covers part of its size tag.
+  - The two loading states, `design/canvas/layers/default/loading` and
+    `design/canvas/layers/default/loading-selected`, drew the sheet expanded
+    at that commit, and it covered the selection of `loading-selected`. Since
+    commit `e82e9a1de`, both open the sheet at its compact height. Its top
+    then stands at y 335, and the selected View details Action with its
+    tags, from y 198 to 273, stands above it.
 - **Problem:** No rule says what a phone shows when a selection lies under
   the open Inspect sheet. A phone reader who selects from the Layers tree in
   the open sheet can see nothing of the selection on the canvas.
@@ -125,9 +160,25 @@
     shell, or in Milestone 19, which builds the Layers tree. Draw it with a
     shared stage hook that takes the area from the drawn selection. The
     closed state stays as the destination of Close panel. It also changes
-    `design/canvas/layers/sheet`, `design/canvas/browse/variant`, and
-    `design/canvas/stories/failed`, whose sheets cover selection marks too.
-    Effort: Large.
+    the other phone artboards whose open sheet covers selection marks. B
+    cannot clear an expanded sheet: at 390 × 844 only 44px of canvas show
+    above it, and the marks of the selected View details Action need 75px,
+    from y 198 to 273. Nor can it clear a selection taller than the strip
+    above the compact sheet, about 235px at 390 × 844. By computation from
+    the CSS and the frame's size, the selected frame of
+    `design/canvas/stories/failed` needs about 246px with its tags. Effort:
+    Large.
+  - **C.** B, and on a phone, a selection made in an expanded Inspect sheet
+    lowers the sheet to its compact height. B's pan then clears what the
+    compact sheet still covers. It adds product behaviour that needs Cal's
+    decision, and a row press then hides the lower rows that the reader
+    expanded. A sheet that the reader expands again covers the selection
+    again. The product then reaches the nine artboards with a selection
+    under an expanded sheet only after the reader expands the sheet again,
+    so each is redrawn at the compact height or kept as that later state.
+    The Phone sheet columns of `docs/protocol/mokly-shell-canvas-inventory.md`
+    and `docs/protocol/mokly-component-design-inventory.md` follow. Effort:
+    Large.
 - **Left out:**
   - A zoom that fits the selection above the sheet, about 58% for the
     product's 19px label, because the labels hide below 60% zoom.
@@ -139,12 +190,15 @@
   - A page scroll that places the selection in the part of the frame above
     the sheet, with no canvas pan, because a page cannot scroll a selection
     near its end that far, and a short page does not scroll at all.
-- **Wider fix:** B, because one rule then keeps every selection above the
-  open sheet, in the product and in each phone artboard.
+- **Wider fix:** C, because it answers a selection made at either height of
+  the sheet: it lowers an expanded sheet, then pans above the compact one.
 - **Previous examples:** `design/canvas/layers/sheet` has drawn a selection
-  under the open sheet since commit `ac2f8717c` of 2026-12-03. Commit
-  `b175f56a7` gave Details the same kind of answer as the closed state: an
-  Inspect sheet that closes and opens again.
+  under the open sheet since commit `ac2f8717c` of 2026-12-03. The nine
+  artboards above draw a selection under the expanded sheet.
+  `loading-selected` did so until commit `e82e9a1de`, which opened the sheet
+  of both loading states at its compact height. Commit `b175f56a7` gave
+  Details the same kind of answer as the closed state: an Inspect sheet that
+  closes and opens again.
 - **Related:**
   - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): the
     same artboard. Its option C puts the label `Action · secondary` below
@@ -161,9 +215,12 @@
     section "Pointer And Keys" of `docs/protocol/mokly-viewer-layers.md`.
     Cal's option D there, of 2026-12-04, sets which copy of an instance
     that scroll targets.
-- **Recommendation:** B, because the Layers page already scrolls a frame's
-  page to a Layers selection, and the built viewer scrolls it to a
-  selection from Inspect's instance list. The open sheet hides such a
-  selection on a phone.
-- **Action:** ask the user, because the fix of option B adds product
+  - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): work
+    that waits for this answer. Its option C checks the phone sheet rules of
+    the mockups over every artboard, and those rules depend on the option
+    that the user chooses here.
+- **Recommendation:** C, because only C answers a row press in an expanded
+  sheet, where 44px of canvas cannot hold the 75px of an Action's marks. The
+  first recommendation was B, before C existed.
+- **Action:** ask the user, because the fixes of options B and C add product
   behaviour at the compact layout that no requirement covers.
