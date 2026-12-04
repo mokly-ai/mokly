@@ -132,9 +132,13 @@ export function SwitcherPanel({
       }),
       search,
     );
-  const branches = listed(loaded?.branches);
-  const pulls = listed(loaded?.pullRequests);
-  const rows = [...branches, ...pulls];
+  // The shown groups, in their order, are also the order that the keys move
+  // through, so a group cannot show without its keys or keys without a group.
+  const groups = [
+    { label: "Branches", rows: listed(loaded?.branches) },
+    { label: "Pull requests", rows: listed(loaded?.pullRequests) },
+  ];
+  const rows = groups.flatMap((group) => group.rows);
   const { active, step } = useActiveRow(
     rows.map((row) => row.id),
     search,
@@ -200,12 +204,14 @@ export function SwitcherPanel({
           return (
             <>
               {value.truncated && <MoreReferences shown={shown} />}
-              <RefGroup label="Branches" rows={branches} active={shownActive} />
-              <RefGroup
-                label="Pull requests"
-                rows={pulls}
-                active={shownActive}
-              />
+              {groups.map((group) => (
+                <RefGroup
+                  key={group.label}
+                  label={group.label}
+                  rows={group.rows}
+                  active={shownActive}
+                />
+              ))}
             </>
           );
         }}

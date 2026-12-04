@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { publicationPathFor } from "../addresses";
-import { fillHistory } from "../database-fixture";
+import { fillHistory, fillPullRequest } from "../database-fixture";
 import { expect, freshEmail, open, signIn, test } from "../harness";
 import { apiOrigin } from "../origins";
 import { createProject } from "../project-setup";
@@ -190,6 +190,18 @@ test("the open switcher activates Current when the publication resolves", async 
     branch: "topic-2",
   });
   fillHistory(made.projectId, "main", 1, 101);
+  const pull = {
+    number: 613,
+    title: "Review the viewer",
+    author: "octocat",
+    branch: "topic-2",
+  };
+  fillPullRequest(made.projectId, pull);
+  await publish(made.token, made.projectId, {
+    branch: pull.branch,
+    pullRequest: pull.number,
+  });
+
   const publication = await holdReads(
     page,
     (url) =>
@@ -210,6 +222,24 @@ test("the open switcher activates Current when the publication resolves", async 
 
   await expect(current).toContainText("Current");
   await expectActiveRow(panel, search, "topic-2", ["main", "topic-2"]);
+
+  await test.step("arrows cross into the Pull requests group and Enter opens the pull request", async () => {
+    const pullName = "#613 Review the viewer";
+    const listedNames = ["main", "topic-2", pullName];
+    await expect(row(panel, pullName).getByRole("link")).toBeVisible();
+
+    await page.keyboard.press("ArrowDown");
+    await expectActiveRow(panel, search, pullName, listedNames);
+
+    await page.keyboard.press("ArrowUp");
+    await expectActiveRow(panel, search, "topic-2", listedNames);
+    await page.keyboard.press("ArrowDown");
+    await expectActiveRow(panel, search, pullName, listedNames);
+
+    await page.keyboard.press("Enter");
+    await expect(panel).toHaveCount(0);
+    await expect(publicationReference(page)).toHaveText(pullName);
+  });
 });
 
 test("the desktop switcher ends with Move, Open and Close keys and hides them on the compact sheet", async ({
