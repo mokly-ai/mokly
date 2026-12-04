@@ -1,58 +1,69 @@
 # Agents panel
 
 Status: Active. On branch `calummoore/adding-agents-panel-plan-brrd`, no pull
-request yet. Cal changed the direction on 2026-12-04 (decision 180). The
-design and the milestones below predate it until Milestone 30 rewrites them. The pull request that completes the work deletes this plan, as
+request yet. The pull request that completes the work deletes this plan, as
 the `plans` skill says. Cal approved the plan on 2026-12-02 ("impl the
-plan"). Decisions 15 and 17 are open. Decision 15 also governs the plan
-`mokly-connect` and the later desktop plan. The sandbox milestones wait for
-the separate plan `mokly-connect` (decision 12), which Cal approved on
-2026-12-04 and which now runs in its own workspace.
+plan"), and set the v1 direction on 2026-12-04 (decision 180). Milestone 30
+rewrote the summary, the design and the milestones for that direction on
+2026-12-04. The sandbox milestones wait for the separate plan `mokly-connect`
+(decision 12), which Cal approved on 2026-12-04 and which runs in its own
+workspace.
 
 Mokly Cloud has no way to change a screen from the viewer. This change adds
 phase 3, "Edit", of the [product direction](../docs/product-direction.md): an
-agents panel beside the cloud viewer. A member opens a session on a branch,
-clicks an element on the screen, and asks an agent for a change. The agent
-edits the mockup source in a session sandbox, the member sees the screens of
-the session, and Publish sends the change to the branch.
+agents panel in the cloud viewer. A member presses the + beside the branch
+selector, picks the branch to start from, and writes a message. That message
+makes a new branch, starts a Mokly sandbox for it, and starts a Claude session
+in the Agent tab of the viewer's right panel. The stage shows the branch's live
+screens as the agent edits them, and the agent commits and pushes with `git`
+and `gh`. **Open pull request** in the Agent tab opens the branch's pull
+request.
 
-One runner runs the agent in every place: a Mokly sandbox, a team's own
-server, and the member's computer through desktop local mode. It is the
-`agent-runner` of the public repository
+A branch that Mokly makes works as a Conductive workspace: one sandbox, and any
+number of sessions on it as tabs. The sandbox holds the repository, `git`, `gh`
+with the member's GitHub token, the Mokly MCP server, the runner and Claude. Its
+`mokly connect` serves the live screens. v1 runs only in Mokly sandboxes and
+only with Claude (decision 180).
+
+One runner runs the agent: the `agent-runner` of the public repository
 [`Firna-AI/agent-runner`](https://github.com/Firna-AI/agent-runner). This plan
 uses its runner, its backend library `runner-receiver`, and its gateway
-library `runner-sidecar` for the cloud sessions in Mokly sandboxes. It adds
-the few changes that Mokly needs to that repository. Desktop agent sessions
-and own servers are later plans, listed under "Later work". The runner
-already supports a stdio transport and macOS. Every runner turn needs a turn
-token today, so the use of a machine's own login is decision 15.
+library `runner-sidecar`. It adds the few changes that Mokly needs to that
+repository. Sessions on a member's own machine, desktop sessions and Codex are
+later work.
 
-This change does not cover comments, approvals, presence, or desktop local
-mode itself. The brainstorm notes are in `.context/agents-panel/`.
+This change does not cover comments, approvals, presence, attachments of
+files to a message unless decision 190 adds them, or desktop local mode
+itself. The brainstorm notes are in `.context/agents-panel/`.
 
 Contract owners:
 
 - The docs of `Firna-AI/agent-runner` own the runner protocol, the turn
-  token, the gateway routes, and the output filter. Mokly docs link them and
-  do not repeat them.
-- New: `docs/protocol/cloud/agent-sessions.md`,
-  `docs/protocol/cloud/agent-logins.md` and
-  `docs/protocol/cloud/model-gateway.md`.
-- [GitHub App](../docs/protocol/cloud/github-app.md) for the new Contents
-  write permission.
-- [Viewer chrome](../docs/protocol/cloud/viewer-chrome.md) for the
-  Agent tab of the right panel (decision 30 C), the
+  token, the gateway routes, the Git credential helper and the output filter.
+  Mokly docs link them and do not repeat them.
+- `docs/protocol/cloud/agent-sessions.md` for the branches, their sandboxes,
+  the sessions, the limits and the routes. `docs/protocol/cloud/agent-logins.md`
+  and `docs/protocol/cloud/model-gateway.md` for the logins and the gateway.
+- [GitHub App](../docs/protocol/cloud/github-app.md) and
+  [GitHub App requests](../docs/protocol/cloud/github-app-requests.md) for
+  the member's GitHub token in a sandbox, the pull request of a branch, and
+  the branch reads of the New branch dialog.
+- [Viewer chrome](../docs/protocol/cloud/viewer-chrome.md) and
+  [Viewer chrome: agents panel](../docs/protocol/cloud/viewer-chrome-agent.md)
+  for the + beside the branch selector, the New branch dialog, the Agent tab
+  (decision 30 C) and the live stage. The
   [embeddable viewer API](../docs/protocol/mokly-viewer-api.md) and
-  [embeddable viewer](../docs/protocol/mokly-viewer.md) for the host tab
-  that the viewer gains, and [Settings dialog](../docs/protocol/cloud/settings-dialog.md)
-  for the login panes.
+  [embeddable viewer](../docs/protocol/mokly-viewer.md) for the host tab, and
+  [Settings dialog](../docs/protocol/cloud/settings-dialog.md) for the login
+  panes.
 - [Catalogue hosting](../docs/protocol/cloud/catalogue-hosting.md) for the
   session host of decision 2 F.
 - [Billing plan gates](../docs/protocol/cloud/billing-plan-gates.md),
-  [Billing](../docs/protocol/cloud/billing.md) and
-  [Site pricing](../docs/protocol/cloud/site-pricing.md) for decisions 11,
-  13 and 16, and a new `docs/protocol/cloud/agent-usage.md` for the pools
-  and the meter.
+  [Billing](../docs/protocol/cloud/billing.md),
+  [Billing catalogue](../docs/protocol/cloud/billing-catalogue.md),
+  [Site pricing](../docs/protocol/cloud/site-pricing.md) and
+  `docs/protocol/cloud/agent-usage.md` for the pools and the meter
+  (decisions 11, 13, 16 and 17).
 - The separate plan `mokly-connect` owns the public link protocol, the
   `mokly connect` command, and the link listener in `mkc-api`
   (decision 12).
@@ -65,8 +76,11 @@ Contract owners:
 Cal answered decisions 1, 3, 4 in part, 6, 7 and 8 on 2026-11-26,
 decisions 2, 5, 9 and 10 on 2026-12-02, and decisions 7 again, 11, 12, 13,
 14 and 16 on 2026-12-02 in a later round, and decisions 20, 21 and 22 on
-2026-12-02 after the usage sink merged. The numbers
-are those of the brainstorm, so a gap in the numbers is not a missing item.
+2026-12-02 after the usage sink merged. He answered decisions 30 to 100
+on 2026-12-03, and decisions 150 to 180 on 2026-12-04. Decision 190 is open.
+The numbers are those of the brainstorm, so a gap in the numbers is not a
+missing item. Decision 180 replaced decisions 3 A, 5 D, 31 C, 32 A, 33 A and
+72 B on 2026-12-04, and each of them says so.
 
 ### 1. How the agent runs in every place: G
 
@@ -186,6 +200,10 @@ were asked.
 
 ### 3. How the change reaches the branch: A
 
+Replaced on 2026-12-04 by decision 180: the agent commits and pushes with
+`git` and `gh` in the sandbox, with the GitHub token of the turn's starter.
+No Publish exists. The record follows.
+
 Decided 2026-11-26, Cal: **A**. The GitHub App gets Contents write.
 `mkc-api` commits through the GitHub API and never forces. No write token
 enters a sandbox. Not chosen: **B**, a pull request from the App for every
@@ -252,6 +270,10 @@ only, so the plan gate is still open.
 
 ### 5. Where a default-branch change goes: D
 
+Replaced on 2026-12-04 by decision 180: each change goes to an agent branch
+of its own, and Open pull request opens its pull request into the start
+branch (decision 177 B). The record follows.
+
 Decided 2026-12-02, Cal: **D**. The record below keeps the options as they
 were asked.
 
@@ -306,6 +328,9 @@ session.
 
 ### 7. Records of desktop sessions: B
 
+Moved to "Later work" on 2026-12-04 by decision 180, because v1 runs only in
+Mokly sandboxes. The record follows.
+
 Decided 2026-11-26, Cal: **A**. The desktop shell runs the runner as a child
 process. The record stays on the computer, and no sign-in is needed.
 
@@ -348,6 +373,9 @@ cost of a turn varies about 100 times between models. Unlimited use with
 fair-use rules, because nothing then bounds the cost.
 
 ### 12. Sessions on a member's own machine: E
+
+Narrowed on 2026-12-04 by decision 180: in v1 only Mokly sandboxes run
+`mokly connect`. Members' own machines are later work. The record follows.
 
 Decided 2026-12-02, Cal: **E**. One link in every place, in its own plan,
 `mokly-connect`, that comes first. `mokly connect` in the MIT CLI holds one
@@ -537,6 +565,9 @@ no mark. **C**, a pick ends as a real selection.
 
 ### 72. The Agent control while its tab shows: B
 
+Replaced on 2026-12-04 by decision 180: the bar has no Agent control. The
+record follows.
+
 Decided 2026-12-03, Cal, in his words: "right panel should always be
 visible". The Agent control only opens: it selects the Agent tab and never
 hides the right panel. On a phone it opens the right panel's sheet on the
@@ -547,6 +578,10 @@ Agent tab shows, in place of `aria-expanded`, because it no longer expands
 or collapses anything.
 
 ### 74. A flow from Agent to the reply: B
+
+My call of 2026-12-04: the flow stays, and decision 180 changes its path. It
+goes from the ready viewer through the + and the New branch dialog, the start
+and a working turn to the finished turn. The record follows.
 
 Decided 2026-12-03, Cal: **B**. The catalogue gains the flow
 `flows/product-agent`, which goes from the ready viewer through the Agent
@@ -593,6 +628,10 @@ checks how many typical sessions each pool buys.
 
 ### 31. When a session ends: C
 
+Replaced on 2026-12-04 by decisions 175 C and 180: no session ends. A
+branch sandbox pauses when idle, and the × of a tab only hides it. The record
+follows.
+
 Decided 2026-12-03, Cal: **C**, with an end after 30 minutes of inactivity.
 The starter can end a session from the panel, and an owner or admin can end
 any session. A session also ends after 30 minutes with no turn and no member
@@ -604,11 +643,17 @@ the member's work.
 
 ### 32. Updating a session onto a moved branch: A
 
+Replaced on 2026-12-04 by decision 180: each session works on its own agent
+branch, so no Publish meets a moved branch. The record follows.
+
 Decided 2026-12-03, Cal: **A**. Update session runs as a turn: the agent
 moves the change onto the new head and resolves each overlap. Not chosen:
 **B**, refuse on an overlap and offer a pull request. **C**, never update.
 
 ### 33. Publish after a Free pool's minutes run out: A
+
+Replaced on 2026-12-04 by decision 180: no Publish exists. The record
+follows.
 
 Decided 2026-12-03, Cal: **A**. Publish needs no sandbox. `mkc-api` commits
 from the stored file reports, so the reports hold whole files. Not chosen:
@@ -836,6 +881,42 @@ and it pauses when idle. Not chosen: **A**, move the session to the history
 as Conductive does, with a question while a turn runs. **B**, end the session
 for good.
 
+### 190. Files attached to a message (open)
+
+Asked 2026-12-04. Until Cal answers, the drawings keep the clip of the
+approved drafts, and no doc or route adds attachments.
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Location:** The composer of the New branch dialog and of the Agent tab,
+  in the drafts of 2026-12-04 and the drawings of Milestone 30.
+- **Background:** The drafts that Cal approved on 2026-12-04 show a paper
+  clip in the composer, as Conductive's composer has. No decision, doc or
+  route of this plan adds attachments. The runner's `turn` and `message`
+  commands can carry attachments.
+- **Problem:** The drawings show a control that no requirement covers.
+- **Impact if no action:** Milestone 13 builds a clip that does nothing, or
+  adds an upload route that nobody chose.
+- **Root question:** Can a member give the agent a file, such as a
+  screenshot, with a message in v1?
+- **Options:**
+  - **A.** No attachments in v1. The composer has no clip, and attachments
+    go to "Later work". Effort: Small.
+  - **B.** Images only. The clip and a paste take PNG, JPEG and WebP images
+    up to a size limit. The API stores them with the message and gives them
+    to the runner as attachments. Effort: Medium.
+  - **C.** Any file, as Conductive does. The API stores each file and puts
+    it in the sandbox for the turn. Effort: Large.
+- **Left out:** A link to a file in place of an upload, because the agent
+  has no web tools.
+- **Wider fix:** None, because each option is the whole rule.
+- **Previous examples:** Conductive's composer attachments.
+- **Recommendation:** A. v1 ships sooner, as Cal asked in decision 180, and
+  a screen change is described in words. B is the next step.
+- **Action:** ask the user, because A removes a control from the drafts that
+  Cal approved, and B and C add behaviour at the API boundary.
+
 ### Decisions in Firna-AI/agent-runner
 
 Cal answered these items of the agent-runner reviews on 2026-12-03. Milestone
@@ -853,7 +934,10 @@ Cal answered these items of the agent-runner reviews on 2026-12-03. Milestone
 
 ## Design
 
-Each item is my call of 2026-11-26 unless it names a decision.
+Milestone 30 rewrote this design for decision 180 on 2026-12-04. Each item is
+my call of the date that it names, or of 2026-11-26 when it names none, unless
+it names a decision. "Replaced design calls" at the end lists the calls that
+decision 180 replaced.
 
 **The shared runner**
 
@@ -867,148 +951,158 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   `runner-receiver`, which needs only the protocol and the transport.
   `mkc-api` implements its `Acceptance` policy and its `RunnerStore` trait
   over Postgres, with one transaction for each receipt.
-- The runner dials out (decision 1). Since decision 12 E, it runs inside
-  `mokly connect`, and the link carries its protocol. The link token of
-  `mokly-connect` proves the machine, so the `Acceptance` policy is bound to
-  the link and takes no runner bearer token. The desktop uses the stdio transport of the same protocol
-  (decision 7 B).
+- The runner runs inside `mokly connect` in each branch sandbox, and the link
+  carries its protocol (decision 12 E). The link token of `mokly-connect`
+  proves the machine, so the `Acceptance` policy is bound to the link and
+  takes no runner bearer token.
 - The runner saves each event before it sends it, and sends it again until
   the receiver confirms it. So a deploy of `mkc-api` loses no event, and
   each turn gets exactly one end.
 - `mkc-api` reaches every runner through the link listener of the plan
-  `mokly-connect` (decision 12 E). That listener hands the runner stream to
+  `mokly-connect`. That listener hands the runner stream to
   `runner-receiver`. This plan builds no listener of its own.
-- Each turn command carries a turn credential: the gateway URL and a turn
-  token that `mkc-api` signs with an Ed25519 key through
-  `runner_sidecar::token::sign`. The runner revokes the token at turn end
-  (decision 6).
+- Each turn command carries a turn credential: the gateway URL, a turn token
+  that `mkc-api` signs with an Ed25519 key through
+  `runner_sidecar::token::sign`, and, since decision 180, the
+  `gitCredentialUrl` of `mkc-api`'s Git credential route. The runner revokes
+  the token at turn end (decision 6).
 - `mkc-api` serves the gateway by embedding the `runner-sidecar` router,
   on its own Kubernetes Service with a long timeout. Reason: decision 6
   puts the gateway in `mkc-api`, and the sidecar docs allow a backend to
   serve the same gateway and also check that the turn still runs.
 - The sidecar library loads its logins and its revocation list from files.
   Mokly keeps many logins in Postgres and runs several replicas. So
-  `runner-sidecar` gains a login store trait and a revocation store trait,
-  and `mkc-api` implements both over Postgres. The stock file stores stay
-  the default. Reason: one gateway implementation serves every place.
-- The cloud turn credential sets no `gitCredentialUrl`, so no GitHub token
-  reaches the sandbox (decision 3). `mkc-api` clones the branch with a
-  Contents-read token before the runner starts, as builds do.
-- The session template pins the Mokly CLI that runs `mokly connect`, and
-  the `claude` and `codex` versions. The runner inside `mokly connect` has
+  `runner-sidecar` gained a login store trait and a revocation store trait
+  (Milestone 3), and `mkc-api` implements both over Postgres.
+- The sandbox template pins the Mokly CLI that runs `mokly connect`, `claude`,
+  `git`, `gh` and Node. The runner inside `mokly connect` has
   `update.enabled = false`. Reason: a template rebuild then changes every
-  version at once, as the build template does. Changed on 2026-12-02 by
-  decision 12 E. Before, the template built `agent-runner` itself.
-- Secret runs, backend tools, org skills and `skills.enabled` stay off in
-  the first plan. Reason: a source edit needs none of them.
+  version at once, as the build template does.
+- Secret runs, backend tools, org skills and `skills.enabled` stay off.
+  Reason: a source edit needs none of them.
 - `mokly connect` starts serve itself and knows its port, so the runner's
-  port report stays off. Changed on 2026-12-02 by decision 12 E.
+  port report stays off.
 - The panel shows the runner's file reports: the Git changes and a diff for
   each changed file. Mokly stores no diff of its own.
 - A subagent shows as a read-only child thread under its session, as the
   runner reports it.
 
-**Cloud sessions**
+**Branches and sandboxes (decision 180)**
 
-- A session belongs to one project, one branch, and the member who starts
-  it. It starts at the commit of the publication on screen, so that the
-  screens and the source match.
-- Only the starter sends messages and publishes. Other members with access
-  can read the session.
-- Owners, admins and members start sessions. Reviewers cannot, because they
-  are read-only.
-- A session is one runner thread in one sandbox. A message during a turn
-  steers the running turn, and Stop interrupts it, as the runner supports.
-  A workspace runs at most two running sessions, so sandbox cost stays
-  bounded (decision 31 C).
-- Each session has one E2B sandbox with an interactive lifetime, because E2B
-  caps a running sandbox at 3,600 seconds. It stays running while a turn
-  runs or a member has the session open, because the session screens need
-  it. It pauses after 10 minutes with neither, and resumes on the next open
-  or message. It ends after 30 minutes with neither (decision 31 C).
-- A turn stops after 2 hours (decision 42 B).
-- A deployment setting caps the running session sandboxes of each `mkc-api`
+- An agent branch is a branch that Mokly makes for the agent. It belongs to
+  one project. It has a start branch, the member who made it, and one Mokly
+  sandbox. Sessions run on it as tabs (decision 180).
+- The first message of the New branch dialog, or of the Agent tab's draft on
+  a branch that Mokly did not make, makes the agent branch, its first session
+  and its sandbox. My call of 2026-12-04: no session or branch record exists
+  before that message, and a draft lives in the app only. Reason: decision 180
+  makes the first message the start, and an empty record would need its own
+  cleanup.
+- The branch name is `{login}/{city}-{suffix}`: the member's GitHub login in
+  lower case, a city from a fixed list, and four random characters from `a`
+  to `z` and `0` to `9`, as Conductive's decision 53 does. The name is unique
+  in the project. My call of 2026-12-04, from decision 180: lower case,
+  because GitHub logins ignore case and Git branch names do not.
+- The sandbox clones the start branch at its newest commit with a Contents
+  read token of the repository, as a build does, and makes the agent branch
+  there. It then starts `mokly connect` with a one-use code in
+  `MOKLY_CONNECT_CODE`. My call of 2026-12-04: the clone uses the
+  installation token, because no turn runs yet and the member's token is for
+  turns only, as in Conductive.
+- The stage keeps the screens of the start branch until serve is ready, then
+  shows the live screens (decision 180).
+- The sandbox runs while a turn runs or a reader shows the branch. After 10
+  minutes with neither, it pauses. The next message resumes it. Opening the
+  branch does not resume it. My call of 2026-12-04, which keeps the earlier
+  10 minutes: a resume only on a message keeps a reader who only looks from
+  pausing another member's sandbox.
+- While the sandbox is paused, the stage shows the newest publication of the
+  agent branch, or of its start branch when the agent branch has none, and the
+  pill says Paused. My call of 2026-12-04. Reason: a paused sandbox serves no
+  screens, and the branch's own publication is the newest pushed state.
+- A workspace runs at most two unpaused branch sandboxes (decision 154 B). A
+  start or a resume past the limit pauses the sandbox that has been idle
+  longest. When both run a turn, the API refuses with `agent-sandbox-limit`
+  (decision 150 D).
+- A lost sandbox frees its place at once. The next message starts a new
+  sandbox from the branch as pushed, and the log says that the edits that
+  were not pushed are lost (decision 151 A).
+- No session and no branch ends. Decisions 175 C and 180 replaced the session
+  end of decision 31 C.
+- A deployment setting caps the running branch sandboxes of each `mkc-api`
   process, as `MKC_BUILDS_PER_PROCESS` does for builds.
-- A session cannot start on the branch of a fork pull request, because the
-  App cannot write there. The panel says why.
-- The link token of `mokly-connect` proves the machine. It is not a model
-  credential. Each turn brings its own turn token (decision 6).
-- A member's exchange in `mokly connect` starts a session for that link.
-  Sessions on a member's own machine have no Publish at first, because the
-  checkout has its own Git (`mokly-connect` design call D15).
-- `mkc-api` stores sessions and messages in Postgres, and the receiver's
-  receipts, cursor and state through its `RunnerStore`. A trigger sends
-  `agent-session` and `agent-event` notices through
-  `mkc_live_notice`, and the panel reads the rows through REST. This follows
-  Cal's decision of 2026-11-24.
-- The runner owns the running turn. Any `mkc-api` replica can take its link,
-  so no replica holds a lease on a turn.
-- A reconciler in `mkc-api` destroys each session sandbox that has no live
-  session, like the build sandbox reconciliation.
-- Claude comes first. Codex follows in this plan. The runner and the
-  gateway already support both.
+- A reconciler in `mkc-api` destroys each sandbox that no agent branch holds,
+  like the build sandbox reconciliation.
+
+**Sessions**
+
+- A session is one runner thread in its branch's sandbox. It has a starter
+  and, after its first turn, a title. A message during a turn steers the
+  running turn, and Stop interrupts it, as the runner supports.
+- Every reader with member access can read every session of the project.
+  Owners, admins and members start agent branches and add sessions to any
+  agent branch of the project. Only a session's starter sends its messages
+  and stops its turns. Reviewers start nothing. My call of 2026-12-04: any
+  member can add a session to another member's branch, as a Conductive
+  workspace is shared, and the starter rule stays, so that each turn's
+  login and Git token are its starter's.
+- A small model names each session tab from its first message (my call in
+  decision 180). Until then, the tab says Untitled.
+- The × of a tab hides it for that reader only. The session history at the
+  row's end lists every session of the branch and shows a hidden one again
+  (decision 175 C).
+- A turn stops after 2 hours (decision 42 B).
 - The agent's web tools stay off, because the task is a source edit.
+- Claude only in v1 (decision 180). The composer offers the Claude models
+  and efforts that the runner's pin offers, with Opus at High first, as the
+  approved drafts show. My call of 2026-12-04.
+- The base instructions of a session say nothing about commits or pushes
+  (decision 174 C).
 
-My calls of 2026-12-03, for Milestone 4:
+**GitHub access in the sandbox (decision 180)**
 
-- `mkc-db` gains `agent_sessions`, `agent_session_messages` and
-  `agent_session_events`. A session row holds the project, the branch, the
-  start commit, the start publication, the agent, the starter, the end time,
-  the end cause, the member who ended it, and a nullable unique runner ID
-  that Milestone 10 binds. Reason: these are the facts that the routes and
-  the panel's notices read.
-- `agent_session_events` is the panel's log, numbered from 1 for each session
-  with no gap. This milestone writes the `message`, `stop` and `end` events.
-  Milestone 11 adds the runner's events. Reason: one sequence lets the panel
-  read the whole log in order after any notice, as `agent-sessions.md`
-  requires.
-- The receiver's records are `agent_runner_states`, the JSON `RunnerState`
-  of each runner, and `agent_runner_receipts`, one row for each receipt by
-  runner, stream and event number. Each store call locks the runner's state
-  row in one transaction. Reason: `runner-receiver` scopes every call to a
-  runner and ships `RunnerState` for this use. The map from receipts to
-  session events is Milestone 11's work, because the receipts are the durable
-  source for that processing.
-- Send a message stores the message and its `message` event. It reaches no
-  runner before Milestone 11. Stop adds a `stop` event when the session has
-  not ended and a message came after the last stop, and else changes
-  nothing. Milestone 11 sends the
-  runner's commands from these events. Reason: the events are a durable
-  record that any replica can act on, and the log can then say "You stopped
-  this turn".
-- End session sets the end time, the cause `member` and the member, and adds
-  an `end` event. An End of an ended session answers the session unchanged.
-  Reason: a second press must not fail or add a second end.
-- The 30-minute end waits for a worker in Milestone 9, because it needs the
-  turn ends of Milestone 11 and the panel presence of Milestone 13. The cause
-  `inactive` exists in the schema from Milestone 4.
-- A start names a ready publication of the project with a head commit. An
-  absent publication, or one of another project, gets `not-found`, as every
-  other body ID does. A publication that is not ready, or has no branch or
-  head commit, gets `validation-failed`. Changed on 2026-12-03 by review
-  finding 155. The branch is the publication's
-  stored branch, as `agent-sessions.md` requires, also when its pull request
-  now names another head branch. Changed on 2026-12-03 by review finding 164.
-  The start accepts `claude`
-  and `codex`, because `agent-sessions.md` lets the start choose. Milestone 16
-  adds the Codex logins and the panel's choice.
-- The start reads the plan and counts the running sessions in one
-  transaction that locks the workspace row. Reason: two starts at once must
-  not both pass the limit, and a plan change must not race the start, as
-  `billing-plan-gates.md` requires.
-- The start checks, in order: sign-in, CSRF, the body, member access, the
-  role, the publication, the Free rule, the fork, and last the limit.
-  Reason: an end of a session cures only the limit, so the reader first
-  hears each refusal that an end does not cure.
-- The list of a branch returns every session of that branch, newest first,
-  with its end fields. Reason: the answer to item 120 then changes only the
-  panel.
+- The sandbox has `git` and `gh`. In a turn, both get the turn starter's
+  GitHub App user token through the runner's Git credential helper, which
+  calls `mkc-api`'s Git credential route with the turn token, as Conductive's
+  `docs/protocol/github-tokens.md` does. Outside a turn, `git` and `gh` get
+  no GitHub access.
+- So `mkc-api` keeps each member's GitHub App user token and its refresh
+  token, encrypted, from the GitHub sign-in or the connection of a GitHub
+  account. This changes the rule of `github-app.md` that provider tokens are
+  discarded after use, as decision 180 requires.
+- The author and committer of each commit is the turn starter: the display
+  name of the GitHub account, or its login, and its GitHub no-reply address,
+  through the runner's `commitAuthor`, as Conductive's decision 231 does.
+- The GitHub App keeps Contents write and Pull requests write. A user token
+  can push only where the App and the member both can write.
+- A member without a connected GitHub account sees no + and no Agent tab. A
+  start from such a member gets `permission-denied`, as a reviewer's start
+  does. My call of 2026-12-04, because the panel never offers that start, so
+  no reader needs its own reason.
+- A project with no linked repository, or no installation of the App on it,
+  shows no + and no Agent tab (decision 152 A). Milestone 32 proposes the
+  reason code of a start on such a project as one decision.
+- Open pull request opens the agent branch's pull request into its start
+  branch with the token of the member who presses it (decision 177 B). Each
+  member who can add a session can press it. It shows once the branch
+  is on GitHub, as the App's `push` events report. My call of 2026-12-04:
+  the start branch is the base, because the New branch dialog has no target
+  choice. A pull request carries only the pushed commits (decision 174 C).
 
-**Logins (decision 4)**
+**The Mokly MCP server (decision 176 A)**
 
-- A personal login is a Claude subscription token, a ChatGPT sign-in through
-  device code, an API key, or an own endpoint. It lives in the You section of
-  settings.
+- The sandbox's Mokly MCP server lists the catalogue's entries, renders a
+  screen to a picture, and reads serve's build errors (decision 176 A).
+- My call of 2026-12-04: `mokly connect` runs it and registers it with its
+  embedded runner, so every agent process of the sandbox gets it and
+  `mkc-api` sends no `mcpServers`. Reason: `connect` knows the port of serve,
+  and the API does not. The plan `mokly-connect` makes the registration.
+
+**Logins (decisions 4, 14 and 15 D)**
+
+- v1 connects Claude only (decision 180). A personal login is a Claude
+  subscription token, an Anthropic API key, or an own endpoint. It lives in
+  the You section of settings.
 - A workspace login is an API key or an own endpoint. An admin sets it in the
   Workspace section. A subscription cannot be a workspace login, because the
   vendors' consumer terms forbid sharing an account. Conductive has the same
@@ -1021,11 +1115,12 @@ My calls of 2026-12-03, for Milestone 4:
 - Logins are stored encrypted and never reach a sandbox.
 - My calls of 2026-12-02, from the mockups: two panes hold the logins, both
   titled Agents, one in the You section and one in the Workspace section.
-  Each lists Claude and Codex with the kind of its login and a row menu with
-  Replace and Remove, or with Connect. Connect opens a modal with a switch of
-  the kinds that the pane offers, as Conductive's Connect form does. The
-  settings rail names each group by its section, so that assistive
-  technology tells the two Agents links apart.
+  Each lists Claude with the kind of its login and a row menu with Replace
+  and Remove, or with Connect. Connect opens a modal with a switch of the
+  kinds that the pane offers, as Conductive's Connect form does. The settings
+  rail names each group by its section, so that assistive technology tells
+  the two Agents links apart. Changed on 2026-12-04 by decision 180: the
+  Codex row is later work.
 
 **Usage (decisions 11, 13 and 17)**
 
@@ -1033,17 +1128,17 @@ My calls of 2026-12-02, from the brainstorm of that day:
 
 - A Mokly credit is US dollars at the provider's list price, with no markup.
 - The gateway meters each answer on Mokly credits from the provider's usage
-  numbers in that answer. It keeps nothing else. `runner-sidecar` gains a
-  usage sink for this, on the gateway's task tracker, because its settings
-  have no hook for answers today (Milestone 18).
+  numbers in that answer. It keeps nothing else. `runner-sidecar` has a
+  usage sink for this, on the gateway's task tracker (Milestone 18).
 - The runner reports no usage, because the agent's code can reach the
   runner.
 - When a pool and its overage limit are spent, the revocation store refuses
   the next request, and `mkc-api` stops the turn with its own reason.
 - Every model and fast mode costs its list price. A model with no known
   price costs the highest price of its agent.
-- Minutes come from `mkc-api`'s records of running Mokly sandboxes, per
-  second. Paused time, builds, and members' own machines use no minutes.
+- Minutes come from `mkc-api`'s records of unpaused branch sandboxes, per
+  second. Paused time and builds use no minutes. Changed on 2026-12-04 by
+  decision 180: the minutes count branch sandboxes, not sessions.
 - A Team pool resets at the start of each billing period, and a Free pool
   on the first of each calendar month at midnight UTC. Neither rolls over.
   A Team pool grows when an Editor seat is added and does not shrink within
@@ -1068,12 +1163,12 @@ My calls of 2026-12-02, from the mockups of Milestone 1:
 - The screens call the sandbox minutes of a pool "session minutes".
   Reason: "sandbox" is an internal noun, which stays out of primary copy.
 - While a turn runs on Mokly credits, one line over the composer says what
-  is left this month. Low credits and overage take the warning ink, and on
+  is left this period. Low credits and overage take the warning ink, and on
   Free the line names the member's own trial credit. A notice takes the
   composer's place when no login can run the next turn, or when a Free
   workspace's minutes are spent.
 - Billing shows the pool under the plan in every Billing drawing: the
-  session minutes, the Mokly credits and the overage of the month, the reset
+  session minutes, the Mokly credits and the overage of the period, the reset
   day, and the owner's overage limit field. An admin reads the limit as a
   fact. The pool comes with the billing read, so the pane's waits draw it
   as bars.
@@ -1083,18 +1178,19 @@ My calls of 2026-12-02, from the mockups of Milestone 1:
   is busy draws the registered write-failure fragment, with Try again.
 - The pricing page states the pools in an Agents group of its comparison
   table, and its plan frames stay as they are.
-- `docs/mockups/src/fixtures/agent-usage.ts` holds the placeholder amounts
-  of decision 17 in one object, `poolAmounts`. The pricing page's test copy
-  repeats them as literals.
+- `docs/mockups/src/fixtures/agent-usage.ts` holds the amounts of decision 17
+  in one object, `poolAmounts`. The pricing page's test copy repeats them as
+  literals.
 
-My calls of 2026-12-02, from the mockups of Milestone 23:
+My calls of 2026-12-02, from the mockups of Milestone 23, as items 121 A and
+142 A changed them on 2026-12-04:
 
 - When a Team workspace's Mokly credits and overage limit are both spent,
   and no login of the member's own or of the workspace's can run the next
   turn, the panel shows the no-login notice of Agent logins. Its line says
-  "This workspace reached its overage limit for {month}.". Reason: the line
-  names the spent Mokly credits, as "Your trial credit is used." does on
-  Free. The session keeps its sandbox and its change, so Publish stays.
+  "This workspace is at its overage limit until {date}.", with the date on
+  which the billing period renews (item 121 A). The Team credit lines and
+  Billing's overage line name the period by the same rule (item 142 A).
 - At the limit, Billing's Overage fact reads "{spent} of your {limit}
   limit", the words of the panel's overage line, and the owner's limit field
   stays the way to raise it.
@@ -1108,184 +1204,83 @@ My calls of 2026-12-02, from the mockups of Milestone 23:
   member. The drawing keeps the full settings rail, as every member drawing
   does.
 
-**Connected machines (decision 12)**
+**Connected machines (decision 12, narrowed by decision 180)**
 
-- The plan `mokly-connect` builds the link. Mokly's sandboxes run
-  `mokly connect` like any other machine, so this plan builds no separate
-  runner listener and no sandbox port path.
-- The session host reaches each session's serve through the link. The link
+- The plan `mokly-connect` builds the link. Mokly's branch sandboxes run
+  `mokly connect`, so this plan builds no separate runner listener and no
+  sandbox port path. In v1 only Mokly sandboxes run it (decision 180).
+- The session host reaches each branch's serve through the link. The link
   forwards only to the serve that `mokly connect` started, on loopback.
 - The session host runs on the catalogue domain, because the screens are
   user content. It reaches serve through the internal screen route of
-  `mokly-connect` Milestone 9. My call of 2026-12-02, from that plan.
+  `mokly-connect`. My call of 2026-12-02, from that plan.
 - Commands reach the replica that holds a link through a Postgres notice.
   My call of 2026-12-02, from the recommendation of `mokly-connect`.
 
-**Panel and publish**
+**The panel (decisions 30 C and 180)**
 
-- The panel is a tab of the viewer's right panel, after Inspect and
-  Changes (decision 30 C). An agent control in the bar opens the right panel
-  on that tab. Its parts live in `@mokly/ui` and take props and callbacks.
-- My calls of 2026-12-02 for decision 30 C: `@mokly/viewer` gains one host
-  tab option for its right panel: a host gives an ID, a label, an icon and
-  the content, and the compact dock lists the tab beside Inspect and
-  Changes. The host can select the tab and hears when the reader changes
-  tabs, so that the Agent control opens it. The option names no cloud, so
-  Mokly still never depends on the cloud. The `sidePanel` slot stays for
-  other hosts.
-- No click-to-reference in this plan (decision 71). It comes later, as
-  "Later work" says.
-- Publish commits as the App's bot and names the member in the commit. When
-  the branch moved, Publish refuses, and the panel offers to update the
-  session to the new head first.
-- When Publish opens a pull request, the session moves to the pull request's
-  branch. A later Publish then commits there, and opens no second pull
-  request.
-- The copy keeps "Publish to {branch}", as the product direction and the
-  site use it.
+My calls of 2026-12-04, from the drafts that Cal approved that day
+(`drafts/agents-panel-v3/` on branch `calummoore/agents-panel-v3-drafts`).
+The screens keep Mokly's colours, fonts and capitalisation, and take
+Conductive's layout, positions and icons (decision 180).
 
-My calls of 2026-12-02, from the mockups of Milestone 1:
+- The bar has no Agent control. A + joined to the branch selector opens the
+  New branch dialog. It shows to owners, admins and members with a connected
+  GitHub account, on a project that Mokly can push to.
+- The New branch dialog's top row holds the branch control, "→ new branch
+  {name}", and the project. Its field takes the first message, its foot holds
+  the model menu, and **Create** sends. The branch control's Start from list
+  has a search field, then the shown branch with "This branch", then the
+  default branch with "Default", then the rest by their last change. My call
+  of 2026-12-04: the list holds the branches that the bar's branch selector
+  lists.
+- The Agent tab is the panel. Its head is the tab row: one tab for each
+  session that the reader has not hidden, with its icon, title and ×, then +
+  and the session history at the row's end, as Conductive's `tab-row.md`
+  says. The + of the row opens a draft tab, Untitled, on the same branch and
+  sandbox, whose body says that Claude works on the branch in the same
+  sandbox as the branch's other sessions.
+- Under the tab row, the branch line gives "From {start branch}" and the
+  count of commits, "No commits yet" before the first, and **Open pull
+  request** at its end once the branch is on GitHub, then a link to the pull
+  request (decision 177 B).
+- On a branch that Mokly did not make, the Agent tab shows a draft: the
+  composer, with a line that the first message makes a new branch from the
+  shown branch. My call of 2026-12-04, from decision 180's "draft with no
+  branch". Reason: it starts the same way as the dialog, from the branch on
+  screen.
+- The log shows the member's message, the steps as a collapsed group with
+  their count and icons, the reply, the time of the turn and a chip for each
+  changed file. While a turn runs, the group opens and ends with Working and
+  the time, and the composer says "Steer Claude while it works" with **Stop**.
+- While the sandbox starts, the log shows **Starting the sandbox** with its
+  steps: the branch made, the clone, the dependencies, and the live screens.
+  The pill says Starting, and the stage keeps the start branch's screens
+  dimmed, with a note that names them.
+- The pill names the shown branch and says Live while the stage shows the
+  live screens, Starting while the sandbox starts, and Paused while it is
+  paused. The stage's tag row adds Live.
+- The right panel grows from 312px to 440px while the Agent tab shows (my
+  call in decision 180). `@mokly/viewer` gains a width for the host tab
+  (Milestone 36).
+- The composer's field says "Message Claude". It names the field, so the
+  field needs no other label. Changed on 2026-12-04 from the call of
+  Milestone 26 that the field has no placeholder, because the approved
+  drafts show it.
 
-- The panel took 360px of the `sidePanel` slot on desktop, before
-  decision 30 C replaced it with a tab. On a phone it
-  opens as the package's `FloatingPanel` bottom sheet at its compact height,
-  so that a strip of the stage stays visible while the session changes the
-  screens. It opens at its expanded height where a notice or a refusal stands
-  under the log.
-- The Agent control leads the end slot of the ready viewer's bar in every
-  drawing. The compact bar draws its glyph alone before More. Reason: the
-  panel is a control of its own, not a row of the menu. The cloud's own bar
-  before the package mounts draws no Agent control, because the Agent tab
-  needs the package's right panel.
-- The full bar draws Agent's label from 84.25rem, and else its glyph alone.
-  At that width the drawings' pill stays whole beside the labels of Agent
-  and History, with the Mac window's buttons at one side. Reason: the bar
-  gives up Agent's label before the pill's SHA, History's label and the
-  state's phrase, so the prototype's bar at 1180px stays as it is. Agent's
-  label at History's width hid the phrase there. The rule is in
-  `docs/mockups/styles/product/viewer-agent.css`, which only the drawings
-  load, until the app's bar draws the control.
-- While the panel shows a session, the pill says Session in place of the
-  publication's state, and the stage shows the session's screens. Reason:
-  the pill says what the stage shows.
-- A pick ended as a selection, before decision 71 removed the pick from
-  this plan.
-- The log shows a turn as the runner reports it: the message, the steps, a
-  diff for each changed file, and the reply. The newest entries stay at the
-  log's foot.
-- Publish shows only while the session holds unpublished changes, and Send
-  keeps the secondary tone. Reason: Publish is the panel's one filled
-  action.
-- Where Publish opens a pull request, a line under Publish says so before
-  the press. When GitHub refuses a commit that the rule read allowed, the
-  panel offers Open pull request. Reason: it is the way of decision 5 D for
-  a protected branch.
-- After Publish opens a pull request, the bar keeps the branch of the route.
-  The log names the pull request and the session's new branch.
-- With no session open, the panel lists the sessions on the branch, and a
-  row opens one to follow. Only its starter sends messages and publishes. A
-  reviewer's panel lists the sessions and offers no start.
-- The drawings of Free sessions use a public project, because decision 16
-  refuses sessions on a private project on Free.
-
-My calls of 2026-12-03, from the mockups of Milestone 24:
+My calls of 2026-12-03 that stay in force:
 
 - Every ready viewer drawing lists the Agent tab last in the right panel's
-  strip, after Inspect and Changes. The tab is current only while the agents
-  panel is open. Reason: the tab belongs to every reader with member access,
-  as the Agent control does.
-- The tab's head names the agent, or Agent with no session, and the
-  session's state. It has no close control. Reason: the strip leaves the
-  tab, as it leaves Inspect, and on a phone the sheet's own close control
-  closes the sheet.
-- On a phone the tab opens in the right panel's sheet, at the heights that
-  the Milestone 1 calls give the panel's sheet. While the sheet is closed,
-  the dock names the Agent tab, as it names the package's shown tab.
-  `product/viewer/standalone/agent/ready/closed` draws it.
-- A pick from the Agent tab kept the tab current, before decision 71
-  removed the pick from this plan.
+  strip, after Inspect and Changes, for a reader who has it.
 - The host tab's body holds the host's content in a host slot of the right
   panel, as the Changes tab's `changesStart` slot holds the cloud's check.
-  The drawings name the slot `hostTab`. Reason: content in a host slot keeps
-  the host's own focus marks, as in every host slot.
-- Until Milestone 25 gives `@mokly/ui` the host tab, the drawings depict the
-  strip, the dock and the tab's body in
+  The drawings name the slot `hostTab`.
+- Until Milestone 13 draws with the package's host tab parts, the drawings
+  depict the strip, the dock and the tab's body in
   `docs/mockups/src/screens/product/viewer/host-tab.tsx`, with the package's
-  classes. Reason: the package's `PanelTab` and `CanvasDockTab` types know
-  only Inspect and Changes, and a cast would hide that.
-- `docs/mockups/styles/product/agents.css` passed 300 lines with the tab's
-  rules, so `agents-composer.css` takes what stays under the log and the
-  login panes' one-time code.
-
-My calls of 2026-12-03, from the mockups of Milestone 26:
-
-- The composer's field has no placeholder. Its label, "Ask {agent}", names
-  it. Reason: the placeholder was the pick's hint, and the copy contract
-  leaves out an instruction that the label already gives.
-- The drawn message names its element in words: "Make the hero’s Get started
-  button primary, and a little wider". Reason: with no chip, the message
-  says which element it means.
-- On a phone with the sheet closed, Agent is not pressed, because the Agent
-  tab does not show. A press opens the sheet on the tab.
-- Agent keeps its quiet look while it is pressed, and the strip's current
-  Agent tab shows the state. Reason: the registered Button draws no pressed
-  look, and the drawings do not restyle a registered control.
-- The site home's Edit frame keeps the chip in its agent chat. Reason: that
-  frame shows the product direction with the `ahead` mark, `apps/site`
-  matches it, and click-to-reference stays later work.
-- The flow `flows/product-agent` passes through two state entries, the tab
-  with no session and the working turn. `product-mockups.md` now lets a
-  journey use a state entry as a step when that state is part of its
-  scenario. Reason: decision 74 B names those two states as steps.
-
-My calls of 2026-12-03, from Milestone 25:
-
-- `@mokly/ui` keeps `PanelTab` and `CanvasDockTab` as Inspect and Changes.
-  The strip's items take `PanelStripTab`, which adds `host`, and the dock
-  takes `CanvasDockHostTab`, the host's icon and label. Reason: the cloud
-  drawings type `host-tab.tsx` against the two types, and a wider type would
-  break them before Milestone 13 replaces them. The package names the tab
-  `host` in `data-panel-tab` and `data-dock-control`, so the drawings of
-  Milestone 13 read `host` where `agent-tab.test.ts` reads `agent` today.
-- The host tab's body and its `hostTab` slot fill the panel's body, and the
-  slot scrolls content taller than the panel. Reason: the drawings fill the
-  panel with the Agent tab, whose log scrolls between its head and the
-  composer.
-- `panelTab` values `inspect` and `changes` always name the panel's own tabs,
-  also when the host tab's `id` repeats one. Reason: the API's type names
-  them before the host tab's `id`.
-- While a host controls the tab, a shell rule proposes nothing: an entry
-  without Changes shows Inspect for the host's value. Without `panelTab`,
-  the viewer also reports the tab that a shell rule selects. Reason: the API
-  lets a controlling host hear the reader's choices, and an uncontrolled
-  viewer reports each change.
-- While the host tab is current, the compact layout's pill names a selected
-  instance and opens the sheet on the host tab. Reason: a click selects as in
-  Inspect, the pill shows while an instance is selected, and the host tab
-  stays current (decision 70 B).
-
-My calls of 2026-12-03, from the mockups of Milestone 28:
-
-- End session is a quiet control at the end of the Agent tab's head. It
-  shows on every live session, also while it starts, to its starter and to
-  an owner or admin, and on no ended or lost session. It acts at once, with
-  no confirmation. Reason: the session keeps its change, so an end loses no
-  work (decision 31 C).
-- An ended session's stage shows the publication again, and the pill the
-  publication's state. Reason: the session's screens went with its sandbox.
-  The log keeps the change, and Publish still commits it (decision 33 A).
-- In the composer's place, an ended session's notice says who ended it, "You
-  ended this session" or "{owner} ended this session", or "This session
-  ended after 30 minutes with no activity". It offers Start a new session in
-  the secondary tone. Reason: Publish stays the panel's one filled action.
-- The start that the limit of two running sessions refuses reads "Two
-  sessions are running in this workspace" and "End one to start a new
-  session.", and lists the running sessions with their branches. Each row
-  opens its session, where its starter, an owner or an admin can end it.
-- Update session's turn starts in the log with the member's request "Update
-  session to {commit}". The agent's steps read "Moved the change onto
-  {commit}" and "Resolved an overlap in {file}", with the diff of that file.
-  While the turn runs, Stop takes Send's place and Publish waits.
+  classes.
+- On a phone the tab opens in the right panel's sheet. While the sheet is
+  closed, the dock names the Agent tab.
 - A turn that reached the 2-hour limit ends with the note "This turn stopped
   at the 2-hour limit.", in place of "You stopped this turn.", and the
   composer is ready again.
@@ -1296,9 +1291,68 @@ My calls of 2026-12-03, from the mockups of Milestone 28:
 - The overage minute shows as "$0.003 a minute".
 - Billing's Resets fact reads the day the billing period renews on Team, and
   the first of the next calendar month on Free.
-- The refused starts and the credit notices moved to
-  `docs/mockups/src/_tests_/situations/agent-limits.ts`, because the agents
-  panel's situations passed 300 lines.
+- The drawings of Free sessions use a public project, because decision 16
+  refuses sessions on a private project on Free.
+- The calls of Milestone 25 on `PanelStripTab`, `CanvasDockHostTab`, the
+  host tab's body, `panelTab` and the compact pill, as that milestone
+  records them.
+
+**The Milestone 4 routes, reworked (Milestone 30)**
+
+My calls of 2026-12-04:
+
+- `mkc-db` gains `agent_branches`: the project, the name, the start branch,
+  the member who made it, and the time. The name is unique in the project.
+  A session row loses the branch name, the start commit, the start
+  publication and the end fields, and gains its agent branch and a nullable
+  title. The event kinds are `message` and `stop`. A new forward migration
+  makes the change, because the Milestone 4 migrations merged into the plan
+  branch. Reason: decision 180 moves the branch and the sandbox from the
+  session to the agent branch, and no session ends.
+- `POST /v1/projects/{projectId}/agent-branches` takes the start branch and
+  the first message, as `startBranch` and `message`. In one transaction it
+  makes the agent branch, its first session with the agent `claude`, and the
+  message with its `message` event. It answers 201 with the branch and the
+  session, as `branch` and `session`.
+- `POST /v1/projects/{projectId}/agent-branches/{branchId}/sessions` takes
+  `{message}` and adds a session with its first message. It answers 201 with
+  the session.
+- `GET /v1/projects/{projectId}/agent-branches/{branchId}` reads the agent
+  branch. `GET /v1/projects/{projectId}/agent-sessions?branch={name}` lists
+  the sessions of the agent branch of that name, newest first, and an empty
+  page for any other branch. The read, events, send and stop routes stay.
+  The end route goes.
+- Both starts check, in order: sign-in, CSRF, the body, member access, the
+  role, the Free rule of decision 16, and the caller's GitHub account. The
+  check of the project's repository (decision 152 A) and the limit
+  (decisions 150 D and 154 B) come with the sandbox milestones, because they
+  need its records.
+- The message text rule of decision 158 B applies to every message: blank
+  text is refused, and the shared 16 KiB body limit is the only size rule.
+
+**Replaced design calls**
+
+Decision 180 replaced these calls on 2026-12-04. Git history keeps their
+text, and the pull request description keeps the record.
+
+- The session start at the commit of the publication on screen, the session
+  as the owner of the sandbox, and the refusal of a fork pull request's
+  branch.
+- Publish and all its calls: the commit as the App's bot, the refusal of a
+  moved branch, the move of a session to its pull request's branch, "Publish
+  to {branch}", Publish as the panel's one filled action, the line that
+  Publish opens a pull request, and the stored file reports as the source of
+  a commit.
+- The Agent control and its calls: its place in `topBarEnd`, its label rule
+  from 84.25rem in `docs/mockups/styles/product/viewer-agent.css`, its glyph
+  in the compact bar, and `aria-pressed`.
+- The pill's Session state, which Live, Starting and Paused replace.
+- The calls of Milestone 28 on End session, the ended session's notice, the
+  start refused at the limit of two running sessions, and Update session.
+- The calls of Milestone 4 on the start from a publication, the start's
+  check order, the end route, and the limit of running sessions.
+- The no-session panel that lists the branch's sessions with a choice of
+  agent, which the tab row and the session history replace.
 
 ## Milestone 1: Mockups
 
@@ -1310,9 +1364,6 @@ Draw the agents panel and the login panes in the cloud mockups under
 `docs/mockups/src/screens/product/`, with the shared design components of
 `examples/basic/specs/design` where the viewer draws something new.
 
-- [ ] Import the connect screens that `mokly-connect` Milestone 1 draws:
-      "Connect a machine" and the machine states. This TODO waits for the
-      approval and the mockups of the plan `mokly-connect`.
 - [x] Draw the agent control in the viewer bar, and the panel in `sidePanel`
       on desktop and as a sheet on mobile.
 - [x] Draw each panel state: no session, starting, installing, ready,
@@ -1343,22 +1394,18 @@ Draw the agents panel and the login panes in the cloud mockups under
       mockups show.
 
 The check logs and the smoke-test screenshots are in
-`.context/agents-panel/mockups/`.
+`.context/agents-panel/mockups/`. The TODO that imported the connect screens
+of `mokly-connect` moved to "Later work" on 2026-12-04 (decision 180).
 
 ## Milestone 2: Documentation and protocol
 
 Depends on: 1
 
-- [ ] Add to `docs/protocol/cloud/agent-sessions.md`, which holds the rest
-      of its TODO: when a session ends, who can end it, its route, and which
-      sessions count as active for the limit of two (decision 31), what
-      Update session does with commits that overlap the session's change
-      (decision 32), and whether Publish works after a Free pool runs out
-      (decision 33).
 - [ ] Add to `docs/protocol/cloud/agent-logins.md`, which holds the rest of
       its TODO with `model-gateway.md`: the kinds of a personal login, and
       the logins that each kind of machine uses (decision 15). Add the same
-      kinds to the member's Agents pane in `settings-dialog.md`.
+      kinds to the member's Agents pane in `settings-dialog.md`. Milestone 30
+      does it for v1, with Claude only.
 - [x] Add Contents write and the commit rules to `github-app.md`.
 - [x] Add decisions 70 B and 72 B to `viewer-chrome.md`,
       `viewer-chrome-agent.md`, `mokly-viewer-api.md` and
@@ -1368,19 +1415,22 @@ Depends on: 1
       hold the host tab option with a status line.
 - [ ] List the Connect drawings of the member's Agents pane in
       `product-mockups-settings.md`, with the kinds of login that decision 15
-      keeps. The rest of this TODO is done.
+      keeps. The rest of this TODO is done. Milestone 30 does it.
 - [x] Add the session routes to `rest-api.md`, and the sessions to
       `docs/architecture/cloud.md`.
 - [x] Write `docs/protocol/cloud/agent-usage.md` with a status line: the
       pools, the meter, the overage, and the login order.
-- [ ] Add the Stripe identity, the reconciliation and the runtime check of
-      the metered overage price to `billing-catalogue.md`. They wait for a
-      decision on that price's Stripe objects. The pools, the metered price
-      and the Free gate of decision 16 are in `billing.md`,
-      `billing-plan-gates.md`, `billing-catalogue.md` and `site-pricing.md`,
-      without the amounts of decision 17, which Milestone 19 writes.
+- [x] Add the Stripe identity, the reconciliation and the runtime check of
+      the metered overage price to `billing-catalogue.md`. Milestone 29 did
+      it with decision 41 A. The pools, the metered price and the Free gate
+      of decision 16 are in `billing.md`, `billing-plan-gates.md`,
+      `billing-catalogue.md` and `site-pricing.md`.
 - [x] Update `docs/product-direction.md` phase 3 to name
       `Firna-AI/agent-runner`.
+
+The TODO on session ends, Update session and Publish after a spent pool
+(decisions 31, 32 and 33) was replaced on 2026-12-04 by decision 180.
+Milestone 30 rewrote `agent-sessions.md` for that decision.
 
 ## Milestone 3: Changes to the agent-runner repository
 
@@ -1422,46 +1472,47 @@ Depends on: 2, 29
       one transaction for each receipt. Branch: `calummoore/agents-panel-m4-session-records-and-rest-n1pn`.
 - [x] Add the REST routes to start, list and read a session, read its events
       by sequence, send a message, stop a turn, and end a session. Branch: `calummoore/agents-panel-m4-session-records-and-rest-n1pn`.
-- [ ] Check the roles, the limits, and the Free rule of decision 16 on
-      start. The roles and the Free rule are checked. The limit waits for
-      decision 150. Branch: `calummoore/agents-panel-m4-session-records-and-rest-n1pn`.
-- [ ] Start a session for a link when a member's `mokly connect` exchange
-      succeeds.
-- [ ] Propose the reason codes of the start refusals (a fork pull request
-      and the session limit) and of a message to an ended session as one
-      decision, decision 150. Then add them to the code, the reason catalogue
-      and `agent-sessions.md` in one change (item 40 A of the docs report).
-      Branch: `calummoore/agents-panel-m4-session-records-and-rest-n1pn`.
+- [x] Check the roles and the Free rule of decision 16 on start. Branch:
+      `calummoore/agents-panel-m4-session-records-and-rest-n1pn`.
+
+Decision 180 changed the rest of this milestone on 2026-12-04. The limit
+check moved to Milestone 9 with the code of decision 150 D. The fork refusal
+and the refusal of a message to an ended session went, because no fork
+branch and no session end exist. The start for a `mokly connect` exchange
+moved to "Later work". Milestone 30 reworked the routes.
 
 ## Milestone 5: Session live notices
 
-Depends on: 4, and the merge of the live-channel foundation
+Depends on: 4, 30, and the merge of the live-channel foundation
 
-- [ ] Add the triggers that call `mkc_live_notice` for sessions and events.
+- [ ] Add the triggers that call `mkc_live_notice` for agent branches,
+      sessions and events.
 - [ ] Test the notices against Postgres, a rolled-back write included.
 
 ## Milestone 6: Agent logins
 
 Depends on: 2
 
-- [ ] Store personal and workspace logins encrypted, with their REST routes.
-- [ ] Define how a member's Claude subscription comes into Mokly, if
-      decision 15 keeps it in the cloud gateway: `runner-sidecar` needs a
-      refresh token, and a `claude setup-token` token has none.
-      An edit of a login, such as a rename, never writes back tokens that
-      it read earlier, as the store guarantees of the agent-runner page
-      `docs/sidecar-stores.md` require.
-- [ ] Add the ChatGPT device code sign-in and the login order of
-      decision 14.
+Claude only in v1 (decision 180). Decision 15 D keeps Claude subscription
+tokens, API keys and own endpoints in the cloud gateway.
+
+- [ ] Store personal and workspace Claude logins encrypted, with their REST
+      routes.
+- [ ] Define how a member's Claude subscription comes into Mokly:
+      `runner-sidecar` needs a refresh token, and a `claude setup-token`
+      token has none. An edit of a login, such as a rename, never writes back
+      tokens that it read earlier, as the store guarantees of the
+      agent-runner page `docs/sidecar-stores.md` require.
+- [ ] Add the login order of decision 14.
 
 ## Milestone 7: Login panes
 
 Tags: ui
 
-Depends on: 1, 6, 23
+Depends on: 1, 6, 23, 30
 
 - [ ] Add the personal login pane and the workspace login pane in
-      `packages/app`, from `@mokly/ui` parts.
+      `packages/app`, from `@mokly/ui` parts, with the Claude row only.
 - [ ] Name each group of the settings rail by its section, as the drawings
       do, so that assistive technology tells the two Agents panes apart.
 - [ ] Give the Agents drawings in
@@ -1496,48 +1547,62 @@ Depends on: 3, 4, 6
 
 ## Milestone 9: Session sandbox
 
-Depends on: 2, 3, the merge of `mokly-connect`, and the npm release that
+Depends on: 2, 3, 30, the merge of `mokly-connect`, and the npm release that
 contains `mokly connect`
 
-- [ ] Add a session template with pinned Mokly CLI, `claude`, `codex` and
-      Node versions, and the sandbox's interactive lifetime, pause and
-      resume.
-- [ ] Clone the branch with a Contents-read token and start
-      `mokly connect` with a one-use connect code in `MOKLY_CONNECT_CODE`.
-      The template pins the npm release of `@mokly/mokly` that contains
-      `connect`. The template still installs the pinned versions of
-      `claude` and `codex`.
+One sandbox for each agent branch (decision 180).
+
+- [ ] Add a branch sandbox template with pinned Mokly CLI, `claude`, `git`,
+      `gh` and Node versions, and the sandbox's interactive lifetime, pause
+      and resume.
+- [ ] Clone the start branch at its newest commit with a Contents-read
+      token, make the agent branch, and start `mokly connect` with a one-use
+      connect code in `MOKLY_CONNECT_CODE`. The template pins the npm release
+      of `@mokly/mokly` that contains `connect`.
+- [ ] Add the sandbox's state to the agent branch: starting, running,
+      paused or lost. Pause after 10 minutes with no turn and no reader on
+      the branch, and resume on the next message.
+- [ ] Count the unpaused branch sandboxes of a workspace in the transaction
+      that starts or resumes one. Past two, pause the sandbox that has been
+      idle longest (decision 154 B). When both run a turn, refuse with
+      `agent-sandbox-limit`, `failed-precondition` 400, whose data rows are
+      the branch summaries that the caller can read (decision 150 D). Add the
+      code to the reason catalogue and `agent-sessions.md` in the same change.
+- [ ] Free the place of a lost sandbox at once, and start a new sandbox from
+      the branch as pushed on the next message, with the log line of
+      decision 151 A.
 - [ ] Record the running time of each sandbox for the pools.
-- [ ] Add the reconciler that destroys orphaned session sandboxes.
-- [ ] End a session after 30 minutes with no turn and no member in its
-      panel, with the cause `inactive`, and destroy its sandbox. It needs
-      the turn ends of Milestone 11 and the panel presence of Milestone 13.
+- [ ] Add the reconciler that destroys each sandbox that no agent branch
+      holds.
 
 ## Milestone 10: Sessions on the link
 
 Depends on: 4, 9
 
-- [ ] Bind each session to its link, and route its commands to the replica
-      that holds the link through a Postgres notice.
+- [ ] Bind each branch sandbox to its link, and route the commands of its
+      sessions to the replica that holds the link through a Postgres notice.
 - [ ] Test a replica restart during a turn: no event is lost, and the turn
       ends once.
-- [ ] Propose the reason code of a refused sixth connected session of one
-      member (`mokly-connect` decision 19 E) with `mokly-connect` Milestone
-      7, as one decision.
+
+The TODO on the sixth connected session of one member moved to "Later work"
+on 2026-12-04 (decision 180), because v1 connects no member's machine.
 
 ## Milestone 11: Turns
 
-Depends on: 8, 10, 19
+Depends on: 8, 10, 19, 32
 
 - [ ] Send a turn, steer it with a later message, and stop it.
+- [ ] Carry the model and the effort of the composer in each turn's choice,
+      with the Claude models and efforts of the runner's pin.
+- [ ] Give each session's first turn the base instructions, which say
+      nothing about commits or pushes (decision 174 C).
+- [ ] Set the turn credential's `gitCredentialUrl` and the turn's
+      `commitAuthor` from the turn starter (Milestone 32).
 - [ ] Pick the login of each turn by decision 14, and stop a turn when the
       pool and its overage limit are spent.
 - [ ] Store the runner's file reports, so that the panel shows the changed
-      files and their diffs.
-- [ ] Stop a turn after 2 hours, and say why in the log (decision 42 B). A
-      turn that passes the cap while its machine is offline counts as
-      ended. When a session ends, store each turn with no end as ended, with
-      the session's end cause.
+      files, their diffs and the branch's commit count.
+- [ ] Stop a turn after 2 hours, and say why in the log (decision 42 B).
 - [ ] Propose the reason code of a message that no login can run as one
       decision, then add it to the code, the reason catalogue and
       `agent-sessions.md` in one change (a finding of the Milestone 4
@@ -1547,91 +1612,67 @@ Depends on: 8, 10, 19
 
 Depends on: 10, and the release of local mode milestones 3 to 5
 
-- [ ] Reach each session's serve through the internal screen route of
-      `mokly-connect` Milestone 9, with the session host on the catalogue
-      domain.
+- [ ] Reach each branch's serve through the internal screen route of
+      `mokly-connect`, with the session host on the catalogue domain.
 - [ ] Add the credentialed transport for the viewer's live, comparison and
       preview reads to `@mokly/viewer`, with its protocol doc.
 - [ ] Add the session host with a partitioned cookie from a grant exchange
       and credentialed CORS, and pass the live source to the viewer.
+- [ ] Keep the start branch's screens on the stage until serve is ready,
+      then show the live screens (decision 180). Show the newest publication
+      of the branch, or of its start branch, while the sandbox is paused.
 
 ## Milestone 13: Agents panel
 
 Tags: ui
 
-Depends on: 1, 11, 12, 23, 24, 25
+Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36
 
-- [ ] Add the panel parts to `@mokly/ui`, and build the connect screens
-      that `mokly-connect` Milestone 1 draws.
-- [ ] Add the app container that reads the session and the notices, and
-      fills the Agent tab of Milestone 25. It polls
-      every 3 seconds until Milestone 5 lands.
+- [ ] Add the panel parts to `@mokly/ui`: the session tab row with + and the
+      session history, the branch line with Open pull request, the log, the
+      start steps, and the composer with its model menu.
+- [ ] Add the + joined to the branch selector, and the New branch dialog
+      with its Start from list, to the app's bar.
+- [ ] Add the app container that reads the agent branch, the sessions and the
+      notices, and fills the Agent tab of Milestone 25. It polls every 3
+      seconds until Milestone 5 lands.
+- [ ] Show the + and the Agent tab only to a reader with a connected GitHub
+      account, on a project that Mokly can push to (decision 152 A).
+- [ ] Add the pill's Starting, Live and Paused states.
 - [ ] Add the credit notices.
-- [ ] Add the warning for an unchecked agent version (`mokly-connect`
-      decision 18 D), as `mokly-connect` Milestone 1 draws it.
-- [ ] Add the Agent control to the app's bar, as the drawings draw it.
-  - [ ] Move Agent's label rule from
-        `docs/mockups/styles/product/viewer-agent.css` into `viewer-bar.css`,
-        with the app's rooms and a probe of the rule in `bar-width.tsx`.
-        Delete `viewer-agent.css`.
-  - [ ] Grow the switch width and the phrase's width in `viewer-bar.css` by
-        the control's room, as
-        `plans/follow-ups/agent-control-drawn-before-the-app.md` says. Keep
-        the label rule and the SHA's width, so that the full bar keeps the
-        prototype's History label and SHA at 1180px and its narrowing order.
-  - [ ] Remove the four "Agent" allowances from
-        `docs/mockups/src/_tests_/app-parity-allowances.ts`, and delete
-        `plans/follow-ups/agent-control-drawn-before-the-app.md`.
 - [ ] Give the agents panel drawings in
       `docs/mockups/src/_tests_/owners/agent-panel.ts` the app's files in
-      place of their pending owners.
+      place of their pending owners. Remove the parity allowances that
+      Milestone 30 adds for the + beside the branch selector.
 - [ ] Draw the Agent tab's strip, dock and body in the drawings with the
       host tab parts of `@mokly/ui` from Milestone 25, and delete
       `docs/mockups/src/screens/product/viewer/host-tab.tsx`.
 
 ## Milestone 14: Publish to the branch
 
-Depends on: 11, decision 5
-
-- [ ] Request Contents write, and commit through the GitHub API without
-      force, as decision 3 says.
-- [ ] Refuse when the branch moved, and update the session to the new head.
-- [ ] Add the path of decision 5 D: a pull request on the default branch
-      and on each branch that GitHub reports as protected, and a commit on
-      every other branch.
-- [ ] Propose the reason codes of the Publish refusals (a moved branch,
-      branch protection, and no Contents write) as one decision. Then add
-      them to the code, the reason catalogue, `agent-sessions.md` and
-      `github-app-requests.md` in one change (item 40 A).
-- [ ] Change the registration table of `docs/ops/github-app-smoke.md` to
-      Contents write (item 47 A).
+Replaced on 2026-12-04 by decision 180. The agent commits and pushes with
+`git` and `gh` in the sandbox (Milestone 32), and Open pull request
+(Milestone 34) opens the pull request. No Publish exists.
 
 ## Milestone 15: Publish in the panel
 
-Tags: ui
-
-Depends on: 13, 14
-
-- [ ] Add Publish and its results to the panel.
+Replaced on 2026-12-04 by decision 180, as Milestone 14 is.
 
 ## Milestone 16: Codex
 
-Depends on: 8, 11
-
-- [ ] Add the Codex choice to sessions, with API key and ChatGPT sign-in
-      logins. The runner and the gateway already serve both.
+Moved to "Later work" on 2026-12-04 by decision 180: v1 runs Claude only.
 
 ## Milestone 17: Live proof
 
-Depends on: 13, 15, 16, 20
+Depends on: 13, 20, 32, 33, 34
 
 The live proof also needs the first live cloud build of
 `plans/follow-ups/cloud-builds-never-ran-live.md`. It also closes the
 agent-runner follow-up `live-sidecar-turns-unverified`, because no turn has
 gone through the gateway with a real login yet.
 
-- [ ] Run a session on a preview with E2B: ask, see the screens, and
-      publish to a test branch, with Claude and with Codex.
+- [ ] Run a branch on a preview with E2B and Claude: make the branch, see the
+      live screens, push, and open the pull request on a test repository.
 - [ ] Prove that a turn on Mokly credits charges the pool, and that a turn on
       an own login does not.
 - [ ] Measure the cost of a typical session for decision 17, and save the
@@ -1850,33 +1891,56 @@ The check logs and the smoke-test screenshots are in
 
 Depends on: 28
 
-- [ ] State the two rules that wait for Cal: whether the branch's session
-      list shows an ended session that holds an unpublished change (item
-      120), in `agent-sessions.md`, and how the Team limit line names the
-      end of the period (item 121), in `agent-logins.md`. The rest of this
-      TODO is done: decisions 31 C, 32 A, 33 A, 42 B, 44 A, 45 A, 50 B, 61 B
-      and 100 A, and the amounts of 17 A, are in the pages that own them.
+- [x] State decisions 31 C, 32 A, 33 A, 42 B, 44 A, 45 A, 50 B, 61 B and
+      100 A, and the amounts of 17 A, in the pages that own them. Item 120
+      went with decision 180, because no session ends. Milestone 31 states
+      item 121 A.
 - [x] State the Stripe price and meter of decision 41 A in
       `billing-catalogue.md`.
 - [ ] Record the reasons of decisions 13 and 14 when Cal gives them
-      (decision 49).
+      (decision 49). Cal confirmed them on 2026-12-04 (49 A). Milestone 30
+      puts them in `agent-usage.md` and `agent-logins.md`.
 
 ## Milestone 30: Rewrite the plan for the v1 direction
 
-Depends on: Cal's answers to items 174 to 177
+Depends on: Cal's answers to items 174 to 177, given on 2026-12-04
+
+Decision 180 and the answers of 2026-12-04 are the requirements. The look
+comes from the drafts that Cal approved on 2026-12-04, on the reference-only
+branch `calummoore/agents-panel-v3-drafts`, which never merges. Branch:
+`calummoore/agents-panel-m30-v1-rewrite-lfvc`.
 
 - [ ] Rewrite the summary, the design and the milestones for decision 180.
-      Mark each decision that it replaces, with the date.
-- [ ] Narrow `mokly-connect` to what a Mokly sandbox needs in v1, and record
-      the parts that wait for local and own-machine sessions.
-- [ ] Rework the session routes of Milestone 4 for a session that makes its
-      own branch, and for a draft with no branch.
-- [ ] Redraw the agents panel mockups in Conductive's look: the session tab
-      row in the Agent tab, +, the draft, the branch picker, the start, live
-      screens, and a closed tab. Remove the Publish drawings.
-- [ ] Update the protocol docs that decision 180 changes:
-      `agent-sessions.md`, `github-app-requests.md`, `viewer-chrome-agent.md`
-      and the product mockups pages.
+      Mark each decision and milestone that it replaces, with the date, and
+      move the later work to "Later work".
+- [ ] List the changes that `mokly-connect` needs for v1 and send them to the
+      orchestrator of this plan, which passes them to the workspace of that
+      plan. This branch does not edit that plan. The list is in
+      `.context/agents-panel/m30/mokly-connect-changes.md`.
+- [ ] Rework the session routes of Milestone 4 for agent branches, as the
+      design's "The Milestone 4 routes, reworked" says, with a forward
+      migration, the OpenAPI document, the generated app schema, and tests.
+- [ ] Redraw the agents panel mockups in the approved look: the + beside the
+      branch selector, the New branch dialog and its Start from list, the
+      start, the working turn, the session tab row with a draft tab and the
+      session history, a hidden tab, the branch line with Open pull request,
+      the draft on a branch that Mokly did not make, a paused sandbox, a lost
+      sandbox, the limit, and the bar without the + for a reader with no
+      GitHub account. Remove the Agent control, Publish, Update session,
+      End session and the fork refusal from every drawing.
+- [ ] Update the flow `flows/product-agent` for the path of decision 74 B
+      that decision 180 changed.
+- [ ] Update the protocol docs that decision 180 changes: `agent-sessions.md`,
+      `github-app.md`, `github-app-requests.md`, `viewer-chrome.md`,
+      `viewer-chrome-agent.md`, `agent-logins.md`, `agent-usage.md`,
+      `model-gateway.md`, `settings-dialog.md`, `rest-api.md`,
+      `persistence-boundaries.md`, `docs/architecture/cloud.md`,
+      `docs/product-direction.md`, and the product mockups pages.
+- [ ] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test the
+      changed pages, and save the screenshots under
+      `.context/agents-panel/mockups/m30/`.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
 
 ## Milestone 31: Answers of 2026-12-04 outside the rewrite
 
@@ -1886,17 +1950,98 @@ Depends on: none
       is at its overage limit until {date}", in `agent-logins.md` and the
       drawings.
 - [ ] Item 142 A: the Team credit lines and Billing's overage line name the
-      period by the same rule as 121 A.
+      period by the same rule as 121 A, in `agent-usage.md` and the drawings.
 - [ ] Item 143 A: `billing-catalogue.md` states that Mokly reports each whole
       cent when a workspace's exact overage reaches it, and drops the rest
       below one cent at the end of the period.
 - [ ] Item 158 B: the send route refuses blank text and drops the
-      16,000-character limit. State both rules in `agent-sessions.md`, and
-      close `plans/follow-ups/agent-session-message-text-rule.md`.
+      16,000-character limit, with its tests. State both rules in
+      `agent-sessions.md`, and close
+      `plans/follow-ups/agent-session-message-text-rule.md`.
 - [x] Item 171 A: the `testing` skill change ran in its own workspace on
       `Firna-AI/skills`:
       [pull request #116](https://github.com/Firna-AI/skills/pull/116),
       merged on 2026-12-04 as `6aca0f9`. Its follow-up item is deleted.
+
+## Milestone 32: GitHub access in branch sandboxes
+
+Depends on: 4, 8, 30
+
+Decision 180: the sandbox has `git` and `gh` with the member's token, as
+Conductive's `docs/protocol/github-tokens.md` says.
+
+- [ ] Keep each member's GitHub App user token and refresh token encrypted,
+      from the GitHub sign-in and from the connection of a GitHub account.
+      Refresh it before it expires. Update `github-sign-in.md`, whose rule
+      discards the provider tokens today.
+- [ ] Add the Git credential route that the runner's helper calls with a
+      turn token. It answers the turn starter's user token only while the
+      turn runs, and refuses an ended or unknown turn.
+- [ ] Give each turn the starter's commit author: the display name of the
+      GitHub account, or its login, and its GitHub no-reply address.
+- [ ] Check at each start that the project has a linked repository with an
+      installation of the App (decision 152 A). Propose the reason code of a
+      start on another project as one decision, then add it to the code, the
+      reason catalogue and `agent-sessions.md` in one change.
+- [ ] Serve the branch list of the New branch dialog's Start from, as the
+      design says.
+- [ ] Test the route against Postgres: a running turn, an ended turn, an
+      unknown turn, and a member whose token was revoked.
+
+## Milestone 33: The Mokly MCP server
+
+Depends on: 2, and the merge of `mokly-connect`
+
+Decision 176 A. The server is MIT code of the Mokly CLI, because the cloud may
+depend on Mokly and Mokly never depends on the cloud.
+
+- [ ] Add the Mokly MCP server to the CLI: list the catalogue's entries,
+      render a screen to a picture with the render sidecar, and read serve's
+      build errors.
+- [ ] State it in a protocol doc under `docs/protocol/` and in the CLI
+      README.
+- [ ] Test each tool against the example catalogue.
+
+## Milestone 34: Open pull request
+
+Depends on: 32
+
+Decision 177 B.
+
+- [ ] Record when an agent branch is on GitHub, from the App's `push` events.
+- [ ] Add the route that opens the agent branch's pull request into its start
+      branch with the token of the member who presses Open pull request, and
+      the pull request's number and state in the branch read.
+- [ ] Propose the reason codes of a refused pull request as one decision,
+      then add them to the code, the reason catalogue and
+      `github-app-requests.md` in one change.
+
+## Milestone 35: Session tabs
+
+Depends on: 4, 8
+
+Decision 175 C and my calls of decision 180.
+
+- [ ] Store the tabs that each reader hid, with routes to hide a tab and to
+      show it again from the session history.
+- [ ] Name each session from its first message with a small model, and store
+      the title.
+- [ ] Test both routes against Postgres.
+
+## Milestone 36: A wider right panel for the host tab
+
+Tags: ui
+
+Depends on: 25, 30
+
+The right panel grows from 312px to 440px while the Agent tab shows (my call
+in decision 180). The MIT `@mokly/viewer` and `@mokly/ui` packages gain it. No
+cloud code changes in this milestone.
+
+- [ ] Add a width to the host tab option of `@mokly/viewer`, and let the
+      right panel of `@mokly/ui` take it while the host tab is current, with
+      tests.
+- [ ] State the width in `docs/protocol/mokly-viewer-api.md`.
 
 ## Milestone 22: Verification, commit, review, and pull request
 
@@ -1930,9 +2075,18 @@ Depends on: every other milestone
   and copies it to Postgres after a sign-in (decision 7 B). The shell needs
   a receiver: `runner-receiver` is Rust, and the desktop shell is Electron,
   so that plan chooses a small Rust helper or a TypeScript receiver. It
-  reuses the panel and waits for desktop local mode.
+  reuses the panel and waits for desktop local mode. Moved here on
+  2026-12-04 by decision 180.
 - **Own machines and own servers.** The plan `mokly-connect` lets a member's
-  laptop, own cloud machine, or server run `mokly connect` (decision 12).
+  laptop, own cloud machine, or server run `mokly connect` (decision 12). It
+  brings the "Connect a machine" screens and the machine states, a session
+  for a `mokly connect` exchange, the reason code of a refused sixth
+  connected session (`mokly-connect` decision 19 E), and the machine logins
+  of decision 15 D. Moved here on 2026-12-04 by decision 180.
+- **Codex.** The Codex choice for sessions, with API key and ChatGPT sign-in
+  logins, and the Codex rows of the Agents panes. The runner and the gateway
+  already serve both. Decision 180 moved it here from Milestone 16 on
+  2026-12-04.
 - **Extra credits.** Credit packs, option B of decision 11, can follow on
   the same pools.
 - **Presence.** A running agent joins presence with the `agent` participant
@@ -1942,4 +2096,5 @@ Depends on: every other milestone
 
 ## Post-merge follow-up (non-blocking)
 
-- [ ] Run a session in production with Claude and with Codex.
+- [ ] Run a branch in production with Claude, push, and open its pull
+      request.
