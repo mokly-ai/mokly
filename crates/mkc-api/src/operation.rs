@@ -57,6 +57,9 @@ pub(crate) enum Operation {
     IssueDesktopGrant,
     #[serde(rename = "exchangeDesktopGrant")]
     ExchangeDesktopGrant,
+    /// Exchange a branch sandbox's code for a link grant.
+    #[serde(rename = "exchangeConnectCode")]
+    ExchangeConnectCode,
     #[serde(rename = "connectGitHub")]
     ConnectGitHub,
     #[serde(rename = "startGitHubSignIn")]

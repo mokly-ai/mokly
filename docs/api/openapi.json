@@ -773,6 +773,72 @@
         ]
       }
     },
+    "/v1/connect/exchange": {
+      "post": {
+        "tags": [
+          "Connect"
+        ],
+        "summary": "Exchange a branch sandbox's code for a link grant.",
+        "operationId": "exchangeConnectCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectExchangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Bearer token and locations for the sandbox link.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectLinkGrant"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Persistent peer admission limit reached.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until another attempt can be admitted."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [],
+        "x-deferred": true
+      }
+    },
     "/v1/auth/github": {
       "post": {
         "tags": [
@@ -6150,6 +6216,163 @@
         },
         "additionalProperties": false
       },
+      "ConnectExchangeRequest": {
+        "type": "object",
+        "description": "Code and checkout description sent by the machine.",
+        "required": [
+          "code",
+          "linkVersion",
+          "moklyVersion",
+          "platform",
+          "machineLabel",
+          "checkoutId",
+          "repository",
+          "configPath",
+          "branch",
+          "headSha"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "One-use connect code.",
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "linkVersion": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Requested link protocol version. The exchange accepts version 1.",
+            "minimum": 0
+          },
+          "moklyVersion": {
+            "type": "string",
+            "description": "Exact SemVer of the CLI, at most 255 UTF-8 bytes.",
+            "maxLength": 255,
+            "minLength": 5,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/ConnectPlatform",
+            "description": "Operating system of the machine."
+          },
+          "machineLabel": {
+            "type": "string",
+            "description": "Machine label, at most 100 UTF-8 bytes.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1F\\x7F-\\x9F]+$"
+          },
+          "checkoutId": {
+            "type": "string",
+            "description": "Checkout identity in lowercase hexadecimal.",
+            "maxLength": 16,
+            "minLength": 16,
+            "pattern": "^[a-f0-9]{16}$"
+          },
+          "repository": {
+            "$ref": "#/components/schemas/ConnectRepository",
+            "description": "Identity of the checkout's remote repository."
+          },
+          "configPath": {
+            "type": "string",
+            "description": "Portable path from the repository root, at most 1024 UTF-8 bytes.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "pattern": "^(?!(?:[^/]*/)*\\.{1,2}(?:/|$))[^/\\\\:\\x00-\\x1F\\x7F-\\x9F]+(?:/[^/\\\\:\\x00-\\x1F\\x7F-\\x9F]+)*$"
+          },
+          "branch": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Current branch, at most 255 UTF-8 bytes, or null for a detached checkout.",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1F\\x7F-\\x9F]+$"
+          },
+          "headSha": {
+            "type": "string",
+            "description": "Commit of HEAD in lowercase hexadecimal.",
+            "maxLength": 64,
+            "minLength": 40,
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConnectLinkGrant": {
+        "type": "object",
+        "description": "Credential and locations returned once by a successful exchange.",
+        "required": [
+          "linkToken",
+          "linkUrl",
+          "hostOrigin",
+          "viewerUrl"
+        ],
+        "properties": {
+          "linkToken": {
+            "type": "string",
+            "description": "Bearer token that the machine uses to open the socket.",
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._~+/-]+=*$"
+          },
+          "linkUrl": {
+            "type": "string",
+            "description": "Absolute WebSocket URL on the API origin."
+          },
+          "hostOrigin": {
+            "type": "string",
+            "description": "App origin allowed to frame the machine's screens."
+          },
+          "viewerUrl": {
+            "type": "string",
+            "description": "Absolute app URL for the sandbox's branch."
+          }
+        }
+      },
+      "ConnectPlatform": {
+        "type": "string",
+        "description": "Operating system named by the connecting machine.",
+        "enum": [
+          "linux",
+          "macos"
+        ]
+      },
+      "ConnectRepository": {
+        "type": "object",
+        "description": "Repository identity in the checkout's exchange body.",
+        "required": [
+          "host",
+          "owner",
+          "name"
+        ],
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "Lowercase host with no port.",
+            "maxLength": 253,
+            "minLength": 1,
+            "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$"
+          },
+          "owner": {
+            "type": "string",
+            "description": "Owner or slash-separated group path.",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^(?:(?!\\.{1,2}(?:/|$))[A-Za-z0-9._-]+/)*(?!\\.{1,2}$)[A-Za-z0-9._-]+$"
+          },
+          "name": {
+            "type": "string",
+            "description": "Repository name.",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^(?!\\.{1,2}$)[A-Za-z0-9._-]+$"
+          }
+        },
+        "additionalProperties": false
+      },
       "Connection": {
         "type": "object",
         "required": [
@@ -9197,6 +9420,10 @@
     {
       "name": "Account",
       "description": "Sessions, identity and installation selection."
+    },
+    {
+      "name": "Connect",
+      "description": "Code exchange for mokly connect."
     },
     {
       "name": "Workspace",

@@ -45,6 +45,13 @@ Checkout sessions, subscriptions, confirmed seat items and leased seat
 commands, the Stripe delivery queue with the same lease boundary, and the one
 statement that counts distinct active users by their strongest seat kind.
 
+The connect modules key each one-use connect code by its SHA-256 digest, read
+it with `FOR UPDATE` and use it with one conditional update that requires it
+unused and unexpired, so a used or expired code changes no row. A link insert
+starts offline, the replacement sets the replacement time of the current link
+of a sandbox, and the state read maps the stored serve columns to the typed
+`ServeState`.
+
 The publication modules enforce the conditional lifecycle transitions, the
 ready-identity uniqueness, exact path-to-hash reads, one-use grants and
 incarnation-fenced collection. Blob rows are keyed by project and hash, so
@@ -203,6 +210,8 @@ and provider calls stay in the service.
 - [user.rs](./src/user.rs), [magic_link.rs](./src/magic_link.rs) and [rate_limit.rs](./src/rate_limit.rs) — the account, one-use link and admission-window queries that `mkc-auth` calls.
 - [desktop_grant.rs](./src/desktop_grant.rs) — desktop grant insertion, `SELECT FOR UPDATE` for service-owned challenge checks, conditional unused and unexpired consumption, and expiry-based pruning.
 - [desktop_grant_tests.rs](./tests/desktop_grant_tests.rs) — Postgres concurrency, expiry, inherited deadline, replay and inclusive retention checks in isolated schemas.
+- [connect_code.rs](./src/connect_code.rs) and [connect_link.rs](./src/connect_link.rs) — the connect code insert, `SELECT FOR UPDATE` read and conditional one-use consumption, and the link insert, the replacement of the current link of a sandbox and the read of its state.
+- [connect_tests.rs](./tests/connect_tests.rs) — Postgres checks of the code row lock, one-use consumption before the exclusive deadline, the replacement of the current link and the mapping of each stored serve state.
 - [session.rs](./src/session.rs) — session rows and `touch`, one conditional UPDATE whose predicate rechecks staleness, run through `Store::autocommit`.
 - [auth_prune.rs](./src/auth_prune.rs), [magic_link_retention.sql](./src/magic_link_retention.sql), [desktop_grant_retention.sql](./src/desktop_grant_retention.sql), [session_retention.sql](./src/session_retention.sql) and [rate_limit_retention.sql](./src/rate_limit_retention.sql) — `configure_batch`, which sets the transaction-local `statement_timeout` of a `PruneBatch` and caps its row limit at 1,000, and the bounded authentication deletes that each remove at most that many eligible rows.
 - [organization.rs](./src/organization.rs) — organization rows and `claim_slug`, which claims the registry row before the write; a claim is current when it equals the stored slug, so no current flag exists. `seat_counts` is the one statement that counts distinct active users by their strongest role.
@@ -229,6 +238,7 @@ and provider calls stay in the service.
 - [Cloud builds](../../docs/protocol/cloud/cloud-builds.md)
 - [Platform model](../../docs/protocol/cloud/platform-model.md)
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md)
+- [Connected machines](../../docs/protocol/cloud/connected-machines.md)
 - [GitHub App](../../docs/protocol/cloud/github-app.md)
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Retention](../../docs/protocol/cloud/retention.md)
