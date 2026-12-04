@@ -4,7 +4,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use ts_rs::TS;
 
-use crate::element_map_validation::{deserialize_region_kind, validate};
+use crate::element_map_validation::{
+    deserialize_integer, deserialize_optional_integer, deserialize_region_kind, validate,
+};
 use crate::output::validation::FILE_LIMIT;
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
@@ -20,11 +22,14 @@ pub const MAX_ELEMENTS: usize = 1_000_000;
 #[serde(rename_all = "camelCase")]
 pub struct ElementMapV1 {
     /// Element map schema version.
+    #[serde(deserialize_with = "deserialize_integer")]
     #[ts(type = "1")]
     pub schema_version: u32,
     /// Number of elements, at most 1,000,000.
+    #[serde(deserialize_with = "deserialize_integer")]
     pub count: usize,
     /// FNV-1a checksum of the tag digests in element order.
+    #[serde(deserialize_with = "deserialize_integer")]
     pub tag_checksum: u32,
     /// Unique strings in order of first use.
     pub strings: Vec<String>,
@@ -38,21 +43,28 @@ pub struct ElementMapV1 {
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize, TS)]
 pub struct ElementRow(
     /// Local tag name index in the string table.
+    #[serde(deserialize_with = "deserialize_integer")]
     pub usize,
     /// Namespace number, with HTML at 0, SVG at 1, and MathML at 2.
+    #[serde(deserialize_with = "deserialize_integer")]
     #[ts(type = "0 | 1 | 2")]
     pub u8,
     /// Parent element number, absent for a child of the body.
+    #[serde(deserialize_with = "deserialize_optional_integer")]
     pub Option<usize>,
     /// Owning region index, absent outside all ownership regions.
+    #[serde(deserialize_with = "deserialize_optional_integer")]
     pub Option<usize>,
     /// Authored id index in the string table.
+    #[serde(deserialize_with = "deserialize_optional_integer")]
     pub Option<usize>,
     /// Authored class value index in the string table.
+    #[serde(deserialize_with = "deserialize_optional_integer")]
     pub Option<usize>,
     /// Authored HTML start tag location, when available.
     pub Option<ElementSource>,
     /// FNV-1a digest of the element's normalized own text.
+    #[serde(deserialize_with = "deserialize_integer")]
     pub u32,
 );
 
@@ -60,10 +72,13 @@ pub struct ElementRow(
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize, TS)]
 pub struct ElementSource(
     /// Source path index in the string table.
+    #[serde(deserialize_with = "deserialize_integer")]
     pub usize,
     /// One-based line.
+    #[serde(deserialize_with = "deserialize_integer")]
     pub usize,
     /// One-based column.
+    #[serde(deserialize_with = "deserialize_integer")]
     pub usize,
 );
 
@@ -83,8 +98,10 @@ pub struct ElementRegion(
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize, Serialize, TS)]
 pub struct ElementPlace(
     /// Nearest numbered ancestor, absent when the place is under the body.
+    #[serde(deserialize_with = "deserialize_optional_integer")]
     pub Option<usize>,
     /// Number of numbered children of that parent before the region.
+    #[serde(deserialize_with = "deserialize_integer")]
     pub usize,
 );
 
@@ -130,9 +147,9 @@ pub fn read(bytes: &[u8]) -> Result<CheckedElementMap, ReadError> {
         return Err(contract(ContractViolation::ElementShape));
     }
     let version: Version<'_> = decode(text)?;
-    let received = version
-        .schema_version
-        .and_then(|raw| serde_json::from_str(raw.get()).ok());
+    let received = version.schema_version.and_then(|raw| {
+        deserialize_integer(&mut serde_json::Deserializer::from_str(raw.get())).ok()
+    });
     if received != Some(u64::from(ELEMENT_MAP)) {
         return Err(ReadError::Version {
             boundary: BOUNDARY,

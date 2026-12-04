@@ -11,7 +11,42 @@ use crate::element_map::{
     FNV1A_OFFSET_BASIS, MAX_ELEMENTS, extend_tag_checksum, tag_digest,
 };
 use crate::paths::is_repository_path;
+use crate::public_validation::hash;
 use crate::read_contract::ContractViolation;
+
+const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
+
+/// Decode a non-negative JSON integer within the binary64 safe range.
+pub(super) fn deserialize_integer<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: TryFrom<u64>,
+{
+    check_integer(f64::deserialize(deserializer)?)
+}
+
+/// Decode the same integer values or null.
+pub(super) fn deserialize_optional_integer<'de, D, T>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: TryFrom<u64>,
+{
+    Option::<f64>::deserialize(deserializer)?
+        .map(check_integer)
+        .transpose()
+}
+
+fn check_integer<T: TryFrom<u64>, E: Error>(value: f64) -> Result<T, E> {
+    if !(0.0..=MAX_SAFE_INTEGER).contains(&value) || value.fract() != 0.0 {
+        return Err(E::custom("expected a non-negative safe integer"));
+    }
+    let Ok(integer) = T::try_from(value as u64) else {
+        return Err(E::custom("integer exceeds field range"));
+    };
+    Ok(integer)
+}
 
 /// Decode region kinds from their string form.
 pub(super) fn deserialize_region_kind<'de, D: Deserializer<'de>>(
@@ -76,6 +111,11 @@ pub(super) fn validate(map: &ElementMapV1) -> Result<(), ContractViolation> {
             if open_elements.is_empty() {
                 return Err(ContractViolation::ElementParent);
             }
+            if let Some(parent_owner) = map.rows[parent].3
+                && region.is_none_or(|owner| owner < parent_owner)
+            {
+                return Err(ContractViolation::ElementOwner);
+            }
         } else {
             open_elements.clear();
         }
@@ -99,14 +139,12 @@ pub(super) fn validate(map: &ElementMapV1) -> Result<(), ContractViolation> {
 
 /// Check region identities.
 fn validate_regions(regions: &[ElementRegion]) -> Result<(), ContractViolation> {
-    let mut root_count = 0;
-    for ElementRegion(kind, key, _) in regions {
+    for (index, ElementRegion(kind, key, _)) in regions.iter().enumerate() {
         let valid = match kind {
-            ElementRegionKind::Root => {
-                root_count += 1;
-                root_count == 1 && key.is_none()
+            ElementRegionKind::Root => index == 0 && key.is_none(),
+            ElementRegionKind::Instance | ElementRegionKind::Slot => {
+                key.as_deref().is_some_and(hash)
             }
-            ElementRegionKind::Instance | ElementRegionKind::Slot => key.is_some(),
         };
         if !valid {
             return Err(ContractViolation::ElementRegion);

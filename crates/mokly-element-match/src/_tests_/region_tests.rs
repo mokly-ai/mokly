@@ -8,11 +8,13 @@ use crate::{ElementMatch, align};
 
 #[test]
 fn absent_owner_is_missing_and_empty_paired_owner_is_changed() {
+    let card_key = "a".repeat(64);
+    let empty_key = "b".repeat(64);
     let earlier = map_with_regions(
         vec![
-            ElementRegion(Instance, Some("card".into()), None),
-            ElementRegion(Instance, Some("empty".into()), None),
-            ElementRegion(Instance, Some("gone".into()), None),
+            ElementRegion(Instance, Some(card_key.clone()), None),
+            ElementRegion(Instance, Some(empty_key.clone()), None),
+            ElementRegion(Instance, Some("c".repeat(64)), None),
         ],
         &[
             row("p").region(0),
@@ -23,9 +25,9 @@ fn absent_owner_is_missing_and_empty_paired_owner_is_changed() {
     );
     let later = map_with_regions(
         vec![
-            ElementRegion(Slot, Some("card".into()), None),
-            ElementRegion(Instance, Some("empty".into()), Some(ElementPlace(None, 2))),
-            ElementRegion(Instance, Some("other".into()), None),
+            ElementRegion(Slot, Some(card_key), None),
+            ElementRegion(Instance, Some(empty_key), Some(ElementPlace(None, 2))),
+            ElementRegion(Instance, Some("d".repeat(64)), None),
         ],
         &[row("p").region(0), row("h1"), row("cite").region(2)],
     );
@@ -42,19 +44,20 @@ fn absent_owner_is_missing_and_empty_paired_owner_is_changed() {
 
 #[test]
 fn repeated_slots_pair_by_region_order_after_region_numbers_shift() {
+    let content_key = "e".repeat(64);
     let earlier = map_with_regions(
         vec![
-            ElementRegion(Slot, Some("content".into()), None),
-            ElementRegion(Slot, Some("content".into()), None),
+            ElementRegion(Slot, Some(content_key.clone()), None),
+            ElementRegion(Slot, Some(content_key.clone()), None),
         ],
         &[row("span").region(0), row("span").region(1)],
     );
     let later = map_with_regions(
         vec![
             ElementRegion(Root, None, None),
-            ElementRegion(Slot, Some("content".into()), None),
-            ElementRegion(Slot, Some("content".into()), None),
-            ElementRegion(Slot, Some("content".into()), None),
+            ElementRegion(Slot, Some(content_key.clone()), None),
+            ElementRegion(Slot, Some(content_key.clone()), None),
+            ElementRegion(Slot, Some(content_key), None),
         ],
         &[
             row("div").region(0),

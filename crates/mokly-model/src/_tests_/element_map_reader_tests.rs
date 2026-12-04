@@ -36,26 +36,36 @@ fn reads_a_version_one_map_from_bytes() {
 
 #[test]
 fn returns_a_version_error_before_decoding_payload_fields() {
-    let bytes = br#"{"count":1e400,"rows":false,"schemaVersion":2}"#;
-    let decoded = read(bytes);
-    assert!(
-        matches!(
-            decoded,
-            Err(ReadError::Version {
-                boundary: "element map",
-                expected: 1,
-                received: Some(2),
-            })
-        ),
-        "{decoded:?}"
-    );
+    for (version, received) in [
+        ("2", Some(2)),
+        ("2.0", Some(2)),
+        ("9007199254740991.0", Some(9_007_199_254_740_991)),
+        ("9007199254740992", None),
+        ("1.5", None),
+        ("1e400", None),
+    ] {
+        let text = format!(r#"{{"count":1e400,"rows":false,"schemaVersion":{version}}}"#);
+        let decoded = read(text.as_bytes());
+        assert!(
+            matches!(
+                decoded,
+                Err(ReadError::Version {
+                    boundary: "element map",
+                    expected: 1,
+                    received: actual,
+                }) if actual == received
+            ),
+            "schemaVersion {version}: {decoded:?}"
+        );
+    }
 }
 
 #[derive(Deserialize)]
 struct Case {
     name: String,
     rule: Rule,
-    text: String,
+    text: Option<String>,
+    base64: Option<String>,
     expansion: Option<Expansion>,
 }
 
@@ -77,6 +87,7 @@ enum Rule {
     Reference,
     Parent,
     Region,
+    Owner,
     Place,
     Path,
     Valid,
@@ -90,14 +101,15 @@ fn shared_corpus_enforces_each_element_map_rule() {
     .unwrap();
     let mut failures = Vec::new();
     for case in cases {
-        let text = match case.expansion {
-            Some(expansion) => {
-                case.text
-                    .replacen("@repeat@", &expansion.text.repeat(expansion.times), 1)
-            }
-            None => case.text,
+        let bytes = match (case.text, case.base64, case.expansion) {
+            (Some(text), None, Some(expansion)) => text
+                .replacen("@repeat@", &expansion.text.repeat(expansion.times), 1)
+                .into_bytes(),
+            (Some(text), None, None) => text.into_bytes(),
+            (None, Some(base64), None) => decode_base64(&base64),
+            _ => panic!("{} must have one input and can expand only text", case.name),
         };
-        let result = read(text.as_bytes()).map(|_| ());
+        let result = read(&bytes).map(|_| ());
         if result_rule(&result) != Some(case.rule) {
             failures.push(format!(
                 "{} expects {:?}, got {result:?}",
@@ -135,6 +147,30 @@ fn shared_corpus_enforces_each_element_map_rule() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+fn decode_base64(encoded: &str) -> Vec<u8> {
+    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+    let digits = encoded.trim_end_matches('=');
+    assert!(encoded.len().is_multiple_of(4) && encoded.len() - digits.len() <= 2);
+    let mut bytes = Vec::with_capacity(digits.len() * 3 / 4);
+    let mut buffer = 0_u16;
+    let mut bits = 0;
+    for digit in digits.bytes() {
+        let value = ALPHABET
+            .iter()
+            .position(|&symbol| symbol == digit)
+            .expect("invalid base64 digit");
+        buffer = (buffer << 6) | value as u16;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push((buffer >> bits) as u8);
+        }
+    }
+    assert_eq!(buffer & ((1 << bits) - 1), 0, "invalid base64 padding");
+    bytes
+}
+
 fn result_rule(result: &Result<(), ReadError>) -> Option<Rule> {
     match result {
         Ok(()) => Some(Rule::Valid),
@@ -159,6 +195,7 @@ fn result_rule(result: &Result<(), ReadError>) -> Option<Rule> {
             ContractViolation::ElementReference => Some(Rule::Reference),
             ContractViolation::ElementParent => Some(Rule::Parent),
             ContractViolation::ElementRegion => Some(Rule::Region),
+            ContractViolation::ElementOwner => Some(Rule::Owner),
             ContractViolation::ElementPlace => Some(Rule::Place),
             ContractViolation::ElementSourcePath => Some(Rule::Path),
             _ => None,
