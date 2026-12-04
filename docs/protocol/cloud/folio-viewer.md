@@ -145,8 +145,8 @@ right. The switcher draws its search field in the bar in place of the visible
 title, up to Close, and the title stays the document's heading for assistive
 technology; the field is disabled, and fades, until there is something to
 search. On desktop only, a key strip on `surfaceMuted` under a hairline ends the
-switcher below its body and names `↑` `↓` Move, `↵` Open and `esc` Close in
-muted `uiSmall` text, each key in an 18px mono cap.
+switcher below its body, and its hints, `↑` `↓` Move, `↵` Open and `esc` Close,
+set each key in an 18px mono cap before the action in muted `uiSmall` text.
 The body scrolls, padded 16px above and 20px at the sides and below,
 or 32px below on a phone, with 20px between its groups. A group's label is
 uppercase mono in muted ink. A state inside a panel sits in a well on
