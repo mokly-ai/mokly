@@ -1,20 +1,39 @@
-import { expect, type Locator } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import {
+  evidenceHeaders,
+  evidenceSpacing,
+  expectEvidenceFiles,
+  expectExcludedFiles,
+  openStylesheetCards,
+  type EvidenceFile,
+} from "./comparison_evidence_cards.js";
+import {
+  MATCHED_LEAD,
+  PAGE_FILES_LEAD,
+  PAGE_MATCHED_LEAD,
+  PAGE_OUTSIDE_LEAD,
+  PAGE_UNRESOLVED_LEAD,
+  UNNAMED_LEAD,
+} from "./comparison_evidence_page.js";
 import { designDocumentFixture } from "./component_design_fixture.js";
 import { documentFavicon } from "./document_error_allowance.js";
 
-/** Top margins of the sentence and style list nested under the first file. */
-function nestedSpacing(files: Locator) {
-  return files.evaluate((list) => {
-    const item = list.querySelector(":scope > li");
-    const margin = (selector: string) => {
-      const element = item?.querySelector(selector);
-      return element ? getComputedStyle(element).marginTop : "";
-    };
-    return { sentence: margin(":scope > p"), styles: margin(":scope > ul") };
-  });
-}
+const STYLES = "generated/styles.css";
+const PAGE_FILES: EvidenceFile[] = [
+  ["styles/actions.css", [[PAGE_OUTSIDE_LEAD, [".action"]]]],
+  [
+    "styles/handbook.css",
+    [
+      [PAGE_MATCHED_LEAD, ["article h2"]],
+      [PAGE_UNRESOLVED_LEAD, [":root"]],
+    ],
+  ],
+];
+const MATCHED_FILES: EvidenceFile[] = [
+  [STYLES, [[MATCHED_LEAD, [".example-head", "main a"]]]],
+];
 
 export function registerDesignStylesheetEvidence() {
   test.beforeEach(({ allowBrowserError, baseURL }) =>
@@ -28,18 +47,34 @@ export function registerDesignStylesheetEvidence() {
     test("each file's sentence and styles sit under it with the card spacing", async ({
       page,
     }) => {
-      for (const route of [
-        "design/canvas/evidence/styles",
-        "design/canvas/evidence/page",
-      ]) {
+      for (const [route, expected, laterSentenceMarginTop] of [
+        ["design/canvas/evidence/styles", MATCHED_FILES, ""],
+        ["design/canvas/evidence/page", PAGE_FILES, "12px"],
+      ] as const) {
         await page.goto(designDocumentUrl(route, "desktop"));
-        const files = page.locator(".mbk-evidence-files");
-        await expect(files, route).toHaveCount(1);
-        expect(await nestedSpacing(files), route).toEqual({
-          sentence: "8px",
-          styles: "8px",
+        const evidence = page.locator(".cv-evidence .mbk-comparison-evidence");
+        await openStylesheetCards(evidence, expected.length);
+        await expectEvidenceFiles(evidence, expected);
+        expect((await evidenceSpacing(evidence)).cards, route).toEqual({
+          gap: "10px",
+          bodyPadding: "0px 12px 12px",
+          sentenceMarginTop: "0px",
+          sentencePaddingTop: "10px",
+          sentenceBorderTop: "1px",
+          stylesMarginTop: "8px",
+          laterSentenceMarginTop,
         });
       }
+
+      await page.goto(
+        designDocumentUrl("design/canvas/evidence/styles/unnamed", "desktop"),
+      );
+      const evidence = page.locator(".cv-evidence .mbk-comparison-evidence");
+      const cards = await openStylesheetCards(evidence, 1);
+      await expectEvidenceFiles(evidence, [[STYLES, [[UNNAMED_LEAD, []]]]]);
+      await expect(evidenceHeaders(cards)).toHaveAccessibleName(
+        "styles.css generated/",
+      );
     });
 
     test("the shared Excluded and Matched card spaces its excluded file and excluded content with the card spacing", async ({
@@ -50,14 +85,16 @@ export function registerDesignStylesheetEvidence() {
         "design/canvas/evidence/styles",
       ]) {
         await page.goto(designDocumentUrl(route, "desktop"));
-        const spacing = await page
-          .locator(".cv-evidence .mbk-comparison-evidence")
-          .evaluate((card) =>
-            [...card.querySelectorAll(":scope > .mbk-evidence-files ~ *")].map(
-              (element) =>
-                `${element.tagName.toLowerCase()} ${getComputedStyle(element).marginTop}`,
-            ),
-          );
+        const evidence = page.locator(".cv-evidence .mbk-comparison-evidence");
+        await openStylesheetCards(evidence, 1);
+        await expectEvidenceFiles(evidence, MATCHED_FILES);
+        await expectExcludedFiles(evidence, ["generated/excluded.css"]);
+        const spacing = await evidence.evaluate((card) =>
+          [...card.querySelectorAll(":scope > .mbk-evidence-files ~ *")].map(
+            (element) =>
+              `${element.tagName.toLowerCase()} ${getComputedStyle(element).marginTop}`,
+          ),
+        );
         // The excluded sentence, its lead and its list, then Welcome's
         // excluded content, each list followed by fourteen pixels.
         expect(spacing, route).toEqual(["p 14px", "p 8px", "ul 8px", "p 14px"]);
@@ -85,16 +122,9 @@ export function registerDesignStylesheetEvidence() {
         page.locator('.cv-frame[data-cv-kind="document"]'),
       ).toContainText("Next steps");
       const evidence = page.locator(".cv-evidence [data-page-evidence]");
-      await expect(evidence).toContainText(
-        "Changes to these files may affect this page:",
-      );
-      await expect(evidence.locator(".mbk-evidence-files > li > p")).toHaveText(
-        [
-          "These changed styles also apply outside the changed components on this page:",
-          "Changed styles that apply to this page:",
-          "This change can apply anywhere on the page, so the page stays in Changes:",
-        ],
-      );
+      await expect(evidence).toContainText(PAGE_FILES_LEAD);
+      await openStylesheetCards(evidence, 2);
+      await expectEvidenceFiles(evidence, PAGE_FILES);
     });
 
     test("an affected screen opens in its comparison", async ({ page }) => {

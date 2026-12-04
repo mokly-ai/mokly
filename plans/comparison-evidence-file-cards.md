@@ -157,11 +157,13 @@ Report: `.context/comparison-evidence-file-cards/reports/m2-docs-implementor.md`
 
 Depends on: 1
 
-- [ ] Move the viewer and tooling tests that assert the old markup to the
+- [x] Move the viewer and tooling tests that assert the old markup to the
       cards, with every assertion kept.
-- [ ] Open the card first in each browser spec that checks a selector of a
+- [x] Open the card first in each browser spec that checks a selector of a
       case with several files.
-- [ ] Run each changed browser spec 10 times.
+- [x] Run each changed browser spec 10 times.
+
+Report: `.context/comparison-evidence-file-cards/reports/m3-non-ui-implementor.md`.
 
 ## Milestone 4: Verification, commit, review, and pull request
 
