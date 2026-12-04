@@ -11,7 +11,7 @@
 - **Terms:**
   - **Entry `sourcePath`:** the field `details.sourcePath` of each entry of the catalogue index `mokly-viewer/index.json`. It names the authored file of the entry by its repository path. The generated type requires it: `sourcePath: string` at `packages/model/src/generated/catalogue/CatalogueDetails.ts:20`.
   - **Path rule:** the rule for a source path in `docs/protocol/mokly-instances.md`, section "Optional Invocation Source". It permits no absolute path, drive prefix, URL, backslash, NUL, empty or dot segment, or `..` escape. Every Rust copy of it rejects every colon.
-  - **Receiver:** a service that accepts an uploaded build. `crates/mokly-model/README.md:96` says that receivers read uploads with `readers::index_lenient` and `readers::detail_lenient`.
+  - **Receiver:** a service that accepts an uploaded build. `crates/mokly-model/README.md:90` says that receivers read uploads with `readers::index_lenient` and `readers::detail_lenient`.
 - **Background:**
   - `mokly-model` has two readers of a catalogue index. The strict reader `readers::index` rejects an entry whose `sourcePath` holds a colon with `ContractViolation::SourcePath` (`public_validation.rs:170-180`). The lenient reader `readers::index_lenient` rejects it earlier, in its privacy scan, with `ContractViolation::PublicPath` (`public_privacy.rs:85-90` and lines 117-122).
   - The segment grammar of entry paths is not the path rule (`docs/protocol/mokly-paths.md`, section "Segment Grammar"). A declared path exempts the file name from the grammar. The `dir` of a root, such as `my:specs`, is no route segment, so its files need no declared path.

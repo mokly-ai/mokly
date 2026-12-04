@@ -14,7 +14,7 @@
     `mokly publish`, such as Mokly Cloud. `docs/protocol/mokly-upload-exchange.md`
     gives the exchange.
   - **Lenient readers:** `readers::index_lenient` and `readers::detail_lenient`
-    in `crates/mokly-model/src/readers.rs:60` and `:92`. They apply the
+    in `crates/mokly-model/src/readers.rs:66` and `:98`. They apply the
     core's reader rules, but they ignore additive unknown fields.
   - **`mokly-model`:** the Rust crate of the Mokly core that owns the public
     shapes, the format numbers, and their readers. It is a crate of the
@@ -80,6 +80,25 @@
     256 inside prop data, and at 5,000,000 visited values.
   - The strict readers `readers::index` and `readers::detail` stay. They
     reject every unknown field.
+  - The lenient readers share the version gate of `decode_with_mode` in
+    `crates/mokly-model/src/readers.rs`. It reads `schemaVersion` with
+    `Value::as_u64`, so it rejects a version written as a decimal, such as
+    `10.0`, with `ReadError::Version`. The version probe of the cloud,
+    `schema_version` in `crates/mkc-mokly-contract/src/json.rs:35`, accepts a
+    decimal or exponent spelling of a non-negative integer of at most
+    9,007,199,254,740,991. On 2026-12-04 Cal chose that portable integer rule
+    for element maps only, so the gate of the lenient readers keeps its
+    result. The Mokly writer writes the integer 10, so only an index from
+    another writer has `schemaVersion` written as `10.0`. This task chooses
+    the answer to such an index, and both answers are possible:
+    - 426 `upload-unsupported-version`: the receiver reads the version
+      with the gate of the lenient readers. The CLI then reports that the
+      receiver does not support the format, although the index has
+      version 10.
+    - 400 or 422: the receiver keeps its own probe first, which accepts the
+      version, and the content check rejects the index, because
+      `index_lenient` returns `ReadError::Version`. The CLI then reports
+      `upload-invalid-bundle`.
   - `docs/protocol/mokly-catalogue-serialization.md`, section Versions, gives
     the lenient rule:
     - The check reads the fields that the version defines and ignores any
@@ -128,11 +147,14 @@
     lists it as a breaking change of release 0.19.0, dated 2026-11-12.
   - In `@mokly/viewer` 0.19.0, `readCatalogueIndex` and `readEntryDetail`
     check only the format version, and then they return a copy of the
-    value. So they trust the content. See
-    `packages/viewer/src/catalogue/index_reader.ts:12-18` and
-    `packages/viewer/src/catalogue/detail_reader.ts:12-18`, which are the
-    same at the tag `v0.19.0`. The readers of 0.18.0 still checked every
-    field.
+    value. So they trust the content. The readers of 0.18.0 still checked
+    every field. At the head of the element inspection branch on
+    2026-12-04, the same readers still check only the version, through
+    `checkCatalogueIndex` and `checkEntryDetail`, which require index
+    version 10 and entry detail version 4
+    (`packages/viewer/src/catalogue/index_reader.ts:14-16` and lines 25-30,
+    and `packages/viewer/src/catalogue/detail_reader.ts:14-16` and lines
+    23-28).
   - The app embeds the workspace `@mokly/viewer` of this repository, at
     0.19.0 or later, with these readers.
   - Facts about Mokly Cloud, checked on 2026-11-18 at its `main` commit
@@ -151,9 +173,11 @@
       crate.
     - The receiver reads no entry detail.
     - The receiver reads the index only with its own parser,
-      `crates/mkc-mokly-contract/src/index.rs:28-43`. The parser accepts
-      index version 9 only, and it answers 426 for another version. It
-      checks only the index fields that the receiver reads.
+      `crates/mkc-mokly-contract/src/index.rs:28-43`. On 2026-11-18 the
+      parser accepted index version 9 only, and it answered 426 for another
+      version. Since commit `a52bb078a` of 2026-12-02 it accepts index
+      version 10 only (`index.rs:30`). It checks only the index fields that
+      the receiver reads.
   - So no part of Mokly Cloud checks the content of an upload beyond the
     read index fields. The Mokly pages and the cloud pages that the last Task
     step names carry status lines for this gap.
@@ -212,10 +236,12 @@
      `docs/architecture/package-boundary.md`. Keep status clauses owned by
      other follow-up items. Remove the status lines that link this item from
      the cloud pages `docs/protocol/cloud/publication-review.md`,
-     `docs/protocol/cloud/mokly-artifact-compatibility.md`,
      `docs/protocol/cloud/publication-upload-validation.md`,
      `docs/protocol/cloud/publication-upload-exchange.md`, and
-     `docs/protocol/cloud/viewer-catalogue.md`. Update the sentence of
+     `docs/protocol/cloud/viewer-catalogue.md`. From the status line of
+     `docs/protocol/cloud/mokly-artifact-compatibility.md`, remove only the
+     receiver clause. Keep its clause on the element maps of the app's
+     viewer and its clause on the cloud element comments step. Update the sentence of
      `crates/mkc-mokly-contract/README.md` that says which index fields the
      reader checks.
 - **Impact if no action:** Cloud already runs `@mokly/viewer` 0.19.0, which
@@ -231,9 +257,10 @@
   already exist.
 - **Done when:** The deployed Cloud receiver rejects the bad upload with 400
   or 422, and the CLI reports `upload-invalid-bundle`. It accepts the good
-  upload, and the embedded viewer shows that catalogue. The status lines
-  that link this item are gone from the Mokly pages and from the five cloud
-  pages that the Location names.
+  upload, and the embedded viewer shows that catalogue. The clauses that
+  link this item are gone from the status lines of the Mokly pages and of
+  the five cloud pages that the Location names, and the other clauses of
+  those lines stay.
 - **Related:**
   - [cloud-compatibility-stale-version-claims.md](./cloud-compatibility-stale-version-claims.md)
     adds the marker gate to the decision in the "Version Boundary" section
@@ -281,12 +308,6 @@
     This task answers 426 for an unsupported version and 400 or 422 for a
     failed check. So whichever of the two items lands second must check the
     answer that each reader error gets.
-  - [map-readers-disagree-on-json-input.md](./map-readers-disagree-on-json-input.md)
-    changes the same version step in its option D: the gate of
-    `crates/mokly-model/src/readers.rs` rejects `schemaVersion` written as
-    `10.0`, which the version probe of `crates/mkc-mokly-contract` accepts.
-    So whichever of the two items lands second must check the answer that
-    this task gives for such a document.
   - [version-failure-card-offers-only-reload.md](./version-failure-card-offers-only-reload.md)
     shares a cause: until this task lands, an upload with an older entry
     detail version is stored and shows the version failure card, whose only
@@ -302,3 +323,4 @@
     `readers::detail_lenient` rejects such a detail with
     `ContractViolation::PublicPath`, before `detail_context::validate_with`
     runs. Its option B keeps the core from writing such a source.
+  - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same gates. That item keeps one list of the receiver's version gates on the cloud pages, and this task decides the answer of the receiver for a version written as `10.0`. Whichever item lands second keeps the list true.

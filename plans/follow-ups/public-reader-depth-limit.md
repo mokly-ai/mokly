@@ -86,6 +86,7 @@
     link, the same file. Its option A adds a `from_str` variant to
     `bounded_json`, which must keep the 256-level limit that D here makes the
     only depth limit of both reader modes. Neither item waits for the other.
+  - [readers-keep-separate-version-gates.md](./readers-keep-separate-version-gates.md): the same function. Its option A replaces the version check of `decode_with_mode`, which runs right before the privacy walk that the options here change. Whichever item lands second keeps that order. Neither item waits for the other.
 - **Recommendation:** D. One decoder limit accepts every record that Mokly
   writes, bounds the work, and needs no key names. B keeps a second limit
   whose reason is gone. The walk no longer recurses, its node limit bounds

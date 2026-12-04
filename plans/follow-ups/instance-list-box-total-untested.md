@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, the finding check of finding 84 of review round 1 of Milestone 5, outside the scope. Review round 2 found the gap again as finding 89.
-- **Location:** `packages/frame/src/probe/inspection.ts:38-53` (`measure`), `packages/frame/src/probe/box_budget.ts:1-11`, `packages/frame/src/probe/elements.ts:107-111` (the element list's calls, for option B), `packages/frame/tests/probe_elements.test.ts:152-195`, `packages/frame/tests/probe_element_pick.test.ts:87-95`, `tests/probe_schema.test.ts:228-233`
+- **Location:** `packages/frame/src/probe/inspection.ts:38-53` (`measure`), `packages/frame/src/probe/box_budget.ts:1-11`, `packages/frame/src/probe/elements.ts:114-118` (the element list's calls, for option B), `packages/frame/tests/probe_elements.test.ts:152-195`, `packages/frame/tests/probe_element_pick.test.ts:87-95`, `tests/probe_schema.test.ts:228-233`
 - **Reason:** The remaining test gap is older than the branch that found it.
 
 - **Terms:**

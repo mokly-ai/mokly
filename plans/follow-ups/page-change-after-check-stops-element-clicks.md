@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of `plans/element-inspection.md` listed after the review of pull request #697.
-- **Location:** `docs/protocol/mokly-frame-elements.md:85-89` and lines 91-99, section "Element Under The Pointer", and lines 58-68, section "Runtime Check". `docs/protocol/mokly-viewer-layers.md:189-205`, section "Frames Without Element Details". `docs/protocol/mokly-viewer-element-selection.md:148-162`, section "Maps". `packages/frame/src/probe/elements.ts:53-64` (`verify` and `checked`) and lines 85-92 (`__eventElement`). `packages/frame/src/probe/runtime.ts:207-211` (`mutated`).
+- **Location:** `docs/protocol/mokly-frame-elements.md:85-89` and lines 91-99, section "Element Under The Pointer", and lines 58-68, section "Runtime Check". `docs/protocol/mokly-viewer-layers.md:189-205`, section "Frames Without Element Details". `docs/protocol/mokly-viewer-element-selection.md:148-162`, section "Maps". `packages/frame/src/probe/elements.ts:60-71` (`verify` and `checked`) and lines 92-99 (`__eventElement`). `packages/frame/src/probe/runtime.ts:207-211` (`mutated`).
 - **Reason:** No requirement says what Inspect shows when a checked page stops matching its check. Each option but A adds behaviour at the frame or the viewer boundary.
 
 - **Source:** Review.
@@ -18,7 +18,7 @@
   - Its reason: "the frame withholds an element's number when the page no longer matches the check, because the number can name another element of the map" (lines 91-94).
   - Mokly Cloud frames run page scripts, with the sandbox tokens `allow-scripts` and `allow-same-origin` (`docs/protocol/cloud/viewer.md:114-115`). A same-origin mount of Serve runs no page script.
   - A page script can add or remove elements after the check passed. Examples are a menu that renders its list when it opens, a toast, and a list that loads more rows.
-  - After a child list change, the frame drops its element list and sends a `geometry` event (`runtime.ts:207-211`). The next event then compares a new count with the checked count (`elements.ts:53-64`).
+  - After a child list change, the frame drops its element list and sends a `geometry` event (`runtime.ts:207-211`). The next event then compares a new count with the checked count (`elements.ts:60-71`).
   - So after such a change, no event of the mount carries `element`, also for an element whose number did not move. A click outside every component then sends no event (lines 96-99). An element request rejects with `invalid-boundary`.
   - The viewer reads the map and runs the check when the frame first shows in Inspect (`docs/protocol/mokly-viewer-element-selection.md:148-162`). No rule makes it check again, and no message tells it that the page stopped matching.
   - The Layers tree shows component rows only, with the line "Element details aren’t available for this frame.", for three kinds of frame (`docs/protocol/mokly-viewer-layers.md:189-205`). They are a mount without element methods, a missing or broken map, and "a frame whose runtime check failed".

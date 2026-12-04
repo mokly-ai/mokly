@@ -6,7 +6,9 @@
   that its first implementation review split off finding 11. Updated on
   2026-12-02 with the variants of the element map reader, a new count of
   the variants that the tests name, and the rules that PR #223 changed.
-  Updated on 2026-12-03 with the variant `ElementRegion`.
+  Updated on 2026-12-03 with the variant `ElementRegion`. Updated on
+  2026-12-04 with the element map variants `ElementOwner` and
+  `ElementPlace`, which replaced `ElementPlacement`.
 - **Location:** `crates/mokly-model/src/read_contract.rs:7`,
   `crates/mokly-model/src/public_validation.rs:181-192`,
   `crates/mokly-model/src/detail_context.rs:74-88`,
@@ -14,7 +16,7 @@
   `crates/mokly-model/src/versions.rs:8`,
   `crates/mokly-model/src/_tests_/public_contract_tests.rs:1`,
   `crates/mokly-model/src/_tests_/public_reader_tests.rs:105-107` and lines
-  115-139, `crates/mokly-model/src/_tests_/usage_context_tests.rs:140-145`,
+  137-161, `crates/mokly-model/src/_tests_/usage_context_tests.rs:143-148`,
   `crates/mokly-model/src/_tests_/detail_context_tests.rs:108-141`,
   `crates/mokly-model/src/_tests_/reader_tests.rs:8`,
   `crates/mokly-model/src/_tests_/comparison_eligibility_tests.rs:42-48`,
@@ -40,17 +42,26 @@
     `ContractViolation`.
   - On 2026-10-30 the enum had 59 variants. The tests under
     `crates/mokly-model/src/_tests_/` named 18 of them directly.
-  - On 2026-12-02 and 2026-12-03 the element map reader `element_map::read`
-    added ten variants, so the enum has 69: `ElementMapSize`, `ElementShape`,
-    `ElementRows`, `ElementCount`, `ElementChecksum`, `ElementReference`,
-    `ElementParent`, `ElementRegion`, `ElementPlacement`, and
-    `ElementSourcePath`. The test `shared_corpus_enforces_each_element_map_rule`
-    in `crates/mokly-model/src/_tests_/element_map_reader_tests.rs` reads at
+  - From 2026-12-02 to 2026-12-04 the element map reader `element_map::read`
+    added eleven variants, so the enum has 70: `ElementMapSize`,
+    `ElementShape`, `ElementRows`, `ElementCount`, `ElementChecksum`,
+    `ElementReference`, `ElementParent`, `ElementRegion`, `ElementOwner`,
+    `ElementPlace`, and `ElementSourcePath`. `ElementRegion` covers the region
+    key form and the root position, `ElementOwner` the owner order of a row,
+    and `ElementPlace` the place of a region that holds no element. The test
+    `shared_corpus_enforces_each_element_map_rule` in
+    `crates/mokly-model/src/_tests_/element_map_reader_tests.rs` reads at
     least one rejected map for each of these rules from
     `packages/viewer/tests/fixtures/element-maps/cases.json`. Its `shape`
     rule accepts `ReadError::Invalid` as well as `ElementShape`.
-  - The merged tests under `crates/mokly-model/src/_tests_/` name 36
-    of the 69 variants directly, as `ContractViolation::` paths. The helper
+  - On 2026-12-04 the map reader also got a memory limit. Past the memory
+    budget of one element reference lookup, it returns `ReadError::TooLarge`,
+    a `ReadError` variant, not a `ContractViolation`. So that limit changes
+    none of the counts here.
+  - At the head of the element inspection branch on 2026-12-04, the tests
+    under `crates/mokly-model/src/_tests_/` name 37 of the 70 variants
+    directly, as `ContractViolation::` paths. On `origin/main` at commit
+    `327a80652`, the enum has 59 variants, and the tests name 26. The helper
     `reject` of `comparison_eligibility_tests.rs:42-48` checks two more by
     their error text: `ComponentComparisonEligibility` at line 60 and
     `ComparisonEligibility` at line 77. So 31 variants have no test that
@@ -89,7 +100,7 @@
   duplicate check at line 183 passes every test. Many mutation tables also
   assert only `is_err()`, for example
   `crates/mokly-model/src/_tests_/public_reader_tests.rs:105-107` and
-  `crates/mokly-model/src/_tests_/usage_context_tests.rs:140-143`. Line 145
+  `crates/mokly-model/src/_tests_/usage_context_tests.rs:143-146`. Line 148
   of the same file also asserts only `is_err()`. A reader that returns the
   wrong violation then still passes.
 - **Impact if no action:** A host or a receiver can accept a payload that
@@ -124,7 +135,9 @@
   through the compiler, and each of them adds a new rejection.
 - **Wider fix:** D. Each later variant then needs its own
   rejected document.
-- **Previous examples:** None found, as the review of PR #223 recorded.
+- **Previous examples:** None found for the whole enum. The shared corpus
+  test of the element map reader, `shared_corpus_enforces_each_element_map_rule`,
+  already holds one rejected map for each variant of that reader.
 - **Related:**
   - `plans/follow-ups/readers-keep-separate-version-gates.md`: the same tests.
     Its option A can move the shared corpus case `root-array` from `shape`
@@ -137,27 +150,9 @@
   - `plans/follow-ups/index-source-path-accepts-nul.md`: the same variant. It
     holds the choice of that option B, and its own option B gives
     `SourcePath` the same new rejected document.
-  - `plans/follow-ups/region-placement-repeats-region-order.md`: the same
-    variant. Its option D removes `ElementPlacement` and its rejected maps
-    in `cases.json`, so the enum then has 68 variants, and the tests name
-    35 of them.
-  - `plans/follow-ups/tag-checksum-work-bypasses-budget.md`: the same enum.
-    Its options A and D give the element map reader `element_map::read` a
-    typed limit error. When that error is a new `ContractViolation`
-    variant, the enum has 70 variants, and the counts of this item change.
-  - `plans/follow-ups/region-key-form-and-owner-order-unchecked.md`: the
-    same variants. Its option D reports the region key form and the root
-    position with `ElementRegion`, and the owner order with a new variant,
-    so the enum then has 70 variants. Its option F removes `ElementRegion`
-    and `ElementPlacement` with the region table. Either option changes
-    the counts of this item.
   - `plans/follow-ups/map-reader-skips-numbering-exclusions.md`: the same
     enum. Its option A can add a variant for the two numbering rules, so
     the counts of this item change with it.
-  - `plans/follow-ups/map-decoding-can-exhaust-host-memory.md`: the same
-    enum. Its options A and E give the element map reader a typed limit
-    result. When that result is a new `ContractViolation` variant, the enum
-    has 70 variants, and the counts of this item change.
   - `plans/follow-ups/colon-source-paths-break-the-index.md`: the same file
     and the same variant. Its option B changes the `sourcePath` check at
     lines 170-180 of `crates/mokly-model/src/public_validation.rs`, so the
@@ -174,12 +169,17 @@
     mutation tables that A and D here rebuild as one table test. The branch
     that lands second keeps the tables of the first. Neither item waits for the
     other.
+  - `plans/follow-ups/tree-order-check-has-two-copies.md`: the same variants.
+    Its option A shares one tree-order validator, whose reports each reader
+    maps to `ElementParent`, `ElementOwner`, or `UsageRange`. No test names
+    `UsageRange` yet, so A here gives that validator a rejected document for
+    each of the three.
 - **Recommendation:** A. It is the test that the review proposed,
   and it gives every rule a rejected document without a new rejection. D
   best protects the codebase, but its exhaustive `match` adds a compile-time
   rejection.
 - **Action:** ask the user, because A adds a test for the whole
-  contract-violation class. D also adds a compile-time rejection for a variant
-  without a test row.
+  contract-violation class, and D also adds a compile-time rejection for a
+  variant without a test row.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/usage-list-in-parent-detail.md?plain=1#L382).

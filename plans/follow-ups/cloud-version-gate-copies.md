@@ -113,6 +113,7 @@
     table at `docs/protocol/mokly-upload-validation.md:22` names the 426 of
     the envelope and the marker, but not of the index. Neither item waits for
     the other.
+  - `plans/follow-ups/receiver-read-model-validation.md`: the same gates. That task adds the lenient readers to the receiver after its version gate, and it decides the answer for a version written as `10.0`, which the receiver's probe accepts and the shared gate of `crates/mokly-model` rejects. Whichever item lands second keeps the gate list of the cloud pages true.
 - **Recommendation:** B. One list keeps every page true when a gate changes,
   at the cost of A.
 - **Action:** fix after merge, apply B, because it edits four cloud protocol

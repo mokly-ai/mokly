@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`, review item 2.
-- **Location:** `crates/mokly-html/src/normalization_annotate.rs:88` and line 94, `crates/mokly-html/src/normalization.rs:188-201`, `crates/mokly-html/src/normalized_regions.rs:97`, `crates/mokly-html/src/element_map.rs:106` (`number_body`), `crates/mokly-html/src/html_arena.rs:88-131`, `crates/mokly-html/src/html_sink.rs:19-24`, `crates/mokly-html/src/pipeline/runner.rs:70-73`, `docs/protocol/mokly-element-map.md` (the `source` rule of section "Format").
+- **Location:** `crates/mokly-html/src/normalization_annotate.rs:88` and line 94, `crates/mokly-html/src/normalization.rs:191-204`, `crates/mokly-html/src/normalized_regions.rs:102`, `crates/mokly-html/src/element_map.rs:151` (`number_body`), `crates/mokly-html/src/html_arena.rs:88-131`, `crates/mokly-html/src/html_sink.rs:19-24`, `crates/mokly-html/src/pipeline/runner.rs:70-73`, `docs/protocol/mokly-element-map.md` (the `source` rule of section "Format").
 - **Reason:** The problem needs misnested formatting around a component, and the fix does not get harder after the merge, so it waits under the fix rule for a rare Medium product bug.
 
 - **Source:** Review.
@@ -13,8 +13,8 @@
   - **Parser copy:** an element that the HTML parser creates to continue a formatting element, such as `b` or `a`, after it repairs the tree. The copy repeats the tag and the attributes of the original, but no start tag of the author created it.
   - **Repair marker:** the temporary `data-mokly-normalize` attribute that carries an element's metadata, its source included, through the final parse of the composed document.
 - **Background:**
-  - The core composes a document and serializes it with a repair marker on each element outside plaintext mode: `normalization_annotate.rs:88` moves the element's source into the repair metadata, and line 94 sets the marker. It then parses the bytes again with scripting off. `normalization::metadata` (`normalization.rs:188-201`), which `normalized_regions.rs:97` calls for each element, copies the metadata of each marker onto the element that carries it.
-  - The element map writes `element.source` for each row (`number_body` in `element_map.rs`, line 106).
+  - The core composes a document and serializes it with a repair marker on each element outside plaintext mode: `normalization_annotate.rs:88` moves the element's source into the repair metadata, and line 94 sets the marker. It then parses the bytes again with scripting off. `normalization::metadata` (`normalization.rs:191-204`), which `normalized_regions.rs:102` calls for each element, copies the metadata of each marker onto the element that carries it.
+  - The element map writes `element.source` for each row (`number_body` in `element_map.rs`, line 151).
   - The map contract gives a source only to an element whose start tag an HTML screen or component template authored. An element that the parser implies has none.
   - The authored parse already keeps parser copies without a source: `html_arena.rs:88-131` and `html_sink.rs:19-24` record which element each start tag creates. The test `formatting_clones_do_not_take_a_later_start_tag_position` in `crates/mokly-html/src/_tests_/pipeline_tests.rs:84` covers it.
 - **Problem:** A screen with `<p><b>Before <ui-card></ui-card> After</b></p>`, where `ui-card` renders a `div`, makes the final parse create copies of `b`. The parser copies the repair marker onto each copy, so restoration gives every copy the source of the one authored `b`. The map then shows parser copies as authored elements with that tag's location.

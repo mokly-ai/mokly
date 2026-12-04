@@ -46,7 +46,7 @@
   a recorded exception.
 - **Related:** [changed-files-have-no-length-check.md](changed-files-have-no-length-check.md):
   the shared wider fix, a length check for changed Markdown outside
-  `docs/protocol/`. This item is a current case of its class.
+  `docs/protocol/`. This item is a current case of its class. [crate-topic-pages-skip-link-check.md](crate-topic-pages-skip-link-check.md): the same cause. The link check reads no page beside a README unless the page is named `README.md`. Its option C, which follows the links of each README, would read the pages of B here too. Its option B covers only `crates/`.
 - **Recommendation:** D. Module comments keep mechanics beside their owners and
   leave the README as an entry-point index, as the documentation rules require.
 - **Action:** fix after merge, apply D, because the documentation rules move

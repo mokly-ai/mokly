@@ -2,19 +2,28 @@
 
 `mokly-element-match` aligns the earlier and later element maps of one view.
 A host can use it to follow an element reference across builds. The crate
-exports the `mokly-model` reader, checked map type, and read error.
+exports the `mokly-model` reader, checked map type, read error, and lookup
+budget.
 
 ## Responsibilities
 
 - Pair owner regions by kind and key, and repeated regions in table order, including the entry's own rows.
 - Return alignment results in earlier element-number order.
 - Keep scored guesses distinct from the matches based on anchors and unique identity.
+- Keep each lookup, two map reads and one alignment, within one work budget and one memory budget.
 
 ## What This Crate Does
 
-`read(&[u8]) -> Result<CheckedElementMap, ReadError>` checks each map.
-`align(earlier: &CheckedElementMap, later: &CheckedElementMap) -> Result<Vec<ElementMatch>, AlignError>`
-returns one result per earlier element when it fits the work budget.
+A lookup starts with `LookupBudget::new()`, or `LookupBudget::default()`, the
+memory budget of one reference lookup.
+`read(bytes: &[u8], budget: &mut LookupBudget) -> Result<CheckedElementMap, ReadError>`
+checks each map, and returns `ReadError::TooLarge` when the read would pass the
+budget.
+`align(earlier: &CheckedElementMap, later: &CheckedElementMap, budget: LookupBudget) -> Result<Vec<ElementMatch>, AlignError>`
+consumes the budget of both reads. It returns one result per earlier element
+when the call fits the work budget and the memory budget. A map read on another
+budget gives `AlignError::BudgetMismatch`. A read of one map on its own, such
+as in a test, uses a fresh budget.
 
 `align` returns `Present` for a row in an anchored run. When unique equal runs
 cross, the alignment prefers ordered chains with the most rows without an
@@ -70,13 +79,23 @@ The call checks each charge before it does the work. When a charge would
 exceed the budget, it returns `AlignError::TooLarge`. The host can then show
 that it cannot follow the reference.
 
-| Stage                   | Work charged                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------ |
-| String IDs              | One unit per UTF-8 byte of each string and region key, plus 32 per input slot. |
-| Regions and row setup   | Region and row visits, pairing lookups, and result and usage slots.            |
-| Anchors                 | Gap and run visits, row comparisons, index operations, and chain tree steps.   |
-| Identities and position | Row and identity visits, reservation index operations, and anchor windows.     |
-| Scoring                 | Row visits, subset entries, index operations, candidate scores, and claims.    |
+One lookup also has a memory budget of `LOOKUP_MEMORY_BUDGET`, 1,073,741,824
+bytes (1 GiB). The budget starts with space for two input buffers at the file
+limit. Each read reserves its decoder scratch, its strings, regions, and rows,
+and its validation tables. The alignment reserves each of its tables, its
+result included. Each reservation comes before the allocation, and it is
+released when its storage is freed. Each slot and allocation has a fixed byte
+cost, so the count is the same on every platform. Past the budget, `read`
+returns `ReadError::TooLarge` and `align` returns `AlignError::TooLarge`.
+`CheckedElementMap` stays `Send` and `Sync`, and `LookupBudget` is `Send`.
+
+| Stage                   | Work charged                                                                   | Memory reserved                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| String IDs              | One unit per UTF-8 byte of each string and region key, plus 32 per input slot. | The hash table of string IDs and one ID array for the strings and region keys of both maps.                  |
+| Regions and row setup   | Region and row visits, pairing lookups, and result and usage slots.            | One reservation for the region keys of each region, the rows of each region, and the result and usage slots. |
+| Anchors                 | Gap and run visits, row comparisons, index operations, and chain tree steps.   | The gaps, the runs, and the arrays and tree of the chain.                                                    |
+| Identities and position | Row and identity visits, reservation index operations, and anchor windows.     | The trees of the reserved pairs.                                                                             |
+| Scoring                 | Row visits, subset entries, index operations, candidate scores, and claims.    | The subset arrays of the candidate index and the tree of claims.                                             |
 
 An ordered index operation costs `1 + floor(log2(max(1, n)))` units for `n` entries.
 An insertion allows for one more entry. A sort charges that rate for each
@@ -111,10 +130,15 @@ cargo nextest run -p mokly-element-match
 cargo test --doc -p mokly-element-match
 ```
 
+The test binary `tests/lookup_memory_tests.rs` uses a counting allocator to
+check that the real allocations of a lookup stay within the count. A layout
+test checks each fixed cost on 64-bit targets.
+
 ### Key Code
 
-- `align` applies each matching step and returns `ElementMatch` results. [`src/alignment.rs`](./src/alignment.rs)
-- `Work::new` starts the meter with the default budget. Tests can use `Work::with_limit`. The module defines `AlignError`. [`src/work.rs`](./src/work.rs)
+- `align` checks that both maps belong to its budget, applies each matching step, and returns `ElementMatch` results. [`src/alignment.rs`](./src/alignment.rs)
+- `Work::new` takes the `LookupBudget` of the lookup and starts the work meter with the default work budget. Tests can use `Work::with_limit`. The module defines `AlignError`, with `TooLarge` and `BudgetMismatch`. [`src/work.rs`](./src/work.rs)
+- `LookupBudget`, `LOOKUP_MEMORY_BUDGET`, and the budgeted tables `BudgetVec`, `BudgetHashMap`, and `BudgetTree` live in the doc-hidden module `element_map_memory` of `mokly-model`. Each table reserves its bytes before it allocates. [`../mokly-model/src/element_map_memory/mod.rs`](../mokly-model/src/element_map_memory/mod.rs)
 - One hash map assigns string IDs shared by both maps. [`src/strings.rs`](./src/strings.rs)
 - Region pairing groups rows by owner. [`src/regions.rs`](./src/regions.rs)
 - Anchor selection finds equal rows and runs shared by the best ordered chains. [`src/anchors.rs`](./src/anchors.rs), [`src/anchor_runs.rs`](./src/anchor_runs.rs), [`src/anchor_chain.rs`](./src/anchor_chain.rs)

@@ -2,9 +2,9 @@
 
 - **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
-- **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: user item 98, engine review 2 finding 2, with user decisions 98 B, 147 B, and the one-tokenizer decision. Updated on 2026-12-02 with the rule for nested `noscript` end tags.
-- **Location:** `crates/mokly-html/src/normalization.rs:88`,
-  `crates/mokly-html/src/serialize.rs:51`,
+- **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: user item 98, engine review 2 finding 2, with user decisions 98 B, 147 B, and the one-tokenizer decision. Updated on 2026-12-02 with the rule for nested `noscript` end tags, and on 2026-12-04 with its wrapper.
+- **Location:** `crates/mokly-html/src/normalization.rs:91`,
+  `crates/mokly-html/src/serialize.rs:47`,
   `crates/mokly-html/src/text_mode.rs:1`,
   `crates/mokly-html/src/foreign_content.rs:1`,
   `crates/mokly-html/src/noscript_text.rs:1`,
@@ -29,8 +29,8 @@
     bytes as a browser would. Then it restores Mokly's regions by repair id.
   - Text after a `plaintext` start tag must be written raw, and text before it
     escaped.
-  - `serialize::document` predicts that point with its own text-mode rules in
-    `text_mode.rs` and `foreign_content.rs`.
+  - `serialize::document_with_options` predicts that point with its own
+    text-mode rules in `text_mode.rs` and `foreign_content.rs`.
   - `reparse` checks the prediction: the parse must confirm the predicted
     `plaintext` element and each raw-text start by repair id.
   - Otherwise it serializes again with all text escaped and prediction off.
@@ -48,6 +48,16 @@
     states it. Inside an HTML `noscript`, the served bytes hold no end tag of
     an inner element named `noscript`, so browsers with and without scripts
     end the outer element at the same point.
+  - On 2026-12-04 Cal chose how the rule writes a nested `noscript` that no
+    enclosing end tag closes first. An empty SVG or MathML `noscript` closes
+    in its start tag. Any other such element keeps its name and attributes
+    inside a wrapper whose end tag closes it, an HTML `applet`, an SVG `g`,
+    or a MathML `mrow`. It advances its parser context
+    through the wrapper, so the end tag of the wrapper joins the enclosing end
+    tags. In both serialization passes of `reparse`, each generated wrapper
+    carries a private mark. The parse check of `normalized_regions.rs` reads
+    the mark and treats the wrapper as transparent, and the restored tree
+    drops the mark.
   - That rule lives in `noscript_tags.rs` and in `following_closers` of
     `serialize.rs`. It reads the same namespace and `noscript` count, the
     count of open HTML `template` elements, and the end tags that enclose the
@@ -74,7 +84,9 @@
     namespace and the open HTML `noscript` count that the raw-text guard
     uses. It keeps or replaces in the same way the enclosing end-tag context
     and the open HTML `template` count that the nested `noscript` rule uses
-    in both serialization passes. Effort: Large.
+    in both serialization passes. It keeps the private mark of each generated
+    wrapper in each pass that `reparse` parses, so that the parse check still
+    treats the wrapper as transparent. Effort: Large.
 - **Left out:** Only two approaches exist: predict the parser's choice and
   check it, or let the parser choose. A is the first, and B is the second.
 - **Wider fix:** B. The parser alone decides the plaintext point, so no copy
@@ -88,7 +100,7 @@
   the tree. PR #239 landed it too, so html5ever's tree builder now chooses
   every text mode. PR #239 merged on 2026-10-28 as the squash commit
   `02eec9371`.
-- **Related:** `plans/follow-ups/element-map-parser-copies-take-authored-source.md` changes the same `normalization::reparse`, and option B here adds a parse that its copy mark must survive. `plans/follow-ups/shadow-template-moves-in-final-reparse.md` and `plans/follow-ups/link-control-anchor-splits-inside-paragraph.md`: the same file. Both concern a parser repair of the parses that `normalization.rs` runs, and B here changes the passes of `reparse`. No option of the three depends on another. `plans/follow-ups/private-comments-force-noscript-replacement.md`: the same passes. Its option D keeps regions typed until the private serializer writes them, and B here changes the private serialization passes of `reparse`, so do the two in one branch, or in order, so that the second adapts the passes that the first changes. `plans/follow-ups/nested-noscript-replacement-drops-tag-name.md`: the same code. Its option B changes the bytes that the nested `noscript` rule writes, and B here keeps or replaces the context that the rule reads. No option of either item depends on the other. `plans/follow-ups/ignore-region-drops-pre-line-feed.md`: the same file. It changes `start` in `serialize.rs`, and no option of either item depends on the other.
+- **Related:** `plans/follow-ups/element-map-parser-copies-take-authored-source.md` changes the same `normalization::reparse`, and option B here adds a parse that its copy mark must survive. `plans/follow-ups/shadow-template-moves-in-final-reparse.md` and `plans/follow-ups/link-control-anchor-splits-inside-paragraph.md`: the same file. Both concern a parser repair of the parses that `normalization.rs` runs, and B here changes the passes of `reparse`. No option of the three depends on another. `plans/follow-ups/private-comments-force-noscript-replacement.md`: the same passes. Its option D keeps regions typed until the private serializer writes them, and B here changes the private serialization passes of `reparse`, so do the two in one branch, or in order, so that the second adapts the passes that the first changes. `plans/follow-ups/ignore-region-drops-pre-line-feed.md`: the same file. It changes `start` in `serialize.rs`, and no option of either item depends on the other. `plans/follow-ups/core-document-composition-cost.md`: the same function. That item measures the cost of each document, `normalization::reparse` included, and option B here adds a parse to `reparse`. A profile before and after B shows its cost. No option of either item depends on the other. `plans/follow-ups/renamed-tags-lose-their-source.md`: the same passes. Its options B and C change the source attribution of the final reparse, and B here changes the passes of `reparse`. No option of either item depends on the other.
 - **Recommendation:** B. The user chose it, and it removes the prediction of
   the plaintext point, one of the places where Mokly predicts a parser
   decision.

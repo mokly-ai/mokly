@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix in this branch.
 - **Added:** 2026-12-03, from the branch `calummoore/element-inspection-docs-m17-a2js`, pull request #697: the review of Milestone 17 of `plans/element-inspection.md`, which documents Browse, Inspect, and Layers.
-- **Location:** `docs/protocol/mokly-viewer-element-selection.md`, section "Maps" (lines 148-162), and `docs/protocol/mokly-viewer-layers.md`, section "Head" (lines 63-89). `plans/element-inspection.md`, design section "Delivery", which records Cal's choice of 2026-12-03 and its load rule. `docs/protocol/mokly-frame-elements.md:85-89` and line 99 (section "Element Under The Pointer"). `packages/frame/src/probe/elements.ts:85-92` (`__eventElement`) and `packages/frame/src/probe/runtime.ts:154-155` (the emit of a `click`).
+- **Location:** `docs/protocol/mokly-viewer-element-selection.md`, section "Maps" (lines 148-162), and `docs/protocol/mokly-viewer-layers.md`, section "Head" (lines 63-89). `plans/element-inspection.md`, design section "Delivery", which records Cal's choice of 2026-12-03 and its load rule. `docs/protocol/mokly-frame-elements.md:85-89` and line 99 (section "Element Under The Pointer"). `packages/frame/src/probe/elements.ts:92-99` (`__eventElement`) and `packages/frame/src/probe/runtime.ts:154-155` (the emit of a `click`).
 - **Reason:** The work waits for Milestones 26, 27, 18, 21, and 19 of `plans/element-inspection.md`, which apply option A before that plan's branch merges into `main`.
 
 - **Source:** Review.

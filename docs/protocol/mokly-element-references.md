@@ -141,10 +141,32 @@ alone was rejected, because it refuses references in large screens. The budget
 sits far above the work of the largest pair of the example catalogue, and above
 the work of each measured pair of two maps of 1,000,000 rows with one edit.
 
+One lookup, the two map reads and the alignment call that follow one
+reference, also has a memory budget of 1,073,741,824 bytes (1 GiB). The budget
+counts space for both input buffers at the file limit, the scratch space of the
+reads, the checked records of both maps, the tables of their checks, and the
+tables of the alignment, its result included. The reads and the alignment
+reserve the bytes of each table before they allocate it, and they release the
+reservation when they free the table. Each slot and each allocation has a
+fixed cost in bytes, so every platform counts the same. When a reservation
+would pass the budget, the lookup stops, and no element gets a result.
+
+Decision: one memory budget for each lookup, because the memory of a lookup
+follows the number of entries, not the file size, and one bound covers every
+table, also a table that later code adds. Compact record buffers alone were
+rejected, because they lower the memory of each map but bound no shape. A
+worker with a memory limit was rejected, because its limit counts the real
+memory of one platform, so hosts would accept different maps. A host sized
+above the worst case was rejected, because it bounds no new shape. The budget
+sits above the counted memory of each measured pair of two maps of 1,000,000
+rows with one edit, the largest of which counts 999,375,392 bytes. It refuses
+a map of one-byte strings and a map of dense region keys, both within the file
+limit.
+
 ## Results
 
-A call within its [work budget](#work-budget) gives each element of the
-earlier map exactly one result:
+A lookup within its [work and memory budgets](#work-budget) gives each element
+of the earlier map exactly one result:
 
 - `present`: a row of an anchored run. The result names the later element.
 - `present-changed`: a single changed row between anchors with the required
@@ -156,9 +178,9 @@ earlier map exactly one result:
 - `changed`: no later element, while the owner region has a pair.
 - `missing`: no later element, because the owner region has no pair.
 
-A call past its work budget gives one result for the whole call, `too-large`.
-The host then shows that it cannot follow the reference, as for a pair with a
-map that breaks a rule.
+A lookup past its work budget or its memory budget gives one result for the
+whole lookup, `too-large`. The host then shows that it cannot follow the
+reference, as for a pair with a map that breaks a rule.
 
 ## Implementation
 
