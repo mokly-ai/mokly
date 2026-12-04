@@ -128,6 +128,7 @@ The development server, on-demand rendering, the watcher, live controls, termina
 - [CLI Help And Version Bytes](./mokly-terminal-help.md)
 - [Component Controls](./mokly-component-controls.md)
 - [Mokly Build And Browse Runtime](./mokly-runtime.md)
+- [Mokly Connect](./mokly-connect.md) and its [link protocol](./mokly-connect-link.md)
 - [On-demand Serve](./mokly-on-demand.md)
 - [On-demand Serve Background Pass](./mokly-on-demand-background.md)
 - [Startup Diagnostics And Scale Fixtures](./mokly-timings.md)

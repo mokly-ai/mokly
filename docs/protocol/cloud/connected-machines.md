@@ -1,0 +1,179 @@
+# Connected Machines
+
+Status: Not built yet. [Milestone 7](../../../plans/mokly-connect.md#milestone-7-codes-and-links-in-postgres) builds the codes, the link records and the exchange, [Milestone 8](../../../plans/mokly-connect.md#milestone-8-link-listener) builds the link upgrade, the online state and the link's own check, [Milestone 9](../../../plans/mokly-connect.md#milestone-9-replicas-and-kubernetes) builds the replica routing, the Service and the link cap, and [Milestone 10](../../../plans/mokly-connect.md#milestone-10-link-notices) builds the notices.
+
+Mokly Cloud is a host of the public [connect link](../mokly-connect-link.md).
+A branch sandbox is the E2B sandbox that holds the checkout of one branch for
+the agents panel. Each branch sandbox runs [`mokly connect`](../mokly-connect.md)
+and holds one link to the API. The link carries the runner protocol of every
+agent session of the branch, and the screen requests to the serve of the
+sandbox. Only Mokly's own branch sandboxes connect. No route lets a member
+create a code.
+
+Decision: Mokly's own sandboxes also run `mokly connect`, so that the screens
+have one path in every place. Connect for members' machines only was
+rejected, because the screens then have two paths.
+
+## Codes
+
+The API creates one connect code for each start of a branch sandbox. A code
+is 128 random bits in URL-safe base64 with no padding. The API stores only
+its SHA-256. A code belongs to one sandbox record, its project and its
+branch. It expires 10 minutes after the API creates it. A code of a sandbox
+record that ended counts as unknown.
+
+The sandbox gets the code in `MOKLY_CONNECT_CODE`, the exchange URL on the
+API origin in `MOKLY_ENDPOINT`, and the sandbox ID as `--name`. Each start of
+a sandbox makes a new machine ID, so each start has a new checkout identity.
+
+## Exchange
+
+`POST /v1/connect/exchange` is the exchange of the connect link. It reads no
+session and needs no CSRF token, because the caller is a command-line
+program and the code is the credential. The API checks an exchange in the
+order below. The first check that fails answers with the `rpc-error`
+envelope of [REST transport](./rest-transport.md), and no link opens.
+
+| Check                                                                      | Refusal                    |
+| -------------------------------------------------------------------------- | -------------------------- |
+| The body is a JSON object with the fields and grammar of the link exchange | 400 `validation-failed`    |
+| The rate window of the peer IP has room                                    | 429 `rate-limited`         |
+| `linkVersion` is 1                                                         | 426, reason not chosen yet |
+| The code is known, unused and unexpired, and its sandbox record runs       | Reason not chosen yet      |
+| `repository` and `configPath` resolve to the project of the code           | 403 `permission-denied`    |
+| `branch` equals the branch of the sandbox record                           | 403 `permission-denied`    |
+
+The version check comes before the code check, so that an earlier CLI
+learns that it must update, also when its code is bad. Two refusals have no reason in the
+[REST catalogue](./rest-api.md#reason-catalogue) yet. A decision chooses
+them before the route is built.
+
+The rate window admits at most 20 attempts for each selected peer IP in 60
+seconds, in a persistent fixed window, as for
+[desktop grants](./auth-sessions.md#desktop-grants). An attempt uses
+admission once it passes the body check. The 429 answer carries a positive
+`Retry-After` in seconds. [REST trusted proxies](./rest-proxies.md) select
+the peer IP. Decision: the exchange gets a rate window, because the route is
+public and a loop of exchanges stays under every count cap. Accepted risk:
+when E2B sends many sandboxes through one address, sandbox starts wait for
+the window.
+
+When every check passes, the API closes the earlier link of the sandbox with
+close code 4409 and marks the code as used. It then answers 200 with a new
+link token and these values:
+
+- `linkUrl` is `/v1/connect/link` on the API origin, with the `wss` scheme.
+- `hostOrigin` is the origin from which the app frames the screens of the
+  sandbox.
+- `viewerUrl` is the address of the branch of the sandbox in the app.
+
+Decision: a new exchange replaces the earlier link of its sandbox, so that a
+restarted `mokly connect` never leaves two links for one sandbox.
+
+## Link Tokens
+
+A link token is 256 random bits in URL-safe base64 with no padding. The API
+stores only its SHA-256. A link token belongs to one sandbox record: its
+project, its branch and the record. It works until that record ends. A pause
+of the sandbox keeps the token, because the resumed sandbox runs the same
+`mokly connect` process with the token in its memory. Decision: the token
+belongs to the sandbox, not to a member, because no member runs the command
+in a Mokly sandbox. The agents panel checks the sender of each message.
+
+## Link Upgrade
+
+`GET /v1/connect/link` upgrades the request to the socket of the link. It
+reads the link token from `Authorization: Bearer`. It reads no session and
+needs no CSRF token. The API checks an upgrade in the order below.
+
+| Check                                                        | Refusal                    |
+| ------------------------------------------------------------ | -------------------------- |
+| The request asks for a WebSocket upgrade with a bearer token | 400 `validation-failed`    |
+| The token names a link whose sandbox record runs             | 401, reason not chosen yet |
+| The replica holds fewer links than its cap                   | 503 `unavailable`          |
+
+A successful upgrade answers 101. A new socket of a link closes the earlier
+socket of that link.
+
+## The Link's Own Check
+
+Every 30 seconds, the API checks that the sandbox record of each link still
+runs and that its project still exists. When a check fails, the API closes
+the link with code 4403. Its close reason is `sandbox ended` or
+`project deleted`. A check that cannot read the database keeps the link open. The next
+check runs 30 seconds later.
+
+The API sends a ping every 25 seconds and closes a socket with code 4408
+after 60 seconds with no pong. On `SIGTERM`, a replica closes each of its
+sockets with code 1001, so that each machine reconnects to another replica.
+
+## Online State
+
+The replica that accepts a socket marks its link online and names itself in
+the link record. Each replica writes one heartbeat for itself every 30
+seconds. A closed socket makes its link offline at once. A sweeper marks
+offline each link whose replica has no heartbeat for 90 seconds. Decision:
+one heartbeat for each replica, not for each link, so that the database
+writes grow with the replicas, not with the links.
+
+The link record keeps the latest serve state, the latest branch and the
+goodbye of the status channel. The agents panel reads the record to show a
+branch sandbox as starting, live or reconnecting, and to find a lost sandbox.
+
+Offline alone never ends a link. A paused sandbox has no socket, and its
+resume brings the same link back. The agents panel decides when a sandbox is
+lost, under agents-panel decision 151 A, and ends its record. The link's own
+check then ends the link.
+
+## Notices
+
+A trigger on the link records sends a live notice for each change of a link:
+online, offline, serve state, branch, goodbye and end. The notice kind is
+`connect-link`. Its `id` is the link ID. Its `sequence` grows with each
+change of the link. The trigger calls `mkc_live_notice` in the write
+transaction, so a rolled-back write sends no notice. The agents panel names
+the read that follows a notice.
+
+## Turn Cap
+
+Mokly stops a turn after 2 hours with a runner `stop` on the link, under
+agents-panel decision 42 B. While the link is down, the `stop` waits for the
+link. The expiry of the turn token ends the model requests of the turn.
+
+## Replicas
+
+The session host serves the screens of a branch sandbox to the readers of
+the app. Each replica serves an internal route for screen requests on a port
+that only pods reach. A network policy admits only the API and the catalogue
+server to that port. A replica or the session host sends each screen request
+to the replica that holds its link. A screen request carries no cookie and no
+credential header of a reader. Runner commands of other replicas reach the
+replica that holds the link through a Postgres notice.
+
+## Deployment
+
+The `/v1/connect/` prefix of the API origin goes to its own Service, whose
+load balancer keeps a request open for up to 3,600 seconds. A preview
+environment gives the same prefix an Ingress with read and send timeouts of
+3,600 seconds. Decision: on the GCP load balancer this timeout also ends a
+WebSocket, so each link reconnects at least once an hour, and the reconnect
+path stays in use.
+
+## Limits
+
+Each API process has a cap on its links, as a deployment setting. A replica
+at its cap refuses an upgrade with 503 `unavailable`, and `mokly connect`
+retries after its delay. The default of the cap comes from a measurement of
+the memory of one busy link, its 1 MiB windows and one runner message of the
+largest size included, against the memory limit of the API container.
+
+Decision: a cap for each process and the exchange rate window. No cap for
+each user account applies to branch sandboxes, because a workspace has at
+most two unpaused branch sandboxes, which bounds its links. A cap for each workspace that grows
+with its seats was rejected, because free seats are unlimited. One budget for
+every long-lived connection of the API was rejected, because it reaches into
+the live channel.
+
+Related: [REST API](./rest-api.md),
+[Authentication and sessions](./auth-sessions.md) and the
+[cloud architecture](../../architecture/cloud.md).

@@ -5,7 +5,8 @@ no pull request yet. The pull request that completes the work deletes this
 plan, as the `plans` skill says. Cal approved the plan on 2026-12-04 ("plan
 is approved"). The same day, agents-panel decision 180 narrowed it to v1:
 Mokly's own E2B sandboxes only, with Claude only. The parts that only
-members' own machines need are under "Later work". Decision 200 is open.
+members' own machines need are under "Later work". Decisions 200 and 201
+are open.
 
 Mokly Cloud adds an agents panel beside its viewer, in the
 [agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md)
@@ -294,6 +295,75 @@ moved to "Later work", because the limit of two unpaused branch sandboxes
 - **Action:** ask the user, because F moves work and a new public serve flag
   from another plan into this one and into the agents panel plan.
 
+### 201. The REST reasons of three connect refusals (open)
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Implementation.
+- **Category:** Docs or spec.
+- **Location:** The "Exchange" and "Link Upgrade" tables of
+  `docs/protocol/cloud/connected-machines.md`.
+- **Terms:**
+  - **Reason:** the machine-readable name of an API refusal, in the reason
+    catalogue of `docs/protocol/cloud/rest-api.md`. Each reason has one
+    code and one HTTP status.
+- **Background:**
+  - The MIT link page classifies the host's answers by HTTP status only: 426
+    for a link version that the host does not accept, 401 at the upgrade for
+    a token that it no longer accepts, and any other refusal for a bad code.
+  - The catalogue has `desktop-grant-invalid` (400) for a bad one-use grant,
+    `upload-unsupported-version` (426) for an upload version, and
+    `unauthenticated` (401), whose text names only sessions.
+  - Agents-panel decision 150 D chose a dedicated reason for its limit.
+- **Problem:** Three refusals have no reason: an unknown, used or expired
+  connect code, a link version that the API does not accept, and a link
+  token that the API does not accept.
+- **Impact if no action:** Milestones 7 and 8 cannot finish their refusals,
+  and the OpenAPI document cannot list them.
+- **Root question:** Which catalogue reason does the API give to each of the
+  three refusals, so that the OpenAPI document, the logs and other clients
+  name each one, while the machine still reads only the HTTP status? The
+  options check of 2026-12-04 rewrote this question.
+- **Options:**
+  - **A.** Three new reasons: `connect-code-invalid` (`bad-request`, 400), as
+    `desktop-grant-invalid` is, `connect-unsupported-version`
+    (`failed-precondition`, 426), as `upload-unsupported-version` is, and
+    `connect-token-invalid` (`unauthenticated`, 401). The nearest model for
+    the token is `upload-unauthorized`, the 401 of another command-line
+    bearer. The status overrides of the renderer, two tests and the REST
+    page list then name four reasons. Effort: Small.
+  - **B.** No new reason. A bad code gets `not-found` (404). The text of
+    `upload-unsupported-version` widens to the link version. The text of
+    `unauthenticated` widens to a link token. Each reused reason then holds
+    two meanings, and its fixed message is wrong for a link, such as "Sign in
+    to continue". Effort: Small.
+  - **C.** Two new reasons. `connect-unauthorized` (`unauthenticated`, 401)
+    covers both a bad code and a bad link token, as `upload-unauthorized`
+    covers every bad publishing bearer. `connect-unsupported-version` is as
+    in A. A one-use code then gets 401, while the other one-use codes of the
+    catalogue get 400. Added by the options check. Effort: Small.
+  - **D.** A, plus one function that gives the HTTP status of each reason.
+    The renderer and both tests use it, and the REST page says "these
+    reasons carry their own status" in place of a fixed list. Behaviour
+    does not change. Added by the options check. Effort: Small.
+- **Left out:**
+  - One reason, such as `connect-refused`, with a cause in its data, because
+    a reason has one HTTP status, and the MIT page needs 426 and 401 apart.
+    Cal rejected the same form as option C of agents-panel decision 150.
+  - A reason each for an unknown, a used and an expired code, because the
+    sandbox recovers from each in the same way.
+- **Assumptions:** Both options keep the HTTP statuses of the MIT link page,
+  which a machine reads without the cloud's error envelope.
+- **Wider fix:** D. The status overrides then live in one function, for
+  every later reason that does not use its code's status. The plan first
+  named none. The options check named D.
+- **Previous examples:** `desktop-grant-invalid`, `upload-unsupported-version`,
+  and agents-panel decision 150 D.
+- **Recommendation:** A, with D. A follows the nearest reasons of the
+  catalogue, and each reason keeps one meaning. D keeps the status list in
+  one place and changes no behaviour, so it goes in with A.
+- **Action:** ask the user, because each option adds or widens a reason of
+  the REST API, which is a requirement at the API boundary.
+
 ## Design
 
 ### Design calls of the brainstorm, 2026-12-02
@@ -551,6 +621,22 @@ where it says so.
   holding replica through a Postgres notice, as the agents panel plan took
   from this plan on 2026-12-02. Its Milestone 10 builds them.
 
+### Wire details of the docs
+
+My calls of 2026-12-04, made while Milestone 2 wrote the protocol pages,
+which now state them: the endpoint is the exchange URL, and the link URL
+keeps its origin. The exchange and answer field names reuse the upload
+manifest grammar. A refused exchange does not use its code, and the host does
+not tell unknown, used and expired codes apart. The close codes are 4403 for
+an end, 4408 for a lost pong and 4409 for a replaced link. The retry delay is
+random between half and the whole delay. The status lines are NDJSON
+`serve`, `branch` and `goodbye` lines. The command exits with status 0 after
+an end from the host, so that a supervisor does not start it again. The new
+terminal codes are `connect-refused`, `connect-unsupported-version` and
+`connect-unsupported-platform`. A checkout of another project or branch gets
+403 `permission-denied`. Reason for each: the pages give it next to the
+requirement.
+
 ### Scope of the user interface
 
 My call of 2026-12-04: v1 of this plan has no screen. The agents panel plan
@@ -576,21 +662,21 @@ Depends on: none
 State the requirements and the decisions of this plan for v1. Each new page
 starts with a status line that links this plan.
 
-- [ ] Write `docs/protocol/mokly-connect.md`: the command, its arguments, the
+- [x] Write `docs/protocol/mokly-connect.md`: the command, its arguments, the
       checkout rules, serve supervision and its fallback, the agent program
       line, the environment of the agent, the ends, the platforms, and the
       exit codes. Link it from [the protocol index](../docs/protocol/README.md).
-- [ ] Write `docs/protocol/mokly-connect-link.md`: the exchange, the
+- [x] Write `docs/protocol/mokly-connect-link.md`: the exchange, the
       WebSocket, the HTTP/2 roles, the channels, the status lines, the
       limits, and the versions.
-- [ ] Write `docs/protocol/cloud/connected-machines.md`: the code of a
+- [x] Write `docs/protocol/cloud/connected-machines.md`: the code of a
       sandbox start, link tokens, the link's own check, the online state, the
       turn cap on a link, the notices, the Service, and the limits of
       decision 19 E for v1.
-- [ ] Add the connect routes and their refusal reasons to
+- [x] Add the connect routes and their refusal reasons to
       [REST API](../docs/protocol/cloud/rest-api.md).
-- [ ] Add the link to the [cloud architecture doc](../docs/architecture/cloud.md).
-- [ ] Update [product direction](../docs/product-direction.md) phase 3.
+- [x] Add the link to the [cloud architecture doc](../docs/architecture/cloud.md).
+- [x] Update [product direction](../docs/product-direction.md) phase 3.
 
 ## Milestone 3: Embedding changes to agent-runner
 
@@ -644,6 +730,9 @@ decision 200.
       host.
 - [ ] Test against a host of `mokly-link` in the same process: each refusal,
       the forwarding rules, a serve crash, and a reconnect.
+- [ ] Add the codes `connect-refused`, `connect-unsupported-version` and
+      `connect-unsupported-platform` to the code table of
+      `docs/protocol/mokly-terminal-errors.md`.
 - [ ] Add `docs/guides/cli/connect.md`, and update
       [the Mokly CLI README](../crates/mokly-cli/README.md).
 

@@ -1,0 +1,194 @@
+# Mokly Connect
+
+Status: The command is not built yet. [Milestone 5](../../plans/mokly-connect.md#milestone-5-the-connect-command-with-serve) builds the command and its serve, and [Milestone 6](../../plans/mokly-connect.md#milestone-6-the-embedded-runner) builds its embedded runner. The serve contract for a host origin waits for [decision 200](../../plans/mokly-connect.md#200-who-builds-the-local-mode-work-that-v1-needs-open) of that plan.
+
+`mokly connect` links a checkout to a host over the
+[connect link](./mokly-connect-link.md). It starts a `mokly serve` for the
+checkout, runs the agent runner inside the `mokly` binary, and keeps one
+outbound link open until it stops. The host can then show the live screens of
+the checkout and run agent sessions in it. The command names no host. The host
+gives the endpoint and a one-use connect code.
+
+Decision: `connect` is a command of the MIT CLI and takes an endpoint and a
+code. A command of one hosted service was rejected, because Mokly never
+depends on a hosted service.
+
+## Usage
+
+```bash
+MOKLY_ENDPOINT=https://host.example/v1/connect/exchange MOKLY_CONNECT_CODE=CODE mokly connect
+mokly connect --endpoint https://host.example/v1/connect/exchange --code CODE --name build-box
+```
+
+| Option       | Environment          | Value                                                    |
+| ------------ | -------------------- | -------------------------------------------------------- |
+| `--endpoint` | `MOKLY_ENDPOINT`     | The exchange URL of the host                             |
+| `--code`     | `MOKLY_CONNECT_CODE` | The one-use connect code that the host issued            |
+| `--config`   | None                 | The configuration, found by the normal discovery         |
+| `--name`     | None                 | The machine label, or else the host name of the computer |
+
+An option overrides its environment variable. The endpoint and the code are
+required. A missing or empty value fails with `cli-invalid` before the command
+starts serve. Value options follow the
+[value rules of publish](./mokly-upload.md#cli). `--config` follows
+[configuration discovery](./mokly-configuration.md#configuration-discovery).
+
+The endpoint is an absolute `https:` URL with no userinfo and no fragment. An
+`http:` endpoint is allowed only for a loopback host: `localhost`, an address
+in `127.0.0.0/8`, or `::1`. Decision: the endpoint is the exchange URL itself,
+as the endpoint of publish is its Plan URL, so that each host chooses its own
+paths.
+
+The machine label is `--name`, or else the host name of the computer. The
+command removes control characters and cuts the label to 100 UTF-8 bytes.
+
+## Secrets
+
+The command redacts the code and the link token in every terminal line, by
+the [token exposure rule](./mokly-upload.md#token-exposure) of publish. It
+keeps the link token in memory only. It never writes the token to disk and
+never prints it. Decision: memory only, because the agent runs as the same
+user and can read every file of that user. Set the code in
+`MOKLY_CONNECT_CODE`, not with `--code`, because every user can read a command
+line. Serve and the agent processes do not get `MOKLY_CONNECT_CODE` or
+`MOKLY_ENDPOINT`.
+
+## Checkout
+
+The checkout is the Git work tree that holds the configuration. The command
+fails with `git-failed` outside a Git work tree, and in a repository with no
+commit. The exchange describes the checkout with these values:
+
+- `repository` comes from the remotes by the rules of
+  [repository identity](./mokly-upload.md#repository-and-revision-identity),
+  with no `--repository` override.
+- `configPath` is the path from the work tree root to the configuration.
+- `branch` is the symbolic branch of Git, or `null` when the checkout is
+  detached. The command reads no CI variables.
+- `headSha` is the commit of `HEAD`.
+- `checkoutId` is the first 16 hexadecimal characters of the SHA-256 of the
+  machine ID, the real path of the work tree root, and `configPath`, each
+  followed by LF.
+
+The machine ID is a random 128-bit value in hexadecimal. The command creates
+it once in the state folder and reads it after that. It is not a secret.
+Decision: the identity includes the machine ID, because two machines can hold
+one repository at the same path.
+
+The state folder is `$XDG_STATE_HOME/mokly` on Linux, or
+`~/.local/state/mokly` when `XDG_STATE_HOME` is not set. On macOS it is
+`~/Library/Application Support/Mokly`.
+
+The command serves the files of the checkout as they are, uncommitted changes
+included. Decision: no clean checkout is required, unlike publish, because an
+agent session works on the files as they are. The command sends a `branch`
+status line each time the branch of the checkout changes.
+
+## Serve
+
+The command starts one serve for the checkout. It looks for the first
+`node_modules/.bin/mokly` from the folder of the configuration upward. When
+that CLI accepts a host origin, the command runs its serve. Otherwise it runs
+serve from its own binary. Decision: the CLI of the checkout serves when it
+can, because serve then keeps the pinned version of the checkout. The fallback
+lets a checkout with no install still show screens.
+
+The command passes the configuration, port 0, and the `hostOrigin` of the
+exchange to serve. Serve must admit that origin: it answers the requests of
+that origin and lets that origin frame its pages. The command learns the loopback address of serve from the
+startup report of serve. It sends screen requests to that address only.
+
+When serve exits, the command sends a `stopped` status line and starts serve
+again after a delay. The first delay is 1 second. Each exit doubles it, up to
+30 seconds. The delay goes back to 1 second after serve stays ready for 60
+seconds. The status channel reports each state of serve.
+
+## Agents
+
+The `mokly` binary holds the
+[agent runner](https://github.com/Firna-AI/agent-runner). The command runs it
+over the runner channel of the link. The only root of the runner is the work
+tree root. Its state lives in the state folder under `checkoutId`.
+Self-update, ports, skills, the context folder, secret runs and backend tools
+stay off. Decision: these features stay off, because the command already
+knows the port of serve, and a source edit needs none of the rest.
+
+The command finds `claude` on its `PATH` and gives its path to the runner. The
+runner offers an agent program only at the version that the runner checks.
+The command offers no other agent program. It prints one line for each agent
+program, as [Output](#output) says.
+
+Each agent process gets `MOKLY_SERVE_ORIGIN`, the loopback origin of serve,
+such as `http://127.0.0.1:43127`. Decision: the command passes the origin,
+because a tool of the agent reads the entries, the pictures and the build
+errors from serve, and only the command knows the port.
+
+The runner starts helper processes of `mokly` for each agent process. These
+helpers are hidden arguments under `connect`. `mokly` has no top-level
+command for them.
+
+## Output
+
+The command writes plain lines to stdout in every output mode:
+
+```text
+Mokly connect serve: checkout <version>
+Mokly connect serve: bundled <version>
+Mokly connect agent claude <version>: offered
+Mokly connect agent claude: not offered, needs <version>
+Mokly connect linked: <viewer-url>
+Mokly connect reconnecting in <seconds> s
+Mokly connect ended by the host: <reason>
+```
+
+The `serve` line names the CLI that serves, each time serve starts. The
+`agent` line comes once, after the runner starts. Its second form gives the
+version that works, also when `claude` is missing. The `linked` line comes
+after each opened socket. `<reason>` is the close reason of the host, with
+control characters escaped, or `token not accepted` after a 401 upgrade
+answer.
+
+## Ends
+
+On `SIGINT` or `SIGTERM`, the command sends the goodbye status line, stops
+each running agent process, stops serve, closes the socket with code 1000,
+and exits with status 0. A second signal exits at once with status 0.
+
+The host ends the link with close code 4403 or 4409, or with a 401 answer to
+an upgrade. The command then prints the `ended by the host` line, stops each
+running agent process, stops serve, and exits with status 0. Decision: status
+0, because the host asked for the end, so a supervisor must not start the
+command again.
+
+A lost socket does not end the command. Serve and the agent processes keep
+running, and the command reconnects with the delay of
+[the socket](./mokly-connect-link.md#the-socket). A paused machine resumes
+with the same process and reconnects with the same link token.
+
+## Platforms
+
+The command runs on Linux and macOS. On Windows it fails at once with
+`connect-unsupported-platform`, because the agent runner does not support
+Windows.
+
+## Failures
+
+Each failure prints one error under the
+[terminal error contract](./mokly-terminal-errors.md) and exits with status 1,
+as [exit statuses](./mokly-terminal-errors.md#exit-statuses) says.
+
+| Code                           | When                                                        |
+| ------------------------------ | ----------------------------------------------------------- |
+| `cli-invalid`                  | An option or a required value is missing or invalid         |
+| `config-missing`               | No configuration is found                                   |
+| `config-invalid`               | The configuration is invalid                                |
+| `git-failed`                   | The checkout, its commit or its repository cannot be read   |
+| `connect-unsupported-platform` | The command runs on Windows                                 |
+| `connect-refused`              | The host refuses the exchange, or its 200 answer is invalid |
+| `connect-unsupported-version`  | The host answers the exchange with 426                      |
+
+The hint of `connect-unsupported-version` names the command that installs the
+newest CLI: `npm install @mokly/mokly@latest`. The command retries the exchange and the
+upgrade after the answers that [the link](./mokly-connect-link.md#exchange)
+marks for a retry. It keeps retrying until it gets a refusal or a signal. A
+crash of serve is not a failure of the command.

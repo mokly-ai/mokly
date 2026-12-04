@@ -1,5 +1,7 @@
 # Architecture
 
+Status: The connect link is not built yet. [Milestone 7](../../plans/mokly-connect.md#milestone-7-codes-and-links-in-postgres) builds the codes and the exchange, [Milestone 8](../../plans/mokly-connect.md#milestone-8-link-listener) builds the link listener, and [Milestone 9](../../plans/mokly-connect.md#milestone-9-replicas-and-kubernetes) builds the routing between replicas.
+
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
 publishes each branch's exported catalogue, hosts the viewer, posts a GitHub
@@ -22,6 +24,7 @@ every boundary live in the [protocol docs](../protocol/cloud/README.md).
 | API              | The `mkc-api` Rust binary                                                                                       | Accounts, sessions, workspaces, projects, GitHub integration, publication ingest, viewer reads, billing, and the workers    |
 | Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves the exact bytes of a ready publication on that publication's own host                                                |
 | Build sandbox    | A one-shot E2B sandbox per build attempt, from the environment's released build template                        | Checks out the head commit and runs the consumer's own `mokly publish` with a build-scoped token                            |
+| Branch sandbox   | An E2B sandbox for one branch, running `mokly connect`                                                          | Holds one outbound link to the API, serves the live screens of the branch, and runs its agent sessions                      |
 | Database         | Postgres, one database per environment                                                                          | The platform, publication, GitHub, and billing records, and the durable queues the workers drain                            |
 | Blob storage     | A GCS bucket per stable environment, a prefix of the shared preview bucket per PR preview, or a local directory | The content-addressed publication files, deduplicated within a project                                                      |
 | Providers        | GitHub, Stripe, Postmark, E2B, Cloudflare, GCP                                                                  | Identity and check runs, payment, email delivery, build sandboxes, DNS and edge delivery, and the cluster and cloud storage |
@@ -66,6 +69,32 @@ The API binary is a composition root. It constructs the concrete adapters
 (Postgres, the file store, the GitHub, Stripe, and Postmark clients, the E2B
 sandbox runner, and the upload memory budget) and injects them into the
 services as trait objects. A service never names an adapter.
+
+### The connect link
+
+A branch sandbox holds the checkout of one branch for the agents panel. It
+runs the MIT `mokly connect` command, which starts `mokly serve` for the
+checkout and the agent runner. The API is the host side of the public
+[connect link](../protocol/mokly-connect-link.md), and the
+[connected machines](../protocol/cloud/connected-machines.md) contract defines
+it. Data crosses the boundary in this order:
+
+1. The API creates a one-use code when it starts a branch sandbox, and passes
+   it to the sandbox.
+2. `mokly connect` exchanges the code at the API for a link token, and opens
+   one outbound WebSocket to the API with that token.
+3. The socket carries one HTTP/2 connection, on which the API opens streams.
+   The runner channel carries the runner protocol of every agent session of
+   the branch. The status channel carries the states of serve and the branch.
+   Each screen request goes to the serve of the sandbox.
+4. The replica that holds the socket writes the online state of the link to
+   the database. A trigger sends a live notice for each change of a link.
+5. Another replica sends a screen request to the holding replica through an
+   internal route that only pods reach.
+
+The sandbox needs no open port. The API forwards no reader's cookies or
+credential headers to the sandbox, and the sandbox sends screen requests only
+to its own serve.
 
 ### The catalogue server
 

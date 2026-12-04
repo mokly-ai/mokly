@@ -1,5 +1,7 @@
 # REST API
 
+Status: The connect routes are not built yet. [Milestone 7](../../../plans/mokly-connect.md#milestone-7-codes-and-links-in-postgres) adds the exchange, and [Milestone 8](../../../plans/mokly-connect.md#milestone-8-link-listener) adds the link upgrade.
+
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`.
 The application and published catalogues are served by other origins; this
 API never serves publication HTML.
@@ -51,6 +53,27 @@ ends in `.ts`.
 [Platform model](./platform-model.md#projects-and-visibility) defines the
 config path grammar.
 
+## Connect Routes
+
+The connect routes serve the public [connect link](../mokly-connect-link.md)
+for [connected machines](./connected-machines.md). Both routes live under the
+`/v1/connect/` prefix of the API origin.
+
+| Method and path             | Operation             | Credential                        | Success                 |
+| --------------------------- | --------------------- | --------------------------------- | ----------------------- |
+| POST `/v1/connect/exchange` | `exchangeConnectCode` | The connect code in the JSON body | 200 link grant          |
+| GET `/v1/connect/link`      | `openConnectLink`     | The link token as a bearer        | 101 Switching Protocols |
+
+Neither route reads the session cookie or needs a CSRF token, because the
+caller is a command-line program, not a browser. The exchange returns
+`validation-failed`, `rate-limited`, `permission-denied` and `internal-error`.
+The link upgrade returns `validation-failed`, `unavailable` and
+`internal-error`. Three refusals have no catalogue reason yet: a connect code
+that is unknown, used or expired, a link version that the API does not
+accept, and a link token that the API does not accept.
+[Connected machines](./connected-machines.md#exchange) gives the order of the
+checks.
+
 ## Trusted Proxies
 
 [REST trusted proxies](./rest-proxies.md) defines verified client-IP selection,
@@ -72,8 +95,8 @@ implemented operation.
 | `not-found`                    | `not-found`           | 404  | Unknown route, absent or inaccessible resource                                                                                   | —                                        |
 | `version-conflict`             | `failed-precondition` | 400  | Supplied resource version is stale                                                                                               | `{currentVersion: integer}`              |
 | `head-changed`                 | `failed-precondition` | 400  | Deferred: publication head changed                                                                                               | —                                        |
-| `rate-limited`                 | `resource-exhausted`  | 429  | Email, preview, desktop grant or OAuth admission, or a GitHub or Stripe provider rate limit; positive Retry-After seconds        | —                                        |
-| `unavailable`                  | `unavailable`         | 503  | Explicitly retryable dependency outage or full preview password queue                                                            | —                                        |
+| `rate-limited`                 | `resource-exhausted`  | 429  | Email, preview, desktop grant, connect or OAuth admission, or a GitHub or Stripe rate limit; positive Retry-After seconds        | —                                        |
+| `unavailable`                  | `unavailable`         | 503  | Explicitly retryable dependency outage, full preview password queue or full link replica                                         | —                                        |
 | `duplicate-project`            | `already-exists`      | 409  | Repository/config already belongs to a project                                                                                   | `{existingProjectId: UUID}`              |
 | `slug-taken`                   | `already-exists`      | 409  | Submitted workspace or project slug is claimed by another live subject                                                           | `{field: "slug", suggestedSlug: string}` |
 | `slug-reserved`                | `bad-request`         | 400  | Submitted workspace slug is reserved                                                                                             | `{field: "slug", suggestedSlug: string}` |

@@ -215,6 +215,9 @@ Change a doc only when a requirement or a decision changes.
   [template](./cloud-build-template.md), the
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
+- [Connected machines](./connected-machines.md) — the host side of
+  `mokly connect` for branch sandboxes: codes, link tokens, the exchange and
+  the link upgrade, the online state, notices and limits.
 - [Retention](./retention.md) — successful publications kept until parent deletion, attempt and grant cleanup, and fenced content collection.
 
 ## Boundary With The Open-Source Protocol
