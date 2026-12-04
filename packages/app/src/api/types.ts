@@ -80,6 +80,28 @@ export type BuildLogElision = Schemas["BuildLogElision"];
 export type LiveSignal = Schemas["ServerSignal"];
 /** A stored record changed in the socket's project. */
 export type LiveNotice = Extract<LiveSignal, { type: "notice" }>;
+/** What a project socket sends to the others, as its kind names it. */
+export type ClientEvent = Schemas["ClientEvent"];
+/** The presence list, a join or a leave, sent on a project socket. */
+export type PresenceSignal = Schemas["PresenceSignal"];
+/** Another socket's presence event, stamped with that socket's connection. */
+export type PresenceUpdate = Schemas["PresenceUpdate"];
+/** A presence message of a project socket: the list's changes or an event. */
+export type PresenceMessage = PresenceSignal | PresenceUpdate;
+/** A presence event that a socket sends about itself. */
+export type PresenceEvent = Schemas["PresenceEvent"];
+/** One other socket of the project, with its last kept state. */
+export type Participant = Schemas["Participant"];
+/** Where a participant reads: a publication, a screen, a viewport, a scheme. */
+export type PresenceLocation = Schemas["PresenceLocation"];
+/** One frame of one publication, which a pointer, view or selection names. */
+export type PresenceFrame = Schemas["PresenceFrame"];
+/** A participant's pointer, by the frame nearest it. */
+export type PresenceCursor = Schemas["PresenceCursor"];
+/** A participant's zoom and the frame point under their stage's centre. */
+export type PresenceView = Schemas["PresenceView"];
+/** A participant's canvas selection: a frame, or an instance in it. */
+export type PresenceSelection = Schemas["PresenceSelection"];
 /** One entry of a reference's history: a publication or a build. */
 export type HistoryEntry = Schemas["HistoryEntry"];
 /** The result of issuing a sign-in link. */

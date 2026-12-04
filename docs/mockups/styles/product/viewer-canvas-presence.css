@@ -1,9 +1,10 @@
-/* The people of the viewer drawings: the avatars in the bar's end slot, the
-   follow chip, the reconnect status and the menus that the people open. Only
-   the presence drawings import this sheet, so Mokly bundles it into their
-   own stylesheets and the application never loads it. Every rule is scoped
-   to the renderer's wrapper, the element that carries `data-color-scheme`,
-   and styles cloud elements only. */
+/* The people in the viewer's bar: the avatars in the bar's end slot, the
+   follow chip, the reconnect status and the menus that the people open.
+   `viewer.css` imports this sheet, so the application and every product
+   drawing draw the people from the same rules. Every rule is scoped to the
+   element that carries `data-color-scheme`, the renderer's wrapper in a
+   drawing and the document root in the application, and styles cloud
+   elements only. */
 
 /* A person's colour: one of the eight people roles of the Canvas palette. */
 [data-color-scheme] [data-person-color="pink"] {
@@ -131,11 +132,15 @@
 [data-color-scheme] .fo-presence-person + .fo-presence-person {
   margin-inline-start: -3px;
 }
+/* In the Mac app an avatar takes the press with the Button beneath it, as
+   the account's avatar does. It would otherwise take the bar's drag region
+   from its parent and, lying over the Button, move the window. */
 [data-color-scheme] .fo-presence-person .fo-presence-avatar {
   position: absolute;
   inset: 0;
   margin: auto;
   pointer-events: none;
+  -webkit-app-region: no-drag;
 }
 /* The person whom the reader follows: a ring in their colour outside the
    surface ring. */
@@ -178,10 +183,14 @@
 }
 
 /* The follow chip: a box with a full border in the person's colour and a
-   faint tint of it, holding the avatar, whom the reader follows, and Stop. */
+   faint tint of it, holding the avatar, whom the reader follows, and Stop.
+   It keeps its width while the pill's reference gives way. Whom it names
+   takes at most 10rem, so a long name ends with an ellipsis and leaves the
+   pill its reference, and Stop stays whole. */
 [data-color-scheme] .fo-presence-follow {
   display: flex;
-  flex: none;
+  flex: 0 0.001 auto;
+  min-width: 0;
   align-items: center;
   gap: 6px;
   padding: 1px 1px 1px 4px;
@@ -195,6 +204,15 @@
 }
 [data-color-scheme] .fo-presence-follow .fo-presence-avatar {
   box-shadow: none;
+}
+[data-color-scheme] .fo-presence-follow > :not(.fo-presence-follow-text) {
+  flex: none;
+}
+[data-color-scheme] .fo-presence-follow > .fo-presence-follow-text {
+  min-width: 0;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 [data-color-scheme] .fo-presence-follow-text {
   color: var(--mk-color-text);

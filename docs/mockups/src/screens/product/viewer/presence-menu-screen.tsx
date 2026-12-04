@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { MockLink } from "@mokly/mokly";
 import type { Viewport } from "@mokly/mokly";
 
-import "../../../../styles/product/viewer-canvas-presence.css";
 import { CatalogueLinks } from "../../../components/catalogue-links";
 import { manyPeople, menuPerson } from "../../../fixtures/presence";
 import { sample } from "../../../fixtures/product";

@@ -1,7 +1,5 @@
 # Product Mockups: Viewer Presence
 
-Status: The application draws no presence yet. [Milestone 7: App presence](../../../plans/live-presence-cursors.md#milestone-7-app-presence) draws it.
-
 This inventory is part of [Product mockups: viewer](./product-mockups-viewer.md).
 It lists the drawings of the people who have the project open: their avatars
 in the bar, whom the reader follows, a reconnect of the
@@ -75,5 +73,4 @@ because a reconnect is brief. Cursors and selections hide meanwhile.
 
 Catalogue-only links below each artboard lead to the menus, to the canonical
 viewer that draws the reader alone, and from a menu to what Go to and Follow
-open. The app-parity owner of each page is pending until the application
-draws presence.
+open.

@@ -7,7 +7,7 @@ import type { Resource } from "../../data/use-resource";
 import { useDocumentTitle } from "../../layout/document-title";
 import { undoAddress, writeAddress } from "../../navigation/address";
 import { writeLastProject } from "../../navigation/last-opened";
-import { publicationPath } from "../../navigation/paths";
+import { memberAccess } from "../../session/member-access";
 import type { SurfaceId } from "../../settings/panes";
 import { paneQuery } from "../../settings/routes";
 import { useReaderScheme } from "../../theme/scheme";
@@ -18,7 +18,7 @@ import { overlayOpening, useOverlayFocus } from "../../viewer/focus";
 import type { OverlayOpener } from "../../viewer/focus";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
 import type { ViewerSelection } from "../../viewer/host";
-import { useLatestPublication } from "../../viewer/latest";
+import { useViewLatest } from "../../viewer/latest";
 import { useAccountActions, useViewerMenus } from "../../viewer/menus";
 import { ViewerHost } from "../../viewer/published";
 import { viewerHref } from "../../viewer/selection";
@@ -30,11 +30,12 @@ import { ViewerBody } from "./body";
 import { carrierLookup, useSlotRefs } from "./carriers";
 import { MoreSheet } from "./more-menu";
 import { ViewerPanelHost } from "./panel-host";
+import { useViewerPresence } from "./presence";
 import { useReferenceRedirect } from "./reference-redirect";
 import { accountLabel, viewerSlots } from "./slots";
 import type { SlotInput } from "./slots";
 import { chromeSubject } from "./subject";
-import { memberAccess, useViewerBuild } from "./viewer-build";
+import { useViewerBuild } from "./viewer-build";
 import { useViewerCatalogue } from "./viewer-catalogue";
 
 /**
@@ -98,17 +99,8 @@ export function ViewerScreen({
 
   const catalogue = useViewerCatalogue(project, publication);
 
-  const branch = publication?.branch ?? undefined;
-  const latest = useLatestPublication({
-    projectId: project.id,
-    currentId: publication?.id,
-    branch: publicationRef?.kind === "pull-request" ? undefined : branch,
-    pullRequest:
-      publicationRef?.kind === "pull-request"
-        ? publicationRef.number
-        : undefined,
-    enabled: entry.kind === "publication",
-  });
+  const follow = useCallback((href: string) => router.push(href), [router]);
+  const onLatest = useViewLatest(project, entry, publicationRef, follow);
 
   const go = useCallback(
     (next: { selection: ViewerSelection; panel?: PanelId }, push: boolean) => {
@@ -136,10 +128,22 @@ export function ViewerScreen({
   useOverlayFocus(overlay, carrierLookup(refs, placement));
   const menus = useViewerMenus(placement.compact, overlay !== undefined);
   const { closeMenus, sheet } = menus;
+  const presence = useViewerPresence({
+    session,
+    project,
+    member,
+    entry,
+    pullRequest,
+    address,
+    placement,
+    catalogue: catalogue.hosted,
+    go,
+    open: follow,
+  });
   // The cloud body gives up its landmark when the address names an overlay or
-  // More opens as a sheet. Its stable stage ancestor keeps the viewer and slot
-  // controls mounted.
-  const beneath = overlay !== undefined || sheet;
+  // More or a menu of the people opens as a sheet. Its stable stage ancestor
+  // keeps the viewer and slot controls mounted.
+  const beneath = overlay !== undefined || sheet || Boolean(presence.sheet);
 
   // One overlay is one entry: reaching another panel from the one that is open
   // replaces it, so closing either lands on the publication rather than on the
@@ -159,7 +163,6 @@ export function ViewerScreen({
     if (undoAddress()) return;
     go({ selection: state.selection }, false);
   }, [go, state.selection]);
-  const follow = useCallback((href: string) => router.push(href), [router]);
   // Settings is one entry over the viewer, and it changes only this page's
   // query, so it is written rather than routed like every other panel.
   const openSettings = useCallback(
@@ -224,12 +227,8 @@ export function ViewerScreen({
     refs,
     onPanel: openPanel,
     account,
-    onLatest: latest
-      ? () =>
-          router.push(
-            publicationPath(project.workspaceSlug, project.slug, latest),
-          )
-      : undefined,
+    onLatest,
+    presence: presence.slot,
   };
   const stage = (
     <ViewerHost
@@ -242,6 +241,7 @@ export function ViewerScreen({
       holdReady={handoff.holdReady}
       stageMessage={view.message}
       slots={viewerSlots(slots)}
+      presence={presence.store}
     />
   );
 
@@ -257,6 +257,7 @@ export function ViewerScreen({
         <ViewerBody beneath={beneath} heading={heading} stage={stage} />
       </CompactBarProvider>
       {sheet && <MoreSheet input={slots} reader={accountLabel(session.user)} />}
+      {presence.sheet}
       {beneath && panel && (
         <ViewerPanelHost
           panel={panel}

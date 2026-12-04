@@ -23,6 +23,9 @@ import {
   PublicationTrigger,
 } from "../../viewer/pill";
 import type { ReferenceKind } from "../../viewer/pill";
+import type { PresenceSlotInput } from "../../viewer/presence-control";
+import { FollowChip } from "../../viewer/presence-follow";
+import { PresenceSlot } from "../../viewer/presence-stack";
 import type { PublicationState } from "../../viewer/resolution";
 import {
   publicationState,
@@ -100,6 +103,8 @@ export interface SlotInput {
   /** What the account rows do, in the account menu and in More. */
   account: AccountActions;
   onLatest?: () => void;
+  /** The other people, while the reader, a member, takes part in presence. */
+  presence?: PresenceSlotInput;
   onMoreOpen: (open: boolean) => void;
   onAccountOpen: (open: boolean) => void;
 }
@@ -127,7 +132,7 @@ function referenceKind(subject: ChromeSubject): ReferenceKind | undefined {
  * reference, the pill holds no control: the reference's placeholder in its
  * own frame, beside the state. Beside the pill, the full bar draws the
  * Changes badge, the pull request on GitHub and View latest, when each
- * applies.
+ * applies, and then whom the reader follows.
  */
 function publicationSlot(input: SlotInput): ReactNode {
   const current = meta(input.subject);
@@ -168,13 +173,20 @@ function publicationSlot(input: SlotInput): ReactNode {
         </span>
       )}
       {!compact && input.onLatest && <ViewLatest onOpen={input.onLatest} />}
+      {!compact && input.presence?.following && (
+        <FollowChip
+          person={input.presence.following}
+          onStop={input.presence.onStop}
+        />
+      )}
     </Slot>
   );
 }
 
 /**
  * The five cloud actions composed into the package's top-bar slots, with the
- * More menu that carries the ones the placement groups. Each trigger and each
+ * More menu that carries the ones the placement groups, after the other
+ * people who have the project open. Each trigger and each
  * More row opens exactly one overlay under its action's name, and the control
  * that carries that action when the overlay closes is where focus returns.
  * The avatar and More open menus, whose account rows hold Settings. The shown
@@ -183,6 +195,7 @@ function publicationSlot(input: SlotInput): ReactNode {
 export function viewerSlots(input: SlotInput): ViewerSlots {
   const reader = accountLabel(input.session.user);
   return {
+    people: input.presence && <PresenceSlot input={input.presence} />,
     project: (
       <ProjectTrigger
         workspace={input.workspace}

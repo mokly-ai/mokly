@@ -1,6 +1,16 @@
 import type { ReactNode } from "react";
 
-import type { CatalogueReadModel, DetailSource } from "@mokly/viewer";
+import type {
+  CatalogueReadModel,
+  CatalogueReader,
+  DetailSource,
+  MoklyViewerHandle,
+  RemoteCursor,
+  RemoteSelection,
+  StagePointer,
+  StageSelection,
+  StageViewEvent,
+} from "@mokly/viewer";
 
 import type { CatalogueSource } from "./source-store";
 
@@ -45,6 +55,8 @@ export interface ViewerSelection {
  * Mokly check in its Changes tab. An absent slot draws nothing.
  */
 export interface ViewerSlots {
+  /** The other people who have the project open, before the actions. */
+  people?: ReactNode;
   project?: ReactNode;
   publication?: ReactNode;
   history?: ReactNode;
@@ -59,6 +71,25 @@ export interface ViewerSlots {
    * bar draws no Changes tab, so it never draws the check.
    */
   check?: ReactNode;
+}
+
+/**
+ * What the stage draws of the other readers of the project, and what it
+ * reports of the reader's pointer, view and selection.
+ */
+export interface ViewerPresence {
+  /** Hear each change of `canvas()`; returns the function that stops. */
+  subscribe: (listener: () => void) => () => void;
+  canvas: () => {
+    cursors: readonly RemoteCursor[];
+    selections: readonly RemoteSelection[];
+    readers: readonly CatalogueReader[];
+  };
+  stagePointer: (pointer: StagePointer | null) => void;
+  stageViewChange: (event: StageViewEvent) => void;
+  stageSelectionChange: (selection: StageSelection | null) => void;
+  /** The mounted viewer's handle, or null once it unmounts. */
+  stage: (handle: MoklyViewerHandle | null) => void;
 }
 
 /** What the stage shows; only `ready` mounts a catalogue. */
@@ -100,6 +131,8 @@ export interface ViewerHostProps {
   slots?: ViewerSlots;
   /** Keep the fallback mounted while one of its slot activations concludes. */
   holdReady?: boolean;
+  /** The other readers that the stage draws; absent while the reader takes no part. */
+  presence?: ViewerPresence;
 }
 
 /** The selection a route falls back to before any URL state is read. */

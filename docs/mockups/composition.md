@@ -49,12 +49,12 @@ surface, `viewer-canvas-panels.css` the panels that the slots open,
 `viewer-canvas-menu.css` the open account and More menus,
 `viewer-canvas-check.css` the Mokly check in the Changes tab,
 `viewer-canvas-settings.css` the settings dialog and its layer, and
-`viewer-canvas-presence.css`, which only the presence drawings import, the
-people in the bar, whom the reader follows and the menus that the people open.
+`viewer-canvas-presence.css` the people in the bar, whom the reader follows and
+the menus that the people open.
 `viewer.css`,
-which the application links, imports the stage, panel, settings, menu and
-check sheets, so every product drawing and the application draw those surfaces
-from the same rules. A Canvas sheet that only the drawings need loads only in the
+which the application links, imports the stage, panel, settings, menu, check
+and presence sheets, so every product drawing and the application draw those
+surfaces from the same rules. A Canvas sheet that only the drawings need loads only in the
 drawings whose modules import it.
 `styles/fonts/` holds the self-hosted Geist and Geist Mono variable faces of the
 Canvas palette, copied from the `geist` npm package, with their SIL Open Font

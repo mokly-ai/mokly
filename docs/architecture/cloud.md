@@ -1,7 +1,5 @@
 # Architecture
 
-Status: The hubs keep no presence yet, and [Milestone 6: Presence in the hub](../../plans/live-presence-cursors.md#milestone-6-presence-in-the-hub) adds it. The app shows no presence yet, and [Milestone 7: App presence](../../plans/live-presence-cursors.md#milestone-7-app-presence) adds it.
-
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
 publishes each branch's exported catalogue, hosts the viewer, posts a GitHub

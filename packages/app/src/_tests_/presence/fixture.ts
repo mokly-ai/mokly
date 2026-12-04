@@ -1,0 +1,241 @@
+import type { MoklyViewerHandle, StageView } from "@mokly/viewer";
+
+import type {
+  ClientEvent,
+  Participant,
+  PresenceFrame,
+  PresenceLocation,
+  PresenceMessage,
+  PresenceView,
+} from "../../api/types";
+import type { LiveSubscription } from "../../data/live-client";
+import type { PresenceClock } from "../../presence/outbox";
+import { ProjectPresence } from "../../presence/store";
+import type { PresenceOptions } from "../../presence/store";
+
+/** The reader of every presence test, and the publication their page shows. */
+export const reader = "reader";
+export const publication = "publication-a";
+
+/**
+ * A tab's time that only a test moves: `tick` runs every timer that is due,
+ * then every animation frame that was asked for.
+ */
+export class TestClock implements PresenceClock {
+  time = 1_000;
+  private frames = new Set<() => void>();
+  private timers = new Set<{ at: number; run: () => void }>();
+
+  now = () => this.time;
+
+  frame = (run: () => void) => {
+    const entry = () => run();
+    this.frames.add(entry);
+    return () => {
+      this.frames.delete(entry);
+    };
+  };
+
+  later = (delayMs: number, run: () => void) => {
+    const timer = { at: this.time + delayMs, run };
+    this.timers.add(timer);
+    return () => {
+      this.timers.delete(timer);
+    };
+  };
+
+  /** Move the time on, run each due timer, then the next animation frame. */
+  tick(ms = 16) {
+    this.time += ms;
+    for (const timer of [...this.timers])
+      if (timer.at <= this.time) {
+        this.timers.delete(timer);
+        timer.run();
+      }
+    const frames = [...this.frames];
+    this.frames.clear();
+    for (const frame of frames) frame();
+  }
+}
+
+/** A frame of a publication, as presence names it. */
+export function frame(
+  screenPath = "specs/home",
+  from = publication,
+): PresenceFrame {
+  return {
+    publication: from,
+    screenPath,
+    viewport: "desktop",
+    colorScheme: "light",
+  };
+}
+
+/** A place of a publication's screen. */
+export function place(
+  screenPath: string | null = "specs/home",
+  from = publication,
+  extra: Partial<PresenceLocation> = {},
+): PresenceLocation {
+  return {
+    publication: from,
+    branch: "feature/checkout",
+    pullRequest: null,
+    screenPath,
+    viewport: "both",
+    colorScheme: "light",
+    ...extra,
+  };
+}
+
+/** A view of a screen of a publication at a zoom. */
+export function view(
+  zoom: number,
+  screenPath = "specs/home",
+  from = publication,
+): PresenceView {
+  return { zoom, frame: frame(screenPath, from), x: 100, y: 80 };
+}
+
+/** One tab of a person. */
+export function tab(
+  connection: string,
+  user: string,
+  kept: Partial<Participant> = {},
+): Participant {
+  return {
+    connection,
+    user,
+    kind: "person",
+    name: user === "maya" ? "Maya Chen" : user === "sam" ? "Sam" : user,
+    location: null,
+    view: null,
+    selection: null,
+    ...kept,
+  };
+}
+
+/** A viewer handle that keeps each view that presence sets. */
+function stageHandle(views: StageView[]): MoklyViewerHandle {
+  return {
+    select: () => undefined,
+    highlightInstance: async () => undefined,
+    highlightInstances: async () => undefined,
+    scrollToInstance: async () => undefined,
+    startPick: async () => undefined,
+    cancelPick: () => undefined,
+    setStageView: (stage) => views.push(stage),
+  };
+}
+
+/**
+ * A live client of one project that a test opens, drops and answers. It keeps
+ * each event that goes while its socket is open, and when the event went.
+ */
+export function testLive(clock: TestClock) {
+  const sent: ClientEvent[] = [];
+  /** When each event went, in the clock's time. */
+  const sentAt: number[] = [];
+  let open = false;
+  let subscription: LiveSubscription | undefined;
+  const live: PresenceOptions["live"] = {
+    subscribe: (_projectId, next) => {
+      subscription = next;
+      next.onState?.("down");
+      return () => {
+        subscription = undefined;
+      };
+    },
+    send: (_projectId, event) => {
+      if (!open) return false;
+      sent.push(event);
+      sentAt.push(clock.time);
+      return true;
+    },
+  };
+  return {
+    live,
+    sent,
+    sentAt,
+    /** Whether presence still listens to the project's socket. */
+    listened: () => subscription !== undefined,
+    /** The socket opens, and the server sends its list. */
+    open: (...participants: Participant[]) => {
+      open = true;
+      subscription?.onState?.("up");
+      subscription?.onPresence?.({ type: "presence", participants });
+    },
+    drop: () => {
+      open = false;
+      subscription?.onState?.("down");
+    },
+    failOpen: () => {
+      subscription?.onFailedOpen?.();
+    },
+    hear: (message: PresenceMessage) => {
+      subscription?.onPresence?.(message);
+    },
+  };
+}
+
+/**
+ * One project's presence for the reader, on a live client that a test opens,
+ * drops and answers, with a page that keeps each place that presence opens
+ * and a stage that keeps each view that it sets.
+ */
+export function presenceFixture() {
+  const clock = new TestClock();
+  const socket = testLive(clock);
+  const navigations: PresenceLocation[] = [];
+  const views: StageView[] = [];
+  const visibility = new EventTarget();
+  let visible = true;
+  const presence = new ProjectPresence({
+    projectId: "project",
+    reader,
+    clock,
+    live: socket.live,
+    visible: () => visible,
+    onVisibilityChange: (update) => {
+      visibility.addEventListener("visibilitychange", update);
+      return () => visibility.removeEventListener("visibilitychange", update);
+    },
+  });
+  presence.start();
+  presence.attach({ navigate: (location) => navigations.push(location) });
+  presence.stage(stageHandle(views));
+  const turn = (shown: boolean) => {
+    visible = shown;
+    visibility.dispatchEvent(new Event("visibilitychange"));
+  };
+  return {
+    presence,
+    clock,
+    sent: socket.sent,
+    sentAt: socket.sentAt,
+    navigations,
+    views,
+    open: socket.open,
+    drop: socket.drop,
+    failOpen: socket.failOpen,
+    hear: socket.hear,
+    hide: () => turn(false),
+    show: () => turn(true),
+    /** The reader's page shows a screen of the publication. */
+    at(screenPath: string | null = "specs/home", from = publication) {
+      presence.place({ publication: from, location: place(screenPath, from) });
+    },
+    /** The reader's stage shows a section, as after an entry opens. */
+    shows(zoom = 1) {
+      presence.stageViewChange({
+        view: {
+          zoom,
+          frame: { screenPath: "specs/home", colorScheme: "light" },
+          x: 0,
+          y: 0,
+        },
+        reader: false,
+      });
+    },
+  };
+}

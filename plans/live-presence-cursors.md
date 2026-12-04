@@ -202,6 +202,15 @@ them, and the report is `.context/live-presence-cursors/reports/m2-docs.md`.
 - **Follow stops on a view move that the viewer reports as the reader's own
   or on the reader's own navigation.** A canvas key that moves the view
   stops it. Search and Escape do not.
+- **A tab sends its `location` again when it becomes visible, 2026-12-04.**
+  A tab that hides sends a null `cursor`, which counts as activity, so a
+  hidden tab could become the person's place. Sending the place again on
+  visibility makes the visible tab the most recent one.
+- **Every project page holds presence, 2026-12-04.** A layout route of the
+  project holds the presence of the project, so the settings and setup
+  pages keep the reader present, with no place.
+- **The contract names the colour hash, 2026-12-04,** so a second client
+  draws the same colour for a person.
 - **New pages hold the overflow.** `mokly-viewer-presence.md` and
   `mokly-frame-probe-wire-v6.md` exist because their parent pages are at the
   250-line cap.
@@ -338,20 +347,22 @@ Tags: ui
 
 Depends on: 5, 6
 
-- [ ] Send location, cursor, view and selection events from `packages/app`,
+- [x] Send location, cursor, view and selection events from `packages/app`,
       at most one cursor and one view for each animation frame and 30 of
       each in a second.
-- [ ] Pass presence, cursors and selections to the viewer, and the avatar
+- [x] Pass presence, cursors and selections to the viewer, and the avatar
       stack to the bar slot.
-- [ ] Add Go to and Follow, with the stop rules.
-- [ ] Keep the publication readable in the bar while people show: History
+- [x] Add Go to and Follow, with the stop rules.
+- [x] Keep the publication readable in the bar while people show: History
       shows only its clock below 86rem, the follow chip stands beside the
       pill, and the compact bar shows one avatar and a count.
-- [ ] Replace the pending app owner `screens/viewer/presence.tsx` of the
+- [x] Replace the pending app owner `screens/viewer/presence.tsx` of the
       presence drawings in `docs/mockups/src/_tests_/owners/viewer-presence.ts`
       with the real app files.
-- [ ] Remove `status: "ahead" (presence)` from each drawing that the product
+- [x] Remove `status: "ahead" (presence)` from each drawing that the product
       now matches, in the site and its mockups.
+
+Evidence: `.context/live-presence-cursors/reports/m7-app.md`.
 
 ## Milestone 8: Verification, commit, review, and pull request
 

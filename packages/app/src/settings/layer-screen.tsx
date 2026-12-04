@@ -10,6 +10,7 @@ import {
 } from "../navigation/address";
 import { signInHref } from "../navigation/destinations";
 import { dashboardPath } from "../navigation/paths";
+import { PresenceWithoutPlace } from "../presence/page";
 import { useSession } from "../session/context";
 
 import { useBackGuard } from "./back-guard";
@@ -279,6 +280,12 @@ export function SettingsRoute({
           }}
         >
           {discard}
+          {projectSlug !== undefined && scope.state.value.project && (
+            <PresenceWithoutPlace
+              session={session}
+              project={scope.state.value.project}
+            />
+          )}
           <PaneView pane={pane} />
         </SettingsProvider>
       )}

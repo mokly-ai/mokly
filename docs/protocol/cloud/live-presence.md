@@ -1,7 +1,5 @@
 # Live Presence
 
-Status: The hub keeps no presence yet, and [Milestone 6: Presence in the hub](../../../plans/live-presence-cursors.md#milestone-6-presence-in-the-hub) adds it. The app shows no presence yet, and [Milestone 7: App presence](../../../plans/live-presence-cursors.md#milestone-7-app-presence) adds it.
-
 Presence shows a reader the other people who have the same project open: the
 place of each person, which is the publication and the screen that the person
 reads, and their pointer, view and selection. It runs on the
@@ -174,15 +172,26 @@ sends at most one `cursor` and one `view` for each animation frame, and at
 most 30 of each in a second, so the socket stays under the rate limit of the
 live channel. It adds its publication to each frame anchor.
 
+When a tab shows again, it sends its `location` again, so the tab that the
+reader looks at becomes their most recently active tab. Decision: a repeated
+`location`, not a visibility field on each participant, because the others
+already take the tab whose `location` arrived last, and a new field would
+change the hub and the wire format.
+
 ### People
 
 - The bar shows each other user once, in the order in which they arrived. The
   app shows nothing of the reader's own other tabs: no avatar, reader, cursor
   or selection.
-- The colour of a person is one of eight people colours, chosen by a hash of
-  the user ID. So a person has one colour in every tab and for every reader.
-  Decision: eight colours, not the four of the Canvas palette, because with
-  four, every colour repeats among seven people.
+- The colour of a person is one of the palette's eight
+  [people colours](../mokly-viewer-palette.md#canvas-palette), so a person has
+  one colour in every tab and for every reader. Its index is the top three
+  bits of a 32-bit hash of the user ID: the 32-bit FNV-1a hash of the UTF-16
+  code units of the ID, then the 32-bit finalizer of MurmurHash3. Decision:
+  eight colours, not the four of the Canvas palette, because with four, every
+  colour repeats among seven people. Decision: the finalizer after FNV-1a,
+  because the top bits of FNV-1a alone change little between IDs that differ
+  only at their end.
 - The place of a person is the place of their most recently active tab: the
   connection whose `location`, `cursor` or `view` the app received last, or,
   before any, the connection that comes last in the list. The menu of the

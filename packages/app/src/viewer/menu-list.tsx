@@ -20,8 +20,10 @@ import { Icon } from "../components/icons";
  * One row of a cloud menu. An action runs a press handler, and a link is a
  * real link to a page of the public site, which the browser follows as it
  * follows any link; it draws the external glyph in place of a glyph of its
- * own. `@firna/ui` menu rows take no address, so the cloud draws these rows
- * itself, in the package's menu row metrics.
+ * own. A person is an action that draws the person's avatar, their name and,
+ * in muted ink at the row's end, where they read. `@firna/ui` menu rows take
+ * no address, so the cloud draws these rows itself, in the package's menu
+ * row metrics.
  */
 export type MenuItem =
   | {
@@ -39,6 +41,19 @@ export type MenuItem =
       href: string;
       /** What following the link does in this page: close the menu. */
       onFollow: () => void;
+    }
+  | {
+      kind: "person";
+      id: string;
+      /** The person's name. */
+      label: string;
+      /** Where the person reads; absent while their page shows no publication. */
+      place?: string;
+      /** The person's avatar, in the glyph column. */
+      glyph: ReactNode;
+      /** A person's row is never disabled. */
+      disabled?: never;
+      onSelect: () => void;
     };
 
 /** The roving focus that every menu of one popover or sheet shares. */
@@ -154,7 +169,7 @@ function followPointer(event: PointerEvent<HTMLElement>) {
 function MenuRow({ item }: { item: MenuItem }) {
   const focus = useContext(MenuFocusContext);
   const register = focus?.register;
-  const enabled = item.kind === "link" || item.disabled !== true;
+  const enabled = item.kind !== "action" || item.disabled !== true;
   const ref = useCallback(
     (element: HTMLElement | null) =>
       register?.(item.id, enabled ? element : null),
@@ -172,6 +187,24 @@ function MenuRow({ item }: { item: MenuItem }) {
       <a {...shared} ref={ref} href={item.href} onClick={item.onFollow}>
         <RowParts glyph={<Icon name="external" />} label={item.label} />
       </a>
+    );
+  if (item.kind === "person")
+    return (
+      <button
+        {...shared}
+        className="fo-canvas-menu-row fo-presence-menu-row"
+        ref={ref}
+        type="button"
+        aria-label={
+          item.place === undefined ? item.label : item.label + ", " + item.place
+        }
+        onClick={item.onSelect}
+      >
+        <RowParts glyph={item.glyph} label={item.label} />
+        {item.place !== undefined && (
+          <span className="fo-presence-menu-place">{item.place}</span>
+        )}
+      </button>
     );
   return (
     <button

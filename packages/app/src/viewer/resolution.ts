@@ -145,6 +145,17 @@ export function fromFork(row: Branch | PullRequest): boolean {
   return "fork" in row && row.fork;
 }
 
+/**
+ * The compact bar's name for a reference: a pull request's number, or the
+ * last segment of a branch.
+ */
+export function compactName(label: string): string {
+  const slash = label.lastIndexOf("/");
+  const space = label.indexOf(" ");
+  if (label.startsWith("#") && space > 0) return label.slice(0, space);
+  return slash >= 0 ? label.slice(slash + 1) : label;
+}
+
 /** What the chrome calls the reference the reader is inside. */
 export function refLabel(ref: PublicationRef): string {
   return ref.kind === "branch" ? ref.name : "#" + ref.number;

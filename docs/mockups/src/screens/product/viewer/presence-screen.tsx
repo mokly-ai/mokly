@@ -1,7 +1,6 @@
 import { MockLink } from "@mokly/mokly";
 import type { Viewport } from "@mokly/mokly";
 
-import "../../../../styles/product/viewer-canvas-presence.css";
 import { CatalogueLinks } from "../../../components/catalogue-links";
 import { manyPeople, menuPerson, twoPeople } from "../../../fixtures/presence";
 import { pullRequest } from "../../../fixtures/publications";

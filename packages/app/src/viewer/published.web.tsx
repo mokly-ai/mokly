@@ -1,4 +1,11 @@
-import { useCallback, useContext, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { MoklyViewer, postMessageAdapter } from "@mokly/viewer";
 import type { ViewerError, ViewerSlots as PackageSlots } from "@mokly/viewer";
@@ -7,7 +14,7 @@ import { viewerHostProps } from "../layout/drag-covers";
 
 import { packageSlots } from "./bar";
 import { catalogueArtifactOrigin } from "./catalogue-source.web";
-import type { ViewerHostProps } from "./host";
+import type { ViewerHostProps, ViewerPresence } from "./host";
 import { fromPackageSelection, toPackageSelection } from "./package-selection";
 import { PlaceholderViewer } from "./placeholder";
 import { CatalogueSourceContext } from "./source-context";
@@ -25,6 +32,14 @@ function comparisonOverlay(
     pointerEvents: "auto",
   };
 }
+
+const noChanges = () => () => undefined;
+const nobody: ReturnType<ViewerPresence["canvas"]> = {
+  cursors: [],
+  selections: [],
+  readers: [],
+};
+const noOne = () => nobody;
 
 function comparisonKey(
   catalogueOrigin: string | undefined,
@@ -52,7 +67,9 @@ function comparisonKey(
  * reported error goes to the document's source, which latches a `version`
  * error until a new source or a document reload, and the stage then draws the
  * version card in place of the package. A private `comparison` error adds the
- * stage overlay that offers the catalogue in its own tab.
+ * stage overlay that offers the catalogue in its own tab. The other readers'
+ * pointers and selections and the catalogue's readers come from `presence`,
+ * which hears the reader's own through the viewer's stage callbacks.
  */
 export function ViewerHost(props: ViewerHostProps) {
   const {
@@ -63,6 +80,7 @@ export function ViewerHost(props: ViewerHostProps) {
     status,
     slots,
     holdReady = false,
+    presence,
   } = props;
   const fallback = useRef({ status, stageMessage: props.stageMessage });
   const sources = useContext(CatalogueSourceContext);
@@ -89,6 +107,12 @@ export function ViewerHost(props: ViewerHostProps) {
     [frameOrigin],
   );
   const packaged = useMemo(() => toPackageSelection(selection), [selection]);
+  const composed = useMemo(() => packageSlots(slots), [slots]);
+  const canvas = useSyncExternalStore(
+    presence?.subscribe ?? noChanges,
+    presence?.canvas ?? noOne,
+    noOne,
+  );
   const change = useCallback(
     (next: Parameters<typeof fromPackageSelection>[0]) => {
       setBlockedComparison(undefined);
@@ -125,7 +149,6 @@ export function ViewerHost(props: ViewerHostProps) {
     );
   }
 
-  const composed = packageSlots(slots);
   const comparisonBlocked = blockedComparison === selectedComparison;
   const packageChrome: PackageSlots = comparisonBlocked
     ? {
@@ -147,6 +170,13 @@ export function ViewerHost(props: ViewerHostProps) {
         onSelectionChange={change}
         onError={error}
         slots={packageChrome}
+        ref={presence?.stage}
+        remoteCursors={canvas.cursors}
+        remoteSelections={canvas.selections}
+        readers={canvas.readers}
+        onStagePointer={presence?.stagePointer}
+        onStageViewChange={presence?.stageViewChange}
+        onStageSelectionChange={presence?.stageSelectionChange}
       />
     </div>
   );

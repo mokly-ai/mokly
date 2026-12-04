@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { manyPeople } from "../fixtures/presence";
 import { sample } from "../fixtures/product";
 import { denseViewerChrome, previewPassword } from "../fixtures/product-states";
-import { publication } from "../fixtures/publications";
+import { publication, pullRequest } from "../fixtures/publications";
+import { fullStack } from "../screens/product/viewer/presence-stack";
 
 import { ownerOf, repository } from "./app-owners";
 import type { ScreenId } from "./app-owners";
@@ -93,12 +95,27 @@ export function source(path: string): string {
 }
 
 /**
+ * What the presence drawings' bar draws of the people inside its controls:
+ * their names and initials, and the counts of the people that the full
+ * bar's stack and the compact control have no room for.
+ */
+const presenceValues = [
+  ...manyPeople.flatMap(({ name, initials }) => [name, initials]),
+  "+" + String(manyPeople.length - fullStack),
+  "+" + String(manyPeople.length - 1),
+];
+
+/**
  * Fixture values a label may carry, so the literal around them is compared.
  * The publication pill's control draws the publication's day and short SHA
  * beside the branch, and sign in's password section names the shared account
- * that the configuration answer gives.
+ * that the configuration answer gives. A pull request's pill draws its number
+ * and title, its author before the state, and its SHA, so the pull request's
+ * name and its author's attribution come before the values that they hold.
  */
 const interpolated = [
+  pullRequest.number + " " + pullRequest.title,
+  pullRequest.author + " · ",
   "Mokly Cloud",
   sample.workspace,
   "Mokly",
@@ -114,6 +131,9 @@ const interpolated = [
   publication.time.split(",")[0] ?? publication.time,
   publication.sha,
   previewPassword.account,
+  pullRequest.number,
+  pullRequest.sha,
+  ...presenceValues,
 ];
 
 /**

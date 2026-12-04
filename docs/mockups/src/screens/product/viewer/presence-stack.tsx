@@ -12,9 +12,9 @@ import type { SlotBar } from "./published-bar";
  * before More on the compact bar. Each control is the registered Button
  * through `Action`, which a published slot leads nowhere, as the bar's other
  * controls do. A person's avatar opens their menu with Go to and Follow, and
- * the overflow and the compact control open the list of people. Only the
- * presence drawings draw these parts, so their screen modules import
- * `viewer-canvas-presence.css`, and no other viewer drawing loads it.
+ * the overflow and the compact control open the list of people. Their look
+ * is `viewer-canvas-presence.css`, which `viewer.css` imports, so the
+ * application draws the people from the same rules.
  */
 
 /** How many avatars the full bar draws before its overflow control. */
