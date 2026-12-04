@@ -1,0 +1,77 @@
+# Mokly Connect Agents
+
+Status: The Mokly MCP server, the `mokly mcp` command, is not built yet. [Milestone 33 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-33-the-mokly-mcp-server) builds it.
+
+[`mokly connect`](./mokly-connect.md) links a checkout to a host, so that the
+host can run agent sessions in the checkout. This page gives the requirements
+and the decisions for the agent runner of the command.
+[Output](./mokly-connect.md#output) gives the `agent` line and the warning of
+each failure on this page.
+
+## Runner
+
+The `mokly` binary holds the
+[agent runner](https://github.com/Firna-AI/agent-runner). The command runs it
+over the [runner channel](./mokly-connect-link.md#runner-channel) of the link.
+The only root of the runner is the work tree root. Its state lives in a
+private folder of the run, which the command deletes when it exits. The state
+stays across restarts of the runner inside the run. Decision: run-only state,
+because one run holds exactly one grant, and a later run, perhaps for another
+host, must not read the agent output of an earlier run. State in the
+[state folder](./mokly-connect.md#checkout) under `checkoutId` was rejected
+for that reason.
+
+Self-update, ports, skills and the context folder stay off. Decision: these
+features stay off, because the command already knows the port of serve, and a
+source edit needs none of the rest. The host decides on secret runs and
+backend tools, because the runner always offers its `run_with_secrets` tool.
+
+When the runner stops before the command ends, the command starts it again
+after a delay. The first delay is 1 second. Each stop doubles it, up to 30
+seconds. The delay goes back to 1 second after a run of 60 seconds. When the
+command cannot prepare the files or the output filter of the runner, it starts
+no runner. The link and serve keep working.
+
+## Agent Programs
+
+The command finds `claude` on its `PATH` and gives its path to the runner. It
+searches only the absolute entries of `PATH`. Decision: relative and empty
+entries are skipped, because they resolve into the work tree, whose files come
+from the branch and from agents, and the program gets each turn's credentials.
+The runner offers an agent program only at the version that the runner checks.
+The command offers no other agent program. It prints one line for each agent
+program, as [Output](./mokly-connect.md#output) says.
+
+## Mokly MCP Server
+
+The command registers the Mokly MCP server with its runner, so every agent
+process gets it. The server is a command of the same `mokly` binary. When the
+registration fails, the runner starts without the server. Decision: the
+command registers the server, because it reads the entries, the pictures and
+the build errors from serve, and only the command knows the port. A host then
+names no MCP server in its turns.
+
+## Local Serve Origin
+
+The server gets `MOKLY_SERVE_ORIGIN`, such as `http://127.0.0.1:43127`. It
+names one loopback origin of the command, not the origin of serve. The command
+opens this origin when it starts, before serve is ready, and keeps it for the
+whole run. When the command cannot open the origin, the server gets no
+`MOKLY_SERVE_ORIGIN`. Decision: one origin for the whole run, because a turn
+that starts before serve is ready, or that runs across a restart of serve,
+would otherwise hold no origin or a dead one. The origin of serve in each turn
+was rejected for that reason.
+
+The command forwards each request on this origin to the current serve by the
+rules of [screen requests](./mokly-connect-link.md#screen-requests), with two
+differences. It keeps the `Host` of the request. It removes the hop-by-hop
+headers of HTTP/1.1 in both directions. Decision: the `Host` stays, because
+serve refuses each request whose `Host` is not a loopback name, to guard
+against DNS rebinding. A rewritten `Host` would pass that guard.
+
+## Runner Helpers
+
+The runner starts helper processes of `mokly` for each agent process. These
+helpers are hidden arguments under `connect`. `mokly` has no top-level
+command for them. One helper gives Git the GitHub token of a turn
+whose credential names a Git credential route.

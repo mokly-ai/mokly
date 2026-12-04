@@ -21,7 +21,7 @@ use mokly_link::host::{Host, HostConnection, LinkHost};
 use mokly_link::socket;
 use ring::digest::{SHA1_FOR_LEGACY_USE_ONLY, digest};
 use serde_json::json;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot};
 
 use super::http::{Server, full, listen};
 
@@ -30,6 +30,7 @@ pub(super) const TOKEN: &str = "my-link+secret=";
 
 pub(super) enum ExchangeReply {
     Accept,
+    AcceptAfter(oneshot::Receiver<()>),
     Status(u16, Option<&'static str>),
     Redirect,
     Invalid,
@@ -114,6 +115,10 @@ impl TestHost {
                 let reply = exchange.lock().unwrap().pop_front();
                 match reply {
                     Some(ExchangeReply::Accept) => Ok(accepted(&host)),
+                    Some(ExchangeReply::AcceptAfter(ready)) => {
+                        ready.await.unwrap();
+                        Ok(accepted(&host))
+                    }
                     Some(ExchangeReply::Status(code, wait)) => Ok(status(code, wait)),
                     Some(ExchangeReply::Redirect) => Ok(Response::builder()
                         .status(StatusCode::TEMPORARY_REDIRECT)

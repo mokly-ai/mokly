@@ -13,7 +13,8 @@ use tokio::io::AsyncReadExt;
 use super::checkout_tests::{commit, git, init};
 use super::host::{CODE, ExchangeReply, TOKEN, TestHost, UpgradeReply};
 use super::http::guarded;
-use super::process_tests::start;
+use super::process_fixture::start;
+use super::process_path::Tool;
 use super::run_tests::next_serve;
 
 #[tokio::test]
@@ -34,8 +35,14 @@ async fn connect_redacts_serve_stderr_and_replaces_long_lines_through_exit() {
             ],
         );
         let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
-        let (child, _stdout, mut stderr) =
-            start(checkout.path(), home.path(), &host.endpoint, "plain");
+        let (child, _stdout, mut stderr) = start(
+            checkout.path(),
+            home.path(),
+            &host.endpoint,
+            "plain",
+            None,
+            &[Tool::Git, Tool::Cat],
+        );
         let diagnostics = tokio::spawn(async move {
             let mut text = String::new();
             stderr.read_to_string(&mut text).await.unwrap();
@@ -57,19 +64,8 @@ async fn connect_redacts_serve_stderr_and_replaces_long_lines_through_exit() {
             }
         );
 
-        let pid = child.0.id().to_string();
-        assert!(
-            Command::new("kill")
-                .args(["-TERM", &pid])
-                .status()
-                .unwrap()
-                .success()
-        );
-        let process = child.0.clone();
-        let exit = tokio::task::spawn_blocking(move || process.wait())
-            .await
-            .unwrap()
-            .unwrap();
+        child.terminate();
+        let exit = child.wait().await;
         assert_eq!(exit.code(), Some(0));
 
         let text = diagnostics.await.unwrap();

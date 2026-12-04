@@ -5,7 +5,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use mokly_link::wire::CliVersion;
+use mokly_link::wire::exchange::LinkToken;
 use mokly_link::wire::status::ServeSource;
+use runner_core::OutputFilter;
+use runner_core::protocol::sensitive::SensitiveString;
 
 use crate::output::{Style, warning_line};
 use crate::redaction::Redactor;
@@ -46,11 +49,7 @@ impl Reporter {
     }
 
     pub(super) fn warning(&self, message: &str) {
-        self.output.stderr(&warning_line(
-            &self.style,
-            &self.redactor.safe(message),
-            false,
-        ));
+        self.lines().warning(message);
     }
 
     pub(super) fn child_end_failed(&self, source: &dyn Display) {
@@ -63,6 +62,45 @@ impl Reporter {
     }
 }
 
+/// Protect terminal output and saved runner data for the accepted link.
+pub(super) struct LinkOutput {
+    /// Reporter with both Connect credentials.
+    pub(super) reporter: Arc<Reporter>,
+    /// Filter the runner must use before it saves or sends data.
+    pub(super) runner_filter: Option<Arc<OutputFilter>>,
+}
+
+impl LinkOutput {
+    /// Share the accepted link token with both output paths before they start.
+    pub(super) fn new(
+        output: Arc<dyn Output>,
+        style: Style,
+        redactor: Redactor,
+        link_token: &LinkToken,
+    ) -> Self {
+        let token = link_token.expose();
+        let reporter = Arc::new(Reporter::new(
+            output,
+            style,
+            redactor.with_secret(Some(token)),
+        ));
+        let filter = OutputFilter::default();
+        let runner_filter = match filter.register_token(&SensitiveString::new(token)) {
+            Ok(()) => Some(Arc::new(filter)),
+            Err(error) => {
+                reporter.warning(&format!(
+                    "Connect could not prepare the agent runner filter: {error}."
+                ));
+                None
+            }
+        };
+        Self {
+            reporter,
+            runner_filter,
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct Lines<'a> {
     pub(super) output: &'a dyn Output,
@@ -71,6 +109,14 @@ pub(super) struct Lines<'a> {
 }
 
 impl Lines<'_> {
+    pub(super) fn warning(&self, message: &str) {
+        self.output.stderr(&warning_line(
+            self.style,
+            &self.redactor.safe(message),
+            false,
+        ));
+    }
+
     pub(super) fn branch_invalid(&self) {
         self.status("branch name not sent: it breaks the branch grammar");
     }
@@ -103,7 +149,8 @@ impl Lines<'_> {
             .stderr(&failure.diagnostic(self.style, self.redactor));
     }
 
-    fn status(&self, message: &str) {
+    /// Write a redacted Connect status line.
+    pub(super) fn status(&self, message: &str) {
         let line = self.redactor.safe(&format!("Mokly connect {message}"));
         self.output.stdout(&format!("{line}\n"));
     }

@@ -75,12 +75,16 @@ futures-util = "0.3.34"
 http = "1.5.0"
 http-body = "1.1.0"
 http-body-util = "0.1.5"
-hyper = { version = "1.12.0", features = ["client", "http1"] }
+hyper = { version = "1.12.0", features = ["client", "http1", "server"] }
 hyper-util = { version = "0.1.21", features = ["tokio"] }
 libc = "0.2.190"
 mokly-link = { workspace = true }
 rand = "0.10.3"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
+runner-agents = { workspace = true }
+runner-cli = { workspace = true }
+runner-core = { workspace = true }
+runner-transport = { workspace = true }
 rustix = { version = "1.1.5", features = ["system", "fs"] }
 sha2 = "0.11.1"
 signal-hook = "0.3.18"
@@ -91,6 +95,7 @@ webpki-root-certs = "1.0.10"
 [target."cfg(unix)".dev-dependencies]
 base64 = "0.22.1"
 ring = "0.17.14"
+runner-receiver = { workspace = true }
 
 [target."cfg(not(unix))".dependencies]
 ctrlc = { version = "3.5.2", features = ["termination"] }

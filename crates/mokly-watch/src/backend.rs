@@ -100,23 +100,18 @@ impl DirectoryWatch for NotifyWatch {
                 }
                 Err(update) => {
                     let update = *update;
-                    let Some(origin) = update.origin else {
+                    if update.origin.is_none() {
                         error.get_or_insert(Error::Observer {
                             source: update.source,
                         });
                         operations.clear();
                         continue;
-                    };
+                    }
                     let applied = operations.len().saturating_sub(update.remaining.len() + 1);
                     for operation in operations.drain(..applied) {
                         self.applied(operation, &mut attached);
                     }
-                    self.failed(Operation::from_path_op(origin), update.source, &mut error);
-                    operations = update
-                        .remaining
-                        .into_iter()
-                        .map(Operation::from_path_op)
-                        .collect();
+                    self.failed(operations.remove(0), update.source, &mut error);
                 }
             }
         }
@@ -137,13 +132,6 @@ impl Operation {
         match self {
             Self::Add(path) => PathOp::watch_non_recursive(path.clone()),
             Self::Remove(path) => PathOp::unwatch(path.clone()),
-        }
-    }
-
-    fn from_path_op(operation: PathOp) -> Self {
-        match operation {
-            PathOp::Watch(path, _) => Self::Add(path),
-            PathOp::Unwatch(path) => Self::Remove(path),
         }
     }
 }

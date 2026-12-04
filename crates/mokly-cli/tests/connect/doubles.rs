@@ -1,7 +1,6 @@
 //! Inject controllable serve, retry, Git, and output boundaries into Connect.
 
 use std::io;
-use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -11,11 +10,15 @@ use mokly_cli::connect::backoff::{Jitter, Pause};
 use mokly_cli::connect::checkout::{BranchValue, Checkout, CheckoutError, CheckoutReader};
 use mokly_cli::connect::exchange::HttpExchange;
 use mokly_cli::connect::lines::{Output, Reporter};
+use mokly_cli::connect::origin::{LoopbackOrigin, OriginBinder};
 use mokly_cli::connect::run::{ConnectRun, Prepared, Services};
-use mokly_cli::connect::serve::launch::{LaunchError, ServeEvent, ServeLauncher, ServeProcess};
+use mokly_cli::connect::runner::mcp::SystemMcpFile;
+use mokly_cli::connect::runner::settings::RunnerInputs;
+use mokly_cli::connect::runner::supervisor::EmbeddedRunner;
 use mokly_cli::connect::serve::select::{CliProbe, SelectedCli};
-use mokly_cli::connect::settings::Settings;
+use mokly_cli::connect::settings;
 use mokly_cli::connect::stop::Stop;
+use mokly_cli::connect::warnings::WarningSink;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
 use mokly_link::machine::LinkMachine;
@@ -23,14 +26,17 @@ use mokly_link::wire::exchange::{ConnectCode, ExchangeEndpoint, Platform};
 use mokly_link::wire::status::ServeSource;
 use mokly_link::wire::{Branch, CliVersion};
 use mokly_model::output::repository::Repository;
+use runner_core::{Connector, Error, HelperCommands, OutputFilter, Settings, Shutdown};
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::task::AbortOnDropHandle;
 
 use super::host::CODE;
+use super::serve_double::{Launch, Started};
 
 pub(super) fn prepared(endpoint: &str) -> Prepared {
+    let checkout_id = "0123456789abcdef";
     Prepared {
-        settings: Settings {
+        settings: settings::Settings {
             endpoint: ExchangeEndpoint::new(endpoint).unwrap(),
             code: ConnectCode::new(CODE).unwrap(),
             label: "build-box".into(),
@@ -55,7 +61,8 @@ pub(super) fn prepared(endpoint: &str) -> Prepared {
             version: CliVersion::new("1.2.3").unwrap(),
             source: ServeSource::Bundled,
         },
-        checkout_id: "0123456789abcdef".into(),
+        checkout_id: checkout_id.into(),
+        runner: Some(RunnerInputs::new(None).unwrap()),
     }
 }
 
@@ -147,76 +154,11 @@ impl CheckoutReader for BranchSource {
     }
 }
 
-struct Launch(mpsc::UnboundedSender<Started>);
-
-impl ServeLauncher for Launch {
-    fn start(
-        &self,
-        _: &SelectedCli,
-        _: &Path,
-        _: Arc<Reporter>,
-    ) -> Result<Box<dyn ServeProcess>, LaunchError> {
-        let (events, receiver) = mpsc::unbounded_channel();
-        let (stopping, stopped) = oneshot::channel();
-        let (release, done) = oneshot::channel();
-        self.0
-            .send(Started {
-                events,
-                stopped,
-                release,
-            })
-            .unwrap_or_else(|_| panic!("observe serve start"));
-        Ok(Box::new(FakeServe {
-            events: receiver,
-            stopping,
-            done,
-        }))
-    }
-}
-
-pub(super) struct Started {
-    events: mpsc::UnboundedSender<ServeEvent>,
-    pub(super) stopped: oneshot::Receiver<()>,
-    pub(super) release: oneshot::Sender<()>,
-}
-
-impl Started {
-    pub(super) fn ready(&self, address: SocketAddr) {
-        self.events.send(ServeEvent::Ready(address)).unwrap();
-    }
-
-    pub(super) fn crash(&self) {
-        self.events.send(ServeEvent::Exited).unwrap();
-    }
-
-    pub(super) async fn finish(self) {
-        self.stopped.await.unwrap();
-        self.release.send(()).unwrap();
-    }
-}
-
-struct FakeServe {
-    events: mpsc::UnboundedReceiver<ServeEvent>,
-    stopping: oneshot::Sender<()>,
-    done: oneshot::Receiver<()>,
-}
-
-#[async_trait]
-impl ServeProcess for FakeServe {
-    async fn event(&mut self) -> ServeEvent {
-        self.events.recv().await.unwrap_or(ServeEvent::Exited)
-    }
-
-    async fn stop(self: Box<Self>) {
-        let _ = self.stopping.send(());
-        let _ = self.done.await;
-    }
-}
-
 pub(super) struct Running {
     pub(super) stop: Stop,
     pub(super) starts: mpsc::UnboundedReceiver<Started>,
     pub(super) pauses: mpsc::UnboundedReceiver<ServePause>,
+    pub(super) runner_pauses: mpsc::UnboundedReceiver<ServePause>,
     pub(super) output: Arc<Recorded>,
     pub(super) waiting: Arc<Mutex<Vec<Duration>>>,
     pub(super) branch: Arc<BranchSource>,
@@ -225,8 +167,25 @@ pub(super) struct Running {
 
 impl Running {
     pub(super) fn start(prepared: Prepared) -> Self {
+        Self::start_with_origin(prepared, Arc::new(LoopbackOrigin))
+    }
+
+    pub(super) fn start_with_origin(prepared: Prepared, origin: Arc<dyn OriginBinder>) -> Self {
+        Self::start_with(prepared, origin, Arc::new(IdleRunner))
+    }
+
+    pub(super) fn start_with_runner(prepared: Prepared, runner: Arc<dyn EmbeddedRunner>) -> Self {
+        Self::start_with(prepared, Arc::new(LoopbackOrigin), runner)
+    }
+
+    fn start_with(
+        prepared: Prepared,
+        origin: Arc<dyn OriginBinder>,
+        runner: Arc<dyn EmbeddedRunner>,
+    ) -> Self {
         let (launcher, starts) = mpsc::unbounded_channel();
         let (serve_pause, pauses) = mpsc::unbounded_channel();
+        let (runner_pause, runner_pauses) = mpsc::unbounded_channel();
         let waiting = Arc::new(Mutex::new(Vec::new()));
         let link_pause = Immediate(waiting.clone());
         let branch = Arc::new(BranchSource(Mutex::new((
@@ -239,39 +198,62 @@ impl Running {
         let stop = Stop::default();
         let copied_stop = stop.clone();
         let task = tokio::spawn(async move {
+            let style = Style {
+                mode: Mode::Plain,
+                color: false,
+                ascii: true,
+                columns: 80,
+            };
+            let redactor = Redactor::default();
             let command: &dyn ConnectRun = &Services {
                 exchange: &HttpExchange::new(Duration::from_secs(10)).unwrap(),
                 machine: &LinkMachine,
+                origin: origin.as_ref(),
                 launcher: &Launch(launcher),
                 probe: &NoCheckoutCli,
+                runner: runner.as_ref(),
+                mcp: &SystemMcpFile,
                 checkout_reader,
                 link_pause: &link_pause,
                 serve_pause: &ControlledPause(serve_pause),
+                runner_pause: &ControlledPause(runner_pause),
                 jitter: &LowJitter,
+                warnings: WarningSink::new(Arc::new(Reporter::new(
+                    copied_output.clone(),
+                    style.clone(),
+                    redactor.clone(),
+                ))),
             };
             command
-                .run(
-                    &prepared,
-                    &Style {
-                        mode: Mode::Plain,
-                        color: false,
-                        ascii: true,
-                        columns: 80,
-                    },
-                    &Redactor::default(),
-                    copied_output,
-                    &copied_stop,
-                )
+                .run(&prepared, &style, &redactor, copied_output, &copied_stop)
                 .await
         });
         Self {
             stop,
             starts,
             pauses,
+            runner_pauses,
             output,
             waiting,
             branch,
             task: AbortOnDropHandle::new(task),
         }
+    }
+}
+
+struct IdleRunner;
+
+#[async_trait]
+impl EmbeddedRunner for IdleRunner {
+    async fn run(
+        &self,
+        _: Settings,
+        _: Arc<dyn Connector>,
+        _: HelperCommands,
+        _: Arc<OutputFilter>,
+        shutdown: Shutdown,
+    ) -> Result<(), Error> {
+        shutdown.await;
+        Ok(())
     }
 }
