@@ -266,6 +266,11 @@ minified, uncompressed bytes.
 - On 2026-12-03, Milestone 22 raised the budget from 17,664 to 18,432 bytes
   under the same rule. The event check of finding 95 and the list parts of
   finding 100 made the probe 18,220 bytes.
+- On 2026-12-04, Milestone 20 raised the budget from 18,432 to 18,688 bytes
+  under the same rule. The frame's Inspect state and the input listeners on
+  `window` made the probe 18,473 bytes. Milestone 25 changes the probe at the
+  same time in another workspace. Whichever of the two merges second measures
+  the probe again and sets the budget.
 - The live presence plan states the older 11,264-byte budget. Whichever change
   lands second raises the budget again, under the same rule.
 
@@ -1815,7 +1820,7 @@ the five questions that the answers left open with design calls on
 - Decision 20's A settles the open note of 2026-12-02 on presses. The call
   above on clicks did not cover a press, which keeps its default action, so
   a press could focus a text field, open a `select`, or drag a range
-  (`docs/protocol/mokly-frame-canvas-input.md:111-115`). The Inspect state
+  (`docs/protocol/mokly-frame-canvas-input.md:109-113`). The Inspect state
   also stops the default action of each unmodified primary press, so a press
   in Inspect does none of these.
 
@@ -2113,11 +2118,10 @@ an answer of Cal of 2026-12-03 and adds no rule beyond that answer.
   requests when the mount is disposed or times out. Reason: a usage update
   then reaches the probe in its own order, the stop, the highlight, and then
   the subscription, and no call waits after its mount ends.
-  - Cal's answer D of 2026-12-04 to
-    `plans/follow-ups/usage-update-order-breaks-on-replacement.md` adds an
-    exception to this order of the slots. A newer call that replaces a
-    waiting call of a usage update takes over its place. Milestone 27 states
-    it, and Milestone 20 builds it.
+  - Cal's answer D of 2026-12-04 to item 121, a replaced call that broke the
+    order of a usage update, adds an exception to this order of the slots. A
+    newer call that replaces a waiting call of a usage update takes over its
+    place. Milestone 27 states it, and Milestone 20 built it.
 
 ### Design calls of Milestone 17
 
@@ -2689,6 +2693,46 @@ items that the decisions of the milestone touch.
   Rejected: treating G alone as a new rejection, which the check of the
   folder-record finding of round 1 proposed, because B gives Windows the
   same failure, and the two options must follow one rule.
+
+### Design calls of Milestone 20
+
+The orchestrator of Milestone 20 made these calls on 2026-12-04, and the
+orchestrator of the parent workspace W-440 accepted both on the same day.
+Each settles a detail inside an answer of Cal. The briefs and the reports of
+the implementors are in `.context/element-inspection/m20/`.
+
+- The Inspect state of a same-origin mount belongs to the mount. So each
+  shared runtime that the mount starts takes the mount's state: the runtime
+  of a usage update, and the runtime of a new authenticated document of the
+  same resource. Reason: the frame Inspect state page says that each mount
+  starts with the state off and that only disposal ends it, and that a usage
+  update keeps it. The viewer hears nothing when a same-origin mount adopts a
+  new document of its resource. Rejected: a runtime that starts again with the
+  state off, because the viewer would then count on a state that the page no
+  longer has, and the page's links would follow in Inspect.
+- Under Cal's answer D of 2026-12-04 to item 121, a newer call of a usage
+  update that takes over the place of a waiting call of an earlier usage
+  update also waits for the call before it in its own update. The kept call
+  keeps its place in the queue. So each usage update sends its stop, its
+  highlight, and its subscription in that order, also when a later update
+  replaces the waiting calls of an earlier one. Reason: answer D approved both
+  rules of the section "State Channel" of
+  `docs/protocol/mokly-frame-adapter-cross-origin.md`, the order of a usage
+  update and the takeover of a replaced call's place. With one group link for
+  each waiting call, two overlapping updates broke the first rule. A second
+  link keeps both rules, and it changes no page and no probe byte. Rejected: a
+  page sentence that limits the order to one update at a time, because it
+  narrows the order that Cal approved, and a call of a later update that keeps
+  its own place, because it breaks the takeover rule.
+- The fix of a finding of review round 1 added the rule that a page of an
+  earlier release keeps the probe rules of its release, with the listeners of
+  version 5 and 4 probes. The wire page `docs/protocol/mokly-frame-probe-wire.md`
+  then passed the 250-line cap, so its section "Earlier Probes" moved to the
+  new page `docs/protocol/mokly-frame-probe-wire-earlier.md`. The heading stays
+  on the wire page with a pointer, so each link to it stays. Reason: the
+  `documentation` skill splits a page that passes the cap, and the earlier
+  splits of this plan kept each linked heading. Rejected: a reviewed cap above
+  250 lines, and a rule without the version facts that hosts meet now.
 
 ### Size and cost
 
@@ -4281,25 +4325,30 @@ of the frame messages waits for the next release window, as
 2026-12-04 to items 121, 124, and 138. Milestone 27 states them first in the
 frame pages.
 
-- [ ] Apply option D of item 121,
+- [x] Apply option D of item 121,
       `plans/follow-ups/usage-update-order-breaks-on-replacement.md`. In the
       state channel of `postMessageAdapter`, a newer call that replaces a
       waiting call of a usage update's group takes over its place.
-  - [ ] The channel keeps the waiting call at its place, with its group link.
+      Branch: `calummoore/element-inspection-frame-inspect-state-jjan`.
+  - [x] The channel keeps the waiting call at its place, with its group link.
         It takes the newer call's state and settle functions, and it resolves
         the replaced call's promise at once. A replacement outside a group
         keeps its newer place.
-  - [ ] So a usage update sends its stop, its highlight, and its subscription
+        Branch: `calummoore/element-inspection-frame-inspect-state-jjan`.
+  - [x] So a usage update sends its stop, its highlight, and its subscription
         in that order. The order holds also while the stop waits for a pick
         request.
-  - [ ] Add one test through `postMessageAdapter` that holds a
+        Branch: `calummoore/element-inspection-frame-inspect-state-jjan`.
+  - [x] Add one test through `postMessageAdapter` that holds a
         `pickElements(true)` reply. From a table of cases, the test replaces
         the stop, the highlight, and the subscription in turn. Check the order
         of the posted requests and the status of each call. Do not await a
         call that a regression can leave waiting, because a frame test has no
         time limit of its own.
-  - [ ] Delete the item, and fix the links to it.
-- [ ] Add the frame's Inspect state of decision 20's A to the shared
+        Branch: `calummoore/element-inspection-frame-inspect-state-jjan`.
+  - [x] Delete the item, and fix the links to it.
+        Branch: `calummoore/element-inspection-frame-inspect-state-jjan`.
+- [x] Add the frame's Inspect state of decision 20's A to the shared
       runtime, the probe, and both adapters: an optional `MountedFrame`
       method, such as `inspect(on)`, and one wire message in version 6.
       While the state is on, the frame stops the default action of each
@@ -4308,13 +4357,15 @@ frame pages.
       today's rule. In `postMessageAdapter`, send the state through the state
       channel of Milestone 22, as a kind of its own. Decision 19's A adds no
       scroll rule to the state.
-- [ ] Apply option B of item 124,
+      Branch: `calummoore/element-inspection-frame-inspect-state-jjan`.
+- [x] Apply option B of item 124,
       `plans/follow-ups/inspect-state-propagation-undecided.md`. While the
       Inspect state is on, the frame also stops the propagation of each press
       and click that the state stops. It does so already for a click that a
       highlight or a pick takes. Test it in the shared runtime. Delete the
       item, and fix the links to it.
-- [ ] Apply option B of item 138,
+      Branch: `calummoore/element-inspection-frame-inspect-state-jjan`.
+- [x] Apply option B of item 138,
       `plans/follow-ups/page-capture-listeners-precede-frame.md`. The frame
       listens on `window` in the capture phase, from the handshake on, for
       the press, the click, and the wheel. Its wheel stop is the immediate
@@ -4324,7 +4375,8 @@ frame pages.
       `docs/protocol/mokly-frame-canvas-input.md` states the rule, and the
       section "Presses And Clicks" of
       `docs/protocol/mokly-frame-inspect-state.md` links it.
-  - [ ] In the shared runtime, add the press listener and the click
+      Branch: `calummoore/element-inspection-frame-inspect-state-jjan`.
+  - [x] In the shared runtime, add the press listener and the click
         listeners, which call `activate`, of
         `packages/frame/src/probe/runtime.ts`, and the wheel listener of
         `packages/frame/src/probe/canvas_input.ts`, to `window` in place of
@@ -4332,15 +4384,32 @@ frame pages.
         place of `stopPropagation`, and its comment stays true. The click
         stops of highlights and picks move with the click listener, and so
         does the stop of item 124.
-  - [ ] Add a shared-runtime test with a page listener that the document
+        Branch: `calummoore/element-inspection-frame-inspect-state-jjan`.
+  - [x] Add a shared-runtime test with a page listener that the document
         gets while the page loads. Keep the built probe within the script
         budget that the last TODO of this milestone sets under decision 4,
         which `packages/frame/tests/probe_budget.test.ts` checks after
         `npm run build`. That TODO also regenerates the cloud contract
         fixtures, because the probe bytes change.
-  - [ ] Delete the item, and fix the links to it.
-- [ ] Add frame tests, raise the probe budget under decision 4, and
+        Branch: `calummoore/element-inspection-frame-inspect-state-jjan`.
+  - [x] Delete the item, and fix the links to it.
+        Branch: `calummoore/element-inspection-frame-inspect-state-jjan`.
+- [x] Add frame tests, raise the probe budget under decision 4, and
       regenerate the cloud contract fixtures with `cargo xtask mokly-fixtures`.
+      The probe grew from 18,220 to 18,473 bytes, so the budget is 18,688
+      bytes. The fixtures carry a frozen viewer client, and
+      `cargo xtask mokly-fixtures --check` reports that all 16 match, so no
+      fixture changed.
+      Branch: `calummoore/element-inspection-frame-inspect-state-jjan`.
+
+Evidence: `.context/element-inspection/m20/` holds the briefs under
+`prompts/`, the reports `frame-report.md` and `docs-report.md`, the Chromium
+proof of the press and click stops in `pointerdown-proof.log` with its
+control run, `fixtures-check.log`, and the orchestrator's checks in
+`orchestrator-build.log` and `orchestrator-node.log`.
+The review folder
+`.context/reviews/calummoore/element-inspection-frame-inspect-state-jjan/`
+holds the findings file and the reports and checks of review rounds 1 and 2.
 
 ## Milestone 21: The Layers model in the viewer
 

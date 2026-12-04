@@ -1,7 +1,5 @@
 # Frame Probe Wire Protocol v6
 
-Status: The `inspect` request of version 6 is not built. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds it.
-
 This continues the
 [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md). It
 defines version 6 of the wire: its element messages, its Inspect state

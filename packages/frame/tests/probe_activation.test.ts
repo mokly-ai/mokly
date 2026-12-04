@@ -39,3 +39,34 @@ test("a right-button auxclick emits no instance click and keeps its default acti
   assert.deepEqual(events, []);
   assert.equal(event.defaultPrevented, false);
 });
+
+test("a pick cancels and reports a middle click before document capture", (t) => {
+  let captured = 0;
+  const { doc, events, runtime, win } = runtimeFixture(
+    t,
+    undefined,
+    undefined,
+    undefined,
+    false,
+    (doc) => doc.addEventListener("auxclick", () => captured++, true),
+  );
+  runtime.__subscribe(["click"]);
+  runtime.__highlight([inner], "pick");
+  const button = doc.querySelector('[data-box="inner"]')!;
+  const event = new win.MouseEvent("auxclick", {
+    bubbles: true,
+    cancelable: true,
+    button: 1,
+    clientX: 25,
+    clientY: 25,
+    detail: 1,
+  });
+
+  button.dispatchEvent(event);
+
+  assert.equal(event.defaultPrevented, true);
+  assert.deepEqual(events, [
+    { type: "click", key: inner, boxes: [innerBox, repeatedBox] },
+  ]);
+  assert.equal(captured, 0);
+});

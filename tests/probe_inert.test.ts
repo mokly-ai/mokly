@@ -94,12 +94,14 @@ test("missing, duplicate, opaque and noncanonical host parameters remain inert",
 
 test("the built probe installs canvas pointer listeners on subscription and forwards wheel with its nonce", () => {
   const fixture = harness("?mokly-host=https%3A%2F%2Fapp.test");
-  const pointerListeners = () =>
-    [...fixture.documentListeners.keys()].filter(
-      (name) => name === "wheel" || name.startsWith("gesture"),
-    );
+  const isPointerListener = (name: string) =>
+    name === "wheel" || name.startsWith("gesture");
+  const pointerListeners = () => ({
+    window: [...fixture.listeners.keys()].filter(isPointerListener),
+    document: [...fixture.documentListeners.keys()].filter(isPointerListener),
+  });
   fixture.send(encodeMessage(nonce, { type: "hello" }));
-  assert.deepEqual(pointerListeners(), []);
+  assert.deepEqual(pointerListeners(), { window: [], document: [] });
   fixture.send(
     encodeMessage(nonce, {
       type: "subscribe",
@@ -107,12 +109,10 @@ test("the built probe installs canvas pointer listeners on subscription and forw
       events: ["canvas-wheel", "canvas-pinch"],
     }),
   );
-  assert.deepEqual(pointerListeners(), [
-    "wheel",
-    "gesturestart",
-    "gesturechange",
-    "gestureend",
-  ]);
+  assert.deepEqual(pointerListeners(), {
+    window: ["wheel"],
+    document: ["gesturestart", "gesturechange", "gestureend"],
+  });
   assert.equal(
     fixture.wheel({ ctrlKey: true, deltaY: -120, clientX: 31, clientY: 44 }),
     true,
@@ -133,7 +133,7 @@ test("the built probe installs canvas pointer listeners on subscription and forw
   fixture.send(
     encodeMessage(nonce, { type: "subscribe", requestId: 2, events: [] }),
   );
-  assert.deepEqual(pointerListeners(), []);
+  assert.deepEqual(pointerListeners(), { window: [], document: [] });
   fixture.send(encodeMessage(nonce, { type: "dispose" }));
 });
 

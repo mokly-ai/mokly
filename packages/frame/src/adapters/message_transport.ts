@@ -5,6 +5,7 @@ import {
   envelope,
   WIRE_VERSION,
   type ElementRequest,
+  type InspectRequest,
   type Message,
   type MessageBody,
   type WireVersion,
@@ -31,6 +32,7 @@ interface Pending {
 }
 export type Request =
   | ElementRequest
+  | InspectRequest
   | { type: "list" | "measure-content" }
   | {
       type: "highlight";

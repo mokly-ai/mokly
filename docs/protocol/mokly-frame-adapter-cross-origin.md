@@ -1,7 +1,5 @@
 # Cross-Origin Frame Adapter
 
-Status: The Inspect state kind of the state channel is not built, and a newer call that replaces a waiting call of a usage update does not take over its place yet. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds both.
-
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin, and
 how it sends the state changes of a mount.

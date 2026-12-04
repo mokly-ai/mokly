@@ -41,11 +41,16 @@ define the map format and the markers.
 The frame probe draws nothing in the preview document. It reports instance
 boundaries and geometry changes so the shell can draw masks, outlines, and
 labels with `@mokly/ui` components above the frame. Highlight requests set the
-keys and mode of the pick listeners. Hover and click carry the number of the
-element under the pointer only while the document matches the last passed
-element check. An element pick stops a click on any numbered element, also
-when the click carries no number. The
-[frame elements contract](../../../../docs/protocol/mokly-frame-elements.md)
+keys and mode of the pick listeners. The press and click listeners are on the
+window, in the capture phase, under the frame's
+[input listeners](../../../../docs/protocol/mokly-frame-canvas-input.md#input-listeners).
+Hover and click carry the number of the element under the pointer only while
+the document matches the last passed element check. An element pick stops a
+click on any numbered element, also when the click carries no number. While
+the Inspect state is on, the runtime stops the default action and the
+propagation of each unmodified primary press and click, under the
+[press and click rules](../../../../docs/protocol/mokly-frame-inspect-state.md#presses-and-clicks).
+The [frame elements contract](../../../../docs/protocol/mokly-frame-elements.md)
 defines element checks, element events, measurements, scrolling, and picks.
 Text-only ranges scroll their real rectangles through inner containers and the
 document viewport.
@@ -54,9 +59,10 @@ document viewport.
 
 The shared runtime installs its focus listeners when it starts. They do
 nothing until the subscription names `canvas-focus`. Wheel and gesture
-listeners exist only while subscribed. One wheel listener serves both the
-zoom wheel and, while the subscription names `canvas-scroll`, the plain
-wheel. The press listener reports only while the subscription names
+listeners exist only while subscribed. One wheel listener on the window, in
+the capture phase, serves both the zoom wheel and, while the subscription
+names `canvas-scroll`, the plain wheel. The gesture listeners are on the
+document. The press listener reports only while the subscription names
 `canvas-press`. The runtime batches the pointer and
 focus reports on the same animation-frame tick as geometry. It sends canvas
 key events immediately through the same rule that the shell can call. The
@@ -79,9 +85,10 @@ commands and the path of the built script.
 - [`runtime.ts`](./runtime.ts) holds `probeRuntime`, which owns the
   observers and input handling of one document. Its direct methods list,
   highlight, scroll, measure instance box models and the document's content
-  box, subscribe, and dispose without wire messages. The probe and the
-  same-origin adapter pass element inspection to this runtime. Mutation
-  records invalidate element numbers when the document's child list changes.
+  box, set the Inspect state, subscribe, and dispose without wire messages.
+  The probe and the same-origin adapter pass element inspection to this
+  runtime. Mutation records invalidate element numbers when the document's
+  child list changes.
 - [`canvas_input.ts`](./canvas_input.ts) holds the wheel, scroll and pinch
   input handlers and `canvasKey`, which `@mokly/frame/internal` also exports.
 - [`runtime_types.ts`](./runtime_types.ts) defines the core's event callback,

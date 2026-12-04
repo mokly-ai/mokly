@@ -9,7 +9,7 @@
   `09dffa72d`, which added this item.
 - **Location:**
   - The rule: `AGENTS.md:184-187`, `packages/ui/README.md:474-477`,
-    `packages/frame/README.md:142`, `packages/model/README.md:89`, and
+    `packages/frame/README.md:169`, `packages/model/README.md:89`, and
     `packages/mokly/README.md`, which states no rule yet.
   - The lint: `eslint.config.js:20` and `:194-204`,
     `scripts/eslint/kebab-case-file-names.mjs`, and
@@ -43,7 +43,7 @@
     lint checks the rule only for `packages/ui`, at `eslint.config.js:196-204`.
     No lint checks the snake_case part.
   - `packages/ui/README.md:474-477` repeats the kebab-case rule.
-    `packages/frame/README.md:142` and `packages/model/README.md:89` repeat
+    `packages/frame/README.md:169` and `packages/model/README.md:89` repeat
     the snake_case rule, "as `AGENTS.md` says for every package except
     `@mokly/ui`". The other package READMEs state no file-name rule.
   - At commit `deb0bcc13`, the merge of #667 on 2026-12-02,
@@ -81,7 +81,7 @@
     catches the next hyphenated name. Effort: Small.
   - **B.** Record kebab-case for `packages/mokly/src/sidecar` in `AGENTS.md`,
     and state the rule in `packages/mokly/README.md`, as
-    `packages/frame/README.md:142` and `packages/model/README.md:89` state
+    `packages/frame/README.md:169` and `packages/model/README.md:89` state
     theirs. Correct their words "every package except `@mokly/ui`". Rename
     `html_input.ts` to `html-input.ts`, with its 11 import lines: 6 in
     `packages/mokly/src/sidecar` and 5 under `tests/`. Rename `heap_growth.ts`

@@ -1,7 +1,5 @@
 # Frame Link Navigation
 
-Status: The Inspect state rule of Forwarded Activations is not built. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds it.
-
 This continues the [navigation contract](./mokly-navigation.md).
 
 `sameOriginAdapter` preserves this behavior. The viewer package exposes the

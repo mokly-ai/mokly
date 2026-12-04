@@ -1,6 +1,6 @@
 # Combined Path And Output Format Versions
 
-Status: The viewer reads no element map until [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer), and wire version 6 has no `inspect` request until [Milestone 20](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state).
+Status: The viewer reads no element map until [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer).
 
 ## Version Inventory
 
