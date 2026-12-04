@@ -1,7 +1,7 @@
 # Agent branch starts accept impossible branch names
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Decided 2026-12-04, Cal: **D**. Milestone 37 of `plans/agents-panel.md` builds it.
 - **Added:** 2026-12-04, from branch `calummoore/agents-panel-m30-v1-rewrite-lfvc`, review finding 210 (numbered 200 in its own review, renumbered because `mokly-connect` uses 200).
 - **Location:** `crates/mkc-api/src/agent_sessions/input.rs:77`, `crates/mkc-api/src/viewer/input.rs:135`, `crates/mkc-build-interface/src/input.rs:65`, `docs/protocol/cloud/agent-sessions.md` (Routes).
 - **Reason:** Every option adds a stricter check at the API, and the always-on rules reserve that choice for the user.

@@ -881,11 +881,14 @@ and it pauses when idle. Not chosen: **A**, move the session to the history
 as Conductive does, with a question while a turn runs. **B**, end the session
 for good.
 
-### 190. Files attached to a message (open)
+### 190. Files attached to a message: A, with the clip kept
 
-Asked 2026-12-04. Until Cal answers, the drawings keep the clip of the
-approved drafts, and no doc or route adds attachments. The options check of
-2026-12-04 rewrote the options, the reasons and the recommendation's reason.
+Decided 2026-12-04, Cal, in his words: "leave the icon, but add a little
+popup saying coming soon". No attachments in v1, as option A says, and
+attachments go to "Later work". The composer keeps its clip. A press on the
+clip opens a small popover that says "Coming soon", and the clip uploads
+nothing. Not chosen: **B**, images only. **C**, any file. The item as asked
+follows.
 
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design.
@@ -2191,6 +2194,20 @@ cloud code changes in this milestone.
       right panel of `@mokly/ui` take it while the host tab is current, with
       tests: 440px, and 412px below 73.75rem.
 - [ ] State the width in `docs/protocol/mokly-viewer-api.md`.
+
+## Milestone 37: Answers of 2026-12-04, second round
+
+Depends on: none
+
+- [ ] Item 190: draw the clip's "Coming soon" popover in the composer of the
+      Agent tab and of the New branch dialog, state it in
+      `viewer-chrome-agent.md`, and add attachments to "Later work".
+- [ ] Item 210 D: move the Git branch rule of
+      `crates/mkc-build-interface/src/input.rs` into `mkc_domain::validation`,
+      use it on the agent branch start and on the build commands with one
+      255-byte limit, and test `bad branch`, `..`, `feature//one` and `-x`.
+      State the rule in `agent-sessions.md`, and delete
+      `plans/follow-ups/agent-start-branch-name-rule.md`.
 
 ## Milestone 22: Verification, commit, review, and pull request
 
