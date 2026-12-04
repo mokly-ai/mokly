@@ -145,7 +145,7 @@ test("while the host tab is current, the root gives the right panel the tab's wi
   assert.deepEqual(widths, ["", "440px", "", "440px", ""]);
 });
 
-test("a host tab without a positive finite width leaves the right panel at Inspect's width", async (t) => {
+test("the root gives the right panel each width that the host tab takes, and a host tab without a positive finite width leaves the panel at Inspect's width", async (t) => {
   const props = (hostTab: ViewerHostTab): HostProps => ({
     defaultSelection: home,
     onPanelTabChange: () => undefined,
@@ -157,6 +157,8 @@ test("a host tab without a positive finite width leaves the right panel at Inspe
     props({ ...agentTab, width: 440 }),
   );
   assert.equal(panelWidth(viewer.container), "440px");
+  await viewer.rerender(props({ ...agentTab, width: 400 }));
+  assert.equal(panelWidth(viewer.container), "400px");
   for (const hostTab of [
     agentTab,
     { ...agentTab, width: 0 },

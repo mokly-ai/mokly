@@ -131,10 +131,10 @@ for (const { pageWidth, host, inspect } of PANEL_WIDTHS)
       .toEqual({ gap: 8, width: inspect });
   });
 
-test("in the compact layout the dock names the host tab and opens the sheet on it", async ({
+test("in the compact layout the dock names the host tab and opens the sheet on it, which spans the viewer whatever the tab's width", async ({
   page,
 }) => {
-  await start(page, 390, "fill");
+  await start(page, 390, "fill", 440);
   const root = page.locator("#one");
   const dock = root.getByRole("group", { name: "Canvas controls" });
   await dock.getByRole("button", { name: "Inspect", exact: true }).click();
@@ -147,4 +147,13 @@ test("in the compact layout the dock names the host tab and opens the sheet on i
     root.getByRole("tab", { name: "Agent", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
   await expect(root.locator("[data-host-composer]")).toBeVisible();
+  const spans = () =>
+    root.evaluate((element) => {
+      const sheet = element.querySelector('[data-floating-panel="right"]');
+      return (
+        Math.round(sheet?.getBoundingClientRect().width ?? 0) ===
+        Math.round(element.getBoundingClientRect().width)
+      );
+    });
+  await expect.poll(spans).toBe(true);
 });

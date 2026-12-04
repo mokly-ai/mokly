@@ -49,6 +49,9 @@
 - **Wider fix:** None. The `documentation` skill already requires docs that
   match the code.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/host-tab-width-can-hide-the-stage.md`: the
+  same code. Its options B and E rewrite the 73.75rem width rules of
+  `floating-panel.css` and `shell-layout.css` that option B here moves.
 - **Recommendation:** A. It corrects the docs without a code
   change.
 - **Action:** fix after merge, apply A, because a comment and a

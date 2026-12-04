@@ -17,7 +17,7 @@
     `.mbk-inspect .mbk-code`, the wrapping rule of a path chip.
   - `packages/ui/src/metadata-row/metadata-row.css:20`, `.mbk-meta-v`, and
     `:58`, `.mbk-path`, the shared value and path rules.
-  - `packages/ui/src/floating-panel/floating-panel.css:84`, the scroll body of
+  - `packages/ui/src/floating-panel/floating-panel.css:86`, the scroll body of
     the right panel.
   - `packages/ui/src/inspect-panel/inspect-head.tsx:36`, the title, and
     `:110`, `VariantContent`, the label of a variant row.
@@ -62,11 +62,12 @@
   - The Story row shows the name as plain text. Each row of the variant list
     shows the name of a variant. The head shows the entry title in an `h2`.
   - The right panel is 312px wide, and 284px below a window width of
-    73.75rem, at `floating-panel.css:64` and `:102`. In Inspect, a Details row
+    73.75rem, at `floating-panel.css:66` and `:104`, unless a current host
+    tab of an embedding app gives it another width. In Inspect, a Details row
     has an 84px label column and an 8px gap, at `inspect-panel.css:90`, inside
     14px of padding. A value then has about 190px.
   - The scroll body of the panel, `.mbk-float-body[data-floating-scroll]` at
-    `floating-panel.css:84`, sets `overflow-y: auto`. So the browser also
+    `floating-panel.css:86`, sets `overflow-y: auto`. So the browser also
     scrolls it sideways when a line is wider than the panel.
   - The head, the Details rows, and the variant list set no `overflow-wrap`
     for plain text. Only a path chip has a rule there:
