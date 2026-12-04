@@ -41,8 +41,8 @@ The read decodes through serde seeds. It reserves the decoder scratch, the
 strings, the regions, the rows, and the validation tables before it allocates
 them. It returns `ReadError::TooLarge` when a reservation would pass the
 budget. Each slot and allocation has a fixed byte cost, so the count is the
-same on every platform. A reservation is released when its storage is freed,
-and a checked map keeps its reservations until it is dropped.
+same on every platform. A checked map keeps the reservations of its tables
+until it is dropped.
 `CheckedElementMap` stays `Send` and `Sync`, and `LookupBudget` is `Send`. A
 read of one map on its own, such as in a test, uses a fresh budget.
 

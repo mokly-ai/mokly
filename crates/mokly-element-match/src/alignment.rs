@@ -43,6 +43,9 @@ pub enum ElementMatch {
 
 /// Align two checked maps of one view in earlier element-number order.
 ///
+/// The lookup charges for the result while `align` builds it. The reservation
+/// ends when `align` returns. The caller then owns that memory outside the budget.
+///
 /// # Errors
 ///
 /// Returns [`AlignError::TooLarge`] when the call exceeds either budget, or
@@ -87,6 +90,7 @@ pub(super) fn align_with_budget(
             );
         }
     }
+    // The lease drops here, so the result leaves the budget when `align` returns.
     let (results, _lease) = alignment.results.into_parts();
     Ok(results)
 }

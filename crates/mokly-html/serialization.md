@@ -28,7 +28,11 @@ a nested element named `noscript` when an enclosing end tag closes it before
 the next node or marker. An empty foreign `noscript` can close in its start tag.
 Otherwise the serializer keeps the nested element, with its name and
 attributes, inside an HTML `applet`, an SVG `g`, or a MathML `mrow`. The end tag
-of that wrapper closes the nested element. Child combinators and position
+of that wrapper closes the nested element. The serializer ties that end tag to
+the wrapper that it opened, and writes it only while the parser still holds
+that wrapper open. When the parser has already removed the wrapper, for
+example at an HTML start tag that ends foreign content, no end tag follows, so
+no authored element with the same name closes early. Child combinators and position
 pseudo-classes see the wrapper as one more parent. A generated wrapper raises
 no `html-foster-parented` warning, and content that the parser moves still
 raises one. The wrapper stays in the normalized tree, and no private mark of it

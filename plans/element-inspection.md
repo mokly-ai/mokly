@@ -3856,6 +3856,27 @@ references page, and the comparison tree page with its code.
         bytes of a case of invalid UTF-8. Change the paragraph "The corpus
         leaves out" of `packages/viewer/tests/fixtures/element-maps/README.md`.
         Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Design call (2026-12-04), the orchestrator of Milestone 25: each of
+        the four inputs keeps the result that the Rust reader gave before. A
+        field that the format names and that occurs twice, also when one
+        spelling of its key uses an escape, makes the map invalid under the
+        rule `shape`, and a repeated `schemaVersion` does so before the
+        version gate. A repeated field that the format does not name is
+        ignored. A lone surrogate in a string that the format names, in a
+        region kind or key, or in a key of the map object gives `shape`. A
+        lone surrogate in a value that the format does not name is ignored. A
+        leading byte order mark and invalid UTF-8 give `shape`. Reason: the
+        viewer can give each of these results, because it can decode the
+        response bytes as UTF-8 with the fatal flag and keep a byte order
+        mark, scan the keys of the map object for repeats, and check each
+        named string with `String.prototype.isWellFormed`. So nothing changed
+        what the Rust reader accepts or rejects. `response.json()` cannot give
+        these results, because it drops a byte order mark and replaces
+        invalid UTF-8, and `JSON.parse` keeps the last of two repeated keys.
+        The rules are in the section
+        [File And JSON](../docs/protocol/mokly-element-map-validity.md#file-and-json)
+        of the validity page.
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
 - [x] Apply option E of item 109,
       `plans/follow-ups/map-decoding-can-exhaust-host-memory.md`. One lookup,
       two map reads and one `align` call, gets one memory budget in bytes.

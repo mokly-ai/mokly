@@ -24,4 +24,6 @@
 - **Impact if no action:** A removed screen's preview in Mokly Cloud can show the unavailable state, while the standalone shell shows it.
 - **Needs:** A catalogue with a removed screen, published to Mokly Cloud. Mokly Cloud already runs a viewer release that contains this change, 0.19.0.
 - **Done when:** A removed screen's preview renders in Mokly Cloud, and the host's `detail` source answers removed records.
-- **Related:** [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md): its publication on main-preview has the removed screen `example/screens/removed-check`, and its last step opens the previous version of that screen. One publication serves both tasks. Neither item waits for the other.
+- **Related:**
+  - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md): its publication on main-preview has the removed screen `example/screens/removed-check`, and its last step opens the previous version of that screen. One publication serves both tasks. Neither item waits for the other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same viewer upgrade and the same removed details. That task reads each removed detail of an upload with `readers::detail_lenient` before Complete, and this task checks that the host's `detail` source serves those details. Neither item waits for the other.

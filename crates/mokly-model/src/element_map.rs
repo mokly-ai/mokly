@@ -7,7 +7,7 @@ use crate::element_map_decode::{check_version, decode};
 use crate::element_map_memory::{MemoryLease, MemoryLimit};
 use crate::element_map_validation::validate;
 use crate::element_map_wire::{
-    deserialize_integer, deserialize_optional_integer, deserialize_region_kind, deserialize_source,
+    deserialize_integer, deserialize_optional_integer, deserialize_source,
 };
 use crate::output::validation::FILE_LIMIT;
 use crate::read_contract::ContractViolation;
@@ -23,18 +23,15 @@ pub(super) const BOUNDARY: &str = "element map";
 pub const MAX_ELEMENTS: usize = 1_000_000;
 
 /// A numbered view of the elements under one document's body.
-#[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ElementMapV1 {
     /// Element map schema version.
-    #[serde(deserialize_with = "deserialize_integer")]
     #[ts(type = "1")]
     pub schema_version: u32,
     /// Number of elements, at most 1,000,000.
-    #[serde(deserialize_with = "deserialize_integer")]
     pub count: usize,
     /// FNV-1a checksum of the tag digests in element order.
-    #[serde(deserialize_with = "deserialize_integer")]
     pub tag_checksum: u32,
     /// Unique strings in order of first use.
     pub strings: Vec<String>,
@@ -89,10 +86,9 @@ pub struct ElementSource(
 );
 
 /// One physical placement of a logical region.
-#[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, TS)]
 pub struct ElementRegion(
     /// Kind of ownership region.
-    #[serde(deserialize_with = "deserialize_region_kind")]
     pub ElementRegionKind,
     /// Instance or slot key, absent for the root.
     pub Option<String>,
@@ -112,7 +108,7 @@ pub struct ElementPlace(
 );
 
 /// Ownership kinds recorded in the element map.
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Deserialize, Serialize, TS)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum ElementRegionKind {
     /// Root of a component view.
@@ -131,10 +127,6 @@ pub struct CheckedElementMap {
 }
 
 impl CheckedElementMap {
-    pub(super) fn new(map: ElementMapV1, leases: [MemoryLease; 4]) -> Self {
-        Self { map, leases }
-    }
-
     /// Borrow the validated element map records.
     pub fn as_map(&self) -> &ElementMapV1 {
         &self.map
@@ -165,9 +157,12 @@ pub fn read(bytes: &[u8], budget: &mut LookupBudget) -> Result<CheckedElementMap
         return Err(contract(ContractViolation::ElementShape));
     }
     check_version(text, budget)?;
-    let checked = decode(text, budget)?;
-    validate(&checked.map, budget)?;
-    Ok(checked)
+    let decoded = decode(text, budget)?;
+    validate(&decoded.map, budget)?;
+    Ok(CheckedElementMap {
+        map: decoded.map,
+        leases: decoded.leases,
+    })
 }
 
 impl From<MemoryLimit> for ReadError {

@@ -1,6 +1,6 @@
 # Element References
 
-Status: The viewer takes no `ElementRef` yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds it.
+Status: The viewer takes no `ElementRef` yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds it. No host follows a reference into a later build yet. The [cloud element comments step item](../../plans/follow-ups/cloud-element-comments-alignment-step.md) adds that step to Mokly Cloud's server.
 
 An element reference is what a host keeps of a chosen element, such as the
 element of a comment. This page defines the reference, the alignment that
@@ -146,10 +146,11 @@ reference, also has a memory budget of 1,073,741,824 bytes (1 GiB). The budget
 counts space for both input buffers at the file limit, the scratch space of the
 reads, the checked records of both maps, the tables of their checks, and the
 tables of the alignment, its result included. The reads and the alignment
-reserve the bytes of each table before they allocate it, and they release the
-reservation when they free the table. Each slot and each allocation has a
-fixed cost in bytes, so every platform counts the same. When a reservation
-would pass the budget, the lookup stops, and no element gets a result.
+reserve the bytes of each table before they allocate it. The counted memory of
+one lookup stays within the budget at all times, its result included while the
+alignment builds it. Each slot and each allocation has a fixed cost in bytes,
+so every platform counts the same. When a reservation would pass the budget,
+the lookup stops, and no element gets a result.
 
 Decision: one memory budget for each lookup, because the memory of a lookup
 follows the number of entries, not the file size, and one bound covers every

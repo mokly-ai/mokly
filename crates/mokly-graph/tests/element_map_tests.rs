@@ -6,7 +6,7 @@ use std::path::Path;
 use mokly_model::catalogue::EntryContent;
 use mokly_model::data::DataValue;
 use mokly_model::element_map::{
-    ElementRegion, ElementRegionKind, ElementSource, LookupBudget, read,
+    ElementPlace, ElementRegion, ElementRegionKind, ElementSource, LookupBudget, read,
 };
 use mokly_model::usage::CatalogueUsage;
 use tempfile::TempDir;
@@ -40,6 +40,21 @@ fn html_component_link_control_maps_to_its_template_start_tag() {
         (map.strings[*path].as_str(), *line, *column),
         ("specs/parts/leaf.component.html", 12, 1)
     );
+
+    let empty = instances
+        .iter()
+        .find(|record| record.id == "empty")
+        .unwrap();
+    let empty_region = map
+        .regions
+        .iter()
+        .find(|region| {
+            region.0 == ElementRegionKind::Instance && region.1.as_ref() == Some(&empty.key)
+        })
+        .expect("empty instance region");
+    // Row 0 is <main>. Seven screen children, the panel article, the two
+    // ignore-region elements, and the multi component's <strong> precede ui-empty.
+    assert_eq!(empty_region.2, Some(ElementPlace(Some(0), 11)));
 }
 
 #[test]

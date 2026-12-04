@@ -8,7 +8,11 @@
   the variants that the tests name, and the rules that PR #223 changed.
   Updated on 2026-12-03 with the variant `ElementRegion`. Updated on
   2026-12-04 with the element map variants `ElementOwner` and
-  `ElementPlace`, which replaced `ElementPlacement`.
+  `ElementPlace`, which replaced `ElementPlacement`. Updated again on
+  2026-12-04 with option E, from the branch
+  `calummoore/element-inspection-core-answers-m25-g9kh`, review finding 2.
+  Option E is the blocked wider fix of a map corpus that missed a condition
+  of the owner rule and a condition of the place rule.
 - **Location:** `crates/mokly-model/src/read_contract.rs:7`,
   `crates/mokly-model/src/public_validation.rs:181-192`,
   `crates/mokly-model/src/detail_context.rs:74-88`,
@@ -22,8 +26,10 @@
   `crates/mokly-model/src/_tests_/comparison_eligibility_tests.rs:42-48`,
   line 60, and line 77,
   `crates/mokly-model/src/_tests_/element_map_reader_tests.rs`
-  (`shared_corpus_enforces_each_element_map_rule` and `result_rule`), and
-  `packages/viewer/tests/fixtures/element-maps/cases.json`.
+  (`shared_corpus_enforces_each_element_map_rule` and `result_rule`),
+  `crates/mokly-model/src/element_map_validation.rs:56` and line 121,
+  `packages/viewer/tests/fixtures/element-maps/cases.json`, and
+  `docs/protocol/ci-test-timing.md` (section "Hang Guards And Budgets").
 - **Reason:** PR #223 fixed the finding itself, and no dated user choice
   approves this proposed test of the whole class.
 
@@ -36,6 +42,8 @@
     live descriptor, or an element map.
   - **Rejected document:** a payload that breaks exactly one rule, so that
     the reader must return that one violation.
+  - **Mutant:** a copy of the code with one changed condition, such as `<`
+    to `<=`, which survives when every test still passes on it.
 - **Background:**
   - The public readers of `mokly-model` validate each payload before a
     consumer reads a field. They reject a payload with a typed
@@ -94,6 +102,25 @@
   - A finding of the first implementation review of PR #223, on
     2026-10-27, was fixed in that pull request. Its text was not kept in
     the repository. The review then recorded this test for its class.
+  - On 2026-12-04 a review of the element inspection work found that a rule
+    with a rejected document can still miss a condition. The shared map
+    corpus held rejected maps for `ElementOwner` and `ElementPlace`, but no
+    map broke two of their conditions:
+    - The index comparison of the owner order
+      (`crates/mokly-model/src/element_map_validation.rs:56`). A row whose
+      parent has an owner region needs an owner region with the same or a
+      higher index. The only rejected `owner` case gave the child no owner.
+      In a scratch copy, a change of the condition to `region.is_none()`
+      passed all 108 tests of `mokly-model` and all tests of
+      `mokly-element-match`.
+    - The bound of a place whose parent is null (line 121). Its position
+      must be at most the number of rows with no parent. In a scratch copy,
+      a change of that bound to `usize::MAX` passed all 108 tests of
+      `mokly-model`.
+  - That branch added one rejected map for each condition to `cases.json`.
+    One map gives a child an owner below its parent's owner. The other gives
+    the place `[null, 2]` in a map whose only row has no parent. Nothing
+    finds the next such condition.
 - **Problem:** Some rules have no test with a document that breaks them.
   The tag rule at `crates/mokly-model/src/public_validation.rs:181-192` is
   one. No test feeds a reader a duplicate or invalid tag. So deleting the
@@ -131,18 +158,47 @@
     This adds a compile-time rejection. Its cost: the cost of A, and each
     later variant needs its row before the tests of `mokly-model` compile.
     Effort: Medium.
+  - **E.** Add a scoped mutation-testing check to the gate, for example
+    `cargo-mutants` on the map reader modules of `crates/mokly-model/src`,
+    such as `element_map_validation.rs`. The check runs the tests on each
+    mutant of those modules, and it fails when a mutant survives. So it
+    can also catch a dropped condition inside a rule that already has a
+    rejected document, of the kind of the two conditions of the Background.
+    A test of each variant does not catch them. `cargo mutants` changes
+    operators and replaces function bodies. Its own mutants differ from the
+    hand-written changes of the Background, and no run on these modules has
+    shown which of its mutants survive today. The `--package` and `--file`
+    filters of `cargo mutants` set the scope, and a new suite of
+    `cargo xtask check` runs it. The scope can grow later to the other
+    reader modules, such as `public_validation.rs`.
+    - Cost: a new tool and a new gate.
+    - Cost: gate time for a build and a test run of each mutant, with a CI
+      job timeout under section "Hang Guards And Budgets" of
+      `docs/protocol/ci-test-timing.md`.
+    - Cost: the triage of equivalent mutants, which change no behaviour and
+      so always survive.
+    - Effort: Large.
 - **Left out:** A lint that counts the test rows. D gives the same guard
-  through the compiler, and each of them adds a new rejection.
-- **Wider fix:** D. Each later variant then needs its own
-  rejected document.
+  through the compiler, and each of them adds a new rejection. A property
+  test of the map rules against a reference model. The workspace has no
+  property-test library, and the test protects only the Rust reader, not the
+  viewer's map reader that reads the same corpus.
+- **Wider fix:** D, because each later variant of every reader then needs
+  its own rejected document. E adds a second guard inside its scope: it can
+  also find a dropped condition inside a rule that has a rejected document.
+  With a scope over every reader module, such as `public_validation.rs`, E
+  would also cover the variants that D covers.
 - **Previous examples:** None found for the whole enum. The shared corpus
   test of the element map reader, `shared_corpus_enforces_each_element_map_rule`,
-  already holds one rejected map for each variant of that reader.
+  already holds one rejected map for each variant of that reader. The two
+  conditions of the owner and place rules in the Background, found on
+  2026-12-04, show the class inside rules that had a rejected document.
 - **Related:**
   - `plans/follow-ups/readers-keep-separate-version-gates.md`: the same tests.
-    Its option A can move the shared corpus case `root-array` from `shape`
-    to `version`, so the rejected document of `ElementShape` in that case
-    can change.
+    Its option A gives every reader one version gate, and it keeps each
+    result of the shared corpus: the cases `root-array` and
+    `repeated-schema-version` stay `shape`. So the rejected documents of
+    `ElementShape` stay, and neither item waits for the other.
   - `plans/follow-ups/repository-path-rule-copies-differ.md`: the same file.
     Its option B makes the `sourcePath` check of
     `crates/mokly-model/src/public_validation.rs` reject a NUL, which gives
@@ -174,12 +230,21 @@
     maps to `ElementParent`, `ElementOwner`, or `UsageRange`. No test names
     `UsageRange` yet, so A here gives that validator a rejected document for
     each of the three.
+  - `plans/follow-ups/map-integers-depend-on-pointer-width.md`: the same
+    code. Its option D rewrites the conditions at
+    `crates/mokly-model/src/element_map_validation.rs:56` and line 121 with
+    fixed-width integers, and it adds a corpus case under the rule
+    `reference`. No option of either item depends on the other.
+  - `plans/follow-ups/rendered-maps-skip-place-rule.md`: the same test. Its
+    option A adds a core map to `shared_corpus_enforces_each_element_map_rule`.
+    That item checks the writer side of the place rule, and E here checks
+    the reader side. No option of either item depends on the other.
 - **Recommendation:** A. It is the test that the review proposed,
   and it gives every rule a rejected document without a new rejection. D
-  best protects the codebase, but its exhaustive `match` adds a compile-time
-  rejection.
+  and E best protect the codebase, but D's exhaustive `match` adds a
+  compile-time rejection, and E adds a gate and its gate time.
 - **Action:** ask the user, because A adds a test for the whole
-  contract-violation class, and D also adds a compile-time rejection for a
-  variant without a test row.
+  contract-violation class. D also adds a compile-time rejection for a
+  variant without a test row, and E adds a gate.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/usage-list-in-parent-detail.md?plain=1#L382).

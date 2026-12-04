@@ -105,7 +105,7 @@ fn lock(usage: &Mutex<Usage>) -> MutexGuard<'_, Usage> {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct MemoryLimit;
 
-/// Holds a reservation for the lifetime of a lookup allocation.
+/// Holds a reservation until it is dropped.
 #[derive(Debug)]
 pub struct MemoryLease {
     usage: Arc<Mutex<Usage>>,

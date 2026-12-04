@@ -1,0 +1,44 @@
+# A retry test never reaches the retry
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from branch `calummoore/element-inspection-core-answers-m25-g9kh`, pull request #715, a problem that the check of review finding 202 found outside the scope.
+- **Location:** `crates/mokly-html/src/_tests_/plaintext_validation_tests.rs:196-229` (`escaped_retry_keeps_regions_and_later_element_metadata`), lines 123-145 (`raw_style_literal` and `assert_style_literal`), and lines 147-170 (`math_annotation_style_uses_escaped_retry_when_parser_keeps_foreign_style`), `crates/mokly-html/src/normalization.rs` (`reparse`, with its escaped retry, and `metadata`), `crates/mokly-html/src/normalization_annotate.rs` (`annotate_with_plaintext`, which moves the metadata of each element into the repair table), `crates/mokly-html/src/_tests_/noscript_reparse_tests.rs:106` (`escaped_retry_keeps_a_generated_fallback_wrapper_without_warnings`) and lines 204-212 (`reparse_body`, which calls `reparse`).
+- **Reason:** The test is outside the diff of the branch that found the problem. Three other retry tests still check that the retry keeps the literal text as text.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Normalization reparse:** `reparse` in `crates/mokly-html/src/normalization.rs`, which serializes each composed document with repair markers and parses the bytes again, as a browser does.
+  - **Escaped retry:** the second pass of `reparse`, which writes all text escaped when the first parse does not confirm a predicted plaintext or raw-text start.
+  - **Element metadata:** the data of a composed element that its HTML does not carry, such as its authored `source`, which the repair restores after the parse.
+- **Background:**
+  - The annotation moves five fields of each element into the repair table: `style_owners`, `style_attribution`, `origin`, `navigation`, and `source`. `normalization::metadata` restores them after the parse.
+  - The test `math_annotation_style_uses_escaped_retry_when_parser_keeps_foreign_style` puts an HTML `input` in MathML `annotation-xml`, and then `svg > foreignObject > style` with the text `a::after{content:"<img src=x onerror=alert(1)>"}`. That input reaches the escaped retry. `assert_style_literal` checks that no `img` element appears and that the output holds `&lt;img src=x onerror=alert(1)&gt;`.
+  - The test `escaped_retry_keeps_regions_and_later_element_metadata` puts an `input` and a `style` directly in `annotation-xml`, with the text `a{content:"<img src=x>"}`. After the `math` element, it adds the instance region `later` with a `p`.
+  - It asserts only that the repaired tree holds the region `later` and a `p` element. Its `p` has no metadata, and it asserts nothing about the `style` text.
+  - On 2026-12-04 a check traced `reparse` in a scratch copy. This test never ran the escaped retry, so it checks only the first pass.
+  - No test of `plaintext_validation_tests.rs` checks element metadata after the escaped retry.
+  - These tests name the escaped retry:
+    - `math_annotation_style_uses_escaped_retry_when_parser_keeps_foreign_style`, `nested_form_style_uses_escaped_retry_when_parser_ignores_form`, `escaped_retry_keeps_regions_and_later_element_metadata`, and `escaped_plaintext_retry_keeps_later_regions_and_end_tags` in `plaintext_validation_tests.rs`
+    - `escaped_retry_keeps_a_generated_fallback_wrapper_without_warnings` in `crates/mokly-html/src/_tests_/noscript_reparse_tests.rs`, which a fix of 2026-12-04 added. A scratch trace showed that it reaches the escaped retry.
+  - `math_annotation_style_uses_escaped_retry_when_parser_keeps_foreign_style`, `nested_form_style_uses_escaped_retry_when_parser_ignores_form`, and the `noscript` test check that the literal stays text. `escaped_plaintext_retry_keeps_later_regions_and_end_tags` asserts only the region `after-plaintext` and a `p` (`plaintext_validation_tests.rs:260-267`). No trace has shown whether it reaches the retry.
+  - The file has 291 lines. `cargo xtask rust-file-length-lint` caps each Rust file under `crates/` at 300 lines, with no override.
+- **Problem:** `escaped_retry_keeps_regions_and_later_element_metadata` never reaches the escaped retry, so it does not test what its name says. A change that makes the retry lose a later region or the metadata of a later element passes it.
+- **Impact if no action:** A regression of the escaped retry can drop regions or element metadata after the retried text while every test passes. Usage, comparison, and the element map then read a wrong tree for a page whose fallback needs the retry.
+- **Root question:** How does a test show that the escaped retry keeps the regions and the element metadata that follow the retried text?
+- **Options:**
+  - **A.** Build the test on the input of `math_annotation_style_uses_escaped_retry_when_parser_keeps_foreign_style`, with `svg > foreignObject > style` and its literal `<img ...>`. Keep the region `later` with its `p`, and give the `p` an authored `source`. Assert that no `img` element appears and that the output holds the escaped literal, which shows that the retry ran. Also assert the region `later` and the `source` of the repaired `p`. The file then passes its cap of 300 lines, so move the escaped retry tests into a file of their own. Effort: Small.
+  - **B.** Rename the test after what it checks, such as `first_pass_keeps_regions_after_annotation_style`, and keep its input. The escaped retry then has no test of later regions and element metadata. Effort: Small.
+  - **C.** Apply A, and let the tests see the pass. `reparse` also returns which pass built the tree, the predicted pass or the escaped retry. One test helper fails unless the escaped retry ran, and each test that names the retry uses it. A test that misses the retry then fails, whatever its input. Its cost: a value of the private `reparse` that only the tests read. Effort: Small.
+- **Left out:**
+  - Delete the test, because A keeps a test of later regions and metadata for the same effort.
+  - A browser test, because a unit test reaches the same retry with less setup.
+- **Wider fix:** C. Each later test that names the escaped retry then fails when its input does not reach the retry.
+- **Previous examples:** The review of 2026-12-04 found that the cited retry test of a fix never ran the retry, which is how this problem came up. `plans/follow-ups/plaintext-parser-point.md` says that the escaped retry hides each case where the prediction and the parser disagree until a review finds it.
+- **Related:**
+  - `plans/follow-ups/plaintext-parser-point.md`: the same code. Its option B, which the user chose, writes the first pass with all text escaped and replaces the predicted pass and its retry. If B lands first, the test of A here checks that escaped pass, and the pass record of C goes with the retry. No option of either item depends on the other.
+  - `plans/follow-ups/element-map-parser-copies-take-authored-source.md` and `plans/follow-ups/renamed-tags-lose-their-source.md`: the same restore. Both change which elements keep their `source` after `reparse`. A here asserts the `source` of a plain `p`, which neither item changes. No option of these items depends on the other.
+  - `plans/follow-ups/private-comments-force-noscript-replacement.md`: the same annotation. Its option D moves the region comments out of `annotate_with_plaintext`, which both passes of `reparse` use. The test of A here then checks that the retry keeps the regions after that change. No option of either item depends on the other.
+- **Recommendation:** C. It fixes the test, and the pass record stops a later retry test from missing the retry.
+- **Action:** fix after merge, apply C, because the test is outside the diff of the branch that found the problem.

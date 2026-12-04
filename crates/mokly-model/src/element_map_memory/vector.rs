@@ -88,7 +88,8 @@ impl<T, const SLOT: u64> BudgetVec<T, SLOT> {
         self.values.retain(predicate);
     }
 
-    /// Transfer the allocation and its lease to the owner of a lookup result.
+    /// Give the allocation and its lease to the caller. The reservation ends
+    /// when the caller drops the lease.
     pub fn into_parts(self) -> (Vec<T>, MemoryLease) {
         (self.values, self.lease)
     }

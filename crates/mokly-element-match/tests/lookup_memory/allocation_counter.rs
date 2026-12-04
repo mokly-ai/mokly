@@ -48,7 +48,8 @@ unsafe impl GlobalAlloc for CountingAllocator {
         // Safety: The caller supplies the original System pointer and layout.
         let resized = unsafe { System.realloc(pointer, layout, size) };
         if !resized.is_null() {
-            record(layout.size(), size);
+            record(0, size);
+            record(layout.size(), 0);
         }
         resized
     }

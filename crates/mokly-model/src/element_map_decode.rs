@@ -7,9 +7,7 @@ use serde::de::{DeserializeSeed, Error, IgnoredAny, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer};
 use serde_json::value::RawValue;
 
-use crate::element_map::{
-    BOUNDARY, CheckedElementMap, ElementMapV1, ElementRegion, ElementRow, too_large,
-};
+use crate::element_map::{BOUNDARY, ElementMapV1, ElementRegion, ElementRow, too_large};
 use crate::element_map_memory::{BudgetVec, LookupBudget, MemoryLease};
 use crate::element_map_seed::{DecodeMemory, RegionSeed, StringSeed, TableSeed};
 use crate::element_map_wire::{WireNumber, WireTuple, deserialize_integer};
@@ -48,8 +46,14 @@ struct Version<'a> {
     schema_version: Option<&'a RawValue>,
 }
 
+/// Own the records before their reservations so destruction frees the tables first.
+pub(super) struct DecodedMap {
+    pub(super) map: ElementMapV1,
+    pub(super) leases: [MemoryLease; 4],
+}
+
 /// Decode and transfer both the records and their reservations.
-pub(super) fn decode(text: &str, budget: &LookupBudget) -> Result<CheckedElementMap, ReadError> {
+pub(super) fn decode(text: &str, budget: &LookupBudget) -> Result<DecodedMap, ReadError> {
     let _scratch = budget.decoder(text.len())?;
     let memory = DecodeMemory::new(budget);
     let mut parser = serde_json::Deserializer::from_str(text);
@@ -58,9 +62,12 @@ pub(super) fn decode(text: &str, budget: &LookupBudget) -> Result<CheckedElement
         Err(_) if memory.refused() => return Err(too_large()),
         Err(source) => return Err(invalid(source)),
     };
-    let checked = CheckedElementMap::new(map, [strings, regions, rows, memory.into_strings()]);
+    let decoded = DecodedMap {
+        map,
+        leases: [strings, regions, rows, memory.into_strings()],
+    };
     match parser.end() {
-        Ok(()) => Ok(checked),
+        Ok(()) => Ok(decoded),
         Err(source) => Err(invalid(source)),
     }
 }

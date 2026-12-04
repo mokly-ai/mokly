@@ -328,6 +328,11 @@
     "text": "{\"count\":2,\"regions\":[[\"instance\",\"a52a8e6bd517dc1186c748d998d0ec871fdfb54a0a2c84da6503d68701120ce1\",null]],\"rows\":[[0,0,null,0,null,null,null,2166136261],[0,0,0,null,null,null,null,2166136261]],\"schemaVersion\":1,\"strings\":[\"p\"],\"tagChecksum\":1391626633}"
   },
   {
+    "name": "child-owner-before-parent-owner",
+    "rule": "owner",
+    "text": "{\"count\":2,\"regions\":[[\"instance\",\"a52a8e6bd517dc1186c748d998d0ec871fdfb54a0a2c84da6503d68701120ce1\",null],[\"instance\",\"62622ea8ea81fa887a80fed8323b0fa23cfd501d47cfb5f81915d3373168e275\",null]],\"rows\":[[0,0,null,1,null,null,null,2166136261],[0,0,0,0,null,null,null,2166136261]],\"schemaVersion\":1,\"strings\":[\"p\"],\"tagChecksum\":1391626633}"
+  },
+  {
     "name": "place-parent-at-count",
     "rule": "place",
     "text": "{\"count\":1,\"regions\":[[\"instance\",\"a52a8e6bd517dc1186c748d998d0ec871fdfb54a0a2c84da6503d68701120ce1\",[1,0]]],\"rows\":[[0,0,null,null,null,null,null,2166136261]],\"schemaVersion\":1,\"strings\":[\"p\"],\"tagChecksum\":3868978380}"
@@ -336,6 +341,11 @@
     "name": "place-position-past-children",
     "rule": "place",
     "text": "{\"count\":1,\"regions\":[[\"instance\",\"a52a8e6bd517dc1186c748d998d0ec871fdfb54a0a2c84da6503d68701120ce1\",[0,1]]],\"rows\":[[0,0,null,null,null,null,null,2166136261]],\"schemaVersion\":1,\"strings\":[\"p\"],\"tagChecksum\":3868978380}"
+  },
+  {
+    "name": "place-position-past-body-children",
+    "rule": "place",
+    "text": "{\"count\":1,\"regions\":[[\"instance\",\"a52a8e6bd517dc1186c748d998d0ec871fdfb54a0a2c84da6503d68701120ce1\",[null,2]]],\"rows\":[[0,0,null,null,null,null,null,2166136261]],\"schemaVersion\":1,\"strings\":[\"p\"],\"tagChecksum\":3868978380}"
   },
   {
     "name": "place-on-row-owner",

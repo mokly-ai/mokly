@@ -83,9 +83,10 @@ One lookup also has a memory budget of `LOOKUP_MEMORY_BUDGET`, 1,073,741,824
 bytes (1 GiB). The budget starts with space for two input buffers at the file
 limit. Each read reserves its decoder scratch, its strings, regions, and rows,
 and its validation tables. The alignment reserves each of its tables, its
-result included. Each reservation comes before the allocation, and it is
-released when its storage is freed. Each slot and allocation has a fixed byte
-cost, so the count is the same on every platform. Past the budget, `read`
+result included. Each reservation comes before its allocation. The reservation
+of the result ends when `align` returns, and the caller then owns that memory
+outside the budget. Each slot and allocation has a fixed byte cost, so the
+count is the same on every platform. Past the budget, `read`
 returns `ReadError::TooLarge` and `align` returns `AlignError::TooLarge`.
 `CheckedElementMap` stays `Send` and `Sync`, and `LookupBudget` is `Send`.
 
