@@ -371,8 +371,11 @@ embedded root's rail host with its slots, floats over it in a
 `FloatingPanel`, the `dock` floats at the canvas's bottom, and
 `navigationWidth` sets the catalogue's width that the canvas's start inset
 follows. The main region is the containing block of a view's right panel and
-entry bar, and a right panel in it sets the canvas's end inset. Without
-`catalogueSheet` the navigation stands in a column. `HomeState` and
+entry bar, and a right panel in it sets the canvas's end inset. An embedded
+root's `panelWidth`, such as a host tab's, sets the right panel's width at
+and above the panel step, and 28px less below it, and the end inset follows
+the panel. Without it, the right panel is 312px, or 284px below the step.
+Without `catalogueSheet` the navigation stands in a column. `HomeState` and
 `MissingRouteState` with
 `canvas` stand in a card on the canvas. Its `topBar` function receives the
 containers of the three top-bar slots, which the bar places in its columns.
@@ -776,8 +779,8 @@ override the desktop layout rules.
   `MainRegion`, `RouteStatus`, and `FloatingCatalogue`, which both roots
   draw; and `RootState`, the state of a root without a shell
 - [`src/shell-layout/root-marks.ts`](./src/shell-layout/root-marks.ts) — the
-  class of a root's drag, and the Canvas layout's mark and catalogue width,
-  which both roots share
+  class of a root's drag, and the Canvas layout's mark and the widths of its
+  floating panels, which both roots share
 - [`src/merged-ref/merged-ref.ts`](./src/merged-ref/merged-ref.ts) —
   `useMergedRef`, the internal ref of an element that a component and its
   host both need

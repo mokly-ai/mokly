@@ -1296,6 +1296,22 @@ Conductive's layout, positions and icons (decision 180).
 - The right panel grows from 312px to 440px while the Agent tab shows (my
   call in decision 180). `@mokly/viewer` gains a width for the host tab
   (Milestone 36).
+- My call of 2026-12-04, for Milestone 36: `hostTab.width` is an optional
+  number of CSS pixels. While the host tab is current, the right panel takes
+  it at and above the 73.75rem panel step, and 28px less below the step, as
+  Inspect narrows from 312px to 284px. So the app passes 440, and the panel
+  is 412px below the step. The canvas's end inset follows the panel, and the
+  compact layout's sheet ignores the width. Without it, or with a value that
+  is not a finite positive number, the panel keeps Inspect's width, as a
+  `panelTab` that names no tab shows Inspect. The viewer gives the width to the layout's root as a
+  custom property, as it gives the catalogue's width, because the canvas's
+  inset cannot read a value from the panel inside it. Reason: one number
+  keeps the tab 128px wider than Inspect on each side of the step, as
+  `viewer-chrome-agent.md` requires, and the host chooses it, as it chooses
+  the width of `sidePanel`. Left out: a fixed wider panel for every host
+  tab, because a host could not keep Inspect's width, and a named size such
+  as `"wide"`, because it offers one size only and hides the number that
+  the host's own screens size against.
 - The composer's field says "Message Claude". It names the field, so the
   field needs no other label. Changed on 2026-12-04 from the call of
   Milestone 26 that the field has no placeholder, because the approved
@@ -1771,8 +1787,8 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36
 - [ ] List every agent branch of the project in the branch selector, with
       the state of its sandbox from the branch read of Milestone 9.
 - [ ] Add the app container that reads the agent branch, the sessions and the
-      notices, and fills the Agent tab of Milestone 25. It polls every 3
-      seconds until Milestone 5 lands.
+      notices, and fills the Agent tab of Milestone 25 with the 440px width
+      of Milestone 36. It polls every 3 seconds until Milestone 5 lands.
 - [ ] Show the + and the Agent tab only to a reader with a connected GitHub
       account, on a project that Mokly can push to (decision 152 A).
 - [ ] Add the pill's Starting, Live and Paused states.
@@ -1790,8 +1806,10 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36
       `docs/mockups/README.md`, `viewer-bar.css` and `viewer-new-branch.css`,
       and the `ahead` mark in `new-branch-trigger.tsx` (review finding 202).
 - [ ] Draw the Agent tab's strip, dock and body in the drawings with the
-      host tab parts of `@mokly/ui` from Milestone 25, and delete
-      `docs/mockups/src/screens/product/viewer/host-tab.tsx`.
+      host tab parts of `@mokly/ui` from Milestone 25 and the right panel
+      width of Milestone 36. Then delete
+      `docs/mockups/src/screens/product/viewer/host-tab.tsx` and
+      `docs/mockups/styles/product/viewer-host-tab.css`.
 
 ## Milestone 14: Publish to the branch
 
@@ -2189,10 +2207,13 @@ The right panel grows from 312px to 440px while the Agent tab shows (my call
 in decision 180). The MIT `@mokly/viewer` and `@mokly/ui` packages gain it. No
 cloud code changes in this milestone.
 
-- [ ] Add a width to the host tab option of `@mokly/viewer`, and let the
+- [x] Add a width to the host tab option of `@mokly/viewer`, and let the
       right panel of `@mokly/ui` take it while the host tab is current, with
       tests: 440px, and 412px below 73.75rem.
-- [ ] State the width in `docs/protocol/mokly-viewer-api.md`.
+- [x] State the width in `docs/protocol/mokly-viewer-api.md`.
+
+The check logs, the break checks of the new tests and the screenshots are in
+`.context/agents-panel/m36/`.
 
 ## Milestone 37: Answers of 2026-12-04, second round
 

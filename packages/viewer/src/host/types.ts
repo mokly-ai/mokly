@@ -80,6 +80,13 @@ export interface ViewerHostTab {
   icon: ReactNode;
   /** The tab's body, which a host slot holds. */
   content: ReactNode;
+  /**
+   * The right panel's width while the tab is current, in CSS pixels, such as
+   * 440. Below the 73.75rem panel step the panel is 28px narrower, as
+   * Inspect's 312px narrows to 284px, and the compact layout's sheet ignores
+   * it. Without a positive finite number the panel keeps Inspect's width.
+   */
+  width?: number;
 }
 export interface ViewerSlots {
   topBarStart?: ReactNode;

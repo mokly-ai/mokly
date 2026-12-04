@@ -2,7 +2,7 @@
  * The host tab of the browser harness's viewer. `fill` content fills the
  * right panel as a column: a log that scrolls itself and a composer under
  * it. `tall` content is a block taller than the panel that does not scroll
- * itself.
+ * itself. A `width` gives the right panel the tab's width.
  */
 
 import type { ViewerHostTab } from "@mokly/viewer";
@@ -14,7 +14,10 @@ export type HarnessHostTab = "fill" | "tall";
 const LINES = Array.from({ length: 80 }, (_, index) => `Turn ${index + 1}`);
 
 /** The harness's Agent tab with the content that `kind` names. */
-export function harnessHostTab(kind: HarnessHostTab): ViewerHostTab {
+export function harnessHostTab(
+  kind: HarnessHostTab,
+  width: number | undefined,
+): ViewerHostTab {
   const content =
     kind === "fill" ? (
       <div
@@ -48,5 +51,6 @@ export function harnessHostTab(kind: HarnessHostTab): ViewerHostTab {
     label: "Agent",
     icon: <svg data-agent-glyph="" height="19" width="19" />,
     content,
+    ...(width === undefined ? {} : { width }),
   };
 }

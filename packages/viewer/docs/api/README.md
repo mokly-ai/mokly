@@ -28,9 +28,13 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 The top bar places `topBarStart` after the Mokly mark, `topBarCenter` in the
 middle of the bar, and `topBarEnd` after the search. `changesStart` adds
 content to the right panel's Changes tab. `hostTab` takes
-`{ id, label, icon, content }` and adds one tab to the right panel, after
+`{ id, label, icon, content, width }` and adds one tab to the right panel, after
 Inspect and Changes: its body holds `content`, and while it is the current
-tab, the compact layout's dock draws `icon` and `label`. Pass `panelTab` with
+tab, the compact layout's dock draws `icon` and `label`.
+While the host tab is current, the floating panel uses the optional `width` in
+CSS pixels, minus `28px` below a viewport width of `73.75rem`.
+The canvas keeps clear of the floating panel, which defaults to Inspect's
+width, and the compact layout's sheet uses its own width. Pass `panelTab` with
 `onPanelTabChange` to choose the shown tab, such as from a control of your
 own. A value that names no tab of the panel shows Inspect. The viewer can
 mount `content` again, for example after a screen change, so keep the tab's

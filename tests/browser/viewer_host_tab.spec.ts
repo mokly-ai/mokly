@@ -1,8 +1,9 @@
 /**
  * The host tab of an embedded viewer's right panel, under the host tab rules
  * of the viewer API: the host's content fills the panel and scrolls its own
- * parts, content taller than the panel scrolls the tab's slot, and in the
- * compact layout the dock names the host tab and opens the sheet on it.
+ * parts, content taller than the panel scrolls the tab's slot, the panel
+ * takes the tab's width while the tab is current, and in the compact layout
+ * the dock names the host tab and opens the sheet on it.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -23,15 +24,23 @@ test.afterAll(async () => {
   await fixture?.close();
 });
 
-/** Start the harness's viewer with the host tab content of `kind`. */
-async function start(page: Page, width: number, kind: "fill" | "tall") {
+/**
+ * Start the harness's viewer with the host tab content of `kind`, and with
+ * `hostTabWidth` as the host tab's width.
+ */
+async function start(
+  page: Page,
+  width: number,
+  kind: "fill" | "tall",
+  hostTabWidth?: number,
+) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(fixture.host.url);
   await page.waitForFunction(() => Boolean(window.viewerHarness));
   await page.evaluate(
-    (hostTab) =>
-      window.viewerHarness.start("one", { hostTab, responsive: true }),
-    kind,
+    (options) =>
+      window.viewerHarness.start("one", { ...options, responsive: true }),
+    { hostTab: kind, hostTabWidth },
   );
 }
 
@@ -47,6 +56,22 @@ function overflows(locator: Locator): Promise<boolean> {
   return locator.evaluate(
     (element) => element.scrollHeight > element.clientHeight,
   );
+}
+
+/**
+ * The right panel's width, and the gap from the end of the canvas's stage,
+ * where Fit places the frames, to the panel, in whole pixels.
+ */
+async function panelPlace(root: Locator) {
+  const panel = await root.getByRole("region", { name: "Panel" }).boundingBox();
+  if (!panel) throw new Error("The right panel has no box");
+  const stageEnd = await root
+    .locator(".mbk-canvas-stage")
+    .evaluate((element) => element.getBoundingClientRect().right);
+  return {
+    gap: Math.round(panel.x - stageEnd),
+    width: Math.round(panel.width),
+  };
 }
 
 test("the host's content fills the right panel and scrolls its own log", async ({
@@ -78,6 +103,33 @@ test("content taller than the panel scrolls the host tab's slot", async ({
   expect(await overflows(slot)).toBe(true);
   expect(await overflows(body)).toBe(false);
 });
+
+/**
+ * The right panel's widths at each page width: the host tab's 440px, which
+ * is 28px less below the 1180px panel step, and Inspect's own.
+ */
+const PANEL_WIDTHS = [
+  { pageWidth: 1280, host: 440, inspect: 312 },
+  { pageWidth: 1100, host: 412, inspect: 284 },
+] as const;
+
+for (const { pageWidth, host, inspect } of PANEL_WIDTHS)
+  test(`at ${pageWidth}px the right panel is ${host}px on the host tab and ${inspect}px on Inspect, and the canvas's stage ends 8px before it`, async ({
+    page,
+  }) => {
+    await start(page, pageWidth, "fill", 440);
+    const root = page.locator("#one");
+    const tab = (name: string) => root.getByRole("tab", { name, exact: true });
+    await expect
+      .poll(() => panelPlace(root))
+      .toEqual({ gap: 8, width: inspect });
+    await tab("Agent").click();
+    await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width: host });
+    await tab("Inspect").click();
+    await expect
+      .poll(() => panelPlace(root))
+      .toEqual({ gap: 8, width: inspect });
+  });
 
 test("in the compact layout the dock names the host tab and opens the sheet on it", async ({
   page,

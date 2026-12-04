@@ -61,6 +61,7 @@ interface ViewerHostTab {
   label: string;
   icon: ReactNode;
   content: ReactNode;
+  width?: number;
 }
 interface ViewerSlots {
   topBarStart?: ReactNode;
@@ -117,6 +118,15 @@ has no host tab.
 - The tab's body holds `content` as a host slot. As in every slot, the shell
   never reaches into its DOM or event handlers, and the package's rules do not
   style it, so the content keeps the host's own look and focus marks.
+- While the host tab is the current tab, the right panel is `width` CSS pixels
+  wide. Below the 73.75rem
+  [panel step](./mokly-shell-device-chrome.md#responsive-behavior), it narrows
+  by 28px, as it does for Inspect and Changes. The
+  [stage](./mokly-shell-canvas-stage.md#canvas) keeps clear of the panel at
+  these widths. When `width` is absent or is not a finite positive number, the
+  host tab does not change the panel's width. In the
+  [compact layout](./mokly-shell-device-chrome.md#compact-layout), `width`
+  does not apply, because the panel's sheet spans the shell's width.
 - In the compact layout, the panel's sheet holds the host tab too. While the
   host tab is the current tab, the dock's control for the current tab draws
   `icon` and `label`, and it opens the sheet on the host tab.
@@ -136,4 +146,7 @@ has no host tab.
 Decision: a host tab in the right panel, beside `sidePanel`, so that a host
 panel can share the right panel and leave the canvas its room. The host
 selects the tab through `panelTab`, so that a control of the host can open
-the panel on it.
+the panel on it. As for `sidePanel`, the host chooses the panel's width for
+its tab, not the viewer through a fixed wider panel or a named size. One
+number keeps the host tab the same amount wider than Inspect on each side of
+the step.

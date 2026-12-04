@@ -2,9 +2,10 @@
  * The host's tab of the right panel, under the
  * [host tab](../../../../docs/protocol/mokly-viewer-api.md#host-tab) rules:
  * the panel lists it after Inspect and Changes, and the dock names it while
- * it is the current tab. The shell passes its content to the panel and
- * never reads it. A host's value names a tab of the panel: `inspect`,
- * `changes`, or the host tab's `id`. Any other value names Inspect.
+ * it is the current tab, as the panel takes its width. The shell passes its
+ * content to the panel and never reads it. A host's value names a tab of the
+ * panel: `inspect`, `changes`, or the host tab's `id`. Any other value names
+ * Inspect.
  */
 
 import { createContext, useContext } from "react";
@@ -51,4 +52,22 @@ export function panelTabValue(
   hostTab: ViewerHostTab | undefined,
 ): ViewerPanelTab {
   return tab === "host" ? (hostTab?.id ?? "inspect") : tab;
+}
+
+/**
+ * The right panel's width while `tab` is the panel's tab: the host tab's
+ * `width` while the host tab is current, where it is a positive finite
+ * number. Otherwise nothing, and the panel keeps its own width.
+ */
+export function hostTabWidth(
+  tab: PanelStripTab,
+  hostTab: ViewerHostTab | undefined,
+): number | undefined {
+  const width = hostTab?.width;
+  return tab === "host" &&
+    width !== undefined &&
+    Number.isFinite(width) &&
+    width > 0
+    ? width
+    : undefined;
 }

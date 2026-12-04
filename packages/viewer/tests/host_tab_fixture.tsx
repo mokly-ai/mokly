@@ -133,6 +133,16 @@ export function tab(container: HTMLElement, label: string): HTMLElement {
   return within(container).getByRole("tab", { name: label });
 }
 
+/**
+ * The right panel's width that the viewer's root gives the stylesheets, or
+ * an empty string while the panel keeps its own width.
+ */
+export function panelWidth(container: HTMLElement): string {
+  const root = container.querySelector<HTMLElement>("[data-mokly-shell]");
+  if (!root) throw new Error("No viewer root");
+  return root.style.getPropertyValue("--mbk-panel-width");
+}
+
 /** The labels of the dock's controls, in order. */
 export function dock(container: HTMLElement): (string | null)[] {
   const group = within(container).getByRole("group", {

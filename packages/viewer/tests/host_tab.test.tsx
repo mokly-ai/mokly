@@ -3,7 +3,11 @@ import { test } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
 
-import type { ViewerPanelTab, ViewerSelection } from "../src/host/types.js";
+import type {
+  ViewerHostTab,
+  ViewerPanelTab,
+  ViewerSelection,
+} from "../src/host/types.js";
 
 import { flush } from "./data_fakes.js";
 import {
@@ -11,8 +15,10 @@ import {
   dock,
   HOME,
   panel,
+  panelWidth,
   renderHostedViewer,
   tab,
+  type HostProps,
 } from "./host_tab_fixture.js";
 
 const home = { screenPath: HOME, viewport: "desktop" } as const;
@@ -122,6 +128,43 @@ test("without a host tab, the panel and the dock hold no host tab", async (t) =>
     null,
   );
   assert.deepEqual(dock(viewer.container), ["Catalogue", "Inspect", "Fit"]);
+});
+
+test("while the host tab is current, the root gives the right panel the tab's width, and Inspect and Changes keep their own", async (t) => {
+  const viewer = await renderHostedViewer(t, {
+    defaultSelection: home,
+    slots: { hostTab: { ...agentTab, width: 440 } },
+  });
+  const widths = [panelWidth(viewer.container)];
+  for (const label of ["Agent", "Changes", "Agent", "Inspect"]) {
+    await act(async () => {
+      fireEvent.click(tab(viewer.container, label));
+    });
+    widths.push(panelWidth(viewer.container));
+  }
+  assert.deepEqual(widths, ["", "440px", "", "440px", ""]);
+});
+
+test("a host tab without a positive finite width leaves the right panel at Inspect's width", async (t) => {
+  const props = (hostTab: ViewerHostTab): HostProps => ({
+    defaultSelection: home,
+    onPanelTabChange: () => undefined,
+    panelTab: "agent",
+    slots: { hostTab },
+  });
+  const viewer = await renderHostedViewer(
+    t,
+    props({ ...agentTab, width: 440 }),
+  );
+  assert.equal(panelWidth(viewer.container), "440px");
+  for (const hostTab of [
+    agentTab,
+    { ...agentTab, width: 0 },
+    { ...agentTab, width: Number.POSITIVE_INFINITY },
+  ]) {
+    await viewer.rerender(props(hostTab));
+    assert.equal(panelWidth(viewer.container), "", String(hostTab.width));
+  }
 });
 
 test("the host tab stays current through in-shell navigation", async (t) => {
