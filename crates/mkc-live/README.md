@@ -1,5 +1,7 @@
 # mkc-live
 
+Status: The hub keeps no presence yet. [Milestone 6: Presence in the hub](../../plans/live-presence-cursors.md#milestone-6-presence-in-the-hub) adds it.
+
 The replica-local hub for the Mokly Cloud live channel. The API uses this
 crate to register authorized project sockets and connect them to a relay.
 
@@ -60,5 +62,6 @@ cargo clippy -p mkc-live --all-targets --all-features -- -D warnings
 ### Related Docs
 
 - [Live channel](../../docs/protocol/cloud/live-channel.md)
+- [Live presence](../../docs/protocol/cloud/live-presence.md)
 - [Cloud architecture](../../docs/architecture/cloud.md#the-live-channel)
 - [mkc-live-interface](../mkc-live-interface/README.md)

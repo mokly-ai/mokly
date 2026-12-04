@@ -1,5 +1,7 @@
 # Frame Canvas Input
 
+Status: No frame reports `canvas-pointer` yet. [Milestone 3: Frame pointer input](../../plans/live-presence-cursors.md#milestone-3-frame-pointer-input) adds it.
+
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 
 ## Events And Adapters
@@ -27,6 +29,13 @@ type CanvasInputEvent =
     }
   | { type: "canvas-press" }
   | {
+      type: "canvas-pointer";
+      x: number | null;
+      y: number | null;
+      scrollX: number;
+      scrollY: number;
+    }
+  | {
       type: "canvas-key";
       key: "zoom-in" | "zoom-out" | "zoom-100" | "fit" | "escape" | "search";
     }
@@ -36,7 +45,7 @@ type CanvasInputEvent =
 
 Both built-in adapters forward the same events while a listener is subscribed.
 The events need no instance usage. The cross-origin adapter forwards them
-through the [wire protocol](./mokly-frame-probe-wire.md#wire-protocol-v5).
+through the [wire protocol](./mokly-frame-probe-wire-v6.md).
 Decision: forward the input, not a zoom value, because the canvas owns its
 zoom, its limits and its speed.
 
@@ -109,6 +118,33 @@ button, or of any touch or pen contact. The frame hears it before the
 document does and sends it immediately. The press keeps its default action
 and its propagation. The frame sends no press while the subscription does not
 name `canvas-press`.
+
+## Pointer
+
+`canvas-pointer` reports the mouse or pen pointer over the document and the
+document's scroll position. `scrollX` and `scrollY` give the scroll position in
+CSS pixels. `x` and `y` give the pointer's point in the document: CSS pixels
+from the top left of the document before host scaling, which is the viewport
+point plus the scroll position. They are both null while no mouse or pen
+pointer is over the document. A touch contact gives no point and changes none.
+
+The frame reports when the pointer moves over the document, when it leaves the
+document, and when the scroll position changes, so a scroll under a still
+pointer moves the point. A new subscription that names `canvas-pointer`
+reports the current state at the next animation frame. Each report carries the
+latest state. The frame sends at most one pointer report per animation frame
+and at most 60 per second. The pointer and the scroll keep their default
+actions and their propagation. A mount of a version 5 or a version 4 probe
+never reports `canvas-pointer`.
+
+Decision: document coordinates, not the viewport coordinates of the wheel and
+the pinch, because another reader then sees the point on the same content
+whatever the scroll of each reader, and the scroll position in the report
+still lets the host map the point into the frame. Decision: one event carries
+the pointer and the scroll position, not a separate scroll event, because the
+host needs the scroll of each frame to place the points of other readers, also
+while its own pointer is elsewhere, and one event name costs the fewest probe
+bytes.
 
 ## Keys
 
@@ -201,4 +237,5 @@ the mount.
 
 - [Viewer frame adapter](./mokly-frame-adapter.md)
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
+- [Frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md)
 - [Canvas pan, zoom and fit](./mokly-shell-canvas-stage.md#pan-zoom-and-fit)

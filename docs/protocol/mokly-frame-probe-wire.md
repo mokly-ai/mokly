@@ -1,8 +1,11 @@
 # Frame Probe Handshake And Wire Protocol
 
+Status: The adapter does not speak version 6 yet, so it runs no version 5 session. [Milestone 3: Frame pointer input](../../plans/live-presence-cursors.md#milestone-3-frame-pointer-input) adds both.
+
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin and
 exchanges messages with the [frame probe](./mokly-frame-probe.md).
+[Version 6](./mokly-frame-probe-wire-v6.md) continues on its own page.
 
 ## Cross-Origin Mount And Handshake
 
@@ -198,27 +201,29 @@ reports both events under the
 at most one scroll message per animation frame and at most 60 per second. It
 sends a press message immediately.
 
-### Earlier Probes
+## Earlier Probes
 
-After each load, a version 5 adapter sends the version 5 `hello`. Then it
-sends the version 4 `hello`, and then the version 3 `hello` and the version 3
-`dispose`, all with the same nonce. A probe ignores a message of another
-version. Only a `ready` with the mount's nonce, from the exact frame and
-origin, counts.
+After each load, a [version 6](./mokly-frame-probe-wire-v6.md) adapter sends
+the version 6 `hello`. Then it sends the version 5 `hello`, the version 4
+`hello`, and then the version 3 `hello` and the version 3 `dispose`, all with
+the same nonce. A probe ignores a message of another version. Only a `ready`
+with the mount's nonce, from the exact frame and origin, counts.
 
-- A version 4 `ready` starts a version 4 session. Every later message in both
-  directions carries `version: 4` and follows the version 4 rules. Its
-  subscription never names `canvas-scroll` or `canvas-press`, so the frame's
-  plain wheel keeps scrolling its document.
+- A version 5 or a version 4 `ready` starts a session of that version. Every
+  later message in both directions carries that version and follows its rules.
+  Its subscription never names `canvas-pointer`, so the frame reports no
+  pointer. A version 4 subscription also never names `canvas-scroll` or
+  `canvas-press`, so the frame's plain wheel keeps scrolling its document.
 - A version 3 `ready` rejects the pending mount with `version`. The version 3
   probe has already stopped its work, because the `dispose` follows its
   `hello`.
 
-Decision: the adapter runs a version 4 session, not a rejection, because a
-page that the released Mokly built then still works and loses only the
-plain-wheel pan. Decision: the adapter rejects a version 3 page and names it
-as built by an earlier Mokly, not a version 3 session, because that session
-would lose measurement and canvas input.
+Decision: the adapter runs a version 5 or a version 4 session, not a
+rejection, because a page that a released Mokly built then still works. It
+loses the pointer, and a version 4 page also loses the plain-wheel pan.
+Decision: the adapter rejects a version 3 page and names it as built by an
+earlier Mokly, not a version 3 session, because that session would lose
+measurement and canvas input.
 
 ## Frame Probe Script
 
@@ -230,6 +235,7 @@ They do not change the handshake, the wire messages, or the same-origin adapter.
 ## Related Docs
 
 - [Viewer frame adapter](./mokly-frame-adapter.md)
+- [Frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md)
 - [Frame probe](./mokly-frame-probe.md)
 - [Frame package](./mokly-frame-package.md)
 - [Frame link navigation](./mokly-frame-link-navigation.md)

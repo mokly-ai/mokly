@@ -28,7 +28,7 @@ comes from that package.
 Every delivery renders the shell from data in the browser.
 
 The [viewer API declarations](./mokly-viewer-api.md) define the props, event
-payloads, and imperative handle.
+payloads, and imperative handle. [Viewer presence](./mokly-viewer-presence.md) defines the props and callbacks that show other readers.
 
 `InstanceRef` is the [instance contract](./mokly-instances.md); `ViewerMarker`
 and `MarkerState` are the [marker contract](./mokly-viewer-markers.md).

@@ -157,6 +157,47 @@ below. The report is `.context/live-presence-cursors/reports/m1-mockups.md`.
   names `screens/viewer/presence.tsx` until Milestone 7 names the real app
   files.
 
+My calls in the protocol docs, 2026-12-04. The docs implementor proposed
+them, and the report is `.context/live-presence-cursors/reports/m2-docs.md`.
+
+- **Each socket is a connection with a random UUID.** The server adds the
+  sender's `connection` to each presence event and forwards only the fields
+  of the contract, so a reader cannot pose as another socket.
+- **The hub keeps the last `location`, `view` and `selection` of each
+  connection in memory.** A new reader and a new follower then see each
+  person's state at once. `cursor` is not kept. Nothing is stored.
+- **The server sends the whole list on open and after `resync`, then `join`
+  and `leave`.** Whole lists on each change would send every entry to every
+  socket. The 4 KiB limit stays on client events only, because it guards the
+  server against its clients.
+- **The list leaves out the receiving socket and holds the reader's other
+  tabs.** The app shows nothing of the reader's own tabs.
+- **Presence sends the user's display name as it is, as comments do.** A
+  display name that still equals the email shows the email to the same
+  readers who see it on comments. That older problem is the follow-up item
+  `display-name-defaults-to-email`.
+- **The client sends nothing again after `resync`.** Its replica keeps its
+  state and relays it in each heartbeat, so a resend recovers nothing. This
+  replaces my earlier call that it sends its state again.
+- **One `canvas-pointer` event carries the pointer and the scroll
+  position.** The host needs the scroll of every frame also while its own
+  pointer is elsewhere, and one event name costs the fewest probe bytes.
+  The subscription cap becomes 13.
+- **`view` names the frame nearest the stage centre and the point of that
+  frame under the centre.** This replaces a canvas point at the stage
+  centre, because section gaps are fixed tracks and the compact layout and
+  the local scheme toggles change the layout between readers.
+- **A compared frame, an earlier page and a failed frame take no part in
+  pointers.** A point in a compared frame names no one document.
+- **The app sends at most 30 `cursor` and 30 `view` events a second.** Two
+  kinds at 60 Hz would reach the 120 messages a second of the live channel.
+- **Follow stops on a view move that the viewer reports as the reader's own
+  or on the reader's own navigation.** A canvas key that moves the view
+  stops it. Search and Escape do not.
+- **New pages hold the overflow.** `mokly-viewer-presence.md` and
+  `mokly-frame-probe-wire-v6.md` exist because their parent pages are at the
+  250-line cap.
+
 Contract owners:
 
 - A new protocol doc, `docs/protocol/cloud/live-presence.md`.
@@ -194,23 +235,27 @@ Evidence: `.context/live-presence-cursors/reports/m1-mockups.md` and `.context/l
 
 Depends on: 1
 
-- [ ] Write `docs/protocol/cloud/live-presence.md` with a status line: the
+- [x] Write `docs/protocol/cloud/live-presence.md` with a status line: the
       client event kinds, presence expiry, Go to, Follow and selections.
-- [ ] Add `canvas-pointer`, its coordinates, the scroll report
+- [x] Add `canvas-pointer`, its coordinates, the scroll report
       and the raised subscription cap to the frame canvas input and wire docs.
-- [ ] Add the pointer callback, the remote cursor, reader and selection
+- [x] Add the pointer callback, the remote cursor, reader and selection
       props, and the view controls for following to the viewer API doc.
-- [ ] Add presence to `docs/architecture/cloud.md`.
+- [x] Add presence to `docs/architecture/cloud.md`.
+
+Evidence: `.context/live-presence-cursors/reports/m2-docs.md`.
 
 ## Milestone 3: Frame pointer input
 
 Depends on: 2
 
 - [ ] Forward `canvas-pointer` from the probe and the same-origin adapter in
-      `packages/frame`, within the probe's 11,264-byte budget, in the
+      `packages/frame`, within the probe's 13,312-byte budget, in the
       document coordinates, and add the scroll report.
 - [ ] Raise the subscription cap of 12 event names in the probe, in the
       host check and in the wire doc, as wire version 6.
+- [ ] Change the frame probe wire envelope row of
+      `docs/protocol/mokly-format-versions.md` to version 6.
 
 ## Milestone 4: Viewer API
 
@@ -220,12 +265,29 @@ Depends on: 3
       null when the pointer leaves the stage.
 - [ ] Let a host read and set the canvas zoom and pan, and get an event when
       the reader moves the view.
+- [ ] Give the viewer an `onStageSelectionChange` callback with the canvas
+      selection, or null when nothing is selected.
+
+## Milestone 4a: People colour mockups
+
+Tags: mockup
+
+Depends on: 1
+
+The design call of eight people colours came after the presence drawings,
+which draw four.
+
+- [ ] Draw the eight people colours in both schemes in the presence drawings
+      of `docs/mockups` and `examples/basic/specs/design`, and say eight in
+      `docs/protocol/cloud/product-mockups-viewer-presence.md`.
+- [ ] Run the mockup checks named in `AGENTS.md` and in
+      `docs/mockups/README.md`. Smoke-test the changed pages.
 
 ## Milestone 5: Viewer components
 
 Tags: ui
 
-Depends on: 1, 4
+Depends on: 1, 4, 4a
 
 - [ ] Add the cursor, avatar stack, avatar menu and follow bar components to
       `packages/ui`.
@@ -259,7 +321,8 @@ Tags: ui
 Depends on: 5, 6
 
 - [ ] Send location, cursor, view and selection events from `packages/app`,
-      at most one cursor move for each animation frame.
+      at most one cursor and one view for each animation frame and 30 of
+      each in a second.
 - [ ] Pass presence, cursors and selections to the viewer, and the avatar
       stack to the bar slot.
 - [ ] Add Go to and Follow, with the stop rules.

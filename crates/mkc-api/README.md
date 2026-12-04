@@ -1,5 +1,7 @@
 # mkc-api
 
+Status: The live channel registers no presence kinds yet. [Milestone 6: Presence in the hub](../../plans/live-presence-cursors.md#milestone-6-presence-in-the-hub) adds them.
+
 The Mokly Cloud platform REST API: the `mkc-api` binary and the application
 factory behind it. The crate is the composition root of the platform. It wires
 the services (`mkc-auth`, `mkc-publications`, `mkc-billing` and the platform,
@@ -57,7 +59,8 @@ to listen and one to send.
 database session of an API pod. Tests can inject an in-memory relay.
 On SIGTERM or Ctrl-C, the hub signals close code 1001. The server waits for
 the upgraded sockets to finish during graceful shutdown.
-[Live channel](../../docs/protocol/cloud/live-channel.md)
+[Live channel](../../docs/protocol/cloud/live-channel.md) and
+[live presence](../../docs/protocol/cloud/live-presence.md)
 
 The platform service runs each command in one transaction and executes its
 recorded effects, such as the invitation mail, after the commit. Workspace

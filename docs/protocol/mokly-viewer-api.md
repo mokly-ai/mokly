@@ -1,8 +1,11 @@
 # Embeddable Viewer API
 
+Status: `onStagePointer`, `onStageViewChange`, `onStageSelectionChange` and `setStageView` do not exist yet, and [Milestone 4: Viewer API](../../plans/live-presence-cursors.md#milestone-4-viewer-api) adds them. `remoteCursors`, `remoteSelections` and `readers` do not exist yet, and [Milestone 5: Viewer components](../../plans/live-presence-cursors.md#milestone-5-viewer-components) adds them.
+
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The contract defines their
-behavior and delivery rules.
+behavior and delivery rules. The [viewer presence contract](./mokly-viewer-presence.md)
+defines the stage callbacks, `setStageView`, and the props of other readers.
 
 ```ts
 import type { CSSProperties, ReactNode, Ref } from "react";
@@ -64,6 +67,70 @@ interface ViewerSlots {
   stageOverlay?: { content: ReactNode; pointerEvents: "none" | "auto" };
   emptyState?: ReactNode;
 }
+/** One canvas frame, named as an `InstanceRef` names its view. */
+interface FrameRef {
+  screenPath: string;
+  /** The step of a use case; absent outside a use case. */
+  stepIndex?: number;
+  /** Absent for a reading frame, which has no viewport. */
+  viewport?: "mobile" | "desktop";
+  colorScheme: "light" | "dark";
+}
+/** The pointer on the stage, by the nearest frame that takes part. */
+interface StagePointer {
+  frame: FrameRef;
+  /** The frame's document point nearest the pointer, in CSS pixels. */
+  x: number;
+  y: number;
+  /** The pointer's offset from that point in screen pixels; 0 over the frame. */
+  dx: number;
+  dy: number;
+}
+/** The zoom, and the point of a frame under the stage's centre. */
+interface StageView {
+  zoom: number;
+  frame: FrameRef;
+  /** CSS pixels from the frame's top left; the point can be outside it. */
+  x: number;
+  y: number;
+}
+interface StageViewEvent {
+  /** Null while the canvas holds no section. */
+  view: StageView | null;
+  /** Whether the reader's own input moved the view. */
+  reader: boolean;
+}
+/** The canvas selection: a frame, or the instance of `key` in it. */
+interface StageSelection {
+  frame: FrameRef;
+  key?: string;
+}
+/** One of the palette's eight people colours. */
+type PersonColorIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+interface ViewerPerson {
+  /** Names the person across their tabs. */
+  id: string;
+  name: string;
+  kind: "person" | "agent";
+  color: PersonColorIndex;
+}
+interface RemoteCursor {
+  /** Names the cursor, such as by the tab that sends it. */
+  id: string;
+  person: ViewerPerson;
+  pointer: StagePointer;
+}
+interface RemoteSelection {
+  /** Names the selection, such as by the tab that sends it. */
+  id: string;
+  person: ViewerPerson;
+  selection: StageSelection;
+}
+interface CatalogueReader {
+  person: ViewerPerson;
+  /** The entry that the person reads. */
+  screenPath: string;
+}
 interface MoklyViewerHandle {
   select(selection: Partial<ViewerSelection>): void;
   highlightInstance(instance: InstanceRef | null): Promise<void>;
@@ -71,6 +138,7 @@ interface MoklyViewerHandle {
   scrollToInstance(instance: InstanceRef): Promise<void>;
   startPick(): Promise<void>;
   cancelPick(): void;
+  setStageView(view: StageView): void;
 }
 interface MoklyViewerProps {
   index: IndexSource;
@@ -89,6 +157,12 @@ interface MoklyViewerProps {
   onInstanceClick?: (event: InstanceEvent) => void;
   onPickStart?: () => void;
   onPickEnd?: (event: PickEnd) => void;
+  remoteCursors?: readonly RemoteCursor[];
+  remoteSelections?: readonly RemoteSelection[];
+  readers?: readonly CatalogueReader[];
+  onStagePointer?: (pointer: StagePointer | null) => void;
+  onStageViewChange?: (event: StageViewEvent) => void;
+  onStageSelectionChange?: (selection: StageSelection | null) => void;
   onError?: (error: ViewerError) => void;
   ref?: Ref<MoklyViewerHandle>;
 }

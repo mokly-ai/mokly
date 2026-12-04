@@ -1,5 +1,7 @@
 # Architecture
 
+Status: The hubs keep no presence yet, and [Milestone 6: Presence in the hub](../../plans/live-presence-cursors.md#milestone-6-presence-in-the-hub) adds it. The app shows no presence yet, and [Milestone 7: App presence](../../plans/live-presence-cursors.md#milestone-7-app-presence) adds it.
+
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
 publishes each branch's exported catalogue, hosts the viewer, posts a GitHub
@@ -87,6 +89,14 @@ A replica that stops loses only its own sockets. Their readers reconnect to
 another replica and read again. The
 [live channel](../protocol/cloud/live-channel.md) holds the requirements.
 
+Presence rides on the client events. Each hub keeps, in memory only, the
+place, view and selection of each socket of its projects, and of the sockets
+that other replicas hold for those projects. Every 10 seconds, each hub relays
+its own sockets as a heartbeat, and a hub that opens its first socket of a
+project asks the other hubs for theirs. A socket whose heartbeat stops for 30
+seconds leaves, so the people of a replica that stops leave every list. The
+[live presence](../protocol/cloud/live-presence.md) holds the requirements.
+
 ### The catalogue server
 
 The catalogue server reads a ready publication's file index from the database
@@ -104,6 +114,10 @@ The app is a browser application. The viewer is the application: the
 workspace `@mokly/viewer` owns Browse, Changes, and the catalogue tree, and
 the app composes workspace and project switching, branch switching,
 history, sharing, settings, and the account menu into the viewer's slots.
+For presence, the app sends the reader's place, pointer, view and selection
+on the live channel. It passes the other readers to the viewer's presence
+props and to the people in its bar slot. The frame probe forwards the pointer
+over each frame to the viewer.
 Settings are panes of one dialog over the working page on desktop and
 full-screen routes on mobile. The desktop app serves the same web export
 from its own `mokly-app://desktop` origin, so the product opens without the
@@ -217,6 +231,7 @@ holds the preview lifecycle requirements.
   [Cloud build API](../protocol/cloud/cloud-build-api.md).
 - [REST API](../protocol/cloud/rest-api.md),
   [Live channel](../protocol/cloud/live-channel.md),
+  [Live presence](../protocol/cloud/live-presence.md),
   [Platform model](../protocol/cloud/platform-model.md),
   [Authentication and sessions](../protocol/cloud/auth-sessions.md),
   [GitHub App](../protocol/cloud/github-app.md), [Email](../protocol/cloud/email.md), and
