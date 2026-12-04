@@ -14,9 +14,33 @@ pub(crate) struct Cursor<'a> {
     pub(crate) index: usize,
 }
 
+/// The attributes that the HTML parser puts in a namespace on SVG and MathML elements,
+/// each as the match tree stores it and with its local name. `xmlns` has both spellings,
+/// because the HTML tree can write it as `:xmlns`.
+const FOREIGN_ATTRIBUTES: [(&str, &str); 12] = [
+    ("xlink:actuate", "actuate"),
+    ("xlink:arcrole", "arcrole"),
+    ("xlink:href", "href"),
+    ("xlink:role", "role"),
+    ("xlink:show", "show"),
+    ("xlink:title", "title"),
+    ("xlink:type", "type"),
+    ("xml:lang", "lang"),
+    ("xml:space", "space"),
+    ("xmlns", "xmlns"),
+    ("xmlns:xlink", "xlink"),
+    (":xmlns", "xmlns"),
+];
+
 impl Cursor<'_> {
     fn node(&self) -> &MatchElement {
         &self.tree.elements[self.index]
+    }
+    fn is_foreign(&self) -> bool {
+        matches!(
+            self.node().namespace.as_str(),
+            "http://www.w3.org/2000/svg" | "http://www.w3.org/1998/Math/MathML"
+        )
     }
     fn at(&self, index: usize) -> Self {
         Self {
@@ -80,10 +104,25 @@ impl Element for Cursor<'_> {
         if matches!(namespace, NamespaceConstraint::Specific(value) if !value.0.is_empty()) {
             return false;
         }
-        self.node()
-            .attributes
-            .get(&name.0)
-            .is_some_and(|value| operation.eval_str(value))
+        let attributes = &self.node().attributes;
+        let matches = |stored: &str| {
+            attributes
+                .get(stored)
+                .is_some_and(|value| operation.eval_str(value))
+        };
+        let foreign = self.is_foreign();
+        let namespaced = foreign
+            && FOREIGN_ATTRIBUTES
+                .iter()
+                .any(|(stored, _)| *stored == name.0);
+        let plain = !namespaced && matches(&name.0);
+        plain
+            || (matches!(namespace, NamespaceConstraint::Any)
+                && foreign
+                && FOREIGN_ATTRIBUTES
+                    .iter()
+                    .filter(|(_, local)| *local == name.0)
+                    .any(|(stored, _)| matches(stored)))
     }
     fn match_non_ts_pseudo_class(
         &self,

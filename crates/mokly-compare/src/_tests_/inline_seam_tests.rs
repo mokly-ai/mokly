@@ -29,6 +29,7 @@ fn inline_rules_without_own_page_proof_keep_entry_records() {
             .collect(),
             input_regions: Default::default(),
             owner: EvidenceOwner::Entry,
+            ignored: false,
         }],
     };
     for (selector, status, owner) in [
@@ -93,6 +94,7 @@ fn inline_own_page_proof_joins_rule_identity_across_document_routes() {
                 .collect()
             },
             owner,
+            ignored: false,
         }],
     };
     let component = EvidenceOwner::Component {

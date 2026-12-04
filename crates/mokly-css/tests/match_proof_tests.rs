@@ -60,6 +60,7 @@ fn detached_inline_and_linked_proof_expose_the_same_physical_regions() {
                         })
                         .collect(),
                     owner,
+                    ignored: false,
                 }],
             };
             let matching = match_document(
