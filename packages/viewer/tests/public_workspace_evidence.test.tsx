@@ -3,19 +3,17 @@ import { test } from "node:test";
 
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { examinedFiles } from "../../../tests/helpers/evidence_card_markup.js";
 import { detailKey } from "../src/catalogue/detail_fences.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 import { WorkspaceEvidence } from "../src/shell/workspace_evidence.js";
 
+import { heldDetails, shellModelFixture } from "./catalogue_v10_fixture.js";
 import {
-  detailPairs,
-  type DetailFixtures,
-  heldDetails,
-  rawDetailFixtures,
-  shellModelFixture,
-} from "./catalogue_v10_fixture.js";
-import { componentWorkspaceFixture } from "./component_workspace_fixture.js";
+  componentWorkspaceFixture,
+  editedComponentWorkspace,
+} from "./component_workspace_fixture.js";
 
 const { catalogue, model, source, sourceVariant } = componentWorkspaceFixture();
 
@@ -25,7 +23,7 @@ const EXCLUDED = {
 } as const;
 
 test("a current variant reads Used by and Affected from its parent detail", () => {
-  const editedModel = edited(({ current }) => {
+  const editedModel = editedComponentWorkspace(({ current }) => {
     const parent = current["components/action"]!;
     parent.workspace!.usedBy = [
       {
@@ -96,7 +94,7 @@ test("a current variant does not show a zero list without its parent detail", ()
 });
 
 test("a removed entry reads its own workspace detail", () => {
-  const editedModel = edited(({ removed }) => {
+  const editedModel = editedComponentWorkspace(({ removed }) => {
     const detail = Object.values(removed).find(
       ({ entry }) => entry.path === "product/browse/home/retired",
     )!;
@@ -159,22 +157,6 @@ test("a removed entry reads its own workspace detail", () => {
   assert.equal(data.affected[0]?.title, "Edited removed affected");
 });
 
-/** The workspace inputs of the index and every detail after one edit. */
-function edited(edit: (fixtures: DetailFixtures) => void) {
-  const fixtures = rawDetailFixtures();
-  edit(fixtures);
-  const shell = shellModelFixture(
-    undefined,
-    new Map(
-      detailPairs(undefined, fixtures).map(([request, detail]) => [
-        detailKey(request),
-        detail,
-      ]),
-    ),
-  );
-  return { catalogue: createCatalogue(shell), model: shell };
-}
-
 test("a published screen keeps its catalogue view evidence in Current", () => {
   const entry = catalogue.byPath.get("product/browse/details");
   assert.ok(entry?.kind === "screen");
@@ -185,9 +167,12 @@ test("a published screen keeps its catalogue view evidence in Current", () => {
     { viewport: "desktop", colorScheme: "light" },
   ]);
   const markup = renderToStaticMarkup(<WorkspaceEvidence data={data} />);
-  assert.match(
+  assert.ok(
+    markup.includes(
+      '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this screen.</p>' +
+        examinedFiles(EXCLUDED.path),
+    ),
     markup,
-    /<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this screen\.<\/p><p class="mbk-reset">Examined and excluded:<\/p><ul class="mbk-reset"><li class="mbk-reset">mockups\/action\.css<\/li><\/ul>/,
   );
   assert.match(
     markup,
@@ -197,7 +182,7 @@ test("a published screen keeps its catalogue view evidence in Current", () => {
 
 test("a published component keeps its selected saved view's evidence", () => {
   // The parent shows its own views first, so its detail carries their evidence.
-  const shown = edited(({ current }) => {
+  const shown = editedComponentWorkspace(({ current }) => {
     const variant = current[sourceVariant.path]!;
     for (const view of current[source.path]!.views)
       view.resourceEvidence = structuredClone(
@@ -222,9 +207,12 @@ test("a published component keeps its selected saved view's evidence", () => {
     const markup = renderToStaticMarkup(
       <WorkspaceEvidence data={data} variantPath={path} />,
     );
-    assert.match(
+    assert.ok(
+      markup.includes(
+        '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this variant.</p>' +
+          examinedFiles(EXCLUDED.path),
+      ),
       markup,
-      /<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this variant\.<\/p>/,
     );
     assert.match(
       markup,
@@ -235,7 +223,7 @@ test("a published component keeps its selected saved view's evidence", () => {
 
 test("a published screen without view evidence projects none", () => {
   const path = "product/browse/home/empty";
-  const unrecorded = edited(({ current }) => {
+  const unrecorded = editedComponentWorkspace(({ current }) => {
     for (const view of current[path]!.views) {
       delete view.resourceEvidence;
       delete view.state;
@@ -252,7 +240,7 @@ test("a published screen without view evidence projects none", () => {
 });
 
 test("a ready detail gives the routed entry its compared views and base side", () => {
-  const moved = edited(({ current }) => {
+  const moved = editedComponentWorkspace(({ current }) => {
     const detail = current["product/browse/home"]!;
     detail.before = { ...detail.before!, path: "product/home" };
     detail.views[0]!.ignoredIds = ["hero"];
@@ -265,7 +253,7 @@ test("a ready detail gives the routed entry its compared views and base side", (
   assert.deepEqual(compared?.views[0]?.ignoredIds, ["hero"]);
   assert.equal(compared?.views[0]?.state, "changed");
   assert.equal(compared?.savedProps, undefined);
-  const variant = edited(({ current }) => {
+  const variant = editedComponentWorkspace(({ current }) => {
     current["components/action/default"]!.before!.props = {
       label: ["string", "Earlier"],
     };
@@ -280,7 +268,7 @@ test("a ready detail gives the routed entry its compared views and base side", (
       after: { label: ["string", "Continue"] },
     },
   );
-  const unready = edited(({ current }) => {
+  const unready = editedComponentWorkspace(({ current }) => {
     for (const view of current["product/browse/home"]!.views) {
       delete view.resourceEvidence;
       delete view.state;
