@@ -245,6 +245,20 @@
     the same per-frame rules of the compact picker. Its option D makes the
     checked picker option the one source of the shown pair in both layouts,
     so A here and that option change the same rules and must agree.
+  - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
+    the same artboards. Cal chose its option C on 2026-12-04: on a phone,
+    the canvas pans a selection above the open sheet. That item names
+    `design/canvas/browse/variant` and `design/canvas/stories/failed` among
+    the artboards with a frame selected under the open sheet, and Milestone
+    30 of `plans/element-inspection.md` redraws them. Under A here, the
+    selected frame follows the frame picker, so the pan must place the
+    selection of each picked frame.
+  - [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
+    the same artboard. That item asks which part of a selection taller than
+    the strip above the compact sheet the pan shows, such as the selected
+    frame of `design/canvas/stories/failed`. Under A here, the pan places
+    each picked frame, so a tall picked frame takes the rule of that item.
+    It waits for Cal.
 - **Recommendation:** A. It is the only approach that keeps the in-place
   picker, the open sheet, and a panel and a pill that name the shown frame.
 - **Action:** fix after merge, apply A, because it reaches about 59 phone

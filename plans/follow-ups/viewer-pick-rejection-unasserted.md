@@ -11,9 +11,9 @@
 - **Terms:**
   - **`startPick`:** the public viewer method that starts instance selection and returns a promise for its activation.
 - **Background:**
-  - `docs/protocol/mokly-viewer-selection.md:151-152` says that a failed asynchronous viewer operation rejects the promise of the public method and emits one safe error.
+  - `docs/protocol/mokly-viewer-selection.md:156-157` says that a failed asynchronous viewer operation rejects the promise of the public method and emits one safe error.
   - The test makes the frame adapter's `mount` throw, calls `startPick`, and drops the outcome in an empty `catch`. It then asserts only the error event: `{ code: "frame", message: "This instance is unavailable in the current view." }`.
-  - `packages/viewer/src/viewer/picking.ts:41` rejects with the failure that `viewerFailures` in `packages/viewer/src/host/failures.ts:41` reports. `packages/viewer/tests/picking.test.ts:23` and `packages/viewer/tests/frame_inspection_controller.test.ts:174` check the internal controllers only.
+  - `packages/viewer/src/viewer/picking.ts:41` rejects with the failure that `viewerFailures` in `packages/viewer/src/host/failures.ts:41` reports. `packages/viewer/tests/picking.test.ts:23` and `packages/viewer/tests/frame_inspection_controller.test.ts:206` check the internal controllers only.
 - **Problem:** No test checks that the public `startPick` rejects when the mount fails, although the test title says so.
 - **Impact if no action:** A change that fulfils the public promise on a failed mount passes every test, and an embedding app then reads a failed pick as a success.
 - **Root question:** How does the test check both failure signals that the embedding app receives?
@@ -24,5 +24,8 @@
 - **Left out:** Assert only that no pick started, because a fulfilled promise also starts none. Rename the test, because the requirement stays.
 - **Wider fix:** None. The class has one instance: the other `catch` blocks around public viewer calls under `tests/browser/` return a value that the test asserts.
 - **Previous examples:** Commit `d7b0ac356` added this test and the controller test at `packages/viewer/tests/picking.test.ts:23`.
+- **Related:**
+  - [pick-promise-unsettled-during-adapter-swap.md](./pick-promise-unsettled-during-adapter-swap.md): the same public promise and the same spec, `tests/browser/viewer_async.spec.ts`. That item makes every `startPick()` promise settle during an adapter swap, and this item asserts that the promise rejects on a failed mount. Neither answer depends on the other.
+  - [browser-evaluate-promise-collected.md](./browser-evaluate-promise-collected.md): the same pattern. A and B here return the settled outcome of an asynchronous page function, and that item makes such page functions wait through `awaitViewerWork` or `startViewerPick`, so that Chromium cannot drop the result. Write the page function here with those helpers.
 - **Recommendation:** B. It checks the exact rejection that the embedding app receives, in one page call.
 - **Action:** fix after merge, apply B, because the problem came before the branch that found it.

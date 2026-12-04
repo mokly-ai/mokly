@@ -76,7 +76,8 @@ tabs:
 The Browse tab of Welcome's other states on Inspect opens
 `design/canvas/overview`, and that of `design/canvas/inspect/sections` opens
 `design/canvas/browse/selection`. The Browse tab of
-`design/canvas/layers/default/highlight-nested` opens
+`design/canvas/layers/default/highlight-nested` and of
+`design/canvas/layers/default/highlight-nested-closed` opens
 `design/canvas/browse/highlight`. The Browse tab of each state of the
 `editing`, `states`, and `preparing` screens of `design/canvas/props` opens
 `design/canvas/stage/component-set/default`. The Inspect tab of
@@ -86,7 +87,10 @@ Inspect tab of `design/canvas/outcomes/added/changes` opens
 
 On `design/canvas/layers/default/highlight`, the Action · primary row opens
 `design/canvas/layers/default/highlight-nested`, which keeps Highlight
-components on. A highlight label of an entry without an Inspect tab, such as
+components on. While element details load, as on
+`design/canvas/layers/default/loading`, the Action · details row opens
+`design/canvas/layers/default/loading-selected`, which keeps that state. A
+highlight label of an entry without an Inspect tab, such as
 the Example tour, is a depiction. The links inside a page sketch
 follow only on an artboard of the Browse tab: the sketches of Welcome and
 Details, the Toolbar's set, and the Getting started page. On Inspect, on the
@@ -94,7 +98,9 @@ Changes tab, in a library sample, and on a branch of its own, these links are
 depictions. The dock of `design/canvas/layers/default/closed` opens
 `design/canvas/layers/default`, and the dock of
 `design/canvas/outcomes/added/inspect` opens
-`design/canvas/outcomes/added/inspect-sheet`.
+`design/canvas/outcomes/added/inspect-sheet`. The selection pill and the dock
+of `design/canvas/layers/default/highlight-nested-closed` open
+`design/canvas/layers/default/highlight-nested`.
 
 Folder rows and folder-only crumbs are not link targets: a folder row only
 expands or collapses, and a folder crumb opens the folder's own page only when
@@ -106,7 +112,9 @@ and the home destination.
 A sheet's close control opens the artboard that shows the canvas without that
 sheet, and stays a depiction where no artboard shows it. Close panel of
 `design/canvas/inspect/props` and of `design/canvas/layers/default` opens
-`design/canvas/layers/default/closed`. Close panel of
+`design/canvas/layers/default/closed`, and that of
+`design/canvas/layers/default/highlight-nested` opens
+`design/canvas/layers/default/highlight-nested-closed`. Close panel of
 `design/canvas/props/read-only/no-props` and of
 `design/canvas/outcomes/added/inspect-sheet` opens
 `design/canvas/outcomes/added/inspect`. An icon-only close control needs an

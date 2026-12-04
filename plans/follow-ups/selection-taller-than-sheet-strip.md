@@ -1,0 +1,52 @@
+# A tall selection cannot fit above the sheet
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the branch `calummoore/element-inspection-docs-m27-66bx`, pull request #709: an open question of the docs implementor of Milestone 27 of `plans/element-inspection.md`, which states Cal's answers of 2026-12-04 in the protocol pages.
+- **Location:** `docs/protocol/mokly-shell-device-chrome.md`, section "Compact Layout": the entry bar at lines 123-129, the pan rule at lines 175-180, and Cal's decision on it at lines 193-202. `docs/protocol/mokly-viewer-selection-presentation.md:116-121` (the tags hide below 60% zoom). `examples/basic/design-canvas-compact.css:12-20` (the compact sheet of the mockups) and lines 68-81 (the entry bar). `packages/ui/src/floating-panel/floating-panel.css:106-133` (the shipped sheet). `plans/follow-ups/phone-selection-under-open-sheet.md`, the item of Cal's answer, whose option B records this case. `plans/element-inspection.md`, Milestone 30, the TODO that records the 246px frame of `design/canvas/stories/failed`.
+- **Reason:** The work waits for Cal, because no answer says which part of a selection taller than the strip above the sheet stays in view.
+
+- **Source:** Implementation.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Compact layout:** the shell's layout below its 900px breakpoint, with one frame at a time, an entry bar over the canvas, and bottom sheets.
+  - **Panel sheet:** the bottom sheet of the compact layout that holds the right panel with its tabs Browse, Inspect, and Changes.
+  - **Strip:** the part of the canvas between the bottom of the entry bar and the top of the open sheet.
+  - **Selection marks:** the selection's box, its name tag or a selected frame's label, its size tag, and the highlight labels at its depth.
+  - **Highlight depth:** the components that Highlight components outlines and labels: the outermost ones, or a selected nested component with its siblings.
+- **Background:**
+  - On 2026-12-04 Cal chose option C of `plans/follow-ups/phone-selection-under-open-sheet.md`. On a phone, when the reader selects in the open panel sheet, or opens the panel sheet over a selection, the canvas pans so that the selection's box, its tags, and the highlight labels at its depth stand above the sheet. A selection made in an expanded sheet first lowers the sheet to its compact height. The section "Compact Layout" of `docs/protocol/mokly-shell-device-chrome.md` states the rule. Under a call of the orchestrator of Milestone 27 of `plans/element-inspection.md` of the same day, the rule covers the panel sheet in the Browse tab and in Inspect.
+  - Cal rejected a zoom that fits the selection, because the labels hide below 60% zoom, and a lower sheet, because it fails on shorter phones and takes room from every sheet (the decision at lines 193-202).
+  - The entry bar names the entry over the top of the canvas, with the frame picker at its end (lines 123-129).
+  - The mockups draw the compact sheet over the lower 64% of the work area, below the 48px top bar (`design-canvas-compact.css:12-20`), and the entry bar is 52px high at the top of the work area (lines 68-81). The shipped sheet takes the same 64% of its area (`floating-panel.css:106-133`). A build of commit `933c4715e` at 390 × 844 put the sheet's top at y 334.6, and the entry bar ends at y 100, so the strip above the compact sheet is about 235px high.
+  - By a computation from the CSS and the frame's size, `plans/follow-ups/phone-selection-under-open-sheet.md` gives that the selected frame of `design/canvas/stories/failed` needs about 246px with its tags. That item gives no inputs of the computation, and no build has measured it. Any selection whose marks are taller than the strip meets the same case, such as a tall component instance on a phone frame.
+  - Milestone 30 of `plans/element-inspection.md` redraws the phone artboards under Cal's answer, `design/canvas/stories/failed` among them, and its TODO on the 246px frame draws that artboard under the answer to this item. Milestones 18 and 19 build the pan.
+- **Problem:** The rule asks for every mark of the selection above the sheet. When the marks are taller than the strip, no pan can show them all, and no answer says which part of the selection stays in view.
+- **Impact if no action:** Milestone 30 draws, and Milestones 18 and 19 build, a pan that no rule defines for such a selection. The drawing and the product can then show different parts, and the reader can lose the selection's name under the entry bar or the sheet.
+- **Root question:** What does the pan show when the selection's marks do not fit in the strip above the sheet?
+- **Options:**
+  - **A.** Pan so that the top of the selection's own marks, its name tag or a selected frame's label, stands at the top of the strip. The lower part of the box and the size tag stay under the sheet, and a sibling's highlight label that stands higher than the name tag can leave the strip. Effort: Small.
+  - **B.** Pan so that the middle of the selection's box stands at the middle of the strip. Both ends of the box, and both tags, can stay out of view. Effort: Small.
+  - **C.** Zoom the canvas out until the marks fit in the strip, but not below 60%, where the tags and the labels hide, and then apply A. It changes the zoom that the reader set, and it brings back a part of the zoom that Cal rejected. A selection that does not fit at 60% still needs A. Effort: Medium.
+  - **D.** Pan the least distance, as the frame's scroll into nearest view does (`docs/protocol/mokly-frame-adapter.md:153-154`). A selection that stood below the strip then shows its top part, and one that stood above shows its bottom part. It moves the canvas least, but the part that shows depends on where the selection stood. Effort: Small.
+  - **E.** Pan so that the bottom of the marks, the size tag, stands at the bottom of the strip. The name tag and the upper part of the box stay under the entry bar or leave the view. Effort: Small.
+  - **F.** Hide the entry bar while a sheet is open, so that the strip runs from the top bar to the sheet, about 287px at 390 × 844, where the 246px frame fits. It changes the entry bar rule of the section "Compact Layout", the reader loses the entry's name and the frame picker while a sheet is open, and a taller selection still needs one of the rules above. Effort: Medium.
+- **Shared assumptions:**
+  - The compact sheet keeps 64% of its area. Source: the CSS of the mockups and of the shipped sheet, and Cal's rejection of a lower sheet. It stays.
+  - The strip starts below the entry bar. Source: the section "Compact Layout", lines 123-129, where the bar stands over the top of the canvas. F drops it.
+  - The tags and the labels hide below 60% zoom. Source: `docs/protocol/mokly-viewer-selection-presentation.md:116-121`. It stays, and C keeps the zoom at 60% or more.
+- **Left out:**
+  - A lower sheet, because Cal rejected it: it fails on shorter phones and takes room from every sheet.
+  - No pan for a selection that does not fit, because the selection, or most of it, then stays under the sheet. Cal rejected a canvas that stays as it is, because the selection stays hidden until the reader acts.
+  - A zoom below 60%, because the tags and the labels hide there, which is Cal's reason to reject a zoom that fits the selection.
+  - Marks that pass under the entry bar, because the bar then covers them.
+- **Wider fix:** None. The question sets one rule of one layout, and each option states that rule.
+- **Previous examples:** The expanded sheet is an earlier case of the same class. Its strip of 44px at 390 × 844 cannot hold the 75px of a selected Action's marks, and Cal answered it on 2026-12-04 with a selection in an expanded sheet that first lowers the sheet (`docs/protocol/mokly-shell-device-chrome.md:193-198`, and option C of `plans/follow-ups/phone-selection-under-open-sheet.md`).
+- **Related:**
+  - [phone-selection-under-open-sheet.md](./phone-selection-under-open-sheet.md): the answer that this item completes. Cal chose C there on 2026-12-04. Its option B records this case: "Nor can it clear a selection taller than the strip above the compact sheet, about 235px at 390 × 844." Milestones 18 and 19 of `plans/element-inspection.md` build C, and an answer here joins that build.
+  - [phone-frame-pick-keeps-old-panel.md](./phone-frame-pick-keeps-old-panel.md): the same artboard. It names `design/canvas/stories/failed` among the phone artboards with a frame selected under the open sheet. Under its option A, the selected frame follows the frame picker, so the pan must place each picked frame, and a tall frame takes the rule here.
+  - [design-catalogue-rule-checks.md](./design-catalogue-rule-checks.md): the same artboards. Its option C checks the phone sheet rules of the mockups over every phone artboard, `design/canvas/stories/failed` among them, whose redraw in Milestone 30 waits for the answer here. That item stays open.
+  - [nested-highlight-tags-overlap.md](./nested-highlight-tags-overlap.md): the same marks. Cal's answer C of 2026-12-04 there sets where the name tag and the highlight labels stand (`docs/protocol/mokly-viewer-selection-presentation.md:39-62`), so it sets the top of the marks that A here keeps in view.
+  - [canvas-phone-sheet-explicit.md](./canvas-phone-sheet-explicit.md): the same artboard. That item changes the `sheet` prop that the story artboards set, such as at `examples/basic/specs/design/canvas/stories/parts/artboard.tsx:51`, and the redraw of `design/canvas/stories/failed` under the answer here keeps that prop. Neither answer depends on the other.
+- **Recommendation:** A. It keeps the start of the selection and its name in view at every phone height, and the part that shows does not depend on where the selection stood.
+- **Action:** ask the user, because A adds behaviour at the boundary that no requirement covers: the pan rule of Cal's answer asks for every mark above the sheet, and no rule says which part of a taller selection stays in view.

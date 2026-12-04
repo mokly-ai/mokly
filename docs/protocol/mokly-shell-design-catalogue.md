@@ -174,10 +174,10 @@ itself:
   opens the artboard that shows it chosen. Each is a picture where no such
   artboard exists. The
   [navigation controls](./mokly-design-links-navigation.md#navigation-controls)
-  give two exceptions: a Layers row of
-  `design/canvas/layers/default/highlight`, and the highlight labels of the
-  Example tour. A sheet's close opens the artboard that shows the sheet
-  closed.
+  give three exceptions: a Layers row of
+  `design/canvas/layers/default/highlight`, the Action · details row while
+  element details load, and the highlight labels of the Example tour. A
+  sheet's close opens the artboard that shows the sheet closed.
 - Payment terms has no Changes artboard, so its Changes tab is a picture.
 - On a branch of its own, a row or a control opens an artboard of that branch,
   and every other row or control is a picture.

@@ -264,6 +264,10 @@
     same child environment. It moves the `HOME` of fixture generation into
     the fixture root. It asks whether a child step needs the Git
     configuration of the real home.
+  - [local-install-test-times-out-on-slow-runners.md](./local-install-test-times-out-on-slow-runners.md):
+    the same file. Its option D adds a clock helper to
+    `crates/mokly-compare/tests/support/mod.rs`, whose `git` helper B here
+    replaces. Neither answer depends on the other.
 - **Recommendation:** B. One launcher fixes the 19 calls and the Mokly runs
   from tests, and it stops new copies. The 2026-10-28 answer named one shared
   helper the structural fix. C best protects the codebase, but it needs the

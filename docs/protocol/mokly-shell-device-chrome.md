@@ -1,6 +1,6 @@
 # Shell Canvas Frames, Preview Scheme And Compact Layout
 
-Status: The dock and the panel sheet have no Browse tab, the pill and the frame's label show no element selection, and the Inspect sheet holds no Layers tree yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab and the rules of each tab, [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the pill and the label of an element selection, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree to the Inspect sheet.
+Status: The dock and the panel sheet have no Browse tab, the pill and the frame's label show no element selection, the Inspect sheet holds no Layers tree, and the canvas does not pan a selection above the panel sheet yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab and the rules of each tab, with the hold on a loading frame's input in Inspect, and the pan above the panel sheet with the lowered sheet. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the pill and the label of an element selection, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree to the Inspect sheet, with the same pan after a press on its rows.
 
 ## Canvas Frames
 
@@ -144,7 +144,9 @@ frame at a time:
   refits the shown frame to the canvas.
 - Every frame is [active](./mokly-shell-canvas-stage.md#active-frame) in every
   tab, so the wheel and a swipe scroll the shown frame's document without a
-  tap first.
+  tap first. In Inspect, a frame's page takes no input until the frame applies
+  its Inspect state, under the
+  [clicks by tab](./mokly-viewer-selection-canvas.md#clicks-by-tab).
 - The dock floats at the bottom centre of the canvas: a group named
   `Canvas controls` with 44px targets. It holds Catalogue, which opens the
   catalogue sheet; the right panel's selected tab, Browse, Inspect, or
@@ -165,11 +167,17 @@ frame at a time:
   top and the details below it. The sheet has no separator. Its tree takes up
   to two fifths of the sheet's body at each sheet height, and less while its
   open rows need less, under the
-  [Layers tree](./mokly-viewer-layers.md#place-and-size) rules. The catalogue
+  [Layers tree](./mokly-viewer-layers-layout.md#place-and-size) rules. The catalogue
   sheet holds the catalogue alone.
 - While an instance or an element is selected, a pill above the dock names
   the selection and opens the panel sheet. The pill shows in Inspect only, and
   it hides while a sheet is open.
+- In the Browse tab and in Inspect, when the reader selects in the open panel
+  sheet, or opens the panel sheet over a selection, the canvas pans so that
+  the selection's box, its tags, and the
+  [highlight labels](./mokly-component-explorer.md#highlight-components) at
+  the selection's depth stand above the sheet. A selection made in an expanded
+  panel sheet first lowers the sheet to its compact height.
 - The top bar has no menu button: the dock's Catalogue opens the catalogue
   sheet, and a sheet's close control closes it.
 - With Highlight components on, the frame draws its highlight also while the
@@ -181,6 +189,24 @@ frame at a time:
 Decision: one frame with a picker, a dock and sheets, not the floating panels
 over a fitted canvas, because a phone has room for one readable frame and its
 controls need thumb-sized targets.
+
+Decision by Cal on 2026-12-04: the canvas pans a selection above the panel
+sheet, and a selection in an expanded sheet first lowers the sheet, because
+the sheet otherwise hides the selection that the reader just made. A pan alone
+was rejected, because it cannot clear an expanded sheet: in the mockups at
+390 × 844, the strip above that sheet shows 44px of canvas, and the marks of a
+selected Action need 75px. A canvas that stays as it is, so that the reader
+closes the sheet or pans, was rejected, because the selection stays hidden
+until the reader acts. A zoom that fits the selection was rejected, because
+the labels hide below 60% zoom, and a lower sheet was rejected, because it
+fails on shorter phones and takes room from every sheet.
+
+Decision of the element inspection orchestrator on 2026-12-04: the pan covers
+the open panel sheet in the Browse tab and in Inspect, because a frame that
+the reader chooses in the Browse tab's Variants can stand under that sheet
+too, and the sheet then hides it as it hides a selection in Inspect. The
+Inspect sheet alone was rejected, because it would leave such a selection
+under the sheet.
 
 ## Related Docs
 

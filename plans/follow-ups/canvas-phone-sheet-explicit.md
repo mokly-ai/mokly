@@ -12,7 +12,7 @@
     `sheet` prop of `CanvasShell`, `:159`, where only a mobile render is
     compact, and `:189-208`, where a phone render draws the catalogue or the
     right panel only for the named sheet.
-  - `examples/basic/specs/design/canvas/parts/set_stage.tsx:64`, the optional
+  - `examples/basic/specs/design/canvas/parts/set_stage.tsx:60`, the optional
     `sheet` prop of `VariantSetArtboard`.
   - The wrappers with an optional sheet of their own:
     `examples/basic/specs/design/canvas/outcomes/parts/removed_artboard.tsx:28`,
@@ -23,7 +23,7 @@
   - `examples/basic/design-canvas-compact.css:7-37`, the compact form, and
     `examples/basic/specs/design/library/panels/floating-panel.view.tsx:45-63`,
     the sheet form of a floating panel.
-  - `docs/protocol/mokly-shell-canvas-inventory.md:27-31` and `:138-146`, the
+  - `docs/protocol/mokly-shell-canvas-inventory.md:27-31` and `:141-149`, the
     Phone sheet column and its family rule.
 - **Reason:** E changes two shared Canvas scaffolds and about twenty of their
   uses across the Canvas folders, outside the Storybook mockups that the
@@ -62,13 +62,18 @@
     each entry: "None means that no sheet opens." A mobile render draws "only
     the sheet that the Phone sheet column names". The other two Canvas
     inventory pages use the same column.
-  - Under `examples/basic/specs/design/canvas/`, `CanvasShell` has 40 uses in
-    38 files, and `VariantSetArtboard` has 11 uses in 8 files, on
-    2026-12-04.
+  - Under `examples/basic/specs/design/canvas/`, `CanvasShell` has 41 uses in
+    39 files, and `VariantSetArtboard` has 11 uses in 8 files, on
+    2026-12-04, after the merge of Milestone 26. That merge added the use at
+    `layers/parts/loading.tsx:27`, which passes `sheet="panel"`.
   - Twelve of these uses pass no `sheet`: eleven outside the stories folder,
     and the failed story comparison at `stories/failed.tsx:81`.
   - Eight more pass `undefined` on one branch of a condition, as in
-    `sheet={mode === "current" ? "panel" : undefined}`.
+    `sheet={mode === "current" ? "panel" : undefined}`: the `CanvasShell`
+    uses at `flows/tour.tsx:105`, `layers/default.tsx:39`,
+    `outcomes/moved.tsx:56`, and `parts/changes_stage.tsx:52`, and the
+    `VariantSetArtboard` uses at `components/compare.tsx:58`,
+    `components/removed.tsx:52`, and `stage/parts/sets.tsx:66` and `:133`.
   - The phone lists of `tests/fixtures/design/adoption.json` name the views
     whose phone draws the panel sheet, as the part `panels/floating-panel`
     does. The adoption check requires each listed view to draw it. It does
@@ -81,7 +86,7 @@
     sheet is open. So a narrow desktop document shows the stage and the dock,
     and never the sheet that its state specifies.
   - The Canvas inventory says that a desktop render turns compact below the
-    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:138-139`.
+    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:141-142`.
     The Phone sheet column names only the sheet of the mobile render. The
     compact layout of `docs/protocol/mokly-shell-device-chrome.md` says that
     the floating panels close below the breakpoint.
@@ -159,7 +164,7 @@
       the same viewport.
     - F changes what a desktop render shows below the breakpoint. The Phone
       sheet column then names the sheet of the compact form in both renders,
-      so `docs/protocol/mokly-shell-canvas-inventory.md:27-31` and `:138-146`
+      so `docs/protocol/mokly-shell-canvas-inventory.md:27-31` and `:141-149`
       change. No requirement covers a sheet in a desktop render today, so F
       needs the user's decision.
     - F fits with E: E states the sheet of each artboard, and F shows it in
@@ -194,6 +199,23 @@
   [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md): its
   option C makes each Canvas state name its entry, its tab, and its sheet
   once, in one record. E here can use that record.
+  [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
+  same props. Its option C checks the phone sheet rules over every
+  artboard, and E here makes each artboard state its phone sheet, so that
+  check can read the explicit sheet. Neither answer depends on the other.
+  [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
+  the same props. Cal chose its option C on 2026-12-04, and Milestone 30 of
+  `plans/element-inspection.md` redraws the phone artboards that draw a
+  selection under an open sheet, such as those that set `sheet` at
+  `stories/parts/artboard.tsx:51` and `browse/variant.tsx:32`. The redraw
+  can change their Phone sheet column, which E here checks. Neither answer
+  depends on the other.
+  [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
+  the same artboard. That item asks which part of a selection taller than
+  the strip above the compact sheet the pan shows, and Milestone 30 of
+  `plans/element-inspection.md` redraws `design/canvas/stories/failed`
+  under its answer. That artboard sets `sheet` at
+  `stories/parts/artboard.tsx:51`. Neither answer depends on the other.
 - **Recommendation:** E. Each artboard then states its phone sheet in the
   code, so a dropped panel shows in the typecheck and in review. F best
   serves a reader of a narrow desktop document, but it needs the user's

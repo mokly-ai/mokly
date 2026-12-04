@@ -146,7 +146,10 @@ only an activated pick emits an end event. Starting pick focuses the viewer so
 keyboard cancellation stays scoped. Any actual frame replacement, including
 viewport, effective scheme, entry or fragment changes, ends active picking
 exactly once with `navigation`, cancels pending activation and clears
-inspection masks, labels and selection; changes that preserve the mounted
+inspection masks, labels and selection. On a variant set, a cleared instance
+leaves its frame selected, under
+[Selected Instance](./mokly-viewer-selection-presentation.md#selected-instance).
+Changes that preserve the mounted
 views do not end picking. Public operations keep the complete `InstanceRef`
 scope. Late asynchronous work is fenced by request and frame generation;
 obsolete promises reject with `disposed` and cannot affect replacement
@@ -205,7 +208,7 @@ A mounted viewer keeps this shell state:
   public input. A host needs no tab, because a host pick takes the click in
   every tab.
 - **Disclosure** covers navigation groups, navigation split width, the
-  [split of Inspect](./mokly-viewer-layers.md#place-and-size) between the
+  [split of Inspect](./mokly-viewer-layers-layout.md#place-and-size) between the
   Layers tree and the details, and the compact sheets. Group storage and
   reconciliation follow the
   [disclosure persistence contract](./mokly-disclosure-persistence.md).

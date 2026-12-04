@@ -1,6 +1,6 @@
 # Frame Elements
 
-Status: The `inspect` message is not built. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds it.
+Status: The `inspect` message is not built, and the frame still listens for the click of an element pick on its document, not on `window`. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds both.
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines the element methods of a mounted frame. The
@@ -49,11 +49,12 @@ frame. The viewer reads each element's details from the map.
 
 ## Runtime Check
 
-`checkElements(check)` carries the count and the tag checksum of the map
-that the viewer read for the mount's document key. The frame computes both
-for its document, under the rules of the element map contract. It resolves
-when both match, and it rejects with `invalid-boundary` when either differs.
-The viewer calls it before the first other element request of a mount.
+`checkElements(check)` carries the count and the tag checksum of
+[the frame's map](./mokly-element-map.md#reads). The frame computes both for
+its document, under the rules of the element map contract. It resolves when
+both match, and it rejects with `invalid-boundary` when either differs. The
+viewer calls it before the first other element request of a mount, and again
+when the [map rules](./mokly-viewer-element-selection.md#maps) say.
 
 Each later element request compares the count and the tag checksum of the
 last passed check with the document as it is when the frame answers. A failed
@@ -147,9 +148,11 @@ a `pickElements` call settles under the rules of its
 [state channel](./mokly-frame-adapter-cross-origin.md#state-channel).
 
 While the pick is active, the frame stops the default action of each click on
-a numbered element, so a link in the page does not navigate. The stop needs
-no passed runtime check, so it also covers a click whose event reports no
-`element`. The click reports `element` under the rule of
+a numbered element, so a link in the page does not navigate. The frame's
+[input listeners](./mokly-frame-canvas-input.md#input-listeners) say which
+listener of the page can hear such a click first. The stop needs no passed
+runtime check, so it also covers a click whose event reports no `element`. The
+click reports `element` under the rule of
 [the element under the pointer](#element-under-the-pointer). A stopped click
 with neither a key nor an element sends no event.
 

@@ -1,0 +1,112 @@
+# Element Host Features
+
+Status: Not built yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds the element features of a host, and [Milestone 18](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the highlight rule of the Browse tab.
+
+This continues the [element selection contract](./mokly-viewer-element-selection.md#host-features).
+It defines the element features of a host.
+
+## Features
+
+A host gets element events, an element pick, element markers, element
+highlights, and scroll to an element. They follow the contracts of the
+instance features. An `ElementRef` names one element, as the
+[element references contract](./mokly-element-references.md#element-reference)
+defines, and the [viewer API](./mokly-viewer-api.md) gives the types. Decision:
+the host features come with the selection, because a host could otherwise add
+them only with a later release and a new build of each catalogue.
+
+The host features keep their rules in the Browse tab, in Inspect, and in
+Changes, except a host's instance highlight in the Browse tab. In the Browse
+tab, every highlight only draws its masks and its labels: a host's instance
+highlight, an element highlight, and Highlight components. The frames then
+stay in [mode `off`](./mokly-frame-adapter.md#public-interface), so links
+follow, and hover and click report any component, under the
+[highlight rule](./mokly-viewer-selection.md#selection-events-and-imperative-use)
+of the selection contract, which records this decision. Element markers show
+in the Browse tab too, so a host's markers stay on the page while the reader
+browses.
+
+The standalone shell of Serve and of the static build has no host, so it
+shows no host markers and runs no alignment of references.
+
+## Events
+
+`onInstanceHover` and `onInstanceClick` carry `element` beside `instance`.
+`element` is the reference of the element number that the frame's `hover` or
+`click` event carries, under
+[Element Under The Pointer](./mokly-frame-elements.md#element-under-the-pointer).
+It is null when that event carries no number. The
+[map rules](./mokly-viewer-element-selection.md#maps) say when the viewer runs
+the runtime check of a frame in each tab, also while a host listens to these
+events. The events keep the rules of the
+[selection contract](./mokly-viewer-selection.md#selection-events-and-imperative-use),
+so a click event still has an instance. A host gets an element outside every
+component through the element pick.
+
+## Element Pick
+
+`startPick("element")` starts a pick of an element on an inspectable Current
+view, and reads the map of each Current frame. While it is active, the hover
+outline shows the element under the pointer. The first accepted click on an
+element emits `onInstanceClick` when an instance is under the pointer, ends
+the pick, and emits `onPickEnd({ reason: "selected", element })`. The click's
+default action does not run, under the frame's
+[pick rules](./mokly-frame-elements.md#element-pick), so a link in the page
+does not navigate. The other rules of the instance pick apply: activation,
+`onPickStart`, Escape, cancellation, and the end reasons. Concurrent calls with
+the same target share one activation. A call with the other target cancels the
+pending or active pick, as `cancelPick` does, before it starts. A frame without
+element details offers no element to pick.
+
+While the pick is active, the viewer also runs the runtime check of each frame
+again under the [map rules](./mokly-viewer-element-selection.md#maps). A
+failed runtime check, the first or a later one, ends an active element pick
+once with `reason: "evidence"`.
+
+Decision by Cal on 2026-12-04: during a pick, the viewer checks each frame
+again after each `geometry` event, and a failed check ends the pick with
+`evidence`, because hosts already handle that reason, no frame message
+changes, and Inspect runs the same check again. These options were rejected:
+a pick that stays active while each click on a numbered element loses its
+default action and sends no event; a pick that lets a click with no element
+run its default action, so that a link leaves the page; a flag in the version
+6 click event; and element numbers that the frame binds at the first check, or
+that the published page carries.
+
+## Markers, Highlights, And Scroll
+
+A [marker](./mokly-viewer-markers.md) can name an element. An element marker
+matches its reference against the effective mounted view as an instance
+marker does. It also needs a frame whose document key equals the
+reference's, the map of that key, a passed runtime check, and an element
+number below the map's count. Its state
+is `visible` when at least one box of the element stays visible after
+clipping, `hidden` when no box stays visible, and `unavailable` otherwise. Its
+container covers the union of the element's visible boxes.
+
+`highlightElements(elements)` highlights the exact union of the referenced
+elements, with the atomic rule of `highlightInstances`. A highlight label
+gives the element's name. One highlight shows at a time: a call of either
+method replaces the highlight of the other, and an empty list clears every
+highlight. An element highlight draws masks and labels only, and it does not
+change which instance or element hover and click report.
+`scrollToElement(element)` scrolls the element into view, as
+`scrollToInstance` scrolls an instance.
+
+`highlightElements` and `scrollToElement` reject with the frame adapter's
+error codes and change nothing. A reference that matches no mounted Current
+frame of its document key, or whose number is at or above the map's count,
+rejects with `missing-instance`. A map that is not available rejects with
+`unavailable`, and a failed runtime check rejects with `invalid-boundary`.
+Element highlights, element markers, and an element pick follow the lifecycle
+of their instance forms.
+
+## Related Docs
+
+- [Element selection](./mokly-viewer-element-selection.md)
+- [Embeddable viewer API](./mokly-viewer-api.md)
+- [Viewer selection, events and shell state](./mokly-viewer-selection.md)
+- [Viewer markers and multi-instance highlights](./mokly-viewer-markers.md)
+- [Element references](./mokly-element-references.md)
+- [Element map](./mokly-element-map.md)
+- [Frame elements](./mokly-frame-elements.md)

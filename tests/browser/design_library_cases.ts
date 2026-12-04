@@ -19,6 +19,12 @@ import {
 } from "./design_fixture.js";
 import { documentFavicon } from "./document_error_allowance.js";
 
+/**
+ * A developer asks for the full-page screenshots of the saved samples.
+ * CI sets no MOKLY_BROWSER_CAPTURES, so a CI run takes none.
+ */
+const capturesRequested = process.env["MOKLY_BROWSER_CAPTURES"] === "1";
+
 /** The saved samples of the shared design library, by library family. */
 function sampleFamilies(): Map<string, (typeof designCases)[number][]> {
   const families = new Map<string, (typeof designCases)[number][]>();
@@ -118,12 +124,19 @@ export function registerDesignLibrary(viewport: "desktop" | "mobile") {
               exists.set(url, await designResourceExists(page.request, url));
             expect.soft(exists.get(url), `${sample}: ${url}`).toBe(true);
           }
-          await page.screenshot({
-            path: testInfo.outputPath(`${entry.variantOf}-${entry.path}.png`),
-            fullPage: true,
+          // Wait for all font loads in every run so the request check covers
+          // them and no font request stays in flight for the next sample.
+          await page.evaluate(async () => {
+            await document.fonts.ready;
           });
           page.off("requestfailed", onFailed);
           expect.soft(failed, `${sample} requests`).toEqual([]);
+          if (capturesRequested) {
+            await page.screenshot({
+              path: testInfo.outputPath(`${entry.variantOf}-${entry.path}.png`),
+              fullPage: true,
+            });
+          }
         }
       });
 

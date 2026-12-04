@@ -1,6 +1,6 @@
 # Cross-Origin Frame Adapter
 
-Status: The Inspect state kind of the state channel is not built. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds it.
+Status: The Inspect state kind of the state channel is not built, and a newer call that replaces a waiting call of a usage update does not take over its place yet. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds both.
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin, and
@@ -52,6 +52,21 @@ Reserved slots were rejected, because they reject reads earlier. Slots above
 Decision: a replaced call resolves, because the newer call carries the newest
 state and gets the outcome. A replaced call does not reject, because a
 rejection would report an error for a valid call.
+
+A usage update sends its stop, its highlight, and its subscription in that
+order. The stop ends the element pick, and the highlight sets the instance
+highlight `off`. The order holds also while the stop waits for the reply to a
+pick request. A newer call that replaces one of these waiting calls takes over
+its place. So such a newer call can go out before older calls of other kinds
+that wait for a slot. This is an exception to the call order of the slots.
+
+Decision by Cal on 2026-12-04: a newer call takes over the place of the call
+of a usage update that it replaces, because the frame then gets the update in
+its own order, whichever call a newer call replaces. Dropping the order across
+kinds was rejected, because the highlight and the subscription could then
+reach the frame before the stop. A wire message for a usage update was
+rejected, because `updateUsage` stays a host-side method, and such a message
+adds probe bytes.
 
 ## Related Docs
 
