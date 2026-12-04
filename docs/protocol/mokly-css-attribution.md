@@ -74,10 +74,10 @@ excluded stylesheet. A view without either carries no record.
    that moves without changing its selectors, declarations, or conditions
    produces no rule.
 2. **Matchability.** Test each diffed rule's selectors against both sides'
-   composed documents after ignored regions are removed. Ignored content supplies
-   no match. A match on either side keeps the
-   rule and keeps every matched element with its side, its selector, and the
-   regions that contain it. Enclosing conditions are not evaluated: a
+   composed documents, with ignored content kept in place. An ignored element
+   shapes the match of the others but is never a match target. A match on either side keeps the rule. The element evidence of a
+   kept rule follows [Matched Elements](./mokly-css-attribution-rules.md#matched-elements),
+   and a [kept construct](#kept-constructs) stays unresolved. Enclosing conditions are not evaluated: a
    rule inside `@media` or `@container` is tested exactly like a rule outside
    it, because evaluating conditions needs a viewport and element sizes.
    Resolve nesting parents outermost first, substituting `&` with `:is()` of
@@ -87,17 +87,17 @@ excluded stylesheet. A view without either carries no record.
    versus SVG and MathML name case; `template` content is inert. Interactive
    and browser-state pseudo-classes (`:hover`, `:focus`, `:visited`, and the
    like) and non-shadow pseudo-elements (`::before` and the like) are not
-   evaluated: test their base compound instead, and a potential base match is
-   `matched`. Broaden through functional selectors without making negation
+   evaluated: test their base compound instead, and a potential base match
+   counts as a match. Broaden through functional selectors without making negation
    restrictive: `.button:not(:hover)` can match `.button`. State-dependent
    `:nth-child(... of ...)` counts are not evaluated either; static structural
    predicates stay in force. An unsupported selector or a matcher compilation
    failure stays unresolved; stripping state never strips a shadow or global
    keep construct.
 3. **Reduce.** Owned head styles, ownerless head styles, and linked CSS follow
-   the same reduction rules. A rule with a kept match has status `matched`.
-   A rule with no match on either side produces no record. Any unresolved
-   rule is kept with status `unresolved`, even when another rule matched. When
+   the same reduction rules. The status of each kept selector follows the
+   [Evidence Schema](./mokly-css-attribution-membership.md#evidence-schema).
+   A rule with no match on either side produces no record. When
    a source has changed rules but none is kept on this view, that source is
    examined and excluded: one record with status `excluded` marks it, and it
    supplies no reason for the view. A source whose diff has no rules produces
@@ -164,8 +164,13 @@ exclusions beyond it.
   has a positive type, class, ID, or attribute anchor. Authored `:is()`
   arguments remain conservative.
 - A rule inside a nesting parent whose combined selector cannot be resolved.
-- Any changed custom property declaration (`--*`), because inheritance can
-  reach any descendant.
+- A changed custom property declaration (`--*`) whose selector matches an
+  element on either side, because inheritance can reach any descendant of that
+  element. A changed custom property whose selector matches nothing on either
+  side produces no record, like any other unmatched rule. Decision: test the
+  selector first. Rejected: keeping every changed custom property, because a
+  custom property reaches only the matched elements and their descendants, so
+  one edit listed every view that linked the stylesheet.
 - Selector-less at-rules: `@font-face`, `@keyframes`, `@property`,
   `@counter-style`, `@page`, and any other at-rule without a selector list.
 - A changed `@import` or `url()` reference. The resource closure already

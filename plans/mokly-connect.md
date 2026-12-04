@@ -650,6 +650,13 @@ where it says so.
   runs and its project still exists. The agents panel checks the sender of
   each message. Changed on 2026-12-04: the role check of the member who ran
   `connect` returns with own machines.
+- **Replaced links and pruned heartbeats.** My calls of 2026-12-04, from the
+  Milestone 7 work on decision 202 D. The upgrade refuses the token of a
+  replaced link, with the refusal of any token that the API does not accept.
+  Reason: a replaced link is closed with 4409, and the prune step deletes its
+  record. Each heartbeat write creates its replica's row when the prune step
+  has deleted it. Reason: a live replica that no link names can lose its row
+  when the retention window is short.
 - **Offline alone never ends a link.** A paused sandbox has no link, and its
   resume brings the same link back. A link that does not come back online
   after a resume counts as a lost sandbox (decision 151 A). The agents panel
@@ -850,6 +857,10 @@ Depends on: 3, 5
 - [ ] Register the Mokly MCP server of decision 176 A with the runner, as a
       command of the same `mokly` binary, with `MOKLY_SERVE_ORIGIN` set to
       serve's loopback origin. Needed by agents-panel Milestone 33.
+- [ ] Add one warning layer for `tracing` that writes the warnings of the
+      runner, `mokly-link` and `mokly-platform` through the command's
+      redacting reporter of Milestone 5, so every warning of the command has
+      an output (option E of Milestone 5 item 256, my call of 2026-12-04).
 - [ ] Test a runner `hello` that reaches a test receiver through the link,
       two threads on one runner channel, and a reconnect that resends
       unconfirmed events. Use stub agent programs.
