@@ -25,7 +25,8 @@ impl WarningSink {
         *self.0.write().unwrap_or_else(PoisonError::into_inner) = reporter;
     }
 
-    fn warning(&self, text: &str) {
+    /// Write a warning through the current redacting reporter.
+    pub(super) fn warning(&self, text: &str) {
         let reporter = self
             .0
             .read()

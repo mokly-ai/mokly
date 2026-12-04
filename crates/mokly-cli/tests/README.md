@@ -67,6 +67,17 @@ the pauses, the Git reader, and the idle runner of the tests that run the
 command in the test process.
 [`connect/serve_double.rs`](./connect/serve_double.rs) holds their fake serve.
 
+[`connect/lifecycle_tests.rs`](./connect/lifecycle_tests.rs) runs the real
+lifecycle of the command on its own thread, through
+[`connect/lifecycle_fixture.rs`](./connect/lifecycle_fixture.rs). The stop
+signals come from a channel. A runner double holds the graceful stop and keeps
+a detached agent task, as the real runner does. One test checks that the
+second signal ends the command while the graceful stop waits. It also checks
+that the command drops the agent task and deletes the run folder before it
+returns. Another test puts a file in the place of the run folder, so the
+deletion fails. It checks the warning with the cause, and that the command
+keeps the exit status of a refused exchange.
+
 The runner tests in [`connect/runner_tests.rs`](./connect/runner_tests.rs) run
 the real composition of agent-runner with a stub `claude`. Each test writes
 the stub into its own folder through [`connect/claude.rs`](./connect/claude.rs),
@@ -83,6 +94,12 @@ The stub of that turn calls both helpers of the real binary. It also records
 the fixed origin from the `mokly` server entry. The test checks that serve
 answers on that origin, and that serve refuses a `Host` that is not a loopback
 name. The test then stops the binary with `SIGTERM`.
+
+[`connect/process_shutdown_tests.rs`](./connect/process_shutdown_tests.rs)
+runs the real binary while a Claude stub that ignores `SIGTERM` holds a turn
+open. The test sends `SIGHUP`, waits for the goodbye, and then sends `SIGINT`.
+It checks that the binary exits with status 0, that the stub ends, and that
+the run folder is gone.
 
 Each process test declares the programs its child uses. The child's `PATH`
 starts with a private folder that links to those programs. Each child gets

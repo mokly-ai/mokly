@@ -194,17 +194,22 @@ keep the form of the [terminal error contract](./mokly-terminal-errors.md).
 
 ## Ends
 
-On `SIGINT` or `SIGTERM`, the command sends the goodbye status line, stops
-each running agent process, stops serve, closes the socket with code 1000,
-and exits with status 0. After the goodbye, the command sends no status line
-for a change of serve or of the branch. A second signal exits at once with
-status 0.
+On `SIGINT`, `SIGTERM`, or `SIGHUP`, the command sends the goodbye status line,
+stops each running agent process, stops serve, closes the socket with code
+1000, and exits with status 0. After the goodbye, the command sends no status
+line for a change of serve or of the branch. A second signal ends each agent
+process and serve at once, with status 0. Decision: `SIGHUP` counts, as in
+serve, because a closed terminal sends it.
 
 The host ends the link with close code 4403 or 4409, or with a 401 answer to
 an upgrade. The command then prints the `ended by the host` line, stops each
 running agent process, stops serve, and exits with status 0. Decision: status
 0, because the host asked for the end, so a supervisor must not start the
 command again.
+
+Before it exits, after the agent processes end, the command deletes the
+private folder of the run. When that fails, it prints `! Connect could not
+delete the agent runner files: <reason>.` with the error and the folder path.
 
 A lost socket does not end the command. Serve and the agent processes keep
 running, and the command reconnects with the delay of

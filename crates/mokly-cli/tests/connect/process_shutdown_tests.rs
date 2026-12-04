@@ -1,5 +1,7 @@
 //! Force a Connect child to exit while its runner has an active agent process.
 
+use std::future;
+
 use futures_util::StreamExt;
 use mokly_link::wire::status::StatusLine;
 use runner_core::protocol::events::{BuiltinEvent, Event};
@@ -19,7 +21,7 @@ use super::runner_backend::{hello, numbered, open, ready, turn, welcome};
 use super::runner_fixture::UNUSED_GATEWAY;
 
 #[tokio::test]
-async fn connect_second_signal_kills_the_active_agent_and_removes_the_run_folder() {
+async fn connect_sighup_then_sigint_kills_the_active_agent_and_removes_the_run_folder() {
     let checkout = TempDir::new().unwrap();
     let home = TempDir::new().unwrap();
     let (_child, mut monitor, run_folder) = guarded(async {
@@ -40,7 +42,7 @@ async fn connect_second_signal_kills_the_active_agent_and_removes_the_run_folder
             &[Tool::Git, Tool::Python],
         );
         let link = host.opened.recv().await.unwrap();
-        let mut status = link.link.open_status().await.unwrap();
+        let status = link.link.open_status().await.unwrap();
         let transport = open(link.link.as_ref()).await;
         welcome(
             transport.as_ref(),
@@ -60,8 +62,15 @@ async fn connect_second_signal_kills_the_active_agent_and_removes_the_run_folder
         let (monitor, _) = listener.accept().await.unwrap();
         let run_folder = child.run_folder();
 
-        child.terminate();
-        while status.next().await.expect("status ended before goodbye") != StatusLine::Goodbye {}
+        child.signal(Signal::HUP);
+        assert_eq!(
+            status
+                .filter(|line| future::ready(*line == StatusLine::Goodbye))
+                .next()
+                .await,
+            Some(StatusLine::Goodbye),
+            "status ended before goodbye"
+        );
         child.signal(Signal::INT);
         assert_eq!(child.wait().await.code(), Some(0));
         (child, monitor, run_folder)

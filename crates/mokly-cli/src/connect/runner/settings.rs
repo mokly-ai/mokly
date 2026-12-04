@@ -44,7 +44,7 @@ pub struct RunnerInputs {
     pub state_file: PathBuf,
     /// File with the Mokly MCP registration for this run.
     pub mcp_file: PathBuf,
-    _run_folder: TempDir,
+    run_folder: TempDir,
 }
 
 impl RunnerInputs {
@@ -58,8 +58,13 @@ impl RunnerInputs {
             claude,
             state_file: run_folder.path().join("runner-state.json"),
             mcp_file: run_folder.path().join("mcp.json"),
-            _run_folder: run_folder,
+            run_folder,
         })
+    }
+
+    /// Delete the private runner folder and return any file system error.
+    pub(in crate::connect) fn delete(self) -> io::Result<()> {
+        self.run_folder.close()
     }
 }
 

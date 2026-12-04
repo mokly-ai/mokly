@@ -17,6 +17,10 @@ mod exchange_tests;
 mod host;
 #[path = "connect/http.rs"]
 mod http;
+#[path = "connect/lifecycle_fixture.rs"]
+mod lifecycle_fixture;
+#[path = "connect/lifecycle_tests.rs"]
+mod lifecycle_tests;
 #[path = "connect/origin_tests.rs"]
 mod origin_tests;
 #[path = "connect/process_fixture.rs"]

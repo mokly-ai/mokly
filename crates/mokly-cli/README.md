@@ -692,15 +692,26 @@ changed.
 
 - [`src/base_render_admission.rs`](./src/base_render_admission.rs) defines the prerequisite before early rendering. Static commands verify source evidence, and Serve admits immediately.
 - [`src/entry_connect.rs`](./src/entry_connect.rs) composes the system services
-  of `connect`, installs the warning layer, and turns the first `SIGINT` or
-  `SIGTERM` into a stop request and the second into a forced stop. Its
-  `prepare` checks the settings and reads the configuration, the checkout, the
-  machine ID, and the runner inputs before the exchange.
+  of `connect`, installs the warning layer, checks the settings, creates the
+  HTTP client, prepares the run, and runs `CommandLifecycle` with
+  `SystemSignals`. Its `prepare` reads the configuration, the checkout, and the
+  machine ID, and it prepares the runner inputs, before the exchange.
   [`src/entry.rs`](./src/entry.rs) runs a runner helper through `runner_cli`
   when `Helper::parse` matches the arguments, before any other parsing. It
   starts `connect` before `options::validate`, so `Settings::new` checks the
   connect values, and its `take_connect_endpoint` removes `MOKLY_CONNECT_CODE`
   and `MOKLY_ENDPOINT` from the process environment before any thread starts.
+- [`src/connect/lifecycle.rs`](./src/connect/lifecycle.rs) defines `Lifecycle`
+  and `CommandLifecycle`. `CommandLifecycle` builds the runtime with 2 worker
+  threads, opens the stop signals inside it, and runs the command with them.
+  After the command returns, it gives the runtime up to one second to drop
+  every task, which ends each agent process of the runner. It then deletes the
+  run folder, and it writes the cause of a failed deletion through the current
+  redacting reporter of `WarningSink`.
+- [`src/connect/signals.rs`](./src/connect/signals.rs) defines `StopSignals`,
+  the source of stop signals for one run, `SignalSource`, which opens that
+  source inside the runtime, and `SystemSignals`, the Unix source of `SIGINT`,
+  `SIGTERM`, and `SIGHUP`. A test passes its own `SignalSource`.
 - [`src/connect/run.rs`](./src/connect/run.rs) defines `Prepared`, the checked
   inputs, `Services`, the injected boundaries, and `ConnectRun`, which
   `Services` implements. `Services` opens the fixed origin and exchanges the
@@ -741,6 +752,8 @@ changed.
   [`settings.rs`](./src/connect/runner/settings.rs) defines `ClaudeLookup`,
   `PathClaude`, and `RunnerInputs`, the private folder of the run with the
   state and MCP paths. It builds the runner `Settings` from `Prepared`.
+  `RunnerInputs::delete` removes that folder and returns the error when the
+  removal fails.
   [`channel.rs`](./src/connect/runner/channel.rs) defines `ChannelSlot`, which
   holds the newest unclaimed runner channel, and `LinkConnector`, the runner's
   `Connector`. Its transport prints the `agent` line from the first `hello`.
@@ -775,9 +788,10 @@ changed.
   output, the style, and the redactor with the code and the link token. The
   serve and runner supervisors, the warning layer, and each child process write
   their warnings and serve's stderr through it.
-  [`src/connect/stop.rs`](./src/connect/stop.rs) defines `Stop`, and
-  [`src/connect/platform.rs`](./src/connect/platform.rs) maps the operating
-  system to the exchange platform.
+  [`src/connect/stop.rs`](./src/connect/stop.rs) defines `Stop`. Its `follow`
+  turns the first stop signal into a stop request and the second into a forced
+  stop. [`src/connect/platform.rs`](./src/connect/platform.rs) maps the
+  operating system to the exchange platform.
 
 ### Related Docs
 
