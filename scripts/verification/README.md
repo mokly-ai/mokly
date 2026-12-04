@@ -53,6 +53,12 @@ Public test commands and strict evidence rules live in the
   Save the complete cache list with
   `gh api --paginate --slurp "repos/{owner}/{repo}/actions/caches?per_page=100"`.
   Without `--caches-file`, a local run does not read the cache.
+- [`windows-local-disk.ps1`](./windows-local-disk.ps1) runs directly after the
+  checkout in each Windows shard of the CI `native` job, under the
+  [Windows local disk rule](../../docs/protocol/ci-verification-security.md#windows-local-disk).
+  It moves the Cargo home and npm's download cache to a folder under
+  `RUNNER_TEMP` on the local disk and leaves directory junctions at their old
+  paths. It also sets npm's global install folder there.
 - [`repository-ratchets.mjs`](./repository-ratchets.mjs) holds
   `runRepositoryRatchets`, which runs every maintainability ratchet of the
   Repository suite.

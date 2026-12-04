@@ -148,6 +148,41 @@ pull requests build without it, and every holder of a write key could change
 what CI reads. Its GitHub Actions store also exceeds GitHub's cache upload
 rate limit on a cold run.
 
+### Windows Local Disk
+
+The hosted Windows runner has two disks. The system disk is a network-attached
+disk. The local disk is a directly attached NVMe disk, and it holds the
+checkout. Each native job on Windows keeps the Cargo home, npm's download
+cache, and npm's global install folder on the local disk. The Cargo home holds
+the Cargo registry that the Rust build cache restores. The job installs the
+pinned npm into the global install folder.
+
+The Cargo home and npm's download cache stay at their usual paths. The
+[Rust build cache](#rust-build-cache) and the
+[npm download cache](#npm-download-cache) therefore keep their paths and keys,
+and no extra cache entry appears. The global npm packages of the runner image
+stay at their usual path on the system disk. The temporary folder that `TEMP`
+names also stays on the system disk. When the job cannot place a folder on the
+local disk, it warns and keeps that folder on the system disk. When the runner
+has no separate local disk, the job keeps all three folders on the system disk.
+
+Decision: keep these folders on the local disk, because the system disk writes
+small files three to five times slower: 20,000 small files took 13 to 19
+seconds there and 4 seconds on the local disk. The move takes about 2 seconds
+and saves 11 to 14 seconds in the install of the pinned npm, about 6 seconds in
+the Rust build cache restore, and about 5 seconds in each of the three Cargo
+phases that unpack crate sources.
+
+Rejected: a Dev Drive, a ReFS developer volume in a virtual disk on the local
+disk, for the checkout and the same folders. It made `npm ci` 33 to 79 seconds
+slower on all four shards that tried it, and its creation took 8 to 16
+seconds. Rejected: Microsoft Defender exclusions, because the runner image
+already turns real-time scanning off and excludes both disks. Rejected: a
+temporary folder on the local disk, because it showed no measurable gain. The
+Windows tests also keep their coverage of a temporary folder on a different
+volume from the checkout, with an 8.3 short name, such as `RUNNER~1`, in its
+path.
+
 ## Testbox Key And Secret Boundary
 
 The [remote verification contract](./remote-verification.md) defines the
