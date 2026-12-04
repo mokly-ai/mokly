@@ -493,9 +493,9 @@ code still keeps its row.
     agent-runner is MIT, and its `LICENSE` names "Futex". Mokly's `LICENSE`
     names "Firna".
   - Through its crate `git2`, the runner links the bundled libgit2. libgit2
-    is GPL-2.0 with a linking exception. It bundles PCRE code (PCRE or PCRE2, to check in
-    `libgit2/deps/`), whose license asks for its notice in binary packages, and xdiff code under LGPL-2.1
-    or later headers.
+    is GPL-2.0 with a linking exception. It bundles PCRE code (PCRE or
+    PCRE2, to check in `libgit2/deps/`), whose license asks for its notice
+    in binary packages, and xdiff code under LGPL-2.1 or later headers.
   - Each native package ships only Mokly's `LICENSE`. The base binary already
     ships no notices of its other crates either, such as the MPL-2.0
     `lightningcss`.
