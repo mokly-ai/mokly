@@ -2,15 +2,15 @@
 
 use mkc_db::migration::{DieselMigrations, MigrationRunner};
 use mkc_domain::ids::ProjectId;
-use mkc_live_interface::messages::Notice;
-use mkc_live_interface::relay::{InboundEvent, LiveRelay};
+use mkc_live_interface::relay::LiveRelay;
 use mkc_test_pg::scratch_schema::ScratchSchema;
-use tokio::sync::broadcast;
-use tokio_postgres::types::ToSql;
-use tokio_postgres::{Client, GenericClient, Transaction};
 use uuid::Uuid;
 
-use super::{Database, notice, ready_relay, receive_project};
+use self::support::{LinkNotices, insert_link, insert_project, update_link};
+use super::{Database, ready_relay};
+
+#[path = "connect_link_notice_support.rs"]
+mod support;
 
 #[tokio::test]
 async fn connect_link_notices_follow_committed_changes_in_sequence() {
@@ -20,10 +20,8 @@ async fn connect_link_notices_follow_committed_changes_in_sequence() {
     DieselMigrations.migrate(schema.scoped_url()).unwrap();
     let relay = ready_relay(schema.scoped_url()).await;
     let project = ProjectId(Uuid::now_v7());
-    let mut notices = LinkNotices {
-        inbound: relay.subscribe(),
-        project,
-    };
+    let other_project = ProjectId(Uuid::now_v7());
+    let mut notices = LinkNotices::new(relay.subscribe(), [project, other_project]);
     let mut database = Database::connect(schema.scoped_url()).await;
     let client = &mut database.client;
     let sandbox = Uuid::now_v7();
@@ -32,7 +30,7 @@ async fn connect_link_notices_follow_committed_changes_in_sequence() {
     let first_replica = Uuid::now_v7();
     let second_replica = Uuid::now_v7();
 
-    insert_project(client, project).await;
+    insert_project(client, project, "link-notices").await;
     client
         .execute(
             "INSERT INTO connect_replicas (id, heartbeat_at) VALUES ($1, now()), ($2, now())",
@@ -42,7 +40,7 @@ async fn connect_link_notices_follow_committed_changes_in_sequence() {
         .unwrap();
     insert_link(client, project, sandbox, link, "a").await;
     notices
-        .assert_after_write(client, "insert first link", Some((link, 0)))
+        .assert_after_write(client, "insert first link", Some((project, link, 0)))
         .await;
 
     for (assignments, replica, sequence) in [
@@ -51,7 +49,7 @@ async fn connect_link_notices_follow_committed_changes_in_sequence() {
     ] {
         update_link(client, assignments, &[&link, &replica]).await;
         notices
-            .assert_after_write(client, assignments, Some((link, sequence)))
+            .assert_after_write(client, assignments, Some((project, link, sequence)))
             .await;
     }
     for (assignments, sequence) in [
@@ -79,7 +77,7 @@ async fn connect_link_notices_follow_committed_changes_in_sequence() {
             .assert_after_write(
                 client,
                 assignments,
-                sequence.map(|sequence| (link, sequence)),
+                sequence.map(|sequence| (project, link, sequence)),
             )
             .await;
     }
@@ -91,10 +89,18 @@ async fn connect_link_notices_follow_committed_changes_in_sequence() {
     let goodbye_marker = notices.mark(&transaction).await;
     transaction.commit().await.unwrap();
     notices
-        .assert_until(checkout_marker, "change checkout_branch", Some((link, 9)))
+        .assert_until(
+            checkout_marker,
+            "change checkout_branch",
+            Some((project, link, 9)),
+        )
         .await;
     notices
-        .assert_until(goodbye_marker, "change goodbye_at", Some((link, 10)))
+        .assert_until(
+            goodbye_marker,
+            "change goodbye_at",
+            Some((project, link, 10)),
+        )
         .await;
 
     let rollback = client.transaction().await.unwrap();
@@ -105,7 +111,7 @@ async fn connect_link_notices_follow_committed_changes_in_sequence() {
         .await;
     update_link(client, "ended_at = now()", &[&link]).await;
     notices
-        .assert_after_write(client, "change ended_at", Some((link, 11)))
+        .assert_after_write(client, "change ended_at", Some((project, link, 11)))
         .await;
 
     let exchange = client.transaction().await.unwrap();
@@ -115,13 +121,17 @@ async fn connect_link_notices_follow_committed_changes_in_sequence() {
     let inserted_marker = notices.mark(&exchange).await;
     exchange.commit().await.unwrap();
     notices
-        .assert_until(replaced_marker, "replace first link", Some((link, 12)))
+        .assert_until(
+            replaced_marker,
+            "replace first link",
+            Some((project, link, 12)),
+        )
         .await;
     notices
         .assert_until(
             inserted_marker,
             "insert replacement link",
-            Some((replacement, 0)),
+            Some((project, replacement, 0)),
         )
         .await;
     update_link(client, "checkout_branch = 'next'", &[&replacement]).await;
@@ -129,7 +139,7 @@ async fn connect_link_notices_follow_committed_changes_in_sequence() {
         .assert_after_write(
             client,
             "change replacement checkout_branch",
-            Some((replacement, 1)),
+            Some((project, replacement, 1)),
         )
         .await;
 
@@ -143,106 +153,60 @@ async fn connect_link_notices_follow_committed_changes_in_sequence() {
     notices
         .assert_after_write(client, "delete first link", None)
         .await;
-}
 
-struct LinkNotices {
-    inbound: broadcast::Receiver<InboundEvent>,
-    project: ProjectId,
-}
-
-impl LinkNotices {
-    async fn mark(&self, transaction: &Transaction<'_>) -> Uuid {
-        let marker = Uuid::now_v7();
-        notice(transaction, self.project, marker, 0).await;
-        marker
-    }
-
-    async fn assert_after_write(
-        &mut self,
-        client: &mut Client,
-        write: &str,
-        expected: Option<(Uuid, i64)>,
-    ) {
-        let transaction = client.transaction().await.unwrap();
-        let marker = self.mark(&transaction).await;
-        transaction.commit().await.unwrap();
-        self.assert_until(marker, write, expected).await;
-    }
-
-    async fn assert_until(&mut self, marker: Uuid, write: &str, expected: Option<(Uuid, i64)>) {
-        let mut actual = Vec::new();
-        loop {
-            let InboundEvent::Notice(event) =
-                receive_project(&mut self.inbound, self.project).await
-            else {
-                panic!("expected a project notice after {write}");
-            };
-            if event.notice.id == marker {
-                break;
-            }
-            actual.push(event.notice);
-        }
-        let expected = expected.map(|(id, sequence)| Notice {
-            kind: "connect-link".into(),
-            id,
-            sequence,
-        });
-        assert_eq!(actual.as_slice(), expected.as_slice(), "{write}");
-    }
-}
-
-async fn insert_project(client: &Client, project: ProjectId) {
-    client
-        .execute(
-            "WITH workspace AS (
-                INSERT INTO organizations (id, name, slug, version, created_at)
-                VALUES (gen_random_uuid(), 'Link notices', 'link-notices', 1, now())
-                RETURNING id, slug
-            ), workspace_slug AS (
-                INSERT INTO organization_slugs (slug, organization_id)
-                SELECT slug, id FROM workspace
-            ), project AS (
-                INSERT INTO projects
-                    (id, organization_id, name, slug, repository, config_path, visibility, version)
-                SELECT $1, id, 'Link notices', 'link-notices', 'test/notices',
-                    'mokly.config.json', 'private', 1 FROM workspace
-                RETURNING id, organization_id, slug
+    insert_project(client, other_project, "other-link-notices").await;
+    let second_link = Uuid::now_v7();
+    let other_project_link = Uuid::now_v7();
+    for (project, link, token_hex) in [
+        (project, second_link, "c"),
+        (other_project, other_project_link, "d"),
+    ] {
+        insert_link(client, project, Uuid::now_v7(), link, token_hex).await;
+        notices
+            .assert_after_write(
+                client,
+                "insert link for replica sweep",
+                Some((project, link, 0)),
             )
-            INSERT INTO project_slugs (organization_id, slug, project_id)
-            SELECT organization_id, slug, id FROM project",
-            &[&project.0],
+            .await;
+    }
+    for (project, link, sequence) in [
+        (project, replacement, 2),
+        (project, second_link, 1),
+        (other_project, other_project_link, 1),
+    ] {
+        update_link(
+            client,
+            "online = true, replica_id = $2",
+            &[&link, &second_replica],
         )
-        .await
-        .unwrap();
-}
+        .await;
+        notices
+            .assert_after_write(
+                client,
+                "connect link to replica",
+                Some((project, link, sequence)),
+            )
+            .await;
+    }
 
-async fn insert_link(
-    client: &impl GenericClient,
-    project: ProjectId,
-    sandbox: Uuid,
-    link: Uuid,
-    token_hex: &str,
-) {
-    client
+    let updated = client
         .execute(
-            "INSERT INTO connect_links
-                (id, sandbox_id, project_id, branch, token_hash, link_version, mokly_version,
-                platform, machine_label, checkout_id, head_sha, created_at, online_changed_at,
-                notice_sequence)
-            VALUES ($1, $2, $3, 'main', repeat($4, 64), 1, '0.1.0',
-                'linux', 'Test machine', 'checkout', repeat('a', 40), now(), now(), 99)",
-            &[&link, &sandbox, &project.0, &token_hex],
+            "UPDATE connect_links SET online = false, replica_id = NULL WHERE replica_id = $1",
+            &[&second_replica],
         )
         .await
         .unwrap();
-}
-
-async fn update_link(
-    client: &impl GenericClient,
-    assignments: &str,
-    parameters: &[&(dyn ToSql + Sync)],
-) {
-    let statement = format!("UPDATE connect_links SET {assignments} WHERE id = $1");
-    let updated = client.execute(&statement, parameters).await.unwrap();
-    assert_eq!(updated, 1, "{assignments}");
+    assert_eq!(updated, 3);
+    notices
+        .assert_unordered_after_write(
+            client,
+            "take replica links offline",
+            [
+                (project, replacement, 3),
+                (project, second_link, 2),
+                (other_project, other_project_link, 2),
+            ],
+        )
+        .await;
 }
