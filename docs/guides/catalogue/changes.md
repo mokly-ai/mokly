@@ -48,7 +48,8 @@ screen alone never changes the invoked component.
 A screen gets its own Changes row when a rule matches outside components
 changed by that rule. This page test includes all nested output inside each
 changed component's occurrence. It also gets a row when Mokly cannot resolve the rule,
-such as a global style or a custom property change. Otherwise the screen is
+such as a global style, or a custom property change whose rule matches an
+element on the screen. Otherwise the screen is
 under the changed components' Affected screens. Those links show usage, not
 proof that every use looks different. In Serve and in a static build, each one
 opens that screen's comparison in Side by side when the linked view has a base

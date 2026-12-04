@@ -173,6 +173,7 @@
   [embedded-document-closures.md](./embedded-document-closures.md) names
   `css_documents.rs` as a reader of embedded documents beside the closure.
 - **Related:**
+  - `plans/follow-ups/srcdoc-frames-pair-by-element-number.md`: it changes the frame naming in the same loop of `css_documents::collect`. Whichever lands second must keep the other's change.
   - [css-documents-reference-table.md](./css-documents-reference-table.md):
     its option A uses `reference_positions::kind` to restrict `srcdoc` to
     iframes. The user chose the shared reference table for the closure and

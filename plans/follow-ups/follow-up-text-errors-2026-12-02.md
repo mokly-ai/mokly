@@ -98,6 +98,10 @@
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
     the same cause. Its options change the item check, which missed the gaps
     of this item in the pull request above.
+  - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md):
+    a weak link, the same script. Its option B changes the score of
+    `follow-ups.sh`, and option B here adds a report to it. Neither item
+    waits for the other.
 - **Recommendation:** A. It fixes each named gap now, and the blocked report
   of B waits for the user.
 - **Action:** fix after merge, apply A, because the texts predate the pull

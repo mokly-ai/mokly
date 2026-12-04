@@ -95,6 +95,10 @@
     of the sidecar. Option C of that item writes each marker comment from a
     typed payload, and its option E removes the slot name from the sidecar's
     marker. Neither item waits for the other.
+  - [storybook-merge-small-costs.md](./storybook-merge-small-costs.md): a weak
+    link, the same code. Its **Left out** measured the scan of
+    `checkMarkerTokens`, which the options here change. Neither item waits
+    for the other.
 - **Recommendation:** D. One change covers every HTML form, also in content
   that the parser drops. C protects the codebase best.
 - **Action:** fix after merge, apply D, because the case is rare and the fix

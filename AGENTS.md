@@ -118,6 +118,8 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
 - Contract fixtures: `cargo xtask mokly-fixtures` regenerates the cloud
   contract fixtures from the workspace build. Commit its output when a Mokly
   change changes them, because the drift check of the gate fails until then.
+  The fixtures carry a frozen viewer client, so a change that touches only
+  the viewer client leaves them unchanged.
 - Palette: `npm run palette:generate` writes the `@mokly/ui` theme and the
   Markdown document palette from `packages/ui/src/palette/palette.ts`. Run it
   after a palette change and commit its output, because `npm run
