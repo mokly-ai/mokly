@@ -30,9 +30,10 @@ screen beside `product/viewer/standalone` with its states as its variants.
 The bar shows the other signed-in members who have the project open. A reader
 alone, and a reader who is not signed in, sees no people, as
 `product/viewer/standalone` draws its bar. A person with many tabs is one
-avatar. A person's colour is one of the four people roles of the Canvas
-palette, from their user ID, so two people can share a colour, as the drawing
-of many people shows.
+avatar. A person's colour is one of the eight people colours of the Canvas
+palette, from their user ID, so two people can share a colour. The drawing of
+many people gives its seven others the seven colours that the reader's own
+avatar does not use, so the drawings show all eight in both schemes.
 
 The full bar draws the people in its end slot before History, in the order in
 which they arrived: three avatars at most, each overlapping the one before it,

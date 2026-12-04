@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode, Ref } from "react";
 
 import type { Box, FrameAdapter, FrameNavigation } from "@mokly/frame";
 import type { CatalogueReadModel } from "@mokly/model";
+import type { PersonColorIndex } from "@mokly/ui/palette";
 
 import type { DetailSource, IndexSource } from "../catalogue/sources.js";
 
@@ -10,6 +11,7 @@ export type {
   DetailSource,
   IndexSource,
 } from "../catalogue/sources.js";
+export type { PersonColorIndex } from "@mokly/ui/palette";
 
 export interface ViewerSelection {
   screenPath: string | null;
@@ -60,6 +62,32 @@ export interface StageViewEvent {
 export interface StageSelection {
   frame: FrameRef;
   key?: string;
+}
+/** Another reader of the same catalogue. */
+export interface ViewerPerson {
+  /** Names the person across their tabs. */
+  id: string;
+  name: string;
+  kind: "person" | "agent";
+  /** One of the palette's eight people colours. */
+  color: PersonColorIndex;
+}
+export interface RemoteCursor {
+  /** Names the cursor, such as by the tab that sends it. */
+  id: string;
+  person: ViewerPerson;
+  pointer: StagePointer;
+}
+export interface RemoteSelection {
+  /** Names the selection, such as by the tab that sends it. */
+  id: string;
+  person: ViewerPerson;
+  selection: StageSelection;
+}
+export interface CatalogueReader {
+  person: ViewerPerson;
+  /** The entry that the person reads. */
+  screenPath: string;
 }
 export interface InstanceEvent {
   instance: InstanceRef | null;
@@ -169,6 +197,12 @@ export type MoklyViewerProps = SourceProps &
     theme?: ViewerTheme;
     frameAdapter?: FrameAdapter;
     markers?: readonly ViewerMarker[];
+    /** The pointers of other readers, which the canvas draws on their frames. */
+    remoteCursors?: readonly RemoteCursor[];
+    /** The canvas selections of other readers, which Inspect draws. */
+    remoteSelections?: readonly RemoteSelection[];
+    /** Who reads which entry, which the catalogue draws on the entry's row. */
+    readers?: readonly CatalogueReader[];
     slots?: ViewerSlots;
     ref?: Ref<MoklyViewerHandle>;
   };

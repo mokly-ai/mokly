@@ -44,7 +44,7 @@ export default defineScreen({
       slug: "many",
       title: "Standalone · Presence · Many people",
       description:
-        "Standalone — seven others have the project open. The full bar draws the first three to arrive and the count of the rest, which opens the list of people; the compact bar draws one control with the first avatar and the count of the rest. Two people can share a colour, because a colour comes from the user ID.",
+        "Standalone — seven others have the project open. The full bar draws the first three to arrive and the count of the rest, which opens the list of people; the compact bar draws one control with the first avatar and the count of the rest. Each person draws in one of the eight people colours, which comes from their user ID.",
       tags: ["product", "canvas", "viewer", "presence"],
       props: { state: "many" },
     },

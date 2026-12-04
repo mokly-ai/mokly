@@ -5,8 +5,9 @@ This continues the
 lists the thirteen parts of the Canvas viewer in the design library: the
 `canvas` and `panels` groups, the Frames filter and the box model of the
 `inspector` group, and the row readers of the `chrome` group. The [Canvas screens](./mokly-shell-canvas-inventory.md)
-compose them. The `@mokly/ui` package does not provide these parts, so each
-part implements its own markup and its own stylesheet. The
+compose them. Each part implements its own markup and its own stylesheet,
+apart from the cursor and the row readers, which render the `@mokly/ui` parts
+and import their stylesheets. The
 [design components contract](./mokly-design-components.md) gives the rules
 that every library component follows.
 
@@ -61,14 +62,14 @@ its switch are native controls that work in place.
    `fit` presentation is Fit alone, as the phone dock holds it.
 3. **Selection:** name, width and height, optional padding and border, the
    selected kind `instance/frame`, and another person's name and colour
-   `pink/blue/orange/violet`. Controls: name, width, height, padding, border,
-   kind, person and colour. An instance draws an outline with eight handles,
-   its name tag, its size tag, and the redline of its padding where the
-   instance is large enough to read. A frame draws an outline with a handle
-   at each corner and its size. Another person's selection draws their
-   outline in their colour 3px outside the element, and their name in a tag
-   of their colour over the top-right corner, with no handles, size or
-   redline. The marks keep their size at every zoom.
+   `pink/blue/orange/violet/cyan/red/yellow/fuchsia`. Controls: name, width,
+   height, padding, border, kind, person and colour. An instance draws an
+   outline with eight handles, its name tag, its size tag, and the redline of
+   its padding where the instance is large enough to read. A frame draws an
+   outline with a handle at each corner and its size. Another person's
+   selection draws their outline in their colour 3px outside the element, and
+   their name in a tag of their colour over the top-right corner, with no
+   handles, size or redline. The marks keep their size at every zoom.
 4. **Swipe divider:** the divider's position in percent, from 5 to 95.
    Control: position. It draws the line, its grip, and the `Before` and
    `Current` tags.
@@ -117,10 +118,10 @@ its switch are native controls that work in place.
     their colour below the arrow's tail, which an agent's tag ends with the
     Agent badge. The tip is the part's origin, and the part keeps its size at
     every zoom.
-13. **Row readers:** the people who have a row's entry open, each with a name,
-    initials and a colour, and the number of avatars from 1 to 4, two by
-    default. Control: avatars. It draws the first avatars and the count of the
-    rest, at the end of a catalogue row.
+13. **Row readers:** the people who have a row's entry open, each with a name
+    and a colour, and the number of avatars from 1 to 4, two by default.
+    Control: avatars. It draws the first avatars, each the initials of the
+    name, and the count of the rest, at the end of a catalogue row.
 
 ## Related Docs
 

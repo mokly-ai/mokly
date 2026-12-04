@@ -1,10 +1,12 @@
-/* The people on the canvas of a host that shows presence: each person's
-   colour, their pointer over a frame, and the readers of a catalogue row.
+/* The people on the canvas of a host that shows presence: the colour of
+   another person's selection, their pointers' places over a frame, and the
+   readers of a catalogue row. The shipped pointer and readers take each
+   person's colour from the theme's people roles themselves.
    `design-canvas.css` imports this sheet, so the Canvas screens and the
    library samples of the Canvas parts read it. No rule here names a colour. */
 
-/* A person's colour: one of the four people roles of the Canvas palette,
-   which a cursor, a selection and a reader's avatar read as --cv-person. */
+/* A person's colour: one of the eight people roles of the Canvas palette,
+   which another person's selection and its name tag read as --cv-person. */
 [data-cv-person="pink"] {
   --cv-person: var(--cv-person-pink);
   --cv-on-person: var(--cv-on-person-pink);
@@ -25,6 +27,26 @@
   --cv-on-person: var(--cv-on-person-violet);
 }
 
+[data-cv-person="cyan"] {
+  --cv-person: var(--cv-person-cyan);
+  --cv-on-person: var(--cv-on-person-cyan);
+}
+
+[data-cv-person="red"] {
+  --cv-person: var(--cv-person-red);
+  --cv-on-person: var(--cv-on-person-red);
+}
+
+[data-cv-person="yellow"] {
+  --cv-person: var(--cv-person-yellow);
+  --cv-on-person: var(--cv-on-person-yellow);
+}
+
+[data-cv-person="fuchsia"] {
+  --cv-person: var(--cv-person-fuchsia);
+  --cv-on-person: var(--cv-on-person-fuchsia);
+}
+
 /* Another person's pointer over a frame: its tip on its point in the
    frame's document, at the frame's scale, above the document and unclipped
    by it, so a point past the frame's edge stands between frames. A cursor
@@ -42,9 +64,9 @@
 }
 
 /* The readers of a catalogue row stand at the row's end, before its changed
-   mark. The shipped row takes no readers, so a drawing anchors each row's
-   readers to the row of its entry: the row names an anchor, and the readers
-   take it as theirs. They stand above the catalogue column, whose drawer
+   mark. The rows of the design catalogue's navigation part carry no
+   readers, so a drawing anchors each row's readers to the row of its entry:
+   the row names an anchor, and the readers take it as theirs. They stand above the catalogue column, whose drawer
    takes the stacking level 10, and inside the panel body's own stacking
    context, under a sheet's close control. */
 .cv-float .mbk-nav-row[data-entry-id="welcome"] {

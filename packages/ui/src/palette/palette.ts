@@ -18,6 +18,27 @@ export type PersonColor = {
 };
 
 /**
+ * The names of the eight people colours in the order of their index: a host
+ * names a person's colour by its index in this list, from 0 to 7.
+ */
+export const PEOPLE_COLORS = [
+  "pink",
+  "blue",
+  "orange",
+  "violet",
+  "cyan",
+  "red",
+  "yellow",
+  "fuchsia",
+] as const;
+
+/** The name of one people colour. */
+export type PersonColorName = (typeof PEOPLE_COLORS)[number];
+
+/** The index of one people colour in `PEOPLE_COLORS`. */
+export type PersonColorIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+/**
  * The colour roles of a palette in one scheme, each an opaque `#rrggbb`
  * value. The surface, text and line roles come first; the signal and people
  * roles belong to the design file look.
@@ -56,12 +77,7 @@ export type PaletteColors = {
   /** Text and glyphs on the button fill, at 3:1. */
   readonly onSignalFill: string;
   /** The colours of the people and agents on a shared canvas. */
-  readonly people: {
-    readonly pink: PersonColor;
-    readonly blue: PersonColor;
-    readonly orange: PersonColor;
-    readonly violet: PersonColor;
-  };
+  readonly people: { readonly [name in PersonColorName]: PersonColor };
 };
 
 /** The CSS font stacks of a palette. */
@@ -108,6 +124,10 @@ const canvas: Palette = {
       blue: { fill: "#2563eb", ink: "#ffffff" },
       orange: { fill: "#f97316", ink: "#1f0e02" },
       violet: { fill: "#7c3aed", ink: "#ffffff" },
+      cyan: { fill: "#0891b2", ink: "#00161b" },
+      red: { fill: "#b91c1c", ink: "#ffffff" },
+      yellow: { fill: "#eab308", ink: "#1f1400" },
+      fuchsia: { fill: "#c026d3", ink: "#ffffff" },
     },
   },
   dark: {
@@ -132,6 +152,10 @@ const canvas: Palette = {
       blue: { fill: "#5b8cff", ink: "#111113" },
       orange: { fill: "#ff8b3d", ink: "#111113" },
       violet: { fill: "#a07aff", ink: "#111113" },
+      cyan: { fill: "#22d3ee", ink: "#111113" },
+      red: { fill: "#ef4444", ink: "#111113" },
+      yellow: { fill: "#facc15", ink: "#111113" },
+      fuchsia: { fill: "#e879f9", ink: "#111113" },
     },
   },
   fonts: {

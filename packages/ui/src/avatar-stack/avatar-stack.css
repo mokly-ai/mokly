@@ -1,0 +1,129 @@
+/* The people in the bar: the retry glyph while they wait, then the stack.
+   Each avatar of the full bar stands on a ring of the bar's surface and
+   overlaps the one before it by 3px, which keeps both of its letters clear
+   of the next avatar's ring. */
+.mbk-avatar-stack {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.mbk-avatar-stack-people {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.mbk-avatar-stack-control {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
+.mbk-avatar-stack-control + .mbk-avatar-stack-control {
+  margin-inline-start: -3px;
+}
+
+.mbk-avatar-stack-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 26px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--chrome-ink-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mbk-avatar-stack-button:focus-visible {
+  box-shadow: var(--mbk-focus-glow);
+}
+
+.mbk-avatar-stack-button:disabled {
+  cursor: default;
+}
+
+.mbk-avatar-stack-control[data-kind="person"] .mbk-person-avatar,
+.mbk-avatar-stack-more {
+  box-shadow: 0 0 0 2px var(--chrome-surface);
+}
+
+/* The person whom the reader follows: a ring in their colour outside the
+   surface ring. */
+.mbk-avatar-stack-control[data-followed] .mbk-person-avatar {
+  box-shadow:
+    0 0 0 2px var(--chrome-surface),
+    0 0 0 3.5px var(--mbk-person, var(--cv-text-muted));
+}
+
+/* The count of the rest: a circle of the muted surface with a hairline. */
+.mbk-avatar-stack-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--cv-surface-muted);
+  box-shadow:
+    0 0 0 2px var(--chrome-surface),
+    inset 0 0 0 1px var(--cv-border);
+  color: var(--cv-text-secondary);
+  font: 600 10px/1 var(--sans);
+}
+
+/* The compact bar's control: the first avatar and the count of the rest,
+   inside a quiet button. */
+.mbk-avatar-stack-control[data-kind="compact"] .mbk-avatar-stack-button {
+  padding: 0 8px 0 5px;
+  border-radius: 8px;
+}
+
+.mbk-avatar-stack-control[data-kind="compact"]
+  .mbk-avatar-stack-button:hover:not(:disabled) {
+  background: var(--chrome-hover);
+}
+
+.mbk-avatar-stack-count {
+  color: var(--cv-text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* An open menu stands under its control, its end edge on the control's end
+   edge, over the canvas and the floating panels. */
+.mbk-avatar-stack-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1;
+}
+
+/* While the live channel reconnects, the people wait: their avatars fade,
+   and the retry glyph stands before them in muted ink. */
+.mbk-avatar-stack[data-reconnecting] .mbk-avatar-stack-button {
+  opacity: 0.45;
+}
+
+.mbk-avatar-stack-status {
+  display: flex;
+  flex: none;
+  color: var(--cv-text-muted);
+}
+
+.mbk-avatar-stack-status-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

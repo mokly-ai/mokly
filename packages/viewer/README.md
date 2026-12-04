@@ -179,6 +179,17 @@ identifies changes from reader input. Call `setStageView` on the viewer ref
 to apply a view from the host. The presence contract defines the coordinates
 and when the callbacks run. [Viewer presence](../../docs/protocol/mokly-viewer-presence.md)
 
+### Show other readers
+
+Pass the other readers of the same catalogue as `remoteCursors`,
+`remoteSelections` and `readers`. Each names a `ViewerPerson`: an `id` across
+the person's tabs, a name, a kind, and `color`, the index from 0 to 7 of one of
+the palette's eight people colours. The canvas draws each pointer at its point
+of the frame that it names, in the reader's own scroll of that frame. Inspect
+draws each selection outside the reader's own, and the catalogue draws each
+reader on the row of their entry. The viewer sends nothing; the host carries
+presence.
+
 ## Guides
 
 - [Core concepts](./docs/concepts/README.md): catalogue sources, selection,

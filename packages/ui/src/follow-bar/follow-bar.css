@@ -1,0 +1,86 @@
+/* Whom the reader follows. The chip is a box with a full border in the
+   person's colour and a faint tint of it, holding the avatar, the words and
+   Stop. */
+.mbk-follow-bar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 1px 1px 1px 4px;
+  border: 1.5px solid var(--mbk-person, var(--cv-text-muted));
+  border-radius: 999px;
+  background: color-mix(
+    in srgb,
+    var(--mbk-person, var(--cv-text-muted)) 10%,
+    var(--chrome-surface)
+  );
+  color: var(--chrome-ink);
+  font: 600 12px/1.25 var(--sans);
+}
+
+.mbk-follow-bar-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mbk-follow-bar-stop {
+  flex: none;
+  height: 26px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--chrome-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mbk-follow-bar-stop:hover {
+  background: var(--chrome-hover);
+}
+
+.mbk-follow-bar-stop:focus-visible {
+  box-shadow: var(--mbk-focus-glow);
+}
+
+/* The compact bar's control: a quiet button without a box of its own, the
+   avatar in a ring of the person's colour, and the close glyph. A phone's
+   bar keeps the room for the pill's reference, so the word shows only on a
+   compact bar of at least 30rem. */
+.mbk-follow-bar[data-compact] {
+  height: 30px;
+  margin: 0;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+
+.mbk-follow-bar[data-compact]:hover {
+  background: var(--chrome-hover);
+}
+
+.mbk-follow-bar[data-compact]:focus-visible {
+  box-shadow: var(--mbk-focus-glow);
+}
+
+.mbk-follow-bar[data-compact] .mbk-person-avatar {
+  box-shadow:
+    0 0 0 1.5px var(--chrome-surface),
+    0 0 0 3px var(--mbk-person, var(--cv-text-muted));
+}
+
+.mbk-follow-bar-word {
+  display: none;
+}
+
+@container mokly-top-host (width >= 30rem) {
+  .mbk-follow-bar-word {
+    display: inline;
+  }
+}

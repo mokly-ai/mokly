@@ -585,6 +585,15 @@ input from the canvas with the session's `canvas-pointer` reports.
 `workspace_selection_view.tsx` sends the active Inspect selection to the same
 host. [Viewer presence](../../../../docs/protocol/mokly-viewer-presence.md)
 
+`remote_presence.ts` carries the host's other readers to the containers.
+`stage_cursor_feed.ts` gives `remote_cursor_layer.tsx` the stage's layout and
+the frames that take part, and `remote_cursor_places.ts` maps each pointer
+into the reader's stage: the reader's own scroll of its frame, the offset
+shortened to the gap beside the frame, and no pointer outside the shown part
+of its document or the stage. `remote_selections.tsx` draws the selections of
+other readers in a frame's overlay, and `nav_leaf_rows.ts` gives each row its
+readers.
+
 Static route parsing accepts the canonical slash, extensionless, and
 `index.html` forms; the shared parser resolves each selection through
 `catalogue/entry_selection.ts`. Historical

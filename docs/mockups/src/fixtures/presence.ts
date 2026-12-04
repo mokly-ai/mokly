@@ -8,11 +8,13 @@ import { pullRequest } from "./publications";
  */
 
 /**
- * One of the four people roles of the Canvas palette. The product derives a
- * person's colour from their user ID, so two people can share one, as Priya
- * Shah and Jordan Lee share theirs with Cal and Maya Chen here.
+ * One of the eight people roles of the Canvas palette. The product derives a
+ * person's colour from their user ID, so two people can share one. The seven
+ * others here draw in seven colours, and Cal's own avatar keeps the eighth,
+ * pink, so the drawings show every people colour.
  */
-export type PersonColor = "pink" | "blue" | "orange" | "violet";
+export type PersonColor =
+  "pink" | "blue" | "orange" | "violet" | "cyan" | "red" | "yellow" | "fuchsia";
 
 /** One person who has the project open now. */
 export interface PresencePerson {
@@ -42,7 +44,7 @@ const maya: PresencePerson = {
 const sam: PresencePerson = {
   key: "sam",
   name: "Sam",
-  initials: "SA",
+  initials: "S",
   color: "orange",
   screen: "Pricing",
 };
@@ -51,7 +53,7 @@ const sam: PresencePerson = {
 const alex: PresencePerson = {
   key: "alex",
   name: "Alex",
-  initials: "AL",
+  initials: "A",
   color: "violet",
   screen: "Home",
   reference: pullRequest.number,
@@ -61,7 +63,7 @@ const priya: PresencePerson = {
   key: "priya",
   name: "Priya Shah",
   initials: "PS",
-  color: "pink",
+  color: "fuchsia",
   screen: "Checkout",
 };
 
@@ -69,7 +71,7 @@ const jordan: PresencePerson = {
   key: "jordan",
   name: "Jordan Lee",
   initials: "JL",
-  color: "blue",
+  color: "yellow",
   screen: "Home",
 };
 
@@ -77,7 +79,7 @@ const noor: PresencePerson = {
   key: "noor",
   name: "Noor Haddad",
   initials: "NH",
-  color: "orange",
+  color: "red",
   screen: "Account",
 };
 
@@ -85,7 +87,7 @@ const tomas: PresencePerson = {
   key: "tomas",
   name: "Tomás Ruiz",
   initials: "TR",
-  color: "violet",
+  color: "cyan",
   screen: "Pricing",
 };
 

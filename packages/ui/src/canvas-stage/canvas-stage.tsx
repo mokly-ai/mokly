@@ -19,6 +19,7 @@ import {
   useState,
   type CSSProperties,
   type ComponentProps,
+  type ReactNode,
   type Ref,
 } from "react";
 
@@ -111,6 +112,7 @@ export function CanvasStage({
   keptView,
   onEmptyClick,
   onViewChange,
+  overlay,
   ref,
   routed = false,
   section,
@@ -147,6 +149,12 @@ export function CanvasStage({
    * It hears nothing before the stage is measured.
    */
   onViewChange?: ((view: CanvasView, extent: CanvasExtent) => void) | undefined;
+  /**
+   * What the canvas draws over its section in the box of its stage, such as
+   * other people's pointers at points of the stage. It takes no press, and
+   * the zoom pill stands over it.
+   */
+  overlay?: ReactNode;
   /** Receives the handle with Fit and the zoom steps. */
   ref?: Ref<CanvasStageHandle> | undefined;
   /** Whether it is the routed entry's stage, which a host finds by `data-mokly-stage`. */
@@ -259,6 +267,9 @@ export function CanvasStage({
           >
             {sectionElement}
           </div>
+          {overlay === undefined ? null : (
+            <div className="mbk-canvas-overlay mbk-reset">{overlay}</div>
+          )}
           <div className="mbk-canvas-pill mbk-reset" ref={pill}>
             <CanvasZoomPill
               interactive={interactive}

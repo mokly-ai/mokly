@@ -27,7 +27,8 @@ type Hover =
       sample?: FramePointerEvent;
     };
 
-interface ParticipatingArea extends FrameArea {
+/** A frame that takes part in pointers, with its latest pointer report. */
+export interface ParticipatingArea extends FrameArea {
   sample: FramePointerEvent;
   session: ShellFrameSession;
 }
@@ -47,7 +48,11 @@ function pointerSessionKey(session: ShellFrameSession): string | undefined {
   return JSON.stringify([entryPath, viewport, colorScheme, stepIndex]);
 }
 
-function participatingAreas(
+/**
+ * The frames of a stage that take part in pointers: the current frames
+ * whose ready session reported its pointer and its scroll.
+ */
+export function participatingAreas(
   areas: readonly FrameArea[],
   sessions: readonly ShellFrameSession[],
   stage: RefObject<HTMLElement | null>,

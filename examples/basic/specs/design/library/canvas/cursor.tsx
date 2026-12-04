@@ -53,7 +53,7 @@ export const cursor = defineComponent({
     {
       slug: "flipped",
       title: "Tag on the left",
-      props: { name: "Priya Shah", color: "pink", flip: true },
+      props: { name: "Priya Shah", color: "fuchsia", flip: true },
     },
     {
       slug: "agent",

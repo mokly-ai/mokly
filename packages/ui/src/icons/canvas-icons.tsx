@@ -2,9 +2,10 @@
 // kinds of frame that a frame's label starts with, the zoom pill's controls,
 // the controls of the compact layout: the dock, a sheet's close control,
 // the frame picker's chevron, the catalogue foot's branch, and the grip of
-// Swipe's divider, and the parts of Inspect: the Frames filter's toggles and
+// Swipe's divider, the parts of Inspect: the Frames filter's toggles and
 // switch, the chip of a selected frame, and the arrow of a link that leaves
-// the catalogue. They stroke at 1.5 units in `currentColor`, as the Canvas
+// the catalogue, and the parts of presence: Go to, Follow, and the retry of a
+// reconnect. They stroke at 1.5 units in `currentColor`, as the Canvas
 // design library draws them, and the icons entry exports them.
 
 import type { ReactNode } from "react";
@@ -21,13 +22,16 @@ export type CanvasIconName =
   | "document"
   | "external"
   | "fit"
+  | "follow"
   | "frame"
+  | "go-to"
   | "grip"
   | "highlight"
   | "inspect"
   | "layers"
   | "light"
   | "mobile"
+  | "retry"
   | "zoom-in"
   | "zoom-out";
 
@@ -85,7 +89,20 @@ const STROKES: Record<CanvasIconName, () => ReactNode> = {
       <rect height={5.2} rx={1} width={5.2} x={5.4} y={5.4} />
     </>
   ),
+  follow: () => (
+    <>
+      <path d="M1.6 8s2.4-4.6 6.4-4.6 6.4 4.6 6.4 4.6-2.4 4.6-6.4 4.6S1.6 8 1.6 8z" />
+      <circle cx={8} cy={8} r={1.9} />
+    </>
+  ),
   frame: () => <path d="M5 1.8v12.4M11 1.8v12.4M1.8 5h12.4M1.8 11h12.4" />,
+  "go-to": () => (
+    <>
+      <circle cx={8} cy={8} r={4.6} />
+      <circle cx={8} cy={8} r={1.5} />
+      <path d="M8 1.4v2M8 12.6v2M1.4 8h2M12.6 8h2" />
+    </>
+  ),
   grip: () => <path d="M6.2 4.6 2.8 8l3.4 3.4M9.8 4.6 13.2 8l-3.4 3.4" />,
   highlight: () => (
     <>
@@ -111,6 +128,9 @@ const STROKES: Record<CanvasIconName, () => ReactNode> = {
       <rect height={12.8} rx={1.8} width={7.4} x={4.3} y={1.6} />
       <path d="M7 12.3h2" />
     </>
+  ),
+  retry: () => (
+    <path d="M13.4 8a5.4 5.4 0 1 1-1.6-3.8l1.6 1.5M13.4 2.6v3.1h-3.1" />
   ),
   "zoom-in": () => <path d="M8 3.5v9M3.5 8h9" />,
   "zoom-out": () => <path d="M3.5 8h9" />,

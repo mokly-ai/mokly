@@ -27,7 +27,7 @@ export function stageFrameRef(plan: CanvasFramePlan): FrameRef {
   };
 }
 
-function sameFrameRef(first: FrameRef, second: FrameRef): boolean {
+export function sameFrameRef(first: FrameRef, second: FrameRef): boolean {
   return (
     first.screenPath === second.screenPath &&
     first.viewport === second.viewport &&

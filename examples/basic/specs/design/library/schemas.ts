@@ -1,5 +1,10 @@
 import type { PropSchema, SchemaProps, SlotProps } from "@mokly/mokly";
 
+import {
+  PEOPLE_COLORS,
+  type PersonColorIndex,
+  type PersonColorName,
+} from "../../../../../packages/ui/src/palette/palette.js";
 import { CANVAS_PAGES } from "../canvas/parts/destinations.js";
 
 /** The data and slot props that a library component's view receives. */
@@ -17,10 +22,20 @@ export function enumOptions<const V extends string>(schema: {
 
 export const text = { type: "string" } as const;
 export const flag = { type: "boolean" } as const;
-/** One of the four people colours of the Canvas palette. */
-export const personColor = {
-  enum: ["pink", "blue", "orange", "violet"],
-} as const;
+/** One of the eight people colours of the Canvas palette, by its name. */
+export const personColor = { enum: PEOPLE_COLORS } as const;
+
+/** Each people colour's index, in the order of the palette's names. */
+const PERSON_COLOR_INDEXES: readonly PersonColorIndex[] = [
+  0, 1, 2, 3, 4, 5, 6, 7,
+];
+
+/** The index by which a host names a people colour that a sample names. */
+export function personColorIndex(color: PersonColorName): PersonColorIndex {
+  const index = PERSON_COLOR_INDEXES[PEOPLE_COLORS.indexOf(color)];
+  if (index === undefined) throw new Error(`${color} is no people colour`);
+  return index;
+}
 export const destination = { enum: Object.values(CANVAS_PAGES) } as const;
 export const changeStatus = {
   enum: ["unmodified", "added", "changed", "removed"],

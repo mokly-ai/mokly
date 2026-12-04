@@ -8,8 +8,8 @@ import { RowReadersView } from "./row-readers.view.js";
 const reader = {
   type: "object",
   additionalProperties: false,
-  required: ["name", "initials", "color"],
-  properties: { name: text, initials: text, color: personColor },
+  required: ["name", "color"],
+  properties: { name: text, color: personColor },
 } as const;
 
 const propSchema = {
@@ -23,8 +23,8 @@ const propSchema = {
 } as const;
 export type RowReadersProps = LibraryProps<typeof propSchema>;
 
-const maya = { name: "Maya Chen", initials: "MC", color: "blue" } as const;
-const sam = { name: "Sam", initials: "SA", color: "orange" } as const;
+const maya = { name: "Maya Chen", color: "blue" } as const;
+const sam = { name: "Sam", color: "orange" } as const;
 
 export const rowReaders = defineComponent({
   ...libraryMetadata(
@@ -55,9 +55,9 @@ export const rowReaders = defineComponent({
         readers: [
           maya,
           sam,
-          { name: "Tomás Ruiz", initials: "TR", color: "violet" },
-          { name: "Priya Shah", initials: "PS", color: "pink" },
-          { name: "Noor Haddad", initials: "NH", color: "orange" },
+          { name: "Tomás Ruiz", color: "cyan" },
+          { name: "Priya Shah", color: "fuchsia" },
+          { name: "Noor Haddad", color: "red" },
         ],
       },
     },

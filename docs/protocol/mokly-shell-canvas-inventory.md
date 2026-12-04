@@ -1,7 +1,5 @@
 # Canvas Design Inventory
 
-Status: The viewer draws none of the other people that the [Presence](#presence) states depict yet. [Milestone 5: Viewer components](../../plans/live-presence-cursors.md#milestone-5-viewer-components) adds them.
-
 This page is part of the [shell design inventory](./mokly-shell-design-inventory.md).
 It lists the `design/canvas` family, which depicts the Canvas viewer: the
 [canvas stage](./mokly-shell-canvas-stage.md), the floating panels, Inspect,

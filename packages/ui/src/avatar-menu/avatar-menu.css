@@ -1,0 +1,125 @@
+/* The menus that the people in the bar open. A popover draws the raised
+   surface with a hairline and the floating shadow, the person's identity,
+   and the rows; a sheet's rows draw on the host's sheet, each a 44px touch
+   target. */
+.mbk-avatar-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--cv-text);
+  font-family: var(--sans);
+}
+
+.mbk-avatar-menu[data-presentation="popover"] {
+  min-width: 220px;
+  max-width: 320px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--cv-surface-raised);
+  box-shadow:
+    0 0 0 1px var(--cv-border),
+    var(--chrome-shadow);
+}
+
+/* Who the menu is for: the large avatar, the name, and the place below it
+   in muted ink. */
+.mbk-avatar-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 6px;
+}
+
+.mbk-avatar-menu-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mbk-avatar-menu-name {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mbk-avatar-menu-place {
+  flex: none;
+  color: var(--cv-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.mbk-avatar-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* A row: its glyph in a column of one width, its words, and, in the list of
+   people, the place at its end. Hover and keyboard focus fill it with the
+   soft accent, and keyboard focus draws the inset glow. */
+.mbk-avatar-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mbk-avatar-menu[data-presentation="sheet"] .mbk-avatar-menu-row {
+  min-height: 44px;
+}
+
+.mbk-avatar-menu-row:hover,
+.mbk-avatar-menu-row:focus {
+  background: var(
+    --mokly-accent-soft,
+    var(--_mokly-private-accent-soft-default)
+  );
+  outline: none;
+}
+
+.mbk-avatar-menu-row:focus-visible {
+  box-shadow: var(--mbk-focus-glow-inset);
+}
+
+.mbk-avatar-menu-glyph {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  color: var(--cv-text-muted);
+}
+
+.mbk-avatar-menu-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .mbk-avatar-menu-row:focus {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

@@ -162,6 +162,60 @@
   transform: translateY(-50%);
 }
 
+/* The selection of other readers draws no signal outline. Each person's
+   outline stands 3px further out than the one before it, the first 3px
+   outside the reader's own outline, so no selection hides another. */
+.mbk-canvas-selection[data-selection-people] {
+  box-shadow: none;
+}
+
+.mbk-canvas-selection-ring {
+  position: absolute;
+  inset: calc(var(--mbk-selection-ring) * -3px);
+  box-shadow: 0 0 0 1.5px var(--mbk-person, var(--cv-text-muted));
+}
+
+/* One tag over the top-right corner of the outermost outline lists every
+   name, each on its person's colour and after a dot. */
+.mbk-canvas-selection-people {
+  position: absolute;
+  right: calc(var(--mbk-selection-rings) * -3px - 1.5px);
+  bottom: calc(100% + var(--mbk-selection-rings) * 3px + 6px);
+  display: inline-flex;
+  overflow: hidden;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.mbk-canvas-selection-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 7px;
+  background: var(--mbk-person, var(--cv-text-muted));
+  color: var(--mbk-on-person, var(--cv-surface));
+  font: 600 11px/1 var(--cv-sans);
+}
+
+.mbk-canvas-selection-person::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  content: "";
+}
+
+/* An agent's name ends with the Agent badge. */
+.mbk-canvas-selection-agent {
+  padding: 2px 4px;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  font: 500 9px/1 var(--cv-mono);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
 /* The canvas's one rule for the fixed-size tags on a frame: while the canvas
    draws its frames at less than 60% of their size, a tag would cover more of
    the frame than it names, so the tags hide. The outline and the handles

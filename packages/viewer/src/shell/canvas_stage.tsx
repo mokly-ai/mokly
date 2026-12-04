@@ -9,16 +9,19 @@
  * document reaches the canvas through `CanvasControlContext`, and the active
  * frame, the one frame whose document takes the plain wheel, through
  * `CanvasActiveFrameContext`. In the compact layout the section takes its
- * compact form.
+ * compact form. In an embedded viewer, the other readers' pointers stand
+ * over the stage.
  */
 
 import {
   createContext,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import type { RefObject } from "react";
 
@@ -44,7 +47,10 @@ import {
   useOptionalShellFrameRegistry,
   type ShellFrameRegistry,
 } from "./frame_registry.js";
+import { RemoteCursorLayer } from "./remote_cursor_layer.js";
 import { useShellRoot, useShownCanvas } from "./root_context.js";
+import { StageCursorFeed } from "./stage_cursor_feed.js";
+import { StagePresenceContext } from "./stage_presence.js";
 import { useShellStore } from "./store_context.js";
 import { useStagePresence } from "./use_stage_presence.js";
 
@@ -172,6 +178,8 @@ export function CanvasEntryStage({
   const registry = useOptionalShellFrameRegistry();
   const refresh = useGeometryRefresh(registry);
   const compact = !useCanvasLayout();
+  const [cursors] = useState(() => new StageCursorFeed());
+  const embedded = useContext(StagePresenceContext) !== undefined;
   const reportView = useStagePresence(
     canvas,
     stage,
@@ -188,6 +196,7 @@ export function CanvasEntryStage({
       viewportFilterRevision: store.state.viewportFilterRevision,
     },
     store.interactive && !covered,
+    cursors,
   );
   const shownCanvas = useShownCanvas();
   const last = shownCanvas?.last;
@@ -236,6 +245,9 @@ export function CanvasEntryStage({
             keptView={keptView}
             onEmptyClick={emptyClick}
             onViewChange={viewChange}
+            overlay={
+              embedded ? <RemoteCursorLayer feed={cursors} /> : undefined
+            }
             ref={handle}
             routed
             stageRef={stage}

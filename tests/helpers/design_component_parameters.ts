@@ -6,6 +6,11 @@
 export const COMPONENT_PARAMETERS = new Map([
   ["--mbk-indent", "each catalogue row sets its own indent"],
   ["--mbk-nav-width", "a resizable catalogue column sets its own width"],
+  ["--mbk-person", "each part of presence sets the colour of its person"],
+  [
+    "--mbk-on-person",
+    "each part of presence sets the ink on the colour of its person",
+  ],
   [
     "--mbk-canvas-inset-top",
     "the Canvas layout's root sets the room of its compact entry bar",

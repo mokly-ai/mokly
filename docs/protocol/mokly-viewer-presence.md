@@ -1,7 +1,5 @@
 # Viewer Presence
 
-Status: The viewer draws no cursors, readers or selections of other readers yet, and [Milestone 5: Viewer components](../../plans/live-presence-cursors.md#milestone-5-viewer-components) draws them.
-
 This continues the [embeddable viewer contract](./mokly-viewer.md). The
 [viewer API](./mokly-viewer-api.md) declares the types. These props and
 callbacks let a host show the other readers of the same catalogue: their

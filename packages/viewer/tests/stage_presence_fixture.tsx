@@ -6,6 +6,7 @@ import { createRef } from "react";
 
 import type {
   MoklyViewerHandle,
+  MoklyViewerProps,
   SelectionProps,
   StagePointer,
   StageSelection,
@@ -82,6 +83,12 @@ function manualStageResize() {
   };
 }
 
+/** The other readers that a host passes to the viewer. */
+export type PresenceProps = Pick<
+  MoklyViewerProps,
+  "readers" | "remoteCursors" | "remoteSelections"
+>;
+
 export async function stageViewer(
   t: TestContext,
   path: string,
@@ -129,9 +136,11 @@ export async function stageViewer(
     search: "",
     tags: [],
   };
+  let presence: PresenceProps = {};
   const node = (props: SelectionProps) => (
     <MoklyViewer
       {...props}
+      {...presence}
       baseUrl={ORIGIN}
       detail={detail}
       frameAdapter={adapter}
@@ -169,6 +178,11 @@ export async function stageViewer(
     room,
     measureStage: resize.measure,
     pointers,
+    /** Pass other readers to the uncontrolled viewer. */
+    present: (next: PresenceProps) => {
+      presence = next;
+      act(() => viewer.rerender(node({ defaultSelection: selection })));
+    },
     proposals,
     selection,
     selections,

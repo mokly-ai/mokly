@@ -1,6 +1,7 @@
 /**
  * What a workspace shows of its canvas selection: the selection over its
- * frame, a variant set's selectable frame names, the empty canvas that
+ * frame and the selections of other readers over theirs, a variant set's
+ * selectable frame names, the empty canvas that
  * clears it, Inspect's Selection section and Components section, the
  * variant set's chosen row, the Frames filter's changes, and the pill above
  * the compact layout's dock. A selection from the component tree also
@@ -32,10 +33,13 @@ import {
   type ShellFrameSession,
 } from "./frame_registry.js";
 import { useInstanceBoxModel } from "./instance_box_model.js";
+import { useRemoteSelections } from "./remote_presence.js";
+import { remoteSelectionOverlay } from "./remote_selections.js";
 import {
   pillDetails,
   selectedInstanceRecord,
   selectionDetails,
+  type SelectedInstanceRecord,
 } from "./selection_details.js";
 import { selectionOverlay } from "./selection_overlay.js";
 import { StagePresenceContext } from "./stage_presence.js";
@@ -99,12 +103,15 @@ export function useWorkspaceSelection({
     session,
     selected?.kind === "instance" ? selected.key : undefined,
   );
+  const componentName = (found: SelectedInstanceRecord | undefined) =>
+    found
+      ? (data.components.find(
+          (component) => component.path === found.instance.componentId,
+        )?.title ?? found.instance.componentId)
+      : undefined;
   const record = selectedInstanceRecord(selected, frames, previewViews);
-  const name = record
-    ? (data.components.find(
-        (component) => component.path === record.instance.componentId,
-      )?.title ?? record.instance.componentId)
-    : undefined;
+  const name = componentName(record);
+  const remoteSelections = useRemoteSelections();
   const details = selectionDetails({
     data,
     frameSize: (key) =>
@@ -151,8 +158,25 @@ export function useWorkspaceSelection({
           : { ...current, [key]: size },
       ),
     overlay: inspecting
-      ? (frame, size) =>
-          selectionOverlay({ name, plan: frame, reading, selected, size })
+      ? (frame, size) => (
+          <>
+            {selectionOverlay({ name, plan: frame, reading, selected, size })}
+            {remoteSelectionOverlay({
+              nameOf: (key) =>
+                componentName(
+                  selectedInstanceRecord(
+                    { kind: "instance", frame: frame.key, key },
+                    frames,
+                    previewViews,
+                  ),
+                ),
+              plan: frame,
+              selections: remoteSelections,
+              session: picks.sessions.get(frame.key),
+              size,
+            })}
+          </>
+        )
       : undefined,
   };
   const pill = pillDetails(details, reading);

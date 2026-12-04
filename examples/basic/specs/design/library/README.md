@@ -8,10 +8,11 @@ consumer's mockup library. Ten render the `@mokly/ui` component that the shipped
 shell uses: each view imports its component, and each component sheet imports the
 package stylesheets of the component and of each package component that it
 renders, each by its repository path under `packages/ui/src`, so each side of a
-comparison renders its own package files. The thirteen parts of the Canvas viewer,
-which `@mokly/ui` does not provide yet, implement their own markup; [Canvas
-viewer parts](#canvas-viewer-parts) describes them. The Mokly browser shell
-itself remains in the package source.
+comparison renders its own package files. The thirteen parts of the Canvas viewer
+implement their own markup, apart from two that render the package's part in
+the same way: the cursor and the row readers; [Canvas viewer
+parts](#canvas-viewer-parts) describes them. The Mokly browser shell itself
+remains in the package source.
 
 The artboards follow the same rule for every other part that a package component
 provides, such as the Canvas scaffolds of `../canvas/parts/`, the panels and
@@ -154,13 +155,14 @@ the redline of its padding from inside its border to its content, or a
 selected frame's outline with a handle at
 each corner and its size, whose marks keep their size at every zoom, or
 another person's selection, their outline 3px outside the element and their
-name in a tag of their colour; `canvas/cursor`, another person's pointer,
-the arrow in their colour with their name in a tag, which an agent's tag
-ends with the Agent badge and whose tip its caller places at the frame's
-scale; `chrome/row-readers`, the first avatars of the people who have a
-catalogue row's entry open and the count of the rest, which a drawing
-anchors to the end of the shipped row, because the shipped row takes no
-readers; `canvas/swipe-divider`,
+name in a tag of their colour; `canvas/cursor`, the package's pointer of
+another person, the
+arrow in their colour with their name in a tag, which an agent's tag ends
+with the Agent badge and whose tip its caller places at the frame's scale;
+`chrome/row-readers`, the package's readers of a catalogue row, the first
+avatars of the people who have the row's entry open and the count of the
+rest, which a drawing anchors to the end of the shipped row, because the
+rows of the navigation part carry no readers; `canvas/swipe-divider`,
 Swipe's divider over a frame, with its grip and the Before and Current tags;
 `panels/floating-panel`, the floating catalogue and right panel, and their
 bottom sheets with a grabber and a close control; `panels/panel-tabs`, the

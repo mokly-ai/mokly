@@ -147,7 +147,11 @@ below. The report is `.context/live-presence-cursors/reports/m1-mockups.md`.
   left of the pointer near the edge of the canvas part between the
   floating panels, not the canvas's own edge, so a panel does not cut it.
 - **A presence avatar shows two letters with a 3 pixel overlap,** as the
-  product's account avatar does. The site's one letter with a 6 pixel
+  product's account avatar does.
+- **A presence avatar takes its letters by the account avatar's rule,
+  2026-12-04:** the first letter of each of the first two words, so "Sam"
+  gives `S`. This narrows the call above, which the drawings had read as two
+  letters of a one-word name. The site's one letter with a 6 pixel
   overlap would make the stack differ from the reader's own avatar.
 - **A name can show twice.** A selection keeps its tag while its owner's
   pointer rests on it. Hiding it adds logic for little gain.
@@ -285,11 +289,13 @@ Depends on: 1
 The design call of eight people colours came after the presence drawings,
 which draw four.
 
-- [ ] Draw the eight people colours in both schemes in the presence drawings
+- [x] Draw the eight people colours in both schemes in the presence drawings
       of `docs/mockups` and `examples/basic/specs/design`, and say eight in
       `docs/protocol/cloud/product-mockups-viewer-presence.md`.
-- [ ] Run the mockup checks named in `AGENTS.md` and in
+- [x] Run the mockup checks named in `AGENTS.md` and in
       `docs/mockups/README.md`. Smoke-test the changed pages.
+
+Evidence: `.context/live-presence-cursors/reports/m5-ui.md`.
 
 ## Milestone 5: Viewer components
 
@@ -297,19 +303,21 @@ Tags: ui
 
 Depends on: 1, 4, 4a
 
-- [ ] Add the cursor, avatar stack, avatar menu and follow bar components to
+- [x] Add the cursor, avatar stack, avatar menu and follow bar components to
       `packages/ui`.
-- [ ] Add the four more people colours to the palette, and run
+- [x] Add the four more people colours to the palette, and run
       `npm run palette:generate`.
-- [ ] Add a readers field to the catalogue row record, drawn before the
+- [x] Add a readers field to the catalogue row record, drawn before the
       changed mark.
-- [ ] Add the person's name, colour and kind to `CanvasSelection`, with the
+- [x] Add the person's name, colour and kind to `CanvasSelection`, with the
       outline 3 pixels outside the element and one more 3 pixels for each
       further person.
-- [ ] Flip a cursor's tag against the visible canvas between the floating
+- [x] Flip a cursor's tag against the visible canvas between the floating
       panels.
-- [ ] Render the remote cursor, reader and selection props in
+- [x] Render the remote cursor, reader and selection props in
       `packages/viewer`.
+
+Evidence: `.context/live-presence-cursors/reports/m5-ui.md`.
 
 ## Milestone 6: Presence in the hub
 

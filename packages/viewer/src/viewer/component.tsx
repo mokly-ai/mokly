@@ -21,6 +21,14 @@ import {
   useHostProps,
 } from "../shell/catalogue_boundary.js";
 import { memoryScrollTogether } from "../shell/comparison_scroll_preference.js";
+import {
+  CatalogueReadersContext,
+  NO_CURSORS,
+  NO_READERS,
+  NO_SELECTIONS,
+  RemoteCursorsContext,
+  RemoteSelectionsContext,
+} from "../shell/remote_presence.js";
 import { RetryContent, useRetryFocus } from "../shell/retry_focus.js";
 import {
   StagePresence,
@@ -181,20 +189,28 @@ export function MoklyViewer(props: MoklyViewerProps) {
       onFailure={() => setRenderFailure({ key: source.key })}
     >
       <StagePresenceContext value={presence}>
-        <RetryContent value={focus}>
-          <ReadyViewer
-            {...hosted}
-            loaded={source.loaded}
-            adapter={selectedAdapter}
-            bridgeOwner={bridgeOwner.current}
-            identifierPrefix={identifierPrefix}
-            onVersionError={(error) =>
-              setDetailVersion({ key: source.key, error })
-            }
-            replaced={replaced}
-            scrollTogether={scrollTogether}
-          />
-        </RetryContent>
+        <RemoteCursorsContext value={props.remoteCursors ?? NO_CURSORS}>
+          <RemoteSelectionsContext
+            value={props.remoteSelections ?? NO_SELECTIONS}
+          >
+            <CatalogueReadersContext value={props.readers ?? NO_READERS}>
+              <RetryContent value={focus}>
+                <ReadyViewer
+                  {...hosted}
+                  loaded={source.loaded}
+                  adapter={selectedAdapter}
+                  bridgeOwner={bridgeOwner.current}
+                  identifierPrefix={identifierPrefix}
+                  onVersionError={(error) =>
+                    setDetailVersion({ key: source.key, error })
+                  }
+                  replaced={replaced}
+                  scrollTogether={scrollTogether}
+                />
+              </RetryContent>
+            </CatalogueReadersContext>
+          </RemoteSelectionsContext>
+        </RemoteCursorsContext>
       </StagePresenceContext>
     </CatalogueBoundary>
   );

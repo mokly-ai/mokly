@@ -5,7 +5,7 @@
    to the renderer's wrapper, the element that carries `data-color-scheme`,
    and styles cloud elements only. */
 
-/* A person's colour: one of the four people roles of the Canvas palette. */
+/* A person's colour: one of the eight people roles of the Canvas palette. */
 [data-color-scheme] [data-person-color="pink"] {
   --fo-person-fill: var(--mk-color-people-pink-fill);
   --fo-person-ink: var(--mk-color-people-pink-ink);
@@ -21,6 +21,22 @@
 [data-color-scheme] [data-person-color="violet"] {
   --fo-person-fill: var(--mk-color-people-violet-fill);
   --fo-person-ink: var(--mk-color-people-violet-ink);
+}
+[data-color-scheme] [data-person-color="cyan"] {
+  --fo-person-fill: var(--mk-color-people-cyan-fill);
+  --fo-person-ink: var(--mk-color-people-cyan-ink);
+}
+[data-color-scheme] [data-person-color="red"] {
+  --fo-person-fill: var(--mk-color-people-red-fill);
+  --fo-person-ink: var(--mk-color-people-red-ink);
+}
+[data-color-scheme] [data-person-color="yellow"] {
+  --fo-person-fill: var(--mk-color-people-yellow-fill);
+  --fo-person-ink: var(--mk-color-people-yellow-ink);
+}
+[data-color-scheme] [data-person-color="fuchsia"] {
+  --fo-person-fill: var(--mk-color-people-fuchsia-fill);
+  --fo-person-ink: var(--mk-color-people-fuchsia-ink);
 }
 
 /* The people widen the end slot, so the centre's cap leaves them their room

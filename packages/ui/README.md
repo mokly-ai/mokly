@@ -66,7 +66,9 @@ opaque `#rrggbb` value: the surfaces `background`, `surface`,
 `textSecondary`, and `textMuted`, the lines `border` and `borderStrong`, the
 signal roles `signal`, `onSignal`, `signalSoft`, and `signalDeep`, the button
 pair `signalFill` and `onSignalFill`, and in `people` the `fill` and `ink` of
-each person colour. The inks and `signalDeep` read at 4.5:1 on every surface,
+each of the eight people colours. `PEOPLE_COLORS` names them in the order of
+the `PersonColorIndex` by which a host names a person's colour, from 0 to 7.
+The inks and `signalDeep` read at 4.5:1 on every surface,
 as do the labels on `signal` and on each person colour; `borderStrong` and the
 button label reach 3:1. A test holds each pair. `canvas`, the look of a design
 file, is the only palette. It names Geist and Geist Mono but ships no font
@@ -155,7 +157,10 @@ component, so that the design catalogue records each chip.
 
 `CatalogueNavigation` renders the column around `CatalogueTree`, which draws
 plain records that the host builds: sections, folders, and entry rows, each
-with its keys, label, depth, address, and open, hidden, and changed states. Each disclosure choice reaches
+with its keys, label, depth, address, and open, hidden, and changed states. An
+entry row's `readers` draw at its end, before its changed mark, through
+`RowReaders`: the first two avatars and the count of the rest, which
+assistive technology skips. Each disclosure choice reaches
 `onDisclosure` with its key and its new open state, and the resize separator
 reports widths through `onWidth` and `onWidthCommit`. A double click restores
 `startingWidth`, 252px by default, or asks a host that passes `onWidthReset`
@@ -240,7 +245,11 @@ words.
 square handles and a size tag below its middle. A selected instance has eight
 handles, a tag above its top-left corner that names its component, and the
 redline of its left padding, which hides while the padding is too narrow on
-screen to read. A selected frame has a handle at each corner. `CanvasFrame`
+screen to read. A selected frame has a handle at each corner. With `people`,
+it draws the selection of other readers instead: an outline in each person's
+colour, the first 3px outside the box and each further one 3px further out,
+and one tag at the top right that lists every name, with no handle, size tag
+or redline, so the reader's own selection hides none of them. `CanvasFrame`
 holds the selection as its `marks`, over its document and outside its
 clip. With `selected`, the frame's label reads in the signal colour, and with
 `onSelect`, its name is a button. `SelectionPill` draws the compact layout's
@@ -284,7 +293,28 @@ top. `onEmptyClick` hears of each click on the empty canvas, away from the
 frames and the controls, that no drag made. While the zoom is below
 `CANVAS_TAG_ZOOM`, 60%, the canvas hides the fixed-size tags on its frames,
 such as a highlight's labels and the selection's tags, and the marks that they
-name stay. `canvasTagsShown` gives the same rule for a frame's scale.
+name stay. `canvasTagsShown` gives the same rule for a frame's scale. A host's
+`overlay` draws over the section in the stage's box, under the zoom pill, and
+takes no press, such as the pointers of other readers.
+
+The parts of presence draw the other readers that a host passes, each with a
+name, a kind, `person` or `agent`, and the index of one of the eight people
+colours, which each part reads from the theme's `--cv-people-*` roles.
+`PersonAvatar` draws a person's initials, from `personInitials`, on a
+circle of their colour. `CanvasCursors` stands each pointer's tip on its point
+of the stage, and puts a tag on the left of its arrow where the tag would pass
+the stage's right edge, so a floating panel does not cut it; `CanvasCursor`
+draws one pointer, whose agent tag ends with the Agent badge. A host places
+the other three in the viewer's bar slots. `AvatarStack` draws the people
+in the order in which they arrived: three avatars at most and the count of
+the rest on a full bar, or one control on a compact bar. A person's avatar
+opens `AvatarMenu`, their identity and place with Go to and Follow, and the
+count opens `PeopleMenu`, whose rows open a person's menu; each opens as a
+popover under its control, or, with `onSheet`, in the host's own sheet. The
+person whom the reader follows carries a ring in their colour, and while the
+host's channel reconnects, the people wait, disabled and faded after the
+retry glyph. `FollowBar` draws whom the reader follows with Stop, as the full
+bar's chip or the compact bar's control.
 
 `FloatingPanel` draws a panel that floats over the canvas at its `side`, the
 catalogue at the left or the right panel at the right, and below the layout
@@ -646,7 +676,24 @@ override the desktop layout rules.
   frame, with the box model of `box-model.tsx`
 - [`src/canvas-selection/canvas-selection.tsx`](./src/canvas-selection/canvas-selection.tsx)
   — `CanvasSelection`: the outline, the handles, the name and size tags, and
-  the padding redline of the selection on a frame
+  the padding redline of the selection on a frame, or the outlines and the
+  tag of other readers' selection
+- [`src/person-avatar/person-avatar.tsx`](./src/person-avatar/person-avatar.tsx)
+  — `PersonAvatar`, `personInitials`, and `personColorStyle`: another
+  reader's avatar, initials, and colour
+- [`src/canvas-cursor/canvas-cursor.tsx`](./src/canvas-cursor/canvas-cursor.tsx)
+  — `CanvasCursor` and `CanvasCursors`: another reader's pointer, and the
+  layer that places the pointers on the stage and flips their tags
+- [`src/row-readers/row-readers.tsx`](./src/row-readers/row-readers.tsx) —
+  `RowReaders`: the readers of a catalogue row
+- [`src/avatar-stack/avatar-stack.tsx`](./src/avatar-stack/avatar-stack.tsx)
+  — `AvatarStack`: the people in the bar with their menus, the followed
+  ring, and the reconnect state; `stack-control.tsx` draws one control
+- [`src/avatar-menu/avatar-menu.tsx`](./src/avatar-menu/avatar-menu.tsx) —
+  `AvatarMenu` and `PeopleMenu`: a person's menu with Go to and Follow, and
+  the list of people, with their keys
+- [`src/follow-bar/follow-bar.tsx`](./src/follow-bar/follow-bar.tsx) —
+  `FollowBar`: whom the reader follows, with Stop
 - [`src/selection-pill/selection-pill.tsx`](./src/selection-pill/selection-pill.tsx)
   — `SelectionPill`: the compact layout's pill of the selected instance
 - [`src/prop-field/prop-field.tsx`](./src/prop-field/prop-field.tsx) —

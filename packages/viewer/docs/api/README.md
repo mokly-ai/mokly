@@ -17,6 +17,12 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | `slots`                              | Host content for `topBarStart`, `topBarCenter`, `topBarEnd`, `railStart`, `railEnd`, `sidePanel`, `stageOverlay`, and `emptyState` |
 | `markers`                            | Host-owned content anchored to component instances                                                                                 |
 | `onMarkerChange`                     | Reports each marker as visible, hidden, or unavailable                                                                             |
+| `remoteCursors`                      | The pointers of other readers, which the canvas draws on the frames that they name                                                 |
+| `remoteSelections`                   | The canvas selections of other readers, which Inspect draws outside the reader's own                                               |
+| `readers`                            | The entries that other readers read, which the catalogue draws on each entry's row                                                 |
+| `onStagePointer`                     | Reports the reader's pointer by its nearest frame, or `null` off the stage                                                         |
+| `onStageViewChange`                  | Reports the canvas zoom and centre, and whether the reader's own input moved them                                                  |
+| `onStageSelectionChange`             | Reports the selected frame or instance on the canvas, or `null`                                                                    |
 | `onScreenNavigate`                   | Reports committed navigation for host routing                                                                                      |
 | `onInstanceHover`, `onInstanceClick` | Reports interaction with inspectable component instances                                                                           |
 | `onPickStart`, `onPickEnd`           | Reports the instance-picking lifecycle                                                                                             |
@@ -39,6 +45,7 @@ home body when no entry is selected.
 | `scrollToInstance(instance)`    | Bring an exact instance into view                                    |
 | `startPick()`                   | Start component picking after the current view is inspectable        |
 | `cancelPick()`                  | Idempotently cancel active or pending picking                        |
+| `setStageView(view)`            | Move the canvas to another reader's zoom and centre                  |
 
 Highlighting, scrolling, and picking are asynchronous because preview frames
 can be loading. Await their promises and handle rejection. The

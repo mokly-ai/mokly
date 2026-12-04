@@ -43,8 +43,9 @@ export interface CatalogueView {
 
 /**
  * The readers of one row, anchored to the row of its entry at the row's end,
- * because the shipped row takes no readers. `design-canvas-presence.css`
- * names the anchor of each row that a drawing gives readers.
+ * because the rows of the navigation part carry no readers.
+ * `design-canvas-presence.css` names the anchor of each row that a drawing
+ * gives readers.
  */
 function RowReadersPlace({
   people,

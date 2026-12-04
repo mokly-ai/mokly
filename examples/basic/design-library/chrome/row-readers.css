@@ -1,35 +1,4 @@
-/* The readers of a catalogue row: the first two avatars, each the person's
-   initials on a circle of their colour with a ring of the panel's surface,
-   overlapping by 3px, and the count of the rest in muted ink. The
-   `--cv-person` roles come from the person's colour, which
-   `design-canvas-presence.css` maps. */
-.cv-readers {
-  align-items: center;
-  display: inline-flex;
-  pointer-events: none;
-}
-
-.cv-readers-avatar {
-  align-items: center;
-  background: var(--cv-person);
-  border-radius: 999px;
-  box-shadow: 0 0 0 1.5px var(--cv-surface);
-  color: var(--cv-on-person);
-  display: inline-flex;
-  flex: none;
-  font: 600 8px/1 var(--cv-sans);
-  height: 18px;
-  justify-content: center;
-  width: 18px;
-}
-
-.cv-readers-avatar + .cv-readers-avatar {
-  margin-left: -3px;
-}
-
-.cv-readers-more {
-  color: var(--cv-text-muted);
-  font: 500 11px/1 var(--cv-sans);
-  font-variant-numeric: tabular-nums;
-  margin-left: 4px;
-}
+/* The shipped readers of a catalogue row: the @mokly/ui stylesheets of the
+   readers and of the avatars that they draw. */
+@import "../../../../packages/ui/src/person-avatar/person-avatar.css";
+@import "../../../../packages/ui/src/row-readers/row-readers.css";

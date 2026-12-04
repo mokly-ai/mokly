@@ -12,9 +12,21 @@
       "types": "./dist/appearance-selector/appearance-selector.d.ts",
       "import": "./dist/appearance-selector/appearance-selector.js"
     },
+    "./avatar-menu": {
+      "types": "./dist/avatar-menu/avatar-menu.d.ts",
+      "import": "./dist/avatar-menu/avatar-menu.js"
+    },
+    "./avatar-stack": {
+      "types": "./dist/avatar-stack/avatar-stack.d.ts",
+      "import": "./dist/avatar-stack/avatar-stack.js"
+    },
     "./canvas-comparison": {
       "types": "./dist/canvas-comparison/canvas-comparison.d.ts",
       "import": "./dist/canvas-comparison/canvas-comparison.js"
+    },
+    "./canvas-cursor": {
+      "types": "./dist/canvas-cursor/canvas-cursor.d.ts",
+      "import": "./dist/canvas-cursor/canvas-cursor.js"
     },
     "./canvas-dock": {
       "types": "./dist/canvas-dock/canvas-dock.d.ts",
@@ -124,6 +136,10 @@
       "types": "./dist/floating-panel/floating-panel.d.ts",
       "import": "./dist/floating-panel/floating-panel.js"
     },
+    "./follow-bar": {
+      "types": "./dist/follow-bar/follow-bar.d.ts",
+      "import": "./dist/follow-bar/follow-bar.js"
+    },
     "./frames-filter": {
       "types": "./dist/frames-filter/frames-filter.d.ts",
       "import": "./dist/frames-filter/frames-filter.js"
@@ -168,6 +184,10 @@
       "types": "./dist/panel-tabs/panel-tabs.d.ts",
       "import": "./dist/panel-tabs/panel-tabs.js"
     },
+    "./person-avatar": {
+      "types": "./dist/person-avatar/person-avatar.d.ts",
+      "import": "./dist/person-avatar/person-avatar.js"
+    },
     "./preview-frame": {
       "types": "./dist/preview-frame/preview-frame.d.ts",
       "import": "./dist/preview-frame/preview-frame.js"
@@ -183,6 +203,10 @@
     "./props-panel": {
       "types": "./dist/props-panel/props-panel.d.ts",
       "import": "./dist/props-panel/props-panel.js"
+    },
+    "./row-readers": {
+      "types": "./dist/row-readers/row-readers.d.ts",
+      "import": "./dist/row-readers/row-readers.js"
     },
     "./selection-pill": {
       "types": "./dist/selection-pill/selection-pill.d.ts",
