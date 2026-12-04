@@ -345,6 +345,11 @@
     measurement rule. That item applies Cal's memory bars of 2026-12-03 to
     the heap growth factor of the sidecars, and the factor 1.75 fails both
     bars. Neither item waits for the other.
+  - `plans/follow-ups/pass-writer-repeats-equality-check.md`: the same skip.
+    The static writer saves the base usage only for views whose documents
+    differ, by its own equality check, so a disagreement with the skip at
+    `projection_inputs.rs:29-31` fails the build with `MissingViewUsage`. B
+    here removes the skip and that risk. Neither item waits for the other.
 - **Recommendation:** B. It removes the base usage reads of Serve's
   projection for every changed and removed view. In builds, the usage store
   then keeps only the usage of removed views and of views past the cap. The

@@ -1,0 +1,56 @@
+# Peak memory is higher at the view pass end
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from branch `calummoore/screen-capture-optimization-dtjg`: the official check of its commit `2b0010e33` on 2026-12-03, whose peak use missed one memory bar.
+- **Location:** `crates/mokly-sidecar/src/memory_schedule.rs:3` and `:28-46`, the 1 GiB memory limit and the recycle check. `crates/mokly-sidecar/src/pool_admission.rs:60-78`, the default admission, which uses the same limit as the budget of each sidecar. `crates/mokly-sidecar/src/pool_idle.rs:9-43`, `Pool::release_idle`. `crates/mokly-cli/src/static_build.rs:191-193`, its call after the view pass. `docs/protocol/mokly-sidecar.md:28-31`, `docs/protocol/mokly-sidecar-memory.md:9-27`, `:49-56`, and `:73`, and `docs/protocol/mokly-build-pass.md:120-123`.
+- **Reason:** The performance orchestrator brought the miss to Cal with a recommendation to merge the view pass as an exception, and a runtime change before the merge would need its official check again.
+
+- **Source:** Implementation.
+- **Category:** Performance.
+- **Terms:**
+  - **View pass:** the flow of a `mokly build` or `mokly publish` with Changes since 2026-12-03, under `docs/protocol/mokly-build-pass.md`. Each view goes through its head read, its base read, its comparison, and its writes in a sliding window.
+  - **Official check:** the measurement of a performance change by the performance orchestrator, the agent session that runs these checks and merges for Cal: interleaved untimed build pairs of Conductive #709 on the E2B build template `mokly-build-v11`, 4 vCPU and 8 GiB, against `main`, with bars fixed before the data.
+  - **Conductive #709:** pull request #709 of `Firna-AI/conductive`, a large Mokly catalogue that the team uses to measure build time, built at `fa86dd8b1` with `--base 9d94cdcc`.
+  - **Lowest MemAvailable:** the lowest `MemAvailable` of `/proc/meminfo` that a sampler read once a second during one build. Peak use is 7,956 MiB minus that value.
+  - **Recycle:** the pool ends a sidecar whose resident memory, with its Node descendants, passes the memory limit of 1 GiB, and a new process takes its slot.
+- **Background:**
+  - Cal is the maintainer of Mokly, `calummoore` on GitHub, who decides the performance work and its open decisions.
+  - The official check of 2026-12-03 measured commit `2b0010e33` of the view pass against `main` at `584b8cb1a` in three untimed pairs. The view pass took 19.0 % less time on the mean, the output digests were equal in all pairs, and one timed build made 9,596 sidecar renders.
+  - The lowest MemAvailable of the view pass was −34, +97, and −165 MiB against `main` in the three pairs. That met the bar of at most 200 MiB lower in each pair.
+  - Peak use was +0.63 % on the mean, +34 MiB. That missed the bar "peak use not higher on the mean of the pairs".
+  - The low point of the view pass comes at the end of the pass, with four sidecars still running, about 10 to 18 s before the build ends. After the pass, `Pool::release_idle` ends the idle sidecars, and the closing work runs without them.
+  - E2B runs the commands of a sandbox in the cgroup `/user`, with a `memory.max` of 7.65 GiB. A warm-case sandbox of 2026-12-03 sampled, each second, `MemAvailable` of `/proc/meminfo`, `memory.current` and the `file`, `active_file`, `inactive_file`, and `anon` lines of `/sys/fs/cgroup/user/memory.stat`, the resident size of the core, and the summed resident size of the sidecars. It ran release cores of both commits on a checkout of Conductive at `fa86dd8b1` after `npm ci`, with a fresh `XDG_CACHE_HOME` for each build. No harness for these runs is in the repository. At the low point, the anonymous memory, the `anon` line of the cgroup's `memory.stat`, equalled that of `main` within 35 MiB.
+  - In that sandbox, the core of the view pass was about 340 MiB smaller than the core of `main`, and its sidecars about 190 MiB larger. `main` changes roots during its stages, and each root change restarts a sidecar with a small new heap. The sidecars of the view pass live through the whole pass.
+  - The rest of the used memory, outside the processes, was 175 to 235 MiB higher in the view pass. Its source is not found.
+  - Every sidecar renders until about 0.5 s before the pass ends.
+  - The sidecars recycle at 1 GiB of resident memory across each sidecar and its Node descendants. `build` and `publish` recycle by memory alone. The protocol rejected the 500-render recycle rule of Serve for them, because a build of 13,736 views restarted about 100 sidecars whose memory stayed bounded, and each restart repeats `describe` and loses compiled code.
+  - `MEMORY_LIMIT` in `crates/mokly-sidecar/src/memory_schedule.rs:3` holds the 1 GiB. The default admission uses the same value as the budget of each sidecar. So a lower limit for the recycling of builds needs its own value.
+  - A root change on Conductive #709 cost about 2.6 s of one sidecar's time on 2026-12-03: about 0.49 s to start Node up to its hello, about 1.71 s for the `describe` of the new process, and about 0.45 s for its first render. A recycle starts a new process in the same way.
+- **Problem:** At the end of the view pass, a build with Changes uses more memory than `main`: peak use was +34 MiB, +0.63 %, on the mean of three #709 pairs. The sidecars, which live through the whole pass, hold about 190 MiB more, and memory outside the processes holds 175 to 235 MiB more, from a source that nobody found.
+- **Impact if no action:** Each build with Changes peaks a little above `main`, and the later official checks compare against that peak. A catalogue with larger sidecars meets the 8 GiB of the template a little sooner.
+- **Root question:** How does a build with Changes keep its peak memory at or below that of `main` at the end of the view pass, and keep the time gain of the pass?
+- **Options:**
+  - **A.** Change nothing. The peak stays about 34 MiB above `main` on the mean of #709, and the lowest MemAvailable stays within its bar in each pair. Effort: Small.
+  - **B.** Find the source of the extra memory outside the processes first, and remove it. Sample the memory that no process holds, such as `Shmem`, `Dirty`, `Writeback`, and `Slab` of `/proc/meminfo` and the matching lines of the cgroup's `memory.stat`, at the low point of both cores in one E2B sandbox. Remove the source when a change of Mokly can. When no change of Mokly can, bring C to Cal. Cost: a diagnostic run with no known result. Effort: Medium.
+  - **C.** A lower memory recycle limit for the sidecars of `build` and `publish`. By an estimate of the performance work on 2026-12-03, which no run has measured, each sidecar then restarts near the end of the build and gives back about 300 MiB. It changes the 1 GiB rule of `docs/protocol/mokly-sidecar.md:28-31` and `docs/protocol/mokly-sidecar-memory.md:9` for builds. It needs its own value beside `MEMORY_LIMIT`, because the default admission keeps its 1 GiB budget. Cost: about 2.6 s of sidecar time for each restart, and a proof on E2B. The performance orchestrator named this option as its first candidate. Effort: Medium.
+- **Left out:**
+  - An earlier end of the sidecars of one root: every sidecar renders until about 0.5 s before the pass ends, so it gains nothing.
+  - A lower heap growth factor for the sidecars of builds: Cal kept the factor 1.5 on 2026-12-02, and `plans/follow-ups/heap-growth-gains-missed-template.md` holds that question.
+  - A heap limit for the sidecars of builds: `docs/protocol/mokly-sidecar-memory.md:54-56` rejected it, because a render that needs more heap would then fail.
+  - The 500-render recycle rule of Serve in builds: `docs/protocol/mokly-sidecar-memory.md:49-52` rejected it, because it restarted about 100 sidecars in a build of 13,736 views, and C restarts a sidecar only when it passes the lower limit, which the estimate of option C puts near the end of a build.
+- **Wider fix:** None. The official check already measures peak use and the lowest MemAvailable of each change against `main`, so it finds this class.
+- **Previous examples:**
+  - Commit `d7e31058e` of this work: the first low point of the view pass came at the start of `output.stage`, while four idle sidecars still held about 2.6 GiB. `Pool::release_idle` now ends them after the pass.
+  - Commit `68a6f6904` (#687): an official check of #690 missed a memory bar, and about 0.9 GB of memory that mimalloc freed stayed in partly used huge pages. #687 turned huge pages off for the core.
+- **Related:**
+  - `plans/follow-ups/heap-growth-gains-missed-template.md`: the same sidecar memory. Its heap growth factor sets how fast each sidecar grows toward the recycle limit.
+  - `plans/follow-ups/esbuild-memory-after-bundle.md`: the same cause. Each sidecar that bundles keeps its esbuild memory until it exits, and the sidecars of the view pass live through the whole pass.
+  - `plans/follow-ups/root-switch-reap-wait.md`: the same restart. Recycle can start a new process before the old one is confirmed ended, which C makes more frequent.
+  - `plans/follow-ups/view-pass-root-split.md`: its options C, E, F, and G hold a buffer of up to 256 MiB beyond the window, which raises the memory at the end of the pass.
+  - `plans/follow-ups/view-pass-root-limits.md`: the same sidecars. Under its options B and C, the root limits set how many sidecars of each root run at the end of the pass.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same call. A head-only pass reaches the idle sidecar release at `crates/mokly-cli/src/static_build.rs:191-193`, which Serve and head-only builds must not call today.
+  - `plans/follow-ups/default-sidecar-count.md`: the same low point. Fewer sidecars hold less memory at the lowest point of a build.
+  - `plans/follow-ups/idle-release-loses-stop-control.md`: the same function, `Pool::release_idle`, and the same drain. Its option D changes how recycle and the idle release end a process, and option C here recycles build sidecars more often.
+- **Recommendation:** B. The largest part of the gap, 175 to 235 MiB outside the processes, has no known source, and a removed source costs no build time and changes no protocol rule. C stays the fallback, and the performance orchestrator named it as its first candidate.
+- **Action:** fix after merge, apply B, because the miss is +34 MiB on the mean, the lowest MemAvailable stayed within its bar in each pair, and a runtime change before the merge would need the official check again.

@@ -957,6 +957,14 @@ the work still exists, and the capture spans leave Changes builds.
       with identical output at both settings and is not clearly slower than
       `main` at either. If it is slower, tell the orchestrator before the
       pull request.
+  - Measured on 2026-12-04 with `e85193db0`, whose runtime equals
+    `2b0010e33`, in one sandbox. At two sidecars the pass took 367.0 s
+    against 463.1 s for `main`, with identical output and no root change.
+    At one sidecar `main` took 1,001.0 s with 102 root changes. The pass did
+    not finish in 1,500 s: it made 558 root changes and 1,189 of 9,596
+    renders in 1,437 s of the pass. So the condition fails at one sidecar.
+    I asked the orchestrator on 2026-12-04, as its item 5. The results are
+    in `.context/per-view-build-pass/e2b/proof11-results/`.
 - [ ] Merge `main` at `9feb888ea` or later before the pull request.
 - [ ] Run the targeted tests of `mokly-cli`, `mokly-compare`, `mokly-static`,
       `mokly-graph`, and `mokly-server`, and the Node tests of the static

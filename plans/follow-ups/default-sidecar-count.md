@@ -238,6 +238,8 @@
   - [storybook-merge-small-costs.md](./storybook-merge-small-costs.md): a weak
     link, the same code. Its sidecar count gives the default limit that the
     decision here changes. Neither item waits for the other.
+  - `plans/follow-ups/view-pass-root-limits.md` and `plans/follow-ups/view-pass-root-split.md`: the same capacity. The view pass splits its sidecars between the head root and the base root, and the root split item decides the case of a capacity of one, which a lower default makes more common. The root limits item also finds that more sidecars do not shorten the pass on a four-CPU host, because the CPUs bound it.
+  - `plans/follow-ups/view-pass-end-peak-memory.md`: the same low point. The view pass of a build with Changes reaches its lowest MemAvailable with four sidecars still running, and fewer sidecars hold less memory there.
 - **Recommendation:** B. It removes most of the idle memory with a small
   change, and C can follow when large catalogues need it.
 - **Action:** ask the user, because option B changes the default pool size

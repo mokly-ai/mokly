@@ -36,5 +36,8 @@
   - `plans/follow-ups/capture-encode-span-omits-packing.md`: it changes what `review.capture-encode` measures. Write the row for the meaning that stands after that item, or update the row with it.
   - `plans/follow-ups/stylesheet-cache-across-restarts.md`: it adds two budget rows to `docs/protocol/mokly-timings.md`. The page has four lines left before its cap, so the two items share that room.
   - `plans/follow-ups/render-document-span-counts-cache-hits.md` (`:131-133` and `:134-136`), `render-store-resume-state-record.md` (`:138-140`), `measurement-workload-proof-count.md` (`:183`), `eager-base-competes-with-head-usage.md` (`:185`), and `bundle-cache-request-cost.md` (`:192`) cite lines of `docs/protocol/mokly-timings.md` below the table. A new row moves those lines, so update their line numbers in the same change.
+  - `plans/follow-ups/view-pass-timing-records.md`: the same table. Each option there changes the core span table at `docs/protocol/mokly-timings.md:41-73` for the view pass.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same timing pages, which its work edits for the view pass.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same capture spans. It moves head-only builds into the view pass, so their capture stages and `tests/static_capture_timing.test.ts` change.
 - **Recommendation:** A. One line keeps the table the single list of stages that `docs/protocol/mokly-review-timings.md` says it is.
 - **Action:** fix after merge, apply A, because the gap predates the branch that found it, and that branch changes no timing doc.

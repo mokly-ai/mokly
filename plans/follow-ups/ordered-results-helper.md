@@ -74,6 +74,7 @@
   - `plans/follow-ups/page-write-window-head-of-line.md`: its recommended
     option writes the page views in completion order, which conflicts with a
     helper that hands the results over in index order.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves head-only builds into the view pass, which removes the assembly reads of `assembly_views.rs` from those builds.
 - **Recommendation:** B. The hand-off then lives and is tested once.
 - **Action:** fix after merge, apply B, because it adds a shared API outside
   the branch that found it.

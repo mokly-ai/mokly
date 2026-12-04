@@ -69,5 +69,6 @@
   - `plans/follow-ups/verified-copy-error-side.md`: the copies that this item routes through the streaming write would report a destination write failure with the source path until that item lands.
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its option C moves the view writes of a head-only build into the view pass. The copies that this item changes stay in the closing work, at `crates/mokly-static/src/assembly.rs:179-226` and in `write_resources`. Neither item waits for the other.
   - `plans/follow-ups/page-write-window-head-of-line.md`: it changes the bound of rendered views of a build without Changes, at `docs/protocol/mokly-export.md:139-140`, which this item copies. Neither item waits for the other.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves the writes of head-only builds into the view pass, with `assembly.rs` and the stage writer.
 - **Recommendation:** A. It keeps each copy within the memory rule. The one-file rule allows the whole read of each scanned file. A needs no parser work.
 - **Action:** fix after merge, apply A, because it reaches readers outside the branch that found it.

@@ -112,6 +112,9 @@
   - [marked-request-walk-allocation.md](./marked-request-walk-allocation.md):
     the same code, because its mapped span runs `usesRuntimeRequire`, so a
     lazy Babel load can add to that span.
+  - `plans/follow-ups/view-pass-root-split.md`: a weak link. Each root change
+    of the view pass starts a new sidecar, and that start is part of the
+    2.6 s that one root change costs.
 - **Recommendation:** B (estimate). It moves Babel off the startup path
   with no change to output. Measure `hello` and `serve.ready` first, because
   the later performance work changed both.

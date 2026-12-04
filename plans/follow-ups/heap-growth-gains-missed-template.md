@@ -283,6 +283,7 @@
   - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
     the same measurement rule. Its option B must pass Cal's rule of
     2026-12-03, which that item copies. Neither item waits for the other.
+  - `plans/follow-ups/view-pass-end-peak-memory.md`: the same sidecar memory. The sidecars of the view pass live through the whole pass, and the heap growth factor sets how fast they grow toward the recycle limit.
 - **Recommendation:** C. It shows which mechanism decides on the template
   before a branch spends a template check on B, whose effect the earlier
   diagnosis contradicts.

@@ -137,6 +137,7 @@
     until the slot ends, and D here holds the head fragments of each slot
     until the base read ends. Both change the eviction rule of the render
     cache, so one hold can serve both. Neither item waits for the other.
+  - `plans/follow-ups/view-pass-timing-records.md`: the same record. Its option A moves the counts of `review.compare-views` and adds a count of documents that took the render of the other side, beside the count of base reads of option B here.
 - **Recommendation:** B. It removes the second composition of these pull
   requests at Medium cost and keeps the document key and its contract
   unchanged. C best protects the class.

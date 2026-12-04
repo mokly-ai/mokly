@@ -7,7 +7,7 @@
   2026-12-02 by branch `calummoore/conductive-page-writes-at-full-cpu-998a`,
   a test finding of its review, to the indexed task forwards.
 - **Location:** `crates/mokly-graph/src/session.rs:203` and `:214`,
-  `crates/mokly-graph/src/view_validation.rs:212-220`,
+  `crates/mokly-graph/src/view_validation.rs:241-256`,
   `crates/mokly-cli/src/capture_workers.rs:71` and `:68` for
   `CaptureWorkers`, and `crates/mokly-cli/src/capture_workers.rs:130` and
   `:127` for `CountedWorkers`.
@@ -41,7 +41,7 @@
       build without Changes reads through it, as its head capture.
     - `Session` (`session.rs:203` and `:214`) calls its workers. Its stream
       has two paths. A session of the view pass forwards through
-      `ViewPass::schedule`, at `crates/mokly-graph/src/view_validation.rs:212-220`,
+      `ViewPass::schedule`, at `crates/mokly-graph/src/view_validation.rs:241-256`,
       and another session forwards at `session.rs:211`.
     - `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs:174-179`),
       `CountedWorkers` (`capture_workers.rs:127-132`), and the capture workers
@@ -155,6 +155,8 @@
     covers the `ThreadWorkers` link of the indexed tasks hangs for 300 s when
     that override is lost, because the trait default runs both indexes on the
     calling thread.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. Its work deletes the head capture, whose `CapturedGeneration` stream forward this item names.
+  - `plans/follow-ups/view-pass-root-limits.md`: the same code. Its options B and C replace the pass's own threads of `ViewPass::schedule` with the workers of each side.
 - **Recommendation:** A. It is the best option that needs no approval. B
   removes the silent fallback, but it needs the user's approval first.
 - **Action:** fix after merge, apply A, because the forwarders are outside the

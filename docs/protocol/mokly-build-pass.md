@@ -1,6 +1,6 @@
 # Build View Pass
 
-Status: The view pass still uses the shared sidecar pool without per-root limits. [Milestone 4 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-4-root-limits-for-the-pass) builds the limits, and [Milestone 6b](../../plans/per-view-build-pass.md#milestone-6b-the-pass-under-the-root-limits) applies them to the view pass. How the root limits behave at a sidecar capacity of one, and whether they move while the view pass runs, is not decided yet.
+Status: The view pass still uses the shared sidecar pool without per-root limits. The [root limits item](../../plans/follow-ups/view-pass-root-limits.md) decides whether to build them. How the root limits behave at a sidecar capacity of one, and whether they move while the view pass runs, is not decided yet. The [root split item](../../plans/follow-ups/view-pass-root-split.md) holds that decision.
 
 This page defines the view pass of a build with Changes. A build with Changes
 is a `mokly build` or a `mokly publish` that includes Changes under the
@@ -78,9 +78,9 @@ bounds the window. The size of each output file follows the
 ## Slot Read Limits
 
 While the pool uses shared capacity, a slot with a base view holds a permit
-during each read. The base limit is half the
-[sidecar capacity](./mokly-sidecar-memory.md#capacity), rounded down. The head
-limit is the remaining capacity. Each limit is at least one.
+during each read. The base limit is half the smaller of the core count and
+the [sidecar capacity](./mokly-sidecar-memory.md#capacity), rounded down. The
+head limit is the rest of that number. Each limit is at least one.
 
 ## Root Limits
 

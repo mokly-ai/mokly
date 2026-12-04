@@ -38,5 +38,6 @@
   - `plans/follow-ups/kept-view-charge-misses-new-fields.md`: a hand-written charge in Serve's reuse bound, whose option D derives each charge from the kept types. Neither item waits for the other.
   - `plans/follow-ups/mimalloc-v3-7-upgrade.md`: `block_bytes` mirrors the size classes of mimalloc v3.3.2. Check it again after the upgrade.
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`, `input-changes-from-view-comparison.md`, `sidecar-loaded-state-selection.md`, and `capture-own-stylesheet-charge-untested.md` cite the two bounds at `capture_weight.rs:9` and `:12`. A new import moves those lines, so update their line numbers in the same change.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same file. Its work deletes the head capture bound in `crates/mokly-compare/src/capture_weight.rs`.
 - **Recommendation:** B. It makes the block charge the easy way to charge an owned buffer in every capture charge.
 - **Action:** fix after merge, apply B, because the branch that found the gap does not change `capture_weight.rs`.

@@ -1,6 +1,6 @@
 # Sidecar Source Root Scheduling
 
-Status: The pool holds no root limits for the view pass yet. [Milestone 4 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-4-root-limits-for-the-pass) builds them.
+Status: The pool holds no root limits for the view pass yet. The [root limits item](../../plans/follow-ups/view-pass-root-limits.md) decides whether to build them.
 
 This page expands the
 [source root workers](./mokly-sidecar-modules.md#source-root-workers). A

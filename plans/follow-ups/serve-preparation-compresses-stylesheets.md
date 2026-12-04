@@ -321,6 +321,7 @@
     Serve head, so more
     misses reach the bundler that the options of that item coalesce. Neither
     item waits for the other.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. Its work deletes `CatalogueBuild::capture_head` and `ChangesService::capture_head`, which this item names.
 - **Recommendation:** D. No option is clearly best until a measurement in
   Serve and in a build shows the cost, and D shows it with no product change.
   E best protects the codebase, because it keeps per-root work off the

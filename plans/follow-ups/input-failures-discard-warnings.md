@@ -40,5 +40,6 @@
 - **Related:**
   - [ignored-module-large-index.md](./ignored-module-large-index.md): the same impact. A failed Git status read there also loses the `ignored-module` warnings. Its option E reports that failure, and B here keeps the warnings that a later failure drops.
   - [static-evidence-callback-boundary.md](./static-evidence-callback-boundary.md): the same exits of `settle_changes`, at `crates/mokly-cli/src/build_changes.rs:118-128`. Its option B maps a failed backstop check to the changed-input error of these exits. Neither item waits for the other.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. Its work deletes the `capture_head` error paths that this item names.
 - **Recommendation:** B, changed from A by the finding check. It closes every exit above with one reporting path.
 - **Action:** fix after merge, apply B, because B also closes the three older exits on `origin/main`, and the next run prints the warning.

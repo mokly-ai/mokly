@@ -7,7 +7,9 @@ the render cache. A later read of a kept view restores it without a render.
 Serve captures each base that it prepares, and it can reuse a kept base
 without another capture. A build with Changes of `build` or `publish` captures
 no side. It reads, compares, and writes each view in the
-[view pass](./mokly-build-pass.md). A build without Changes captures the head
+[view pass](./mokly-build-pass.md). When its base preparation makes Changes
+unavailable, it captures the head as a build without Changes does. A build
+without Changes captures the head
 once during the build check, and the output reads the head capture.
 Decision: in a build without Changes, the head has its own capture, so a later
 read restores each kept head view without a render. A larger render cache and

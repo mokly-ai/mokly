@@ -35,6 +35,8 @@
   - A change to the CI log pages that show the bytes. The CLI cannot change them, and they are not terminals.
 - **Wider fix:** D. The one writer that sees every stdout write erases and bounds each replacement, so no other kind of line can leave a tail.
 - **Previous examples:** `0c8245f8d` fixed the same short-over-long problem for the rich spinner. It added the erase that `docs/protocol/mokly-terminal-output.md:66` to `:69` still requires.
-- **Related:** `plans/follow-ups/upload-retry-shows-old-count.md`: the same redraw writer. Its fix writes the shorter `Uploading catalogue…` line over a longer count line, and D erases that tail on a terminal. Fix this item before that one, or with it.
+- **Related:**
+  - `plans/follow-ups/upload-retry-shows-old-count.md`: the same redraw writer. Its fix writes the shorter `Uploading catalogue…` line over a longer count line, and D erases that tail on a terminal. Fix this item before that one, or with it.
+  - `plans/follow-ups/view-pass-progress-lines.md`: the same lines. Every option there changes the interim step lines that this item uses as evidence. Neither item waits for the other.
 - **Recommendation:** D. It fixes both symptoms in the one place that sees every stdout write, and pipes keep their exact bytes.
 - **Action:** fix after merge, apply D, because this Rare product bug is not High, and its fix does not get harder after the merge.

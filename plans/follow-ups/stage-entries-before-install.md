@@ -271,6 +271,12 @@
     leaves out a filesystem check before installation, under the user
     decision of 2026-11-03. B here is such a check, so B stays an option that
     needs the user. Neither item waits for the other.
+  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the same guarantee. Its option B can keep dropped views as scratch files in the private stage, which then need the check of this item.
+  - `plans/follow-ups/pass-writer-repeats-equality-check.md`: the same store.
+    Its option B stores the compared equality with each document of
+    `DeferredDocuments`, whose byte hold option E here removes. Under E, that
+    option stores the fact with the route alone. Neither item waits for the
+    other.
 - **Recommendation:** C. It is the structural fix, and it reverses no
   decision. D changes three rules and keeps named files. B covers other
   writers too, but only the user can choose it, because it adds a build

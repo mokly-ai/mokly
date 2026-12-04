@@ -1,6 +1,6 @@
 # Rust Core Builds And Changes
 
-Status: The view pass still uses the shared sidecar pool without a limit for each source root. [Milestone 4 of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-4-root-limits-for-the-pass) builds the limits, and [Milestone 6b of the per-view pass plan](../../plans/per-view-build-pass.md#milestone-6b-the-pass-under-the-root-limits) applies them to the view pass.
+Status: The view pass still uses the shared sidecar pool without a limit for each source root. The [root limits item](../../plans/follow-ups/view-pass-root-limits.md) decides whether to build them.
 
 This page continues the [Rust core architecture](./rust-core.md). It describes
 how the components of the Rust core work together when `build` and `publish`
@@ -32,7 +32,7 @@ head preparation -> base preparation -> move pairing
         |
         v
 view pass, a sliding window of views:
-  base read -> head read -> comparison -> writes to the private stage
+  reads of both sides -> comparison -> writes to the private stage
         |
         v
 closing work: validation, catalogue-wide comparison, strict check,
@@ -45,10 +45,11 @@ closing work: validation, catalogue-wide comparison, strict check,
    sources, the dependencies, the base catalogue, and the base render graph.
    The dependency choice uses the dependency evidence of the head preparation.
 3. The comparison engine pairs moves before the first view of the view pass.
-4. In the view pass, the base graph reads each view first, and the head graph
-   then reads the same view. When both sides have the same document key, the
-   head read finds the base document in the render cache and renders nothing.
-   Each side still resolves its own resources. The comparison engine compares the two documents. The static
+4. In the view pass, the head graph and the base graph each read the view.
+   The [renders section](../protocol/mokly-build-pass.md#renders) of the view
+   pass contract gives their order and how the sides share a render. Each side
+   still resolves its own resources. The comparison engine compares the two
+   documents. The static
    output writes the current and the before document to the private stage.
    The view then leaves the window, and only the facts that the closing work
    needs stay in memory.
@@ -79,7 +80,9 @@ of a kept view restores it without a render.
   prepares. It keeps one captured base, with its graph, sources, and leases,
   between classifications while the merge base and the base inputs stay the
   same.
-- A build with Changes captures no side.
+- A build with Changes captures no side. When the base preparation makes
+  Changes unavailable, the build captures the head and follows the head-only
+  flow.
 
 ## Comparison Model
 

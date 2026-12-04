@@ -43,5 +43,8 @@
   - `plans/follow-ups/early-base-capture-evicted-results.md`: its option D hands off an `EncodedComparisonDocument` from an early job, the path that B and C here change.
   - `plans/follow-ups/timings-table-omits-capture-stages.md`: the core span table has no row for `review.capture-encode`. Write or update that row with the meaning that this item sets.
   - `plans/follow-ups/cancelled-capture-advances-render-count.md`: the same lines, `collection_jobs.rs:94-100`. Its options A and B move the render count report after the encode call at line 99, which C here changes. Whichever lands second adapts to the first. Neither item waits for the other.
+  - `plans/follow-ups/view-pass-timing-records.md`: the same span family. Its options A and D take `review.capture-side` out of `build` and `publish`, and the capture spans stay in Serve and in head-only builds.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same timing pages, which its work edits for the view pass.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same capture spans. It moves head-only builds into the view pass, so their head capture and its encode span go.
 - **Recommendation:** C. It keeps the span, its status, and the packing in the one function that completes the work, and it keeps Serve's checks out of the span.
 - **Action:** fix after merge, apply C, because a runtime change on the branch that found the gap would have made the performance orchestrator run its official check again.

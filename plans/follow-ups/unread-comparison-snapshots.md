@@ -378,6 +378,11 @@
     option here keeps the scan fallback that keeps every before snapshot.
     Its option B narrows that fallback for an unresolvable `<base href>`.
     Neither item waits for the other.
+  - `plans/follow-ups/pass-writer-repeats-equality-check.md`: the same code.
+    Its option B passes the comparison's equality fact to `BeforeFiles::write`
+    and stores it with each deferred document, and it removes the
+    `equal_bytes` parameter of `comparison_files::same_document`, which B and
+    D here change. A branch that does one should check the other.
 - **Recommendation:** D. It removes the only unread snapshots that the
   measured example writes, those of pages and Markdown documents, at the
   smallest cost and within the bounded `DeferredDocuments`. B also removes

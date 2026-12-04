@@ -216,6 +216,9 @@
     and C give one table or one walk of the documents that each element
     loads. Option C here records each embedding edge by element kind.
     Neither item waits for the other.
+  - `plans/follow-ups/pass-writer-repeats-equality-check.md`: a weak link, the
+    same embed scan of `BeforeFiles::write` and the same `same_document`
+    function, whose equality input that item changes.
 - **Recommendation:** C. It is the only option that fixes both Serve and
   the Changes evidence of embedded documents, although the static build
   keeps its own reader for the files that the walk does not read. B fixes

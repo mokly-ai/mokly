@@ -54,6 +54,10 @@
 - **Related:**
   - `plans/follow-ups/input-changes-from-view-comparison.md`: its option B
     removes the skip and this comment. Neither item waits for the other.
+  - `plans/follow-ups/pass-writer-repeats-equality-check.md`: the same fact.
+    The static writer computes the equality of this skip a second time, and
+    its option B hands the comparison's `same_document` value to the writer.
+    Neither item waits for the other.
 - **Recommendation:** A. The field holds the full condition, and its name is
   what a search finds when the field changes.
 - **Action:** fix after merge, apply A, because the performance orchestrator

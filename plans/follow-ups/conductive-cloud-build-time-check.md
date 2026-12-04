@@ -128,3 +128,5 @@
   - [default-sidecar-count.md](./default-sidecar-count.md): a shared cost, the
     build time of Conductive at `3371d05f2`. That item compared sidecar counts
     with `@mokly/mokly` 0.21.0 on the 8-vCPU template `mokly-build-v9`.
+  - `plans/follow-ups/view-pass-cloud-build-time.md`: the same pin bump. It measures a managed pull request build of Conductive with the view pass, and the merge of its pin-bump pull request starts the push build that step 3 here needs.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: it moves head-only builds into the view pass, so it changes the `output.stage` span that step 2 here records.

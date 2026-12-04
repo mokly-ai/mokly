@@ -36,5 +36,7 @@
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: the same class, capture work that goes on after an interrupt. Its option C changes the `capture_window` forward of `CancellableWorkers` in `crates/mokly-cli/src/cancelled_work.rs`, and option C here changes `capture_observer` in the same file.
   - `plans/follow-ups/capture-encode-span-omits-packing.md`: the same lines, `collection_jobs.rs:94-100`. Its option C changes the encode call at line 99. A and B here move the report after that call. Whichever lands second adapts to the first. Neither item waits for the other.
   - `plans/follow-ups/early-base-capture-evicted-results.md`: the same `Jobs::run`. Its option D lets the capture job take an encoded document from an early render instead of encoding it. B here must then report that handed-off document too. Neither item waits for the other.
+  - `plans/follow-ups/view-pass-progress-lines.md` and `plans/follow-ups/view-pass-progress-and-timings.md`: the same count. Each option there adds a count of the view pass, which needs the rule of this item for a cancelled read.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It deletes the capture observers of `crates/mokly-cli/src/render_counts.rs`, so the head-only count then comes from the view pass.
 - **Recommendation:** B. It removes the wrong case instead of checking for it, and the class has now occurred twice.
 - **Action:** fix after merge, apply B, because this Rare product bug is Low, and its fix does not get harder after the merge.

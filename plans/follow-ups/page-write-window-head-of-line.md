@@ -54,13 +54,18 @@
   - A base failure during the view pass keeps the head pages that the view
     pass wrote, so that build runs no page-write stream
     (`crates/mokly-cli/src/static_build.rs:217-219`).
-  - In the view pass, the side read limit lets each side run at most half as
-    many reads as the capture window, and at least one
-    (`crates/mokly-compare/src/comparison_read_limit.rs:23-29`,
-    `crates/mokly-compare/src/build_comparison.rs:92-100`). So with four
+  - In the view pass, the slot read permits give the base half the sidecar
+    capacity, rounded down, and the head the rest, each at least one
+    (`crates/mokly-compare/src/pass_read_limit.rs:20-30`,
+    `crates/mokly-compare/src/build_comparison.rs:90-105`). The side read
+    limit of the comparison also lets each side run at most half as many reads
+    as the capture window, and at least one
+    (`crates/mokly-compare/src/comparison_read_limit.rs:23-29`). So with four
     sidecars on 4 CPUs, at most two base reads and two head reads run at once.
   - The open branch `calummoore/conductive-serial-work-in-base-prepare-m8mn`
-    deletes the side read limit. `main` still has it.
+    deletes the side read limit, and options B and C of
+    `plans/follow-ups/view-pass-root-limits.md` drop the slot read permits.
+    `main` still has the side read limit.
   - E2B is the cloud sandbox of Mokly Cloud builds. On E2B, the first view
     pass measurement of Conductive pull request #709 found about 1.75 of 4
     sidecars busy on average. It measured commit `3dea0cd2c` on 2026-12-03.
@@ -134,6 +139,12 @@
     `mokly-export.md` bound that B and C change.
   - `plans/follow-ups/stream-forwarders-untested.md`: B leaves the ordered
     stream chain that it tests.
+  - `plans/follow-ups/view-pass-root-limits.md`: the same limits. Its options
+    B and C drop the slot read permits of the view pass, and give each side its
+    own render workers.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves
+    head-only builds into the view pass, which replaces the page-write window
+    at `assembly_views.rs:45` for those builds.
 - **Recommendation:** B. It removes the block for the output of a head-only
   build, with fewer held views and no byte budget. D also needs a view
   comparison measurement first, and only D reaches the view pass of a build
