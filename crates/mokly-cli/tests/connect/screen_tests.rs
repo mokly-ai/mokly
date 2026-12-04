@@ -13,7 +13,9 @@ use hyper::body::Incoming;
 use hyper::service::service_fn;
 use mokly_link::wire::CliVersion;
 use mokly_link::wire::status::{ServeSource, ServeState};
+use tokio::net::TcpListener;
 use tokio::sync::{mpsc, oneshot};
+use tokio_util::task::AbortOnDropHandle;
 
 use super::doubles::{Running, prepared};
 use super::host::{ExchangeReply, TestHost, UpgradeReply};
@@ -142,9 +144,14 @@ async fn connect_forwards_streams_to_loopback_and_restarts_after_serve_exits() {
         restart.release.send(()).unwrap();
         let new = run.starts.recv().await.unwrap();
         assert_eq!(next_serve(&mut status).await, ServeState::Starting);
-        let unreachable = tokio::net::TcpSocket::new_v4().unwrap();
-        unreachable.bind("127.0.0.1:0".parse().unwrap()).unwrap();
-        new.ready(unreachable.local_addr().unwrap());
+        let closing = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let closing_address = closing.local_addr().unwrap();
+        let _closing = AbortOnDropHandle::new(tokio::spawn(async move {
+            loop {
+                let _ = closing.accept().await;
+            }
+        }));
+        new.ready(closing_address);
         assert_eq!(next_serve(&mut status).await, ready());
         assert_eq!(
             link.link
