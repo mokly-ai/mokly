@@ -272,7 +272,7 @@
   - `plans/follow-ups/follow-up-fact-and-link-errors-2026-12-02.md`, same kind
     of fix: it re-anchors moved line pointers in other open items. The cost of
     its option A and its **Left out** rely on this item.
-  - `plans/follow-ups/merge-step-misses-moved-pointers.md`, same class: its
+  - [`merge-step-misses-moved-pointers.md`](https://github.com/mokly-ai/mokly/blob/949e2ccf992860633bd42a6c3be7f7c823b6733a/plans/follow-ups/merge-step-misses-moved-pointers.md), an item that this branch deleted on 2026-12-04 when Firna-AI/skills#115 added its option B to the `git-merge` skill, same class: its
     option C lists, after each merge commit, the lines that the merging
     branch changed and that name a file that the merge changed. It would not
     list the pointers recorded here, which sit in items that the moving

@@ -29,5 +29,6 @@
   - `plans/follow-ups/cloud-compatibility-stale-version-claims.md`: the same gate list. The list omits the marker gate of `crates/mkc-mokly-contract/src/inventory.rs:59-70`.
   - [publish-proof-needs-compatible-release.md](./publish-proof-needs-compatible-release.md): the window in which every released CLI gets this message from a newer receiver.
   - [version-failure-card-offers-only-reload.md](./version-failure-card-offers-only-reload.md): the same class in the viewer. Its card offers one remedy, whichever side is older.
+  - `plans/follow-ups/branch-name-error-names-wrong-input.md`: the same file, `crates/mokly-cli/src/publish_errors.rs`, and the same class, a `publish` error that names the wrong cause. A branch name that breaks the text rule of the upload metadata fails with a hint to set `--repository`, which does not help. Neither item waits for the other.
 - **Recommendation:** B. It gives correct advice in both directions without a change at the wire. C protects the codebase best, but only for CLIs that ship after it.
 - **Action:** ask the user, because B changes the 426 message that `docs/protocol/mokly-upload-validation.md:16-18` states.

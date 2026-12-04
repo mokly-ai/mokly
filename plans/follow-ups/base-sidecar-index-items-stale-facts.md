@@ -58,12 +58,12 @@
       `crates/mokly-cli/src/changes_base.rs:166` → `:169-173`.
       `docs/protocol/mokly-base-preparation.md:99` → `:98`. In section "Tree,
       Blob, And Source Archive Reads" of `docs/protocol/mokly-git.md`: `:151`
-      → `:152-153`, "Extraction preserves executable files", `:127` →
-      `:128-130`, "A base file read requires exact regular-file mode", and
-      `:142` to line 166 → `:143-167`.
+      → `:154-155`, "Extraction preserves executable files", `:127` →
+      `:130-132`, "A base file read requires exact regular-file mode", and
+      `:142` to line 166 → `:145-169`.
     - `base-link-target-batch-reads.md`: `docs/protocol/mokly-git.md:142` →
-      `:143-147`, "One Git process converts each bounded batch", and `:151` →
-      `:152-153`. `docs/protocol/mokly-base-cache.md:23` → `:24-25`, with the
+      `:145-149`, "One Git process converts each bounded batch", and `:151` →
+      `:154-155`. `docs/protocol/mokly-base-cache.md:23` → `:24-25`, with the
       source identity at `:228`. `changes_base.rs:166` → `:169-173`.
       `base_vite_env.rs:35` → `:45`, `repository.read_link`.
     - `static-evidence-callback-boundary.md`, after `87e8984cf`:
@@ -91,7 +91,7 @@
       `crates/mokly-catalogue/src/diagnostic.rs:221-230`,
       `normalize_warnings`.
     - `base-batch-fallback-processes.md`, at its lines 30 and 49:
-      `docs/protocol/mokly-git.md:106` → `:156-159`, "When a batch conversion
+      `docs/protocol/mokly-git.md:106` → `:158-161`, "When a batch conversion
       fails", the retry of each file alone.
     - `upload-plan-index-version-status.md`, at its lines 38, 65, 69, and 96:
       `docs/protocol/mokly-format-versions.md:78` → `:79`, the 426 rule.

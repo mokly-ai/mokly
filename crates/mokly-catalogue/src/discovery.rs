@@ -6,14 +6,17 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_model::canonical::compare_utf16;
+use mokly_model::catalogue::SourceLocation;
+use mokly_model::paths::is_repository_path;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::config::{normalize, relative};
 use crate::config_types::ResolvedConfig;
 use crate::config_validation::invalid;
+use crate::diagnostic::{Code, Issue};
 use crate::discovery_folders::FolderRecords;
 use crate::discovery_walk::Walk;
-use crate::error::Result;
+use crate::error::{CatalogueError, Result};
 use crate::folder_input::FolderInput;
 use crate::globs;
 use crate::storybook_roots::display_folder;
@@ -195,6 +198,32 @@ impl Discovery for Discoverer {
         inventory
             .files
             .sort_by(|a, b| compare_utf16(&a.path, &b.path));
+        let issues: Vec<_> = inventory
+            .files
+            .iter()
+            .map(|file| file.path.as_str())
+            .filter(|path| !is_repository_path(path))
+            .map(|path| Issue {
+                code: Code::InvalidSourcePath,
+                message: format!(
+                    "{path}: the path has a backslash or a colon; rename the file or its directory"
+                ),
+                location: Some(SourceLocation {
+                    path: path.into(),
+                    line: 0,
+                    column: 0,
+                    export: None,
+                }),
+                entry_path: None,
+                message_has_location: true,
+            })
+            .collect();
+        if !issues.is_empty() {
+            return Err(CatalogueError::Invalid {
+                issues,
+                warnings: Vec::new(),
+            });
+        }
         inventory.sources.extend(
             inventory
                 .files

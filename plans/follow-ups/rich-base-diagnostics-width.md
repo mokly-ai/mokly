@@ -8,7 +8,7 @@
 - **Location:** `crates/mokly-cli/src/changes_output.rs:99` to line 126,
   `crates/mokly-cli/src/one_shot/phases.rs:93` to line 106,
   `docs/protocol/mokly-terminal-output.md:52` to line 60,
-  `docs/protocol/mokly-terminal-errors.md:154` to line 167, and
+  `docs/protocol/mokly-terminal-errors.md:156` to line 169, and
   `crates/mokly-cli/tests/changes_build_tests.rs:91` to line 126.
 - **Reason:** The mismatch is older than the branch that found it. Its review
   found it outside the diff.
@@ -45,7 +45,7 @@
     location indent, and does not cut any line.
   - The text before each heading message takes 71 columns for
     `build-invalid`. The scripts hint line has 176 columns.
-  - The hint rule at `docs/protocol/mokly-terminal-errors.md:154` to line 167
+  - The hint rule at `docs/protocol/mokly-terminal-errors.md:156` to line 169
     gives the scripts hint to every base failure in every command, as one
     complete sentence.
   - On 2026-10-29 the user chose that rich output shows the whole scripts
@@ -55,9 +55,13 @@
     in the rich error table of `docs/protocol/mokly-terminal-errors.md`.
   - Other rich lines go through `bounded` in `crates/mokly-cli/src/output.rs`.
     One is the `! Changes unavailable · {reason}` line on stdout.
-  - Rich Serve shows the same base diagnostics in an error block and in a
-    reason line. It cuts the detail line of the block and the reason line.
-    The reason line leaves the scripts hint out.
+  - Rich Serve shows a failed base in an error block and in a reason line.
+    Both take their text from `failure_detail` in
+    `crates/mokly-cli/src/changes_diagnostics.rs`. For a base catalogue
+    failure, both show only `catalogue validation failed` with internal tags,
+    not the base diagnostics of `build`, because of the fallback at line 181.
+    Rich Serve cuts the detail line of the block and the reason line. The
+    reason line leaves the scripts hint out.
   - The test
     `base_validation_failure_keeps_the_head_catalogue_and_prints_each_source_diagnostic`
     runs a rich `build` with an unknown width. It expects the full message
@@ -106,7 +110,7 @@
     `changes_output.rs:85`, `publish_errors.rs:185`, and
     `serve_progress.rs:242`. Three protocol rules change:
     `docs/protocol/mokly-terminal-output.md:52` to line 60,
-    `docs/protocol/mokly-terminal-errors.md:54` to line 56, and
+    `docs/protocol/mokly-terminal-errors.md:56` to line 58, and
     `docs/protocol/mokly-build-warnings.md:115` to line 117. F also keeps the
     whole rich hint line of an error, which the user's choice of 2026-10-29
     requires. Effort: Medium.
@@ -114,13 +118,13 @@
   - Each base diagnostic heading names the full base commit and its code.
     Location lists continue on following indented lines. Sources:
     `docs/protocol/mokly-base-preparation.md:91` to line 92, and
-    `docs/protocol/mokly-terminal-errors.md:54` to line 56. Every option
+    `docs/protocol/mokly-terminal-errors.md:56` to line 58. Every option
     keeps them.
   - The scripts hint is a separate detail line. Source:
-    `docs/protocol/mokly-terminal-errors.md:158` to line 160. Every option
+    `docs/protocol/mokly-terminal-errors.md:160` to line 162. Every option
     keeps it.
   - The scripts hint line is never cut. Source:
-    `docs/protocol/mokly-terminal-errors.md:157` to line 158, and the user's
+    `docs/protocol/mokly-terminal-errors.md:159` to line 160, and the user's
     choice of 2026-10-29. Every option keeps it.
   - Plain output does not change. Source:
     `docs/protocol/mokly-terminal-output.md:26` to line 27. Every option
@@ -131,7 +135,7 @@
     it.
 - **Left out:**
   - Cut every rich detail, the scripts hint too. It breaks the hint rule at
-    `docs/protocol/mokly-terminal-errors.md:157` to line 160, which the
+    `docs/protocol/mokly-terminal-errors.md:159` to line 162, which the
     user's choice of 2026-10-29 keeps.
   - Print the base commit once as a header line, then cut shorter lines. It
     breaks `docs/protocol/mokly-base-preparation.md:91` to line 92, because
@@ -151,6 +155,11 @@
   deletes the wrapper `changes_output::summary` at
   `crates/mokly-cli/src/changes_output.rs:62` to `:65`. That moves the lines
   of `changes_output.rs` that this item cites, so check them again after it.
+  `plans/follow-ups/serve-hides-base-diagnostics.md` is work that interacts
+  on the same lines: Serve prints one line with internal tags for a failed
+  base catalogue, and its option C makes rich Serve show each base diagnostic,
+  as `build` does. The width rule here then reaches each of those lines. No
+  option of either item depends on the other.
 - **Recommendation:** A. It is the smallest option that makes the contract
   match the full diagnostics on `origin/main`. E best protects the codebase.
 - **Action:** ask the user, because A changes the width rule for each base

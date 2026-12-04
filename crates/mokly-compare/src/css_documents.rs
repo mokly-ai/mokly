@@ -38,6 +38,9 @@ pub(crate) fn collect(
         }
         let mut stylesheets = BTreeSet::new();
         for (index, element) in tree.elements.iter().enumerate() {
+            if element.ignored {
+                continue;
+            }
             if element.name == "link"
                 && element.attributes.get("rel").is_some_and(|rel| {
                     rel.split_ascii_whitespace()

@@ -1,5 +1,7 @@
 # Paths, Roots, And Identity
 
+Status: On Windows, Mokly does not report `invalid-source-path` for a name with a `\` or a drive prefix in a base commit yet. It drops a file or a directory whose name holds a `\`, with no diagnostic, and a name with a drive prefix fails the whole base with `config-invalid`. [Milestone 29 of the element inspection plan](../../plans/element-inspection.md#milestone-29-windows-base-names-under-the-path-rule) reports each such name with `invalid-source-path`.
+
 ## Identity
 
 Every entry has exactly one path. A path is one or more segments joined with
@@ -67,8 +69,8 @@ is a build error; give the file a `path`.
 
 A declared `path`, on an entry or in document front matter, replaces the
 derived path completely. It is validated as a path and participates in every
-collision rule. File and directory names are not validated for that entry; this
-allows a file that cannot be renamed to declare its path. Any explicitly supplied
+collision rule. The [segment grammar](#segment-grammar) says which name checks
+a declared path skips and which still apply. Any explicitly supplied
 slug still follows the segment grammar, and variants still require a slug.
 A declared path is always complete. Index-ness comes from the `index` slug or an
 index document's `README.md`/`index.md` name; the declared path says where that
@@ -104,7 +106,7 @@ A file or directory name used in derivation, an explicitly supplied slug, a
 declared path, root prefix, or transparent name outside this grammar fails the
 build under [diagnostics](#diagnostics). A declared path bypasses file and directory
 grammar only for that entry; other entries using derivation in the same module
-still validate their names. Mokly does not
+still validate their names. This lets a file whose file or directory name breaks this grammar, and that cannot be renamed, declare its path. The source path rule of [diagnostics](#diagnostics) still applies to that file. Mokly does not
 rewrite names, so `Getting Started.md` is rejected rather than normalised, and
 no segment is percent-encoded when written. `@mokly/viewer/data` exports
 `isPathSegment`, `isEntryPath`, and `isWindowsDeviceName` as the shared
@@ -143,14 +145,15 @@ beneath `view/`, `static/`, and comparison generations, and the
 
 ## Diagnostics
 
-Every message below is a build failure attributed to the files it names. A
-location is a repository-relative POSIX path, followed by ` export <name>` for
-an entry module export.
+Every message below is a build failure attributed to the files it names. In a
+base commit, the same failures make Changes unavailable under the [comparison contract](./mokly-comparison.md#javascript-package-selection). A location is a
+repository-relative POSIX path, followed by ` export <name>` for an entry module export.
 
 | Code                  | Exact text                                                                                             |
 | --------------------- | ------------------------------------------------------------------------------------------------------ |
 | `invalid-segment`     | `<location>: <field> <json> is not a valid path segment; use letters, digits, hyphens and underscores` |
 | `invalid-path`        | `<location>: <field> <json> is not a valid path`                                                       |
+| `invalid-source-path` | `<location>: the path has a backslash or a colon; rename the file or its directory`                    |
 | `duplicate-path`      | `path <path> is defined twice:` then one `  <location>` line per definition                            |
 | `case-collision`      | `paths <path> and <path> differ only by letter case:` then one `  <location>` line per definition      |
 | `root-index`          | `<location> has no folder to be the index of; give it a path`                                          |
@@ -171,6 +174,24 @@ and column. The CLI inserts the source code after that location under the
 Folder record diagnostics live in the
 [folder contract](./mokly-folders.md#diagnostics); export collection
 diagnostics live in the [entry module contract](./mokly-entry-modules.md).
+
+The build fails with `invalid-source-path` for each matched file whose
+repository path breaks the
+[source path rule](./mokly-instances.md#optional-invocation-source). The
+check covers a file that a folder record excludes too, but no folder record.
+The repository path keeps each character of each file and directory name, and
+only the path separators of the platform become `/`. On Linux and macOS, a
+backslash or a colon in a name breaks the rule. The issue names the file by
+its repository path alone, with no export, line, or column.
+
+One build failure lists one issue for each such file, in the UTF-16 order of
+the repository path. When another discovery check fails, the build reports
+that failure and none of these issues. Decision: such a file fails the build,
+because a published source path is the literal repository path, and the source
+path rule forbids a backslash and a colon in it. Rejected: a path rule that
+allows a colon inside a segment, because a first segment such as `my:specs`
+reads as a URL scheme, and an escaped published path, because it is no longer
+the literal repository path.
 
 ## Related Docs
 

@@ -105,6 +105,12 @@
     [configured-sidecar-storybook-term-unused.md](./configured-sidecar-storybook-term-unused.md):
     the same file. They cite lines of `static_runtime.rs` that move when B
     splits it. The branch that applies B updates those lines.
+  - `plans/follow-ups/publish-config-path-checked-late.md`: the same code.
+    Its option C checks the configuration path of `publish` in `open`,
+    before the reservation at `static_admission.rs:61-64`, and gives `open`
+    the Git root. B here also moves a check before the reservation. The
+    branch that applies the second fix keeps the check of the first before
+    the reservation. Neither item waits for the other.
 - **Recommendation:** B. It keeps the source protection rule and the
   existing output lock, and it makes the sentence of `mokly-export.md` true.
 - **Action:** fix after merge, apply B, because it is a Medium and Rare

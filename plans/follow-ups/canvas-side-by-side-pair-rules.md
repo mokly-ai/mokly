@@ -11,7 +11,7 @@
     `CanvasStage` sets `data-cv-chosen`, and `:242-286`, the `StageFrame`
     slot of each frame.
   - `examples/basic/design-canvas-components.css:93-100` and
-    `examples/basic/design-canvas-changes.css:150-159`, the wide hide rules,
+    `examples/basic/design-canvas-changes.css:136-145`, the wide hide rules,
     one for each chosen frame name.
   - `examples/basic/specs/design/library/canvas/canvas-frame.view.tsx:100-113`,
     which writes the frame name to `data-cv-frame`.
@@ -90,7 +90,7 @@
       `data-cv-frame` cannot differ.
     - Hide every frame outside the marked pair with one rule. Delete the
       per-frame rules at `design-canvas-components.css:93-100` and
-      `design-canvas-changes.css:150-159`.
+      `design-canvas-changes.css:136-145`.
     - Put the generic rule in the wide container query,
       `@container cv (width >= 56.25rem)`. Or give it a lower specificity
       than the compact picker rules. Otherwise the compact picker cannot show
@@ -139,10 +139,16 @@
   separate rules for Default and Compact in the same stylesheet. Commit
   `54e0a948e` added the failed story comparison without a rule for
   `expanded-light`.
-- **Related:** [phone-frame-pick-keeps-old-panel.md](phone-frame-pick-keeps-old-panel.md):
-  the same per-frame rules of the compact picker. Its option A adds a copy of
-  the panel for each picked frame, shown by those rules, so D here and that
-  option change the same rules and must agree.
+- **Related:**
+  - [phone-frame-pick-keeps-old-panel.md](phone-frame-pick-keeps-old-panel.md):
+    the same per-frame rules of the compact picker. Its option A adds a copy of
+    the panel for each picked frame, shown by those rules, so D here and that
+    option change the same rules and must agree.
+  - [evidence-type-in-package-sheet.md](evidence-type-in-package-sheet.md): the
+    same `examples/basic/design-canvas-changes.css`. Its option C removes the
+    evidence type rules at lines 90-125 and shifts the wide hide rules at
+    lines 136-145. Update those line pointers after that change. The options
+    can land in either order.
 - **Recommendation:** B. One mark and one rule cover every Side by side
   stage, so a new comparison needs no change of a stylesheet.
 - **Action:** fix after merge, apply B, because B replaces the selection
