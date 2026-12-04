@@ -13,8 +13,8 @@ use futures_util::{StreamExt, poll, stream};
 use http::{Method, Request, Response, StatusCode, Version};
 use http_body_util::BodyExt;
 use mokly_link::host::ChannelError;
-use mokly_link::wire::CliVersion;
 use mokly_link::wire::status::{ServeSource, ServeState, StatusLine};
+use mokly_link::wire::{Branch, CliVersion};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::mpsc;
 
@@ -63,7 +63,8 @@ async fn runner_is_full_duplex_and_reopens_after_response_eof() {
 async fn status_starts_with_current_lines_and_sends_updates_in_order() {
     let (handler, _) = Handler::echo();
     let pair = pair(handler).await;
-    pair.status.set_branch(Some("new-branch".into()));
+    let branch = Branch::new("new-branch").unwrap();
+    pair.status.set_branch(Some(branch.clone()));
     let mut status = pair.host.link.open_status().await.unwrap();
     assert_eq!(
         pair.host.link.open_status().await.err(),
@@ -75,10 +76,7 @@ async fn status_starts_with_current_lines_and_sends_updates_in_order() {
         status.next().await,
         Some(StatusLine::Serve(ServeState::Starting))
     );
-    assert_eq!(
-        status.next().await,
-        Some(StatusLine::Branch(Some("new-branch".into())))
-    );
+    assert_eq!(status.next().await, Some(StatusLine::Branch(Some(branch))));
 
     let ready = ServeState::Ready {
         source: ServeSource::Bundled,
@@ -110,17 +108,21 @@ async fn slow_status_reader_recovers_current_state_after_queue_overflow() {
     );
     assert_eq!(
         lines.next().await,
-        Some(StatusLine::Branch(Some("main".into())))
+        Some(StatusLine::Branch(Some(Branch::new("main").unwrap())))
     );
 
     for index in 0..1000 {
-        pair.status.set_branch(Some(format!("branch-{index}")));
+        pair.status
+            .set_branch(Some(Branch::new(format!("branch-{index}")).unwrap()));
     }
     pair.status.goodbye();
+    pair.closer.close();
     let mut latest_branch = None;
     let mut count = 0;
     loop {
-        match lines.next().await.unwrap() {
+        let next = lines.next().await;
+        assert_ne!(next, None, "the link closed before delivering goodbye");
+        match next.unwrap() {
             StatusLine::Goodbye => break,
             StatusLine::Branch(branch) => latest_branch = branch,
             StatusLine::Serve(_) => {}
@@ -131,7 +133,10 @@ async fn slow_status_reader_recovers_current_state_after_queue_overflow() {
         count < 1000,
         "the slow status subscriber retained every update"
     );
-    assert_eq!(latest_branch.as_deref(), Some("branch-999"));
+    assert_eq!(
+        latest_branch.as_ref().map(Branch::as_str),
+        Some("branch-999")
+    );
 }
 
 #[tokio::test]

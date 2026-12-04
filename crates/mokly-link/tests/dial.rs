@@ -2,23 +2,28 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+mod support;
+
 use base64::{Engine, engine::general_purpose::STANDARD};
 use bytes::Bytes;
 use futures_util::{SinkExt, StreamExt};
 use mokly_link::machine::{DialError, LinkMachine, Machine};
 use mokly_link::socket::{self, Message};
-use mokly_link::wire::exchange::LinkToken;
 use ring::digest::{SHA1_FOR_LEGACY_USE_ONLY, digest};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
-use url::Url;
+
+use support::dial_target;
 
 #[tokio::test]
 async fn sends_upgrade_headers_and_switches_to_a_working_socket() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
-    let url = Url::parse(&format!("ws://{address}/link%2Fmachine?checkout=main&k=1")).unwrap();
-    let token = LinkToken::new("link_token.123").unwrap();
+    let target = dial_target(
+        &format!("http://{address}/exchange"),
+        &format!("ws://{address}/link%2Fmachine?checkout=main&k=1"),
+        "link_token.123",
+    );
 
     let server = async {
         let (mut io, _) = listener.accept().await.unwrap();
@@ -56,7 +61,7 @@ async fn sends_upgrade_headers_and_switches_to_a_working_socket() {
             .unwrap();
     };
     let client = async {
-        let mut peer = LinkMachine.dial(&url, &token).await.unwrap();
+        let mut peer = LinkMachine.dial(&target).await.unwrap();
         assert_eq!(
             peer.next().await,
             Some(Ok(Message::Binary(Bytes::from_static(b"init"))))
@@ -132,8 +137,12 @@ async fn classifies_upgrade_refusals_and_unavailable_connections() {
         ),
     ] {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let url = Url::parse(&format!("ws://{}/", listener.local_addr().unwrap())).unwrap();
-        let token = LinkToken::new("link_token").unwrap();
+        let address = listener.local_addr().unwrap();
+        let target = dial_target(
+            &format!("http://{address}/exchange"),
+            &format!("ws://{address}/"),
+            "link_token",
+        );
         let server = async {
             let (mut io, _) = listener.accept().await.unwrap();
             read_upgrade(&mut io).await;
@@ -143,7 +152,7 @@ async fn classifies_upgrade_refusals_and_unavailable_connections() {
                     .unwrap();
             }
         };
-        let (_, outcome) = tokio::join!(server, LinkMachine.dial(&url, &token));
+        let (_, outcome) = tokio::join!(server, LinkMachine.dial(&target));
         assert_eq!(outcome.err(), Some(expected), "{response:?}");
     }
 }

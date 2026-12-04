@@ -8,8 +8,8 @@ use serde::Serialize;
 use thiserror::Error;
 
 use crate::limits::LINK_VERSION;
-use crate::wire::CliVersion;
 use crate::wire::fields::{FieldError, Fields, Scalar};
+use crate::wire::{Branch, CliVersion};
 
 use super::ConnectCode;
 
@@ -56,8 +56,8 @@ pub struct ExchangeRequest {
     pub repository: Repository,
     /// The root-relative path of the configuration.
     pub config_path: String,
-    /// The current branch, absent on a detached checkout.
-    pub branch: Option<String>,
+    /// The current branch, absent when detached or outside the wire grammar.
+    pub branch: Option<Branch>,
     /// The checked-out Git object ID.
     pub head_sha: String,
 }
@@ -122,10 +122,6 @@ impl ExchangeRequest {
             ("checkoutId", hexadecimal(&self.checkout_id, &[16])),
             ("repository", self.repository.validate().is_ok()),
             ("configPath", portable_path(&self.config_path).is_ok()),
-            (
-                "branch",
-                self.branch.as_ref().is_none_or(|branch| text(branch, 255)),
-            ),
             ("headSha", hexadecimal(&self.head_sha, &[40, 64])),
         ] {
             if !valid {
@@ -168,11 +164,19 @@ impl ExchangeRequest {
             checkout_id: decode(&fields, "checkoutId")?,
             repository: repository(&fields)?,
             config_path: decode(&fields, "configPath")?,
-            branch: decode(&fields, "branch")?,
+            branch: branch(&fields)?,
             head_sha: decode(&fields, "headSha")?,
         };
         request.validate()?;
         Ok(request)
+    }
+}
+
+fn branch(fields: &Fields<'_>) -> Result<Option<Branch>, RequestError> {
+    let value: Option<String> = decode(fields, "branch")?;
+    match value.map(Branch::new).transpose() {
+        Ok(branch) => Ok(branch),
+        Err(_) => Err(RequestError::InvalidField { field: "branch" }),
     }
 }
 

@@ -54,7 +54,8 @@ impl Router {
         }
     }
 
-    pub(super) async fn drain_status(&self) {
+    pub(super) async fn close_status(&self) {
+        self.board.goodbye();
         if let Some(queue) = self.status.current() {
             queue.drain().await;
         }

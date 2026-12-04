@@ -1,10 +1,12 @@
 //! Request and answer documents for a Mokly Connect exchange.
 
 mod answer;
+mod endpoint;
 mod request;
 mod secrets;
 
-pub use answer::{AnswerError, ExchangeAnswer};
+pub use answer::{AcceptedExchange, AnswerError, DialTarget, ExchangeAnswer};
+pub use endpoint::{EndpointError, ExchangeEndpoint};
 pub use request::{ExchangeRequest, Platform, RequestError};
 pub use secrets::{ConnectCode, LinkToken};
 

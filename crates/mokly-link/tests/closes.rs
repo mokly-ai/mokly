@@ -4,15 +4,13 @@
 
 mod support;
 
-use std::time::Duration;
-
 use futures_util::StreamExt;
 use mokly_link::host::HostClose;
 use mokly_link::socket::{Close, CloseCode, LinkEnd};
+use mokly_link::wire::Branch;
 use mokly_link::wire::status::{ServeState, StatusLine};
-use tokio::time::{Instant, sleep_until};
 
-use support::{Handler, pair};
+use support::{Handler, idle_barrier, pair, publish_branch_lines};
 
 #[tokio::test]
 async fn host_close_codes_and_utf8_safe_reasons_reach_machine() {
@@ -56,40 +54,32 @@ async fn machine_drains_status_and_goodbye_before_sending_close_1000() {
     );
     assert_eq!(
         status.next().await,
-        Some(StatusLine::Branch(Some("main".into())))
+        Some(StatusLine::Branch(Some(Branch::new("main").unwrap())))
     );
-    let branch = "x".repeat(4066);
-    // Fill one 1 MiB stream window before requesting close. Each line is
-    // 4 KiB with LF. Publish in batches to keep the subscriber queue intact.
-    for _ in 0..17 {
-        for _ in 0..16 {
-            pair.status.set_branch(Some(branch.clone()));
-        }
-        sleep_until(Instant::now() + Duration::from_millis(1)).await;
-    }
-    pair.status.set_branch(Some("final-branch".into()));
+    // Fill the 1 MiB window, with one more batch still pending.
+    let count = 4_112;
+    let branch = publish_branch_lines(&pair.status, count).await;
+    let last = Branch::new("final-branch").unwrap();
+    pair.status.set_branch(Some(last.clone()));
     pair.status.set_serve(ServeState::Stopped {
         retry_in_seconds: 2,
     });
     pair.status.goodbye();
     pair.closer.close();
-    sleep_until(Instant::now() + Duration::from_millis(1)).await;
+    idle_barrier().await;
     assert!(
         !pair.machine.is_finished(),
         "the machine closed before the blocked status body could drain"
     );
 
-    for index in 0..272 {
+    for index in 0..count {
         assert_eq!(
             status.next().await,
             Some(StatusLine::Branch(Some(branch.clone()))),
             "queued line {index}"
         );
     }
-    assert_eq!(
-        status.next().await,
-        Some(StatusLine::Branch(Some("final-branch".into())))
-    );
+    assert_eq!(status.next().await, Some(StatusLine::Branch(Some(last))));
     assert_eq!(
         status.next().await,
         Some(StatusLine::Serve(ServeState::Stopped {
@@ -112,26 +102,22 @@ async fn machine_flushes_goodbye_when_the_status_window_only_allows_a_prefix() {
     let pair = pair(handler).await;
     let mut status = pair.host.link.open_status().await.unwrap();
 
-    let branch = "x".repeat(4066);
-    for count in [16; 15].into_iter().chain([15]) {
-        for _ in 0..count {
-            pair.status.set_branch(Some(branch.clone()));
-        }
-        sleep_until(Instant::now() + Duration::from_millis(1)).await;
-    }
-    // The initial lines, the 255 full lines above, and this line leave
+    let count = 4_095;
+    let branch = publish_branch_lines(&pair.status, count).await;
+    // The initial lines, the 4,095 lines of 256 bytes, and this line leave
     // three bytes of the 1 MiB window for the goodbye.
-    let last = "y".repeat(
-        4096 - 30
+    let last = Branch::new("y".repeat(
+        256 - 30
             - 3
             - b"{\"type\":\"serve\",\"state\":\"starting\"}\n".len()
             - b"{\"type\":\"branch\",\"branch\":\"main\"}\n".len(),
-    );
+    ))
+    .unwrap();
     pair.status.set_branch(Some(last.clone()));
-    sleep_until(Instant::now() + Duration::from_millis(1)).await;
+    idle_barrier().await;
     pair.status.goodbye();
     pair.closer.close();
-    sleep_until(Instant::now() + Duration::from_millis(1)).await;
+    idle_barrier().await;
 
     assert!(
         !pair.machine.is_finished(),
@@ -143,9 +129,9 @@ async fn machine_flushes_goodbye_when_the_status_window_only_allows_a_prefix() {
     );
     assert_eq!(
         status.next().await,
-        Some(StatusLine::Branch(Some("main".into())))
+        Some(StatusLine::Branch(Some(Branch::new("main").unwrap())))
     );
-    for i in 0..255 {
+    for i in 0..count {
         assert_eq!(
             status.next().await,
             Some(StatusLine::Branch(Some(branch.clone()))),

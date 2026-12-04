@@ -27,7 +27,7 @@ use tokio_util::task::AbortOnDropHandle;
 use url::{Host, Position, Url};
 
 use crate::socket::{Socket, client};
-use crate::wire::exchange::LinkToken;
+use crate::wire::exchange::{DialTarget, LinkToken};
 
 const WEBSOCKET_GUID: &[u8] = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 const UNAVAILABLE: DialError = DialError::Unavailable {
@@ -56,10 +56,10 @@ pub enum DialError {
 }
 
 pub(super) async fn dial(
-    url: &Url,
-    token: &LinkToken,
+    target: &DialTarget,
     extra_roots: &[CertificateDer<'static>],
 ) -> Result<Box<dyn Socket>, DialError> {
+    let url = target.link_url();
     let (Some(host), Some(port)) = (url.host(), url.port_or_known_default()) else {
         return Err(UNAVAILABLE);
     };
@@ -68,9 +68,6 @@ pub(super) async fn dial(
         Host::Ipv4(ip) => ip.to_string(),
         Host::Ipv6(ip) => ip.to_string(),
     };
-    if !matches!(url.scheme(), "ws" | "wss") {
-        return Err(UNAVAILABLE);
-    }
     let Ok(stream) = TcpStream::connect((name.as_str(), port)).await else {
         return Err(UNAVAILABLE);
     };
@@ -84,9 +81,9 @@ pub(super) async fn dial(
         else {
             return Err(UNAVAILABLE);
         };
-        upgrade(stream, url, token).await
+        upgrade(stream, url, target.link_token()).await
     } else {
-        upgrade(stream, url, token).await
+        upgrade(stream, url, target.link_token()).await
     }
 }
 

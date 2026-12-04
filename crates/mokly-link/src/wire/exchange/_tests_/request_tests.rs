@@ -5,7 +5,7 @@
 use mokly_model::output::repository::Repository;
 use serde_json::{Value, json};
 
-use crate::wire::CliVersion;
+use crate::wire::{Branch, CliVersion};
 
 use super::{ConnectCode, ExchangeRequest, Platform, RequestError};
 
@@ -47,8 +47,12 @@ fn encodes_and_parses_the_ten_request_fields() {
     value["platform"] = json!("macos");
     value["moklyVersion"] = json!("18446744073709551616.0.9+01");
     let parsed = ExchangeRequest::parse(value.to_string().as_bytes()).unwrap();
-    assert_eq!(parsed.branch.as_deref(), Some("topic/preview"));
+    assert_eq!(
+        parsed.branch.as_ref().map(Branch::as_str),
+        Some("topic/preview")
+    );
     assert_eq!(parsed.platform, Platform::Macos);
+    assert_eq!(serde_json::to_value(parsed).unwrap(), value);
 }
 
 #[test]

@@ -64,7 +64,9 @@ commit. The exchange describes the checkout with these values:
   with no `--repository` override.
 - `configPath` is the path from the work tree root to the configuration.
 - `branch` is the symbolic branch of Git, or `null` when the checkout is
-  detached. The command reads no CI variables.
+  detached. The command also sends `null` when the name of the branch breaks
+  the grammar of [`branch`](./mokly-connect-link.md#exchange). It then prints
+  a warning line, as [Output](#output) says. The command reads no CI variables.
 - `headSha` is the commit of `HEAD`.
 - `checkoutId` is the first 16 hexadecimal characters of the SHA-256 of the
   machine ID, the real path of the work tree root, and `configPath`, each
@@ -138,6 +140,7 @@ Mokly connect serve: checkout <version>
 Mokly connect serve: bundled <version>
 Mokly connect agent claude <version>: offered
 Mokly connect agent claude: not offered, needs <version>
+Mokly connect branch name not sent: it breaks the branch grammar
 Mokly connect linked: <viewer-url>
 Mokly connect reconnecting in <seconds> s
 Mokly connect ended by the host: <reason>
@@ -145,16 +148,19 @@ Mokly connect ended by the host: <reason>
 
 The `serve` line names the CLI that serves, each time serve starts. The
 `agent` line comes once, after the runner starts. Its second form gives the
-version that works, also when `claude` is missing. The `linked` line comes
-after each opened socket. `<reason>` is the close reason of the host, with
-control characters escaped, or `token not accepted` after a 401 upgrade
-answer.
+version that works, also when `claude` is missing. The `branch` line comes when
+the name of the branch breaks the grammar, at the exchange and after each change
+of the branch. The `linked` line comes after each opened socket. `<reason>` is
+the close reason of the host, with control characters escaped, or
+`token not accepted` after a 401 upgrade answer.
 
 ## Ends
 
 On `SIGINT` or `SIGTERM`, the command sends the goodbye status line, stops
 each running agent process, stops serve, closes the socket with code 1000,
-and exits with status 0. A second signal exits at once with status 0.
+and exits with status 0. After the goodbye, the command sends no status line
+for a change of serve or of the branch. A second signal exits at once with
+status 0.
 
 The host ends the link with close code 4403 or 4409, or with a 401 answer to
 an upgrade. The command then prints the `ended by the host` line, stops each

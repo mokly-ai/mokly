@@ -8,6 +8,7 @@ use thiserror::Error;
 
 mod adapter;
 pub(crate) mod driver;
+mod heartbeat;
 pub(crate) mod lifecycle;
 pub(crate) mod pipe;
 
@@ -76,6 +77,8 @@ pub enum SocketError {
 }
 
 /// A WebSocket that queues pong replies when its stream yields pings.
+///
+/// A host socket yields each pong with its payload.
 ///
 /// Expose oversized messages as `SocketError::TooLarge` when the transport
 /// cannot yield them with their length. For a text payload above the limit,

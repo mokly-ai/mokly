@@ -18,9 +18,19 @@ rustls with operating system certificates and bundled Mozilla roots. The host
 supplies its accepted WebSocket through the `Socket` trait. The machine then
 serves HTTP/2 requests on that socket.
 
+Use `ExchangeEndpoint::new` before sending the connect code. It accepts
+absolute HTTPS URLs and HTTP URLs on loopback. It rejects user information
+and fragments. Pass that endpoint to `ExchangeAnswer::parse` to obtain the
+validated dial target. The target binds the link token to the exchange
+origin.
+
 Each HTTP/2 stream has a 1 MiB window. Each connection has a 16 MiB window.
 The request authority selects the channel. The machine returns 405 to CONNECT
 on every channel, including extended CONNECT.
+
+A host socket yields each pong with its payload. A pong renews the host
+deadline only when it answers an outstanding ping. A reply to a newer ping
+also answers the older pings.
 
 A local close uses the heartbeat deadline that applies when the close
 starts. The machine includes the status drain in that deadline. If the
@@ -30,6 +40,8 @@ this side attempted.
 
 Use `wire::CliVersion::new` to construct the CLI version of an exchange
 request or a ready status line. The version serializes as a string.
+Use `wire::Branch::new` to check a Git branch for the exchange and status
+lines. The connect command must warn and send `null` when this check fails.
 
 The dial has no timeout. The caller sets its deadline. A runner channel can
 reopen when its response ends. After a reset, an immediate reopen can return
@@ -39,23 +51,26 @@ reopen when its response ends. After a reset, an immediate reopen can return
 
 Run the machine role with the accepted exchange answer and the command's
 channel handler. Keep copies of the status board and close trigger in the
-command. Publish goodbye before requesting a normal close.
+command. A normal close supplies any missing goodbye and drains status
+before sending close 1000. The goodbye is the final line on each status
+channel. A channel that opens after publication gets the current serve and
+branch lines first.
 
 ```rust
 use std::sync::Arc;
 
 use mokly_link::machine::{DialError, LinkCloser, LinkMachine, Machine, MachineHandler, StatusBoard};
 use mokly_link::socket::LinkEnd;
-use mokly_link::wire::exchange::ExchangeAnswer;
+use mokly_link::wire::exchange::AcceptedExchange;
 
 async fn run_machine(
-    answer: &ExchangeAnswer,
+    answer: &AcceptedExchange,
     handler: Arc<dyn MachineHandler>,
     status: StatusBoard,
     closer: LinkCloser,
 ) -> Result<LinkEnd, DialError> {
     let machine: &dyn Machine = &LinkMachine;
-    let socket = machine.dial(&answer.link_url, &answer.link_token).await?;
+    let socket = machine.dial(&answer.target).await?;
     Ok(machine.serve(socket, handler, status, closer).await)
 }
 ```

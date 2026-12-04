@@ -4,10 +4,9 @@ use std::sync::Arc;
 
 use futures_util::future::BoxFuture;
 use rustls::pki_types::CertificateDer;
-use url::Url;
 
 use crate::socket::{LinkEnd, Socket};
-use crate::wire::exchange::LinkToken;
+use crate::wire::exchange::DialTarget;
 
 use super::dial::{DialError, dial};
 use super::{LinkCloser, LinkMachine, Machine, MachineHandler, StatusBoard};
@@ -26,10 +25,9 @@ struct WithTestRoots(Vec<CertificateDer<'static>>);
 impl Machine for WithTestRoots {
     fn dial<'a>(
         &'a self,
-        link_url: &'a Url,
-        token: &'a LinkToken,
+        target: &'a DialTarget,
     ) -> BoxFuture<'a, Result<Box<dyn Socket>, DialError>> {
-        Box::pin(dial(link_url, token, &self.0))
+        Box::pin(dial(target, &self.0))
     }
 
     fn serve(

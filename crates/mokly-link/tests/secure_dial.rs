@@ -2,13 +2,14 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+mod support;
+
 use std::sync::Arc;
 
 use bytes::Bytes;
 use futures_util::{SinkExt, StreamExt};
 use mokly_link::machine::{DialError, LinkMachine, Machine};
 use mokly_link::socket::Message;
-use mokly_link::wire::exchange::LinkToken;
 use rcgen::{
     BasicConstraints, CertificateParams, CertifiedIssuer, DnType, ExtendedKeyUsagePurpose, IsCa,
     KeyPair, KeyUsagePurpose,
@@ -20,7 +21,8 @@ use time::{Duration, OffsetDateTime};
 use tokio::net::TcpListener;
 use tokio_rustls::TlsAcceptor;
 use tokio_websockets::ServerBuilder;
-use url::Url;
+
+use support::dial_target;
 
 #[derive(Debug, PartialEq, Eq)]
 enum Peer {
@@ -37,17 +39,17 @@ async fn secure_dial_sends_upgrade_only_after_certificate_and_hostname_verify() 
     ] {
         let (acceptor, root) = test_certificate(name);
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let url = Url::parse(&format!(
-            "wss://localhost:{}/link?test=secure",
-            listener.local_addr().unwrap().port()
-        ))
-        .unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let target = dial_target(
+            &format!("https://localhost:{port}/exchange"),
+            &format!("wss://localhost:{port}/link?test=secure"),
+            "test-bearer",
+        );
         let trusted = LinkMachine::with_test_roots(vec![root]);
         let machine: &dyn Machine = if trust { &trusted } else { &LinkMachine };
-        let token = LinkToken::new("test-bearer").unwrap();
 
         let client = async {
-            let mut socket = machine.dial(&url, &token).await?;
+            let mut socket = machine.dial(&target).await?;
             Ok(socket.next().await)
         };
         let (peer, dial) = tokio::join!(accept_upgrade(listener, acceptor), client);

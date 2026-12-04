@@ -10,7 +10,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::task::{Context, Poll};
 use std::time::Duration;
 
-use bytes::Bytes;
 use futures_util::{Sink, Stream, poll};
 use mokly_link::host::{Host, HostClose, LinkHost};
 use mokly_link::socket::{self, CloseCode, LinkEnd, Lost, Message, Socket, SocketError};
@@ -18,7 +17,8 @@ use tokio::io::duplex;
 use tokio::sync::mpsc;
 use tokio::time::{Instant, sleep_until};
 
-use support::{Handler, idle_barrier, pair_with_sockets};
+use support::recorded_socket::{socket_fixture, take_pings};
+use support::{Handler, idle_barrier, pair_with_sockets, publish_branch_lines};
 
 #[tokio::test(start_paused = true)]
 async fn blocked_pong_close_ends_immediately_at_the_pong_deadline() {
@@ -35,11 +35,19 @@ async fn blocked_pong_close_ends_immediately_at_the_pong_deadline() {
 #[tokio::test(start_paused = true)]
 async fn blocked_host_close_keeps_the_pong_deadline_at_close_start() {
     let start = Instant::now();
-    let (send, peer) = blocked_peer();
+    let (socket, send, mut receive) = socket_fixture();
+    let blocked = Arc::new(AtomicBool::new(false));
+    let peer = BlockWrites {
+        socket,
+        blocked: blocked.clone(),
+    };
     let mut host = LinkHost.connect(Box::new(peer)).await.unwrap();
     sleep_until(start + Duration::from_secs(30)).await;
+    let [payload] = take_pings(&mut receive).try_into().expect("one host ping");
+    blocked.store(true, Ordering::Relaxed);
     host.link.close(HostClose::Ended("finished".into()));
-    send.send(Message::Pong(Bytes::new())).unwrap();
+    idle_barrier().await;
+    send.send(Message::Pong(payload)).unwrap();
 
     sleep_until(start + Duration::from_millis(59_999)).await;
     assert_eq!(poll!(&mut host.ended), Poll::Pending);
@@ -60,13 +68,7 @@ async fn machine_close_bounds_status_drain_even_when_host_keeps_sending_frames()
     let mut pair =
         pair_with_sockets(handler, Box::new(machine_socket), socket::server(host_io)).await;
     let _unread = pair.host.link.open_status().await.unwrap();
-    let branch = "x".repeat(4066);
-    for _ in 0..17 {
-        for _ in 0..16 {
-            pair.status.set_branch(Some(branch.clone()));
-        }
-        idle_barrier().await;
-    }
+    publish_branch_lines(&pair.status, 4_112).await;
 
     // The host's first ping reaches the machine at 25 seconds. Its later
     // pings must leave that frame deadline fixed after the close request.

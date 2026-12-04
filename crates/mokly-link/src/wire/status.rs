@@ -6,8 +6,8 @@ use thiserror::Error;
 
 use crate::limits::STATUS_LINE_BYTES;
 
-use super::CliVersion;
 use super::fields::{FieldError, Fields};
+use super::{Branch, CliVersion};
 
 #[cfg(test)]
 #[path = "_tests_/status_tests.rs"]
@@ -18,8 +18,8 @@ mod status_tests;
 pub enum StatusLine {
     /// The state of the serve process.
     Serve(ServeState),
-    /// The checked-out branch, or a detached checkout.
-    Branch(Option<String>),
+    /// The branch, absent when detached or outside the wire grammar.
+    Branch(Option<Branch>),
     /// The machine is closing the link.
     Goodbye,
 }
@@ -74,7 +74,7 @@ enum WireLine<'a> {
         state: &'a ServeState,
     },
     Branch {
-        branch: &'a Option<String>,
+        branch: &'a Option<Branch>,
     },
     Goodbye,
 }
@@ -115,7 +115,13 @@ impl StatusLine {
 fn decode_line(fields: &Fields<'_>) -> Result<Option<StatusLine>, FieldError> {
     Ok(match fields.decode::<String>("type")?.as_str() {
         "serve" => decode_serve(fields)?.map(StatusLine::Serve),
-        "branch" => Some(StatusLine::Branch(fields.decode("branch")?)),
+        "branch" => {
+            let value: Option<String> = fields.decode("branch")?;
+            let Ok(branch) = value.map(Branch::new).transpose() else {
+                return Err(FieldError::Invalid);
+            };
+            Some(StatusLine::Branch(branch))
+        }
         "goodbye" => Some(StatusLine::Goodbye),
         _ => None,
     })

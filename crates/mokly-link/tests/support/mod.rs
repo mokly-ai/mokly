@@ -3,6 +3,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 #![allow(dead_code)]
 
+pub(crate) mod recorded_socket;
+
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -16,6 +18,8 @@ use mokly_link::channel::{LinkBody, RunnerChannel};
 use mokly_link::host::{Host, HostConnection, LinkHost};
 use mokly_link::machine::{LinkCloser, LinkMachine, Machine, MachineHandler, StatusBoard};
 use mokly_link::socket::{self, LinkEnd, Socket};
+use mokly_link::wire::Branch;
+use mokly_link::wire::exchange::{DialTarget, ExchangeAnswer, ExchangeEndpoint};
 use mokly_link::wire::status::ServeState;
 use tokio::io::duplex;
 use tokio::sync::mpsc;
@@ -88,7 +92,7 @@ pub(crate) async fn pair_with_sockets(
 }
 
 pub(crate) fn board() -> StatusBoard {
-    StatusBoard::new(ServeState::Starting, Some("main".into()))
+    StatusBoard::new(ServeState::Starting, Some(Branch::new("main").unwrap()))
 }
 
 pub(crate) fn from_chunks(chunks: impl Stream<Item = Bytes> + Send + 'static) -> LinkBody {
@@ -112,4 +116,29 @@ pub(crate) fn empty() -> LinkBody {
 /// The paused clock advances after runnable work drains.
 pub(crate) async fn idle_barrier() {
     sleep_until(Instant::now() + Duration::from_millis(1)).await;
+}
+
+pub(crate) fn dial_target(endpoint: &str, url: &str, token: &str) -> DialTarget {
+    let body = serde_json::json!({
+        "linkToken": token,
+        "linkUrl": url,
+        "hostOrigin": "https://reader.example",
+        "viewerUrl": "https://reader.example/view"
+    });
+    let endpoint = ExchangeEndpoint::new(endpoint).unwrap();
+    ExchangeAnswer::parse(body.to_string().as_bytes(), &endpoint)
+        .unwrap()
+        .target
+}
+
+/// Publish 256-byte branch lines in batches that fit the pending queue.
+pub(crate) async fn publish_branch_lines(board: &StatusBoard, count: usize) -> Branch {
+    let branch = Branch::new("x".repeat(226)).unwrap();
+    for start in (0..count).step_by(16) {
+        for _ in start..(start + 16).min(count) {
+            board.set_branch(Some(branch.clone()));
+        }
+        idle_barrier().await;
+    }
+    branch
 }

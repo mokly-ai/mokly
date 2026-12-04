@@ -4,12 +4,13 @@ use std::fmt;
 
 use serde::Serialize;
 use thiserror::Error;
-use url::{Host, Url};
+use url::Url;
 
-use super::LinkToken;
+use super::endpoint::is_loopback;
+use super::{ExchangeEndpoint, LinkToken};
 use crate::wire::fields::Fields;
 
-/// The four fields a machine uses from a successful exchange answer.
+/// The exchange answer that the host sends to the machine.
 #[derive(Clone, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExchangeAnswer {
@@ -21,6 +22,54 @@ pub struct ExchangeAnswer {
     pub host_origin: String,
     /// The URL for viewing the checkout.
     pub viewer_url: Url,
+}
+
+/// A machine's validated exchange answer and dial target.
+#[derive(Clone, Eq, PartialEq)]
+pub struct AcceptedExchange {
+    /// The credential and same-origin socket address that the machine can dial.
+    pub target: DialTarget,
+    /// The origin that the local serve process admits.
+    pub host_origin: String,
+    /// The URL for viewing the checkout.
+    pub viewer_url: Url,
+}
+
+impl fmt::Debug for AcceptedExchange {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("AcceptedExchange")
+            .field("target", &self.target)
+            .finish_non_exhaustive()
+    }
+}
+
+/// A socket address bound to the credential of an accepted exchange.
+#[derive(Clone, Eq, PartialEq)]
+pub struct DialTarget {
+    link_url: Url,
+    link_token: LinkToken,
+}
+
+impl DialTarget {
+    /// Read the same-origin socket URL.
+    pub fn link_url(&self) -> &Url {
+        &self.link_url
+    }
+
+    /// Read the token that the exchange granted for this socket.
+    pub fn link_token(&self) -> &LinkToken {
+        &self.link_token
+    }
+}
+
+impl fmt::Debug for DialTarget {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("DialTarget")
+            .field("link_token", &self.link_token)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Why a machine cannot accept an exchange answer.
@@ -71,8 +120,11 @@ impl fmt::Debug for ExchangeAnswer {
 }
 
 impl ExchangeAnswer {
-    /// Read the required fields and ignore unrecognized fields.
-    pub fn parse(body: &[u8], endpoint: &Url) -> Result<Self, AnswerError> {
+    /// Read an answer and validate its dial target against the exchange endpoint.
+    pub fn parse(
+        body: &[u8],
+        endpoint: &ExchangeEndpoint,
+    ) -> Result<AcceptedExchange, AnswerError> {
         let Ok(fields) = serde_json::from_slice::<Fields<'_>>(body) else {
             return Err(AnswerError::InvalidJson);
         };
@@ -84,7 +136,7 @@ impl ExchangeAnswer {
         let Ok(link) = fields.decode::<String>("linkUrl") else {
             return Err(AnswerError::LinkUrl);
         };
-        let link_url = link_url(&link, endpoint)?;
+        let link_url = link_url(&link, endpoint.as_url())?;
 
         let Ok(host_origin) = fields.decode::<String>("hostOrigin") else {
             return Err(AnswerError::HostOrigin);
@@ -97,9 +149,11 @@ impl ExchangeAnswer {
             return Err(AnswerError::ViewerUrl);
         };
         let viewer_url = viewer_url(&viewer)?;
-        Ok(Self {
-            link_token,
-            link_url,
+        Ok(AcceptedExchange {
+            target: DialTarget {
+                link_url,
+                link_token,
+            },
             host_origin,
             viewer_url,
         })
@@ -152,12 +206,7 @@ fn viewer_url(value: &str) -> Result<Url, AnswerError> {
         "http" => {}
         _ => return Err(AnswerError::ViewerScheme),
     }
-    let loopback = match host {
-        Host::Domain(name) => name == "localhost",
-        Host::Ipv4(ip) => ip.is_loopback(),
-        Host::Ipv6(ip) => ip.is_loopback(),
-    };
-    if !loopback {
+    if !is_loopback(host) {
         return Err(AnswerError::ViewerHost);
     }
     Ok(url)

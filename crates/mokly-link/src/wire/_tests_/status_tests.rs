@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use crate::wire::CliVersion;
+use crate::wire::{Branch, CliVersion};
 
 use super::{ServeSource, ServeState, StatusLine};
 
@@ -27,7 +27,7 @@ fn encodes_each_status_line_with_one_terminal_lf() {
             "{\"type\":\"serve\",\"state\":\"stopped\",\"retryInSeconds\":3}\n",
         ),
         (
-            StatusLine::Branch(Some("topic".into())),
+            StatusLine::Branch(Some(Branch::new("topic").unwrap())),
             "{\"type\":\"branch\",\"branch\":\"topic\"}\n",
         ),
         (

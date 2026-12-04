@@ -12,7 +12,6 @@ use hyper::server::conn::http2;
 use hyper::service::service_fn;
 use hyper_util::rt::TokioIo;
 use tokio_util::sync::CancellationToken;
-use url::Url;
 
 use crate::channel::{LinkBody, LinkExecutor, RunnerChannel};
 use crate::limits::{CONNECTION_WINDOW, FRAME_TIMEOUT, HEADER_LIST, MAX_STREAMS, STREAM_WINDOW};
@@ -20,7 +19,7 @@ use crate::socket::driver::{Role, transport};
 use crate::socket::lifecycle::Lifecycle;
 use crate::socket::pipe::WriteBlocked;
 use crate::socket::{Close, CloseCode, LinkEnd, Lost, Socket};
-use crate::wire::exchange::LinkToken;
+use crate::wire::exchange::DialTarget;
 
 use super::dial::{DialError, dial};
 use super::router::Router;
@@ -32,8 +31,7 @@ pub trait Machine: Send + Sync {
     /// Open the authenticated WebSocket. The caller supplies the timeout.
     fn dial<'a>(
         &'a self,
-        link_url: &'a Url,
-        token: &'a LinkToken,
+        target: &'a DialTarget,
     ) -> BoxFuture<'a, Result<Box<dyn Socket>, DialError>>;
 
     /// Run HTTP/2 on the socket until it closes or the future is dropped.
@@ -63,10 +61,9 @@ pub struct LinkMachine;
 impl Machine for LinkMachine {
     fn dial<'a>(
         &'a self,
-        link_url: &'a Url,
-        token: &'a LinkToken,
+        target: &'a DialTarget,
     ) -> BoxFuture<'a, Result<Box<dyn Socket>, DialError>> {
-        Box::pin(dial(link_url, token, &[]))
+        Box::pin(dial(target, &[]))
     }
 
     fn serve(
@@ -97,7 +94,7 @@ impl LinkCloser {
     }
 
     /// Request close 1000 within the current heartbeat deadline.
-    /// Call after publishing the goodbye line.
+    /// The machine sends the final goodbye before it closes.
     pub fn close(&self) {
         self.0.request_close(
             Close {
@@ -166,7 +163,7 @@ async fn run_server(
 
     tokio::select! {
         biased;
-        _ = router.drain_status() => {}
+        _ = router.close_status() => {}
         result = &mut connection => return http_end(result),
     }
 

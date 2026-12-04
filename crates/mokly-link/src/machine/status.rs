@@ -12,9 +12,14 @@ use parking_lot::Mutex;
 use tokio_util::sync::CancellationToken;
 
 use crate::channel::BodyError;
+use crate::wire::Branch;
 use crate::wire::status::{ServeState, StatusLine};
 
 use super::body::ServerData;
+
+#[cfg(test)]
+#[path = "_tests_/status_tests.rs"]
+mod status_tests;
 
 const STATUS_QUEUE: usize = 32;
 
@@ -24,46 +29,28 @@ pub struct StatusBoard(Arc<Mutex<Board>>);
 
 impl StatusBoard {
     /// Set the initial serve and branch lines.
-    pub fn new(serve: ServeState, branch: Option<String>) -> Self {
+    pub fn new(serve: ServeState, branch: Option<Branch>) -> Self {
         Self(Arc::new(Mutex::new(Board {
             serve: encode(StatusLine::Serve(serve)),
             branch: encode(StatusLine::Branch(branch)),
+            goodbye: None,
             subscribers: Vec::new(),
         })))
     }
 
-    /// Publish a new serve line.
+    /// Publish the current serve state while the status sequence is open.
     pub fn set_serve(&self, serve: ServeState) {
-        if let Some(bytes) = encode(StatusLine::Serve(serve)) {
-            let mut board = self.0.lock();
-            board.serve = Some(bytes.clone());
-            board.publish(Update {
-                bytes,
-                goodbye: false,
-            });
-        }
+        self.0.lock().publish(StatusLine::Serve(serve));
     }
 
-    /// Publish a new branch line.
-    pub fn set_branch(&self, branch: Option<String>) {
-        if let Some(bytes) = encode(StatusLine::Branch(branch)) {
-            let mut board = self.0.lock();
-            board.branch = Some(bytes.clone());
-            board.publish(Update {
-                bytes,
-                goodbye: false,
-            });
-        }
+    /// Publish the current branch while the status sequence is open.
+    pub fn set_branch(&self, branch: Option<Branch>) {
+        self.0.lock().publish(StatusLine::Branch(branch));
     }
 
-    /// Publish a goodbye line to the channels that are open.
+    /// End status publication with one final goodbye on every channel.
     pub fn goodbye(&self) {
-        if let Some(bytes) = encode(StatusLine::Goodbye) {
-            self.0.lock().publish(Update {
-                bytes,
-                goodbye: true,
-            });
-        }
+        self.0.lock().publish(StatusLine::Goodbye);
     }
 
     fn subscribe(&self) -> StatusBody {
@@ -71,6 +58,7 @@ impl StatusBoard {
         let queue = Arc::new(StatusQueue {
             pending: Mutex::new(Pending {
                 initial: board.snapshot().collect(),
+                goodbye: board.goodbye.clone(),
                 ..Pending::default()
             }),
             ..StatusQueue::default()
@@ -94,6 +82,7 @@ fn encode(line: StatusLine) -> Option<Bytes> {
 struct Board {
     serve: Option<Bytes>,
     branch: Option<Bytes>,
+    goodbye: Option<Bytes>,
     subscribers: Vec<Weak<StatusQueue>>,
 }
 
@@ -104,22 +93,30 @@ impl Board {
             .flatten()
     }
 
-    fn publish(&mut self, update: Update) {
+    fn publish(&mut self, line: StatusLine) {
+        if self.goodbye.is_some() {
+            return;
+        }
+        let goodbye = matches!(line, StatusLine::Goodbye);
+        let current = match &line {
+            StatusLine::Serve(_) => &mut self.serve,
+            StatusLine::Branch(_) => &mut self.branch,
+            StatusLine::Goodbye => &mut self.goodbye,
+        };
+        let Some(bytes) = encode(line) else {
+            return;
+        };
+        *current = Some(bytes.clone());
+
         let snapshot = self.snapshot();
         self.subscribers.retain(|queue| {
             let Some(queue) = queue.upgrade() else {
                 return false;
             };
-            queue.push(&update, snapshot.clone());
+            queue.push(&bytes, snapshot.clone(), goodbye);
             true
         });
     }
-}
-
-#[derive(Clone)]
-struct Update {
-    bytes: Bytes,
-    goodbye: bool,
 }
 
 #[derive(Default)]
@@ -155,38 +152,28 @@ pub(super) struct StatusQueue {
 struct Pending {
     initial: VecDeque<Bytes>,
     in_flight: usize,
-    updates: VecDeque<Update>,
+    updates: VecDeque<Bytes>,
+    goodbye: Option<Bytes>,
     closing: bool,
     dropped: bool,
 }
 
 impl StatusQueue {
-    fn push(&self, update: &Update, snapshot: impl Iterator<Item = Bytes>) {
+    fn push(&self, bytes: &Bytes, snapshot: impl Iterator<Item = Bytes>, goodbye: bool) {
         {
             let mut pending = self.pending.lock();
             if pending.closing || pending.dropped {
                 return;
             }
-            if pending.updates.len() == STATUS_QUEUE {
-                let goodbye = pending
-                    .updates
-                    .iter()
-                    .rev()
-                    .find(|entry| entry.goodbye)
-                    .cloned();
+            let full = pending.updates.len() == STATUS_QUEUE;
+            if full {
                 pending.updates.clear();
-                pending.updates.extend(snapshot.map(|bytes| Update {
-                    bytes,
-                    goodbye: false,
-                }));
-                let goodbye = if update.goodbye {
-                    Some(update.clone())
-                } else {
-                    goodbye
-                };
-                pending.updates.extend(goodbye);
-            } else {
-                pending.updates.push_back(update.clone());
+                pending.updates.extend(snapshot);
+            }
+            if goodbye {
+                pending.goodbye = Some(bytes.clone());
+            } else if !full {
+                pending.updates.push_back(bytes.clone());
             }
         }
         self.reader.wake();
@@ -210,7 +197,8 @@ impl StatusQueue {
         let bytes = pending
             .initial
             .pop_front()
-            .or_else(|| pending.updates.pop_front().map(|update| update.bytes))?;
+            .or_else(|| pending.updates.pop_front())
+            .or_else(|| pending.goodbye.take())?;
         pending.in_flight += 1;
         Some(bytes)
     }
@@ -222,7 +210,8 @@ impl Pending {
             || (self.closing
                 && self.in_flight == 0
                 && self.initial.is_empty()
-                && self.updates.is_empty())
+                && self.updates.is_empty()
+                && self.goodbye.is_none())
     }
 }
 

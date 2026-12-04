@@ -1,5 +1,7 @@
 //! Pump both directions of the WebSocket and apply the role's socket timers.
 
+use std::io::ErrorKind;
+
 use futures_util::stream::{SplitSink, SplitStream};
 use futures_util::{FutureExt, SinkExt, StreamExt, future::BoxFuture};
 use tokio::io::{AsyncWriteExt, DuplexStream};
@@ -11,6 +13,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::limits::{MESSAGE_BYTES, PING_INTERVAL};
 
+use super::heartbeat::HostPings;
 use super::lifecycle::{CloseRequest, Lifecycle};
 use super::pipe::{ByteStream, WriteBlocked, pipeline};
 use super::{Close, CloseCode, LinkEnd, Lost, Message, Socket, SocketError};
@@ -62,14 +65,25 @@ async fn drive(
     mut output: mpsc::Receiver<bytes::Bytes>,
 ) -> LinkEnd {
     let (mut sink, mut stream) = socket.split();
+    let pings = match role {
+        Role::Machine => None,
+        Role::Host => match HostPings::new() {
+            Ok(pings) => Some(pings),
+            Err(_) => {
+                return LinkEnd::Lost(Lost::Io {
+                    kind: ErrorKind::Other,
+                });
+            }
+        },
+    };
     lifecycle.start();
     let pong_pending = Notify::new();
     let pong_flushed = Notify::new();
     let stop = tokio::select! {
         biased;
         stop = control(role, &lifecycle, drained) => stop,
-        stop = receive(&mut stream, &mut input, role, &lifecycle, &pong_pending, &pong_flushed) => stop,
-        result = send(&mut sink, &mut output, role, &pong_pending, &pong_flushed) => {
+        stop = receive(&mut stream, &mut input, &lifecycle, pings.as_ref(), &pong_pending, &pong_flushed) => stop,
+        result = send(&mut sink, &mut output, pings.as_ref(), &pong_pending, &pong_flushed) => {
             Stop::End(result)
         }
     };
@@ -88,7 +102,7 @@ async fn drive(
 async fn send(
     sink: &mut SplitSink<Box<dyn Socket>, Message>,
     output: &mut mpsc::Receiver<bytes::Bytes>,
-    role: Role,
+    host_pings: Option<&HostPings>,
     pong_pending: &Notify,
     pong_flushed: &Notify,
 ) -> LinkEnd {
@@ -96,7 +110,12 @@ async fn send(
     pings.set_missed_tick_behavior(MissedTickBehavior::Skip);
     loop {
         let result = tokio::select! {
-            _ = pings.tick(), if matches!(role, Role::Host) => sink.send(Message::Ping(Default::default())).await,
+            _ = pings.tick(), if host_pings.is_some() => {
+                let Some(payload) = host_pings.and_then(HostPings::ping) else {
+                    return LinkEnd::Lost(Lost::Ended);
+                };
+                sink.send(Message::Ping(payload)).await
+            }
             _ = pong_pending.notified() => {
                 let result = sink.flush().await;
                 pong_flushed.notify_one();
@@ -113,16 +132,14 @@ async fn send(
 async fn receive(
     stream: &mut SplitStream<Box<dyn Socket>>,
     input: &mut DuplexStream,
-    role: Role,
     lifecycle: &Lifecycle,
+    host_pings: Option<&HostPings>,
     pong_pending: &Notify,
     pong_flushed: &Notify,
 ) -> Stop {
     while let Some(message) = stream.next().await {
         consume_budget().await;
-        if (matches!(role, Role::Machine) && message.is_ok())
-            || matches!(message, Ok(Message::Pong(_)))
-        {
+        if host_pings.is_none() && message.is_ok() {
             lifecycle.record_activity();
         }
         match message {
@@ -144,7 +161,11 @@ async fn receive(
                 pong_pending.notify_one();
                 pong_flushed.notified().await;
             }
-            Ok(Message::Pong(_)) => {}
+            Ok(Message::Pong(bytes)) => {
+                if host_pings.is_some_and(|pings| pings.acknowledge(&bytes)) {
+                    lifecycle.record_activity();
+                }
+            }
             Ok(Message::Close(close)) => return Stop::End(peer_close(close)),
             Err(SocketError::TooLarge) => {
                 return Stop::close(CloseCode::TOO_LARGE, lifecycle.deadline());
