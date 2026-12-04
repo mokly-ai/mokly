@@ -16,5 +16,6 @@
 - **Left out:** Reading the canvas line through the DOM couples Inspect to the canvas layout.
 - **Wider fix:** B.
 - **Previous examples:** `plans/follow-ups/highlight-reason-after-failed-details.md`.
+- **Related:** `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`: a shared fix. Its option D gives the `error` state of the viewer the code of its cause, as a `data-mokly-frame-error` attribute. B here gives the session one typed lifecycle state that carries the failure reason, so one design can serve both.
 - **Recommendation:** B. Both consumers then read one source of the reason.
 - **Action:** fix after merge, apply B, because it changes the frame registry and its inspection consumers for a secondary message.

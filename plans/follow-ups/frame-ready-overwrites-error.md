@@ -25,5 +25,6 @@
 - **Previous examples:** None found.
 - **Related:**
   - [viewer-refresh-next-cut.md](./viewer-refresh-next-cut.md): the same code, the frame hook in `frame_mount_hook.ts`. Its option B ends the hold of refreshes at the frame's `load` or `error`, at its unmount, or at a new `documentKey`.
+  - [frame-record-lacks-mount-rejection-code.md](./frame-record-lacks-mount-rejection-code.md): the same code. Its option D carries the code of the cause in the `error` state of each frame. B here keeps one status reducer for each session, and that reducer can carry the code, so one design can serve both.
 - **Recommendation:** A. It fixes the race in one place with a direct test.
 - **Action:** fix after merge, apply A, because the defect exists on `origin/main` and is outside the change that found it.
