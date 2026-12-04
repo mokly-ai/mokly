@@ -6,7 +6,7 @@ plan, as the `plans` skill says. Cal approved the plan on 2026-12-04 ("plan
 is approved"). The same day, agents-panel decision 180 narrowed it to v1:
 Mokly's own E2B sandboxes only, with Claude only. The parts that only
 members' own machines need are under "Later work". Cal answered decision
-202 on 2026-12-04. Decisions 200 and 201 are open.
+202 on 2026-12-04. Decisions 200, 201 and 203 are open.
 
 Mokly Cloud adds an agents panel beside its viewer, in the
 [agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md)
@@ -407,6 +407,73 @@ Not chosen:
 
 Left out: deleting a code during its exchange, because an expired, unused
 code still keeps its row.
+
+### 203. A link upgrade during shutdown (open)
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium.
+- **Source:** Review, item 275 of the Milestone 8 review. It is the blocked
+  wider fix of its findings 263 and 270.
+- **Category:** Product bug.
+- **Location:** `crates/mkc-api/src/connect/link/handshake.rs:79`,
+  `crates/mkc-api/src/connect/link/maintenance.rs:58`, and the "Link
+  Upgrade" table of `docs/protocol/cloud/connected-machines.md`.
+- **Terms:**
+  - **Link upgrade:** the `GET /v1/connect/link` request that becomes the
+    WebSocket of a link.
+  - **Shutdown wait:** up to 10 seconds in which a stopping API replica
+    closes each link socket with code 1001 before the process exits.
+- **Background:** On `SIGTERM`, a replica closes each link socket with 1001,
+  so that each machine reconnects to another replica. An upgrade that began
+  before the stop can finish its token lookup after the shutdown wait. The
+  upgrade table has no row for a replica that is shutting down.
+- **Problem:** No requirement says what a stopping replica answers to a link
+  upgrade. The deferred direct fix still answers 101 and opens a socket that
+  it closes a moment later.
+- **Impact if no action:** The listener already closes a late socket with
+  1001 at once, but nothing waits for that close. If the process exits
+  first, the socket drops with no close code. In both cases the machine
+  reconnects.
+- **Root question:** Which link upgrades does a stopping replica still
+  admit, so that each socket that it admits closes with 1001 before the
+  process exits? The options check of 2026-12-04 rewrote this question.
+- **Options:**
+  - **A.** Accept the upgrade, and close the socket with 1001 inside the same
+    10-second wait. The contract does not change. Effort: Small.
+  - **B.** Refuse each upgrade with 503 `unavailable` once shutdown starts,
+    checked in one admission step under the registry lock. Add a row to the
+    upgrade table, and widen the meaning of `unavailable` in `rest-api.md`.
+    `mokly connect` already retries after a 503. Effort: Medium.
+  - **C.** B with a new reason, such as `shutting-down`, chosen together with
+    the reasons of decision 201. Effort: Medium.
+  - **D.** B, built as one admission step under the registry lock that takes a
+    shutdown-wait token before the 101, as the live channel does. The stop
+    check also runs before the token lookup. The upgrade table gets one row
+    before the token row: "The replica is not shutting down and holds fewer
+    links than its cap: 503 `unavailable`". The Milestone 9 cap reuses the
+    same step. During shutdown or at the cap, a bad token then gets 503 in
+    place of 401, and the machine's retry gets 401 from another replica.
+    Added by the options check. Effort: Medium.
+- **Left out:**
+  - A late socket that ends with no close code, because it breaks the 1001
+    rule of the connected machines page.
+  - A readiness probe that fails at the stop, because it does not stop
+    requests already in progress. A `preStop` delay can join any option in
+    Milestone 9.
+- **Assumptions:** All options keep the 1001 close of every held socket at
+  shutdown, from the connected machines page.
+- **Wider fix:** D. It prevents every admission condition that changes
+  between the check and the socket's registration: the stop now, the cap
+  later. The plan first named B. The options check changed it to D.
+- **Previous examples:** Commit `56c586ed0` handles a build claim that returns
+  after shutdown starts.
+- **Related:** Decision 201 changes the same upgrade table, so both can be
+  answered together.
+- **Recommendation:** D. No admitted socket can be dropped at any timing, and
+  the cap needs the same step. The plan first recommended B, and the options
+  check refined it to D. A is right if no new refusal is wanted now.
+- **Action:** ask the user, because B, C and D add a refusal that the
+  upgrade table does not list, and the always-on rules give a new rejection
+  to the user.
 
 ## Design
 
@@ -1056,6 +1123,16 @@ Depends on: 8
       windows included, against the memory
       limit of the API container. Save the measurement under
       `.context/mokly-connect/`.
+- [ ] Forward only an allow list of the request fields that serve reads,
+      through a typed screen request that the internal route builds and that
+      can hold only those fields. Derive the list from the reads of
+      `crates/mokly-server`, and state the rule in the screen sentence of
+      `docs/protocol/cloud/connected-machines.md`. My call of 2026-12-04,
+      from item 274 of the Milestone 8 review (B with C).
+- [ ] Build the cap as one admission step under the link registry lock that
+      takes a shutdown-wait token before the 101, so that two upgrades at the
+      cap cannot both get in. Whether a stopping replica also refuses waits
+      for decision 203.
 - [ ] Test a replica restart: the link comes back on another replica, its
       state goes offline and online, and screen requests reach it.
 
