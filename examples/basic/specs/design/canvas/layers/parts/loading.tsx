@@ -3,7 +3,6 @@ import { CANVAS_ENTRIES } from "../../parts/entries.js";
 import { shownFrames } from "../../parts/inspect_layers.js";
 import { WelcomeInspect } from "../../parts/inspect_welcome.js";
 import { WELCOME_INSTANCES } from "../../parts/instance_records.js";
-import { WELCOME_LAYERS } from "../../parts/layer_screens.js";
 import { ScreenSelection } from "../../parts/selection_stage.js";
 import { CanvasShell } from "../../parts/shell.js";
 import { FITS, WELCOME_VIEW, welcomeFrames } from "../../parts/sketches.js";
@@ -16,9 +15,10 @@ import { LAYERS_PAGES as L } from "./destinations.js";
  * Inspect opens, while each frame's element details load: the Layers tree
  * lists the component rows alone, closed, under a head that says the
  * details load, and the Selection section says so above its hint. The row
- * of View details opens its selection while the details load; every other
- * row opens its canonical selection. On a phone, the expanded Inspect sheet
- * lists the page of the frame that the compact form shows.
+ * of View details opens the selection that its instance record names for
+ * the time while the details load, and every other row opens its canonical
+ * selection. On a phone, the expanded Inspect sheet lists the page of the
+ * frame that the compact form shows.
  */
 export function LoadingInspect({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.welcome;
@@ -35,9 +35,6 @@ export function LoadingInspect({ viewport }: { viewport: ArtboardViewport }) {
           design={L.layersLoading}
           elementDetails="loading"
           frames={shownFrames(frames, viewport)}
-          rowLinks={
-            new Map([[WELCOME_LAYERS.details, L.layersLoadingSelected]])
-          }
         />
       }
       sheet="panel"

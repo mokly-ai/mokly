@@ -11,9 +11,11 @@ import {
   scopeViolations,
 } from "./helpers/design_catalogue_checks.js";
 import { highlightViolations } from "./helpers/design_highlight.js";
+import { nestedLabelViolations } from "./helpers/design_label_places.js";
 import {
   layersHeadLines,
   layersRows,
+  loadingLayersViolations,
   selectedLayersRows,
 } from "./helpers/design_layers.js";
 import {
@@ -165,6 +167,9 @@ test(
         ],
         view.route,
       );
+    // While element details load, each copy of Inspect lists the component
+    // rows alone, and its Layers head and Selection section say so.
+    assert.deepEqual(loadingLayersViolations(catalogue), []);
   },
 );
 
@@ -236,7 +241,9 @@ test(
   "each artboard draws Highlight components in the shell's state",
   setup,
   async () => {
-    assert.deepEqual(highlightViolations(await served()), []);
+    const catalogue = await served();
+    assert.deepEqual(highlightViolations(catalogue), []);
+    assert.deepEqual(nestedLabelViolations(catalogue), []);
   },
 );
 

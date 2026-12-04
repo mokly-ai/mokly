@@ -365,6 +365,12 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/layers/default/highlight-nested-closed",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/layers/default"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/layers/default/loading",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/layers/default"

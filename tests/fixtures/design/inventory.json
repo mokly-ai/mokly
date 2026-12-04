@@ -66,6 +66,7 @@
     "design/canvas/layers/default/closed",
     "design/canvas/layers/default/highlight",
     "design/canvas/layers/default/highlight-nested",
+    "design/canvas/layers/default/highlight-nested-closed",
     "design/canvas/layers/default/loading",
     "design/canvas/layers/default/loading-selected",
     "design/canvas/layers/element",

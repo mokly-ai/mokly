@@ -52,6 +52,11 @@ export interface CanvasInstance extends SketchMeasure {
   source: string;
   /** The artboard that shows the instance selected. */
   page: CanvasDestination;
+  /**
+   * The artboard that shows the instance selected while its frame's element
+   * details load, where one exists.
+   */
+  loadingPage?: CanvasDestination | undefined;
   /** The Canvas artboard that opens the instance's component, if any. */
   componentPage?: CanvasDestination | undefined;
 }

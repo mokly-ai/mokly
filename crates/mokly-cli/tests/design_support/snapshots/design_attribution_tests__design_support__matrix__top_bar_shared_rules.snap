@@ -76,6 +76,7 @@ design/library/chrome/top-bar -> design/canvas/layers/default
 design/library/chrome/top-bar -> design/canvas/layers/default/closed
 design/library/chrome/top-bar -> design/canvas/layers/default/highlight
 design/library/chrome/top-bar -> design/canvas/layers/default/highlight-nested
+design/library/chrome/top-bar -> design/canvas/layers/default/highlight-nested-closed
 design/library/chrome/top-bar -> design/canvas/layers/default/loading
 design/library/chrome/top-bar -> design/canvas/layers/default/loading-selected
 design/library/chrome/top-bar -> design/canvas/layers/element

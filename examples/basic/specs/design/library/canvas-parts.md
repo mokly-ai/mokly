@@ -104,7 +104,9 @@ on a phone its frame of the scheme that the artboard renders in.
 `../canvas/parts/instance_records.ts` holds each entry's instance records,
 with each instance's frame, outer box, border, and padding, from which the
 box model and the samples of `inspector/box-model` and `canvas/selection`
-derive their sizes. `../canvas/elements/parts/records.ts` holds the element
+derive their sizes. A record can also name the artboard that shows its
+instance selected while the frame's element details load, which the
+instance's Layers row opens whenever the tree shows them loading. `../canvas/elements/parts/records.ts` holds the element
 records of the Element selection states in the same form, with each element's
 owner and source. `../canvas/parts/layer_screens.ts` and
 `../canvas/parts/layer_components.ts` hold the Layers trees of the depicted
