@@ -32,12 +32,20 @@ It presses **Continue in browser**, captures the connect address, issues a grant
 through the real browser page and API, and delivers it through a second launch.
 It also opens a used grant, then a valid grant on the same callback route, and
 proves that a new document signs in. It reads the clipboard from the main
-process and awaits the result. It saves screenshots under `.context/m5/`.
+process and awaits the result. It saves screenshots under `.context/m5/` only
+when `MKC_DESKTOP_CAPTURES=1` is set, as in
+`MKC_DESKTOP_CAPTURES=1 cargo xtask check --suite cloud-desktop`. CI does not
+set the variable. No check reads the screenshots, and every check runs with or
+without the variable.
 
 ## Evidence of a Failed Run
 
-A failed Electron capture prints the last 200 lines of the launch's Chromium
-log. Each launch also writes a frame record beside its Chromium log in the
+Each launch writes a Chromium log in its profile. Every Chromium process of
+the launch, the GPU process included, writes to that one log. With
+`MKC_DESKTOP_CAPTURES=1`, the log also holds Chromium's level-1 verbose lines,
+and a failed screenshot of an Electron window prints the error and the whole
+Chromium log of the window's launch.
+Each launch also writes a frame record beside its Chromium log in the
 profile. The record starts after the first document of the launch. It has
 one JSON line for each frame event: a frame element that the window adds or
 removes, a `load` event, a change of a frame's state, sandbox or source, a
@@ -66,7 +74,7 @@ failed close never replaces the first error of the run.
 - [Profile run](./profile-run.ts): the `shell` fixture of the test and
   `withProfile` of the global setup, which keep the profile of a failed run.
 - [Shell helpers](./shell.ts) and [launch output](./electron-output.ts): each
-  launch with its Chromium log and frame record, and the printout of a kept
-  profile.
+  launch with its Chromium log and frame record, the screenshots on request,
+  and the printout of a kept profile.
 - [Frame record](./frame-record.ts): the init script and the binding that
   write the record.
