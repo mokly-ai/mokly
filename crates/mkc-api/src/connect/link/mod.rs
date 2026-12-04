@@ -56,6 +56,8 @@ pub trait LinkListener: Send + Sync {
     fn upgrade(&self, request: Request) -> BoxFuture<'_, Result<Response, UpgradeError>>;
 
     /// Send a screen request to the replica that holds the link.
+    /// After `Ok`, a socket close or a dropped replica connection fails the response body with a
+    /// [`BodyError`](mokly_link::channel::BodyError).
     fn screen(
         &self,
         link_id: Uuid,

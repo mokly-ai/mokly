@@ -60,7 +60,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels: { kubernetes.io/metadata.name: mkc-preview-system }
-      ports: [{ protocol: TCP, port: 8080 }]
+      ports: [{ protocol: TCP, port: http }]
     - from:
         - podSelector:
             matchLabels: { app.kubernetes.io/name: catalogue }
@@ -80,7 +80,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels: { kubernetes.io/metadata.name: mkc-preview-system }
-      ports: [{ protocol: TCP, port: 8080 }]
+      ports: [{ protocol: TCP, port: http }]
 
 ---
 # Source: mokly-cloud/templates/network-preview.yaml
@@ -96,7 +96,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels: { kubernetes.io/metadata.name: mkc-preview-system }
-      ports: [{ protocol: TCP, port: 8080 }]
+      ports: [{ protocol: TCP, port: http }]
   egress:
     - to:
         - podSelector:

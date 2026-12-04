@@ -17,7 +17,8 @@ use hyper::server::conn::http1;
 use hyper::service::service_fn;
 use hyper_util::rt::TokioIo;
 use mkc_store_interface::connect_socket::TokenLink;
-use tokio::io::{AsyncWriteExt, DuplexStream, duplex};
+use mokly_link::socket::{self, Socket};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream, duplex};
 use tokio::sync::oneshot;
 use tokio_util::task::AbortOnDropHandle;
 use unimock::{MockFn, Unimock, matching};
@@ -57,25 +58,28 @@ fn listener(cap: usize) -> ConnectLinkListener {
 }
 
 /// Holds the HTTP connection before the 101 is written to the peer.
-struct PendingUpgrade {
+pub(super) struct PendingUpgrade {
     client: DuplexStream,
     server: AbortOnDropHandle<Result<(), hyper::Error>>,
+    respond: oneshot::Sender<Response>,
 }
 
 impl PendingUpgrade {
-    async fn start() -> (Self, Request) {
+    /// Send a valid upgrade request through an in-memory connection.
+    pub(super) async fn start() -> (Self, Request) {
         let (mut client, server) = duplex(1024);
         let (request, received) = oneshot::channel();
-        let request = Mutex::new(Some(request));
+        let (respond, response) = oneshot::channel();
+        let exchange = Mutex::new(Some((request, response)));
         let route = service_fn(move |incoming: hyper::Request<hyper::body::Incoming>| {
-            request
-                .lock()
-                .unwrap()
-                .take()
-                .unwrap()
-                .send(incoming.map(Body::new))
-                .unwrap();
-            pending::<Result<Response, Infallible>>()
+            let (request, response) = exchange.lock().unwrap().take().unwrap();
+            request.send(incoming.map(Body::new)).unwrap();
+            async move {
+                match response.await {
+                    Ok(response) => Ok::<_, Infallible>(response),
+                    Err(_) => pending().await,
+                }
+            }
         });
         let server = AbortOnDropHandle::new(tokio::spawn(
             http1::Builder::new()
@@ -98,13 +102,42 @@ impl PendingUpgrade {
             .await
             .unwrap();
         let request = guarded(received).await.unwrap();
-        (Self { client, server }, request)
+        (
+            Self {
+                client,
+                server,
+                respond,
+            },
+            request,
+        )
     }
 
-    async fn fail(self) {
+    /// Write the response and take over the client stream after the 101.
+    pub(super) async fn connect(self, response: Response) -> Box<dyn Socket> {
+        let Self {
+            client,
+            server,
+            respond,
+        } = self;
+        respond.send(response).unwrap();
+        let mut client = BufReader::new(client);
+        let mut line = String::new();
+        guarded(client.read_line(&mut line)).await.unwrap();
+        assert!(line.starts_with("HTTP/1.1 101 "), "{line:?}");
+        while line != "\r\n" {
+            line.clear();
+            assert!(guarded(client.read_line(&mut line)).await.unwrap() > 0);
+        }
+        guarded(server).await.unwrap().unwrap();
+        socket::client(client)
+    }
+
+    /// End the HTTP connection before sending a response.
+    pub(super) async fn fail(self) {
         let Self {
             client: _client,
             server,
+            respond: _respond,
         } = self;
         server.abort();
         assert!(guarded(server).await.unwrap_err().is_cancelled());

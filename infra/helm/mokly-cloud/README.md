@@ -112,6 +112,22 @@ memory of one busy link, about 36 MiB, against the 1.5 GiB memory limit of the
 API container. Review the cap when you change that limit or the upload budget.
 Invalid types and ranges fail schema validation before a workload is rendered.
 
+## Network Policies
+
+The NetworkPolicy `mokly-cloud` selects every pod. In Cloud SQL mode, the
+helper `mkc.stableNetworkSpec` gives it the public ingress and the egress to
+DNS, metadata, Cloud SQL and public HTTPS. The chart renders that spec as the
+pre-install and pre-upgrade hook `mokly-cloud`, so that the migration Job of
+a first install runs under it, and as the ordinary `mokly-cloud-serving`. On
+each upgrade, Helm deletes the hook and creates it again. A policy that
+selects a pod isolates it, so in that gap the connect policies alone would
+isolate the API and catalogue pods. The ordinary copy keeps the rules during
+the gap and after a failed create, and a rollback restores it, unlike the hook.
+
+The public ingress rule admits the load balancer ranges only on the named port
+`http` of each pod. So no public port number opens the `connect` port of the
+API. Preview controller rules also name `http`, and egress rules use numbers.
+
 ## Preview Values And Origins
 
 `render-values.py preview-pr-N` supplies `environment: preview-pr`, integer
@@ -240,7 +256,8 @@ python3 infra/helm/tests/check.py --update
 ```
 
 The Helm check validates goldens, rejected inputs, runtime-setting documentation
-parity and the union of network permissions, using the locked YAML parser
+parity and the union of network permissions, also for each stable render with
+its hooks removed, using the locked YAML parser
 installed by `npm ci`. Use `--update` only for an intentional
 template change, review every generated diff, then rerun the checks.
 
@@ -257,7 +274,8 @@ template change, review every generated diff, then rerun the checks.
 - `templates/workloads.yaml` — the three Deployments; the namespace-mode API uses `Recreate`.
 - `templates/migration.yaml`, `templates/database-reset.yaml` and `templates/bootstrap.yaml` — the stable migration Job, the reset hook, and the service accounts and CSI classes.
 - `templates/ingress.yaml` and `templates/certificate.yaml` — the GCE paths, the PR Ingresses for regular, live and connect requests, and `Certificate/catalogue-tls`.
-- `templates/network-policy.yaml`, `templates/network-preview.yaml` and `templates/_network.tpl` — the default-deny policies and their preview egress rules.
+- `templates/_network.tpl` — `mkc.stableNetworkSpec`, the spec of the stable policy with its public ingress rule on the named `http` port, and the preview DNS, HTTPS and database-client rules.
+- `templates/network-policy.yaml` and `templates/network-preview.yaml` — the stable policy as the hook `mokly-cloud` and as the ordinary `mokly-cloud-serving` in Cloud SQL mode, and the default-deny policies of namespace mode.
 - `templates/network-connect.yaml` — `api-connect-ingress` and `api-connect-egress`, the NetworkPolicies of the API's `connect` port in both database modes.
 - `templates/services.yaml` — the Services and BackendConfigs, including `api-live` and `api-connect` in stable environments.
 - `templates/scaling.yaml` and `templates/maintenance.yaml` — the stable autoscalers and disruption budgets, and the maintenance CronJobs.

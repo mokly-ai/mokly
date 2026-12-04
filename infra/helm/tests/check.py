@@ -16,6 +16,7 @@ from namespace_contract import (
     check_preview_seed,
     check_preview_sign_in_rollout_marker,
 )
+from network_contract import check_stable_network_without_hooks, check_stable_port_collision
 from runtime_settings import check_runtime_settings
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -79,6 +80,9 @@ def check(update=False):
             renders[environment] = rendered
             documents = chart_support.parse_yaml(rendered)
             check_connect_workload(documents, 8090, 14)
+            if environment != "preview-pr":
+                check_stable_network_without_hooks(documents)
+                print(f"PASS Helm {environment} network without hooks, builds enabled")
             for workload in ("api", "app", "catalogue"):
                 spec = chart_support.resource(documents, "Deployment", workload)["spec"]
                 min_ready = spec.get("minReadySeconds", 0)
@@ -90,7 +94,10 @@ def check(update=False):
             check_preview_seed(documents, environment)
             marker = ROLLOUT_MARKER if environment == "preview-pr" else None
             check_preview_sign_in_rollout_marker(documents, marker)
-            check_builds(rendered, options, run, GOLDEN, environment, update)
+            builds_disabled = check_builds(rendered, options, run, GOLDEN, environment, update)
+            if builds_disabled is not None:
+                check_stable_network_without_hooks(chart_support.parse_yaml(builds_disabled))
+                print(f"PASS Helm {environment} network without hooks, builds disabled")
             api = chart_support.resource(documents, "Deployment", "api")
             catalogue = chart_support.resource(documents, "Deployment", "catalogue")
             api_container = api["spec"]["template"]["spec"]["containers"][0]
@@ -129,6 +136,12 @@ def check(update=False):
             )
             assert disabled_env["MKC_UPLOAD_BLOB_GZIP"] == {"value": "false"}
             if environment == "production":
+                collision = run([
+                    "helm", "template", "mokly-cloud", *options,
+                    "--set", "app.port=8090,api.connectPort=8090",
+                ])
+                check_stable_port_collision(chart_support.parse_yaml(collision))
+                print("PASS Helm production network with matching app and connect port numbers")
                 maximum = "9007199254740991"
                 tuning = Path(temporary) / "tuning.yaml"
                 tuning.write_text(
@@ -201,7 +214,7 @@ def check(update=False):
                 assert "preview-sign-in" not in rendered
                 assert 'automountServiceAccountToken: true' not in rendered
                 assert 'helm.sh/hook-weight: "0"' in migration
-                for kind, count in (("SecretProviderClass", 2), ("BackendConfig", 5),
+                for kind, count in (("SecretProviderClass", 2), ("BackendConfig", 5), ("NetworkPolicy", 4),
                                     ("HorizontalPodAutoscaler", 3), ("PodDisruptionBudget", 3), ("Job", 1)):
                     assert rendered.count(f"\nkind: {kind}\n") == count, kind
                 assert 'securityPolicy:' in rendered

@@ -586,10 +586,13 @@ zero persisted workload, network or CSI resources. This is a render/admission
 proof only; it neither installs the release nor clears the cache-rule gate.
 
 The renderer requires built Artifact Registry digests for all three workloads. The wrapper creates the namespace and loads `origin-tls`.
-Helm creates the ServiceAccounts, SecretProviderClass and NetworkPolicy as
-pre-install/pre-upgrade hooks at weight -5, retained until the next hook execution.
-The policy restricts migration egress even on the first install. The migration
-Job runs at weight 0, with a deadline and zero retries. Direct
+Helm creates the ServiceAccounts, SecretProviderClass and NetworkPolicy
+`mokly-cloud` as pre-install/pre-upgrade hooks at weight -5, retained until the
+next hook execution. The policy restricts migration egress even on the first
+install. The chart also renders the same policy spec as the ordinary
+NetworkPolicy `mokly-cloud-serving`. It keeps the rules of the serving pods in
+force while Helm deletes and creates the hook again during an upgrade. The
+migration Job runs at weight 0, with a deadline and zero retries. Direct
 `helm upgrade --install` also orders prerequisites correctly when the namespace
 and TLS secret exist. All three ServiceAccounts disable Kubernetes token
 automount; workloads use Workload Identity/CSI and do not call the Kubernetes API.
@@ -888,10 +891,13 @@ and the chart has no rollback hook:
 - `database-reset.yaml` creates the Jobs `mokly-cloud-reset-database` and
   `mokly-cloud-grant-database` during a reset.
 
-After a rollback, the bootstrap objects and the network policy keep the form of
-the newer release until the next upgrade replaces them. Helm deletes each Job
-when it succeeds. A failed Job stays until the next run of that hook, so its
-logs stay readable.
+After a rollback, the bootstrap objects and the hook policy `mokly-cloud` keep
+the form of the newer release until the next upgrade replaces them. The
+ordinary NetworkPolicy `mokly-cloud-serving`, which each release renders with
+the rules of its hook policy, is part of the release manifest. So the rollback
+brings back its earlier form, or deletes it when the restored revision has
+none. Helm deletes each Job when it succeeds. A failed Job stays until the next
+run of that hook, so its logs stay readable.
 
 Reconcile the kept objects with the restored revision `N`. In
 `helm history mokly-cloud -n "mkc-$ENVIRONMENT"`, `N` is the revision before
@@ -916,5 +922,5 @@ kubectl -n "mkc-$ENVIRONMENT" apply -f .context/restored-hooks.yaml
 ```
 
 Do not delete these objects. Serving pods need the ServiceAccounts and the
-SecretProviderClasses. The network policy limits the traffic of every pod in
-the namespace.
+SecretProviderClasses. The policy `mokly-cloud` limits the traffic of every pod
+in the namespace.

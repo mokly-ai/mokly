@@ -172,19 +172,33 @@ requires. A target with no origin-form path gives
 
 `screen` uses the socket of the link when this replica holds one. Else it
 reads the replica that the link record names and the internal address in the
-row of that replica, and it sends the request there once. It gives
-`ScreenError::Offline` when no online, current link of a running sandbox has
-that ID, and `NotHeld` when the named replica holds no socket of the link. It
-gives `Unreachable` when the named replica has no address, refuses the
-connection, or drops it before the answer starts.
+row of that replica, and it sends the request there once. `screen` never
+retries, so its caller decides whether to send a request again. No production
+code calls `screen` yet.
 
-`HyperReplicaScreenClient` also gives `Unreachable` when the connection to the
-replica takes more than 5 seconds. It sets no limit on the answer, so a
-replica that accepts the connection and never answers keeps the request
-waiting. The caller must set its own time limit. A socket that closes during
-the request gives `Closed`, and a failed store read or a failed send on the
-socket gives `Failed`. `screen` never retries, so its caller decides whether
-to send a request again. No production code calls `screen` yet.
+`screen` gives a `ScreenError` only before the answer starts. Before it sends
+the request, it gives `ScreenError::Failed` when the store read fails, and
+`Offline` when no online, current link of a running sandbox has that ID. It
+gives `NotHeld` when the link record names this replica, but this replica
+holds no socket of the link. It gives `Unreachable` when the named replica has
+no address. On a socket that this replica holds, `Closed` means that the
+socket had already closed, so the request did not go out. A socket that
+closes while the request goes out or waits for its headers gives `Failed`.
+
+`HyperReplicaScreenClient` gives `Unreachable` when the named replica refuses
+the connection, takes more than 5 seconds to open it, or drops it before the
+answer starts. It sets no limit on the answer, so a replica that accepts the
+connection and never answers keeps the request waiting. The caller must set
+its own time limit. The internal route of the named replica marks its own
+failures. The client maps the marker `not-held` to `NotHeld`, `closed` to
+`Closed` and each other marker to `Failed`. It passes on an answer with no
+marker as the answer of the machine. So an error of the HTTP parser of the
+named replica, such as 431 for a request with very many field lines, reaches
+the caller as an answer, not as a `ScreenError`.
+
+After `screen` returns `Ok`, the caller reads the body of the answer as a
+stream. A socket that closes, or a connection to the named replica that
+drops, then fails the body with a `BodyError`, not with a `ScreenError`.
 
 `bind_internal` binds the internal address, which the application takes from
 `MKC_CONNECT_INTERNAL_ADDRESS`, and keeps the bound address with its real

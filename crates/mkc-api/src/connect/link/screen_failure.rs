@@ -13,9 +13,9 @@ pub(super) enum ScreenFailure {
     Invalid,
     /// The replica has no socket for this link.
     NotHeld,
-    /// The socket closed during the request.
+    /// The socket had already closed, so the request did not go out.
     Closed,
-    /// The socket could not send the request or receive a response.
+    /// The socket could not send the request or receive its response headers.
     Failed,
 }
 

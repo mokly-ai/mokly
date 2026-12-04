@@ -37,6 +37,39 @@ spec:
       ports: [{ protocol: TCP, port: 8090 }]
 
 ---
+# Source: mokly-cloud/templates/network-policy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mokly-cloud-serving
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - ipBlock: { cidr: 130.211.0.0/22 }
+        - ipBlock: { cidr: 35.191.0.0/16 }
+      ports:
+        - { protocol: TCP, port: http }
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+        - ipBlock: { cidr: 169.254.20.10/32 }
+      ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
+    - to: [{ ipBlock: { cidr: 169.254.169.254/32 } }]
+      ports: [{ protocol: TCP, port: 80 }]
+    - to: [{ ipBlock: { cidr: 10.30.0.0/16 } }]
+      ports: [{ protocol: TCP, port: 3307 }]
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]
+      ports: [{ protocol: TCP, port: 443 }]
+
+---
 # Source: mokly-cloud/templates/scaling.yaml
 apiVersion: policy/v1
 kind: PodDisruptionBudget
@@ -1112,9 +1145,7 @@ spec:
         - ipBlock: { cidr: 130.211.0.0/22 }
         - ipBlock: { cidr: 35.191.0.0/16 }
       ports:
-        - { protocol: TCP, port: 8080 }
-        - { protocol: TCP, port: 8080 }
-        - { protocol: TCP, port: 8080 }
+        - { protocol: TCP, port: http }
   egress:
     - to:
         - namespaceSelector:

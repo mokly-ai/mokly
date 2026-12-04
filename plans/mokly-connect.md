@@ -1399,7 +1399,8 @@ Depends on: 8
         socket and takes its shutdown-wait token before the 101.
         Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
   - [ ] Refuse an upgrade on a stopping replica in the same step, if decision
-        203 chooses a refusal.
+        203 chooses a refusal. Its row in the upgrade table refers to the count
+        of the "Limits" section, not to the links that a replica holds.
         Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
 - [x] Test a replica restart: the link comes back on another replica, its
       state goes offline and online, and screen requests reach it.
@@ -1453,8 +1454,45 @@ My calls of 2026-12-04, made while Milestone 9 built the routing and the cap:
 - `MKC_CONNECT_INTERNAL_ADDRESS` defaults to `127.0.0.1:0`, and Helm sets
   `$(MKC_POD_IP):8090`. Reason: local servers and tests then need no setting.
 - The two connect NetworkPolicies are plain chart resources in both modes,
-  not Helm hooks. Reason: they only add allowed flows, so no install order
-  needs them first, and a namespace render forbids hooks.
+  not Helm hooks. Reason: no hook pod uses the connect port, so no install
+  order needs them first, and a namespace render forbids hooks. A policy that
+  selects a pod isolates that pod. So `api-connect-ingress` isolates the
+  ingress of the API pods, and `api-connect-egress` isolates the egress of
+  the API and catalogue pods. These pods need the rules of the stable policy
+  for every other flow, as the next call says. Review round 2 of Milestone 9
+  corrected this call on 2026-12-04. Its first reason said that the two
+  policies only add allowed flows.
+- My call of 2026-12-04, from items 307 and 308 of review round 2 of
+  Milestone 9 (307 G, 308 D), on the NetworkPolicies of the chart:
+  - The public ingress rule of the stable policy names the port `http`, not
+    the numbers of the public ports. Reason: the rule selects every pod, so
+    each public port number was open on every pod. An app port of 8090 then
+    admitted the Google load balancer ranges to the internal route of the
+    API pods, which also listens on 8090. With the name, each pod admits
+    those ranges only on its own `http` container port. In PR previews, the
+    controller ingress rule of each workload also names `http`. Egress rules
+    keep port numbers. A web search found no official GKE statement that
+    standard NetworkPolicy ingress rules with named ports work on Dataplane
+    V2, and upstream Cilium supports them. So the PR preview smoke check of
+    this plan's pull request into `main` proves named ingress ports on the
+    shared cluster before any stable rollout.
+  - In Cloud SQL mode, one helper renders the spec of the stable policy, and
+    the chart renders that spec twice: as the pre-install and pre-upgrade
+    hook `mokly-cloud`, so that the migration Job of a first install runs
+    under it, and as the ordinary NetworkPolicy `mokly-cloud-serving`, with
+    no hook annotations. Reason: on each stable
+    upgrade, Helm deletes the hook and creates it again
+    (`before-hook-creation`). In that gap, the connect policies alone
+    selected the API and catalogue pods. So the API pods lost public
+    ingress, and the API and catalogue pods lost DNS, metadata, Cloud SQL
+    and HTTPS, until the hook existed again, and for good if its create
+    failed. The ordinary copy keeps the rules during the gap, and a
+    `helm rollback` restores it, unlike the hook. The connect rules in the
+    hook, in place of the ordinary copy, were rejected. Then no policy would
+    isolate the API pods during a gap or after a failed create, so the
+    unauthenticated internal route would be open to every pod of the shared
+    cluster. A contract case checks each stable render with every hook
+    document removed.
 - `screen` never retries. It reports `Offline`, `NotHeld`, `Unreachable`,
   `Closed` or `Failed`, and the caller decides. Reason: only the caller, the
   session host of the agents panel, knows whether a request is safe to send

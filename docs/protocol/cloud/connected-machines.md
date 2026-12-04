@@ -87,11 +87,11 @@ in a Mokly sandbox. The agents panel checks the sender of each message.
 reads the link token from `Authorization: Bearer`. It reads no session and
 needs no CSRF token. The API checks an upgrade in the order below.
 
-| Check                                                                   | Refusal                    |
-| ----------------------------------------------------------------------- | -------------------------- |
-| The request asks for a WebSocket upgrade with a bearer token            | 400 `validation-failed`    |
-| The token names a current link, not replaced, whose sandbox record runs | 401, reason not chosen yet |
-| The replica holds fewer link sockets than its cap                       | 503 `unavailable`          |
+| Check                                                                    | Refusal                    |
+| ------------------------------------------------------------------------ | -------------------------- |
+| The request asks for a WebSocket upgrade with a bearer token             | 400 `validation-failed`    |
+| The token names a current link, not replaced, whose sandbox record runs  | 401, reason not chosen yet |
+| The replica has a free slot of its cap, as [Limits](#limits) counts them | 503 `unavailable`          |
 
 A successful upgrade answers 101. A new socket of a link closes the earlier
 socket of that link.
@@ -222,10 +222,13 @@ says.
 ## Limits
 
 Each API process has a cap on its link sockets, as a deployment setting. The
-default cap is 14. A socket counts toward the cap from its upgrade until the
-replica finishes with the closed socket, which includes the release of its
-claim. A replica at its cap refuses an upgrade with 503 `unavailable`, and
-`mokly connect` retries after its delay.
+default cap is 14. Each link socket uses one slot of the cap. Its slot starts
+when its upgrade passes the cap check, before the 101. The slot ends when the
+replica has finished with the closed socket, which includes the release of
+its claim. A replica at its cap refuses an upgrade with 503 `unavailable`, and
+`mokly connect` retries after its delay. Decision: the slot starts at the cap
+check, before the 101, not when the socket opens, so that two upgrades for the
+last slot cannot both get the 101.
 
 The default of the cap comes from a measurement of the memory of one busy
 link against the memory limit of the API container. One busy link costs the
