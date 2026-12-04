@@ -3,7 +3,9 @@ import { SkeletonCircle } from "@firna/ui/skeleton";
 import { displayName } from "../api/labels";
 import type { User } from "../api/types";
 import { site } from "../config";
+import { dashboardPath } from "../navigation/paths";
 
+import { AppLink } from "./app-link";
 import { PersonAvatar } from "./controls";
 import { TextBar } from "./placeholders";
 
@@ -68,6 +70,18 @@ export function Brand({ compact = false }: { compact?: boolean }) {
     <span className="review-brand">
       {compact ? <MoklyMark size={22} /> : <Wordmark />}
     </span>
+  );
+}
+
+/**
+ * On the signed-in account screens the mark opens `/dashboard`, which returns
+ * the reader to their last project, or to the first step they have left.
+ */
+export function HomeBrand() {
+  return (
+    <AppLink href={dashboardPath} className="review-brand" label="Mokly home">
+      <Wordmark />
+    </AppLink>
   );
 }
 

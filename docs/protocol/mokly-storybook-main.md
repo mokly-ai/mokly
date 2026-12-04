@@ -1,0 +1,148 @@
+# Storybook Main Files
+
+Status: Mokly does not read a `stories` function in `main.*` or the `stories` entries that Storybook presets add yet. The [Storybook stories function item](../../plans/follow-ups/storybook-stories-function-not-read.md) adds both. Mokly's tests cover only Storybook 10.6.2, the floor of the Storybook range that a failure message names, and no newer Storybook 10 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
+
+This page continues the [Storybook stories contract](./mokly-storybook.md). It
+defines each read of the `main.*` file of a
+[Storybook folder](./mokly-storybook.md#storybook-folders). It says when each
+read runs, what a failure gives, and which edits load the file again.
+
+## The Main File
+
+Mokly finds the `main.*` file of a Storybook folder as Storybook does. It reads
+the file with Storybook's own loader from the project's installed `storybook`
+package. Mokly reads two fields of it: `stories` and `framework`.
+
+The imports of `main.*` resolve as Node resolves them, from the side's
+selected installation with its repository mapping. Mokly's aliases,
+conditions, main fields, extensions, and loaders do not apply. Storybook's
+loader applies none of these settings, so both compilers select the same
+stories as the project's own Storybook.
+
+Under the [Vite adapter](./mokly-vite-adapter.md), Mokly also loads `main.*`
+with Storybook's preset loader, to build the
+[Storybook setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup) of
+the folder. That setup compiles JavaScript and transforms stylesheets.
+
+## Reads Before Discovery
+
+A root that names a Storybook folder and has no `dir` reads `main.*` before
+discovery. The root takes its directories from `stories`, under the
+[roots from `main.*` rules](./mokly-root-discovery.md#roots-from-main).
+
+For a root with [`url`](./mokly-storybook-links.md#the-storybook-url), the
+`stories` entries of `main.*` give the titles of the
+[Storybook ids](./mokly-storybook-links.md#storybook-ids). A root with `dir`
+that gives `url` also reads `main.*` before discovery, for these titles. This
+read is a link-only read. Other roots read no `main.*` before discovery.
+Decision: Mokly reads `main.*` for Storybook ids only for a root with `url`,
+because a root without `url` needs no Storybook id.
+
+Mokly reads each Storybook folder at most once before discovery, also when
+several roots name it.
+
+On the base side, a read before discovery runs the base commit's own `main.*`
+from the [extracted base sources](./mokly-base-preparation.md#sources). It
+uses the dependencies that the
+[dependency tiers](./mokly-comparison-packages.md#javascript-package-selection)
+select for the base. So the base extraction and any base install run before
+base discovery. The
+[dependency usage rules](./mokly-base-dependencies.md#installation-and-bundle-settings)
+say which reads of `main.*` on the head side take part in that selection.
+
+Decision: Mokly runs `main.*` in Node before discovery only for a root that
+opts in, by naming a Storybook folder without `dir` or by giving `url`. Mokly
+then reads every form of `stories`. Only the projects that ask for `main.*`
+pay for Node and an early base install. Keeping `dir` required, parsing
+`main.*` without running it, and `mokly init --storybook` were rejected.
+Reading the titles after discovery, so that a root with `dir` stays free of
+Node, was rejected, because it needs a new preparation stage.
+
+## The Framework Lookup
+
+`@storybook/react` resolves from the configuration directory first. When it
+does not resolve there, it resolves through the framework package that
+`main.*` of the story's Storybook folder names. Decision: projects that install
+only a framework package, such as `@storybook/react-vite`, work without a
+direct `@storybook/react` dependency. A required direct dependency was
+rejected.
+
+Only a compile reads `main.*` for this lookup, and only when the configuration
+directory does not resolve `@storybook/react`. This read takes no `stories`.
+`main.*` can name the framework package by its name or by the absolute path of
+its directory. The `bundle` result reports the dependency directories that
+this read used in its
+[`unmappedDependencyDirectories`](./mokly-sidecar-modules.md#source-and-dependency-files).
+
+A compile reads each `main.*` at most once, also when the Vite setup reloads.
+A reuse check and a
+[Vite stylesheet transform](./mokly-vite-adapter-styles.md#stylesheet-transforms)
+do not read it for this lookup.
+
+## Failures
+
+When the read of a root without `dir` finds no `main.*`, fails to load it, or
+gets no `stories` list, the configuration fails with `config-invalid`. The
+message names the `main.*` file, repository-relative, and the reason. This
+rule applies also when a root with `url` reads the same folder.
+
+A link-only read falls back when one of these failures occurs:
+
+- Mokly finds no `main.*`, or it cannot read `main.*`.
+- Storybook's loader fails on `main.*`, or Mokly finds no installed
+  `storybook` package.
+- `main.*` gives invalid `stories`.
+
+The fallback supplies no matching `stories` entry. The ids of the root's files
+then follow the [Storybook id rules](./mokly-storybook-links.md#storybook-ids).
+Mokly gives no error and no warning for a fallback. Each other failure of a
+link-only read, such as a timeout or a crash of the sidecar, fails under the
+[fail-closed rules](./mokly-sidecar.md#fail-closed-rules) of the sidecar.
+Decision: a fallback fails nothing. Failing the configuration was rejected,
+because a broken `main.*` would then stop a build that can render its stories,
+only for the links.
+
+When Storybook's loader fails on a `main.*` file during `bundle`, `bundle`
+fails with `bundle-failed`. Its message names the file, the installed
+Storybook version, and the Storybook range that Mokly's tests cover. Decision:
+Mokly reads `main.*` with Storybook's own loader, which reads every form of
+`main.*`, and adds no version check. A version check was rejected, because it
+adds a new error.
+
+## Inputs
+
+`main.*`, each other candidate name of `main.*`, and each local file that its
+load reads are inputs of a read before discovery and of a framework lookup
+that loads `main.*` itself. When such a load reads a file through a link with
+Node's `fs` module, the link and its target inside the repository are both
+inputs. A file that such a load opens for reading with `fs.open`,
+`fs.openSync`, or `fs.promises.open` is an input. Its digest covers the whole
+file as it is when the load opens it, also when the load reads only part of
+it. An open for writing makes no input.
+
+For the reads before discovery, each version that a load observes stays a
+version of that input, across reads and across Storybook folders. So a static
+build whose loads read two versions of one input fails its input check.
+
+In Serve, an edit of such an input loads that folder's `main.*` again. An edit
+of an input of a read before discovery is a
+[configuration change](./mokly-watch-runtime.md#configuration-changes), so
+Serve also runs discovery again. For the framework lookup, the
+[render graph rules](./mokly-watch.md#invalidation-through-the-render-graph)
+say which renders such an edit moves.
+
+Under the Vite adapter, the framework lookup of a folder reuses the load of
+the folder's
+[Storybook setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup)
+when Mokly loads that setup. That load and such a lookup are Vite reads. The
+[Vite input rules](./mokly-vite-adapter-inputs.md#inputs-and-serve) give their
+inputs and say which edits load them again.
+
+## Related Docs
+
+- [Storybook stories](./mokly-storybook.md)
+- [Storybook links](./mokly-storybook-links.md)
+- [Root discovery](./mokly-root-discovery.md)
+- [Render sidecar](./mokly-sidecar.md)
+- [Base source and dependency preparation](./mokly-base-preparation.md)
+- [Watch runtime and recovery](./mokly-watch-runtime.md)

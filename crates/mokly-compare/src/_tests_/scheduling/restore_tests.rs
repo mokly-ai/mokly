@@ -11,6 +11,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::capture_generation::CapturedGeneration;
 use crate::capture_restore::DocumentRestorerMock;
+use crate::captured_views::CapturedViews;
 use crate::comparison_capture::CapturedView;
 use crate::error::Error;
 
@@ -23,7 +24,7 @@ use super::trace_tests::with_errors;
 fn failed(source: Arc<dyn RenderGeneration>, index: usize) -> Arc<dyn RenderGeneration> {
     Arc::new(CapturedGeneration {
         source,
-        views: BTreeMap::from([(
+        views: CapturedViews::from_iter([(
             route(index),
             CapturedView::encode(&artifact(index), closure(index)).unwrap(),
         )]),
@@ -31,13 +32,16 @@ fn failed(source: Arc<dyn RenderGeneration>, index: usize) -> Arc<dyn RenderGene
         styles: BTreeMap::new(),
         retained_bytes: 0,
         encoded_bytes: 0,
-        restorer: Box::new(Unimock::new(
+        restorer: Box::new(Unimock::new((
+            DocumentRestorerMock::closure
+                .some_call(matching!(_))
+                .answers(&|_, closure| closure.unpack()),
             DocumentRestorerMock::restore
                 .next_call(matching!(_))
                 .returns(Err(CodecError::Internal(CodecInternalError::Io {
                     source: io::Error::other("private restore payload"),
                 }))),
-        )),
+        ))),
     })
 }
 

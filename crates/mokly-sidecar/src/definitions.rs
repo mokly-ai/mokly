@@ -11,6 +11,31 @@ use crate::definition_metadata::{EntryMetadata, EntryReference, UseCaseStep};
 use crate::diagnostics::DefinitionDiagnostic;
 use crate::methods::ColorScheme;
 
+/// One malformed value of a story's composed `mokly` parameter.
+#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+pub struct IgnoredParameter {
+    /// Dotted parameter path.
+    pub path: String,
+    /// Reason the value does not apply.
+    pub reason: IgnoredParameterReason,
+}
+
+/// Validation outcome for a malformed Storybook mapping.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, TS)]
+#[serde(rename_all = "kebab-case")]
+pub enum IgnoredParameterReason {
+    /// Expected a plain object.
+    NotAnObject,
+    /// Expected a boolean.
+    NotABoolean,
+    /// Unknown field of `mokly`.
+    UnknownField,
+    /// Unknown key in `colorSchemes`.
+    UnknownColorScheme,
+    /// Unknown key in `viewports`.
+    UnknownViewport,
+}
+
 /// A saved props set with typed metadata overrides.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -19,11 +44,15 @@ pub struct Variant {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub excluded_props: Option<Vec<String>>,
+    /// Invalid Storybook parameter values, before catalogue path derivation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub ignored_parameters: Option<Vec<IgnoredParameter>>,
     /// Authored final path segment.
     pub slug: String,
     /// Display title.
     pub title: String,
-    /// Top-level data prop replacements.
+    /// Data prop replacements, or the story variant's complete data args.
     pub props: BTreeMap<String, Value>,
     /// Description override.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -70,6 +99,10 @@ pub struct Definition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub excluded_props: Option<Vec<String>>,
+    /// Invalid Storybook parameter values, before catalogue path derivation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub ignored_parameters: Option<Vec<IgnoredParameter>>,
     /// Repository-relative module and export name.
     pub handle: String,
     /// Module that created the definition; it can differ from the exporting module.
@@ -107,7 +140,7 @@ pub struct Definition {
     /// Candidate control keys in authored order, before the core omits uneditable props.
     #[serde(default)]
     pub control_order: Vec<String>,
-    /// Storybook meta hints for the component parent's own controls.
+    /// The first included story's hints for the component parent's controls.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub arg_types: Option<BTreeMap<String, StoryHints>>,
@@ -144,13 +177,31 @@ pub struct Definition {
 pub struct Story {
     /// File and export name.
     pub id: String,
+    /// Published Storybook ID, when it can be derived.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub storybook_id: Option<String>,
     /// Display title.
     pub title: String,
-    /// Serializable merged args.
+    /// Data args of this composed story.
     pub props: BTreeMap<String, Value>,
     /// Schema-independent control hints by arg name.
     #[serde(default)]
     pub arg_types: BTreeMap<String, StoryHints>,
+}
+
+/// The lookup inputs for a stories entry, before its catalogue path resolves.
+#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct StoryRegistration {
+    /// The stories entry whose binding supplies the resolved path.
+    pub handle: String,
+    /// The portable component digest, or `opaque` when the core uses the stories closure.
+    pub identity: String,
+    /// Whether the registered component receives implicit content slots.
+    pub content_slots: bool,
+    /// Related declaring modules by graph. An empty map requires a shared key input.
+    pub modules: BTreeMap<String, Vec<String>>,
 }
 
 /// Every definition and every source diagnostic of a bundle generation.
@@ -167,8 +218,12 @@ pub struct Definitions {
     pub folders: Vec<Definition>,
     /// Registered components.
     pub components: Vec<Definition>,
-    /// Composed stories.
+    /// All included stories, including each component parent's story.
     pub stories: Vec<Story>,
+    /// Story component registrations available to this generation's renderers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub story_registrations: Option<Vec<StoryRegistration>>,
     /// Source-attributed authoring diagnostics; these do not invalidate framing.
     #[serde(default)]
     pub diagnostics: Vec<DefinitionDiagnostic>,

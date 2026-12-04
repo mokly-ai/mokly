@@ -1,5 +1,7 @@
 # Base Dependencies
 
+Status: In Serve, a `node_modules` directory that an earlier head state used still counts as used until Serve restarts. Examples are the former discovery directory of a root that now reads `main.*` only for its links, and the directory of a removed package import. The [Serve dependency usage item](../../plans/follow-ups/serve-keeps-stale-dependency-usage.md) owns both cases.
+
 This page defines dependency preparation for the [comparison sides](./mokly-comparison.md#sides).
 [Base preparation](./mokly-base-preparation.md) owns sources and cancellation.
 The [base cache](./mokly-base-cache.md) owns cache bounds, leases, and
@@ -98,10 +100,23 @@ through the repository root. Every ancestor `node_modules` maps to the same
 relative directory under the selected dependency installation. JavaScript
 `nodePaths` and CSS use this order before explicit package roots. Tiers one
 and three use working directories; tier two uses the directories created by
-its base install. If the head used an ancestor directory absent from tier two,
-select tier three with a `base-dependencies` warning naming that directory.
-JavaScript, stylesheet, and PostCSS package reads establish this usage.
-An unused ancestor directory does not cause a warning.
+its base install. If the head used a repository `node_modules` directory,
+ancestor or nested, that tier two lacks, select tier three with a
+`base-dependencies` warning naming that directory. An unused directory does
+not cause a warning.
+
+A head read of a file in a repository `node_modules` directory uses that
+directory when the read selects, compiles, or styles what the head renders.
+JavaScript, stylesheet, and PostCSS package reads do so. So do the reads of a
+load of `main.*` that selects the directories of a root or that does the
+[framework lookup](./mokly-storybook-main.md#the-framework-lookup) of a
+compile. The reads of a load that only supplies published metadata use no
+directory, such as a
+[link-only read](./mokly-storybook-main.md#reads-before-discovery) of
+`main.*`. Decision: usage follows the purpose of a read. Counting every read
+of `main.*` before discovery was rejected, because a directory that only a
+link-only read uses would then select tier three, although no rendered view
+depends on it.
 
 Tracked base files supply their converted bytes before installed copies. Other bare
 imports start at the matching importer directory in the selected installation,

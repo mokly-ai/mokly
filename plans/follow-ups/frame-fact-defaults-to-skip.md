@@ -6,7 +6,7 @@
   `calummoore/conductive-snapshot-capture-5knn`, finding 2 of review round 1.
 - **Location:** `crates/mokly-compare/src/comparison_types.rs:44-48` (the two
   facts of `DocumentComparison`),
-  `crates/mokly-compare/src/comparison_consumer.rs:182-199` (where
+  `crates/mokly-compare/src/comparison_consumer.rs:185-202` (where
   `Consumer::consume` sets them),
   `crates/mokly-static/src/comparison_facts.rs` (the index of the facts), and
   `crates/mokly-static/src/comparison_files.rs:60` (the Skip decision of
@@ -88,7 +88,9 @@
     `BeforeDocument::Different`, `BeforeDocument::EqualWithEmbedMarkup`, and
     `BeforeDocument::EqualWithoutEmbedMarkup`, so that each producer names
     one case. This also removes the pair "not equal, with embed markup" that
-    the writer never reads. Change the same files as B. Effort: Small.
+    the writer never reads. Change the same files as B, and the
+    same-document skip at `crates/mokly-compare/src/projection_inputs.rs:27-29`,
+    which reads `same_document`. Effort: Small.
 - **Left out:**
   - A debug check in the writer that renders a Skip route to look for embed
     markup. It reads each equal document again, which the change removed.
@@ -112,6 +114,18 @@
     `before_embed_markup` is false, at the same Skip decision. B here
     replaces that fact, so those options then read the proof. Neither item
     waits for the other.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    its option B computes changed caller props in `Consumer::consume`,
+    beside these facts, and keeps them off `DocumentComparison`. Option C
+    here replaces `same_document`, which the same-document skip of the
+    workspace projection reads. Neither item waits for the other.
+  - [same-document-skip-comment-names-bytes-only.md](./same-document-skip-comment-names-bytes-only.md):
+    the doc comment of the same-document skip, which option C here changes
+    with `same_document`. Neither item waits for the other.
+  - [kept-view-charge-misses-new-fields.md](./kept-view-charge-misses-new-fields.md):
+    the reuse charge of Serve's kept view comparisons sums the fields of
+    `DocumentComparison` by hand. Options B and C here change those fields,
+    which its options must charge. Neither item waits for the other.
 - **Recommendation:** B. It is the smallest change that makes a missing
   proof read the document.
 - **Action:** fix after merge, apply B, because it changes

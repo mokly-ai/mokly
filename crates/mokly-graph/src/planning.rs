@@ -14,6 +14,7 @@ use crate::error::{Result, invalid};
 use crate::graph::Graph;
 use crate::key::{NodeKey, NodeKind, key};
 use crate::routing_records::RoutingRecords;
+use crate::stylesheet_routes::linked_resource;
 use crate::types::{DocumentPlan, ResourcePlan};
 use crate::workers::check_cancelled;
 use crate::{component_keys, planning_resources, resource_digests, routing_inputs, styles};
@@ -101,26 +102,44 @@ pub(crate) fn documents(
             components.insert(parent.clone());
         }
         let routing = routing_inputs::key(entry, &components, catalogue, &routing_records);
+        let component_paths: Vec<_> = components.iter().cloned().collect();
+        let module = delivery
+            .entry_modules
+            .get(parent)
+            .map_or(entry.metadata.source.path.as_str(), String::as_str);
+        let story = matches!(
+            entry.content,
+            EntryContent::Component {
+                from_stories: true,
+                ..
+            }
+        );
         for (viewport, scheme) in views {
             let route = viewport.map_or_else(
                 || routes::document(&entry.metadata.path, scheme),
                 |viewport| routes::view(&entry.metadata.path, viewport, scheme),
             );
             let links = if viewport.is_some() {
-                styles::links(&styles::LinkInput {
-                    matchers,
-                    config,
-                    path: &entry.metadata.path,
-                    route: &route,
-                    scheme,
-                    components: &components.iter().cloned().collect::<Vec<_>>(),
-                    inputs: delivery,
-                    resources,
-                    module: delivery
-                        .entry_modules
-                        .get(parent)
-                        .map_or(entry.metadata.source.path.as_str(), String::as_str),
-                })?
+                let module_links = matchers.routes(config, resources).module_links(
+                    delivery,
+                    &route,
+                    module,
+                    &component_paths,
+                    story,
+                );
+                styles::links(
+                    &styles::LinkInput {
+                        matchers,
+                        config,
+                        path: &entry.metadata.path,
+                        route: &route,
+                        scheme,
+                        components: &component_paths,
+                        inputs: delivery,
+                        resources,
+                    },
+                    &module_links,
+                )
             } else {
                 Vec::new()
             };
@@ -162,9 +181,7 @@ pub(crate) fn documents(
                 inputs.push(format!("{path}:{digest}"));
             }
             for link in &links {
-                if let Some(path) = routes::resolve(&route, link)
-                    && let Some(resource) = resources.get(&path)
-                {
+                if let Some(resource) = linked_resource(resources, &route, link) {
                     inputs.push(resource.document_key.0.clone());
                 }
             }

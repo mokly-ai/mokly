@@ -47,6 +47,19 @@ return to the operating system. Before that point, and in `build` and
 `publish`, the delay stays at mimalloc's own default of 1,000 ms. A valid
 `MIMALLOC_PURGE_DELAY` value in the environment keeps priority over both values.
 
+On Linux, the binary turns off transparent huge pages for its process when it
+starts, for every command. So each memory range that mimalloc returns to the
+operating system becomes free at once, and no partly freed 2 MiB huge page keeps
+it allocated. A valid `MIMALLOC_ALLOW_THP` value in the environment also keeps
+priority, so `1` or `2` keeps transparent huge pages on.
+
+When the binary itself turned off transparent huge pages, its sidecars with
+their esbuild, the package managers, and full-tree Git start with the host
+setting. A browser that Serve opens also starts with the host setting.
+Plain-group Git, the Git commands that start no helper, keeps the binary's
+setting. When something else turned them off first, such as a parent process or
+`MIMALLOC_ALLOW_THP=0`, every child keeps them off.
+
 Build and Serve share the same runtime composition. Each command owns one
 lazy sidecar pool. `--sidecars` and `MOKLY_SIDECARS` set an exact size.
 The default uses the core count as its upper bound and applies the
@@ -72,13 +85,16 @@ owns the recycle and heap growth rules.
 The npm shim supplies its package root and Node
 executable. Direct binary execution checks the adjacent installed package and
 development ancestors, and uses `node` from `PATH` when the shim has not
-supplied `MOKLY_NODE_EXECUTABLE`. An HTML-only catalogue without a renderer or
-PostCSS starts no sidecar and needs no package lookup result. A configured
+supplied `MOKLY_NODE_EXECUTABLE`. The
+[sidecar start rules](../../docs/protocol/mokly-sidecar-pool.md#sidecar-pool)
+say when a catalogue starts a sidecar. A catalogue that starts none needs no
+package lookup result. A configured
 renderer contributes its complete bundle source inventory even when the
 catalogue has only HTML entries. The browser bundle comes from the matching
 installed `@mokly/viewer` package. When the working configuration names a
-renderer or PostCSS, base preparation leases an existing extraction of the
-base commit before it loads the base configuration, and base reads use it. The
+renderer, PostCSS, or a local stylesheet under the Vite adapter, base
+preparation leases an existing extraction of the base commit before it loads
+the base configuration, and base reads use it. The
 dependency step then reuses that lease, or it extracts the sources and
 attaches the new lease before catalogue and graph preparation. Base preparation
 passes the working repository root and the repository's cache namespace, the
@@ -132,9 +148,11 @@ diagnostics, and its state reaches `--debug-timings` as `render.store` records.
 Serve validates an HTML, JavaScript, or mixed catalogue before it reserves a
 loopback port, then serves it through `mokly-server` under the
 [on-demand Serve contract](../../docs/protocol/mokly-on-demand.md). Watched
-Serve attaches a `mokly-watch` observer before module evaluation. It prepares
-again before adoption only under the
-[readiness rule](../../docs/protocol/mokly-watch.md#watch-targets-and-readiness). One
+Serve attaches a `mokly-watch` observer before module evaluation. Before
+adoption, it can prepare again under the
+[watch readiness rule](../../docs/protocol/mokly-watch.md#watch-targets-and-readiness)
+or when a [Vite rebuild rule](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve)
+gains a formerly owned file. One
 serialized queue handles watch events and the rich-mode `r` shortcut under the
 [watch runtime contract](../../docs/protocol/mokly-watch-runtime.md). A valid
 candidate replaces the public state and backend with the next revision. A
@@ -186,8 +204,9 @@ Serve composes one `comparison_reuse::MemoryComparisons` service for its
 lifetime, with the fixed bound of the
 [reuse rules](../../docs/protocol/mokly-comparison-reuse.md).
 `Source::comparison_attempt` begins each classification's `ReuseAttempt` with
-a `ReuseFence` over the adopted configuration, its roots, and the
-install-scripts mode. A view whose kept proof still holds is not prepared.
+a `ReuseFence` over the adopted configuration, its roots, the digests of its
+local Storybook configuration inputs, and the install-scripts mode. A view
+whose kept proof still holds is not prepared.
 `Source::finished` accepts the attempt after the Ready publication and
 discards it after a failure. When an execution ends without `finished`,
 `Source::discarded` discards the staging.
@@ -253,16 +272,23 @@ shutdown end the work with `PendingChanges::cancel_and_join`. That call joins
 the thread before it releases the sources and leases. The source phase pins
 the base, samples the checkout, loads the base configuration, discovers the
 base sources, and reads both clean dependency identities with the extraction
-that a sidecar base needs. A complete extraction lease bypasses the cold
+that a sidecar base needs. A base configuration that
+[reads `main.*` before discovery](../../docs/protocol/mokly-storybook-main.md#reads-before-discovery)
+discovers nothing in the source phase, because its `main.*` needs the
+selected base dependencies. A complete extraction lease bypasses the cold
 source wait. Otherwise discovery, the extraction, and the identity reads wait
 through `SourceAdmission` until `ServeServices::head_published` reports the
 first successful readiness. The attempts after that readiness do not wait. The
 source phase stops after the pin when the key matches the kept base. The
-adopted head, after any watch recheck, starts the validation
-phase: dependency selection, the install, and graph validation. With a kept
-base of another key, that phase also waits for the classification.
-`ProvenValidation` holds graph validation until adoption when it cannot prove
-the working installation. The work keeps its statuses, steps, cache notices, warnings, and the sidecar text of its base
+adopted head, after any watch recheck, starts the validation phase. That
+phase runs the dependency step, with
+[any base install](../../docs/protocol/mokly-comparison-packages.md#javascript-package-selection),
+then the graph-preparation admission. After that admission come the load of
+the base `main.*` and the deferred discovery, and then graph validation. With
+a kept base of another key, that phase also waits for the classification.
+`ProvenValidation` is the graph-preparation admission of this work. When it
+cannot prove the working installation, it holds the rest of the phase until
+adoption. The work keeps its statuses, steps, cache notices, warnings, and the sidecar text of its base
 source root in one `OrderedEvents` record. `Source::pending` hands the work to
 the usage pass of its state. The classification adopts it through
 `AdoptingBase` only when the key, the head dependency evidence, and the
@@ -276,7 +302,11 @@ work.
 cache, and captures the head once during the build check under its separate
 256 MiB bound. It computes Changes unless `--no-changes` is set. After output
 admission, it pins the selected base before catalogue validation and
-rendering. Changes, the static index, the generation writer, and publication
+rendering. Between the pin and catalogue validation, a configuration that
+reads `main.*` before discovery loads it through
+`Runtime::expand_storybook_roots`. `Transaction::protect_roots` then checks
+the output boundary again against the roots from `main.*` and the authored
+inputs. Changes, the static index, the generation writer, and publication
 metadata read the captured head and the same comparison result.
 Viewer modules are validated before consumer rendering. Invalid package
 scripts retain their path and parser position in a viewer-package failure.
@@ -349,7 +379,11 @@ changed.
 - [`src/allocator.rs`](./src/allocator.rs) defines the `PurgeDelay` boundary
   and its mimalloc implementation, `MimallocPurgeDelay`. `Source::finished`
   calls `return_freed_memory_sooner` after each ready Changes result. Only the
-  first call in a process sets the 30 ms default purge delay.
+  first call in a process sets the 30 ms default purge delay. On Linux, the
+  file also defines the `TransparentHugePages` boundary and its implementation,
+  `ProcessHugePages`. `main` in [`src/main.rs`](./src/main.rs) calls its
+  `turn_off_by_default` first, which turns off transparent huge pages through
+  `mokly_platform::huge_pages`.
 - [`src/grammar.rs`](./src/grammar.rs) defines `Cli`, `Verb`, and `Common`,
   the clap grammar, and [`src/options.rs`](./src/options.rs) normalizes
   options and environment fallbacks. `Publish.token` and `Environment.token`
@@ -420,7 +454,9 @@ changed.
   the first successful publication and the readiness timing span. That call
   also ends the cold source wait of eager base preparation. Its
   `AttemptPreparation` starts, adopts, and discards the eager base
-  preparation of each head attempt through `EagerStarts`.
+  preparation of each head attempt through `EagerStarts`. Each attempt runs
+  `Runtime::expand_storybook_roots` before that start, so eager preparation,
+  discovery, and the watch plan use the roots from `main.*`.
   [`src/serve_delivery.rs`](./src/serve_delivery.rs) passes that flag to the
   base caches of Serve Changes. Its `states` composes the `NativeEagerFactory`
   and gives it to `EagerStarts::configure` with the configured sidecar size.
@@ -505,6 +541,20 @@ changed.
   `validate_sources`, which selects the dependencies and validates the graph.
   `NativePhases::validate` prepares the graph without document work, and
   `NativePhases::admit` admits that work after head usage.
+  `configured_sidecar` in the source phase tells whether one configuration
+  needs a sidecar. A renderer, a `postcss` module, a local stylesheet under
+  the Vite adapter, or a read of `main.*` before discovery that has not run
+  makes it true. On the working configuration, it selects the early lease of
+  an existing extraction. The working configuration has already run its reads
+  of `main.*`, so only a base configuration meets the last condition. On the
+  base configuration, it selects the dependency step, as a discovered entry
+  module or stories file does. For a base configuration that reads `main.*`
+  before discovery, the source phase returns no inventory. `validate_sources`
+  then runs the dependency step, with
+  [any base install](../../docs/protocol/mokly-comparison-packages.md#javascript-package-selection),
+  and the graph-preparation admission when the preparation has one. After
+  them, it runs `Runtime::expand_storybook_roots` with the base runtime, and
+  then it discovers.
   `NativeBase::source_generation` in that file loads the base configuration
   and keeps the working `sourcePackages` entries beside it, in
   `ResolvedModules.working_source_packages`.
@@ -545,6 +595,7 @@ changed.
   capture workers. Its `AttemptLookup` pins the merge base of the reference
   read of the same attempt, so a classification resolves no base reference
   again. Its `Source::comparison_attempt` begins one fenced reuse attempt.
+  `Source::comparison_fence` includes the resolved render settings.
   [`src/serve_changes_classification.rs`](./src/serve_changes_classification.rs)
   defines `Source::classify_native`, which composes each classification with
   its `ServeBase` provider, its cancellations, and `AdoptingBase`.
@@ -563,9 +614,9 @@ changed.
   `BaseLifetime` and `PreparingBase`, the cancellation of fresh base work that
   detaches at the keep.
 - [`src/serve_base_key.rs`](./src/serve_base_key.rs) defines `BaseKey`: the
-  merge-base commit, a digest of the adopted configuration with its file,
-  repository root, roots, and authored inputs, and the effective
-  install-scripts setting.
+  merge-base commit, a digest of the adopted render settings with their file,
+  repository root, roots, authored inputs, and the digests of its local
+  Storybook configuration inputs, and the effective install-scripts setting.
 - [`src/serve_eager.rs`](./src/serve_eager.rs) defines `EagerStarts`, the
   attempt hooks of eager base preparation, and `PendingBase`, the pending
   result of one head attempt until its classification adopts it.

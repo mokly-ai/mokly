@@ -2,12 +2,13 @@
 
 use std::sync::Arc;
 
-use mokly_css::error::Result;
+use mokly_css::error::{CssError, InternalError, Result};
 use mokly_css::types::{Bundle, StylesheetRoot};
+use mokly_source_interface::read_evidence::ReadEvidence;
 
 use crate::stylesheet_cache::{CachedStylesheets, lock};
 use crate::stylesheet_compiler::Compilation;
-use crate::stylesheet_record::Record;
+use crate::stylesheet_record::{ContextEvidence, Record};
 use crate::stylesheet_store::StylesheetCache;
 
 impl CachedStylesheets {
@@ -23,6 +24,7 @@ impl CachedStylesheets {
         compilation: Compilation,
         shared: Option<&mut StylesheetCache>,
     ) -> Result<Bundle> {
+        lock(&self.closure_compilations).take(&key);
         let record = Arc::new(Record::new(
             self.tree.as_ref(),
             &self.root,
@@ -36,6 +38,40 @@ impl CachedStylesheets {
         }
         lock(&self.local).insert(key, record.clone());
         self.deliver(&record)
+    }
+
+    /// Replay a record's observations into this attempt's tree. Context evidence replays once.
+    pub(super) fn deliver(&self, record: &Record) -> Result<Bundle> {
+        self.observe(record.evidence())?;
+        self.observe(record.core_evidence())?;
+        if let Some(context) = &record.context {
+            for entry in ContextEvidence::chain_arcs(context) {
+                let mut replayed = lock(&self.replayed);
+                if !replayed.contains(&entry.digest) {
+                    self.observe(&entry.evidence)?;
+                    replayed.insert(entry.digest.clone());
+                }
+            }
+        }
+        let mut bundle = record.complete();
+        if let Some(env) = &self.vite_env {
+            env.deliver(&record.stamp, &mut bundle)?;
+        }
+        let watched = self.inner.watch_files(&bundle.resolution_files)?;
+        bundle.resolution_files = watched.files;
+        bundle.resolution_roots = watched.dependency_roots;
+        Ok(bundle)
+    }
+
+    fn observe(&self, evidence: &ReadEvidence) -> Result<()> {
+        for (path, versions) in &evidence.inputs {
+            if let Err(source) = self.tree.observe_inputs(&self.root.join(path), versions) {
+                return Err(CssError::Internal(InternalError::Provider {
+                    source: Box::new(source),
+                }));
+            }
+        }
+        Ok(())
     }
 }
 

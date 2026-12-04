@@ -12,6 +12,7 @@ calls the matching and attribution functions for Changes.
 - Prune renderer-owned imports before consumer processing.
 - Scope local CSS Module names with repository-path hashes.
 - Bundle on `lightningcss` without minification or target lowering.
+- Deliver Vite-transformed CSS without a second import walk or scoping.
 - Rewrite local URLs and retain opaque asset identities and digests.
 - Return parsed source bytes, opaque input metadata, and importing-source attribution.
 - Collect unoptimized rules and diff occurrences without losing declaration order.
@@ -52,6 +53,20 @@ The same contract owns the `styles/` and `assets/` delivery routes. URLs keep
 query and fragment suffixes. Public resources never read private CSS inputs by
 their authored paths.
 
+`vite::bundle` delivers the stylesheets of one root that the
+[Vite adapter](../../docs/protocol/mokly-vite-adapter-styles.md) transformed.
+A `dyn vite::Transform` from `mokly-render` gives it each `vite::Stylesheet`:
+the CSS, the class map of a CSS Module, the digests of its inputs, and the
+importer of each input that no plugin reported. It runs
+no import walk and no CSS Modules scoping. It rejects a stylesheet that changed
+during the transform and a local `@import` that remains. It rewrites and
+delivers each local `url()` as `Compiler` does. It records the digest of each
+input in `Bundle::dependency_digests`. An input outside `node_modules` with an
+importer goes into `Bundle::imported_by`. Any other input outside
+`node_modules` goes into `Bundle::plugin_inputs`, with the transformed
+stylesheet as its origin. `mokly-graph` adds both kinds to the source
+inventory as protected inputs.
+
 `modules::scope` returns CSS and sorted class exports from the one naming rule
 of the [CSS Modules contract](../../docs/protocol/mokly-imported-styles-modules.md).
 The map is suitable for the sidecar's CSS Modules table. Plain CSS has no map.
@@ -79,12 +94,14 @@ but cssparser ends a style rule or a keyframe only at its `{}` block.
 `rule_collection::collect` returns a complete rule list or a whole-sheet parse
 failure. `rules::diff` cancels equal occurrences before pairing declaration
 edits. `rule_matching::match_document` uses Servo `selectors` against both
-available document arenas. It keeps every matching element until attribution.
+available document arenas. It keeps every element that a resolved selector
+matches until attribution. An unresolved selector keeps no elements.
 Deep documents follow the `:has()` rule of the
 [attribution rules](../../docs/protocol/mokly-css-attribution-rules.md), with
 the depth bound in `rule_matching::MAX_HAS_TREE_DEPTH`. `MatchTree` preserves
 parsed element relationships and component containment. The HTML adapter
-omits ignored regions and inert template contents. `ContainmentPath` shares
+keeps ignored-region content, marked `ignored`, and omits inert template
+contents. Matching skips ignored elements as targets. `ContainmentPath` shares
 immutable parent links between elements, copied matching trees, embedded
 documents, and detached match proof. Every source keeps physical containment.
 Owned proof also keeps the shared supplier path for its nested filter. Linked
@@ -118,6 +135,10 @@ a lookup. Its eviction changes work only.
 Opaque assets use `Bundle.assets` records with logical paths, confined source
 identities, SHA-256 digests, and input aliases. `Bundle.inputs` retains parsed
 CSS only. The graph checks asset streams against these digests at delivery.
+CSS `url()` accepts only the stylesheet asset types. JavaScript imports also
+accept additional types for images, media, and documents.
+Stylesheet delivery and document asset tokens share the portable path rule.
+It rejects empty path segments, including an empty selected dependency-root index.
 
 `Bundle.read_evidence` retains distinct observed and late input versions.
 Combining stylesheets preserves both kinds without overwriting earlier
@@ -168,8 +189,23 @@ also fails when that exception no longer differs.
 
 - [`src/compiler.rs`](./src/compiler.rs) defines `Compiler`, the
   `StylesheetBundler` that reads, transforms, scopes, and bundles one root.
+- [`src/vite.rs`](./src/vite.rs) defines `Transform`, the boundary that
+  supplies Vite's result for one stylesheet, and `bundle`, which validates and
+  delivers the transformed stylesheets of one root.
 - [`src/types.rs`](./src/types.rs) defines the `StylesheetBundler` and
   `CssProcessor` boundaries and the `StylesheetRoot` and `Bundle` records.
+  `ViteStylesheetFolder` names the folder graph whose setup transforms a root.
+  A `PrefixedRenderer` root carries its source Storybook folder. Its route
+  writes that folder before its module path under the folder route rule of
+  the
+  [imported styles contract](../../docs/protocol/mokly-imported-styles.md#routes-and-ownership).
+- The stylesheet asset types and the unsupported-extension list come from
+  [`mokly-content-types`](../mokly-content-types/src/lib.rs).
+- [`src/paths.rs`](./src/paths.rs) supplies the shared portable path rule
+  for stylesheet routes, asset delivery, and document asset tokens.
+  `paths::escape_segment` writes a route segment as `x~` and the lowercase
+  hexadecimal of its UTF-8 bytes, the escape of a folder segment of a later
+  renderer route that cannot form a route.
 - [`src/resolver.rs`](./src/resolver.rs) defines `ImportResolver` and
   `SourceResolver`, which resolve imports through the injected source tree.
 - [`src/resolution.rs`](./src/resolution.rs) defines `Resolution`, the
@@ -203,6 +239,7 @@ also fails when that exception no longer differs.
 - [CSS Modules](../../docs/protocol/mokly-imported-styles-modules.md).
 - [CSS assets](../../docs/protocol/mokly-imported-styles-assets.md).
 - [PostCSS boundary](../../docs/protocol/mokly-imported-styles-postcss.md).
+- [Vite adapter stylesheets](../../docs/protocol/mokly-vite-adapter-styles.md).
 - [Package selection](../../docs/protocol/mokly-comparison-packages.md).
 - [CSS change attribution](../../docs/protocol/mokly-css-attribution.md).
 - [CSS attribution rules](../../docs/protocol/mokly-css-attribution-rules.md).

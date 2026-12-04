@@ -60,10 +60,14 @@ fn child_checks_environment() {
             preparation: None,
             plan: None,
             params: Bundle {
+                vite: false,
+                vite_inputs: None,
                 evaluation: None,
                 entry_files: vec!["component.mockup.tsx".into()],
                 renderer: Some("renderer.tsx".into()),
                 stories_files: Vec::new(),
+                instance_name_props: None,
+                storybook_folders: Default::default(),
                 module_resolution: ModuleResolution {
                     package_roots: vec![repository.display().to_string()],
                     ..ModuleResolution::default()
@@ -82,12 +86,15 @@ fn child_checks_environment() {
     sidecars
         .request(Call::CssModules(CssModules {
             generation: generation.clone(),
+            named_exports: None,
+            folder_graphs: Default::default(),
             class_maps: BTreeMap::new(),
         }))
         .unwrap();
     let MethodResult::Definitions(definitions) = sidecars
-        .request(Call::Describe(mokly_sidecar::methods::Generation {
+        .request(Call::Describe(mokly_sidecar::methods::Describe {
             generation: generation.clone(),
+            storybook_entries: Default::default(),
         }))
         .unwrap()
     else {

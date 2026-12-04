@@ -1,0 +1,3 @@
+/* The shipped link that leaves the catalogue: the @mokly/ui stylesheet of the
+   link, its icon, and its new-tab label. */
+@import "../../../../packages/ui/src/external-link/external-link.css";

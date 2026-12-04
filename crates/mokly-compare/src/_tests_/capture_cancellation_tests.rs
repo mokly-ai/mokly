@@ -16,6 +16,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::capture_restore::LosslessRestorer;
 
 use crate::capture_producer;
+use crate::captured_views::CapturedViews;
 
 use super::{CaptureSide, CapturedGeneration, capture};
 
@@ -40,7 +41,7 @@ fn a_retained_capture_forwards_cancellation_to_its_source() {
                     seeded.fetch_add(1, Ordering::SeqCst);
                 })),
         ))),
-        views: BTreeMap::new(),
+        views: CapturedViews::default(),
         summary: RenderSummary::default(),
         styles: BTreeMap::new(),
         retained_bytes: 0,

@@ -1,0 +1,62 @@
+//! Replay and dependency records of one Storybook folder's Vite graph.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::compiled::ViteModuleFetch;
+use crate::results::Module;
+
+/// One graph's virtual entry, consumed modules, and input identity.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ViteFolderGraph {
+    /// Repository-relative Storybook folder.
+    pub folder: String,
+    /// Entries and stories that this graph evaluates.
+    pub roots: Vec<String>,
+    /// State of this graph's deferred renderer import.
+    pub renderer: ViteRendererState,
+    /// Each fetch indexed by the requested URL and importer.
+    pub fetches: Vec<ViteModuleFetch>,
+    /// Local export declarations, indexed by transformed module id.
+    pub declared_exports: BTreeMap<String, Vec<String>>,
+    /// Authored import requests with the modules they select in this graph.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<ViteImportResolution>>")]
+    pub import_resolutions: Vec<ViteImportResolution>,
+    /// Ordered import edges, with the bytes that this graph consumed.
+    pub module_graph: Vec<Module>,
+    /// Digest of the setup inputs of this graph.
+    pub setup_digest: String,
+    /// Logical extra inputs of this graph.
+    pub metadata_inputs: BTreeMap<String, Option<String>>,
+}
+
+/// Evidence for a split between two Vite setups.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
+pub struct ViteImportResolution {
+    /// Repository-relative source path of the importer.
+    pub importer: String,
+    /// Specifier written by the importer.
+    pub specifier: String,
+    /// Resolved module name, including its query variant.
+    pub target: String,
+    /// Repository-relative source path for diagnostics.
+    pub file: String,
+}
+
+/// The outcome of compiling the deferred renderer import of a folder graph.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
+#[serde(tag = "status", rename_all = "lowercase")]
+pub enum ViteRendererState {
+    /// This graph has no renderer import.
+    Absent,
+    /// The graph's fetches include the renderer and its dependencies.
+    Ready,
+    Failed {
+        /// The compile diagnostic for a graph that needs the renderer.
+        message: String,
+    },
+}

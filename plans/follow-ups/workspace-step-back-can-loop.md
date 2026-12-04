@@ -1,0 +1,34 @@
+# Workspace step Back can lead back to itself
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from review finding 5 of the branch `calummoore/adding-new-workspace-not-possible-8n58`.
+- **Location:** `packages/app/src/screens/account/create-workspace-screen.tsx:77` (the `BackLink` in `CreateWorkspaceLayout`), `packages/app/src/navigation/destinations.ts:52-74` (`resolveHome`), `packages/app/src/navigation/last-opened.ts:1-23`, `docs/protocol/cloud/product-accounts-and-roles.md:20-23`.
+- **Reason:** That branch had used both review fix rounds when the review found this, so the fix waits for its own branch.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Workspace step:** the first onboarding page at `/new`, where a reader creates a workspace.
+  - **Remembered project:** the project id that the viewer writes to the browser's `localStorage` key `mokly.last-project`. It belongs to the device, and sign-out keeps it.
+- **Background:** The workspace step draws Back under Create workspace when `readLastProject()` returns a value. Back opens `/dashboard`. `resolveHome` reads the remembered project first. When the API refuses it with `not-found` or `permission-denied`, it moves on to the reader's workspaces, and with no workspace it sends the reader to `/new`. On 2026-12-03 the user chose this Back: Back to `/dashboard` when the device remembers a project. The option they chose already named the shared-device loop.
+- **Problem:** When the reader cannot open the remembered project and has no workspace, Back on `/new` opens `/dashboard`, which sends them back to `/new` with an empty form, and Back shows again. A new account in a browser that another account used meets it, and so does a member removed from their only workspace. `product-accounts-and-roles.md:22-23` says a new account's step has no back link.
+- **Screenshot:** None, because the loop follows from the code paths named above.
+- **Impact if no action:** These readers see a Back link that does nothing.
+- **Root question:** How does the workspace step draw Back only when Back leaves the step?
+- **Options:**
+  - **A.** Add `forgetLastProject()` to `last-opened.ts`, and call it in `resolveHome` when the read of the remembered project answers `not-found` or `permission-denied`. A sign-in with no stored destination lands on `/dashboard` first, so the step then finds no stale project. Test it with a unit test of `resolveHome`. No test calls `resolveHome` today. `last-opened.ts` reads `globalThis.localStorage`, which the `withWindow` and `memoryStorage` helpers in `packages/app/src/_tests_/page-window.ts` do not set, so the test sets it, and it answers `getProject` and `listWorkspaces` with a `globalThis.fetch` stand-in, as `packages/app/src/_tests_/session/signed-in-key.test.ts` does. A reader who reaches `/new` without `/dashboard`, such as from the GitHub connect page, can still see one stale Back. Effort: Small.
+  - **B.** Remove the key on sign-out, as `recordSessionState` (`packages/app/src/session/signed-in-flag.ts:21-32`) removes `mokly.signed-in`, or store the user id with the project id. Each reader loses their record at sign-out, or Back must wait for the session read. Neither covers a removed member. Effort: Medium.
+  - **C.** Read the remembered project on the step and draw Back only when the read succeeds, with a Back placeholder while it runs and a new waiting drawing. Effort: Medium.
+  - **D.** Keep the code and drop the sentence about new accounts from `product-accounts-and-roles.md`. This changes a requirement, so it needs the user. Effort: Small.
+  - **E.** Draw Back only when the device remembers a project and the session's `workspaceIds` is not empty. A guest with only shared projects loses Back, and the session wait needs a Back placeholder. It changes the doc rule, so it needs the user. Effort: Medium.
+  - **F.** One shared Back-to-home part that runs the home resolution and draws Back only when the answer is another page. It also serves the install step. Cost: a home read on each visit, a Back placeholder while it runs, and a waiting drawing. Effort: Medium.
+- **Left out:** A Back based on where the reader came from (`returnTo` or `history.back()`), because the user chose `/dashboard` as the target. A record kept on the server, because `docs/protocol/cloud/web-app.md:128-130` keeps it on the device.
+- **Wider fix:** F, which covers every page whose Back opens `/dashboard`; the problem occurs at one place today.
+- **Previous examples:** Commit `7a13a47f4` removes `mokly.signed-in` on sign-out, but nothing removes `mokly.last-project`. `destinations.ts` and `packages/app/src/settings/scope.ts:48-51` check the remembered project before they follow it; the new Back is the first use that trusts it without a check.
+- **Related:**
+  - `plans/follow-ups/install-step-back-opens-new-workspace.md`: its option B also sends Back to `/dashboard`, so F would serve both.
+  - `plans/follow-ups/account-inventory-row-misplaces-back.md`: its sentence copies this Back's condition, so D or E here changes it.
+  - `plans/follow-ups/dashboard-rows-overlap-for-guests.md`: the same code path, `resolveHome`.
+  - `plans/follow-ups/app-device-storage-guards-repeat.md`: the same file. It rewrites the storage guard in `last-opened.ts`, where A adds `forgetLastProject()`; its list of callers also misses `create-workspace-screen.tsx:77`.
+- **Recommendation:** A. One small change covers an account switch, a removed member and a revoked grant, and it keeps every part of the chosen Back; F costs a read and a new drawing for a problem that occurs at one place today.
+- **Action:** fix after merge, apply A, because the review found it after both fix rounds of that branch, and it is a Rare Low product bug.

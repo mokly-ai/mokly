@@ -114,7 +114,7 @@
     work.
   - [embedded-document-closures.md](./embedded-document-closures.md): its
     option B changes the loop of `capture_side` at
-    `crates/mokly-server/src/comparison_capture.rs:181`, which this item
+    `crates/mokly-server/src/comparison_capture.rs:182`, which this item
     names. Neither item waits for the other.
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its option
     B removes the `prefetch_tasks` default that sends the early renders of

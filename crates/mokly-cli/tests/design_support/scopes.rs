@@ -12,7 +12,7 @@ use mokly_html::tree::Node;
 use mokly_model::catalogue::EntryContent;
 
 /// The shared sheets that the design routes link, in link order.
-pub const SHEETS: [&str; 18] = [
+pub const SHEETS: [&str; 17] = [
     "design-preview.css",
     "design-shots.css",
     "design-canvas.css",
@@ -25,7 +25,6 @@ pub const SHEETS: [&str; 18] = [
     "design-canvas-search.css",
     "design-canvas-components.css",
     "design-canvas-props.css",
-    "design-canvas-evidence.css",
     "design-canvas-shell.css",
     "design-canvas-compact.css",
     "design-components.css",
@@ -39,19 +38,36 @@ pub fn route(sheet: &str) -> String {
     format!("static/mokly-generated/styles/examples/basic/{sheet}")
 }
 
+/// The paths of the saved library variants that `sharedComponents` of the
+/// design expectations approves: each component's path, then a variant name.
+fn approved_variants() -> BTreeSet<String> {
+    let expectations: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../tests/fixtures/design/expectations.json"
+    ))
+    .unwrap();
+    expectations["sharedComponents"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .flat_map(|(component, variants)| {
+            variants.as_array().unwrap().iter().map(move |variant| {
+                format!("design/library/{component}/{}", variant.as_str().unwrap())
+            })
+        })
+        .collect()
+}
+
 pub fn check(result: &ComparisonResult) -> Scopes {
     let entries = &result.after.catalogue().model.entries;
-    let components: Vec<_> = entries
+    let saved: BTreeSet<_> = entries
         .iter()
-        .filter(|entry| entry.metadata.path.starts_with("design/library/"))
+        .filter(|entry| {
+            entry.metadata.path.starts_with("design/library/")
+                && entry.metadata.variant_of.is_some()
+        })
+        .map(|entry| entry.metadata.path.clone())
         .collect();
-    assert_eq!(
-        components
-            .iter()
-            .filter(|entry| entry.metadata.variant_of.is_some())
-            .count(),
-        75
-    );
+    assert_eq!(saved, approved_variants());
     let screens: BTreeSet<_> = entries
         .iter()
         .filter(|entry| {

@@ -182,6 +182,16 @@ a toggle. `ChangeStatus` shows an entry's change status beside its title.
 `MetadataRow` draws one labelled value, as a row of the metadata column or,
 in its `props` presentation, as a `dt` and `dd` pair, and `MetadataCode`,
 `MetadataLink`, `MetadataChips`, and `EntryChip` draw the values of a row.
+`ExternalLink` draws a link that leaves the catalogue, such as the Storybook
+link of a stories entry's Details, in the accent of a metadata value's link:
+its words, then the external-link glyph of `CanvasIcon`, then the label
+`(opens in a new tab)`, which only assistive technology reads. It opens its
+`address` in a new tab with `rel="noreferrer"`, so the reader keeps the
+catalogue and their prop edits. The address is a `WebAddress`, which only
+`webAddress` makes: from an absolute `http:` or `https:` URL with a host and
+without user info. For any other string, such as a `mailto:` address from a
+published index, `webAddress` gives `undefined`, and the caller draws no
+link.
 `PropField` draws one field of Inspect's Props with the native control of its
 kind; its help and its error take the ids `{id}-help` and `{id}-error`.
 `ControlsPanel` and `SavedPropsPanel` draw the edit form and the saved props,
@@ -191,8 +201,15 @@ of edited props over the preview. `PropsPanel`, `UsageList`, and
 records,
 and `ComparisonEvidence` draws the comparison facts of an entry's Details in
 the designs' order, with the outcome line of each compared frame in a list
-named Compared frames directly after the heading. The host supplies each text that it derives from the
-catalogue, and the controls' wording, which the design catalogue shares.
+named Compared frames directly after the heading. It draws each changed file
+and each examined and excluded stylesheet as a card, as the
+[CSS evidence in the shell](../../docs/protocol/mokly-css-evidence-shell.md#shell-presentation)
+fixes. The card of a file with outcomes is a native disclosure, so it opens
+without a script. Its open state follows the contract's rule when it first
+renders, and again when the list changes between one stylesheet with outcomes
+and several. Between those times, a reader's choice holds while the evidence
+stays mounted. The host supplies each text that it derives from the catalogue,
+and the controls' wording, which the design catalogue shares.
 `TextButton` is the text button of these panels.
 
 `PanelTabs` draws the strip of the right panel's tabs, Inspect and Changes,
@@ -249,7 +266,11 @@ section as
 `section`, a `CanvasSection` without its reading size, and names it with
 `fitKey`: a new name fits the canvas again, a fitted canvas refits when its
 stage or the section's lengths change, and `onViewChange` hears of each pan,
-zoom, and Fit. The stage is the canvas less `--mbk-canvas-inset-top`,
+zoom, and Fit with the section's tracks, after the stage is measured. A host
+that keeps the reader's view across sections gives `keptView`: as a section
+opens, the canvas asks it for a `CanvasKeptView`, a view and its section's
+tracks, and keeps that view when the tracks are the same and the reader had
+moved it. The stage is the canvas less `--mbk-canvas-inset-top`,
 `--mbk-canvas-inset-end`, `--mbk-canvas-inset-bottom`, and
 `--mbk-canvas-inset-start`, each 0 until a layout sets it, and less the zoom
 pill's room. The canvas measures an invisible box of that size, so a change
@@ -413,6 +434,11 @@ names open.
 
 A static mockup sets `interactive={false}` on `EmptyState`, which draws an
 action without an `href` as a picture of itself.
+
+A static mockup gives `ExternalLink` no `address`, because a design link opens
+a design entry. The link is then an anchor without an address, with the same
+words, glyph, and label: a picture of itself that opens nothing and adds no
+keyboard stop.
 
 A static mockup cannot measure its preview, so it gives `HighlightMask` its
 width, its height, and its boxes as SVG lengths, such as `100%` or
@@ -599,6 +625,10 @@ override the desktop layout rules.
 - [`src/metadata-row/metadata-row.tsx`](./src/metadata-row/metadata-row.tsx)
   — `MetadataRow` in its metadata and props presentations, and the code
   chips, paths, links, chip groups, and entry chips of a value
+- [`src/external-link/external-link.tsx`](./src/external-link/external-link.tsx)
+  — `ExternalLink`: a link that leaves the catalogue in a new tab, with its
+  glyph and its new-tab label, or the picture of a static depiction, and
+  `webAddress`, the check that makes the `WebAddress` that the link opens
 - [`src/panel-tabs/panel-tabs.tsx`](./src/panel-tabs/panel-tabs.tsx) —
   `PanelTabs` and `PanelTabBody`: the right panel's tab list with its keys,
   or the pictures of its tabs in a static depiction, and the body of one tab
@@ -648,7 +678,18 @@ override the desktop layout rules.
   — `ComparisonEvidence`: the comparison facts of Details in the designs'
   order, with the outcome lines of the compared frames, a use case's changed
   steps, the saved variant's rows, the heading, and the files of
-  `evidence-files.tsx`
+  `evidence-files.tsx`, which lists each file as a card and starts the card of
+  a lone stylesheet open
+- [`src/comparison-evidence/file-card.tsx`](./src/comparison-evidence/file-card.tsx)
+  — `FileCard` and `StaticFileCard`: a file's card as a native disclosure,
+  with the file's name over its folder, the count of its changed styles, and
+  its outcomes, or as a static card with nothing to open
+- [`src/comparison-evidence/wrap-parts.ts`](./src/comparison-evidence/wrap-parts.ts)
+  — `pathParts` and `selectorParts`: the parts of a folder and of a selector,
+  between which a line may break
+- [`src/comparison-evidence/evidence-list.tsx`](./src/comparison-evidence/evidence-list.tsx)
+  — `EvidenceList`: the files list, the excluded list and each selector
+  list, a list without markers that keeps its list role in every browser
 - [`src/changes-panel/changes-panel.tsx`](./src/changes-panel/changes-panel.tsx)
   — `ChangesPanel`: the Changes tab's parts in their order, the `changesStart`
   host slot, and the sections of Compared, Compare, and the comparison details
@@ -719,8 +760,8 @@ override the desktop layout rules.
   its head, and its bottom sheet, with the grabber of `sheet-grab.tsx` and
   the close control, or their pictures in a static depiction
 - [`src/icons/canvas-icons.tsx`](./src/icons/canvas-icons.tsx) — `CanvasIcon`,
-  the glyphs of the frames' kinds, the zoom pill, the dock, the sheet, and
-  the frame picker
+  the glyphs of the frames' kinds, the zoom pill, the dock, the sheet, the
+  frame picker, and the external link
 - [`src/preview-frame/preview-frame.tsx`](./src/preview-frame/preview-frame.tsx)
   — `FrameUnavailable`, `FrameFailure`, and `PreviewIframe`: the lines of an
   unavailable or a failed preview, and the `<iframe>` element

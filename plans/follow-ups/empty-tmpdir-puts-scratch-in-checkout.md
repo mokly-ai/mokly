@@ -166,10 +166,6 @@
   - `plans/follow-ups/windows-shared-tmp-exposes-publish-build.md`: a shared
     home under option D here. Its option D adds the Windows access list to
     the same `mokly-platform` function.
-  - `plans/follow-ups/build-publish-transparent-huge-pages.md`: the same code.
-    Its switch goes at the start of `entry_publish::run`, the place that B
-    here moves `configure_temporary_files` out of. The two changes do not
-    depend on each other.
   - `plans/follow-ups/verified-copy-error-side.md`: the same function,
     `TemporaryAssets::capture`. That item types another failure of the same
     copy. The two fixes do not depend on each other.

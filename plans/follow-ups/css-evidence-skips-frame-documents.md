@@ -55,7 +55,7 @@
     link it. A changed stylesheet that no collected document links gets no
     rule record and no file-level evidence.
   - The closure walk reads `src` on every element, at
-    `crates/mokly-graph/src/references.rs:183`. So it follows `frame[src]` in
+    `crates/mokly-graph/src/references.rs:180-183`. So it follows `frame[src]` in
     a public HTML file. When the frame loads a public HTML page, the
     stylesheet of that page is a changed resource of the view.
   - Since the review fixes of 2026-12-02, the static embed scan follows the
@@ -76,7 +76,7 @@
       element its namespace and its local name, so `<h:iframe>` in the
       XHTML namespace counts as an HTML `iframe`.
   - The scan's fixture at
-    `crates/mokly-static/src/_tests_/comparison/marker_support.rs:42-43` is a
+    `crates/mokly-static/src/_tests_/comparison/marker_support.rs:44-45` is a
     public frameset wrapper whose frame loads a catalogue page, and the build
     keeps the before snapshot of that page.
   - The CSS evidence reads `srcdoc` on each element of its list, at
@@ -173,6 +173,13 @@
   [embedded-document-closures.md](./embedded-document-closures.md) names
   `css_documents.rs` as a reader of embedded documents beside the closure.
 - **Related:**
+  - `plans/follow-ups/srcdoc-frames-pair-by-element-number.md`: it changes the frame naming in the same loop of `css_documents::collect`. Whichever lands second must keep the other's change.
+  - [css-documents-reference-table.md](./css-documents-reference-table.md):
+    its option A uses `reference_positions::kind` to restrict `srcdoc` to
+    iframes. The user chose the shared reference table for the closure and
+    Changes on 2026-11-25. The [resource contract](../../docs/protocol/mokly-comparison.md#resources)
+    states that rule. Options B and C here cover the same `srcdoc` case
+    and also cover `frame[src]`.
   - [embedded-document-closures.md](./embedded-document-closures.md): its
     option C records the embedding edges of the closure "by element kind",
     and it can use the function of C here. The items stay apart, because

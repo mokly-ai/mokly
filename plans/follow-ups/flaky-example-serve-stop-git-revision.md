@@ -1,9 +1,9 @@
 # Example Serve fails to stop after browser shards
 
-- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-18, from PR #341, branch `calummoore/mokly-stamp-early-exit`, at the request of the follow-up orchestrator, which owns the flaky-test items.
-- **Location:** `tests/browser/hosts.ts:45-50`, `tests/browser/setup.ts:63` and `:141`, `tests/browser/example_setup.ts:32`, `tests/helpers/example_base.ts:1-8`, and `scripts/verification/serve-process.mjs:137-159`.
+- **Location:** `tests/browser/hosts.ts:45-50`, `tests/browser/setup.ts:63` and `:147-153`, `tests/browser/example_setup.ts:32`, `tests/helpers/example_base.ts:1-8`, and `scripts/verification/serve-process.mjs:137-159`.
 - **Reason:** On 2026-11-26 the user chose option B, and the branch `calummoore/ci-speed-flaky-decisions-a` applied it. The fix waits for the next CI failure, which now names the exit code and the signal.
 
 - **Source:** Implementation.
@@ -72,11 +72,11 @@
   - The file watch failure was a separate machine prerequisite. The machine had 63,308 watches against a limit of 65,536. The Conductive runner owned 63,215 of those watches. Raising the machine limit to 1,048,576 changed no product, test, assertion, or workflow.
   - One narrow lifecycle check passed on `a177da3ca`, and one passed on the frozen main control `36cfd7cf7`. Both reached Browse readiness and Changes unavailable, kept exactly one expected Git diagnostic, and stopped with exit code 0 and no signal. These narrow checks did not reproduce the full Browser workload.
   - The unchanged full Browser rerun at `7f4220e7a` then passed all 2,305 cases, with zero failures, skips, or cancellations. Its strict reporter completed without errors. An ignored Node diagnostics-channel observer recorded the shared Example native binary, shim, and Node worker. All three exited with code 0 and no signal. The observer added no signal handler or stop policy. This pass identifies no cause for the earlier cleanup failure. No product, test, or workflow fix was made.
-- **Problem:** Global teardown sometimes fails after every test passed because the Example Serve worker does not exit with code 0. Its output contains the same `[mokly/git-failed]` text as the expected initial diagnostic. The error omits the exit code and signal, so it cannot identify a second Git failure or another stop cause.
+- **Problem:** Global teardown sometimes fails after every test passed because the Example Serve worker does not exit with code 0. Its output contains the same `[mokly/git-failed]` text as the expected initial diagnostic. Since 2026-11-26 the error names the exit code and the signal, but no teardown failure has named them yet.
 - **Impact if no action:** Required CI fails on healthy pull requests, and each author must rerun the job or ask why. One rerun of PR #341 failed again.
 - **Root question:** Why does the Example Serve worker sometimes end with an exit code other than 0 when the global teardown stops it?
 - **Options:**
-  - **A.** Reproduce the failure first. Repeat the failing shard on a pull-request checkout, a detached merge commit with no local `main` branch, and also on `main`. Record the exit code, the signal, and the Git command that exits with status 128, with its revision argument. Then make the stop deterministic, and add no retry. When the cause is a product bug in Serve, for example a reference poll that fails at shutdown and changes the exit code, write a failing test of it first. Effort: Medium.
+  - **A.** Reproduce the failure first. Repeat the browser shard of the failed CI job, with the shard count of that run, on a pull-request checkout, a detached merge commit with no local `main` branch, and also on `main`. CI has run nine browser shards since PR #594 of 2026-11-26, as `scripts/verification/ci-shards.json` sets, so the shards 3/4 and 4/4 of the earlier failures no longer exist. A shard selects the same specs only with the same `scripts/verification/browser-shard-weights.json`, which PRs #562, #564, #578, and #594 changed on 2026-11-26. So each repeat, also the one on `main`, uses the weights file of the failed run. Record the exit code, the signal, and the Git command that exits with status 128, with its revision argument. Then make the stop deterministic, and add no retry. When the cause is a product bug in Serve, for example a reference poll that fails at shutdown and changes the exit code, write a failing test of it first. Effort: Medium.
   - **B.** Make the host print the exit code and the signal of `server.stop()` beside the Serve output, then wait for the next failure in CI. This only improves the evidence, and a fix still needs A. Effort: Small.
 - **Left out:**
   - A retry of the stop or of the shard, because the flaky-test rule of the `testing` skill forbids a retry.
@@ -86,7 +86,12 @@
 - **Wider fix:** None. The cause is unknown, so no class of failure is known yet.
 - **Previous examples:** The deleted item `browser-host-cleanup-failure.md`, at the permalink above, recorded the same cleanup failure before PR #322 kept its inner errors.
 - **Related:**
+  - `plans/follow-ups/browser-cleanup-misses-running-setup.md`: the
+    same `serveHost` of `tests/browser/hosts.ts`. When the stop of this item
+    fails while a Serve fixture starts, the fixture drops the error today. That
+    item keeps it and the directory. Neither waits for the other.
   - `plans/follow-ups/flaky-serve-binary-kill-sigint.md`: the same `stop` in `scripts/verification/serve-process.mjs` and the same Node worker. That item records a failed stop in another test, where the SIGINT of `stop` ended the Node worker. Its option C changes `stop` for both items. Neither item waits for the other.
-- **Recommendation:** B. The first recommendation was A, before the repetitions of 2026-11-19. All 21 clean runs gave no failure to study. B makes the next CI failure show the exit code and signal of `server.stop()`. A stays the only option that fixes the failure. It still needs a reproducible failure or a named source.
+  - [docs-copy-ci-shard-totals.md](./docs-copy-ci-shard-totals.md): both items copy the browser total of `scripts/verification/ci-shards.json`. A change of that total makes the sentence of option A here wrong, and only a hand edit corrects it. That item removes the copies from the docs, and it does not reach this item. Neither item waits for the other.
+- **Recommendation:** A. The initial recommendation was A. The 21 clean repetitions of 2026-11-19 gave no failure to study, so the recommendation changed to B to capture the exit code and signal in CI. The user chose B on 2026-11-26, and `calummoore/ci-speed-flaky-decisions-a` applied it. A remains the fix once a recurrence provides that evidence or a reproduction identifies the cause.
 - **Action:** fix after merge, apply A when a CI failure gives the exit code and the signal, because the user chose B on 2026-11-26 to get that evidence first.
 - **Applied:** On 2026-11-26, `tests/browser/hosts.ts` started to name the exit code and the signal in the error, for example `Example Serve did not stop cleanly, exit code 1, signal null:`. `tests/browser_host_parent_death.test.ts` checks that text. A SIGKILL from the 10-second stop guard of `scripts/verification/serve-process.mjs` shows as `signal SIGKILL`.

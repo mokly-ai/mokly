@@ -7,11 +7,17 @@ export type Module = {
  */
 digest?: string,
 /**
+ * This module used the asset-default loader.
+ */
+importedAsset?: boolean,
+/**
  * Repository-relative source path.
  */
 path: string,
 /**
- * Resolved logical paths in source order.
+ * Resolved logical paths in metafile record order on the esbuild path.
+ * Vite lists static imports and re-exports first, then dynamic imports.
+ * Vite keeps source order within each group.
  */
 imports: Array<string>,
 /**

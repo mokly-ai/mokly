@@ -34,7 +34,7 @@
   It checks cancellation at line 125. Prefetch jobs check at
   `crates/mokly-graph/src/session_prefetch.rs:26-29`. Render-key jobs have no
   check (`render_exporters.rs:49-63`). Graph preparation stops at its next
-  checkpoint, such as `crates/mokly-graph/src/planning.rs:37`, so render-key
+  checkpoint, such as `crates/mokly-graph/src/planning.rs:38`, so render-key
   jobs already in a batch still run.
 - **Problem:** The rule names queued renders only. A queued restore is not a
   render, so the rule does not say whether it stops.
@@ -49,7 +49,7 @@
     `crates/mokly-compare/src/projection_removed.rs` run on the calling
     thread and can start capture restores after the first interrupt. The
     base usage reads of removed screens and components, at
-    `crates/mokly-compare/src/projection_inputs.rs:39`, also start with no
+    `crates/mokly-compare/src/projection_inputs.rs:47`, also start with no
     check. They restore no capture. A kept view returns its retained usage, at
     `crates/mokly-compare/src/capture_generation.rs:108-113`, and another
     view reads the base session. So A waits for
@@ -77,6 +77,15 @@
     `crates/mokly-compare/src/projection_removed.rs` can start capture
     restores after the first interrupt. Option A here waits for that item,
     whose options each add the check.
+  - `plans/follow-ups/input-changes-from-view-comparison.md`: its option B
+    removes the base usage reads at
+    `crates/mokly-compare/src/projection_inputs.rs:47` that option A here
+    names, and its option D skips them for removed views. Neither item waits
+    for the other.
+  - `plans/follow-ups/preparation-passes-skip-cancel-check.md`: the same
+    interrupt rule. Two passes of graph preparation run on after the first
+    interrupt, although the rule says that it cancels graph preparation. No
+    option here changes those words. Neither item waits for the other.
 - **Recommendation:** A, after
   `plans/follow-ups/capture-restores-skip-cancel-check.md`. It names the
   restores that the code stops once that fix checks the reads of

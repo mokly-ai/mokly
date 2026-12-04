@@ -6,12 +6,66 @@ use mokly_graph::urls::decode_path;
 use mokly_model::output::artifact::File;
 use mokly_model::routes;
 use oxc_allocator::Allocator;
-use oxc_ast::ast::{Expression, ImportExpression};
+use oxc_ast::ast::{Argument, CallExpression, Expression, ImportExpression};
 use oxc_ast_visit::{Visit, walk};
-use oxc_parser::Parser;
+use oxc_parser::{ParseOptions, Parser};
 use oxc_span::SourceType;
 
 use crate::error::{Error, Result};
+
+/// Find the literal mock calls that Storybook can read from a preview file.
+pub fn preview_calls_mock(text: &str) -> bool {
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, text, SourceType::tsx())
+        .with_options(ParseOptions {
+            preserve_parens: false,
+            ..ParseOptions::default()
+        })
+        .parse();
+    let mut mocks = MockCalls(false);
+    if !parsed.panicked {
+        mocks.visit_program(&parsed.program);
+    }
+    mocks.0
+}
+
+struct MockCalls(bool);
+
+impl<'a> Visit<'a> for MockCalls {
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if self.0 {
+            return;
+        }
+        let member = match &call.callee {
+            Expression::StaticMemberExpression(item) => {
+                !item.optional && item.property.name == "mock" && is_sb(&item.object)
+            }
+            Expression::ComputedMemberExpression(item) => {
+                !item.optional
+                    && matches!(item.expression, Expression::Identifier(ref name) if name.name == "mock")
+                    && is_sb(&item.object)
+            }
+            _ => false,
+        };
+        let target = match call.arguments.first() {
+            Some(Argument::StringLiteral(_)) => true,
+            Some(Argument::ImportExpression(import)) => match &import.source {
+                Expression::StringLiteral(_) => true,
+                Expression::TemplateLiteral(template) => template.expressions.is_empty(),
+                _ => false,
+            },
+            _ => false,
+        };
+        self.0 = !call.optional && member && target;
+        if !self.0 {
+            walk::walk_call_expression(self, call);
+        }
+    }
+}
+
+fn is_sb(expression: &Expression<'_>) -> bool {
+    matches!(expression, Expression::Identifier(name) if name.name == "sb")
+}
 
 /// Every decoded static, re-export, and literal dynamic request names an owned file.
 ///

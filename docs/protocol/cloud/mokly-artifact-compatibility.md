@@ -93,7 +93,7 @@ versions. The cloud uses them together.
 | Catalogue index                        | 10                             | Plan checks, Changes count, check links, screens and the app's viewer |
 | Entry detail                           | 4                              | The receiver's content check and the app's viewer                     |
 | Static deployment file                 | 1                              | Served unchanged; the receiver parses none                            |
-| Frame probe wire envelope              | 4                              | Packaged frame adapter and frame probe                                |
+| Frame probe wire envelope              | 5                              | Packaged frame adapter and the served frame probe                     |
 | Removed page/document preview metadata | 3                              | Packaged removed-preview reader                                       |
 | Historical snapshot identity domain    | `mokly-historical-snapshot-v3` | Package-generated 64 lowercase hex identity                           |
 
@@ -134,7 +134,7 @@ the comparison paths per
 
 ## Stored And Served Paths
 
-Exports use these paths; the cloud stores and serves them unchanged.
+Exports use these paths; the cloud stores them unchanged and serves them unchanged, except the [frame probe](./catalogue-hosting.md#frame-probe).
 
 | Export-relative path                                                        | Purpose                                                                           |
 | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -194,12 +194,12 @@ transport is a change to the viewer package and its protocol. See
 
 ## Frame Boundary
 
-Published pages use `mokly-viewer/client/frame-probe.js` on channel
-`mokly-frame-probe` at the [listed](../mokly-format-versions.md#version-inventory)
-wire version. The [earlier probe rules](../mokly-frame-probe-wire.md#earlier-probes)
-say which earlier pages run. For a rejected page, the viewer asks the reader to
-update Mokly and publish again.
-Republish such catalogues after the matching app deploys. Stored publications are not converted.
+Published pages load `mokly-viewer/client/frame-probe.js` on channel
+`mokly-frame-probe`. The catalogue server answers that path with the probe of
+its own deploy, as [catalogue hosting](./catalogue-hosting.md#frame-probe) says,
+so the probe speaks the [listed](../mokly-format-versions.md#version-inventory)
+wire version. The page data that the probe reads has no version of its own. A
+change to it raises a catalogue format version. Stored publications are not converted.
 
 The public index and detail readers gate versions and return copies.
 They do not validate content. The receiver checks the content, as
@@ -209,15 +209,15 @@ They do not validate content. The receiver checks the content, as
 
 The contract fixtures are committed golden files beside their consumer, not
 disposable generated output. `cargo xtask mokly-fixtures` regenerates them
-from the workspace build, `--check` fails on any byte or filename drift, and
-the `cloud-fixtures` suite
+from the workspace CLI build and a frozen viewer client, `--check` fails on
+any byte or filename drift, and the `cloud-fixtures` suite
 runs check mode unconditionally. Neither mode publishes a catalogue or edits the product
 catalogue. Check mode also runs one authored index Changes-count corpus
 through the Rust reader and the public `readCatalogueIndex` of the viewer.
 The rule for that corpus is in
 [Publication index](./publication-review.md#reader-conformance-and-cloud-checks).
 The [fixture procedure](./mokly-fixture-regeneration.md) defines the frozen
-sources, the fixed commits, the artifacts, the archive order and the checks.
+sources and viewer client, the fixed commits, the artifacts, the archive order and the checks.
 Preserve real producer bytes; never normalize drift to conceal a decoder
 mismatch.
 

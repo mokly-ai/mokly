@@ -10,7 +10,7 @@
   Extended on 2026-11-24 with finding 11 from the workspace source review.
 - **Location:** `crates/mokly-render/src/postcss_read_inventory.rs`, the
   functions `collect` and `logical`,
-  `crates/mokly-render/src/side.rs:118` to line 157,
+  `crates/mokly-render/src/side.rs:124-148` and `:156-169`,
   `packages/mokly/src/sidecar/postcss-read-files.ts:37`,
   `packages/mokly/src/sidecar/postcss.ts:133` to line 145,
   `packages/mokly/src/sidecar/workspace-lookups.ts`,

@@ -1,4 +1,4 @@
-import { readFileSync, rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
 
 import { expect } from "@playwright/test";
 
@@ -9,12 +9,8 @@ import {
 } from "../../../app/src/_tests_/github-double";
 import { DESKTOP_ORIGIN } from "../origin.js";
 
-import {
-  expectShellSettings,
-  launch,
-  profileDirectory,
-  screenshot,
-} from "./shell";
+import { withProfile } from "./profile-run";
+import { expectShellSettings, profileDirectory, screenshot } from "./shell";
 
 const packageJson = JSON.parse(
   readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
@@ -22,9 +18,8 @@ const packageJson = JSON.parse(
 
 /** Open offline first, then prepare the app harness before its worker reads the schema URL. */
 export default async function setup(): Promise<void> {
-  const profile = profileDirectory("offline-profile");
-  const electron = await launch(profile);
-  try {
+  await withProfile(profileDirectory("offline-profile"), async (run) => {
+    const electron = await run.open();
     const versions = await electron.evaluate(() => process.versions);
     expect(versions.electron).toBe(packageJson.devDependencies.electron);
     expect(versions.chrome?.split(".")[0]).toBe("152");
@@ -33,10 +28,7 @@ export default async function setup(): Promise<void> {
     expect(page.url()).toBe(DESKTOP_ORIGIN + "/dashboard");
     await screenshot(page, "offline-launch");
     await expectShellSettings(electron);
-  } finally {
-    await electron.close();
-    rmSync(profile, { recursive: true, force: true });
-  }
+  });
   // The proof creates a project, and a project is a repository the App can
   // read, so the API runs against the recorded GitHub the app suite uses.
   const github = await startGitHubDouble();

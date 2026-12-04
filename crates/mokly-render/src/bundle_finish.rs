@@ -20,6 +20,9 @@ pub(crate) fn finish(
     context: Option<Arc<ContextLease>>,
     bundle: Arc<BundleState>,
 ) -> Result<(JavaScriptGeneration, Definitions)> {
+    if let Some(env) = &runtime.vite_base_env {
+        env.record(&bundle.stamp.vite_env);
+    }
     let lease = Arc::new(PreparedLease {
         bundle: bundle.clone(),
         side,
@@ -32,26 +35,40 @@ pub(crate) fn finish(
     Ok((
         JavaScriptGeneration {
             persistence_identity: bundle.persistence_identity.clone(),
-            id: bundle.lease.id.clone(),
-            class_maps_digest: bundle.class_maps_digest.clone(),
+            id: bundle.lease.id().to_owned(),
+            class_maps_digest: bundle.lease.class_maps_digest.clone(),
             css_context: lease.side.context.clone(),
             modules: bundle.modules.clone(),
+            folder_graphs: bundle.folder_graphs.clone(),
             package_imports: bundle.package_imports.clone(),
             module_digests: bundle.module_digests.clone(),
+            imported_assets: bundle.imported_assets.clone(),
             environment: bundle.render.environment.clone(),
             resolution_digests: bundle.render.resolution_digests.clone(),
+            storybook_previews: bundle.render.storybook_previews.clone(),
+            preview_stylesheet_digests: bundle.render.preview_stylesheet_digests.clone(),
             class_map_digests: bundle.render.class_map_digests.clone(),
             runtime_packages: bundle.render.runtime_packages.clone(),
             unattributed: BTreeSet::new(),
+            story_registrations: Default::default(),
             resolution_files: bundle
                 .stamp
                 .files
                 .keys()
+                .chain(bundle.stamp.storybook_setups.keys())
                 .filter_map(|path| {
                     path.strip_prefix(&bundle.repository)
                         .ok()
                         .map(|path| path.to_string_lossy().replace('\\', "/"))
                 })
+                .chain(
+                    bundle
+                        .stamp
+                        .vite_env
+                        .iter()
+                        .filter(|input| input.render)
+                        .map(|input| input.name.clone()),
+                )
                 .collect(),
             resolution_directories: bundle
                 .stamp

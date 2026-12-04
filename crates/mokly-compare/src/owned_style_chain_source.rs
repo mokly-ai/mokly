@@ -23,20 +23,24 @@ pub(crate) struct DocumentIndex {
 
 impl DocumentIndex {
     /// Number elements in the same order as CSS matching, skipping inert subtrees.
+    /// Ignored content is numbered, as CSS matching numbers it, but registers no instance.
     pub(crate) fn build(nodes: &[Node], paths: &BTreeMap<String, String>) -> Self {
         let mut result = Self {
             elements: Vec::new(),
             instances: Vec::new(),
         };
         let mut keys = BTreeMap::new();
-        let mut pending: Vec<_> = nodes.iter().rev().map(|node| (node, None, None)).collect();
-        while let Some((node, parent, input_parent)) = pending.pop() {
+        let mut pending: Vec<_> = nodes
+            .iter()
+            .rev()
+            .map(|node| (node, None, None, false))
+            .collect();
+        while let Some((node, parent, input_parent, ignored)) = pending.pop() {
             match node {
                 Node::Region { region, children } => {
-                    if matches!(region.kind, RegionKind::Ignore { .. }) {
-                        continue;
-                    }
+                    let ignored = ignored || matches!(region.kind, RegionKind::Ignore { .. });
                     let (parent, input_parent) = match &region.kind {
+                        _ if ignored => (parent, input_parent),
                         RegionKind::Instance { path, key, .. } => {
                             let index = result.instances.len();
                             keys.insert(key.clone(), index);
@@ -63,7 +67,7 @@ impl DocumentIndex {
                         children
                             .iter()
                             .rev()
-                            .map(|node| (node, parent, input_parent)),
+                            .map(|node| (node, parent, input_parent, ignored)),
                     );
                 }
                 Node::Element(element) => {
@@ -74,7 +78,7 @@ impl DocumentIndex {
                                 .children
                                 .iter()
                                 .rev()
-                                .map(|node| (node, parent, input_parent)),
+                                .map(|node| (node, parent, input_parent, ignored)),
                         );
                     }
                 }

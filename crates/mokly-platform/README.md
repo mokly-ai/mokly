@@ -5,8 +5,9 @@ Use its traits for output transactions, cache locks, child-tree ownership, and
 local volume enumeration.
 `mokly-git`, `mokly-sidecar`, and `mokly-compare` own child processes through
 it. `mokly-static` moves output with its exclusive rename. `mokly-sidecar`
-lists the local volumes for its capture hint through it. It depends on no
-other workspace crate.
+lists the local volumes for its capture hint through it. `mokly-cli` turns off
+transparent huge pages for its process through it. It depends on no other
+workspace crate.
 
 ## Responsibilities
 
@@ -15,6 +16,8 @@ other workspace crate.
 - Own child process trees or plain groups for helper-free commands. On Unix,
   reach descendants through parent links, also in a new session. On Windows,
   own a kill-on-close job object in both modes.
+- Turn off Linux transparent huge pages for the process, and give a child the
+  host setting back when the process turned them off itself.
 - Flush cache data with a filesystem barrier or plain file synchronization.
 - List the local APFS and HFS+ volumes of macOS and the fixed NTFS and ReFS
   volumes of Windows, at most 64, without a write.
@@ -93,6 +96,17 @@ follow its descendants without reading the root identity. On Windows, the
 unattached child is suspended and cannot have descendants. The caller owns
 shutdown deadlines and pipe draining, and the tree owns the reap.
 
+`huge_pages::turn_off_for_process` turns off transparent huge pages for the
+process with the Linux `PR_SET_THP_DISABLE` flag. Call it once at startup,
+before any thread starts. It keeps an inherited flag, and it returns and
+records whether its own call set the flag.
+
+When that call set the flag, the `configure` hook clears it in the child before
+`exec`. The child then starts with the transparent huge page setting of the
+host. `keep_host_setting` adds the same reset to a command outside the process
+groups, such as a browser. `configure_plain` adds no hook, so a plain-group
+child keeps the flag. On other platforms, these functions change nothing.
+
 `Flush` uses one Linux `syncfs` for a filesystem. Its per-file fallback uses
 plain Unix `fsync`, which avoids a macOS drive-cache barrier for each data
 file. Windows flushes individual files. The `mokly-compare` cache coordinator
@@ -108,8 +122,8 @@ mount roots. On Linux, the list is empty, because the sidecar classifies Linux
 volumes itself. A failed call leaves a volume out and never fails a compile.
 
 The FFI is isolated in the Unix modules, the Windows module, the flush module,
-and the volume modules. Each unsafe call documents its pointer, handle, or
-process-identity requirements.
+the huge page module, and the volume modules. Each unsafe call documents its
+pointer, handle, process-identity, or thread requirements.
 
 ## Quick Start
 
@@ -134,7 +148,10 @@ cargo test -p mokly-platform
 cargo clippy -p mokly-platform --all-targets -- -D warnings
 ```
 
-Real OS tests live in `tests/` and use isolated temporary directories. The
+Real OS tests live in `tests/` and use isolated temporary directories. On
+Linux, `tests/huge_pages_tests.rs` starts real children that read their own
+flag from `/proc/self/status`. It checks an inherited flag, a flag that the
+process set, a `keep_host_setting` command, and a plain group. The
 process-tree tests start real helper processes. They treat a zombie process as
 gone. The tests of escaped sessions re-run the test binary as a helper that
 calls `setsid()`, because macOS has no `setsid` command. The attachment test
@@ -167,6 +184,11 @@ dev-dependency on the crate itself.
 - [`src/processes/tree.rs`](./src/processes/tree.rs) defines `ProcessTree`,
   which owns a child and its guard, waits for the exit without a reap, and
   reaps the child after the guard drops.
+- [`src/huge_pages.rs`](./src/huge_pages.rs) defines `turn_off_for_process`,
+  which turns off Linux transparent huge pages for the process and records
+  whether its call set the flag. Its `keep_host_setting` adds the child reset
+  to a command, and the crate-private `reset_in_child` clears that flag in a
+  child before `exec`.
 - [`src/flush.rs`](./src/flush.rs) defines `Flush` and `SystemFlush`, which
   flush a filesystem, a file, or a directory before a cache entry is published.
 - [`src/volumes/mod.rs`](./src/volumes/mod.rs) defines `CaptureVolumes`,
@@ -177,8 +199,8 @@ dev-dependency on the crate itself.
 - [`src/error.rs`](./src/error.rs) defines `Error`, the typed failure that
   every trait returns.
 - [`src/unix.rs`](./src/unix.rs) starts a Unix session and Linux subreaper in
-  `configure`, selects a plain group in `configure_plain`, and records the
-  child identity in `attach`.
+  `configure`, whose Linux hook also calls `reset_in_child`. It selects a plain
+  group in `configure_plain`, and records the child identity in `attach`.
   [`src/windows.rs`](./src/windows.rs) holds the Windows FFI calls.
 - [`src/unix_process_tree/group.rs`](./src/unix_process_tree/group.rs)
   defines `UnixGroup`, the Unix `ProcessGroup`. It stops the group, finds the

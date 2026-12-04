@@ -12,6 +12,7 @@ pub mod resolution;
 pub mod resolver;
 pub mod syntax;
 pub mod types;
+pub mod vite;
 pub mod watch_inputs;
 
 mod delivery;
@@ -69,6 +70,10 @@ mod attribution_records;
 #[cfg(test)]
 #[path = "_tests_/rule_tests.rs"]
 mod rule_tests;
+
+#[cfg(test)]
+#[path = "_tests_/custom_property_tests.rs"]
+mod custom_property_tests;
 
 #[cfg(test)]
 #[path = "_tests_/has_depth_tests.rs"]

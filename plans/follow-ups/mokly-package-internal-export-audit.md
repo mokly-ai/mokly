@@ -60,8 +60,8 @@
       `packages/mokly/src/authoring/data.ts#encodeData`. Only their own file
       uses them.
     - `packages/mokly/src/sidecar/postcss-resolution.ts#context`. Outside its
-      file, only generated code uses it. `postcss-context.ts:96` writes an
-      import of it, and line 97 writes a `require` of
+      file, only generated code uses it. `postcss-context.ts:113` writes an
+      import of it, and line 114 writes a `require` of
       `mokly:postcss-context`, which `postcss-module.ts:50-54` resolves to
       `postcss-resolution.js`. The audit cannot follow either use.
 - **Problem:** The audit checks no module under `packages/mokly/src`, which
@@ -115,6 +115,9 @@
     the cloud mockup root `docs/mockups/src`. Option C here moves the list to
     a shared module, where the cloud mockup root stays in the audit only. Neither
     item waits for the other.
+  - [rust-unused-public-items-check.md](./rust-unused-public-items-check.md):
+    its option B models a Rust check on `internal-exports.mjs`. Neither item
+    waits for the other.
 - **Recommendation:** C. It restores the documented roots in both
   ratchets and keeps them in one place.
 - **Action:** ask the user, because C restores the roots that

@@ -63,6 +63,7 @@ function makeDefinition(
   input: object,
   runtime: AuthoringRuntime,
   source?: string,
+  definingModule?: string,
 ): object {
   const data: DefinitionData = {
     kind,
@@ -70,6 +71,7 @@ function makeDefinition(
     runtime,
   };
   if (source !== undefined) data.source = source;
+  if (definingModule !== undefined) data.definingModule = definingModule;
   const definition = {
     ...input,
     kind,
@@ -88,28 +90,52 @@ function makeDefinition(
 }
 
 /** Bind helpers to the importing source module and the generation's runtime. */
-export function createAuthoring(runtime: AuthoringRuntime, source?: string) {
+export function createAuthoring(
+  runtime: AuthoringRuntime,
+  source?: string,
+  definingModule?: string,
+) {
   return {
     defineScreen: ((input: object) =>
-      makeDefinition("screen", input, runtime, source)) as typeof defineScreen,
+      makeDefinition(
+        "screen",
+        input,
+        runtime,
+        source,
+        definingModule,
+      )) as typeof defineScreen,
     defineComponent: ((input: object) =>
       makeDefinition(
         "component",
         input,
         runtime,
         source,
+        definingModule,
       )) as typeof defineComponent,
     definePage: ((input: object) =>
-      makeDefinition("page", input, runtime, source)) as typeof definePage,
+      makeDefinition(
+        "page",
+        input,
+        runtime,
+        source,
+        definingModule,
+      )) as typeof definePage,
     defineUseCase: ((input: object) =>
       makeDefinition(
         "useCase",
         input,
         runtime,
         source,
+        definingModule,
       )) as typeof defineUseCase,
     defineFolder: ((input: object) =>
-      makeDefinition("folder", input, runtime, source)) as typeof defineFolder,
+      makeDefinition(
+        "folder",
+        input,
+        runtime,
+        source,
+        definingModule,
+      )) as typeof defineFolder,
     ...linkHelpers(runtime, source),
     ...markerHelpers(runtime),
   };

@@ -65,7 +65,7 @@
     with `@mokly/mokly` 0.21.0 on the E2B template `mokly-build-v9`, two
     runs each. Its 8 vCPU are 8 logical CPUs on 4 cores, as the investigation
     of the branch `calummoore/cpu-performance-issue-59gf` reported on
-    2026-11-30. `docs/ops/build-template.md:551` records only the 8 vCPU.
+    2026-11-30. `docs/ops/build-template.md:562-564` records only the 8 vCPU.
     With the default limit, the pool started 5 sidecars under memory
     admission. The first render pass then ended at 214 and 216 s. With
     `MOKLY_SIDECARS=4`, it ended at 180 and 200 s. An explicit count also
@@ -73,7 +73,7 @@
     `crates/mokly-cli/src/render_runtime.rs:134-137` (`Services::with_profile`).
   - Since #639 merged on 2026-12-01, assembly reads its views through a window
     of twice the worker count, under
-    `docs/protocol/mokly-comparison-serving.md#base-and-head-capture`. That
+    `docs/protocol/mokly-comparison-capture.md:71-77`. That
     worker count is the number of logical CPUs that the process can use, at
     `crates/mokly-cli/src/render_runtime.rs:138-140` (`Services::with_profile`). A
     lower default limit does not change it. A view that neither the head
@@ -97,7 +97,7 @@
     - Build `examples/basic` and the large React fixture.
     - Also build one catalogue whose head capture drops views. At its default
       size, the large fixture keeps every view in its head capture, under
-      `docs/protocol/mokly-comparison-serving.md#base-and-head-capture`. So
+      `docs/protocol/mokly-comparison-capture.md:67-69`. So
       it runs no second render. An example is Conductive at `3371d05f2` with
       `@mokly/mokly` 0.24.0 or later. Release 0.24.0 is the first release that
       contains #639, commit `d2155653a`.
@@ -183,13 +183,13 @@
     the same code. Its task measures eager base preparation in a default
     pool, whose size is the default limit. Option D here can set that limit
     below 3, and Serve then starts no eager base preparation.
-  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md):
-    the same cause, the memory headroom of a Conductive `publish`, whose
-    largest holder of memory at its lowest point was the sidecars.
   - [heap-growth-gains-missed-template.md](./heap-growth-gains-missed-template.md):
     the same cause. Its heap growth factor sets how large each sidecar heap
     grows, and a larger factor lowered the lowest MemAvailable of a build on
     the template.
+  - [storybook-merge-small-costs.md](./storybook-merge-small-costs.md): a weak
+    link, the same code. Its sidecar count gives the default limit that the
+    decision here changes. Neither item waits for the other.
 - **Recommendation:** B. It removes most of the idle memory with a small
   change, and C can follow when large catalogues need it.
 - **Action:** ask the user, because option B changes the default pool size

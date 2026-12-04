@@ -40,7 +40,9 @@
     `Firna-AI/conductive`. The runs used the released 0.24.0 core and
     `TMPDIR=/var/tmp`, so they staged on disk. One run kept the default
     allocator settings, with transparent huge pages on. The other two set
-    `MIMALLOC_ALLOW_THP=0` and `MIMALLOC_PURGE_DELAY=0`.
+    `MIMALLOC_ALLOW_THP=0` and `MIMALLOC_PURGE_DELAY=0`. Since 2026-12-03, the
+    core turns off transparent huge pages at its start on Linux, and a valid
+    `MIMALLOC_ALLOW_THP` value in the environment keeps priority.
     - MemAvailable is the kernel's estimate in `/proc/meminfo` of the memory
       that new work can use without swapping. Its lowest value came about
       110 s after the page writes started. The page writes are the output
@@ -86,10 +88,6 @@
   not measure publish.
 - **Related:**
   - `plans/follow-ups/publish-cleanup-waits-for-reads.md`: the same `command.rs` block and adapter. Both are about what the build keeps alive during the upload.
-  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md):
-    the same file, `crates/mokly-cli/src/entry_publish.rs`, and the same runs
-    of 2026-12-02, whose lowest MemAvailable came during the page writes,
-    before the upload.
 - **Recommendation:** B. It uses evidence and ends ownership at
   the last consumer. C frees the memory with less code, but it changes the
   cache without a measured need.
