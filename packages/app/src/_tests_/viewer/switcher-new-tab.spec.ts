@@ -26,7 +26,7 @@ test("Control+Enter opens a linked row in a new tab and reserved keys keep the s
   const active = (name: string) =>
     expectActiveRow(panel, search, name, ["main", "broken"]);
 
-  await expect(row(panel, "main")).toContainText("Current");
+  await expect(row(panel, "main")).toHaveAccessibleName(/\bCurrent\b/);
   await active("main");
   const here = page.url();
   await page.keyboard.press("Control+Enter");
@@ -52,11 +52,11 @@ test("Control+Enter opens a linked row in a new tab and reserved keys keep the s
   ]);
   assert.ok(tab, "Control+Enter on a linked row opens a new tab");
   try {
-    const link = row(panel, "broken").getByRole("link");
+    const option = row(panel, "broken");
     const origin = new URL(here).origin;
     await expect
       .poll(async () => {
-        const href = await link.getAttribute("href");
+        const href = await option.getAttribute("href");
         return !!href && tab.url() === new URL(href, origin).href;
       }, "the new tab opens the link's address")
       .toBe(true);

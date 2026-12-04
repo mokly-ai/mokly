@@ -8,12 +8,15 @@ import { useResource } from "../../data/use-resource";
 import { PanelKeys, usePanelClose } from "../panel";
 import type { RefRow } from "../switcher-row";
 
-import { useActiveRow } from "./active-row";
+import { rowElementId, useActiveRow } from "./active-row";
 import type { RowTab } from "./active-row";
 import type { PanelRow } from "./panel-rows";
 import { RefGroup } from "./ref-group";
 import { matching, readRefs, refRowId, rowFor } from "./ref-rows";
 import { SwitcherSearch } from "./switcher-search";
+
+/** What the listbox of the switcher's rows holds, which names it. */
+const listName = "Branches and pull requests";
 
 /**
  * What a capped read shows, in the one sentence that is true of it.
@@ -95,7 +98,9 @@ export function NoBranches({ setUpPublishing }: { setUpPublishing?: string }) {
  * somewhere is followed as a press on it is, and the reader's own row closes
  * the panel, because they are already there. Enter with Meta or Control opens
  * a row that leads somewhere in a new tab, as a Command-click on its link
- * does, and leaves the panel as it is. The panel ends with these keys.
+ * does, and leaves the panel as it is. The panel ends with these keys, and
+ * names Move and Open only while a row is active. The rows are the options of
+ * one listbox that the search controls, in a group for each kind.
  */
 export function SwitcherPanel({
   projectId,
@@ -162,8 +167,8 @@ export function SwitcherPanel({
     else row?.onFollow?.();
   };
   return (
-    <div className="fo-panel-stack" id={listId}>
-      <PanelKeys />
+    <div className="fo-panel-stack">
+      <PanelKeys rowActive={shownActive !== undefined} />
       <SwitcherSearch
         value={search}
         onChange={setSearch}
@@ -171,7 +176,10 @@ export function SwitcherPanel({
         combobox={{
           controls: listId,
           open: rows.length > 0,
-          activeDescendant: shownActive,
+          activeDescendant:
+            shownActive === undefined
+              ? undefined
+              : rowElementId(listId, shownActive),
         }}
         onFocusChange={setSearchFocused}
         onStep={step}
@@ -213,14 +221,24 @@ export function SwitcherPanel({
           return (
             <>
               {value.truncated && <MoreReferences shown={shown} />}
-              {groups.map((group) => (
-                <RefGroup
-                  key={group.label}
-                  label={group.label}
-                  rows={group.rows}
-                  active={shownActive}
-                />
-              ))}
+              {/* The listbox that the search controls holds the groups and
+                  nothing else. It lays them out as the panel's stack does. */}
+              <div
+                className="fo-panel-stack"
+                role="listbox"
+                id={listId}
+                aria-label={listName}
+              >
+                {groups.map((group) => (
+                  <RefGroup
+                    key={group.label}
+                    label={group.label}
+                    rows={group.rows}
+                    listId={listId}
+                    active={shownActive}
+                  />
+                ))}
+              </div>
             </>
           );
         }}

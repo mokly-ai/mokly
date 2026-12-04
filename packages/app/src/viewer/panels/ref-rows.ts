@@ -51,11 +51,10 @@ export async function readRefs(projectId: string): Promise<Refs> {
 }
 
 /**
- * The id of a reference's row, which is also the DOM id that the search names
- * while the row is active: the kind and a branch's name or a pull request's
- * number. A Git branch name and a number hold no whitespace, but a branch
- * label that an upload names can. The reader's own reference gives its row's
- * id before the rows are read.
+ * The key of a reference's row: the kind and a branch's name or a pull
+ * request's number. A branch label that an upload names can hold whitespace,
+ * so the row's HTML id comes from `rowElementId`, not from the key alone. The
+ * reader's own reference gives its row's key before the rows are read.
  */
 export function refRowId(ref: PublicationRef): string {
   return ref.kind === "branch"

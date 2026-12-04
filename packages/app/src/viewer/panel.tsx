@@ -38,15 +38,20 @@ function canvasDepth(compact: boolean): ViewStyle {
 /** A body's claim on a part of its panel, which returns the claim's release. */
 type Claim = () => () => void;
 
+/** What a body's key footer names: whether a row is active for its keys. */
+interface KeyState {
+  rowActive: boolean;
+}
+
 /**
  * What the panel gives its body: the bar's place for what leads the panel in
- * place of its visible title, the claims that a body makes on that place and
- * on the key footer, and the panel's own close.
+ * place of its visible title, the claim that a body makes on that place, the
+ * key footer that a body shows, and the panel's own close.
  */
 interface PanelSlots {
   lead: HTMLElement | null;
   claimLead: Claim;
-  claimKeys: Claim;
+  showKeys: (keys: KeyState | undefined) => void;
   close: () => void;
 }
 
@@ -80,11 +85,16 @@ export function PanelLead({ children }: { children: ReactNode }) {
 }
 
 /**
- * The claim of a body whose keys move through its rows, open one and close
- * the panel: while the body renders it, the panel ends with those keys.
+ * The keys of a body whose keys move through its rows, open one and close
+ * the panel: while the body renders it, the panel ends with those keys. Move
+ * and Open act on the active row, so they show only while `rowActive`.
  */
-export function PanelKeys() {
-  useClaim(useContext(PanelContext)?.claimKeys);
+export function PanelKeys({ rowActive }: { rowActive: boolean }) {
+  const showKeys = useContext(PanelContext)?.showKeys;
+  useEffect(() => {
+    showKeys?.({ rowActive });
+    return () => showKeys?.(undefined);
+  }, [showKeys, rowActive]);
   return null;
 }
 
@@ -93,23 +103,28 @@ export function usePanelClose(): (() => void) | undefined {
   return useContext(PanelContext)?.close;
 }
 
-/** The keys that the footer names, each before what it does. */
+/**
+ * The keys that the footer names, each before what it does, and whether it
+ * acts on the active row.
+ */
 const keyHints = [
-  { keys: ["↑", "↓"], does: "Move" },
-  { keys: ["↵"], does: "Open" },
-  { keys: ["esc"], does: "Close" },
+  { keys: ["↑", "↓"], does: "Move", onRow: true },
+  { keys: ["↵"], does: "Open", onRow: true },
+  { keys: ["esc"], does: "Close", onRow: false },
 ] as const;
 
 /**
- * The keys of a body that claims them, on a strip after the scrolling body.
- * Like the package's key hint, it is hidden from assistive technology, which
- * the body's own semantics serve, and a compact sheet leaves it out, because
- * a touch reader has no keys.
+ * The keys of a body that shows them, on a strip after the scrolling body:
+ * Move and Open while a row is active, and Close always. Like the package's
+ * key hint, it is hidden from assistive technology, which the body's own
+ * semantics serve, and a compact sheet leaves it out, because a touch reader
+ * has no keys.
  */
-function PanelKeyFooter() {
+function PanelKeyFooter({ rowActive }: KeyState) {
+  const shown = keyHints.filter((hint) => rowActive || !hint.onRow);
   return (
     <div className="fo-panel-keys" aria-hidden="true" data-testid="panel-keys">
-      {keyHints.map((hint) => (
+      {shown.map((hint) => (
         <span key={hint.does} className="fo-panel-key-hint">
           {hint.keys.map((key) => (
             <kbd key={key} className="fo-panel-key">
@@ -130,7 +145,7 @@ function PanelKeyFooter() {
  * and the inert page beneath; the panel supplies the landmark and the heading,
  * because the frame owns neither. The landmark carries `fo-canvas-panel`, which
  * the shared Canvas panel sheet draws the bar, the body and the rows under. The
- * body can claim the bar's lead and the key footer, and close the panel.
+ * body can claim the bar's lead, show the key footer, and close the panel.
  */
 export function ViewerPanel({
   id,
@@ -147,11 +162,11 @@ export function ViewerPanel({
 }) {
   const compact = useCompact();
   const [led, claimLead] = useClaims();
-  const [keyed, claimKeys] = useClaims();
+  const [keys, showKeys] = useState<KeyState | undefined>(undefined);
   const [lead, setLead] = useState<HTMLElement | null>(null);
   const slots = useMemo(
-    () => ({ lead, claimLead, claimKeys, close: onClose }),
-    [lead, claimLead, claimKeys, onClose],
+    () => ({ lead, claimLead, showKeys, close: onClose }),
+    [lead, claimLead, onClose],
   );
   return (
     <WebModalFrame
@@ -197,7 +212,7 @@ export function ViewerPanel({
             {children}
           </PanelContext.Provider>
         </div>
-        {keyed && <PanelKeyFooter />}
+        {keys && <PanelKeyFooter rowActive={keys.rowActive} />}
       </main>
     </WebModalFrame>
   );

@@ -134,6 +134,16 @@ export function rowKeyAction(press: { key: string }): RowKeyAction | undefined {
 }
 
 /**
+ * The HTML id of the row with `key` in a list whose element ids start with
+ * `prefix`, the list's own `useId()`, for both the row and the search that
+ * names it as its active descendant. Each key gives its own id, and no id
+ * holds whitespace, whatever the key holds.
+ */
+export function rowElementId(prefix: string, key: string): string {
+  return prefix + encodeURIComponent(key);
+}
+
+/**
  * The row that a list's keys are on, among the ids it lists for `query`, in
  * their order. Until the reader moves or edits, it is the latest `start` row.
  * Each edit of the query, also back to an earlier query, makes the first row

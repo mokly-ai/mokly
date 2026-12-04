@@ -3,6 +3,9 @@ import type { Locator } from "@playwright/test";
 import { expect } from "../harness";
 
 export const searchName = "Find a branch or pull request";
+export const referencesName = "Branches and pull requests";
+export const closeKeys = /^esc\s*Close$/;
+export const moveOpenCloseKeys = /^↑\s*↓\s*Move\s*↵\s*Open\s*esc\s*Close$/;
 export const scrollingTopics = [
   "topic-1",
   "topic-2",
@@ -14,8 +17,12 @@ export const scrollingTopics = [
 ];
 export const rowNames = ["main", ...scrollingTopics];
 
-export function row(panel: Locator, name: string): Locator {
-  return panel.getByRole("listitem").filter({ hasText: name });
+export function row(panel: Locator, name: string | RegExp): Locator {
+  return panel.getByRole("option", { name });
+}
+
+export function rowFrame(option: Locator): Locator {
+  return option.locator("xpath=ancestor::li[1]");
 }
 
 export async function expectActiveRow(
@@ -29,13 +36,19 @@ export async function expectActiveRow(
   await expect
     .poll(async () => {
       const id = await search.getAttribute("aria-activedescendant");
-      return id ? active.locator(`[id=${JSON.stringify(id)}]`).count() : 0;
-    }, `the search names a descendant of ${name}`)
+      const target = panel.locator(`[id=${JSON.stringify(id ?? "")}]`);
+      return active.and(target).count();
+    }, `the search names the ${name} option`)
     .toBe(1);
-  await expect(active).toHaveCSS("outline-style", "solid");
-  await expect(active).toHaveCSS("outline-width", "2px");
-  await expect(active).toHaveCSS("outline-offset", "-2px");
+  await expect(active).toHaveAttribute("aria-selected", "true");
+  const activeFrame = rowFrame(active);
+  await expect(activeFrame).toHaveAttribute("role", "none");
+  await expect(activeFrame).toHaveCSS("outline-style", "solid");
+  await expect(activeFrame).toHaveCSS("outline-width", "2px");
+  await expect(activeFrame).toHaveCSS("outline-offset", "-2px");
   for (const other of listedNames.filter((listed) => listed !== name)) {
-    await expect(row(panel, other)).toHaveCSS("outline-style", "none");
+    const option = row(panel, other);
+    await expect(option).toHaveAttribute("aria-selected", "false");
+    await expect(rowFrame(option)).toHaveCSS("outline-style", "none");
   }
 }

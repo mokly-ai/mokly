@@ -49,7 +49,7 @@ export function SwitcherSearch({
   value: string;
   onChange: (next: string) => void;
   disabled: boolean;
-  /** The rows' container, whether it lists rows, and the active row's id. */
+  /** The rows' listbox, whether it lists rows, and the active option's id. */
   combobox: Parameters<typeof comboboxInputA11y>[0];
   onFocusChange: (focused: boolean) => void;
   onStep: (step: RowStep) => void;

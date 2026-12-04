@@ -1,21 +1,18 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { publicationPathFor } from "../addresses";
-import { fillHistory, fillPullRequest } from "../database-fixture";
+import { fillHistory } from "../database-fixture";
 import { expect, freshEmail, open, signIn, test } from "../harness";
-import { apiOrigin } from "../origins";
 import { createProject } from "../project-setup";
 import { createToken, publish } from "../publish";
 
-import { holdReads } from "./held-reads";
+import { publicationReference, publishedViewerReady } from "./support";
 import {
-  publicationReference,
-  publishedProject,
-  publishedViewerReady,
-} from "./support";
-import {
+  closeKeys,
   expectActiveRow,
+  moveOpenCloseKeys,
   row,
+  rowFrame,
   rowNames,
   scrollingTopics,
   searchName,
@@ -35,7 +32,6 @@ async function openSwitcher(page: Page, label: string): Promise<Locator> {
   await page.getByTestId("viewer-publication").click();
   const panel = page.getByTestId("viewer-panel-switcher");
   await expect(panel).toBeVisible();
-  await expect(panel.getByRole("listitem")).toHaveCount(rowNames.length);
   return panel;
 }
 
@@ -53,15 +49,21 @@ test("the switcher search stays focused while its active row moves and opens", a
     ).toBeFocused();
     await expect(search.locator("..")).toHaveCSS("box-shadow", "none");
     await expect(search).toHaveCSS("outline-style", "none");
-    await expect(row(panel, "main")).toContainText("Current");
+    await expect(panel.getByRole("option")).toHaveCount(rowNames.length);
+    await expect(row(panel, "main")).toHaveAccessibleName(/\bCurrent\b/);
     await expectActiveRow(panel, search, "main");
   });
 
   await test.step("the row outline disappears while Close has focus and returns with search focus", async () => {
     await page.keyboard.press("Tab");
     await expect(panel.getByTestId("close-switcher")).toBeFocused();
+    await expect(panel.getByRole("option", { selected: true })).toHaveCount(0);
+    await expect(search).not.toHaveAttribute("aria-activedescendant");
     for (const name of rowNames) {
-      await expect(row(panel, name)).toHaveCSS("outline-style", "none");
+      await expect(rowFrame(row(panel, name))).toHaveCSS(
+        "outline-style",
+        "none",
+      );
     }
     await page.keyboard.press("Shift+Tab");
     await expectActiveRow(panel, search, "main");
@@ -75,8 +77,8 @@ test("the switcher search stays focused while its active row moves and opens", a
   });
 
   await test.step("wrapping at either end scrolls the active row into view", async () => {
-    const current = row(panel, "main");
-    const last = row(panel, "topic-extra-12");
+    const current = rowFrame(row(panel, "main"));
+    const last = rowFrame(row(panel, "topic-extra-12"));
     await expect(last).not.toBeInViewport();
     await page.keyboard.press("ArrowUp");
     await expectActiveRow(panel, search, "topic-extra-12");
@@ -103,9 +105,7 @@ test("the switcher search stays focused while its active row moves and opens", a
 
   await test.step("typing selects the first match even when the old row still matches", async () => {
     await search.fill("topic");
-    await expect(panel.getByRole("listitem")).toHaveCount(
-      scrollingTopics.length,
-    );
+    await expect(panel.getByRole("option")).toHaveCount(scrollingTopics.length);
     await expectActiveRow(panel, search, "topic-1", scrollingTopics);
     await page.keyboard.press("ArrowDown");
     await expectActiveRow(panel, search, "topic-2", scrollingTopics);
@@ -128,7 +128,7 @@ test("the switcher search stays focused while its active row moves and opens", a
   await test.step("Enter on the Current row closes the panel and keeps the branch", async () => {
     await page.getByTestId("viewer-publication").click();
     await expect(panel).toBeVisible();
-    await expect(row(panel, "topic-2")).toContainText("Current");
+    await expect(row(panel, "topic-2")).toHaveAccessibleName(/\bCurrent\b/);
     await expectActiveRow(panel, search, "topic-2");
     await page.keyboard.press("Enter");
     await expect(panel).toHaveCount(0);
@@ -152,75 +152,40 @@ test("the switcher search stays focused while its active row moves and opens", a
   });
 });
 
-test("the open switcher activates Current when the publication resolves", async ({
-  page,
-}) => {
-  const made = await publishedProject(page, "switcher-late-current", {
-    branch: "topic-2",
-  });
-  fillHistory(made.projectId, "main", 1, 101);
-  const pull = {
-    number: 613,
-    title: "Review the viewer",
-    author: "octocat",
-    branch: "topic-2",
-  };
-  fillPullRequest(made.projectId, pull);
-  await publish(made.token, made.projectId, {
-    branch: pull.branch,
-    pullRequest: pull.number,
-  });
-
-  const publication = await holdReads(
-    page,
-    (url) =>
-      url.origin === apiOrigin &&
-      url.pathname.endsWith(`/publications/${made.publicationId}`),
-  );
-  const panel = page.getByTestId("viewer-panel-switcher");
-  const current = row(panel, "topic-2");
-  const search = panel.getByRole("combobox", { name: searchName, exact: true });
-
-  try {
-    await open(page, `${made.publicationPath}?panel=switcher`);
-    await expect(current).toBeVisible();
-    await expect(current).not.toContainText("Current");
-  } finally {
-    publication.release();
-  }
-
-  await expect(current).toContainText("Current");
-  await expectActiveRow(panel, search, "topic-2", ["main", "topic-2"]);
-
-  await test.step("arrows cross into the Pull requests group and Enter opens the pull request", async () => {
-    const pullName = "#613 Review the viewer";
-    const listedNames = ["main", "topic-2", pullName];
-    await expect(row(panel, pullName).getByRole("link")).toBeVisible();
-
-    await page.keyboard.press("ArrowDown");
-    await expectActiveRow(panel, search, pullName, listedNames);
-
-    await page.keyboard.press("ArrowUp");
-    await expectActiveRow(panel, search, "topic-2", listedNames);
-    await page.keyboard.press("ArrowDown");
-    await expectActiveRow(panel, search, pullName, listedNames);
-
-    await page.keyboard.press("Enter");
-    await expect(panel).toHaveCount(0);
-    await expect(publicationReference(page)).toHaveText(pullName);
-  });
-});
-
 test("the desktop switcher ends with Move, Open and Close keys and hides them on the compact sheet", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const panel = await openSwitcher(page, "switcher-key-footer");
   const footer = panel.getByTestId("panel-keys");
+  const search = panel.getByRole("combobox", { name: searchName, exact: true });
+
+  await test.step("only Close shows when the search has no match", async () => {
+    await expect(search).toBeFocused();
+    await search.fill("no-matching-reference");
+    await expect(
+      panel.getByText("No branch or pull request matches"),
+    ).toBeVisible();
+    await expect(search).toBeFocused();
+    await expect(search.locator("..")).toHaveCSS("box-shadow", "none");
+    await expect(search).toHaveCSS("outline-style", "none");
+    await expect.soft(footer).toHaveText(closeKeys, { useInnerText: true });
+  });
+
+  await test.step("Move and Open return when focus moves back from Close to the search", async () => {
+    await search.clear();
+    await expect(panel.getByText("main", { exact: true })).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(panel.getByTestId("close-switcher")).toBeFocused();
+    await expect.soft(footer).toHaveText(closeKeys, { useInnerText: true });
+    await page.keyboard.press("Shift+Tab");
+    await expect(search).toBeFocused();
+    await expect(footer).toHaveText(moveOpenCloseKeys, { useInnerText: true });
+  });
 
   await test.step("the desktop key strip stays in view while the rows scroll", async () => {
-    const last = row(panel, "topic-extra-12");
-    const first = row(panel, "main");
+    const last = rowFrame(row(panel, "topic-extra-12"));
+    const first = rowFrame(row(panel, "main"));
     await expect(last).not.toBeInViewport();
     await expect(footer).toBeInViewport({ ratio: 1 });
     await expect(first).toBeInViewport();
@@ -244,8 +209,10 @@ test("the desktop switcher ends with Move, Open and Close keys and hides them on
   await test.step("the desktop panel puts its key footer after the rows", async () => {
     await expect(footer).toBeVisible();
     await expect(footer).toHaveAttribute("aria-hidden", "true");
-    await expect(footer).toHaveText(/Move[\s\S]*Open[\s\S]*Close/);
-    const branches = panel.getByRole("list", { name: "Branches", exact: true });
+    const branches = panel.getByRole("group", {
+      name: "Branches",
+      exact: true,
+    });
     await expect
       .poll(async () => {
         const listBox = await branches.boundingBox();

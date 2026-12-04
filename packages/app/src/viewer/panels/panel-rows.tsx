@@ -1,6 +1,5 @@
 import { createListStyles, List, ListItem } from "@firna/ui/list";
 import { useSharedUiTheme } from "@firna/ui/theme";
-import { useEffect, useRef } from "react";
 
 import { RowContent, StateDot } from "../../components/controls";
 import type { RowPress, StatusTone } from "../../components/controls";
@@ -53,7 +52,7 @@ export interface WaitingPanelRow {
 }
 
 /** The size of a row's density in the package's list scale. */
-type Size = "sm" | "md";
+export type RowSize = "sm" | "md";
 
 /** The row's title in its form. */
 function Title({ title, form = "plain" }: Pick<PanelRow, "title" | "form">) {
@@ -85,7 +84,7 @@ function Title({ title, form = "plain" }: Pick<PanelRow, "title" | "form">) {
  * The row's end: the mark of the row the reader is on, or an empty column that
  * keeps the SHAs in line.
  */
-function End({ row }: { row: PanelRow }) {
+export function RowEnd({ row }: { row: PanelRow }) {
   return row.mark === undefined ? (
     <span className="fo-canvas-row-end" />
   ) : (
@@ -97,56 +96,42 @@ function End({ row }: { row: PanelRow }) {
  * The classes of a loaded row's frame: the row the reader is on, and the row
  * that a search's keys are on.
  */
-function frameClass(row: PanelRow, active: boolean): string {
+export function frameClass(row: PanelRow, active: boolean): string {
   let name = "content-list-row";
   if (row.current) name += " fo-canvas-row-current";
   if (active) name += " fo-canvas-row-active";
   return name;
 }
 
+/** A loaded row's content: the package's list row with its title in form. */
+export function RowItem({ row, size }: { row: PanelRow; size: RowSize }) {
+  return (
+    <ListItem
+      size={size}
+      title={<Title title={row.title} form={row.form} />}
+      description={row.detail}
+      leading={row.status ? <StateDot tone={row.status} /> : undefined}
+      trailing={
+        row.sha === undefined ? undefined : (
+          <span className="row-meta mono-value">{row.sha}</span>
+        )
+      }
+    />
+  );
+}
+
 /**
  * One loaded row: the package's list row, the link as a whole when the row
  * goes somewhere or the button as a whole when it chooses, with the row's end
- * beside it. The active row, which a search's keys are on, draws the row focus
- * and scrolls into view, and its frame carries the DOM id that the search
- * names as its active descendant.
+ * beside it.
  */
-function Row({
-  row,
-  size,
-  active,
-}: {
-  row: PanelRow;
-  size: Size;
-  active: boolean;
-}) {
-  const frame = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // The row focus is drawn on the list item that holds the frame, around
-    // the item's own padding, so the whole item scrolls into view.
-    if (active)
-      frame.current?.parentElement?.scrollIntoView({ block: "nearest" });
-  }, [active]);
+function Row({ row, size }: { row: PanelRow; size: RowSize }) {
   return (
-    <div
-      ref={frame}
-      id={active ? row.id : undefined}
-      className={frameClass(row, active)}
-    >
+    <div className={frameClass(row, false)}>
       <RowContent row={row}>
-        <ListItem
-          size={size}
-          title={<Title title={row.title} form={row.form} />}
-          description={row.detail}
-          leading={row.status ? <StateDot tone={row.status} /> : undefined}
-          trailing={
-            row.sha === undefined ? undefined : (
-              <span className="row-meta mono-value">{row.sha}</span>
-            )
-          }
-        />
+        <RowItem row={row} size={size} />
       </RowContent>
-      <End row={row} />
+      <RowEnd row={row} />
     </div>
   );
 }
@@ -155,7 +140,7 @@ function Row({
  * The detail line of a waiting row: a bar in the line box that the package
  * gives a row's description at this density.
  */
-function WaitingDetail({ size }: { size: Size }) {
+function WaitingDetail({ size }: { size: RowSize }) {
   const line = createListStyles(useSharedUiTheme(), size).itemDescription;
   return (
     <span
@@ -171,7 +156,7 @@ function WaitingDetail({ size }: { size: Size }) {
  * same title, detail, dot and SHA places, each a bar where the answer
  * supplies it, and the row's end empty.
  */
-function WaitingRow({ row, size }: { row: WaitingPanelRow; size: Size }) {
+function WaitingRow({ row, size }: { row: WaitingPanelRow; size: RowSize }) {
   return (
     <div className="content-list-row">
       <ListItem
@@ -213,12 +198,9 @@ function WaitingRow({ row, size }: { row: WaitingPanelRow; size: Size }) {
 export function PanelList({
   label,
   rows,
-  active,
 }: {
   label: string;
   rows: readonly (PanelRow | WaitingPanelRow)[];
-  /** The id of the row that a search's keys are on, which draws the focus. */
-  active?: string;
 }) {
   const size = useCompact() ? "md" : "sm";
   return (
@@ -233,7 +215,7 @@ export function PanelList({
           "waiting" in row ? (
             <WaitingRow row={row} size={size} />
           ) : (
-            <Row row={row} size={size} active={row.id === active} />
+            <Row row={row} size={size} />
           )
         }
       />
