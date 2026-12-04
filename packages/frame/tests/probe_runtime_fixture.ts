@@ -50,6 +50,7 @@ export function runtimeFixture(
   map = metadata,
   onEvent: (event: ProbeRuntimeEvent) => void = () => {},
   inspectElements = false,
+  beforeStart?: (doc: Document) => void,
 ) {
   const dom = new BrowserWindow();
   t.after(() => dom.happyDOM.close());
@@ -151,6 +152,7 @@ export function runtimeFixture(
         throw new Error("Frame callback realm used");
       },
     });
+  beforeStart?.(doc);
   const runtime = probeRuntime(
     win,
     map,

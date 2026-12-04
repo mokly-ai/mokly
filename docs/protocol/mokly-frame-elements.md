@@ -1,7 +1,5 @@
 # Frame Elements
 
-Status: The `inspect` message is not built, and the frame still listens for the click of an element pick on its document, not on `window`. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds both.
-
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines the element methods of a mounted frame. The
 [element map contract](./mokly-element-map.md#element-numbers) defines the

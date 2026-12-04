@@ -1,19 +1,22 @@
 # Reuse charge misses new fields of kept views
 
 - **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from branch
   `calummoore/conductive-projection-skips-proven-base-am13`, the wider fix of
-  finding 1 of its first review round.
-- **Location:** `crates/mokly-compare/src/reuse_weight.rs:16-71`,
+  finding 1 of its first review round. Updated on 2026-12-04 on the branch
+  `calummoore/json-data-views-mm0d`, after a call on the compile-time checks
+  of internal code. That call removed the reason to ask the user, so the item
+  no longer waits for an answer.
+- **Location:** `crates/mokly-compare/src/reuse_weight.rs:16-71` (`owned`)
+  and lines 73-107 (`shared`),
   `crates/mokly-compare/src/rule_weight.rs`,
   `crates/mokly-compare/src/owned_styles.rs:89-103`,
-  `crates/mokly-compare/src/owned_style_instances.rs:117`,
+  `crates/mokly-compare/src/owned_style_instances.rs:118`,
   `crates/mokly-compare/src/comparison_views.rs:88-97`, and
   `crates/mokly-compare/src/comparison_types.rs:31-49`.
-- **Reason:** Each option that closes the class adds a compile-time guard, a
-  test for the class, or a derive that fails the build for an uncharged
-  type, so it needs the user's approval.
+- **Reason:** D derives the charge of the kept types in four crates, outside
+  the files of the branch that found the class.
 
 - **Source:** Review.
 - **Category:** Code structure.
@@ -35,7 +38,7 @@
     warnings. The owned-style changes add two more hand-written sums:
     `Changes::retained_bytes` (`crates/mokly-compare/src/owned_styles.rs:89-103`)
     and `Compact::retained_bytes`
-    (`crates/mokly-compare/src/owned_style_instances.rs:117`).
+    (`crates/mokly-compare/src/owned_style_instances.rs:118`).
   - The caller adds `size_of::<SavedView>() + 64` to that sum
     (`crates/mokly-compare/src/reuse_collection.rs:140`). The tests of the
     charge are in `crates/mokly-compare/src/_tests_/reuse/weight_tests.rs`.
@@ -47,6 +50,16 @@
     (`crates/mokly-compare/src/comparison_views.rs:88-97`).
     `DocumentComparison` is at
     `crates/mokly-compare/src/comparison_types.rs:31-49`.
+  - On 2026-12-04 the orchestrator of the element inspection work decided
+    that each compile-time check of internal code that no product input can
+    reach is a contract of the code. It is not a build error, rejection,
+    gate, or stricter validation of the product. The call covers required
+    trait methods, exhaustive destructures, exhaustive matches, and derived
+    traits. This item uses the destructures and the derived traits. A lint
+    and a test for the class still need the user. Reason: the compiler
+    enforces such a check on internal
+    code, and no input of a Mokly user meets it. `mokly-compare`,
+    `mokly-model`, `mokly-css`, and `mokly-catalogue` are not published.
 - **Problem:** A new field of a kept type adds heap that the charge does not
   count until a change also edits `reuse_weight.rs`. Commit `90509eac9`
   added `same_document` and `before_embed_markup` to `DocumentComparison`
@@ -66,10 +79,11 @@
   - **B.** Make `reuse_weight::owned` destructure `ImmutableView`,
     `DocumentComparison`, and `ViewEvidence` without `..`, so that a new
     field fails to compile until the weight charges it. The destructure must
-    name `ViewEvidence.rules` too. It is a compile-time guard, so it needs the
-    user's approval like a lint. It does not see new fields of types that it
-    does not destructure, such as `PageObservation`, and `field: _` can
-    silence it. Effort: Small.
+    name `ViewEvidence.rules` too. Under the call of 2026-12-04 in the
+    Background, the destructure is a contract of the code, so B needs no
+    approval. It does not see new fields of types that it does not
+    destructure, such as `PageObservation`, and `field: _` can silence it.
+    Effort: Small.
   - **C.** Add a unit test that measures the real heap of one kept view with
     a counting allocator and checks that the charge covers it.
     `crates/mkc-mokly-contract/tests/memory.rs` measures allocations this
@@ -83,9 +97,22 @@
     type, so that each field counts by construction. It needs a derive or a
     new dependency in `mokly-compare`, `mokly-model`, `mokly-css`, and
     `mokly-catalogue`, and opt-outs for the shared containment allocations
-    that `reuse_weight::shared` charges once. A later field whose type lacks
-    the trait then fails to compile, so D is a compile-time guard too and
-    needs the user's approval. Effort: Large.
+    that `reuse_weight::shared` charges once. The kept types outside
+    `mokly-compare` include these:
+    - `mokly-model`: `ViewEvidence`, `ResourceEvidence`, and `EvidenceOwner`
+      (`crates/mokly-model/src/evidence.rs:57`, `:47`, and `:9`).
+    - `mokly-css`: `PageObservation`
+      (`crates/mokly-css/src/attribution.rs:69`), and `RuleObservation`,
+      `MatchProof`, and `SelectorProof`, which
+      `crates/mokly-compare/src/rule_weight.rs:5` imports. The same line
+      imports `RuleIdentity`, a type alias of a tuple of strings
+      (`crates/mokly-css/src/attribution.rs:15`).
+    - `mokly-catalogue`: `Warning` and `WarningSubject`, which
+      `crates/mokly-compare/src/reuse_weight.rs:7` imports.
+
+    A later field whose type lacks
+    the trait then fails to compile. Under the same call, that check is a
+    contract of the code too, so D needs no approval. Effort: Large.
 - **Left out:** A Serve measurement, because the kept-bytes fields of
   `ReuseWork` (`crates/mokly-compare/src/comparison_reuse.rs:31-60`) report
   the charge itself, so they cannot show bytes that escape it.
@@ -121,5 +148,6 @@
 - **Recommendation:** D. It closes the class for every kept type by
   construction, while B sees only the direct fields of three types and C
   only catches a gap after a test run.
-- **Action:** ask the user, because B, C, and D each add a compile-time guard
-  or a test for the class, which only the user can approve.
+- **Action:** fix after merge, apply D, because D is Large and derives the
+  charge of the kept types in four crates, outside the files of the branch
+  that found the class.

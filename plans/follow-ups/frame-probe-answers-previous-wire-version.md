@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from the branch `calummoore/mokly-desktop-preview-error-13rm`, plan item 1 "Desktop 0.4.1 cannot talk to the current probe".
-- **Location:** `packages/frame/src/probe/index.ts:46-47`, `packages/frame/src/probe/schema.ts:116-119`, the section "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
+- **Location:** `packages/frame/src/probe/index.ts:46-47`, `packages/frame/src/probe/schema.ts:118-121`, the section "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
 - **Reason:** On 2026-12-02 the user accepted the outage for now, because the product has no users and is not live, and chose this fix for later.
 
 - **Terms:**
@@ -19,7 +19,7 @@
 - **Root question:** How does an installed desktop shell keep its previews when its adapter is older than the cloud's probe?
 - **Options:**
   - **A.** Keep the outage, and record the limit in `docs/protocol/cloud/desktop-app.md`. Effort: Small.
-  - **C.** The probe also answers the previous wire version. It keeps the version of the first hello that it accepts, 5 or 6 today. A version 5 session uses the request and event shapes from before the element messages. The probe keeps the previous version until the user retires the desktop releases that speak it. The current budget is 18,432 minified, uncompressed bytes, at `packages/frame/tests/probe_budget.test.ts:11`. If the probe needs more room, raise the budget to the measured size rounded up to the next 256 bytes. Effort: Medium.
+  - **C.** The probe also answers the previous wire version. It keeps the version of the first hello that it accepts, 5 or 6 today. A version 5 session uses the request and event shapes from before version 6: no element messages, no `inspect` request, and one reply for each list, with no list parts (`docs/protocol/mokly-frame-probe-wire-v6.md`). The probe keeps the previous version until the user retires the desktop releases that speak it. The current budget is 18,688 minified, uncompressed bytes, at `packages/frame/tests/probe_budget.test.ts:11`. If the probe needs more room, raise the budget to the measured size rounded up to the next 256 bytes. Effort: Medium.
 - **Left out:**
   - A rule that a desktop release ships before each wire change makes each change wait for installed shells to update.
   - A probe served by the shell cannot reach shells already installed, and probe fixes then reach the shell only by release.

@@ -25,10 +25,10 @@
   In `plans/element-inspection.md`, "Delivery" records Cal's choice of
   2026-12-03 and its load rule. "Browse and Inspect", part "The Layers tree",
   records the mockup calls.
-  `docs/protocol/mokly-frame-elements.md:86-90` and line 100 give the event
+  `docs/protocol/mokly-frame-elements.md:84-88` and line 98 give the event
   rules in "Element Under The Pointer".
   `packages/frame/src/probe/elements.ts:92-99` gives `__eventElement`, and
-  `packages/frame/src/probe/runtime.ts:154-155` sends the `click`.
+  `packages/frame/src/probe/runtime.ts:169-170` sends the `click`.
   The mockups are under `examples/basic/specs/design`:
   - `canvas/parts/element_details.tsx:1-26` gives the `loading` and
     `unavailable` states, their lines, and `ElementDetailsNote`.
@@ -77,10 +77,10 @@
   - On 2026-12-03 Cal chose that a frame names an element only after a
     runtime check passes. Hover and click carry `element` only while the page
     matches the last passed check. A mount with no passed check reports no
-    `element` (`docs/protocol/mokly-frame-elements.md:86-90`).
+    `element` (`docs/protocol/mokly-frame-elements.md:84-88`).
   - Cal rejected an element number paired with the count and the checksum at
     the event, because each host would then have to compare them
-    (`docs/protocol/mokly-frame-elements.md:92-95`).
+    (`docs/protocol/mokly-frame-elements.md:90-93`).
   - The plan then moved the map read of Inspect. The viewer reads the map and
     runs the check when a frame first shows in Inspect, "so that the first
     click outside every component still selects its element"
@@ -89,8 +89,8 @@
   - The read takes time. The viewer sends a GET for the map, checks that it is
     valid, and sends a runtime check to the frame. Before the check passes,
     a click outside every component carries no instance key and no element.
-    The frame then sends no event (`docs/protocol/mokly-frame-elements.md:100`,
-    `runtime.ts:154-155`, and `__eventElement` at `elements.ts:92-99`). A click
+    The frame then sends no event (`docs/protocol/mokly-frame-elements.md:98`,
+    `runtime.ts:169-170`, and `__eventElement` at `elements.ts:92-99`). A click
     inside a component carries its instance key, so it selects the component
     without the map.
   - Cal chose option A on 2026-12-04. Component clicks work at once, and
@@ -218,7 +218,7 @@
 - **Left out:**
   - Starting the read earlier, because it only narrows the window.
   - An element number paired with the check values at the event, because it reverses Cal's choice of 2026-12-03.
-- **Wider fix:** E. The frame then reports each click that it cannot name, so the viewer can answer every click with a reason. Version 6 is not on `main` yet, so E could land with Milestone 20. Cal chose A on 2026-12-04, so the element inspection branch does not build E. Milestone 20 of `plans/element-inspection.md`, on the element inspection branch `calummoore/json-data-views-mm0d`, builds the frame's Inspect state in wire version 6.
+- **Wider fix:** E. The frame then reports each click that it cannot name, so the viewer can answer every click with a reason. Version 6 is not on `main` yet, so E could still land with it. Cal chose A on 2026-12-04, so the element inspection branch does not build E. That branch, `calummoore/json-data-views-mm0d`, already adds the frame's Inspect state to wire version 6, under Milestone 20 of `plans/element-inspection.md`.
 - **Previous examples:** Commit `8e0ca928a` made the frame withhold element numbers until a check passes, and no earlier fix for the lost click exists.
 - **Related:**
   - [inspect-protection-during-replacement.md](./inspect-protection-during-replacement.md): the same cause. In both items, a frame shows in Inspect before it can select, and each asks what Inspect does meanwhile. One readiness state for each frame can answer both, with option B of each. Cal chose option B there on 2026-12-04: in Inspect, a frame's page takes no input until the frame's newest `inspect` call has applied the Inspect state. With option A here, component clicks then start when the Inspect state applies, and element clicks start when the check passes.

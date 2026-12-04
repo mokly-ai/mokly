@@ -314,19 +314,15 @@
     option C replaces the embed scan of the document loop of `write_before`,
     which B here moves into the consumer of the stream. Neither item waits
     for the other.
-  - [stream-forwarders-untested.md](./stream-forwarders-untested.md): B here
-    calls `schedule_comparison_stream` of the before generation. The base
-    capture forwards that call to its source, at
+  - [scheduler-defaults-hide-missing-forwards.md](./scheduler-defaults-hide-missing-forwards.md):
+    B here calls `schedule_comparison_stream` of the before generation. The
+    base capture forwards that call to its source, at
     `crates/mokly-compare/src/capture_generation.rs:130-136`, and the session
     forwards it to the workers, at `crates/mokly-graph/src/session.rs:184-190`.
     When a forward is lost, the trait default reads one document at a time
     with no sign. That item covers these forwards: its option A tests them,
-    and its recommended option B makes them required. Neither item waits for
-    the other.
-  - [scheduler-defaults-hide-missing-forwards.md](./scheduler-defaults-hide-missing-forwards.md):
-    a weak link. B here relies on the same stream forwards, and option B there
-    makes them required, so a lost forward then fails to compile. Neither item
-    waits for the other.
+    and its recommended option B makes them required, so a lost forward then
+    fails to compile. Neither item waits for the other.
   - [asset-copies-retain-payloads.md](./asset-copies-retain-payloads.md): the
     same `write_before`. B here keeps its resource and public file copies on
     the calling thread, and that item changes those copies. Neither item

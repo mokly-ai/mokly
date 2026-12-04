@@ -113,6 +113,14 @@ test("unsubscribing clears pending canvas input before the next subscription", (
   runtime.__subscribe(["canvas-wheel", "canvas-pinch"]);
   flush();
   assert.deepEqual(events, []);
+  assert.equal(
+    wheel({ ctrlKey: true, deltaY: -6, clientX: 18, clientY: 30 }),
+    true,
+  );
+  flush();
+  assert.deepEqual(events, [
+    { type: "canvas-wheel", deltaY: -6, deltaMode: 0, x: 18, y: 30 },
+  ]);
 });
 
 test("disposing cancels queued canvas input and removes its listeners", (t) => {

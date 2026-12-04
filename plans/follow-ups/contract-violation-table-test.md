@@ -17,6 +17,9 @@
   options F and G, which are options E and F of finding 402, with the field
   checks of that finding and the path forms of finding 405 as occurrences.
   Updated on 2026-12-04 with the new test that names `SourcePath`.
+  Updated on 2026-12-04 on the branch `calummoore/json-data-views-mm0d`,
+  after a call on the compile-time checks of internal code: the
+  recommendation changed from A to D.
 - **Location:** `crates/mokly-model/src/read_contract.rs:7`,
   `crates/mokly-model/src/public_validation.rs:173-184`,
   `crates/mokly-model/src/detail_context.rs:74-88`,
@@ -160,6 +163,15 @@
       cases are older than that branch.
       `plans/follow-ups/map-corpus-misses-path-and-nesting-cases.md` adds
       them.
+  - On 2026-12-04 the orchestrator of the element inspection work decided
+    that each compile-time check of internal code that no product input can
+    reach is a contract of the code. It is not a build error, rejection,
+    gate, or stricter validation of the product. The call covers required
+    trait methods, exhaustive destructures, exhaustive matches, and derived
+    traits. This item uses the exhaustive matches. A lint and a test for the
+    class still need the user. Reason:
+    the compiler enforces such a check on internal code, and no input of a
+    Mokly user meets it. `mokly-model` is not published.
 - **Problem:** Some rules have no test with a document that breaks them.
   The tag rule at `crates/mokly-model/src/public_validation.rs:173-184` is
   one. No test feeds a reader a duplicate or invalid tag. So deleting the
@@ -194,9 +206,10 @@
     rejected document. Effort: Small.
   - **D.** Apply A, and build the table through an exhaustive `match` over
     `ContractViolation`. A new variant without a row then fails to compile.
-    This adds a compile-time rejection. Its cost: the cost of A, and each
-    later variant needs its row before the tests of `mokly-model` compile.
-    Effort: Medium.
+    Under the call of 2026-12-04 in the Background, the exhaustive `match` is
+    a contract of the code, not a rejection. D still adds a test for the
+    class, as A does. Its cost: the cost of A, and each later variant needs
+    its row before the tests of `mokly-model` compile. Effort: Medium.
   - **E.** Add a scoped mutation-testing check to the gate, for example
     `cargo-mutants` on the map reader modules of `crates/mokly-model/src`,
     such as `element_map_validation.rs`. The check runs the tests on each
@@ -238,11 +251,11 @@
     them. It keeps the literal cases. Cost: each new kind of check, such as
     a null case, needs a new rule in G. G is a test for the class, so it
     needs the user's approval. Effort: Medium.
-- **Left out:** A lint that counts the test rows. D gives the same guard
-  through the compiler, and each of them adds a new rejection. A property
-  test of the map rules against a reference model. The workspace has no
-  property-test library, and the test protects only the Rust reader, not the
-  viewer's map reader, which is to read the same corpus.
+- **Left out:** A lint that counts the test rows, because D gives the same
+  guard through the compiler, with no lint to maintain. A lint also needs the
+  user. A property test of the map rules against a reference model. The
+  workspace has no property-test library. The test protects only the Rust
+  reader. The viewer's map reader is to read the same corpus.
 - **Wider fix:** D, because each later variant of every reader then needs
   its own rejected document. E adds a second guard inside its scope: it can
   also find a dropped condition inside a rule that has a rejected document.
@@ -309,15 +322,14 @@
     and test. That item pins the records of the valid cases, and this item
     covers the rejected ones. If both change the case format, design one
     format. Neither item waits for the other.
-- **Recommendation:** A. It is the test that the review proposed,
-  and it gives every rule a rejected document without a new rejection. D
-  and E best protect the codebase, but D's exhaustive `match` adds a
-  compile-time rejection, and E adds a gate and its gate time. F and G best
-  protect the field checks of the map corpus, but F adds a gate check, and G
-  is a test for the class.
-- **Action:** ask the user, because A adds a test for the whole
-  contract-violation class. D also adds a compile-time rejection for a
-  variant without a test row, E adds a gate, F adds a gate check, and G is a
-  test for the class.
+- **Recommendation:** D, changed from A on 2026-12-04, because the call of
+  that day makes its exhaustive `match` a contract of the code, not a
+  rejection. D gives every rule a rejected document, as A does, and a later
+  variant without a row then fails to compile.
+  E can catch a missed condition within a rule and adds gate time.
+  F and G cover the field checks of the map corpus.
+- **Action:** ask the user, because D adds a test for the whole
+  contract-violation class, which only the user can approve. E adds a gate,
+  F adds a gate check, and G also adds a test for the class.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/usage-list-in-parent-detail.md?plain=1#L382).

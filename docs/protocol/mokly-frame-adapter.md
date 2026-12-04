@@ -1,7 +1,5 @@
 # Viewer Frame Adapter
 
-Status: The frame's Inspect state is not built, and the frame still listens for the click of a pick on its document, not on `window`. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds `inspect` to both built-in adapters, and it moves that listener to `window`.
-
 ## Public Interface
 
 The [frame package](./mokly-frame-package.md) defines these types and the

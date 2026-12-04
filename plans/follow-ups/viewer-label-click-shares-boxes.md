@@ -22,7 +22,7 @@
   - **D.** Make `Box` read-only in the public types and freeze the boxes. This is a breaking type change and a stricter check, so it needs the user. Effort: Medium.
 - **Left out:** None.
 - **Wider fix:** B. Every box that reaches a host through instance events passes one copy.
-- **Previous examples:** `packages/frame/src/adapters/same_origin_mount.ts:66-69` and its `run` copy every event and result with `structuredClone`, so a host cannot edit the probe's kept measurement.
+- **Previous examples:** `packages/frame/src/adapters/same_origin_mount.ts:78` and its `run` (lines 151-157) copy every event and result with `structuredClone`, so a host cannot edit the probe's kept measurement.
 - **Related:**
   - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: its fix also edits `host_bridge_events.ts`.
   - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): its options B and C move the labels that `inspection_layer.tsx` draws. This item changes the boxes that a label click passes, on other lines.

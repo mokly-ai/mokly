@@ -117,6 +117,7 @@ export function postMessageAdapter(options: {
       );
       const channel = messageStateChannel(transport);
       const subscription = channel.kind();
+      const inspecting = channel.kind();
       allowedEvents = permitted();
       const inspectionFailure = () => (disposed ? "disposed" : usage.error);
       const check = (keys: readonly string[]) => {
@@ -220,8 +221,16 @@ export function postMessageAdapter(options: {
           if (loaded && message.type === "ready") {
             ready = true;
             win.clearTimeout(timer);
-            if (transport.version === 6)
-              Object.assign(mounted, elements.methods);
+            if (transport.version === 6) {
+              Object.assign(mounted, elements.methods, {
+                async inspect(on: boolean) {
+                  const reply = await inspecting(() => ({
+                    body: { type: "inspect", on },
+                  }));
+                  if (reply && disposed) throw new FrameError("disposed");
+                },
+              });
+            }
             if (listeners.size) subscribed();
             resolveReady(mounted);
           }

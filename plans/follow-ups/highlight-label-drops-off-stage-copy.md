@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from the branch `calummoore/element-inspection-docs-m27-66bx`, pull request #709: a problem outside the scope that the check of finding 10 of review round 2 of Milestone 27 of `plans/element-inspection.md` found.
-- **Location:** `packages/viewer/src/shell/workspace_inspection_labels.tsx:53-79` (`workspaceHighlightLabels`, with the first box at line 55 and the dropped label at lines 60-66). `packages/viewer/src/shell/component_geometry.ts:21-33` (`visibleFrameBox`). `packages/viewer/src/viewer/inspection_layer.tsx:214-217` (`inspectionLabels`, the label builder of the React viewer, with its box list at line 216 and its first box at line 217). `docs/protocol/mokly-component-explorer.md:135`. `docs/protocol/mokly-frame-adapter.md:144-148`, the boxes of a range. `docs/protocol/mokly-component-workspace-design.md:36-40` and lines 62-65, the place of a label and the copy whose box places it.
+- **Location:** `packages/viewer/src/shell/workspace_inspection_labels.tsx:53-79` (`workspaceHighlightLabels`, with the first box at line 55 and the dropped label at lines 60-66). `packages/viewer/src/shell/component_geometry.ts:21-33` (`visibleFrameBox`). `packages/viewer/src/viewer/inspection_layer.tsx:214-217` (`inspectionLabels`, the label builder of the React viewer, with its box list at line 216 and its first box at line 217). `docs/protocol/mokly-component-explorer.md:135`. `docs/protocol/mokly-frame-adapter.md:142-146`, the boxes of a range. `docs/protocol/mokly-component-workspace-design.md:36-40` and lines 62-65, the place of a label and the copy whose box places it.
 - **Reason:** The shell has dropped such a label since pull request #95, outside the files that Milestone 27 changes, and Milestone 19 rewrites the same label code.
 
 - **Source:** Review.
@@ -15,7 +15,7 @@
   - **Copy:** one rendered region of a component instance, which a slot can render in several places with one instance key.
 - **Background:**
   - While Highlight components is on, the shell draws a mask and one label for each highlighted instance key, from the boxes that the frame reports for that key.
-  - An instance can have several boxes: several roots, text on several lines, or several copies. The adapter contract says that an instance with several roots or with text output can have several boxes in one range, and that a hidden range has no box (`docs/protocol/mokly-frame-adapter.md:146-147`). The frame leaves out each box outside its own viewport.
+  - An instance can have several boxes: several roots, text on several lines, or several copies. The adapter contract says that an instance with several roots or with text output can have several boxes in one range, and that a hidden range has no box (`docs/protocol/mokly-frame-adapter.md:144-145`). The frame leaves out each box outside its own viewport.
   - `workspaceHighlightLabels` takes the first box across the ranges of the key (line 55). It then drops the label when that box lies wholly outside the part of the frame that the stage shows (lines 60-66, with `visibleFrameBox`). It tries no later box.
   - The React viewer's label builder `inspectionLabels` also takes the first box (`inspection_layer.tsx:216-217`). It has no stage check, so it draws the label at that box.
   - The explorer contract says: "Outlines and labels identify visible regions." (`docs/protocol/mokly-component-explorer.md:135`).

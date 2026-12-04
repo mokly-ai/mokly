@@ -130,6 +130,12 @@ export interface MountedFrame {
    */
   canvasScroll?(forward: boolean): Promise<void>;
   /**
+   * Turn the frame's Inspect state on or off. While it is on, the frame stops
+   * the default action and propagation of each unmodified primary press and
+   * click. The frame still reports the click.
+   */
+  inspect?(on: boolean): Promise<void>;
+  /**
    * Add a listener until the returned cleanup runs. Passing the mount's own
    * `onEvent` adopts that receiver, matched by function identity, instead of
    * adding it twice. A wrapper that changes the event stream passes the

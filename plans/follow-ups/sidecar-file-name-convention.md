@@ -8,8 +8,8 @@
   the written rule says. Pull request #662 merged that branch as commit
   `09dffa72d`, which added this item.
 - **Location:**
-  - The rule: `AGENTS.md:184-187`, `packages/ui/README.md:474-477`,
-    `packages/frame/README.md:142`, `packages/model/README.md:89`, and
+  - The rule: `AGENTS.md:190-193`, `packages/ui/README.md:474-477`,
+    `packages/frame/README.md:169`, `packages/model/README.md:89`, and
     `packages/mokly/README.md`, which states no rule yet.
   - The lint: `eslint.config.js:20` and `:194-204`,
     `scripts/eslint/kebab-case-file-names.mjs`, and
@@ -43,7 +43,7 @@
     lint checks the rule only for `packages/ui`, at `eslint.config.js:196-204`.
     No lint checks the snake_case part.
   - `packages/ui/README.md:474-477` repeats the kebab-case rule.
-    `packages/frame/README.md:142` and `packages/model/README.md:89` repeat
+    `packages/frame/README.md:169` and `packages/model/README.md:89` repeat
     the snake_case rule, "as `AGENTS.md` says for every package except
     `@mokly/ui`". The other package READMEs state no file-name rule.
   - At commit `deb0bcc13`, the merge of #667 on 2026-12-02,
@@ -63,7 +63,7 @@
   - The branch above first named its new module `heap-growth.ts`, after the
     folder. Its review asked for the written rule, so the module is now
     `heap_growth.ts`, the second snake_case name in the folder.
-- **Problem:** `AGENTS.md:187` gives snake_case to every package except
+- **Problem:** `AGENTS.md:193` gives snake_case to every package except
   `packages/ui`. In `packages/mokly/src/sidecar`, 120 of the 122 module names
   with more than one word use hyphens. No check tells an author which
   convention wins.
@@ -81,7 +81,7 @@
     catches the next hyphenated name. Effort: Small.
   - **B.** Record kebab-case for `packages/mokly/src/sidecar` in `AGENTS.md`,
     and state the rule in `packages/mokly/README.md`, as
-    `packages/frame/README.md:142` and `packages/model/README.md:89` state
+    `packages/frame/README.md:169` and `packages/model/README.md:89` state
     theirs. Correct their words "every package except `@mokly/ui`". Rename
     `html_input.ts` to `html-input.ts`, with its 11 import lines: 6 in
     `packages/mokly/src/sidecar` and 5 under `tests/`. Rename `heap_growth.ts`
@@ -121,9 +121,9 @@
     ```
 
   - **E.** Remove the sentence "The other packages keep snake_case" from
-    `AGENTS.md:187`, and let each package README state its own rule. Bound
+    `AGENTS.md:193`, and let each package README state its own rule. Bound
     each rule by folder and by file kind, as the lint sentence at
-    `AGENTS.md:185-187` bounds the lint of `packages/ui`, and leave out
+    `AGENTS.md:191-193` bounds the lint of `packages/ui`, and leave out
     `src/generated`.
     - `packages/mokly/README.md` states kebab-case for the modules of
       `packages/mokly/src/sidecar`, and snake_case for the other JavaScript

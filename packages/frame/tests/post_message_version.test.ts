@@ -14,13 +14,14 @@ import { encodeMessage, type MessageBody } from "../dist/probe/schema.js";
 const earlier = (nonce: string, type: string) =>
   JSON.stringify({ channel: "mokly-frame-probe", version: 3, nonce, type });
 
-function assertNoElementMethods(mounted: object) {
+function assertNoVersion6Methods(mounted: object) {
   for (const method of [
     "checkElements",
     "listElementBoundaries",
     "elementBoxModel",
     "scrollToElement",
     "pickElements",
+    "inspect",
   ])
     assert.equal(Object.hasOwn(mounted, method), false, method);
 }
@@ -96,7 +97,7 @@ test("a page whose probe answers the version 4 handshake runs a version 4 sessio
   fake.raw(encodeMessage(nonce, { type: "ready" }, 4));
   const mounted = await promise;
   t.after(mounted.dispose);
-  assertNoElementMethods(mounted);
+  assertNoVersion6Methods(mounted);
   const events: FrameEvent[] = [];
   mounted.subscribe((event) => events.push(event));
   const request = JSON.parse(fake.posts.at(-1)!.data) as {
@@ -148,7 +149,7 @@ test("a version 5 probe keeps component inspection and canvas scroll and press",
   send({ type: "ready" });
   const mounted = await promise;
   t.after(mounted.dispose);
-  assertNoElementMethods(mounted);
+  assertNoVersion6Methods(mounted);
 
   const events: FrameEvent[] = [];
   mounted.subscribe((event) => events.push(event));

@@ -44,6 +44,7 @@
   nothing about the document.
 - **Wider fix:** B, because the viewer then never relies on directory forms.
 - **Previous examples:** None found.
+- **Related:** [same-origin-inspect-on-retired-document.md](./same-origin-inspect-on-retired-document.md): the same code and the same section. `normalizedHtmlPath` decides which loads leave the assigned resource, and option C there ends a mount at such a load. Both items change the section "Document Authentication" of `docs/protocol/mokly-frame-adapter-same-origin.md`. Neither answer depends on the other.
 - **Recommendation:** B, after a reproduction on such a host. It keeps the
   rule and removes the mismatch at its source.
 - **Action:** ask the user, because A changes a requirement in force and the
