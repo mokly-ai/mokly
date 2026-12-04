@@ -1,0 +1,45 @@
+//! Read status NDJSON across arbitrary body chunk boundaries.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+mod support;
+
+use bytes::Bytes;
+use futures_util::StreamExt;
+use mokly_link::host::StatusLines;
+use mokly_link::wire::status::{ServeSource, ServeState, StatusLine};
+
+use support::chunks;
+
+#[tokio::test]
+async fn reads_known_lines_and_recovers_after_unusable_lines() {
+    let large_branch = format!("{{\"type\":\"branch\",\"branch\":\"{}\"", "x".repeat(4100));
+    let max_line = "a".repeat(4066);
+    let body = chunks([
+        Bytes::from_static(b"{\"type\":\"serve\",\"state\":\"start"),
+        Bytes::from_static(b"ing\",\"extra\":true}\n{\"type\":\"new\"}\n{\"type\":\"serve\",\"state\":\"busy\"}\n"),
+        Bytes::from_static(b"not json\n{\"type\":\"branch\"}\n"),
+        Bytes::from(large_branch),
+        Bytes::from_static(b"}\n{\"type\":\"branch\",\"branch\":null}\n{\"type\":\"serve\",\"state\":\"ready\",\"source\":\"bundled\","),
+        Bytes::from_static(b"\"version\":\"1.2.3\"}\n{\"type\":\"serve\",\"state\":\"stopped\",\"retryInSeconds\":5}\n"),
+        Bytes::from(format!("{{\"type\":\"branch\",\"branch\":\"{max_line}\"}}\n")),
+        Bytes::from(format!("{{\"type\":\"branch\",\"branch\":\"{max_line}a\"}}\n")),
+        Bytes::from_static(b"{\"type\":\"goodbye\"}\n{\"type\":\"goodbye\"}"),
+    ]);
+    assert_eq!(
+        StatusLines::new(body).collect::<Vec<_>>().await,
+        [
+            StatusLine::Serve(ServeState::Starting),
+            StatusLine::Branch(None),
+            StatusLine::Serve(ServeState::Ready {
+                source: ServeSource::Bundled,
+                version: "1.2.3".into()
+            }),
+            StatusLine::Serve(ServeState::Stopped {
+                retry_in_seconds: 5
+            }),
+            StatusLine::Branch(Some(max_line)),
+            StatusLine::Goodbye,
+        ]
+    );
+}

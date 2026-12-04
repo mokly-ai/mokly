@@ -1,0 +1,98 @@
+# mokly-link
+
+`mokly-link` connects a machine to a host over one WebSocket. The
+`mokly connect` command uses the machine role. A host service uses the host
+role to open runner, status, and screen channels.
+
+## Responsibilities
+
+- Encode and validate exchange documents and status lines.
+- Carry ordered HTTP/2 bytes over binary WebSocket messages.
+- Open and route the runner, status, and screen channels.
+- Apply the socket timers and report how each link ends.
+
+## What This Crate Does
+
+The machine opens the WebSocket with its link token. A secure socket uses
+rustls with operating system certificates and bundled Mozilla roots. The host
+supplies its accepted WebSocket through the `Socket` trait. The machine then
+serves HTTP/2 requests on that socket.
+
+Each HTTP/2 stream has a 1 MiB window. Each connection has a 16 MiB window.
+The request authority selects the channel. The machine returns 405 to CONNECT
+on every channel, including extended CONNECT.
+
+The dial has no timeout. The caller sets its deadline. A runner channel can
+reopen when its response ends. After a reset, an immediate reopen can return
+409 while the machine processes the reset.
+
+## Quick Start
+
+Run the machine role with the accepted exchange answer and the command's
+channel handler. Keep copies of the status board and close trigger in the
+command. Publish goodbye before requesting a normal close.
+
+```rust
+use std::sync::Arc;
+
+use mokly_link::machine::{DialError, LinkCloser, LinkMachine, Machine, MachineHandler, StatusBoard};
+use mokly_link::socket::LinkEnd;
+use mokly_link::wire::exchange::ExchangeAnswer;
+
+async fn run_machine(
+    answer: &ExchangeAnswer,
+    handler: Arc<dyn MachineHandler>,
+    status: StatusBoard,
+    closer: LinkCloser,
+) -> Result<LinkEnd, DialError> {
+    let machine: &dyn Machine = &LinkMachine;
+    let socket = machine.dial(&answer.link_url, &answer.link_token).await?;
+    Ok(machine.serve(socket, handler, status, closer).await)
+}
+```
+
+Pass an accepted WebSocket to the host role. Keep `ended` for the life of
+the link. Drop it to end the link.
+
+```rust
+use futures_util::StreamExt;
+use mokly_link::host::{Host, LinkHost};
+use mokly_link::socket::{LinkEnd, Socket};
+
+async fn run_host(
+    socket: Box<dyn Socket>,
+) -> Result<LinkEnd, Box<dyn std::error::Error + Send + Sync>> {
+    let host: &dyn Host = &LinkHost;
+    let connection = host.connect(socket).await?;
+    let mut lines = connection.link.open_status().await?;
+    while let Some(line) = lines.next().await {
+        tracing::debug!(?line, "machine status");
+    }
+    Ok(connection.ended.await)
+}
+```
+
+## Development
+
+```bash
+cargo nextest run -p mokly-link
+cargo clippy -p mokly-link --all-targets -- -D warnings
+cargo fmt --all -- --check
+cargo xtask rust-file-length-lint
+```
+
+Use the `mock` feature to mock the machine and host traits in caller tests.
+
+### Key Code
+
+- [Exchange types](./src/wire/exchange/mod.rs) validate the credentials and the exchange documents.
+- [Status lines](./src/wire/status.rs) define the NDJSON messages.
+- [Socket boundary](./src/socket/mod.rs) defines the adapter contract and close results.
+- [Machine interface](./src/machine/mod.rs) starts the socket and serves the channels.
+- [Host interface](./src/host/mod.rs) opens channels on an accepted socket.
+- [Channel types](./src/channel.rs) carry streaming HTTP bodies and runner bytes.
+
+### Related Docs
+
+- [Mokly Connect Link](../../docs/protocol/mokly-connect-link.md)
+- [Mokly Connect](../../docs/protocol/mokly-connect.md)

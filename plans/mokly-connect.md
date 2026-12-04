@@ -700,12 +700,15 @@ merged commit.
 
 Depends on: 2
 
-- [ ] Add the MIT crate `mokly-link` with the wire types of the exchange and
+- [x] Add the MIT crate `mokly-link` with the wire types of the exchange and
       the status lines, the WebSocket byte stream, and the HTTP/2 setup of
       the machine role and the host role.
-- [ ] Test both roles against each other over an in-process pipe: the three
+      Branch: `calummoore/mokly-connect-m4-link-crate-d1to`.
+- [x] Test both roles against each other over an in-process pipe: the three
       channels, flow control, a cancelled stream, and a dropped socket.
-- [ ] Write the crate README.
+      Branch: `calummoore/mokly-connect-m4-link-crate-d1to`.
+- [x] Write the crate README.
+      Branch: `calummoore/mokly-connect-m4-link-crate-d1to`.
 
 ## Milestone 5: The connect command with serve
 

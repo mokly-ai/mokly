@@ -1,6 +1,6 @@
 # Mokly Connect Link
 
-Status: No machine or host speaks this protocol yet. [Milestone 4](../../plans/mokly-connect.md#milestone-4-link-crate) builds both roles of the link, [Milestone 5](../../plans/mokly-connect.md#milestone-5-the-connect-command-with-serve) builds the exchange, the status lines and the screen requests of `mokly connect`, and [Milestone 6](../../plans/mokly-connect.md#milestone-6-the-embedded-runner) builds its runner channel.
+Status: No machine or host speaks this protocol yet. [Milestone 5](../../plans/mokly-connect.md#milestone-5-the-connect-command-with-serve) builds the exchange, the status lines and the screen requests of `mokly connect`, and [Milestone 6](../../plans/mokly-connect.md#milestone-6-the-embedded-runner) builds its runner channel.
 
 The link joins a machine to a host. The machine is a computer that holds a
 checkout and runs [`mokly connect`](./mokly-connect.md). The host is a service
@@ -157,6 +157,10 @@ The `:authority` of a stream names its channel, so that no serve path is
 reserved. The `:scheme` is `http`. The machine answers 421 to any other
 `:authority`.
 
+The `:authority` alone selects the channel, not the method or the path. The
+machine answers 405 to `CONNECT` on every channel, because a successful
+`CONNECT` turns an HTTP/2 stream into a tunnel.
+
 | `:authority` | Request                            | Channel        |
 | ------------ | ---------------------------------- | -------------- |
 | `runner`     | `POST /`                           | Runner channel |
@@ -219,14 +223,18 @@ send a reader's credentials to serve.
 | ------------------------------------------- | ------------------ |
 | Concurrent streams that the machine accepts | 100                |
 | Window of each stream, on each side         | 1 MiB              |
-| Connection window, on each side             | 1 MiB              |
+| Connection window, on each side             | 16 MiB             |
 | Header list                                 | 64 KiB             |
 | One WebSocket message                       | 1 MiB              |
 | One status line, LF included                | 4 KiB              |
 | One runner message                          | The runner's limit |
 
 Decision: a window for each stream, so that a slow reader slows only its own
-stream.
+stream. The connection window holds 16 stream windows, so up to 15 stalled
+streams do not stop the other streams of the link. The connection window
+bounds the unread data of one link in each direction. Equal windows were
+rejected, because one stalled stream then stops all other streams. A 100 MiB
+window was rejected for its memory on a host that holds many links.
 
 ## Versions
 

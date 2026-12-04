@@ -1,0 +1,44 @@
+[package]
+name = "mokly-link"
+version = "0.14.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+base64 = "0.22.1"
+bytes = "1.12.1"
+futures-util = { version = "0.3.34", features = ["sink"] }
+http = "1.5.0"
+http-body = "1.1.0"
+http-body-util = "0.1.5"
+hyper = { version = "1.12.0", features = ["client", "server", "http1", "http2"] }
+hyper-util = { version = "0.1.21", features = ["tokio"] }
+mokly-model = { workspace = true }
+parking_lot = "0.12.5"
+ring = "0.17.14"
+rustls = { version = "0.23.46", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+rustls-platform-verifier = "0.7.1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["raw_value"] }
+thiserror = "2.0.21"
+tokio = { version = "1.53.3", features = ["io-util", "net", "rt", "sync", "time", "macros"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
+tokio-util = { version = "0.7.20", features = ["io", "rt"] }
+tokio-websockets = { version = "0.13.3", features = ["client", "server", "rand", "ring"] }
+tracing = "0.1.44"
+unimock = { version = "0.6.8", optional = true }
+url = { version = "2.5.8", features = ["serde"] }
+webpki-root-certs = "1.0.10"
+
+[features]
+mock = ["dep:unimock"]
+
+[dev-dependencies]
+tokio = { version = "1.53.3", features = ["test-util"] }
+unimock = "0.6.8"
+

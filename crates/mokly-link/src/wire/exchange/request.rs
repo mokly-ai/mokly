@@ -1,0 +1,199 @@
+//! Version dispatch and validation for a machine's exchange request.
+
+use std::fmt;
+
+use mokly_model::output::repository::Repository;
+use mokly_model::output::validation::{hexadecimal, portable_path, text};
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+use crate::limits::LINK_VERSION;
+
+use super::ConnectCode;
+use super::fields::{FieldError, Fields};
+use super::semver;
+
+const FIELDS: &[&str] = &[
+    "code",
+    "linkVersion",
+    "moklyVersion",
+    "platform",
+    "machineLabel",
+    "checkoutId",
+    "repository",
+    "configPath",
+    "branch",
+    "headSha",
+];
+
+/// A machine platform named by the exchange protocol.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Platform {
+    /// Linux.
+    Linux,
+    /// macOS.
+    Macos,
+}
+
+/// The version 1 exchange request from a machine.
+#[derive(Clone, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExchangeRequest {
+    /// The one-use code.
+    pub code: ConnectCode,
+    /// The link protocol version.
+    pub link_version: u32,
+    /// The exact SemVer of the command.
+    pub mokly_version: String,
+    /// The machine platform.
+    pub platform: Platform,
+    /// The label that identifies the machine to readers.
+    pub machine_label: String,
+    /// The identity of this checkout on the machine.
+    pub checkout_id: String,
+    /// The repository identity of the checkout.
+    pub repository: Repository,
+    /// The root-relative path of the configuration.
+    pub config_path: String,
+    /// The current branch, absent on a detached checkout.
+    pub branch: Option<String>,
+    /// The checked-out Git object ID.
+    pub head_sha: String,
+}
+
+/// Why an exchange request cannot be used.
+#[derive(Debug, Error, Eq, PartialEq)]
+pub enum RequestError {
+    /// The body is not a JSON object.
+    #[error("[mokly-link/exchange] expected a JSON request object")]
+    InvalidJson,
+    /// The protocol version is a positive integer that this host does not support.
+    #[error("[mokly-link/exchange] unsupported linkVersion")]
+    UnsupportedVersion,
+    /// A required key was absent.
+    #[error("[mokly-link/exchange] missing field {field}")]
+    MissingField {
+        /// The name of the required field.
+        field: &'static str,
+    },
+    /// A key does not belong to this version.
+    #[error("[mokly-link/exchange] unknown request field")]
+    UnknownField {
+        /// The unrecognized key from the request.
+        field: String,
+    },
+    /// A key appeared more than once.
+    #[error("[mokly-link/exchange] duplicate field {field}")]
+    DuplicateField {
+        /// The name of the repeated field.
+        field: &'static str,
+    },
+    /// The field type or value is invalid.
+    #[error("[mokly-link/exchange] invalid field {field}")]
+    InvalidField {
+        /// The name of the invalid field.
+        field: &'static str,
+    },
+}
+
+impl fmt::Debug for ExchangeRequest {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("ExchangeRequest")
+            .field("code", &self.code)
+            .finish_non_exhaustive()
+    }
+}
+
+impl ExchangeRequest {
+    /// Check the version and field grammar before the machine sends the request.
+    pub fn validate(&self) -> Result<(), RequestError> {
+        if self.link_version == 0 {
+            return Err(RequestError::InvalidField {
+                field: "linkVersion",
+            });
+        }
+        if self.link_version != LINK_VERSION {
+            return Err(RequestError::UnsupportedVersion);
+        }
+        for (field, valid) in [
+            (
+                "moklyVersion",
+                self.mokly_version.len() <= 255 && semver::valid(&self.mokly_version),
+            ),
+            ("machineLabel", text(&self.machine_label, 100)),
+            ("checkoutId", hexadecimal(&self.checkout_id, &[16])),
+            ("repository", self.repository.validate().is_ok()),
+            ("configPath", portable_path(&self.config_path).is_ok()),
+            (
+                "branch",
+                self.branch.as_ref().is_none_or(|branch| text(branch, 255)),
+            ),
+            ("headSha", hexadecimal(&self.head_sha, &[40, 64])),
+        ] {
+            if !valid {
+                return Err(RequestError::InvalidField { field });
+            }
+        }
+        Ok(())
+    }
+
+    /// Read the version first, then parse and validate a version 1 request.
+    pub fn parse(body: &[u8]) -> Result<Self, RequestError> {
+        let Ok(fields) = serde_json::from_slice::<Fields<'_>>(body) else {
+            return Err(RequestError::InvalidJson);
+        };
+        let version = match fields.one("linkVersion") {
+            Ok(value) => value.get(),
+            Err(error) => return Err(field_error("linkVersion", error)),
+        };
+        if !version.bytes().all(|byte| byte.is_ascii_digit()) || version == "0" {
+            return Err(RequestError::InvalidField {
+                field: "linkVersion",
+            });
+        }
+        if version.parse::<u32>().ok() != Some(LINK_VERSION) {
+            return Err(RequestError::UnsupportedVersion);
+        }
+        for (field, _) in &fields.0 {
+            if !FIELDS.contains(&field.as_str()) {
+                return Err(RequestError::UnknownField {
+                    field: field.clone(),
+                });
+            }
+        }
+        let request = Self {
+            code: ConnectCode::new(decode::<String>(&fields, "code")?)?,
+            link_version: LINK_VERSION,
+            mokly_version: decode(&fields, "moklyVersion")?,
+            platform: decode(&fields, "platform")?,
+            machine_label: decode(&fields, "machineLabel")?,
+            checkout_id: decode(&fields, "checkoutId")?,
+            repository: decode(&fields, "repository")?,
+            config_path: decode(&fields, "configPath")?,
+            branch: decode(&fields, "branch")?,
+            head_sha: decode(&fields, "headSha")?,
+        };
+        request.validate()?;
+        Ok(request)
+    }
+}
+
+fn decode<'a, T: Deserialize<'a>>(
+    fields: &Fields<'a>,
+    field: &'static str,
+) -> Result<T, RequestError> {
+    match fields.decode(field) {
+        Ok(value) => Ok(value),
+        Err(error) => Err(field_error(field, error)),
+    }
+}
+
+fn field_error(field: &'static str, error: FieldError) -> RequestError {
+    match error {
+        FieldError::Missing => RequestError::MissingField { field },
+        FieldError::Duplicate => RequestError::DuplicateField { field },
+        FieldError::Invalid => RequestError::InvalidField { field },
+    }
+}
