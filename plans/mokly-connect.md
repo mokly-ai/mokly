@@ -620,6 +620,12 @@ code still keeps its row.
   get, so that no work-tree file runs as a program or an interpreter that
   the process finds by name?
 - **Options:**
+  - **A.** Set an absolute `PATH` in the sandbox template only. It covers
+    v1 sandboxes, not members' own machines. Effort: Small.
+  - **B.** At start, keep only the absolute `PATH` entries for every child.
+    It misses `LD_LIBRARY_PATH`. Effort: Medium.
+  - **C.** An explicit launch `PATH` in agent-runner, with a new pin. It
+    misses serve's shim. Effort: Medium.
   - **D.** A private env file with the absolute `PATH` entries, as the
     runner's `agents.env_file`. It misses serve's shim. Effort: Small.
   - **E.** At start, before any thread starts, `connect` keeps only the
@@ -634,6 +640,9 @@ code still keeps its row.
   shim and the turn's commands still search by name. A refusal when `PATH`
   holds a relative entry, because it is a new refusal.
 - **Wider fix:** G.
+- **Previous examples:** None found.
+- **Related:** 207. With 206 C, both runner fixes can share one
+  agent-runner commit and one pin move.
 - **Recommendation:** E. Only a rule for every child closes serve's shim
   too, and it needs no runner change.
 - **Action:** ask the user, because the finding is a security problem after
@@ -660,6 +669,8 @@ code still keeps its row.
     signal (`waitid` with `WNOWAIT`), then move the pin. One runner change
     and one pin move also carry the force-stop follow-up of 301. Effort:
     Medium.
+  - **B.** The runner uses Mokly's process-tree guard through a new launcher
+    interface. Effort: Large.
   - **C.** One shared Unix process-ownership library for Mokly and
     agent-runner. Effort: Large.
   - **D.** In Mokly, start Claude through a hidden `mokly` holder process
@@ -667,6 +678,9 @@ code still keeps its row.
 - **Left out:** A check of the group just before the signal, because a race
   stays. No group signal after the leader exits, because it leaves orphans.
 - **Wider fix:** C.
+- **Previous examples:** `63f827c2b` fixed the same reap order in Mokly's
+  own process code.
+- **Related:** 206.
 - **Recommendation:** A, in the agent-runner change that the follow-up of
   301 already plans.
 - **Action:** ask the user, because the finding can lose data after both
