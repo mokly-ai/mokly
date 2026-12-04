@@ -19,7 +19,8 @@ tab.
 The selected tab is ink at weight 600 over a 2px signal rule on the head's
 hairline. Every label keeps the width of its bold form, so a change of tab
 moves nothing. The strip is a tab list: ArrowLeft and ArrowRight move between
-the tabs and wrap, and Home and End move to the first and the last tab. The
+the tabs and wrap, and Home and End move to the first and the last tab. Each
+of these keys also selects the tab that it moves to. The
 selected tab also sets what a click on the canvas does, under the
 [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) contract.
 A full page load selects Inspect, or Changes when it honours a comparison

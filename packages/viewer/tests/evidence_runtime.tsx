@@ -132,6 +132,7 @@ export function EvidenceRuntime({
         failureOwner={failureOwner.current}
         handleRef={handle}
         navigationEnd={navigationEnd}
+        onPanelShown={() => undefined}
         replaced={sourceReplaced}
         root={root}
       />

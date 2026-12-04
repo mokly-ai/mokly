@@ -8,6 +8,8 @@
  * a removed variant of a set keeps its saved props and its own lists.
  * A request to show the selection scrolls Inspect to its Selection section,
  * and only Inspect: the shell around it and the host's page stay in place.
+ * A request made while Inspect is hidden, behind another tab or in a closed
+ * sheet, waits until Inspect shows.
  */
 
 import { useEffect, useRef, type ReactNode } from "react";
@@ -30,7 +32,7 @@ import {
   type FramesSectionModel,
 } from "./inspect_frames.js";
 import { useShellRoot } from "./root_context.js";
-import { scrollToStartWithin } from "./scroll_within.js";
+import { scrollToStartWhenShown } from "./scroll_within.js";
 
 /** A folded section's content and its count, where one is known. */
 export interface InspectFoldModel {
@@ -65,7 +67,8 @@ export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
   const reveal = model.reveal;
   useEffect(() => {
     const section = selection.current;
-    if (reveal > 0 && section) scrollToStartWithin(section);
+    if (reveal === 0 || !section) return undefined;
+    return scrollToStartWhenShown(section);
   }, [reveal]);
   return (
     <InspectPanel>

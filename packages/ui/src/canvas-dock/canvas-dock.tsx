@@ -2,10 +2,11 @@
  * The dock of the compact layout: a raised group named `Canvas controls`
  * that floats at the bottom centre of the canvas, with 44px targets.
  * Catalogue opens the catalogue sheet. The right panel's current tab, which
- * names what a tap on a frame does, opens the panel sheet. Fit refits the
- * shown frame. The dock shows below the layout breakpoint only, where it
- * takes the zoom pill's place. In a static depiction that runs no script,
- * each control is a picture of itself.
+ * names what a tap on a frame does, opens the panel sheet: Inspect, Changes,
+ * or a host's own tab, which the dock names by the host's glyph and label.
+ * Fit refits the shown frame. The dock shows below the layout breakpoint
+ * only, where it takes the zoom pill's place. In a static depiction that
+ * runs no script, each control is a picture of itself.
  */
 
 import type { ReactNode, Ref } from "react";
@@ -15,6 +16,13 @@ import { CanvasIcon, type CanvasIconName } from "../icons/canvas-icons.js";
 /** A tab of the right panel, which the dock names and opens. */
 export type CanvasDockTab = "changes" | "inspect";
 
+/** A host's own tab of the right panel, as the dock names it. */
+export interface CanvasDockHostTab {
+  /** The tab's glyph, which the dock draws before the label. */
+  icon: ReactNode;
+  label: string;
+}
+
 /** The name and the glyph of each tab, as the dock shows it. */
 const TABS: Readonly<
   Record<CanvasDockTab, { icon: CanvasIconName; label: string }>
@@ -22,6 +30,18 @@ const TABS: Readonly<
   changes: { icon: "changes", label: "Changes" },
   inspect: { icon: "inspect", label: "Inspect" },
 };
+
+/** The control of the shown tab: its name, its glyph and its label. */
+function shownTab(tab: CanvasDockTab | CanvasDockHostTab): {
+  control: string;
+  glyph: ReactNode;
+  label: string;
+} {
+  if (typeof tab !== "string")
+    return { control: "host", glyph: tab.icon, label: tab.label };
+  const { icon, label } = TABS[tab];
+  return { control: tab, glyph: <CanvasIcon name={icon} size={19} />, label };
+}
 
 /**
  * The picture of a control in a static depiction: the control's look,
@@ -78,14 +98,14 @@ export function CanvasDock({
   /** Receives each press of the tab. */
   onTab?: (() => void) | undefined;
   /**
-   * The right panel's current tab. Without it the dock holds no tab, as with
-   * nothing selected.
+   * The right panel's current tab: Inspect, Changes, or a host's own tab.
+   * Without it the dock holds no tab, as with nothing selected.
    */
-  tab?: CanvasDockTab | undefined;
+  tab?: CanvasDockTab | CanvasDockHostTab | undefined;
   /** Receives the tab's control, which the host focuses when a sheet closes. */
   tabRef?: Ref<HTMLButtonElement> | undefined;
 }) {
-  const shown = tab === undefined ? undefined : { id: tab, ...TABS[tab] };
+  const shown = tab === undefined ? undefined : shownTab(tab);
   const catalogue = (
     <>
       <CanvasIcon name="layers" size={19} />
@@ -121,18 +141,18 @@ export function CanvasDock({
           {interactive ? (
             <button
               className="mbk-dock-control mbk-reset"
-              data-dock-control={shown.id}
+              data-dock-control={shown.control}
               onClick={onTab}
               ref={tabRef}
               type="button"
             >
-              <CanvasIcon name={shown.icon} size={19} />
-              {shown.label}
+              {shown.glyph}
+              <span className="mbk-dock-label mbk-reset">{shown.label}</span>
             </button>
           ) : (
-            <DockPicture control={shown.id} label={shown.label}>
-              <CanvasIcon name={shown.icon} size={19} />
-              {shown.label}
+            <DockPicture control={shown.control} label={shown.label}>
+              {shown.glyph}
+              <span className="mbk-dock-label mbk-reset">{shown.label}</span>
             </DockPicture>
           )}
         </>

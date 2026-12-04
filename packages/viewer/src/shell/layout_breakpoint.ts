@@ -19,3 +19,12 @@ export const NARROW_SHELL = "(width < 56.25rem)";
  * 252px and 312px.
  */
 export const NARROW_PANELS = "(width < 73.75rem)";
+
+/** Whether the shell is in the compact layout now; without a window, no. */
+export function compactShell(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia(NARROW_SHELL).matches
+  );
+}

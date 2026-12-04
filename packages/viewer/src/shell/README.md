@@ -288,7 +288,9 @@ with `@mokly/ui/workspace-layout`, and `embedded_viewer.tsx` lays out an
 embedded root and its host slots with `@mokly/ui/embedded-layout`, which
 places each slot's content and never reads it. `embedded_viewer.tsx` gives
 the `changesStart` content to the right panel through the provider of
-`changes_start.tsx`, and the Changes tab places it; the standalone shell has
+`changes_start.tsx`, and the Changes tab places it. It gives the host's tab
+to the right panel and the dock through the provider of `host_tab.tsx`, and
+the right panel places the tab's content; the standalone shell has
 no slots. `right_panel.tsx` renders
 the right panel with `@mokly/ui/floating-panel`, and `sheets.tsx` the compact
 layout's dock with `@mokly/ui/canvas-dock`, and the catalogue's sheet state
@@ -470,7 +472,21 @@ it. The catalogue's width is the reader's choice or the starting width of
 `canvas_layout.ts`, 252px or 224px below the panel step, and a double click
 on the separator forgets the choice. `nav.tsx` passes the index's `base` to
 the catalogue's foot. A target view puts its tabs in the right panel of
-`right_panel.tsx`: Inspect, and Changes where the entry has it. A screen's or
+`right_panel.tsx`: Inspect, Changes where the entry has it, and the host's
+tab where an embedded host gives one. The host tab's body is the `hostTab`
+container of `PanelHostTabBody`, which the shell registers as a host slot,
+and the dock names the host tab by its icon and label while it is current.
+The store keeps the tab with `store_panel_tab.ts`: a host that passes
+`panelTab` hears each choice of the reader and keeps the tab, and otherwise
+the store selects it and reports each change. The mounted panel reports the
+tab that it shows, and the dock names that tab, also while a host names a
+tab that the entry does not have. A host's `showPanel` chooses a tab as the
+reader does and opens the panel's sheet in the compact layout. A choice of
+a tab that the mounted panel does not have does nothing, and a host hears a
+choice only when it differs from the shown tab. `host_bridge_panel.ts` of the
+viewer tells the mounted viewer whether the panel shows, and the viewer
+reports each change to the host outside each generation's catcher. The compact layout's selection pill opens the sheet on Inspect. A
+screen's or
 a component's workspace has Changes while Changes lists its entry or while
 the workspace offers its compare modes. `workspace_panel.tsx` and
 `target_panel.tsx` give an entry's Changes tab to `changes_tab.tsx`, and
@@ -716,9 +732,10 @@ supplied props into the records of Inspect's sections, and
 `use_canvas_selection.ts` and `canvas_selection.ts` hold the canvas
 selection under the
 [selection contract](../../../../docs/protocol/mokly-viewer-selection-canvas.md):
-in Inspect, a click on a frame selects the innermost instance under the
-pointer, a click that follows a link selects nothing, a host pick takes the
-click in either tab, and the empty canvas and Escape clear the selection.
+in Inspect and in the host's tab, a click on a frame selects the innermost
+instance under the pointer, a click that follows a link selects nothing, a
+host pick takes the click in every tab, and the empty canvas and Escape
+clear the selection. The host's tab stays current after the click.
 Escape acts on the whole document of a standalone shell and only on an
 embedded root, and Highlight components and a host pick take it first. An
 Escape that a canvas frame's document forwards arrives as the
@@ -728,7 +745,8 @@ frame's session tells the selection when its document is replaced or the
 instance leaves its ready usage. A request to show the selection is an
 event: each explicit choice and each route's instance counts once, and
 Inspect scrolls to its Selection section at each count, so a usage revision
-never opens or scrolls it. `workspace_picks.ts` joins the selection to the
+never opens or scrolls it. A count that arrives while Inspect is hidden,
+behind another tab or in a closed sheet, scrolls once Inspect shows. `workspace_picks.ts` joins the selection to the
 canvas: in the compact layout a variant set's selected frame is the picked
 frame, which follows the selection's scheme, and a pick of another row
 opens that row's entry. `root_context.tsx` shares the root ref, drag

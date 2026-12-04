@@ -18,6 +18,7 @@ import { EntryUnavailableError, viewerFailures } from "../host/failures.js";
 import type { MoklyViewerProps, ViewerSelection } from "../host/types.js";
 import type { ScrollTogetherPreference } from "../shell/comparison_scroll_preference.js";
 import { EmbeddedViewerShell } from "../shell/embedded_viewer.js";
+import { panelTabOf } from "../shell/host_tab.js";
 import { ShellIdentifierProvider } from "../shell/identifier_context.js";
 import {
   defaultSelection,
@@ -27,6 +28,7 @@ import {
 import { ShellStoreProvider } from "../shell/store.js";
 import { hostRoute } from "../shell/store_host_routes.js";
 import { viewRoute } from "../shell/store_initial.js";
+import type { PanelTabControl } from "../shell/store_panel_tab.js";
 import { normalizeTheme } from "../shell/theme.js";
 
 import {
@@ -42,6 +44,8 @@ type ReadyProps = MoklyViewerProps & {
   adapter: NonNullable<MoklyViewerProps["frameAdapter"]>;
   bridgeOwner: object;
   identifierPrefix: string;
+  /** Tells the mounted viewer whether this generation's right panel shows. */
+  onPanelShown(shown: boolean): void;
   replaced: () => boolean;
   /** The mounted viewer's Scroll together choice, kept across sources. */
   scrollTogether: ScrollTogetherPreference;
@@ -133,6 +137,14 @@ function MountedViewer(
       ),
     [props.loaded, props.normalized, props.selection !== undefined],
   );
+  const panelTab = useMemo<PanelTabControl>(
+    () => ({
+      named:
+        props.panelTab === undefined ? undefined : panelTabOf(props.panelTab),
+      onChange: (tab) => callbacks.current.onPanelTabChange?.(tab),
+    }),
+    [props.panelTab],
+  );
   const comparisonEnvironment = useMemo(
     () =>
       viewerComparisonEnvironment(
@@ -162,6 +174,7 @@ function MountedViewer(
         index={props.loaded.index}
         interactive={interactive}
         onVersionError={props.onVersionError}
+        panelTab={panelTab}
         route={(catalogue) =>
           viewRoute(
             catalogue,
@@ -176,6 +189,7 @@ function MountedViewer(
             interactive ? (
               <ViewerHostBridge
                 callbacks={callbacks}
+                onPanelShown={props.onPanelShown}
                 failureOwner={props.bridgeOwner}
                 handleRef={props.ref}
                 navigationEnd={navigationEnd}
