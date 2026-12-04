@@ -80,13 +80,14 @@ fn the_live_operation_requires_a_session_and_documents_the_upgrade_and_refusals(
         .keys()
         .map(String::as_str)
         .collect();
-    assert_eq!(statuses, BTreeSet::from(["101", "4XX", "5XX"]));
+    assert_eq!(statuses, BTreeSet::from(["101", "4XX", "503", "5XX"]));
     assert_eq!(
         operation["x-reasons"],
         json!([
             "csrf-rejected",
             "internal-error",
             "not-found",
+            "operation-unavailable",
             "session-expired",
             "unauthenticated",
             "validation-failed"
