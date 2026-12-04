@@ -12,6 +12,7 @@ use mkc_store_interface::billing_subscription::{BillingSubscription, BillingSubs
 
 use crate::overage_price::is_metered_item;
 use crate::prices::VerifiedPriceIds;
+use crate::subscription_period::SubscriptionPeriod;
 
 use super::retry::AttemptError;
 
@@ -55,8 +56,7 @@ pub(super) fn normalize(
     let status = status(subscription.status)?;
     let mut items = Vec::new();
     let mut overage_item_id = None;
-    let mut current_period_start = None;
-    let mut current_period_end: Option<DateTime<Utc>> = None;
+    let mut period = SubscriptionPeriod::default();
     for item in &subscription.items.data {
         if is_metered_item(item) {
             overage_item_id.get_or_insert_with(|| item.id.clone());
@@ -77,18 +77,7 @@ pub(super) fn normalize(
         let Some(quantity) = quantity else {
             return Err(AttemptError::Malformed);
         };
-        let Some(period_end) = DateTime::from_timestamp(item.current_period_end, 0) else {
-            return Err(AttemptError::Malformed);
-        };
-        if current_period_end.is_none_or(|current| current < period_end)
-            || (current_period_end == Some(period_end) && current_period_start.is_none())
-        {
-            current_period_end = Some(period_end);
-            current_period_start = item
-                .current_period_start
-                .and_then(|start| DateTime::from_timestamp(start, 0))
-                .filter(|start| *start < period_end);
-        }
+        period.observe(item).ok_or(AttemptError::Malformed)?;
         items.push(NormalizedItem {
             seat_kind,
             provider_item_id: item.id.clone(),
@@ -104,8 +93,8 @@ pub(super) fn normalize(
         provider_subscription_id: subscription.id.clone(),
         status,
         overage_item_id,
-        current_period_start,
-        current_period_end,
+        current_period_start: period.start,
+        current_period_end: period.end,
         trial_end,
         cancel_at_period_end: subscription.cancel_at_period_end,
         items,

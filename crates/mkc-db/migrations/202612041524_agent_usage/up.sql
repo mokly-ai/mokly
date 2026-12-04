@@ -26,6 +26,7 @@ CREATE TABLE agent_usage_entries (
     partial boolean,
     cost_nanocents bigint NOT NULL CHECK (cost_nanocents >= 0),
     agent_branch_id uuid,
+    sandbox_interval_id uuid,
     seconds bigint CHECK (seconds >= 0),
     pool_seconds bigint NOT NULL DEFAULT 0 CHECK (pool_seconds >= 0),
     pool_nanocents bigint NOT NULL DEFAULT 0 CHECK (pool_nanocents >= 0),
@@ -37,6 +38,10 @@ CREATE TABLE agent_usage_entries (
 CREATE INDEX agent_usage_entries_organization_time
     ON agent_usage_entries (organization_id, occurred_at);
 
+CREATE INDEX agent_usage_entries_sandbox_interval
+    ON agent_usage_entries (organization_id, sandbox_interval_id, occurred_at)
+    WHERE sandbox_interval_id IS NOT NULL;
+
 CREATE TABLE agent_trial_credits (
     user_id uuid PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
     spent_nanocents bigint NOT NULL DEFAULT 0 CHECK (spent_nanocents >= 0)
@@ -46,6 +51,7 @@ CREATE TABLE agent_pool_periods (
     organization_id uuid NOT NULL REFERENCES organizations (id) ON DELETE CASCADE,
     period_start timestamptz NOT NULL,
     period_end timestamptz NOT NULL CHECK (period_end > period_start),
+    stripe_period boolean NOT NULL DEFAULT false,
     included_seconds bigint NOT NULL CHECK (included_seconds >= 0),
     included_nanocents bigint NOT NULL CHECK (included_nanocents >= 0),
     reported_cents bigint NOT NULL DEFAULT 0 CHECK (reported_cents >= 0),

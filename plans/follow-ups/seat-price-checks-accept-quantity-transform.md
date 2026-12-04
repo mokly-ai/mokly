@@ -1,0 +1,35 @@
+# Seat price checks accept a quantity transform
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, a problem outside the scope that the check of round 1 review finding 552 found.
+- **Location:** `crates/mkc-billing/src/prices.rs:144-178` (`mismatch`), `crates/mkc-billing-stripe/src/bin/stripe-catalogue/stripe_catalogue/decision.rs:179-190` (`immutable_price_matches`), `crates/mkc-billing-interface/src/objects.rs:175-204` (`Price`), `crates/mkc-billing-interface/src/catalogue.rs:23-36` (`Recurring`), `crates/mkc-billing-stripe/tests/cli/stripe_catalogue/sync_tests.rs:203-222`, `.github/workflows/deploy.yml:537`, `docs/protocol/cloud/billing-catalogue.md` ("Sync" and "Runtime Resolution").
+- **Reason:** The seat checks are unchanged from the base branch, and each fix adds a startup refusal and a deploy replacement, which need the user.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Quantity transform:** the `transform_quantity` setting of a price, with `divide_by` and `round`. Stripe divides the quantity and rounds it before it applies the unit price.
+  - **Catalogue sync:** `cargo xtask stripe-catalogue sync --environment {environment}`, a dry run unless `--apply` is present. Each deploy runs it with `--apply`, at `.github/workflows/deploy.yml:537`. It creates the Stripe prices of the catalogue, or it adopts existing ones.
+- **Background:**
+  - Each Team subscription has an Editor item and, when the workspace has Collaborators, a Collaborator item. The quantity of each item is the seat count of its kind. The Editor price is 2,000 US cents a month, and the Collaborator price is 500.
+  - At startup, `mismatch` checks these fields of each seat price: the lookup key, the seat-kind metadata, `unit_amount`, the currency, `recurring.interval` and `recurring.usage_type`. It also checks the tax behaviour, `active` and the product. A price that fails stays unverified, and that stops Checkout and the seat worker.
+  - Catalogue sync compares the product, the currency, `unit_amount`, `recurring.interval`, `recurring.usage_type`, `recurring.meter` and the tax behaviour in `immutable_price_matches`. It replaces a price whose fixed fields differ. `billing-catalogue.md` ("Sync") lists the same fields except `recurring.meter`, which its "Agent Overage" section adds for the overage price.
+  - Sync creates prices without these two settings.
+  - A sync replacement keeps the old price active, and live subscriptions keep their items on it. The test `a_price_tied_to_a_different_meter_is_replaced_and_keeps_its_history`, at `crates/mkc-billing-stripe/tests/cli/stripe_catalogue/sync_tests.rs:203-222`, shows this for the overage price. `billing-workers.md` ("Price Integrity") says that a seat item keeps its historical price too. So each option below protects only new subscriptions and new seat items, and moving an existing item needs its own step.
+  - Stripe's price object, read on 2026-12-04: `transform_quantity` applies "a transformation to the reported usage or set quantity before computing the amount billed". `recurring.interval_count` is the number of intervals between billings, so `interval=month` with `interval_count=3` bills every three months. Source: <https://docs.stripe.com/api/prices/object>.
+- **Problem:** Neither check reads `transform_quantity` or `recurring.interval_count`. The `Price` and `Recurring` types keep them only in their unmodelled `extra` maps. So startup verifies, and sync adopts, a seat price that bills another seat count than the subscription holds. The same holds for a seat price that bills only every few months.
+- **Impact if no action:** Every Team subscription on such a price pays a wrong amount. Only a price that someone makes by hand with a catalogue lookup key causes it.
+- **Root question:** How does Mokly make sure that each seat price bills the seat count at the catalogue amount every month?
+- **Options:**
+  - **A.** Add checks of `transform_quantity` and `recurring.interval_count` to `mismatch` and to `immutable_price_matches`, with their regression tests. Startup then leaves such a price unverified, and sync replaces it. Effort: Small.
+  - **B.** Check the seat prices with the one definition of compatible price terms that option B of `plans/follow-ups/stripe-checks-miss-charge-settings.md` gives. Startup and sync of every catalogue price then read the same rules. Effort: Medium alone, or Small with that option.
+  - **C.** Compare every price field that Stripe returns with the intended price, except a short list that may differ. Option D of the same item does this. It also catches settings that Stripe adds later, but a harmless new field then stops Checkout. Effort: Medium.
+- **Left out:** A check of the billed invoice amounts, because it finds a wrong charge only after a customer paid it.
+- **Wider fix:** B. One definition then covers every catalogue price, so a new setting changes one place.
+- **Previous examples:** `plans/follow-ups/stripe-checks-miss-charge-settings.md` records the same gap for the overage price and its meter.
+- **Related:**
+  - `plans/follow-ups/stripe-checks-miss-charge-settings.md`: the same class. Its option B gives the definition that B here reuses. `immutable_price_matches` serves both, so its fix of `recurring.interval_count` in that function also covers the seat prices in sync.
+  - `plans/follow-ups/subscriptions-keep-a-replaced-meter.md`: the same pattern. A replaced price stays active, and existing subscriptions keep their items on it. That item moves the metered items, and no item moves seat items off a wrong price.
+  - `plans/follow-ups/catalogue-archive-ignores-rollout-time.md`: a weak link. A replacement under A to C leaves the old seat price active, and the archive command of that item archives it later. Neither item waits for the other.
+- **Recommendation:** B. One definition serves the seat prices and the overage price, so their checks cannot drift apart.
+- **Action:** ask the user, because each option adds a startup refusal and a deploy replacement for seat prices that the checks accept today.

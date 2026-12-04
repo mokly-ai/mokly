@@ -47,7 +47,14 @@ fn free_minutes_count_each_second_and_the_calendar_month_resets_them() {
     let rollover_id = Uuid::now_v7();
     db.transaction(|queries| {
         let first = policy
-            .charge_sandbox_time(queries, first_id, free, branch, 17_999, time(30))
+            .charge_sandbox_time(
+                queries,
+                first_id,
+                free,
+                branch,
+                time(30),
+                time(30) + Duration::seconds(17_999),
+            )
             .unwrap();
         assert_eq!(first.split.pool_seconds, 17_999);
         assert_eq!(first.pool.minutes_used, 299);
@@ -57,7 +64,14 @@ fn free_minutes_count_each_second_and_the_calendar_month_resets_them() {
                 .unwrap()
         );
         let last = policy
-            .charge_sandbox_time(queries, rollover_id, free, branch, 2, time(31))
+            .charge_sandbox_time(
+                queries,
+                rollover_id,
+                free,
+                branch,
+                time(31),
+                time(31) + Duration::seconds(2),
+            )
             .unwrap();
         assert_eq!(
             last.split,
@@ -100,7 +114,7 @@ fn downgrade_counts_team_minutes_in_the_free_calendar_month() {
                 previous_id,
                 team,
                 branch,
-                60,
+                time(1) - Duration::seconds(61),
                 time(1) - Duration::seconds(1),
             )
             .unwrap();
@@ -110,7 +124,7 @@ fn downgrade_counts_team_minutes_in_the_free_calendar_month() {
                 current_id,
                 team,
                 branch,
-                18_060,
+                time(15) - Duration::seconds(18_061),
                 time(15) - Duration::seconds(1),
             )
             .unwrap();

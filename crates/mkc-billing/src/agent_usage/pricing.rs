@@ -13,7 +13,7 @@ pub const NANOCENTS_PER_CENT: i64 = 1_000_000_000;
 /// Price the quantities reported in an answer in nanocents.
 pub fn model_cost_nanocents(usage: &ModelUsage) -> i64 {
     let raw = RawPriceInputs::from_json(usage.provider_usage.as_deref());
-    let tokens = Counts::from_usage(usage.tokens, raw.cache_write_1h);
+    let tokens = Counts::from_usage(usage.tokens, &raw);
     let model = usage.model.as_deref().and_then(model_price);
     let prices = match (model, raw.fast) {
         (Some(model), false) if model.prefix == "claude-haiku-5-5" && tokens.prompt() > 100_000 => {
@@ -39,6 +39,7 @@ pub fn model_cost_nanocents(usage: &ModelUsage) -> i64 {
 struct RawPriceInputs {
     fast: bool,
     us_inference: bool,
+    cache_write_5m: u64,
     cache_write_1h: u64,
     web_search_requests: u64,
 }
@@ -52,6 +53,7 @@ impl RawPriceInputs {
         Self {
             fast: object.get("speed").and_then(Value::as_str) == Some("fast"),
             us_inference: object.get("inference_geo").and_then(Value::as_str) == Some("us"),
+            cache_write_5m: Self::count(&object, "cache_creation", "ephemeral_5m_input_tokens"),
             cache_write_1h: Self::count(&object, "cache_creation", "ephemeral_1h_input_tokens"),
             web_search_requests: Self::count(&object, "server_tool_use", "web_search_requests"),
         }
@@ -75,14 +77,18 @@ struct Counts {
 }
 
 impl Counts {
-    fn from_usage(usage: TokenUsage, raw_cache_write_1h: u64) -> Self {
-        let cache_write_1h = usage.cache_write_1h.unwrap_or(raw_cache_write_1h);
+    fn from_usage(usage: TokenUsage, raw: &RawPriceInputs) -> Self {
+        let hour = usage.cache_write_1h.unwrap_or(raw.cache_write_1h);
+        let (cache_write_5m, cache_write_1h) = match usage.cache_write {
+            Some(total) => {
+                let hour = hour.min(total);
+                (total - hour, hour)
+            }
+            None => (raw.cache_write_5m, hour),
+        };
         Self {
             input: usage.input.unwrap_or_default(),
-            cache_write_5m: usage
-                .cache_write
-                .unwrap_or_default()
-                .saturating_sub(cache_write_1h),
+            cache_write_5m,
             cache_write_1h,
             cache_read: usage.cache_read.unwrap_or_default(),
             output: usage.output.unwrap_or_default(),

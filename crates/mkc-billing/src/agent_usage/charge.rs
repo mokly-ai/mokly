@@ -67,81 +67,59 @@ impl DatabaseEntitlements {
         )
     }
 
-    /// Charge unpaused sandbox time in the caller's serializable transaction.
-    pub fn charge_sandbox_time(
-        &self,
-        queries: &mut dyn Queries,
-        entry_id: Uuid,
-        organization: OrganizationId,
-        branch: Uuid,
-        seconds: u64,
-        at: DateTime<Utc>,
-    ) -> Result<AgentCharge> {
-        self.charge(
-            queries,
-            AgentUsageEntry {
-                id: entry_id,
-                organization,
-                occurred_at: at,
-                source: AgentUsageSource::Sandbox {
-                    branch,
-                    seconds: count(seconds),
-                },
-                cost_nanocents: 0,
-                split: AgentChargeSplit::default(),
-            },
-        )
-    }
-
-    fn charge(
-        &self,
-        queries: &mut dyn Queries,
-        mut entry: AgentUsageEntry<'_>,
-    ) -> Result<AgentCharge> {
-        let mut snapshot = PoolSnapshot::read(
+    fn charge(&self, queries: &mut dyn Queries, entry: AgentUsageEntry<'_>) -> Result<AgentCharge> {
+        let snapshot = PoolSnapshot::read(
             queries,
             entry.organization,
             entry.occurred_at,
             self.overage_verified,
         )?;
-        if let Some(split) = queries
-            .agent_charge_split(entry.organization, entry.id)
-            .context("check for an existing usage charge")?
-        {
-            return Ok(AgentCharge {
-                split,
-                pool: snapshot.view(),
-            });
-        }
-        let trial = match (&entry.source, snapshot.plan) {
-            (AgentUsageSource::Model(usage), Plan::Free) => Some((
-                usage.payer,
-                queries
-                    .lock_trial_credit(usage.payer)
-                    .context("lock payer trial credit")?,
-            )),
-            _ => None,
-        };
-        allocate(&mut entry, &snapshot, trial.map(|(_, spent)| spent));
-        if !queries
-            .insert_agent_usage(&entry)
-            .context("record agent usage charge")?
-        {
-            return Err(Error::internal(ChargeIdentityConflict));
-        }
-        if let Some((user, spent)) = trial
-            && entry.split.trial_nanocents > 0
-        {
-            queries
-                .set_trial_credit_spent(user, spent + entry.split.trial_nanocents)
-                .context("spend agent trial credit")?;
-        }
-        snapshot.record(queries, &entry)?;
-        Ok(AgentCharge {
-            split: entry.split,
-            pool: snapshot.view(),
-        })
+        record_charge(queries, entry, snapshot)
     }
+}
+
+pub(super) fn record_charge(
+    queries: &mut dyn Queries,
+    mut entry: AgentUsageEntry<'_>,
+    mut snapshot: PoolSnapshot,
+) -> Result<AgentCharge> {
+    if let Some(split) = queries
+        .agent_charge_split(entry.organization, entry.id)
+        .context("check for an existing usage charge")?
+    {
+        return Ok(AgentCharge {
+            split,
+            pool: snapshot.view(),
+        });
+    }
+    let trial = match (&entry.source, snapshot.plan) {
+        (AgentUsageSource::Model(usage), Plan::Free) => Some((
+            usage.payer,
+            queries
+                .lock_trial_credit(usage.payer)
+                .context("lock payer trial credit")?,
+        )),
+        _ => None,
+    };
+    allocate(&mut entry, &snapshot, trial.map(|(_, spent)| spent));
+    if !queries
+        .insert_agent_usage(&entry)
+        .context("record agent usage charge")?
+    {
+        return Err(Error::internal(ChargeIdentityConflict));
+    }
+    if let Some((user, spent)) = trial
+        && entry.split.trial_nanocents > 0
+    {
+        queries
+            .set_trial_credit_spent(user, spent + entry.split.trial_nanocents)
+            .context("spend agent trial credit")?;
+    }
+    snapshot.record(queries, &entry)?;
+    Ok(AgentCharge {
+        split: entry.split,
+        pool: snapshot.view(),
+    })
 }
 
 fn count(count: u64) -> i64 {

@@ -96,6 +96,11 @@ A create command Stripe refuses as invalid (an HTTP 400 or 422 response) is
 deleted, so the next pass can reserve a fresh command with the current
 verified price. Every other failure keeps the retry behavior above.
 
+When a live subscription's saved period has no start, the pass reads its
+licensed items from Stripe to fill the dates. The webhook and seat pass confirm
+the end of an existing Stripe pool when the period start matches. The pool
+keeps its reported cents when the end changes.
+
 While the overage price is verified, the pass also checks each examined live
 subscription that has no metered item on record. It reads the subscription
 from Stripe and records a metered item that is already there. Otherwise it adds

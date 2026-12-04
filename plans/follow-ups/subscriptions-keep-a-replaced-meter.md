@@ -1,0 +1,51 @@
+# Existing subscriptions can keep the wrong meter
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, round 1 review, finding 553.
+- **Location:** `crates/mkc-billing/src/overage_price.rs:140-145` (`is_metered_item`), `crates/mkc-billing/src/seats/overage_item.rs` (`reconcile_provider_details` and `reconcile_overage_item`), `crates/mkc-billing/src/worker/plan.rs:61-63`, `crates/mkc-billing/src/overage_worker.rs:83-89`, `crates/mkc-billing-stripe/src/client/billing.rs` (`create_checkout_session`), `crates/mkc-billing-stripe/tests/cli/stripe_catalogue/sync_tests.rs` (`a_price_tied_to_a_different_meter_is_replaced_and_keeps_its_history`).
+- **Reason:** The recommended option changes existing subscriptions in Stripe, and it waits for the answers of two other open items.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Metered item:** the one item of a Team subscription on the overage price. It bills the usage on the meter of that price.
+  - **Historical price:** an overage price that an existing subscription keeps after catalogue sync replaces it.
+  - **Billing mode:** a Stripe subscription setting, `classic` or `flexible`. It sets what Stripe bills when the price of an item changes during a period.
+- **Background:**
+  - On 2026-12-03 the user chose one metered price per US cent, with one meter that catalogue sync owns.
+  - Stripe bills a subscription only for the usage on the meter of its metered item's price. The worker sends every report with the catalogue event name `mokly_agent_overage`, at `overage_worker.rs:83-89`. Stripe lets one event name serve only one active meter.
+  - Each deploy runs catalogue sync. When the overage price points to another meter, sync makes a replacement price, and the old price stays active. The sync test `a_price_tied_to_a_different_meter_is_replaced_and_keeps_its_history` shows this. Existing subscriptions keep their item on the old price.
+  - The webhook records the first item that `is_metered_item` accepts: an item on the overage lookup key, or a metered price with any meter. `docs/protocol/cloud/billing-workers.md` ("Price Integrity") says that this keeps an earlier overage price recognized.
+  - The seat worker skips a subscription that already stores an item ID. For the others, it accepts an item on the verified price or any item that `is_metered_item` accepts.
+  - Checkout sets no `billing_mode`. Mokly pins Stripe API version `2026-08-26.dahlia`. From version `2025-09-30.clover`, a subscription that a Checkout Session creates defaults to flexible billing mode. Source: <https://docs.stripe.com/changelog/clover/2025-09-30/billing-mode-default-flexible>.
+- **Problem:** After sync replaces the overage price because its meter changed, an existing subscription still bills from the old meter. Mokly keeps the old item as the metered item, and it sends the workspace's overage to the current meter, which that subscription does not bill. A hand edit of the item in Stripe breaks the same match.
+- **Impact if no action:** Existing subscriptions omit their overage from each invoice after a successful replacement. Stripe still accepts the events on the current meter, so no error shows the loss.
+- **Root question:** How does Mokly send each workspace's overage only to a meter that the workspace's own metered item bills at one cent per cent?
+- **Options:**
+  - **A.** Stop overage for the affected workspaces until an operator repairs their subscription item. Each affected subscription needs a manual repair. Effort: Medium.
+  - **B.** Check the billing terms of the attached item, and reconcile an incompatible item at a defined period boundary. Keep compatible historical prices, and allow overage after the replacement is confirmed. Effort: Large.
+  - **C.** Send each report to the compatible meter of its subscription period, and move subscriptions to the new meter at renewal. This needs support for several meters at once. Effort: Large.
+  - **D.** Make a meter change an explicit migration step. Sync refuses to replace an overage price that a live subscription still uses, and it names those subscriptions. An operator command then moves their items to the new price. Cost: a new deploy failure, and access to subscriptions for the catalogue key. Startup cannot verify the old price, so overage stays off for every workspace until the move. A hand edit of an item stays uncovered. Effort: Large.
+  - **E.** Swap the item at once, behind the gate of option B of `plans/follow-ups/overage-accrues-without-a-metered-item.md`. When a subscription read shows the metered item on another meter or with other terms, update the item to the verified price with `proration_behavior=create_prorations`. Allow overage again when a later read shows the new price. In flexible billing mode, Stripe then bills the earlier usage at the old price. A subscription in classic mode keeps overage off, and it moves at its renewal, as in B. Send `subscription_data[billing_mode][type]=flexible` at Checkout, so that the mode does not depend on Stripe's default. E needs a new Stripe client call that changes the price of an item, because `update_subscription_item`, at `crates/mkc-billing-stripe/src/client/billing.rs:176-190`, sends only a quantity. Cost: an affected workspace stops at its pool until the next seat worker pass. Reports still in the queue at the switch go to the new meter and can stay unbilled. Effort: Medium with that option B, Large alone.
+  - **F.** Keep two metered items until Stripe invoices the old period. Add an item on the verified price at once, and allow overage when a read shows it. Delete the old item only after Stripe invoices its period. Change the one-item rule of `docs/protocol/cloud/billing-subscriptions.md` to allow this. The webhook mapping, the store and the seat worker must tell the two items apart by meter. F also works in classic billing mode. Effort: Large.
+- **Left out:**
+  - Overage as Stripe invoice items in place of meter events, because it reverses the user's decision of 2026-12-03.
+  - No change until somebody plans a meter change, because sync runs on every deploy. A meter change then strands every live subscription with no operator step.
+  - A check of each invoice after its period, because it finds the loss only after Stripe bills the period. Stripe cannot move events to another meter. Option C of `plans/follow-ups/late-overage-reports-miss-the-invoice.md` holds it as a safety net.
+  - Stripe's asynchronous meter error events, because an event on the wrong meter is valid, so Stripe reports no error.
+- **Wider fix:** E. Its gate needs a confirmed match between the item and the verified meter, and it shares that gate with option B of `plans/follow-ups/overage-accrues-without-a-metered-item.md`. The gate trusts a subscription read, not a stored ID. So it also stops the loss for an item that someone deletes or edits in Stripe.
+- **Previous examples:** `plans/follow-ups/overage-backfill-saves-deleted-item.md` records a stale stored item ID after a manual deletion.
+- **Related:**
+  - `plans/follow-ups/overage-accrues-without-a-metered-item.md`: the same cause and a shared wider fix. B and E need its option B as their gate, so ship them as one change. Its option A conflicts with this item, because it trusts a stored ID that can point to an item on an old meter.
+  - `plans/follow-ups/stripe-checks-miss-charge-settings.md`: a shared wider fix, and work that waits for its answer. B and E must check an item's terms with the one definition of compatible terms of its option B. A meter that its option B reports as incompatible leads to a meter change. So the fix of this item must exist first wherever live subscriptions exist.
+  - `plans/follow-ups/late-overage-reports-miss-the-invoice.md`: the same code and a shared wider fix. Both let `DatabaseOverageWorker::deliver` mark a report as sent when no invoice bills it. Under C here, an old period's last reports must reach the old meter before Stripe finalizes that invoice.
+  - `plans/follow-ups/trial-overage-is-never-billed.md`: a shared wider fix only. Its trial rule joins the same billable-overage result.
+  - `plans/follow-ups/portal-ending-date-ignores-cancel-at.md`: E sets flexible billing mode at Checkout, and option C of that item, classic billing mode, conflicts with it.
+  - `plans/follow-ups/overage-backfill-saves-deleted-item.md`: a shared fix. The gate of E trusts a subscription read, not the stored ID, so it also stops the loss of that item.
+  - `plans/follow-ups/meter-error-reports-are-not-read.md`: Stripe sends no error event for an event on the wrong meter, so the fix of that item does not find this loss.
+  - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`: under A, B and E, a workspace on an old meter has no overage room until its item moves. The pool read must name that cause.
+  - `plans/follow-ups/seat-price-checks-accept-quantity-transform.md`: the same pattern. A replaced price stays active, and existing subscriptions keep their items on it. This item moves the metered items, and no item moves seat items off a wrong price.
+- **Recommendation:** E, with option B of `plans/follow-ups/overage-accrues-without-a-metered-item.md` in the same change. It swaps the item at once behind the gate of B, so an affected workspace keeps its overage and does not wait for its renewal.
+- **Action:** ask the user, because E changes existing subscriptions in Stripe, and it waits for the answers of the metered-item and the Stripe-check items.
+
+A test of the fix needs the API's Stripe double to give a metered item a second meter. Today `crates/mkc-api/tests/billing/stripe_fixtures.rs` gives every metered item the terms of the current meter.

@@ -89,6 +89,9 @@ pub(super) fn route(
         ("POST", "/v1/customers") => create_customer(&form, state),
         ("POST", "/v1/checkout/sessions") => checkout(&form, state),
         ("POST", "/v1/billing_portal/sessions") => fixture("portal-session"),
+        ("POST", "/v1/billing/meter_events") => {
+            success(json!({"identifier": value(&form, "identifier").unwrap()}))
+        }
         ("GET", path) if path.starts_with("/v1/subscriptions/") => {
             retrieve_subscription(path, state)
         }

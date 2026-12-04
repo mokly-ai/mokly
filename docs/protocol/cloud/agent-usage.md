@@ -37,6 +37,10 @@ login pays for a turn.
   without the trial credit, and sessions on Team only were not chosen.
 - A Free pool resets on the first of each calendar month at midnight UTC. A
   Team pool resets at the start of each billing period. Neither rolls over.
+- If a continuing Team subscription renews before Mokly receives the new
+  dates, the next pool starts at the last saved end. Its temporary end is one
+  month later. The Stripe subscription update confirms that end. Late usage
+  can count in a saved Stripe pool that covers its occurrence time.
 - A Team pool grows when an Editor seat is added, and it does not shrink
   within the period.
 - Decision: a Team pool follows its billing period, rather than the calendar
@@ -98,7 +102,9 @@ login pays for a turn.
   token, and each other input that the raw usage reports, such as fast mode.
   A model with no known price costs the highest price of the Claude models.
 - Session minutes come from the API's records of unpaused branch sandboxes,
-  per second. Paused time and builds use no minutes.
+  per second. The meter splits a recorded interval at each pool reset and
+  charges each part to its period. A retry of the interval keeps its original
+  allocation. Paused time and builds use no minutes.
 - Mokly counts no use of a personal or a workspace login.
 - Each month, an operator compares the usage records with the providers'
   reports, because a partial record can count less than the provider bills.

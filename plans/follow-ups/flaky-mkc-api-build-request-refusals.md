@@ -96,5 +96,6 @@
   - [superseding-build-request-can-answer-500.md](./superseding-build-request-can-answer-500.md): two more CI failures of the same assertion, also without the database error.
   - [build-shutdown-loses-stop-work-at-exit.md](./build-shutdown-loses-stop-work-at-exit.md): its option D changes the lifetime of the same build claim loop. A change under D here must keep its stop behaviour.
   - `plans/follow-ups/build-warning-lost-when-attempt-task-stops.md`: the same build claim loop in `crates/mkc-api/src/build_runtime.rs`, with a different cause and fix. Neither item waits for the other.
+  - `plans/follow-ups/serving-seat-worker-overage-untested.md`: its option A makes the fixed 60-second seat pause of `crates/mkc-api/src/billing_runtime.rs:57` a setting, and one billing test shortens it. Short worker pauses are the race that this item suspects, so only that test may set the short pause. Neither item waits for the other.
 - **Recommendation:** C. The flaky-test rule asks for a reproduction by repetition and for pass counts before and after a fix, and C builds that loop now.
 - **Action:** ask the user, because the choice between B, D, and E depends on the error behind these CI failures. The separate deadlock gives one candidate.

@@ -12,6 +12,7 @@ pub mod prices;
 pub mod recovery;
 mod retry;
 pub mod seats;
+mod subscription_period;
 pub mod worker;
 
 #[cfg(test)]

@@ -23,6 +23,8 @@ pub struct AgentPoolPeriod {
     pub start: DateTime<Utc>,
     /// Exclusive end of the period.
     pub end: DateTime<Utc>,
+    /// Whether the window comes from a Stripe subscription.
+    pub stripe_period: bool,
     /// Highest included sandbox seconds observed during the period.
     pub included_seconds: i64,
     /// Highest included model credits observed during the period, in nanocents.
@@ -95,6 +97,8 @@ pub enum AgentUsageSource<'a> {
     Sandbox {
         /// Branch whose sandbox was running.
         branch: Uuid,
+        /// Caller identity shared by all slices of the interval.
+        interval_id: Uuid,
         /// Recorded seconds.
         seconds: i64,
     },
@@ -102,7 +106,7 @@ pub enum AgentUsageSource<'a> {
 
 /// One idempotent ledger entry.
 pub struct AgentUsageEntry<'a> {
-    /// Caller-supplied identity, stable across retries.
+    /// Entry identity, stable across retries.
     pub id: Uuid,
     /// Workspace that incurred the usage.
     pub organization: OrganizationId,
@@ -150,6 +154,12 @@ pub trait AgentUsageQueries {
         organization: OrganizationId,
         start: DateTime<Utc>,
     ) -> Result<Option<AgentPoolPeriod>>;
+    /// Read the latest stored Stripe period that contains an occurrence time.
+    fn agent_stripe_period_at(
+        &mut self,
+        organization: OrganizationId,
+        at: DateTime<Utc>,
+    ) -> Result<Option<AgentPoolPeriod>>;
     /// Save the pool period under the organization lock.
     fn save_agent_pool_period(
         &mut self,
@@ -169,6 +179,12 @@ pub trait AgentUsageQueries {
         organization: OrganizationId,
         id: Uuid,
     ) -> Result<Option<AgentChargeSplit>>;
+    /// Read the saved slices of a sandbox interval in occurrence order.
+    fn sandbox_charge_slices(
+        &mut self,
+        organization: OrganizationId,
+        interval_id: Uuid,
+    ) -> Result<Vec<(DateTime<Utc>, AgentChargeSplit)>>;
     /// Insert the entry if its ID is new, returning whether it was inserted.
     fn insert_agent_usage(&mut self, entry: &AgentUsageEntry<'_>) -> Result<bool>;
     /// Read a user's trial spend without initializing or locking the row.

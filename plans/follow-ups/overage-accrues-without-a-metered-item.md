@@ -1,0 +1,59 @@
+# Overage can accrue without a metered item
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, round 1 review, finding 504.
+- **Location:** `crates/mkc-billing/src/agent_usage/pool.rs` (`PoolSnapshot::read` and `PoolSnapshot::overage_room`), `crates/mkc-billing/src/agent_usage/period.rs` (`Period::resolve`), `crates/mkc-api/src/billing_services.rs:56-57` and `:83-93`, `crates/mkc-billing/src/seats/worker.rs` (`run_once`), `crates/mkc-billing/src/worker/reconcile.rs:109`, `crates/mkc-store-pg/src/billing_subscription.rs:118-121`, `crates/mkc-api/tests/billing/agent_usage_support.rs` (`Ledger::subscription`), `crates/mkc-api/tests/billing/agent_usage_tests.rs:14`.
+- **Reason:** The recommended option adds a stop at the pool while the owner's limit has room, and only the user can add a stop.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Metered item:** the one item of a Team subscription on the overage price. It has no quantity, and it turns the usage on the overage meter into an invoice amount.
+  - **Overage report:** a stored row of whole cents that a worker sends to the Stripe meter as one meter event.
+  - **Overage room:** the part of the owner's monthly limit that a period can still charge as overage. `PoolSnapshot::overage_room` computes it.
+- **Background:**
+  - A Team workspace that spends its pool goes on into overage, up to a monthly limit that an owner sets. The next invoice bills the overage through one metered Stripe price.
+  - On 2026-12-03 the user chose one metered price per US cent, with one meter that catalogue sync owns. When that price fails its startup check, overage stops, and Team workspaces stop at their pool.
+  - At startup, `verify_overage` in `crates/mkc-billing/src/overage_price.rs` checks the overage price and its meter. `billing_services.rs:57` gives the charge policy only this one result, through `DatabaseEntitlements::new(overage.is_some())`.
+  - Checkout adds the metered item to a new subscription only while the overage price is verified. For a live subscription without the item, the seat worker adds it.
+  - The seat worker starts only when both seat prices pass their startup check, at `billing_services.rs:83`. In each pass, `run_once` runs the item step after the Editor and Collaborator steps. A failed Editor command skips the rest of that workspace.
+  - `docs/protocol/cloud/billing-subscriptions.md` ("Checkout And Portal") says that a failed overage check stops neither Checkout nor the seat worker, and that neither then adds the metered item.
+  - A separate open decision of the agents panel plan, asked on 2026-12-04, covers the sandbox time of that state. No follow-up item holds it yet. Its question: what happens to the sandbox time of a Team workspace whose minutes are spent and that has no overage room? It names three cases: a spent limit, the default limit of zero, and an overage price that failed its startup check. Its options:
+    - A. Change nothing, so Mokly absorbs the minutes.
+    - B. Stop new turns at the limit, with the refusal that a second open decision of the same plan gives a spent Free pool.
+    - C. Absorb a fixed allowance, such as 60 minutes, and then stop as in B.
+    - D. Add a second owner cap for minutes beside the limit for credits. It drops the single limit that the user chose on 2026-12-03.
+    - E. B, complete: stop in all three cases, and pause each running sandbox of the workspace. Give Team its own notice with Open billing for owners, and check the minutes refusal before the refusal for a missing login.
+  - That decision recommends E. A, B and D here add a fourth case, a subscription with no metered item.
+- **Problem:**
+  - `PoolSnapshot::read` gives a period overage room from two facts only: the startup check, and whether `Period::resolve` takes the period from the subscription's Stripe dates. Neither reads the stored `overage_item_id`.
+  - So a subscription with no metered item still charges overage and queues reports. The paid fixture `Ledger::subscription` saves `overage_item_id: None`, and the tests that use it expect overage. An example is `team_charges_credits_then_overage_then_absorbs_the_rest`, at `crates/mkc-api/tests/billing/agent_usage_tests.rs:14`. Four other files under `crates/mkc-api/tests/billing/` use the fixture: `agent_pool_period_tests.rs`, `overage_delivery_tests.rs`, `sandbox_interval_tests.rs` and `subscription_period_tests.rs`. A fix must give that fixture a metered item.
+  - One way to get there: Checkout runs while the overage check fails. A later start passes the overage check but fails a seat price check, so no seat worker adds the item.
+- **Impact if no action:** The ledger spends the owner's limit, and Billing shows overage that no invoice bills. Mokly pays for that use. No caller charges the pools yet, so the loss starts when the model gateway and the sandbox work charge them.
+- **Root question:** How does Mokly make sure that each cent that it counts as overage gets onto a Stripe invoice?
+- **Options:**
+  - **A.** Give a period overage room only when the subscription row stores a metered item. Test a charge before and after the item arrives. This trusts the stored item ID, which can point to a deleted item or to an item on an old meter. Effort: Small.
+  - **B.** Resolve billable overage in one place, from the subscription's confirmed metered item and the verified meter. The charge, the availability check and the pool read use the same result. Store enough item identity to check the match, such as the price and the meter of the item. B changes both writers of `overage_item_id`: the webhook at `crates/mkc-billing/src/worker/reconcile.rs:109`, and `record_billing_overage_item` at `crates/mkc-store-pg/src/billing_subscription.rs:118-121`. Rows saved before the change then need that identity from Stripe. Effort: Medium.
+  - **C.** Hold the charges above the pool as pending until the item exists. Settle them against the invoice period once Stripe can bill them. This adds a settlement state and rules for charges that stay pending. In classic billing mode, an item added in the middle of a period bills only the usage after its creation. Held reports then need later times, which can move cents to a later invoice. Effort: Large.
+  - **D.** Apply B, and move the item step out of the seat pass into its own pass. That pass runs whenever the overage price is verified. A failed seat price check or a failed Editor command then no longer keeps a workspace at its pool. Cost: `billing-workers.md` and `billing-subscriptions.md` change. The pass can add the item while the seat prices are unverified. Startup then cannot compare the overage product with the seat product, at `overage_price.rs:101-108`. Effort: Medium.
+  - **E.** While a live Team subscription has no item, let the workspace go on up to its owner's limit. Record those cents as absorbed, and queue no report. Owners keep working, and Mokly pays for that use up to each limit in each period. The pool read needs its own count, so that Billing does not show these cents as billed overage. Effort: Medium.
+- **Left out:**
+  - A startup price check alone, because it leaves the gap for each subscription without an item.
+  - A Stripe read in the charge path, because it adds provider delay and failures to each model request. B gets the same fact from webhooks and the seat pass.
+  - A Checkout refusal while the overage check fails, because it blocks upgrades and leaves existing subscriptions without an item.
+  - A check after the invoice, because it finds the lost cents only after Stripe closes the invoice. Option C of `plans/follow-ups/late-overage-reports-miss-the-invoice.md` holds that check for the whole class.
+- **Wider fix:** B. One billable-overage result on the stored subscription serves the charge, the availability check and the pool read. The trial rule and the meter rule of the related items can extend it.
+- **Previous examples:** `plans/follow-ups/overage-backfill-saves-deleted-item.md` records another way in which the stored item can differ from the item in Stripe.
+- **Related:**
+  - `plans/follow-ups/subscriptions-keep-a-replaced-meter.md`: the same cause and a shared wider fix. Its recommended option needs the gate of B, and the meter rule of B waits for its answer. A conflicts with it, because A trusts an item on an old meter.
+  - `plans/follow-ups/trial-overage-is-never-billed.md`: the same predicate in `PoolSnapshot::read`. Its recommended option adds "a paid period after the trial" to the result of B.
+  - `plans/follow-ups/stripe-checks-miss-charge-settings.md`: a shared wider fix. B should check the item against the one definition of compatible meter and price terms that its option B gives.
+  - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: the same code. Its options B and E stop new overage when a deletion starts, and that check belongs in the result of B.
+  - `plans/follow-ups/overage-backfill-saves-deleted-item.md`: build the confirmed item of B with the re-read after a create of that item's option B. Otherwise B trusts a create response, as A does.
+  - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`: A, B and D add a cause of no overage room, and the pool read must name it.
+  - `plans/follow-ups/late-overage-reports-miss-the-invoice.md`: the same class. Its option C finds these lost cents, but only after the invoice closes.
+  - `plans/follow-ups/serving-seat-worker-overage-untested.md`: no test proves that the serving seat worker adds the missing item. D moves that step, so the test of that item then targets the new pass.
+  - `plans/follow-ups/portal-ending-date-ignores-cancel-at.md`: the same predicate. After a Portal cancellation in flexible billing mode, `Period::resolve` projects a renewed period with overage room. The result of B should also end overage at the ending time.
+  - `plans/follow-ups/meter-error-reports-are-not-read.md`: the same class. A report stays sent although no invoice bills its cents, and Stripe sends no error for these events.
+- **Recommendation:** B. It ties each overage cent to the subscription item that can bill it, at the one place that the charge and the reads share.
+- **Action:** ask the user, because B adds a stop at the pool beyond the one for a failed price check that the user chose on 2026-12-03.

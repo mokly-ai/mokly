@@ -1,0 +1,49 @@
+# Trial overage is never billed
+
+- **Severity:** High. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, round 1 review, finding 550. Its check moved it to the category security.
+- **Location:** `crates/mkc-api/src/billing/checkout.rs:176-181`, `crates/mkc-billing/src/agent_usage/pool.rs` (`PoolSnapshot::read`), `crates/mkc-billing/src/agent_usage/period.rs` (`Period::resolve`), `crates/mkc-billing/src/overage_worker.rs:83-89`, `crates/mkc-api/src/billing/agent_pool.rs` (`SetAgentOverageLimit`), `docs/protocol/cloud/agent-usage.md` ("Pools" and "Spent Pools").
+- **Reason:** Every option changes when an owner can use paid overage, and no decision covers overage during a trial.
+- **Category:** Security.
+
+- **Terms:**
+  - **Trial:** the seven days of Team that the first Checkout of a workspace gives, with the payment method collected up front. Stripe sets the whole subscription to `trialing`.
+  - **Meter event summary:** Stripe's total of the usage on a meter for one customer and one time range. It can hold usage that no invoice bills.
+- **Background:**
+  - On 2026-12-02 the user chose that a Team workspace goes on into paid overage at list price. The overage goes up to a monthly limit that an owner sets, and the next invoice bills it.
+  - Checkout sets `subscription_data[trial_period_days]` to 7 when the workspace's Stripe customer never had a trial, at `checkout.rs:176-181` and `crates/mkc-billing-stripe/src/client/billing.rs:79-84`. The trial covers every item of the subscription, the metered item included.
+  - `agent-usage.md` gives a trialing workspace the Team pool. It also says that the next invoice bills the overage of a Team workspace.
+  - A trialing subscription is live, and `Period::resolve` takes its period from its Stripe dates. `PoolSnapshot::read` gives such a period overage room when the startup overage check passed. So a trial accepts overage up to the owner's limit.
+  - The limit route checks only that the caller is an owner. An owner can set any whole number of US dollars from 0 to 2,147,483,647.
+  - The report worker sends each report with the time of its usage, which is inside the trial.
+  - Stripe's trial page says: "Stripe doesn't bill for usage recorded during the trial period, but you can view the usage in the meter event summary for the trial period." Stripe marks that page as legacy, and it recommends trial offers for new integrations. Source: <https://docs.stripe.com/billing/subscriptions/trials/free-trials#trials-usage-based-billing>, read on 2026-12-04.
+- **Problem:** During a trial, Mokly counts overage against the owner's limit and sends it to Stripe, and Stripe bills none of it. Any owner can start a trial, set a high limit, and use overage that Stripe never bills.
+- **Screenshot:** None, because no caller charges the pools yet, so no test subscription has trial overage. A capture of its first paid invoice would show no overage line.
+- **Impact if no action:** Mokly pays the list price of all trial overage, up to each owner's limit. The first paid invoice omits the charge that `agent-usage.md` promises. No caller charges the pools yet, so the loss starts when the model gateway and the sandbox work charge them.
+- **Root question:** What does a Team trial include once the workspace has used its pool?
+- **Options:**
+  - **A.** Keep the Team pool during the trial, and start paid overage with the first paid period. Trial users lose access to paid overage. Effort: Medium.
+  - **B.** Keep extra trial use available, and pay for it from a separate trial allowance. Mokly bears the cost and needs a defined cap. Effort: Medium.
+  - **C.** Tell the owner that trial overage is paid, and settle those cents separately when the trial converts. This adds a second billing path. A trial that ends without conversion leaves its cents unbilled, and an owner can cause that on purpose. Effort: Large.
+  - **D.** Build A as one condition of the billable-overage result of option B of `plans/follow-ups/overage-accrues-without-a-metered-item.md`. A period accepts overage only when Stripe bills its usage: a paid period after the stored `trial_end`, with a confirmed metered item. The charge, the availability check and the pool read share this result. The trial end is also the first renewal, so the rule reads the stored trial end or the stored Stripe period, not the status. Like A, it needs copy for a trial with no overage room. An open decision of the agents panel plan, asked on 2026-12-04, covers that state. It asks what happens to the sandbox time of a Team workspace whose minutes are spent and that has no overage room. Until it has an answer, Mokly absorbs a trial's minutes past the pool. Effort: Medium, or Small when that option B comes first.
+  - **E.** Give the trial a fixed pool that does not grow with the Editor seats added during the trial. An example is the pool of the Editor count at Checkout, up to a cap that the user sets. Keep paid overage off, as in A. It limits what one trial can cost Mokly while seats bring no revenue. It changes the protocol rule that a trialing workspace gets the Team pool. Effort: Medium.
+  - **F.** Move the seven-day trial from the subscription to Stripe trial offers on the Editor and Collaborator items only. The metered item then bills overage from the first day. Trial offers need Stripe API version `2026-09-30.endive` and flexible billing mode, and Mokly pins `2026-08-26.dahlia`. Hosted Checkout supports trial offers only in a private beta. The subscription is `active` during such a trial, so the plan facts, the trial copy and the pool period change. A Stripe test-mode run must confirm the invoices first. Effort: Large.
+  - **G.** Keep overage off during the trial, as in A, and let an owner end the trial early to start paid overage. After a confirmation, the API sets `trial_end=now` on the Stripe subscription, and the first paid period starts at once. The owner gives up the rest of the trial. It adds an owner route, a Stripe write, a Billing state with copy and a mockup, and a protocol change. Effort: Large.
+- **Left out:**
+  - Charging for seats at signup, because it breaks the seven-day trial of `docs/protocol/cloud/billing.md`, which stays.
+  - Sending the trial reports after the trial, with a time in the first paid period. It breaks the rule that a report uses its occurrence time. The cents would then bill one invoice later, and one invoice could carry the overage of two limit periods.
+  - A prepaid trial credit that the owner buys, because the user's decision of 2026-12-02 chose overage on the next invoice over credit packs.
+- **Wider fix:** D. One rule then decides whether Stripe bills a period's usage, for a trial, for a missing metered item and for an old meter. C is a direct fix, because it settles trial cents only.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/overage-accrues-without-a-metered-item.md`: the same cause and a shared wider fix. D is one condition of its option B.
+  - `plans/follow-ups/subscriptions-keep-a-replaced-meter.md`: a shared wider fix. Its meter rule joins the same billable-overage result.
+  - `plans/follow-ups/brief-editor-seats-lose-pool-allowance.md`: options that conflict. Its options B to E grow a pool at each Editor seat, also at a trial seat that costs nothing. Under E here, they must not grow a trial pool.
+  - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: options that conflict. Under C, trial cents wait for the conversion. A deletion during the trial drops them, unless the settlement of that item also covers held trial cents.
+  - `plans/follow-ups/late-overage-reports-miss-the-invoice.md`: a shared wider fix for C. Both bill cents outside the meter, so one settlement path should serve both.
+  - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`: A, D, E and G make a trial a cause of no overage room, and the pool read must name it.
+  - `plans/follow-ups/portal-ending-date-ignores-cancel-at.md`: options that conflict. F needs flexible billing mode for Stripe trial offers, and option C of that item sets classic mode.
+  - `plans/follow-ups/meter-error-reports-are-not-read.md`: the same class. A report stays sent although no invoice bills its cents. Stripe takes trial events without an error, so the fix of that item does not find them.
+- **Recommendation:** D. It stops each unbilled trial cent, as A does, with one rule for the charge, the availability check and the pool read. C keeps paid overage during a trial at a higher cost.
+- **Action:** ask the user, because every option changes when an owner can use paid overage, and no decision covers overage during a trial.

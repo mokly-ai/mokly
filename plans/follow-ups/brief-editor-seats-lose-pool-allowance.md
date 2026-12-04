@@ -1,0 +1,47 @@
+# Brief Editor seats lose their pool allowance
+
+- **Severity:** High. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, round 1 review, finding 505, with the new problem that its check found about brief and trial seats.
+- **Location:** `crates/mkc-billing/src/agent_usage/pool.rs` (`pool_period`), `crates/mkc-billing/src/entitlements.rs:121-150`, `crates/mkc-api/src/action.rs:19-33`, `crates/mkc-api/src/platform/members.rs`, `crates/mkc-api/src/platform/grants.rs`, `crates/mkc-api/src/platform/projects.rs`, `crates/mkc-store-pg/src/organization.rs:135` (`seat_counts`), `docs/protocol/cloud/agent-usage.md` ("Pools").
+- **Reason:** The fix depends on whether the never-shrink rule stays, and that rule lets an owner collect a seat's full allowance almost free.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Editor seat:** the billing seat of an owner, an admin or a member, also through a direct project grant with the admin or member role.
+  - **Never-shrink rule:** the rule in `agent-usage.md` ("Pools"): "A Team pool grows when an Editor seat is added, and it does not shrink within the period."
+- **Background:**
+  - On 2026-12-02 the user chose that Team includes session minutes and Mokly credits for each Editor seat. On 2026-12-03 the user chose the amounts: 1,200 minutes and 800 US cents of credits for each Editor seat in each billing period.
+  - On 2026-12-04 the user confirmed the reason: Team seats pay for the monthly credits, so the cost grows with revenue.
+  - An Editor seat costs 2,000 US cents a month. `agent-usage.md` says that a seat's pool costs Mokly at most about 11.40 US dollars.
+  - The never-shrink rule is a design call of the agents panel work of 2026-12-02, not a user decision. No reason is recorded. Its likely reason is that a pool must not fall below the usage already spent.
+  - `pool_period` computes the Team amount from the current Editor count, and it saves the larger of the stored and the current amount. Only `PoolSnapshot::read` calls it. That runs at a pool read, at a charge, and in the checks `mokly_credits_available` and `sandbox_time_available`, at `crates/mkc-billing/src/entitlements.rs:121-150`. No member or grant write calls it.
+  - For a period that comes from a saved Stripe pool row, `pool_period` returns the saved amounts and reads no Editor count, at `pool.rs:163-168`.
+  - A design call of 2026-12-04 accepted this sampling, because the seat worker has no hook for the pool.
+  - A seat write to Stripe sends only a quantity, at `crates/mkc-billing-stripe/src/client/billing.rs:176-190`. Stripe's default proration then applies. Stripe bills an added seat for the rest of the period and credits back the unused time of a removed seat. During the seven-day trial, Stripe bills no seat.
+  - The seat worker also samples. It checks at most 100 live subscriptions in each pass, once a minute.
+- **Problem:**
+  - An Editor who joins and leaves between two runs of `PoolSnapshot::read` adds nothing to the pool, against the never-shrink rule. A seat that leaves after a renewal and before the first read of the new period is also lost.
+  - The test `team_inclusion_grows_with_editors_and_restarts_with_the_next_period` in `crates/mkc-api/tests/billing/agent_pool_period_tests.rs` reads the grown pool before it removes the seat. No test removes an Editor before the first read.
+  - The rule has a second problem. A seat that exists at any read keeps its full allowance until the period ends, whatever Stripe bills for it. An owner can add Editors during the trial or for a few minutes, read the pool, and remove them.
+  - Each such seat keeps 1,200 minutes and 8 US dollars of credits almost free. Options B to E make this easier, because they record each brief seat.
+- **Impact if no action:** A workspace can run out of included usage early, or pay overage for use that an added seat should cover. Under the rule as written, an owner can buy allowance almost free, and Mokly pays for it.
+- **Root question:** Which Editor seats earn a Team period's allowance, and how does Mokly see each change to them from the start of the period?
+- **Options:**
+  - **A.** Keep the sampled count, and update the protocol to say when the allowance grows. This changes the allowance promised for seats that leave between samples. Effort: Small.
+  - **B.** Grow the current pool in the same transaction as each member or grant write that raises the Editor count, through one billing function. These writes are `Action::Accept`, `Action::CreateGrant`, and a role raise in `Action::UpdateMember` or `Action::UpdateGrant`, at `crates/mkc-api/src/action.rs:19-33`. This adds work to those writes, and each later write path must call it. Its test must use the member routes, because the test helper `Ledger::member` writes the member row directly. Effort: Medium.
+  - **C.** Store each change of the Editor count, and derive the largest count of the period from that history. The record can rebuild an allowance. It needs storage and queries for the history. Effort: Large.
+  - **D.** Read the pool inside each write that lowers the Editor count, before the write, so that the read saves the larger count. These writes are `Action::RemoveMember`, `Action::UpdateMember`, `Action::RemoveGrant`, `Action::UpdateGrant` and `Action::DeleteProject`. With the read and charge samples, Mokly then saves each peak before it ends, also a seat at a renewal. Each later write that lowers the count must also call it. Effort: Medium.
+  - **E.** Keep an append-only history of the Editor count. A Postgres trigger on the member, grant and project tables adds a row after each change. The pool takes the largest count in its period, with the count in force at the period start. The trigger also sees the grants that a project deletion removes, and each later write path. The `publication_file_reference` trigger of `crates/mkc-db/migrations/202609271200_project_owned_blobs/up.sql` keeps derived counts in the same way. Cost: a migration with a backfill, and one SQL function for the role-to-seat rule that `seat_counts` shares. It also needs care with the order of cascades, and it puts logic in SQL. Effort: Medium.
+  - **F.** Drop the never-shrink rule. The allowance follows the Editor count at each read and charge. No stored growth can then miss a seat change, and a seat that Stripe credits back adds allowance only while it exists. This also closes the gain of a brief seat. Cost: a removal can put the pool below the usage already spent. The workspace then goes into overage, or it stops at the default limit of zero, in the middle of a period. It changes the "Pools" rule of `agent-usage.md`. Effort: Small.
+- **Left out:**
+  - Reading the pool more often, because a gap between two reads stays.
+  - Growing the pool from the seat quantity that Stripe confirms, because the seat worker samples too, so a short seat leaves no trace there either.
+  - Billing a removed seat until the period ends, with no proration credit. On its own it records no seat change, and a seat shorter than one seat worker pass never reaches Stripe. It can still limit the gain of a brief seat beside B to E.
+- **Wider fix:** E. The history catches a seat change from any write path or cascade, also from a later one. B and D must know each write path.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/trial-overage-is-never-billed.md`: options that conflict. Its option E gives a trial a fixed pool that does not grow with Editor seats. Under that option, B to E must not grow a trial pool. That option also closes the trial part of the gain of a brief seat.
+  - `plans/follow-ups/workspace-deletion-drops-seat-prorations.md`: the same seats that exist for part of a period. A deletion removes the proration items of seats added during the period, so such a seat is never billed. The never-shrink rule still keeps its allowance. Neither item waits for the other.
+- **Recommendation:** E. It counts every seat change, also a seat at a renewal and the grants that a project deletion removes, and it keeps the protocol rule. F makes E unnecessary, so ask first whether the never-shrink rule stays.
+- **Action:** ask the user, because the fix depends on whether the never-shrink rule stays, and only the user can keep or drop that rule.

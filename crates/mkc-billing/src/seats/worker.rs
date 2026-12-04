@@ -272,9 +272,7 @@ impl SeatReconciler for DatabaseSeatReconciler {
                 Control::Continue | Control::NextOrganization => {}
                 Control::Stop => break,
             }
-            if let Some(overage) = &self.overage {
-                self.reconcile_overage_item(&subscription, overage)?;
-            }
+            self.reconcile_provider_details(&subscription)?;
         }
         Ok(had_work)
     }

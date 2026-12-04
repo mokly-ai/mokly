@@ -1,0 +1,52 @@
+# Workspace deletion drops unbilled overage
+
+- **Severity:** High. **Likelihood:** Common. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, round 1 review, finding 551, with the invoice pause that its check found.
+- **Location:** `crates/mkc-billing-stripe/src/client/billing.rs:145-153` (`cancel_subscription`), `crates/mkc-billing/src/lifecycle.rs:34-55` (`cancel_for_deletion`), `crates/mkc-api/src/platform/workspaces.rs:174-207` (`Action::DeleteWorkspace`), `crates/mkc-db/migrations/202612041524_agent_usage/up.sql` (the cascades of `agent_pool_periods` and `agent_overage_reports`), `docs/protocol/cloud/billing-plan-gates.md` (the deletion paragraph), `docs/protocol/cloud/persistence-boundaries.md` (the billing paragraph), `docs/protocol/cloud/billing.md:118`, `apps/site/src/components/pricing/questions.ts:77`.
+- **Reason:** Every option changes the deletion contract or the copy of its confirmation, and the user set both.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Overage report:** a stored row of whole cents of a Team workspace's overage that a worker sends to the Stripe meter as one meter event.
+  - **Finalization grace:** the time after a period ends in which Stripe keeps the renewal invoice as a draft and adds late usage to it. Its default is one hour.
+- **Background:**
+  - Deleting a workspace with a live subscription first cancels that subscription at Stripe at once.
+  - The confirmation text "This ends Team now; the remaining days are not refunded" exists only in the "Copy" table of `docs/protocol/cloud/billing.md:118`. No app screen deletes a workspace yet, and no client calls `DELETE /v1/workspaces/{workspaceId}`.
+  - The pricing page says: "Deleting the workspace ends Team at once, and the remaining days are not refunded." That answer is in `apps/site/src/components/pricing/questions.ts:77` and its mockup `docs/mockups/src/screens/design/site/parts/pricing-questions-data.ts:73`.
+  - `billing-plan-gates.md` rejected refusing the deletion until a Portal cancellation ends, because that would hold the owner for up to a billing period.
+  - `cancel_subscription` sends `DELETE /v1/subscriptions/{id}` with an empty form. So Stripe's `invoice_now` and `prorate` keep their default of false.
+  - After the cancel, the API deletes the workspace. The cascade removes its pool period rows, and through them every overage report, sent or not. `billing_customers` also cascades, so a kept report could not find its Stripe customer.
+  - `persistence-boundaries.md` says that deleting the workspace removes its ledger, pool periods and overage reports. `agent-usage.md` and `billing-catalogue.md` say that the next invoice bills the overage. No doc says what deletion does with overage.
+  - Stripe's docs, read on 2026-12-04:
+    - The cancel API says that `invoice_now` "will generate a final invoice that invoices for any un-invoiced metered usage and new/pending proration invoice items". It defaults to false. Source: <https://docs.stripe.com/api/subscriptions/cancel>.
+    - The cancel guide says: "If you don't prorate the subscription, all metered usage gets discarded". No page settles `invoice_now=true` with `prorate=false`. Source: <https://docs.stripe.com/billing/subscriptions/cancel>.
+    - The cancel guide says: "When you cancel a subscription, all `open` and `draft` invoices for that subscription have their `auto_advance` property set to `false`." The cancel API says that Stripe then stops the automatic collection of all finalized invoices for the customer.
+- **Problem:**
+  - An immediate cancel without `invoice_now` makes no final invoice, so no invoice bills the current period's overage that Stripe holds. The deletion also removes the reports that still wait to be sent.
+  - The cancel also stops Stripe from finalizing or collecting the subscription's draft and open invoices. So a deletion inside the finalization grace after a renewal, or a deletion of a past-due workspace, also drops the earlier period's overage.
+- **Screenshot:** None, because no caller charges the pools yet, so no test workspace has overage to lose. A capture of the Stripe test-mode invoice history of a cancelled customer whose workspace had overage at deletion would show no overage charge.
+- **Impact if no action:** Any owner can skip a whole period's overage by deleting the workspace, and an owner's limit can be as high as 2,147,483,647 US dollars. No record of the lost cents remains.
+- **Root question:** How should Mokly settle overage when an owner deletes a workspace?
+- **Options:**
+  - **A.** Waive the overage that no invoice holds yet, and state the waiver in the confirmation copy and the pricing answer. The confirmation has no screen yet, so a new screen must draw it. Mokly absorbs the cost, and any owner can skip a period's overage. Effort: Medium.
+  - **B.** Stop new usage, send the pending reports, and make a final invoice before the workspace is deleted. The deletion can wait for the settlement. It must also wait for Stripe's asynchronous meter processing. It depends on the `invoice_now` and `prorate` behaviour that Stripe's pages describe in two ways, and draft and open invoices still pause. Effort: Large.
+  - **C.** Keep a minimal billing record after the deletion, and finish the settlement then. This needs a retention rule and a separate invoice flow. Effort: Large.
+  - **D.** End the subscription at the period end, for example with `cancel_at_period_end=true`, and delete the workspace now. Keep each unsent report with its Stripe customer ID until the worker sends it. Stripe's period-end invoice then bills every cent of the period, and earlier invoices keep collecting. Cost: report rows outlive the workspace, which changes `persistence-boundaries.md`. The subscription stays live at Stripe until the period end. The final invoice also bills pending seat prorations. The deletion contract, its confirmation copy and the pricing answer change. A Stripe test-mode run must confirm the period-end invoice. Effort: Large.
+  - **E.** Keep the immediate cancel without a final invoice, so that Stripe discards the period's meter usage. Bill the overage that no invoice holds from Mokly's ledger as a one-off invoice item, and finalize that invoice before the deletion. This adds a second billing path for overage. New charges must stop while Mokly fixes the amount. The amount is right only with exact billing periods and a record of what each invoice billed. E needs write access to invoices and invoice items, and the API's restricted Stripe key has Invoices Read only, in `docs/ops/billing-smoke.md:69`. Effort: Large.
+  - **F.** Send `invoice_now=true` with `prorate=false`, so that Stripe bills the overage that it already holds. Waive the unsent remainder, and state the waiver in the confirmation copy and the pricing answer. The confirmation has no screen yet, so a new screen must draw it. The last minutes of overage stay lost. Pending seat prorations are also billed. Draft and open invoices stay paused. A Stripe test-mode run must confirm that the final invoice keeps the metered usage without `prorate`. Effort: Medium.
+- **Left out:**
+  - `invoice_now` alone as a complete fix, because a final invoice holds only the usage that Stripe processed before it, and the deletion removes the queue. It comes back as F, with a stated waiver.
+  - Billing thresholds, because they limit the unbilled amount but still lose the rest.
+  - Prepaid credits, because they reverse the user's choice of 2026-12-02 of overage on the next invoice over credit packs.
+  - Refusing the deletion until the period ends, because it holds the owner for up to a billing period. D bills the same cents without that hold.
+- **Wider fix:** D. Every period, the last one included, then uses one billing path. A change in how Stripe aggregates meter events or builds final invoices then needs no code for deletion.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/workspace-deletion-drops-seat-prorations.md`: the same code, and work that waits for this answer. B, D and F also bill the pending seat prorations. A, C and E leave that item open.
+  - `plans/follow-ups/late-overage-reports-miss-the-invoice.md`: a shared wider fix. Both need each report on Stripe before the cutoff of the invoice that bills it. Under D, the last period ends with an ordinary period-end invoice, so the fix of that item covers it if its state outlives the workspace. E needs the invoice record of its option C.
+  - `plans/follow-ups/trial-overage-is-never-billed.md`: the same cause class, because Mokly counts overage that Stripe will not invoice. Under its option C, a deletion during the trial drops the held trial cents.
+  - `plans/follow-ups/overage-accrues-without-a-metered-item.md`: the same code. B and E stop new overage when the deletion starts, and that check belongs in the billable-overage result of its option B.
+  - `plans/follow-ups/stopped-overage-reports-have-no-recovery.md`: the deletion also removes stopped reports. Under D, the recovery of that item must work for a report whose workspace is gone.
+- **Recommendation:** D. It bills the last period through the same Stripe period-end invoice as every other period, and the owner still leaves at once. A would let any owner skip a period's overage by deleting the workspace first.
+- **Action:** ask the user, because each option changes the deletion contract, which ends Team at once, or the copy of the deletion confirmation.

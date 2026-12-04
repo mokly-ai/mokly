@@ -44,6 +44,7 @@
   - `plans/follow-ups/desktop-billing-focus-untested.md` and `plans/follow-ups/desktop-stripe-opens-after-leaving.md`: they change `billing-pane.tsx`, where the Save limit write joins the pane's other writes.
   - `plans/follow-ups/mockups-readme-passes-300-lines.md`: it restructures `docs/mockups/README.md`, so it can move the lines 230-235 that this work corrects.
   - `plans/follow-ups/magic-link-mockups-miss-write-states.md`, `plans/follow-ups/share-screen-load-failure-lacks-mockup.md`, `plans/follow-ups/switcher-truncated-list-lacks-mockup.md`, `plans/follow-ups/viewer-unresolved-project-lacks-mockup.md` and `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md`: their allowances share `app-parity-allowances.ts`.
+  - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`: the pool read has no fact that overage is unavailable, so the pane that this work draws cannot say why a saved limit does not apply. Its option B adds that fact and the copy for it.
 - **Recommendation:** A. The allowances exist only while the app lacks the pool.
 - **Action:** fix after merge, apply A, because the pane can show the pool only after the backend keeps the pools.
 

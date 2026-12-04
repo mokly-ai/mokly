@@ -132,6 +132,26 @@ fn haiku_long_prompt_counts_input_cache_reads_and_both_cache_writes() {
 }
 
 #[test]
+fn raw_cache_writes_supply_both_lifetimes_and_the_typed_total_wins() {
+    let mut answer = usage(
+        "claude-haiku-5-5",
+        TokenUsage {
+            input: Some(90_000),
+            output: Some(1),
+            cache_read: Some(6_000),
+            ..TokenUsage::default()
+        },
+    );
+    answer.provider_usage = Some(
+        r#"{"cache_creation":{"ephemeral_5m_input_tokens":3001,"ephemeral_1h_input_tokens":1000}}"#
+            .into(),
+    );
+    assert_eq!(model_cost_nanocents(&answer), 4_817_812_500);
+    answer.tokens.cache_write = Some(5_000);
+    assert_eq!(model_cost_nanocents(&answer), 4_880_250_000);
+}
+
+#[test]
 fn missing_hour_split_uses_raw_and_an_explicit_split_wins() {
     let mut answer = usage(
         "claude-opus-5",
@@ -145,7 +165,7 @@ fn missing_hour_split_uses_raw_and_an_explicit_split_wins() {
     answer.tokens.cache_write_1h = Some(0);
     assert_eq!(model_cost_nanocents(&answer), 4_375_000);
     answer.tokens.cache_write_1h = Some(8);
-    assert_eq!(model_cost_nanocents(&answer), 8_000_000);
+    assert_eq!(model_cost_nanocents(&answer), 7_000_000);
 }
 
 #[test]

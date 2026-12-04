@@ -1,0 +1,41 @@
+# Stripe meter error reports are not read
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, a new problem that the checks of round 1 review findings 553 and 554 and the options check of decision 502 found.
+- **Location:** `crates/mkc-billing/src/overage_worker.rs:83-92` (the send and the sent record of `deliver`), `crates/mkc-billing-stripe/src/client/meter.rs:21-44` (`send_meter_event`), `crates/mkc-store-interface/src/agent_overage_delivery.rs:36-58` (`OverageDeliveryFailure`), `docs/ops/billing-smoke.md:69` (the permissions of the API key), `docs/ops/production.md:138` (the webhook endpoint row), `docs/protocol/cloud/billing-workers.md` ("Webhooks" and "Overage Reports").
+- **Reason:** The recommended option needs a new permission on the API's Stripe key, and the user decides each credential change.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Overage report:** a stored row of whole cents of a Team workspace's overage that a worker sends to the Stripe meter as one meter event.
+  - **Thin event:** a Stripe event that carries only the IDs of its objects. Stripe delivers it only to an event destination for thin payloads, or lists it through its v2 events API.
+- **Background:**
+  - The worker sends each report as one meter event with `POST /v1/billing/meter_events`. It records the report as sent when Stripe answers with the same identifier.
+  - Mokly's webhook endpoints take Snapshot payloads and the six typed events, as `docs/ops/production.md:138` records. Nothing in the repository lists Stripe events.
+  - The API's restricted Stripe key, in `docs/ops/billing-smoke.md:69`, can write customers, Checkout sessions, the Customer Portal, subscriptions and meter events. It can read prices, products, invoices and meters. It has no access to events.
+  - A stopped report keeps one value of `OverageDeliveryFailure`: a provider failure, `expired-timestamp`, `expired-identifier` or `missing-customer`. `finish_agent_overage` records only the outcome of a claimed attempt, so no store write moves a sent report to failed.
+  - Stripe's docs, read on 2026-12-04, at <https://docs.stripe.com/billing/subscriptions/usage-based/recording-usage-api#handle-meter-event-errors>:
+    - "Stripe asynchronously processes meter events. If we find an error, we create one of the following Events": `v1.billing.meter.error_report_triggered` and `v1.billing.meter.no_meter_found`. Both have the payload type `thin`.
+    - The error codes include `meter_event_customer_not_found`, `meter_event_no_customer_defined`, `archived_meter`, `timestamp_too_far_in_past`, `timestamp_in_future`, `meter_event_value_not_found`, `meter_event_invalid_value`, `meter_event_dimension_count_too_high` and `no_meter`.
+    - A thin event needs its own event destination with the payload `thin`, made in Workbench or with `POST /v2/core/event_destinations`. A Snapshot endpoint does not receive it. The v2 events list keeps it for 30 days.
+  - The docs do not say that the meter event request answers before this processing, or that some errors come only as an event. They also do not say whether an error event names each failed event or only some of them. The work starts with a check of these points against Stripe's docs and in Stripe test mode.
+- **Problem:** Stripe can accept a meter event and refuse it later, for example for a deleted customer or an archived meter. Stripe reports that refusal only as a thin event, and Mokly neither receives nor lists those events. So the worker keeps such a report as sent, and no invoice bills its cents.
+- **Impact if no action:** The cents count against the owner's limit and show as billed overage, but Stripe bills none of them. No record shows the loss.
+- **Root question:** How does Mokly learn that Stripe refused a meter event after it accepted the request?
+- **Options:**
+  - **A.** Register a thin-event destination for the two event types in each environment, and add a route that verifies, stores and handles them. The handler reads each event through the v2 API, and it marks each named report as failed with an error log. Cost: a second webhook secret, an endpoint registration in each environment, a thin-event parser and a v2 event read. Effort: Large.
+  - **B.** List the two event types through the v2 events API from a billing worker loop. Store the list position in a new table, such as `stripe_event_cursors`, with one row for each event type. Mark each named report as failed with a new `OverageDeliveryFailure` value, such as `MeterRefused`, stored as `meter-refused`, and with an error log. This needs a new store write that moves a sent report to failed. When an event does not name each failed event, log the meter and the time range for the operator instead. Stripe keeps the events for 30 days, so an outage of the loop loses none. Cost: a new migration, a new Stripe read, and the Events Read permission on the API key. Effort: Medium.
+  - **C.** After each period ends, compare the meter event summary of each customer with the cents that Mokly sent, and log each difference for the operator. It catches every event that the meter did not count, also an event that no error event names. It cannot find an accepted event that no invoice bills. Cost: a summary read for each workspace and period, and rules for the timing. The key can read meters, and a test-mode run must confirm that this covers the event summaries. Effort: Large.
+- **Left out:**
+  - Changing nothing, because a report that stays sent hides a lost bill.
+  - A read of each event right after its send, because Stripe processes the events asynchronously, so such a read cannot show the outcome.
+- **Wider fix:** C. It finds every event that the meter did not count, whatever the error. A and B find only the events that an error event names. It cannot find an accepted event that no invoice bills. Option C of `plans/follow-ups/late-overage-reports-miss-the-invoice.md` covers that wider class.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/late-overage-reports-miss-the-invoice.md`: the same class. Its option C compares final invoices with the sent cents, so it also finds these cents.
+  - `plans/follow-ups/stopped-overage-reports-have-no-recovery.md`: a report that this fix marks as failed becomes a stopped report. The recovery of that item must treat such a report as unbilled.
+  - `plans/follow-ups/subscriptions-keep-a-replaced-meter.md`: Stripe sends no error for an event on the wrong meter, because such an event is valid. So this fix does not cover that item.
+  - `plans/follow-ups/overage-accrues-without-a-metered-item.md`, `plans/follow-ups/trial-overage-is-never-billed.md` and `plans/follow-ups/portal-ending-date-ignores-cancel-at.md`: the same class. In each, a report stays sent although no invoice bills its cents. Stripe takes those events without an error, so this fix does not find them.
+- **Recommendation:** B. It marks each report that Stripe refused, from events that Stripe keeps for 30 days, with no new public route. C best protects the codebase.
+- **Action:** ask the user, because B needs the Events Read permission on the API's restricted Stripe key, and a credential change needs the user.

@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::api_transaction;
+use crate::endpoints::object;
 use crate::error::{ApiError, Result};
 
 use super::read::billing_role;
@@ -78,10 +79,11 @@ pub(crate) struct SetAgentOverageLimit {
 
 impl SetAgentOverageLimit {
     pub(crate) fn decode(body: &[u8]) -> Result<Self> {
-        match serde_json::from_slice::<Self>(body) {
-            Ok(value) if value.limit_usd >= 0 => Ok(value),
-            _ => Err(ApiError::ValidationFailed),
+        let value: Self = object(body)?;
+        if value.limit_usd < 0 {
+            return Err(ApiError::ValidationFailed);
         }
+        Ok(value)
     }
 }
 

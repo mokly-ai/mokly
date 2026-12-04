@@ -1,47 +1,125 @@
 //! Resolve the usage period from the workspace plan and subscription.
 
 use chrono::{DateTime, Datelike, Months, Utc};
+use mkc_domain::ids::OrganizationId;
 use mkc_domain::values::Plan;
+use mkc_store_interface::agent_usage::AgentPoolPeriod;
 use mkc_store_interface::billing_subscription::BillingSubscription;
+use mkc_store_interface::store::Queries;
 use thiserror::Error;
 
-use crate::error::{Error, Result};
+use crate::error::{Error, ErrorResultExt, Result};
+
+#[derive(Clone, Copy)]
+pub(super) enum PeriodSource {
+    Calendar,
+    Stripe,
+    SavedStripe(AgentPoolPeriod),
+    MissingStart,
+}
+
+impl PeriodSource {
+    pub(super) fn is_stripe(self) -> bool {
+        matches!(self, Self::Stripe | Self::SavedStripe(_))
+    }
+}
 
 pub(super) struct Period {
     pub(super) plan: Plan,
     pub(super) start: DateTime<Utc>,
     pub(super) end: DateTime<Utc>,
-    pub(super) accepts_overage: bool,
+    pub(super) source: PeriodSource,
 }
 
 impl Period {
     pub(super) fn resolve(
+        queries: &mut dyn Queries,
+        organization: OrganizationId,
         plan: Plan,
         subscription: Option<BillingSubscription>,
         at: DateTime<Utc>,
     ) -> Result<Self> {
-        if plan == Plan::Free {
-            return Self::calendar_month(Plan::Free, at);
-        }
-        if let Some(subscription) = subscription.filter(|value| value.status.is_live())
+        if plan == Plan::Team
+            && let Some(subscription) = subscription.filter(|value| value.status.is_live())
             && let Some(end) = subscription.current_period_end
         {
-            if subscription.cancel_at_period_end && end <= at {
-                return Self::calendar_month(Plan::Free, at);
-            }
-            if let Some(start) = subscription.current_period_start
-                && start <= at
-                && at < end
-            {
-                return Ok(Self {
-                    plan,
-                    start,
-                    end,
-                    accepts_overage: true,
-                });
-            }
+            return Self::live(queries, organization, &subscription, end, at);
         }
         Self::calendar_month(plan, at)
+    }
+
+    fn live(
+        queries: &mut dyn Queries,
+        organization: OrganizationId,
+        subscription: &BillingSubscription,
+        end: DateTime<Utc>,
+        at: DateTime<Utc>,
+    ) -> Result<Self> {
+        if at >= end {
+            return if subscription.cancel_at_period_end {
+                Self::calendar_month(Plan::Free, at)
+            } else {
+                Self::projected(end, at)
+            };
+        }
+        let start = subscription
+            .current_period_start
+            .filter(|start| *start < end);
+        if let Some(start) = start.filter(|start| *start <= at) {
+            return Ok(Self::stripe(start, end));
+        }
+        if let Some(saved) = queries
+            .agent_stripe_period_at(organization, at)
+            .context("find Stripe pool period for agent usage")?
+        {
+            return Ok(Self {
+                plan: Plan::Team,
+                start: saved.start,
+                end: saved.end.min(start.unwrap_or(end)),
+                source: PeriodSource::SavedStripe(saved),
+            });
+        }
+        if let Some(start) = start {
+            let calendar = Self::calendar_month(Plan::Team, at)?;
+            return Ok(Self {
+                end: calendar.end.min(start),
+                ..calendar
+            });
+        }
+        Self::missing_start(end, at)
+    }
+
+    fn projected(anchor: DateTime<Utc>, at: DateTime<Utc>) -> Result<Self> {
+        let months = (at.year() - anchor.year()) * 12 + at.month0() as i32 - anchor.month0() as i32;
+        let months = u32::try_from(months).context("count months since the Stripe period end")?;
+        let candidate = add_months(anchor, months)?;
+        let offset = months - u32::from(candidate > at);
+        Ok(Self::stripe(
+            add_months(anchor, offset)?,
+            add_months(anchor, offset + 1)?,
+        ))
+    }
+
+    fn stripe(start: DateTime<Utc>, end: DateTime<Utc>) -> Self {
+        Self {
+            plan: Plan::Team,
+            start,
+            end,
+            source: PeriodSource::Stripe,
+        }
+    }
+
+    fn missing_start(end: DateTime<Utc>, at: DateTime<Utc>) -> Result<Self> {
+        let start = end
+            .checked_sub_months(Months::new(1))
+            .ok_or_else(|| Error::internal(UnrepresentablePeriod))?
+            .min(at);
+        Ok(Self {
+            plan: Plan::Team,
+            start,
+            end,
+            source: PeriodSource::MissingStart,
+        })
     }
 
     fn calendar_month(plan: Plan, at: DateTime<Utc>) -> Result<Self> {
@@ -49,20 +127,23 @@ impl Period {
             .date_naive()
             .with_day(1)
             .and_then(|date| date.and_hms_opt(0, 0, 0))
-            .ok_or_else(|| Error::internal(CalendarMonth))?
+            .ok_or_else(|| Error::internal(UnrepresentablePeriod))?
             .and_utc();
-        let end = start
-            .checked_add_months(Months::new(1))
-            .ok_or_else(|| Error::internal(CalendarMonth))?;
         Ok(Self {
             plan,
             start,
-            end,
-            accepts_overage: false,
+            end: add_months(start, 1)?,
+            source: PeriodSource::Calendar,
         })
     }
 }
 
+fn add_months(start: DateTime<Utc>, months: u32) -> Result<DateTime<Utc>> {
+    start
+        .checked_add_months(Months::new(months))
+        .ok_or_else(|| Error::internal(UnrepresentablePeriod))
+}
+
 #[derive(Debug, Error)]
-#[error("[mkc-billing/agent_usage] usage time has no representable calendar month")]
-struct CalendarMonth;
+#[error("[mkc-billing/agent_usage] usage time has no representable pool period")]
+struct UnrepresentablePeriod;

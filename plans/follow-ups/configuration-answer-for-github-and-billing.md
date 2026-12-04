@@ -32,5 +32,8 @@
 - **Left out:** Change nothing. The reader still learns only after a press, so it fails the goal.
 - **Wider fix:** B. One read serves every screen, so a new optional configuration reaches each screen through the same provider.
 - **Previous examples:** Sign in's password section, which shows only when the configuration answer names an account, in `entry-screen.tsx:217-221` and `packages/app/src/screens/account/preview-password.tsx`.
+- **Related:**
+  - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`: its option C adds an overage fact to the configuration answer, which this item brings to more screens. Neither item waits for the other.
+  - `plans/follow-ups/agent-pool-drawn-before-the-app.md`: the billing read that this fix can skip carries the agent pool, which that work draws in the Billing pane.
 - **Recommendation:** B. It gives every screen the answer through one read, and Sign in keeps its waiting form. Keep the Billing pane's use of `checkoutAvailable` for Checkout, because `billing: true` does not promise verified prices.
 - **Action:** fix after merge, apply B, because the decision of 2026-11-25 covers it, and it reaches three app areas, their mockups and their protocol pages.

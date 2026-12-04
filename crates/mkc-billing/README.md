@@ -18,8 +18,10 @@ seat counts and verified overage. Send whole-cent reports to Stripe.
 
 `Entitlements` answers plan questions with the caller's own `Queries`, so a plan
 gate and the write it protects share one transaction. It also reads agent pools
-and trial credit. Agent usage charges use a caller-supplied entry ID and time.
-Run each charge or pool read inside a serializable transaction. A charge applies
+and trial credit. A model charge takes an entry ID and occurrence time. A
+sandbox charge takes an interval ID and its inclusive start and exclusive end.
+It splits the elapsed time at pool resets. Run each charge or pool read inside
+a serializable transaction. A charge applies
 the included amounts, the trial credit, and any billable overage. The same
 transaction records each whole cent in the meter outbox.
 
@@ -27,8 +29,9 @@ transaction records each whole cent in the meter outbox.
 checks the metered price and its meter separately. `BillingLifecycle` cancels
 a live subscription before the deletion transaction runs. `BillingDeliveryWorker`
 claims due webhooks, reconciles subscriptions and schedules retries.
-`SeatReconciler` sends durable seat commands and adds the verified metered item
-to live subscriptions that lack it. `DatabaseOverageWorker` claims due reports,
+`SeatReconciler` sends durable seat commands, backfills missing Stripe period
+dates and adds the verified metered item to live subscriptions that lack it.
+`DatabaseOverageWorker` claims due reports,
 sends whole cents with a stable event identifier and schedules retries.
 `BillingRecovery` requeues failed webhooks for the operator commands.
 
@@ -109,6 +112,7 @@ queries they call are tested in `mkc-store-pg`.
 
 - [entitlements.rs](./src/entitlements.rs) — `Entitlements` and `DatabaseEntitlements` evaluate plan and usage rules inside the caller's transaction.
 - [agent_usage](./src/agent_usage/) — Claude list prices, pool periods, and atomic model and sandbox charges. `DatabaseEntitlements` takes the startup result for overage price verification.
+- [agent_usage/sandbox.rs](./src/agent_usage/sandbox.rs) — `charge_sandbox_time` records all slices of an interval in the caller's transaction.
 - [prices.rs](./src/prices.rs) — `PriceVerifier` and `VerifiedPrices` verify the two seat prices at startup.
 - [overage_price.rs](./src/overage_price.rs) — `verify_overage` checks the overage price and meter at startup.
 - [overage_worker.rs](./src/overage_worker.rs) — `DatabaseOverageWorker` delivers the whole-cent outbox under a lease.

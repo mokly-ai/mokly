@@ -1,0 +1,39 @@
+# The pool read hides that overage is unavailable
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, a new problem that the check of round 1 review finding 504 found.
+- **Location:** `crates/mkc-billing/src/agent_usage/pool.rs` (`AgentPool` and `PoolSnapshot::view`), `crates/mkc-billing/src/agent_usage/period.rs:13-25` (`PeriodSource`), `crates/mkc-api/src/billing/agent_pool.rs` (the `AgentPool` response), `docs/api/openapi.json`, `packages/app/src/api/generated/schema.ts`, `packages/app/src/_tests_/agent-pool-fixture.ts`, `docs/protocol/cloud/billing-subscriptions.md` ("Checkout And Portal" and "Agent Overage Limit"), `docs/protocol/cloud/billing.md` ("Copy").
+- **Reason:** The recommended option adds pane copy that no requirement holds, and the user reviews each new requirement.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Overage room:** the part of the owner's monthly limit that a period can still charge as overage. A period with `accepts_overage` set to false has none.
+- **Background:**
+  - `GET /v1/workspaces/{workspaceId}/billing` returns the current `agentPool` to owners and admins. `PUT /v1/workspaces/{workspaceId}/billing/agent-overage-limit` saves an owner's limit and returns the same `AgentPool`.
+  - The Billing pane draws the pool as "Agents", with the rows Session minutes, Mokly credits, Overage and Resets. Then it draws the "Overage limit" field with Save limit for an owner, or the limit as a fact for an admin. `billing.md` ("Copy") gives this copy, and it has no copy for a limit that does not apply.
+  - The app's pane does not draw the pool yet. Milestone 20, "Usage screens", of `plans/agents-panel.md` adds it, and `plans/follow-ups/agent-pool-drawn-before-the-app.md` holds that work.
+  - `PoolSnapshot::read` sets `accepts_overage` from the startup overage check, and from the `PeriodSource` that `Period::resolve` returns, at `period.rs:13-25`. The sources `Stripe` and `SavedStripe` give overage room. The sources `Calendar` and `MissingStart` give none.
+  - So today a Team period has no overage room in two cases. The overage price failed its startup check, or the period source is `Calendar` or `MissingStart`. The preview Team workspace, which has no subscription, is an example of the second case.
+  - A new field of `AgentPool` changes both `AgentPool` types, the generated `docs/api/openapi.json` and `packages/app/src/api/generated/schema.ts`, and the test fixture `packages/app/src/_tests_/agent-pool-fixture.ts`. It also changes the billing read and the "Agent Overage Limit" section of `billing-subscriptions.md`. New pane copy goes into the "Copy" table of `billing.md`.
+- **Problem:**
+  - `PoolSnapshot::view` sets `overage_limit_cents` from the saved limit, whatever `accepts_overage` says. None of the 15 fields of the read carries `accepts_overage` or its cause.
+  - So the read shows a limit that does not apply. When the credits run out, `creditsSpent` turns true while the limit is unspent, and the pane cannot say why.
+  - The usage screens work builds the pane on this read, so a field added later changes that work again.
+- **Impact if no action:** An owner sees a limit that does nothing, and raising it changes nothing. Members stop at the pool, and neither owners nor admins can learn why.
+- **Root question:** How does the Billing pane learn that a saved overage limit does not apply now, and why?
+- **Options:**
+  - **A.** Add a boolean `overageAvailable` to `AgentPool`, from `accepts_overage`. The pane shows one line beside the limit, such as "Overage is off for this period". The owner learns that the limit does not apply, but not why. Effort: Medium.
+  - **B.** Add `overageUnavailable` to `AgentPool`. It is null when the period accepts overage. Otherwise it names the cause: `price-unverified` after a failed startup check, or `no-billing-period` for the sources `Calendar` and `MissingStart`. Each later cause, such as a trial or a missing metered item, adds its value in the change that adds the cause. The pane shows the copy of each value. Effort: Medium.
+  - **C.** Report the overage price check in the public configuration answer `GET /v1/configuration`, as it reports `billing`. It covers only the cause that holds for every workspace, not a period, a trial or a missing item. Effort: Small.
+- **Left out:** A null `overageLimitCents` while overage is unavailable, because it hides a saved setting from the owner and still does not say why.
+- **Wider fix:** B. The read takes its cause from the same result that the charge uses, so a new cause cannot show a limit as in force.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/agent-pool-drawn-before-the-app.md`: the work that draws the pool in the app's Billing pane. It can show the cause of B with copy that follows `docs/protocol/cloud/product-copy.md`.
+  - `plans/follow-ups/overage-accrues-without-a-metered-item.md`: its options A, B and D make a missing metered item a cause.
+  - `plans/follow-ups/trial-overage-is-never-billed.md`: its options A, D, E and G make a trial a cause.
+  - `plans/follow-ups/subscriptions-keep-a-replaced-meter.md`: under its options A, B and E, a workspace on an old meter has no overage room until its item moves. The pool read must name that cause.
+  - `plans/follow-ups/configuration-answer-for-github-and-billing.md`: option C here adds an overage fact to the configuration answer, which that item brings to more screens. Neither item waits for the other.
+- **Recommendation:** B. An owner can act only on a named cause, such as a trial, and B names it from the result that the charge uses.
+- **Action:** ask the user, because B adds pane copy that the "Copy" table of `billing.md` does not have, and the user reviews each new requirement.

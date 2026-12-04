@@ -77,7 +77,7 @@ pub trait BillingSubscriptions {
         organization: OrganizationId,
         checked_at: DateTime<Utc>,
     ) -> Result<()>;
-    /// Insert or replace the subscription state for an organization.
+    /// Save the subscription and confirm the end of any matching Stripe pool.
     fn save_billing_subscription(&mut self, value: &BillingSubscription) -> Result<()>;
     /// Record the metered item on the still-matching live subscription.
     fn record_billing_overage_item(

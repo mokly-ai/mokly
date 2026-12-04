@@ -9,7 +9,7 @@ use mkc_store_interface::store::Queries;
 
 use crate::error::{Error, ErrorResultExt, Result};
 
-use super::period::Period;
+use super::period::{Period, PeriodSource};
 use super::pricing::NANOCENTS_PER_CENT;
 
 /// Agent use, included amounts, and remaining room for one workspace period.
@@ -73,7 +73,7 @@ impl PoolSnapshot {
         } else {
             None
         };
-        let window = Period::resolve(settings.plan, subscription, at)?;
+        let window = Period::resolve(queries, organization, settings.plan, subscription, at)?;
         let period = pool_period(queries, organization, &window)?;
         let totals = queries
             .agent_usage_totals(organization, window.start, window.end)
@@ -83,7 +83,7 @@ impl PoolSnapshot {
             totals,
             plan: window.plan,
             limit_cents: i64::from(settings.overage_limit_usd) * 100,
-            accepts_overage: overage_verified && window.accepts_overage,
+            accepts_overage: overage_verified && window.source.is_stripe(),
         })
     }
 
@@ -160,9 +160,22 @@ fn pool_period(
     organization: OrganizationId,
     window: &Period,
 ) -> Result<AgentPoolPeriod> {
-    let existing = queries
-        .agent_pool_period(organization, window.start)
-        .context("read stored agent pool period")?;
+    if let PeriodSource::SavedStripe(saved) = window.source {
+        return Ok(AgentPoolPeriod {
+            end: window.end,
+            ..saved
+        });
+    }
+    let stripe_period = window.source.is_stripe();
+    let missing_start = matches!(window.source, PeriodSource::MissingStart);
+    let existing = if missing_start {
+        None
+    } else {
+        queries
+            .agent_pool_period(organization, window.start)
+            .context("read stored agent pool period")?
+    };
+    let matching = existing.filter(|stored| stored.stripe_period == stripe_period);
     let (included_seconds, included_nanocents, reported_cents) = match window.plan {
         Plan::Free => (i64::from(CATALOGUE.agent_pools.free_minutes) * 60, 0, 0),
         Plan::Team => {
@@ -175,7 +188,7 @@ fn pool_period(
             let credits = counts.editors.saturating_mul(
                 i64::from(CATALOGUE.agent_pools.team_credits_per_editor_cents) * NANOCENTS_PER_CENT,
             );
-            existing.map_or((seconds, credits, 0), |stored| {
+            matching.map_or((seconds, credits, 0), |stored| {
                 (
                     stored.included_seconds.max(seconds),
                     stored.included_nanocents.max(credits),
@@ -187,16 +200,21 @@ fn pool_period(
     let period = AgentPoolPeriod {
         start: window.start,
         end: window.end,
+        stripe_period,
         included_seconds,
         included_nanocents,
         reported_cents,
     };
-    if existing.is_none_or(|stored| {
-        window.plan == Plan::Team
-            && (stored.end != period.end
-                || stored.included_seconds != period.included_seconds
-                || stored.included_nanocents != period.included_nanocents)
-    }) {
+    let can_save =
+        !missing_start && (stripe_period || existing.is_none_or(|stored| !stored.stripe_period));
+    if can_save
+        && matching.is_none_or(|stored| {
+            window.plan == Plan::Team
+                && (stored.end != period.end
+                    || stored.included_seconds != period.included_seconds
+                    || stored.included_nanocents != period.included_nanocents)
+        })
+    {
         queries
             .save_agent_pool_period(organization, &period)
             .context("save agent pool period")?;

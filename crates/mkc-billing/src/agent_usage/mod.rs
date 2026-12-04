@@ -5,6 +5,7 @@ mod model;
 mod period;
 mod pool;
 mod pricing;
+mod sandbox;
 
 pub use self::charge::AgentCharge;
 pub use self::model::{ModelAgent, ModelUsage, TokenUsage};

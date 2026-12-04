@@ -16,6 +16,7 @@ pub(super) struct PeriodRow {
     organization_id: Uuid,
     period_start: DateTime<Utc>,
     period_end: DateTime<Utc>,
+    stripe_period: bool,
     included_seconds: i64,
     included_nanocents: i64,
     reported_cents: i64,
@@ -26,6 +27,7 @@ impl PeriodRow {
         AgentPoolPeriod {
             start: self.period_start,
             end: self.period_end,
+            stripe_period: self.stripe_period,
             included_seconds: self.included_seconds,
             included_nanocents: self.included_nanocents,
             reported_cents: self.reported_cents,
@@ -37,6 +39,7 @@ impl PeriodRow {
             organization_id: organization.0,
             period_start: period.start,
             period_end: period.end,
+            stripe_period: period.stripe_period,
             included_seconds: period.included_seconds,
             included_nanocents: period.included_nanocents,
             reported_cents: period.reported_cents,
@@ -86,6 +89,7 @@ pub(super) struct EntryRow<'a> {
     kind: &'static str,
     cost_nanocents: i64,
     agent_branch_id: Option<Uuid>,
+    sandbox_interval_id: Option<Uuid>,
     seconds: Option<i64>,
     #[diesel(embed)]
     model: ModelRow<'a>,
@@ -95,12 +99,17 @@ pub(super) struct EntryRow<'a> {
 
 impl<'a> EntryRow<'a> {
     pub(super) fn record(entry: &AgentUsageEntry<'a>) -> Self {
-        let (kind, model, agent_branch_id, seconds) = match &entry.source {
-            AgentUsageSource::Model(value) => ("model", ModelRow::record(value), None, None),
-            AgentUsageSource::Sandbox { branch, seconds } => (
+        let (kind, model, agent_branch_id, sandbox_interval_id, seconds) = match &entry.source {
+            AgentUsageSource::Model(value) => ("model", ModelRow::record(value), None, None, None),
+            AgentUsageSource::Sandbox {
+                branch,
+                interval_id,
+                seconds,
+            } => (
                 "sandbox",
                 ModelRow::default(),
                 Some(*branch),
+                Some(*interval_id),
                 Some(*seconds),
             ),
         };
@@ -111,6 +120,7 @@ impl<'a> EntryRow<'a> {
             kind,
             cost_nanocents: entry.cost_nanocents,
             agent_branch_id,
+            sandbox_interval_id,
             seconds,
             model,
             split: SplitRow::record(entry.split),

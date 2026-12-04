@@ -1,5 +1,6 @@
 //! The usage policy against the migrated Postgres store.
 
+use chrono::Duration;
 use diesel::prelude::*;
 use mkc_billing::entitlements::{DatabaseEntitlements, Entitlements};
 use mkc_db::schema::agent_usage::agent_usage_entries;
@@ -65,7 +66,14 @@ fn team_charges_credits_then_overage_then_absorbs_the_rest() {
     let branch = Uuid::now_v7();
     let sandbox = db.transaction(|queries| {
         policy
-            .charge_sandbox_time(queries, sandbox_id, team, branch, 72_001, time(9))
+            .charge_sandbox_time(
+                queries,
+                sandbox_id,
+                team,
+                branch,
+                time(9),
+                time(9) + Duration::seconds(72_001),
+            )
             .unwrap()
     });
     assert_eq!(
@@ -197,7 +205,14 @@ fn reports_whole_cents_once_and_drops_the_remainder_at_renewal() {
     let cent_id = Uuid::now_v7();
     let first = db.transaction(|queries| {
         policy
-            .charge_sandbox_time(queries, first_id, team, branch, 72_199, time(3))
+            .charge_sandbox_time(
+                queries,
+                first_id,
+                team,
+                branch,
+                time(3),
+                time(3) + Duration::seconds(72_199),
+            )
             .unwrap()
     });
     assert_eq!(first.split.pool_seconds, 72_000);
@@ -206,7 +221,14 @@ fn reports_whole_cents_once_and_drops_the_remainder_at_renewal() {
     let charge = || {
         db.transaction(|queries| {
             policy
-                .charge_sandbox_time(queries, cent_id, team, branch, 2, time(4))
+                .charge_sandbox_time(
+                    queries,
+                    cent_id,
+                    team,
+                    branch,
+                    time(4),
+                    time(4) + Duration::seconds(2),
+                )
                 .unwrap()
         })
     };
@@ -214,7 +236,12 @@ fn reports_whole_cents_once_and_drops_the_remainder_at_renewal() {
     assert_eq!(second.split.overage_nanocents, 10_000_000);
     assert_eq!(charge(), second);
     assert_eq!(db.entry_count(), 2);
-    assert_eq!(db.reports(), vec![(cent_id, 1, time(2), time(4))]);
+    let report_id = agent_usage_entries::table
+        .filter(agent_usage_entries::sandbox_interval_id.eq(cent_id))
+        .select(agent_usage_entries::id)
+        .first::<Uuid>(&mut db.connection())
+        .unwrap();
+    assert_eq!(db.reports(), vec![(report_id, 1, time(2), time(4))]);
     let remainder =
         db.transaction(|queries| queries.agent_usage_totals(team, time(2), time(15)).unwrap());
     assert_eq!(remainder.overage_remainder_nanocents, 5_000_000);
@@ -222,10 +249,17 @@ fn reports_whole_cents_once_and_drops_the_remainder_at_renewal() {
     let next_id = Uuid::now_v7();
     let next = db.transaction(|queries| {
         policy
-            .charge_sandbox_time(queries, next_id, team, branch, 72_199, time(15))
+            .charge_sandbox_time(
+                queries,
+                next_id,
+                team,
+                branch,
+                time(15),
+                time(15) + Duration::seconds(72_199),
+            )
             .unwrap()
     });
     assert_eq!(next.pool.period_start, time(15));
     assert_eq!(next.split.overage_nanocents, 995_000_000);
-    assert_eq!(db.reports(), vec![(cent_id, 1, time(2), time(4))]);
+    assert_eq!(db.reports(), vec![(report_id, 1, time(2), time(4))]);
 }

@@ -67,6 +67,24 @@ impl AgentUsageQueries for PgQueries<'_> {
             .map(|period| period.map(PeriodRow::dto))
     }
 
+    fn agent_stripe_period_at(
+        &mut self,
+        organization: OrganizationId,
+        at: DateTime<Utc>,
+    ) -> Result<Option<AgentPoolPeriod>> {
+        agent_pool_periods::table
+            .filter(agent_pool_periods::organization_id.eq(organization.0))
+            .filter(agent_pool_periods::stripe_period)
+            .filter(agent_pool_periods::period_start.le(at))
+            .filter(agent_pool_periods::period_end.gt(at))
+            .order(agent_pool_periods::period_start.desc())
+            .select(PeriodRow::as_select())
+            .first(self.connection)
+            .optional()
+            .context("read Stripe pool period at usage time")
+            .map(|period| period.map(PeriodRow::dto))
+    }
+
     fn save_agent_pool_period(
         &mut self,
         organization: OrganizationId,
@@ -108,6 +126,21 @@ impl AgentUsageQueries for PgQueries<'_> {
             .optional()
             .context("read agent charge split")
             .map(|split| split.map(SplitRow::dto))
+    }
+
+    fn sandbox_charge_slices(
+        &mut self,
+        organization: OrganizationId,
+        interval_id: Uuid,
+    ) -> Result<Vec<(DateTime<Utc>, AgentChargeSplit)>> {
+        agent_usage_entries::table
+            .filter(agent_usage_entries::organization_id.eq(organization.0))
+            .filter(agent_usage_entries::sandbox_interval_id.eq(interval_id))
+            .order(agent_usage_entries::occurred_at)
+            .select((agent_usage_entries::occurred_at, SplitRow::as_select()))
+            .load::<(DateTime<Utc>, SplitRow)>(self.connection)
+            .context("read saved sandbox interval slices")
+            .map(|rows| rows.into_iter().map(|(at, row)| (at, row.dto())).collect())
     }
 
     fn insert_agent_usage(&mut self, entry: &AgentUsageEntry<'_>) -> Result<bool> {

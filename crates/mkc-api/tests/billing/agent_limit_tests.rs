@@ -75,10 +75,15 @@ fn free_accepts_a_whole_dollar_limit_and_rejects_invalid_amounts() {
     assert_eq!(updated["plan"], "free");
     assert_eq!(updated["minutesIncluded"], 300);
     assert_eq!(updated["overageLimitCents"], json!(null));
-    for value in [json!(-1), json!(0.5), json!(2_147_483_648_i64)] {
+    for value in [
+        json!({"limitUsd": -1}),
+        json!({"limitUsd": 0.5}),
+        json!({"limitUsd": 2_147_483_648_i64}),
+        json!([5]),
+    ] {
         let refused = app.json(
             app.request(Method::PUT, &limit_path)
-                .json(&json!({"limitUsd": value}))
+                .json(&value)
                 .send()
                 .unwrap(),
             400,

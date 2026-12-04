@@ -28,5 +28,6 @@
 - **Related:**
   - `plans/follow-ups/flaky-mkc-api-build-request-refusals.md`: the same 20 ms pauses in `crates/mkc-api/tests/github/harness.rs`. That item suspects that these pauses let the worker loops race the requests of a build request test. Its options B and E give some tests 0 build slots and a long check delivery pause, so they rely on the pause wiring that this item says no test proves. They must keep the 20 ms pauses of the two tests that this item names. Neither item waits for the other.
   - `plans/follow-ups/superseding-build-request-can-answer-500.md`: the same code. Its flaky test runs on the test server of `crates/mkc-api/tests/github/harness.rs`, whose workers pause 20 ms. A change of those pauses changes how often its suspected race can happen in the test.
+  - `plans/follow-ups/serving-seat-worker-overage-untested.md`: the same class. Its option A adds a seat pause to `WorkerIntervals`, and the options of this item would then cover that pause too.
 - **Recommendation:** A. The break costs only CI time, the CI timing report shows it, and B would not catch it.
 - **Action:** ask the user, because A accepts a known test gap.
