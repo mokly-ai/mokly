@@ -3,8 +3,8 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from the review of branch `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`, outside the scope.
-- **Location:** `crates/mokly-cli/src/connect/forward.rs:35-57`, `crates/mokly-cli/tests/connect/screen_tests.rs` and `crates/mkc-api/src/connect/link/replica_client.rs:69-77`.
-- **Reason:** The defect is in the forwarder of the machine, which is older than the branch that found it, and no production code sends a screen request yet.
+- **Location:** `crates/mokly-cli/src/connect/forward.rs:49-81`, `crates/mokly-cli/src/connect/origin.rs:103-112`, `crates/mokly-cli/tests/connect/screen_tests.rs`, `crates/mokly-cli/tests/connect/origin_tests.rs` and `crates/mkc-api/src/connect/link/replica_client.rs:69-77`.
+- **Reason:** The defect is in the forwarder of the machine, which is older than the branch that found it, and no route of Serve reads the body of a `GET` or `HEAD` yet.
 - **Category:** Product bug.
 
 - **Terms:**
@@ -14,20 +14,21 @@
   - **`LinkBody`:** the streaming body type of `mokly-link`, which the machine and the API both forward.
 - **Background:**
   - The API sends each screen request to the machine as an HTTP/2 stream of the link. The section "Replicas" of `docs/protocol/cloud/connected-machines.md` requires that a screen request carries the method, the path and query, the body and the allowed fields, `Content-Length` included.
-  - `send` in `forward.rs` rewrites the request and sends it to Serve on a new HTTP/1.1 connection with the client of hyper, at `forward.rs:57`. It sets no framing field. Commit `3e7e17ead` added it, before the branch that found this problem.
+  - `send` in `forward.rs`, at `forward.rs:49-81`, rewrites the request and sends it to Serve on a new HTTP/1.1 connection with the client of hyper. It opens the connection at `forward.rs:67-68` and sends the request at `:70`. It sets no framing field. Commit `3e7e17ead` added it, before the branch that found this problem.
   - A body has no known length when the request of the reader had no `Content-Length`, for example an HTTP/1.1 chunked body or an HTTP/2 body without that field.
   - hyper 1.12.0 sends a `GET`, `HEAD` or `CONNECT` request with such a body as length 0, and it does not send the body. Its source says so at `src/proto/h1/role.rs:1416-1422`: "If you _must_ send a body, set the headers explicitly." Other methods get `Transfer-Encoding: chunked`.
   - The hop of the API between replicas meets the same client rule. It sets `Transfer-Encoding: chunked` itself, at `replica_client.rs:69-77`, since commit `10b8cdcbc`.
-  - `screen` in `forward.rs` refuses `CONNECT` with 405 before it forwards, at `forward.rs:24-26`.
+  - `forward::request` refuses `CONNECT` with 405 before it calls `send`, at `forward.rs:38-40`. `Handler::screen` at `crates/mokly-cli/src/connect/handler.rs:38-41` calls it for each screen request of the link, with `Source::Link`.
+  - `send` has a second caller: the fixed loopback origin of `mokly connect`, the local HTTP listener of the command, at `crates/mokly-cli/src/connect/origin.rs:103-112`, with `Source::Local`. For that source, `strip_hop_headers` removes `Transfer-Encoding` first, at `forward.rs:64` and `:116`, so a chunked `GET` loses its body there too. `crates/mokly-cli/tests/connect/origin_tests.rs` tests that path, in `connect_fixed_origin_preserves_host_and_streams_to_restarted_serve`.
   - Serve reads a request body only on its render route, which takes `POST` only, at `crates/mokly-server/src/preview_route.rs:37-40`. Its other routes accept only `GET` and `HEAD`, at `crates/mokly-server/src/application.rs:127-129`, and read no body.
   - `crates/mokly-cli/tests/connect/screen_tests.rs` tests the forwarding of `mokly connect` to a loopback server, in `connect_forwards_streams_to_loopback_and_restarts_after_serve_exits`.
   - `mokly-link` is an unpublished MIT crate, and `mokly-cli` and `mkc-api` both depend on it.
-  - No production code sends a screen request yet. The session host of the agents panel will be its first sender.
-- **Problem:** A screen request with the method `GET` or `HEAD` and a body of unknown length reaches Serve with no body.
+  - No production code sends a screen request over the link yet. The session host of the agents panel will be its first sender.
+- **Problem:** A request with the method `GET` or `HEAD` and a body of unknown length reaches Serve with no body, both as a screen request of the link and through the loopback origin.
 - **Impact if no action:** Serve gets such a request without the body that the reader sent, against the requirement that a screen request carries its body. No route of Serve reads such a body today, so no answer changes yet.
 - **Root question:** How does Serve receive the body of each screen request that the machine forwards?
 - **Options:**
-  - **A.** In `send`, set `Transfer-Encoding: chunked` when the body is not at its end, has no exact size, and the request has no `Content-Length`, as `replica_client.rs:69-77` does. Add a case to `crates/mokly-cli/tests/connect/screen_tests.rs` that streams a `GET` body of unknown length to the loopback server and checks that the server gets it. Effort: Small.
+  - **A.** In `send`, set `Transfer-Encoding: chunked` when the body is not at its end, has no exact size, and the request has no `Content-Length`, as `replica_client.rs:69-77` does. Set it after `strip_hop_headers` at `forward.rs:64`, which removes that field for the loopback origin. Add a case to `crates/mokly-cli/tests/connect/screen_tests.rs` that streams a `GET` body of unknown length to the loopback server, and one to `crates/mokly-cli/tests/connect/origin_tests.rs` for the loopback origin. Each case checks that the server gets the body. Effort: Small.
   - **B.** Put that framing rule in one helper in `mokly-link`, and call it at both HTTP/1.1 hops that forward a `LinkBody`: `forward.rs` and `replica_client.rs`. Add the test of A and a unit test of the helper. Effort: Medium.
   - **C.** Drop the body of a `GET` or `HEAD` screen request on purpose at the API, and record why. It changes the requirement that a screen request carries its body, so it needs the user. Effort: Small.
 - **Left out:**
@@ -35,6 +36,8 @@
   - Refuse a `GET` or `HEAD` request with a body: it adds a refusal, and it breaks the rule to handle recoverable input gracefully.
 - **Wider fix:** B. One helper holds the framing rule for every HTTP/1.1 hop that forwards a `LinkBody`, so a later hop cannot drop a body again.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/connect-screen-request-keeps-connection-fields.md`: the same class. Both break an HTTP forwarding rule on the way to Serve, and option B of each is one shared forwarding helper in `mokly-link`. One helper can hold both rules.
+- **Related:**
+  - `plans/follow-ups/connect-screen-request-keeps-connection-fields.md`: the same class. Both break an HTTP forwarding rule on the way to Serve, and option B of each is one shared forwarding helper in `mokly-link`. One helper can hold both rules.
+  - `plans/follow-ups/connect-replica-hop-header-line-limit.md`: the same cause for its `GET` and `HEAD` case at exactly 99 field lines. Options A and B here add `Transfer-Encoding: chunked` on the machine's hop, so both paths then have the same count, and that case goes.
 - **Recommendation:** B. It fixes the hop of the machine and keeps both hops on one rule.
-- **Action:** fix after merge, apply B, because the problem is outside the scope of the branch that found it, and no production code sends a screen request yet.
+- **Action:** fix after merge, apply B, because the problem is outside the scope of the branch that found it, and no route of Serve reads such a body yet.

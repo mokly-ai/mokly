@@ -1,11 +1,16 @@
 # Stabilize the Vite native child rebuild test
 
-- **Severity:** Medium. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High, because four
+  recorded failures show the problem. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-27, from the CI of pull request #605, a plan-only change
   that could not cause the failure.
 - **Location:** `crates/mokly-cli/tests/serve_js/watch_tests.rs:106`, the test
-  `vite_rebuild_evaluates_an_edited_native_child_behind_an_unchanged_entry`.
+  `vite_rebuild_evaluates_an_edited_native_child_behind_an_unchanged_entry`,
+  and its wait `Serve::ready` at
+  `crates/mokly-cli/tests/serve_js/support.rs:184-230`.
+- **Reason:** Each recorded failure came on a branch that does not change this
+  test, and each passed on a rerun, so the fix needs its own branch.
 
 - **Source:** Implementation.
 - **Category:** Test.
@@ -17,7 +22,9 @@
 - **Background:**
   - The test starts Serve under the Vite adapter, edits `child.mjs` from
     `Before` to `After`, presses `r`, and waits for a new revision whose
-    document holds `</h1>`.
+    document holds `</h1>`. The wait is `Serve::ready` at
+    `crates/mokly-cli/tests/serve_js/support.rs:184-230`, which the test
+    calls at `watch_tests.rs:102`.
   - It then asserts that the document holds `>After</h1>`.
   - `plans/follow-ups/installed-module-watch-paths.md` names this test, but
     not its flakiness.
@@ -41,6 +48,18 @@
     `1a86f5182`. The test and native-child watch code match the Storybook
     parent `3e77c1a47`. The isolated rerun and the repository suite rerun
     passed.
+  - On 2026-12-04 the repository suite failed with the same panic and
+    `>Before</h1>` on Linux, in a local run of `cargo xtask check` on the
+    branch `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx` at
+    `edf331ba4`. The own commits of that branch change neither `mokly-cli`
+    nor the Serve watch. Its base branch
+    `calummoore/agents-panel-mokly-connect-plan-o4ll` moves `notify` to
+    the 9.0.0 release in `crates/mokly-watch`, in commit `d06eb3fd3`, while
+    `origin/main` keeps 9.0.0-rc.7. That base branch also changes 79 files
+    under `crates/mokly-cli` for `mokly connect`, but no Serve test. The
+    earlier failures at `7e220ad49`, `33cd4cec3` and `1a86f5182` do not
+    contain `d06eb3fd3`, so the flake happened before that change too. The
+    test then passed 10 of 10 runs alone.
   - Suspected source: the wait accepts the first new revision that holds any
     `</h1>`. A revision that starts before the edit reaches the native child
     can render the old label. Nobody confirmed it.
@@ -50,9 +69,10 @@
 - **Root question:** How does the test wait for the rebuild that the edit of
   the native child causes, and not for an earlier revision?
 - **Options:**
-  - **A.** Reproduce the failure on macOS by repeating the test. Then wait on
-    an explicit signal: the revision whose inputs include the edited child,
-    or the document text `>After</h1>`. Keep every assertion. Effort: Small.
+  - **A.** Reproduce the failure on Linux or macOS by repeating the test.
+    Then wait on an explicit signal: the revision whose inputs include the
+    edited child, or the document text `>After</h1>`. Keep every assertion.
+    Effort: Small.
   - **B.** Change nothing until the test fails again. Effort: Small.
   - **C.** If the reproduction shows that a rebuild after the edit keeps the
     old child, add a failing test first, and fix the rebuild. Effort: Medium.
@@ -61,6 +81,14 @@
 - **Wider fix:** None. The `testing` skill already requires an explicit
   readiness signal.
 - **Previous examples:** `plans/follow-ups/flaky-postcss-context-release.md`.
+- **Related:**
+  - `plans/follow-ups/installed-module-watch-paths.md`: the same test. That
+    item requires its fix to keep the assertion that the edited child
+    renders `After` from a fresh worker, so a fix here keeps it too.
+  - `plans/follow-ups/serve-ignored-file-test-rebuild-wait.md`: the same
+    class and the same helper file. Its Serve test misses its manual rebuild
+    under load, and its wait `wait_line` is at `support.rs:154`, beside
+    `Serve::ready`. Both fixes need an explicit readiness signal.
 - **Recommendation:** A. The wait condition matches the old document too, so
   a readiness fix is likely, and the reproduction confirms the source first.
 - **Action:** fix after merge, apply A, because the failure is outside the

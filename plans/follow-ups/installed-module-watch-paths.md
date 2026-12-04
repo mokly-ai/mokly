@@ -369,6 +369,9 @@
     list. Its option C watches a setup file that no dependency directory
     admits, outside the repository. The fix that lands second must keep the
     dependency admission of E and that watch.
+  - `plans/follow-ups/flaky-vite-native-child-rebuild-macos.md`: the same
+    Serve test, whose wait for the rebuild can accept an old revision. Its
+    fix keeps the assertion that the edited child renders `After`.
 - **Recommendation:** E. It gives JavaScript inputs the alias-aware mapping,
   the advisory rule, the Serve-only rule, and the per-path admitting
   directory of stylesheet inputs. So one rule covers both kinds. It replaces

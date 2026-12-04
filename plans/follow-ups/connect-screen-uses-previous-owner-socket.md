@@ -43,6 +43,8 @@
   - A retry inside `screen`: it fails the goal, because only the caller knows whether a request is safe to send again.
 - **Wider fix:** D. A move takes the earlier socket out of the registry at once, so neither entry point can find it. B was the first wider fix.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/connect-screen-request-keeps-connection-fields.md`: the same code path, `screen` and `screen_local`. The two fixes do not conflict.
+- **Related:**
+  - `plans/follow-ups/connect-screen-request-keeps-connection-fields.md`: the same code path, `screen` and `screen_local`. The two fixes do not conflict.
+  - `plans/follow-ups/connect-replica-hop-header-line-limit.md`: the same code. Its option E changes `State::screen` at `crates/mkc-api/src/connect/link/screen.rs:12-37` and `screen_local` at `:40-47`, which this item names at `screen.rs:17` and `:45`. The two fixes do not conflict.
 - **Recommendation:** D. It ends the registry entry of the earlier socket as soon as the link moves, with no Postgres read for each screen request. B was the first recommendation.
 - **Action:** fix after merge, apply D, because a Rare product bug of Medium severity waits until after the merge, and no production code calls `screen` before the agents panel adds its session host.

@@ -21,5 +21,6 @@
 - **Left out:** A longer wait or a retry, because the testing rules forbid each and they hide the source.
 - **Wider fix:** B, an explicit readiness signal, for every `wait_line` caller.
 - **Previous examples:** Pull request #296 recorded another test that failed once in a local complete gate and passed on a rerun (`environment_probe_runs_with_a_token_and_absolute_manager_path`). Its item is no longer in the repository.
+- **Related:** `plans/follow-ups/flaky-vite-native-child-rebuild-macos.md`: the same class and the same helper file, `crates/mokly-cli/tests/serve_js/support.rs`. Its Serve test also misses the rebuild that it waits for, and both fixes need an explicit readiness signal.
 - **Recommendation:** A, then B. The evidence decides whether the line is late or missing.
 - **Action:** fix after merge, apply A, because the branch that saw it does not touch the Serve watch path, and a fix needs a reproduction first.
