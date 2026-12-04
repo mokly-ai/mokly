@@ -39,8 +39,8 @@ fn every_document_operation_dispatches_exactly_when_implemented() {
             route.anonymous_read,
             "{operation:?}"
         );
-        if operation.upload() || operation.live() {
-            assert!(route.implemented, "separate handler for {operation:?}");
+        if operation.upload() || operation.agent_logins() || operation.live() {
+            assert!(route.implemented, "{operation:?} must be active");
             continue;
         }
         let body = if operation == Operation::CancelBuild {

@@ -21,6 +21,7 @@ use mkc_publications::build_scheduler::DatabaseBuildScheduler;
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime;
 
+use crate::agent_logins;
 use crate::agent_sessions::service::AgentSessionsService;
 use crate::application::{ApiApplication, ConfiguredApplicationFactory};
 use crate::billing::service::{BillingService, BillingServiceConfig, DatabaseBillingService};
@@ -37,7 +38,7 @@ use crate::preview_seed::factory::{SeedComposer, SystemSeedComposer};
 use crate::publishing::{PublishingFactory, SystemPublishingFactory};
 
 impl ConfiguredApplicationFactory {
-    pub(crate) fn compose(&self, settings: Settings) -> Result<ApiApplication> {
+    pub(crate) fn compose(&self, mut settings: Settings) -> Result<ApiApplication> {
         let migrations: Arc<dyn MigrationRunner> = Arc::new(DieselMigrations);
         migrations
             .migrate(&settings.database_url)
@@ -168,6 +169,8 @@ impl ConfiguredApplicationFactory {
             app_origin: settings.app_origin.clone(),
         });
 
+        let agent_logins =
+            agent_logins::service::compose(&mut settings, store.clone(), runtime.clone())?;
         let preview_seed = SystemSeedComposer.compose(
             auth.clone(),
             platform.clone(),
@@ -180,6 +183,7 @@ impl ConfiguredApplicationFactory {
             origins,
             dispatcher: Arc::new(ApiDispatcher {
                 builds,
+                agent_logins,
                 agent_sessions: Arc::new(AgentSessionsService {
                     store: store.clone(),
                     runtime: runtime.clone(),

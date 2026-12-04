@@ -1,0 +1,35 @@
+# The store retry reads only the returned error
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from the branch `calummoore/agents-panel-m6-agent-logins-muqf`, the wider fix of review finding 406, split off from its direct fix.
+- **Location:** `crates/mkc-store-pg/src/retry.rs:27-43` (`Backoff::execute`) and `:45-58` (`retryable`), `crates/mkc-store-pg/src/transaction.rs:30-47` (`DatabaseAttempt::run`), `crates/mkc-store-pg/src/runner/mod.rs:71-98` (the second user of `Backoff`), and the default instrumentation that `crates/mkc-store-pg/tests/maintenance/blob_reservation_batch_tests.rs:40` and `crates/mkc-store-pg/tests/viewer/query_shape_tests.rs:40` install.
+- **Reason:** The fix changes the shared transaction seam of every store write, outside the files of the branch that found it.
+
+- **Terms:**
+  - **Store retry:** `Backoff::execute`, which runs a write transaction up to eight times.
+  - **Retryable failure:** a Postgres serialization failure or uniqueness violation, which a new attempt can pass.
+  - **Policy rollback:** a transaction callback that returns a rejection, which `DatabaseAttempt::run` rolls back and reports as `Ok(())`.
+- **Background:**
+  - `docs/protocol/cloud/persistence-transactions.md:15-19` requires that a serialization or uniqueness conflict retries the whole transaction, at most eight times, and that a policy rollback does not retry.
+  - `retryable` starts a new attempt only when the attempt returns `Error::Internal` and its source chain holds a Diesel `DatabaseError` of the kind `SerializationFailure` or `UniqueViolation`. `Backoff::execute` returns at once when an attempt returns `Ok`.
+  - So every store method and every transaction callback must keep a Diesel error of the right kind in its source chain. A call site that replaces it with a new error type or a generic internal error turns a retryable failure into a final HTTP 500, and the types allow it.
+  - The agent login save of 2026-12-04, in `crates/mkc-store-pg/src/agent_logins.rs`, first rebuilt the Diesel error with the same kind and a fixed message. That kept the retry, but its tests did not cover it. Its review moved the save to `.context(…)` and added a Postgres test that forces a serialization failure, so that one call site is now covered.
+  - Diesel 2.3.13 reports each finished statement with its error through connection instrumentation (`InstrumentationEvent::FinishQuery { query, error }`). A connection holds one instrumentation, and `set_instrumentation` replaces it.
+- **Problem:** The retry decision depends on the shape of the error that the code returns. Only a test that forces a failure at the exact call catches a call site that drops the kind.
+- **Impact if no action:** A later store write or callback that maps its error can make an overlapping request answer HTTP 500 where the store would retry it.
+- **Root question:** How does every retryable database failure of a write transaction reach the store retry, whatever error the code returns?
+- **Options:**
+  - **A.** Add a forced-failure Postgres test for each store write. Every new write needs one more. It is a test for the class, so it needs the user's approval. Effort: Large.
+  - **B.** Move the redaction of write errors into one helper that keeps the Diesel source. It protects only the writes that call the helper. Effort: Medium.
+  - **C.** Record the kind of each failed statement of an attempt with an instrumentation that wraps the connection's current one, so that the statement counts of the two named tests still work. When the attempt returns an `Err` and saw a serialization failure or uniqueness violation, retry, whatever the error is. An attempt that returns `Ok`, a commit or a policy rollback, keeps today's rule, so the protocol rule that a policy rollback does not retry holds. A future callback that recovers from a uniqueness violation inside a savepoint needs an exception. Effort: Medium.
+- **Left out:** A lint against hand-built store errors, because syntax cannot tell a mapping that keeps the retryable kind from one that drops it. A retry after a policy rollback that follows a conflict, because it breaks the protocol rule above and needs the user.
+- **Wider fix:** C. It keeps the retry whatever shape the returned error takes.
+- **Previous examples:** Commit `1578b776f` (#556): its test operations unwrapped store errors, so serialization failures failed tests. Its rule is at `crates/mkc-api/README.md:327-331`.
+- **Related:**
+  - `plans/follow-ups/transaction-callbacks-can-hide-store-failures.md`: the same class for the callbacks of `crates/mkc-publications`, which can also turn a conflict into a policy rollback. C does not cover that case, because a policy rollback returns `Ok`. Its left-out line rejects a store that retries after any failed statement. C retries only on an `Err` with the two kinds that the store already retries, so that reason does not apply. Decide the two items together.
+  - `plans/follow-ups/transaction-callbacks-keep-outer-state.md`: the same seam. A callback that runs again after a retry must not keep state from the first run.
+  - `plans/follow-ups/superseding-build-request-can-answer-500.md` and `plans/follow-ups/build-supersession-deadlocks-with-log-append.md`: their options add deadlocks to the retried kinds in `retry.rs`. C must then record that kind too.
+  - `plans/follow-ups/rejected-plan-skips-race-retry.md`: its option A relies on a conflict that reaches the store retry, which C makes hold for every returned error.
+- **Recommendation:** C. It removes the dependency on the returned error for every store write, and it keeps the policy rollback rule.
+- **Action:** fix after merge, apply C, because it changes the shared transaction seam outside the branch that found it.

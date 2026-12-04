@@ -11,6 +11,10 @@ impl Operation {
         self.optional_configuration() == Some(OptionalConfiguration::Billing)
     }
 
+    pub(crate) fn agent_logins(self) -> bool {
+        self.optional_configuration() == Some(OptionalConfiguration::AgentLogins)
+    }
+
     pub(crate) fn github(self) -> bool {
         self.optional_configuration() == Some(OptionalConfiguration::GitHub)
     }
@@ -46,6 +50,12 @@ impl Operation {
             | Self::StartCheckout
             | Self::OpenBillingPortal
             | Self::ReceiveBillingWebhook => Some(OptionalConfiguration::Billing),
+            Self::ListAccountAgentLogins
+            | Self::SetAccountAgentLogin
+            | Self::RemoveAccountAgentLogin
+            | Self::ListWorkspaceAgentLogins
+            | Self::SetWorkspaceAgentLogin
+            | Self::RemoveWorkspaceAgentLogin => Some(OptionalConfiguration::AgentLogins),
             _ => None,
         }
     }

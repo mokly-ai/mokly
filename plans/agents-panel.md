@@ -80,6 +80,7 @@ on 2026-12-03, and decisions 150 to 180 and 190 on 2026-12-04.
 The numbers are those of the brainstorm, so a gap in the numbers is not a
 missing item. Decision 180 replaced decisions 3 A, 5 D, 31 C, 32 A, 33 A and
 72 B on 2026-12-04, and each of them says so.
+Decisions 400 to 403 of Milestone 6 wait for Cal's answer.
 
 ### 1. How the agent runs in every place: G
 
@@ -950,6 +951,280 @@ follows.
 - **Action:** ask the user, because A removes the clip from the drafts that
   Cal approved on 2026-12-04, and no decision of his covers that change.
 
+### 400. How a member's Claude subscription comes into Mokly: open
+
+Raised on 2026-12-04 by Milestone 6. The options check of that day added
+options E and F and corrected the background. Its report is in
+`.context/agents-panel/m6/options-check-400-402.md`.
+
+- **Severity:** High. **Effort:** Medium.
+- **Source:** Design.
+- **Category:** Security.
+- **Location:** Milestone 6; `docs/protocol/cloud/agent-logins.md`;
+  agent-runner `crates/runner-sidecar/src/logins.rs` and
+  `docs/sidecar-stores.md`, "First sign-in".
+- **Terms:**
+  - **Setup token:** the long-lived Claude subscription token,
+    `sk-ant-oat01-…`, that `claude setup-token` prints. It has no refresh
+    token.
+  - **OAuth grant:** an access token, a refresh token and an expiry, as
+    Claude Code's own sign-in keeps them.
+- **Background:**
+  - Decision 15 D: the gateway carries a member's stored Claude
+    subscription.
+  - `runner-sidecar` knows a subscription only as an OAuth grant. Its check
+    refuses a login with an empty refresh token. It refreshes the grant with
+    Claude Code's OAuth client ID one minute before expiry and after an
+    upstream 401.
+  - Conductive asks for a setup token, and its own gateway sends it as a
+    static Bearer token that it never refreshes. Conductive records
+    Anthropic's permission to use setup tokens (its decision 37), and to
+    carry subscription tokens through its gateway (9 November 2026). Both
+    name Conductive's operator, not Mokly.
+- **Problem:** A setup token has no refresh token, so the pinned gateway
+  cannot carry it. No rule says what a member pastes or signs in with.
+- **Impact if no action:** The `agents` pane cannot offer a subscription, and
+  Milestones 7 and 8 cannot build the subscription row.
+- **Root question:** How does a member bring a Claude subscription into
+  Mokly, so that the gateway can use it for the member's turns for as long as
+  the member wants, within Anthropic's recorded permission?
+- **Options:**
+  - **A.** The member pastes a setup token. `runner-sidecar` gains a static
+    subscription token as its own credential kind, which the gateway never
+    refreshes or renews. After an upstream 401 or its expiry, the gateway
+    answers `login_unavailable`, and the member pastes a new token. The
+    setup token needs its own rule for an upstream 401, because it cannot
+    refresh. It needs
+    a change in `Firna-AI/agent-runner` and the pin of Milestone 8 at that
+    change. Effort: Medium.
+  - **B.** The member pastes a setup token. Mokly's login store shows it to
+    the unchanged gateway as an OAuth grant with a placeholder refresh token
+    and a far expiry, and never names it for renewal. It misuses the meaning
+    of a refresh token and the "First sign-in" rule of a backend store. After
+    one upstream 401, each later request sends the placeholder to Anthropic's
+    token endpoint again. Effort: Small.
+  - **C.** Mokly runs Claude Code's OAuth sign-in: the member opens
+    Anthropic's authorize page, then pastes the code back, and Mokly keeps the
+    grant. The gateway refreshes it as now. It uses Claude Code's OAuth client
+    from a third-party server, which no recorded permission names. Effort:
+    Medium.
+  - **D.** No subscription in v1. The `agents` pane offers an API key and an
+    own endpoint until the gateway can carry a setup token. It changes
+    decision 15 D. Effort: Small.
+  - **E.** The member signs in to Claude Code once, only for Mokly, and pastes
+    the access token, the refresh token and the expiry. The unchanged gateway
+    refreshes the grant. The member must sign in a second time and copy three
+    values, and a paste of the everyday sign-in signs one side out at the
+    next refresh. It changes the approved Connect drawings. Effort: Medium.
+  - **F.** A, plus a new `LoginStore` method in the same agent-runner change
+    that tells Mokly when Anthropic refuses a setup token. Mokly marks the
+    login, the login order counts it as none, and the Agents pane asks for a
+    new token. Effort: Large.
+- **Left out:** A paste of the member's everyday Claude Code sign-in, because
+  its refresh competes with the member's own Claude Code, and agent-runner
+  asks for one owner of each grant's refresh.
+- **Wider fix:** None, because each option sets the one way in.
+- **Previous examples:** Conductive carries setup tokens through its own
+  gateway.
+- **Related:** Item 403, option C, covers every login kind where F covers the
+  subscription only. One agent-runner change can carry A and that option.
+- **Recommendation:** A. It carries the token kind that the recorded
+  permission names, keeps the approved Connect drawings, and never fakes or
+  refreshes a grant that cannot refresh.
+- **Action:** ask the user, because the options trade vendor terms against
+  an agent-runner change, and only the owner can say what Anthropic allows
+  Mokly.
+
+### 401. A replaced or removed login in a running turn: open
+
+Raised on 2026-12-04 by Milestone 6. The options check of that day rewrote
+the root question, added options D and E, and changed the recommendation
+from A to D.
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/cloud/agent-logins.md`, "Login Order";
+  Milestones 6 and 8.
+- **Background:**
+  - Decision 14: each turn picks its login when it starts, and a turn keeps
+    its login until it ends.
+  - A turn token names one login ID for the whole turn. The gateway reads
+    that login at each model request. A login that is gone, or that changed
+    its kind, fails the turn token check.
+  - Milestone 6 keeps one login for each owner and agent. Its routes let a
+    member or an admin replace or remove a login while a turn on it runs. A
+    replace keeps the login ID, and a remove deletes the login.
+  - Conductive ends a running turn at its next request after any change of
+    its login. It rejected the newest login at each request, because the
+    turn could then move to another key in its middle.
+- **Problem:** No rule says what a running turn does when its login is
+  replaced or removed.
+- **Impact if no action:** The code keeps option A by default: a turn moves to
+  the new key in its middle.
+- **Root question:** What happens to a running turn when the login that it
+  started with is replaced or removed?
+- **Options:**
+  - **A.** The change reaches the running turn at its next model request. A
+    replace of the same kind serves with the new credential. A replace with
+    another kind, or a remove, refuses the next request. The code of
+    Milestone 6 does this today. Effort: Small.
+  - **B.** The running turn keeps the credential that it started with. Each
+    replace keeps the old version under its own login ID until its turns
+    end, and a remove hides the login from new turns only. A removed key can
+    still pay for up to two hours. Effort: Medium.
+  - **C.** A replace or a remove also stops each running turn on that login
+    at once, with a notice in the panel. The turn loses the rest of its
+    work. Effort: Medium.
+  - **D.** Any replace or remove ends each running turn on that login at its
+    next model request. A replace writes the new credential under a new
+    login ID and deletes the old login in the same transaction, so the
+    gateway refuses the old ID. The next message starts a turn on the new
+    login. A replace with a key of the same kind also ends the running
+    turns, and a new workspace login ends the running turns of every member
+    on it. Effort: Small.
+  - **E.** A replace writes a new login ID and keeps the old login until the
+    turns on it end. A remove deletes every version at once. A leaked key
+    that a member replaces, and does not remove, can still pay for up to two
+    hours. Effort: Medium.
+- **Left out:** A refusal of a replace or a remove while a turn runs, because
+  a remove must stop a leaked key at once. A new turn token in the middle of
+  a turn, because the runner keeps one token for the whole turn.
+- **Wider fix:** D. A turn token then never names a changed credential, for
+  any later route that changes a login.
+- **Previous examples:** Conductive's gateway rule for a changed login.
+- **Recommendation:** D. It costs as little as A, gives one rule for every
+  change, and a turn never moves to another credential in its middle. The
+  draft recommended A, and the options check changed it to D.
+- **Action:** ask the user, because it adds behaviour at a boundary that no
+  requirement covers.
+
+### 402. The production key that encrypts the logins: open
+
+Raised on 2026-12-04 by Milestone 6. The options check of that day corrected
+option A, which no longer needs an owner to create the secret, and added
+option D.
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design.
+- **Category:** Security.
+- **Location:** `crates/mkc-config`; `infra/terraform/modules/secrets`;
+  `infra/helm`; `infra/docker/entrypoint.sh`; `docs/ops/environment.md`.
+- **Background:**
+  - Milestone 6 adds the first encryption in the application. It seals each
+    login with AES-256-GCM. The key comes from the new optional setting
+    `MKC_SECRET_KEYS`, a list of key IDs and keys. Without it, the API starts,
+    and the login routes answer `operation-unavailable`.
+  - The stable API secrets come from Secret Manager through CSI. Terraform in
+    this repository creates each secret ID and its reader grant, and an
+    operator adds each secret version. Pull request previews generate their
+    own secrets.
+  - Milestone 32 will seal GitHub user tokens with the same key list.
+- **Problem:** Production and `main-preview` have no such key.
+- **Impact if no action:** The login routes answer `operation-unavailable` in
+  production, so no member can connect Claude.
+- **Root question:** Where does the deployed API get the key that seals
+  stored logins?
+- **Options:**
+  - **A.** A new Secret Manager secret, mounted through CSI as the other
+    secrets are, behind a Helm value that is off by default. A branch adds the
+    secret ID and the reader grant in Terraform, the chart value, and the
+    preview key. Cal adds one key version in production and one in
+    `main-preview`, and then the value turns on. Effort: Medium.
+  - **B.** Derive the key from the catalogue signing key with HKDF. No new
+    secret. A rotation of the signing key makes every stored login
+    unreadable, one leak exposes both, and the catalogue server can derive
+    the login key. Effort: Small.
+  - **C.** Cloud KMS envelope encryption. The master key never leaves KMS. It
+    adds a Google Cloud dependency, IAM roles, and a KMS call or a cache on
+    each read, and it still needs A's local key for previews and local work.
+    Effort: Large.
+  - **D.** The deploy workflow makes a random key in each stable namespace
+    when none exists, and never replaces it. No Terraform change and no
+    operator step. Each workflow with the deploy identity can read the key,
+    and a lost namespace loses every stored login. Effort: Medium.
+- **Left out:** A key in the database, because a database dump then holds the
+  key with the data. Cloud SQL encryption at rest alone, because a dump then
+  shows each login.
+- **Wider fix:** None, because one key source serves every sealed value.
+- **Previous examples:** `MKC_CATALOGUE_SIGNING_KEY` and the Stripe secrets.
+- **Recommendation:** A. It keeps the key outside the cluster and the
+  database, like every other stable API secret, and a rotation keeps old
+  rows readable through the key list.
+- **Action:** ask the user, because the option needs a secret version that
+  only an operator with Google Cloud access can add.
+
+### 403. A stored login that stops working: open
+
+Raised on 2026-12-04 by the options check of decisions 400 to 402. Its own
+options check of that day rewrote the root question, added option D, and
+corrected options A to C. Its report is in
+`.context/agents-panel/m6/options-check-403.md`.
+
+- **Severity:** Medium. **Effort:** Large.
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/cloud/agent-logins.md`, "Login Order";
+  Milestones 6, 7, 8 and 11.
+- **Background:**
+  - Each turn picks the starter's personal login, then the workspace login,
+    then Mokly credits (decision 14). A turn keeps its login until it ends.
+  - A stored login can stop working: Anthropic revokes an API key, or an own
+    endpoint refuses its key. A subscription can also be refused.
+  - The pinned `runner-sidecar` has no way to tell Mokly that a provider
+    refused a login. An API key's 401 reaches Claude in the sandbox. A
+    refused subscription reaches Claude as the gateway's 502 or 403, the same
+    403 as a store failure. The runner reports each as a general agent
+    failure.
+  - Conductive counts a personal login that it can no longer use as none, but
+    it marks only a ChatGPT sign-in after a refused renewal.
+- **Problem:** No rule says how Mokly learns that a stored login stopped
+  working, who sees it, or whether the next turn skips it.
+- **Impact if no action:** Each turn of that member picks the dead login and
+  fails. The workspace login and Mokly credits never serve the member until
+  the member replaces or removes it. For a dead workspace login, the admins
+  who can fix it do not see the failures.
+- **Root question:** When a stored login stops working, how do the sender and
+  the owner learn it, and does the next turn wait for a fix?
+- **Options:**
+  - **A.** Change nothing. The turn fails. For an API key or an own endpoint,
+    the provider's error shows in the conversation. For a subscription, the
+    gateway's error shows. The owner replaces or removes the login. Effort:
+    Small.
+  - **B.** The turn's end names a refused login as its cause, and the panel's
+    notice offers **Replace** in the Agents pane. The order does not change.
+    It needs C's agent-runner report, or it covers API keys only. Effort:
+    Large.
+  - **C.** The gateway reports a refused login to Mokly through a new
+    `LoginStore` method in agent-runner, with the class of the refusal. Mokly
+    marks the login only for a refusal that lasts until the owner acts. The
+    login order counts a marked login as none, and the panel shows a line
+    when a turn skips it. The Agents pane shows the mark, and the owner clears
+    it with a new connect or without a new key. Effort: Large.
+  - **D.** C's report and mark, but the login order does not change. Before
+    the next message, a notice takes the composer's place and says that the
+    login stopped working. For a personal login it offers **Replace** and
+    **Remove**. For the workspace login, admins get **Replace**, and other
+    members get **Connect Claude**. No turn moves to a payer or an endpoint
+    that nobody chose, but work stops until a person acts. Effort: Large.
+- **Left out:** A live check of each key at connect, because it does not
+  catch a later revocation. A layer around the gateway that reads each
+  answer, because a refused subscription and a store failure get the same
+  answer. A test of the stored key after a failed turn, because for a
+  subscription no permission covers a request that Claude did not make.
+- **Wider fix:** C, when its report carries the class of each refusal and
+  Mokly's rule decides which classes mark.
+- **Previous examples:** Conductive's refused ChatGPT renewal.
+- **Related:** Item 400, option F, is C for the subscription only. One
+  agent-runner change can carry item 400 A and this C. Item 401, option D,
+  gives each new credential a new login ID, so a late report never marks a
+  newer key.
+- **Recommendation:** C. A dead login then never blocks the workspace login
+  or Mokly credits, and the member's work goes on. Choose D when no turn may
+  move to another payer or endpoint without a person's action.
+- **Action:** ask the user, because it adds behaviour at a boundary that no
+  requirement covers.
+
 ### Decisions in Firna-AI/agent-runner
 
 Cal answered these items of the agent-runner reviews on 2026-12-03. Milestone
@@ -1154,6 +1429,28 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   rail names each group by its section, so that assistive technology tells
   the two Agents links apart. Changed on 2026-12-04 by decision 180: the
   Codex row is later work.
+
+- My calls of 2026-12-04, from Milestone 6:
+  - One table holds the personal and the workspace logins, one for each
+    owner and agent. Each login is sealed with AES-256-GCM. The associated
+    data binds the login ID, the owner and the kind, so a copied row never
+    opens as another login. Reason: Conductive's org logins have the same
+    rule, and Milestone 32 can seal GitHub tokens the same way.
+  - The keys come from one optional setting, a list of key IDs and keys. The
+    first key seals, and every listed key opens. Without the setting, the API
+    starts, and the login routes answer `operation-unavailable`. Decision 402
+    asks where the deployed key comes from.
+  - The routes are `GET /v1/account/agent-logins`, `PUT` and `DELETE
+/v1/account/agent-logins/{agent}`, and the same three under
+    `/v1/workspaces/{workspaceId}`. A read gives the agent and the kind only.
+    They need no new reason code.
+  - No write decrypts a stored secret, so no edit can write back a token that
+    it read earlier, as the agent-runner store guarantees require.
+  - An own endpoint needs an `https` address with a DNS host name that has a
+    dot, and no IP address, `localhost`, user name, password, query or
+    fragment. Development also takes `http` on a loopback address. A key has
+    no prefix check, so a new vendor prefix breaks nothing.
+  - The login order of decision 14 is a store read. Milestone 11 calls it.
 
 **Usage (decisions 11, 13 and 17)**
 
@@ -1649,12 +1946,21 @@ tokens, API keys and own endpoints in the cloud gateway.
 
 - [ ] Store personal and workspace Claude logins encrypted, with their REST
       routes.
+  - [x] API keys and own endpoints, personal and workspace, sealed with the
+        keys of `MKC_SECRET_KEYS`, with their routes and the `agentLogins`
+        field of the configuration answer.
+        Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
+  - [ ] The personal subscription, as decision 400 chooses.
+  - [ ] The rule of decision 401 for a replace or a remove while a turn runs.
+  - [ ] The production key, as decision 402 chooses.
+  - [ ] The rule of decision 403 for a login that stops working.
 - [ ] Define how a member's Claude subscription comes into Mokly:
       `runner-sidecar` needs a refresh token, and a `claude setup-token`
       token has none. An edit of a login, such as a rename, never writes back
       tokens that it read earlier, as the store guarantees of the
       agent-runner page `docs/sidecar-stores.md` require.
-- [ ] Add the login order of decision 14.
+- [x] Add the login order of decision 14.
+      Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
 
 ## Milestone 7: Login panes
 
@@ -1695,6 +2001,10 @@ Depends on: 3, 4, 6
 - [ ] Refuse a request whose turn no longer runs in Postgres.
 - [ ] Plug in the usage sink of Milestone 18, and refuse a request when the
       pool and its overage limit are spent.
+- [ ] Move `runner-receiver` to the commit of `runner-sidecar`, so that both
+      use one copy of `runner-protocol`.
+- [ ] Propose, as a decision, how an operator learns that Anthropic refused
+      one of Mokly's own keys.
 
 ## Milestone 9: Session sandbox
 
@@ -1758,6 +2068,9 @@ Depends on: 8, 10, 19, 32
       decision, then add it to the code, the reason catalogue and
       `agent-sessions.md` in one change (a finding of the Milestone 4
       review, 2026-12-03).
+- [ ] Propose, as a decision, what a member sees and which login serves
+      while the member's subscription is at its usage limit (a finding of
+      the options check of decision 403, 2026-12-04).
 
 ## Milestone 12: Session screens
 

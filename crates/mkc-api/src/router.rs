@@ -113,7 +113,10 @@ impl RouterFactory {
                             let (body, body_error) =
                                 match json_body(body, limit, field("content-type")).await {
                                     Ok(bytes) => (bytes, None),
-                                    Err(error) if route.operation_id.agent_sessions() => {
+                                    Err(error)
+                                        if route.operation_id.agent_sessions()
+                                            || route.operation_id.agent_logins() =>
+                                    {
                                         (Vec::new(), Some(error))
                                     }
                                     Err(error) => return response::failure(error),
@@ -182,7 +185,13 @@ impl RouterFactory {
                 CorsLayer::new()
                     .allow_origin(origins)
                     .allow_credentials(true)
-                    .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE])
+                    .allow_methods([
+                        Method::GET,
+                        Method::POST,
+                        Method::PUT,
+                        Method::PATCH,
+                        Method::DELETE,
+                    ])
                     .allow_headers([
                         header::CONTENT_TYPE,
                         header::HeaderName::from_static("x-csrf-token"),

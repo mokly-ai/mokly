@@ -26,5 +26,6 @@
 - **Left out:** Move the header check after the body read. It can change the existing order of errors. Fewer than three approaches are real. Both options keep the check early and share one selection. They differ only in how much of the route the gate selects.
 - **Wider fix:** B. One selection carries the configured service through the whole request.
 - **Previous examples:** The GitHub path has the same split. The standard parser keeps an `Endpoint::GitHub` marker, in `endpoints.rs:51-53`, after the gate selected the GitHub path. Both markers came into this repository with commit `5cba4dc4b`.
+- **Related:** `plans/follow-ups/optional-services-have-two-routes.md` also removes the `Endpoint::Billing` marker and its test arm, as part of one live route for each optional service. Do the two together, or let the first one done remove the marker for both.
 - **Recommendation:** B. It removes the parallel routing paths and keeps the existing checks.
 - **Action:** fix after merge, apply B, because both sources agree today and the change reaches the general router and its tests.

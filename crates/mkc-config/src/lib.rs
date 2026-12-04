@@ -12,4 +12,5 @@ pub mod maintenance;
 pub mod preview;
 pub mod proxy;
 pub mod publications;
+pub mod secret_keys;
 pub mod settings;

@@ -9,6 +9,7 @@ use mkc_publications::error;
 use thiserror::Error;
 
 use crate::action::Action;
+use crate::agent_logins::service::AgentLoginsApi;
 use crate::agent_sessions::service::AgentSessionsApi;
 use crate::billing::service::BillingService;
 use crate::builds::service::BuildsApi;
@@ -62,6 +63,7 @@ impl DispatchOutcome {
 pub(crate) struct ApiDispatcher {
     pub(crate) health: Arc<dyn HealthCheck>,
     pub(crate) builds: Arc<dyn BuildsApi>,
+    pub(crate) agent_logins: Option<Arc<dyn AgentLoginsApi>>,
     pub(crate) agent_sessions: Arc<dyn AgentSessionsApi>,
     pub(crate) viewer: Arc<dyn Viewer>,
     pub(crate) auth: Arc<dyn Authenticator>,
@@ -91,6 +93,11 @@ impl Dispatcher for ApiDispatcher {
             DispatchTarget::Billing(billing) => {
                 return self
                     .dispatch_billing(request, billing)
+                    .map(DispatchOutcome::Reply);
+            }
+            DispatchTarget::AgentLogins(service) => {
+                return self
+                    .dispatch_agent_logins(request, service)
                     .map(DispatchOutcome::Reply);
             }
             DispatchTarget::Standard => {}

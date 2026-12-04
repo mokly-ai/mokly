@@ -56,6 +56,8 @@ pub(super) fn settings_url(
             web_origin: github.into(),
         }),
         billing: None,
+        secret_keys: Vec::new(),
+        http_loopback: false,
         publications: PublicationSettings {
             upload_memory_bytes: 536_870_912,
             upload_blob_gzip: false,

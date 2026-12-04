@@ -3,6 +3,8 @@
 #![warn(unreachable_pub)]
 
 mod action;
+mod agent_logins;
+mod agent_logins_dispatch;
 mod agent_sessions;
 mod agent_sessions_dispatch;
 mod api_transaction;
@@ -53,6 +55,7 @@ mod request_headers;
 mod response;
 mod route_contract;
 mod router;
+mod secret_sealing;
 mod store_work;
 mod viewer;
 mod views;

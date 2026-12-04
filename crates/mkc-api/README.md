@@ -3,7 +3,7 @@
 The Mokly Cloud platform REST API: the `mkc-api` binary and the application
 factory behind it. The crate is the composition root of the platform. It wires
 the services (`mkc-auth`, `mkc-publications`, `mkc-billing` and the platform,
-GitHub, build, viewer and agent session services defined here) to the adapters
+GitHub, build, viewer, agent session and agent login services defined here) to the adapters
 (`mkc-store-pg`, `mkc-email-postmark`, `mkc-github`, `mkc-billing-stripe`,
 `mkc-build-sandbox` and the file stores), serves every `/v1` operation, maps
 every outcome to HTTP, and runs the GitHub delivery, check delivery, build,
@@ -16,7 +16,7 @@ in a test. It serves no app pages and no publication HTML;
 
 Serve authenticated accounts, preview sign-in, workspaces, invitations,
 projects, grants, billing, publishing tokens, GitHub App integration,
-publication uploads, viewer reads, cloud builds, agent branches and session records.
+publication uploads, viewer reads, cloud builds, agent branches, session records and agent logins.
 Deliver Changes checks and derive the OpenAPI document from the Rust boundary types.
 
 ## What This Crate Does
@@ -38,7 +38,7 @@ Rust owns the API boundary types. `utoipa` derives the
 operation contracts, and the Axum routes are built from the document's
 methods, paths and operation IDs. Every documented operation has a route. A
 deferred operation, and an optional operation (preview sign-in, GitHub,
-billing) whose runtime configuration is incomplete, returns
+billing, agent logins) whose runtime configuration is incomplete, returns
 `operation-unavailable` from the dispatcher before Origin, CSRF or body
 validation. The public `GET /v1/configuration` reports which of these
 optional configurations the API has, from the same configuration as that
@@ -48,6 +48,21 @@ upload, GitHub, build and billing outcomes into the pinned `rpc-error`
 envelope; the reason catalogue in [REST API](../../docs/protocol/cloud/rest-api.md)
 is the contract. Client failures (4xx) log at warn and internal or unavailable
 failures (5xx) at error, each correlated with the echoed `X-Request-ID`.
+
+The agent login routes list, connect, replace and remove personal and
+workspace Claude logins. A view gives the agent and credential kind.
+The list reads those fields without reading the sealed credential. An
+owner or admin can write a workspace login. All workspace members can
+read it.
+
+`MKC_SECRET_KEYS` is optional. Set it to a comma-separated list of
+`keyId:base64url` pairs with 32-byte keys. The first key seals each write.
+Keep earlier keys in the list to open rows that use them. The API uses
+AES-256-GCM and binds each credential to its login ID, owner, agent and
+kind. An absent or empty setting disables the login routes and sets
+`agentLogins` to false in `GET /v1/configuration`. When the setting is
+unset, the development launcher creates and reuses a private key in
+`.context/secret-keys`. Set an empty value to disable local login routes.
 
 `GET /v1/live/projects/{projectId}` opens a project WebSocket for an authorized
 member. The API starts one hub with the Postgres relay when it begins serving.
@@ -267,7 +282,7 @@ A local API needs Postgres 16 (the root `docker-compose.yml` or a native
 instance) and these settings, which `scripts/cloud/dev-api.sh` exports with local
 defaults:
 
-- `MKC_ENV=development`, which allows the log mailer, loopback HTTP origins and preview sign-in.
+- `MKC_ENV=development`, which allows the log mailer, loopback HTTP origins and preview sign-in. It also allows HTTP agent login endpoints on numeric loopback addresses.
 - `MKC_DATABASE_URL`, `MKC_BIND`, `MKC_APP_ORIGIN` and `MKC_API_ORIGIN`, this API's own public origin, on which upload plans build their blob and completion URLs.
 - `MKC_MAILER=log`; `postmark` needs `POSTMARK_FROM`, `POSTMARK_SERVER_TOKEN` and `MKC_SITE_ORIGIN`.
 - `MKC_CATALOGUE_ORIGIN`, `MKC_CATALOGUE_SIGNING_KEY`, `MKC_FILE_STORE=local` and `MKC_FILE_STORE_ROOT`; the two launch scripts share the key in `.context/catalogue-signing-key` and the blob root in `.context/blobs`. Reset that directory and the development database together, because durability markers in one refer to objects in the other.
@@ -314,8 +329,8 @@ its reason. Endpoint fixtures validate every JSON response, including the
 `data` of each error, against the operation's response schema and status.
 Router tests exercise every documented method and path, wrong-method and
 unknown-path envelopes, and typed construction errors for malformed contracts.
-Command tests prove that every implemented operation dispatches to a typed
-command and every platform command reaches an implemented handler.
+Command tests check typed construction for operations that use the standard
+endpoint parser. They also check that each platform command reaches its handler.
 
 The GitHub suite starts [`mkc-github-double`](../mkc-github-double/README.md)
 in-process and points the configured GitHub origins at it, so the production
@@ -417,7 +432,7 @@ setting or test detection that selects the fake runner. The
 - [operation_policy.rs](./src/operation_policy.rs) — implementation and authentication capabilities for the typed operation inventory; `Operation::anonymous_read()` names the reads that need no session, which the route contract compares with the document's GET security requirements.
 - [dispatch.rs](./src/dispatch.rs) — `ApiDispatcher` uses `Operation::implemented()` to refuse deferred operations. Its `cookie` helper writes the session cookie with `SameSite=None` for the admitted desktop origin and `Lax` for the app.
 - [preview_dispatch.rs](./src/preview_dispatch.rs) — preview password validation and admission. Admitted requests await one of two hash permits outside the blocking pool. The worker releases the permit when the password check ends.
-- [configuration.rs](./src/configuration.rs) — `dispatch_target` gates preview sign-in, GitHub and billing before handler validation. `GET /v1/configuration` reads from the same gate.
+- [configuration.rs](./src/configuration.rs) — `dispatch_target` gates preview sign-in, GitHub, billing and agent logins before handler validation. `GET /v1/configuration` reads from the same gate.
 - [contract/configuration.rs](./src/contract/configuration.rs) — the OpenAPI contract for the public configuration answer.
 - [desktop_grant_dispatch.rs](./src/desktop_grant_dispatch.rs) and [desktop_grant_input.rs](./src/desktop_grant_input.rs) — desktop request validation after session, Origin and CSRF admission, the grant response, and exchange cookies whose `Max-Age` follows the inherited deadline.
 - [desktop_grant_tests.rs](./tests/desktop_grant_tests.rs) — the auth service against Postgres, including issuer sign-out, a wrong verifier that leaves the grant unused, concurrent exchange and atomic session replacement.

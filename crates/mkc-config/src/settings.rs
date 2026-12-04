@@ -17,6 +17,7 @@ use crate::github::{GitHubConfigProvider, GitHubEnvironmentConfig, GitHubSetting
 use crate::preview::{PreviewSignInConfig, PreviewSignInSettings};
 use crate::proxy::{ProxyConfig, TrustedProxies};
 use crate::publications::{PublicationConfig, PublicationSettings};
+use crate::secret_keys::{SECRET_KEYS, SecretKey, read_secret_keys};
 
 /// Configuration failures identify the key, never its secret value.
 #[derive(Debug, Error, internal_error::ErrorContract)]
@@ -89,6 +90,10 @@ pub struct Settings {
     pub billing: Option<BillingSettings>,
     /// Optional capability-gated preview sign-in identity.
     pub preview_sign_in: Option<PreviewSignInSettings>,
+    /// Ordered encryption keys. The first key seals new credentials.
+    pub secret_keys: Vec<SecretKey>,
+    /// Admit HTTP on loopback for options that support local development.
+    pub http_loopback: bool,
     /// Separate catalogue origin, storage and private access configuration.
     pub publications: PublicationSettings,
 }
@@ -96,7 +101,7 @@ pub struct Settings {
 /// Environment seam for configuration unit tests.
 #[unimock::unimock(api = EnvironmentMock)]
 pub trait Environment: Send + Sync {
-    /// Read an environment variable; non-Unicode values remain present as empty input.
+    /// Read an environment variable. Non-Unicode values remain present.
     fn get(&self, key: &str) -> Option<String>;
 }
 
@@ -108,6 +113,7 @@ impl Environment for ProcessEnvironment {
         match env::var(key) {
             Ok(value) => Some(value),
             Err(env::VarError::NotPresent) => None,
+            Err(env::VarError::NotUnicode(_)) if key == SECRET_KEYS => Some("\u{fffd}".to_owned()),
             Err(env::VarError::NotUnicode(_)) => Some(String::new()),
         }
     }
@@ -196,6 +202,8 @@ impl ConfigProvider for EnvironmentConfig {
             }
             .load(capabilities.http_loopback)?,
             preview_sign_in: self.preview_sign_in(capabilities.preview_sign_in)?,
+            secret_keys: read_secret_keys(self.environment.as_ref())?,
+            http_loopback: capabilities.http_loopback,
             publications,
         })
     }
