@@ -58,7 +58,7 @@
       `_folder.json` read failure. Each can receive a base Git failure.
     - `preparation.rs:126` and `:171` run in the base preparation. They
       receive base Git failures.
-    - `discovery.rs:114` reads only an output path. The base `discovery.discover` call at
+    - `discovery.rs:117` reads only an output path. The base `discovery.discover` call at
       `changes_base_sources.rs:126` passes none, so it receives no Git failure.
   - In a build, `crates/mokly-compare/src/base_classification.rs:134-145`
     reports the stored failure before the catalogue error. A genuine Git

@@ -3,8 +3,8 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review finding 5: the wider fix that the branch split off.
-- **Location:** `crates/mokly-model/src/paths.rs` (`is_repository_path`), `crates/mokly-model/src/public_validation.rs:170-180` (the `sourcePath` check of `metadata`), `crates/mokly-model/src/public_privacy.rs:117-122` (`relative`), `crates/mokly-graph/src/public_locations.rs:10-15` (the first test of `denial`), `crates/mokly-model/src/_tests_/reader_privacy_tests.rs:113` (`privacy_rejects_unsafe_unknown_paths_and_preserves_other_extension_values`).
-- **Reason:** Option A changes two files outside the diff of the branch that found it, and the change of the third copy waits for the user's answer in `plans/follow-ups/index-source-path-accepts-nul.md`.
+- **Location:** `crates/mokly-model/src/paths.rs:34-39` (`is_repository_path`), `crates/mokly-model/src/public_privacy.rs:119-124` (`relative`) and lines 87-92 (its call in the privacy scan), `crates/mokly-graph/src/public_locations.rs:10-15` (the first test of `denial`), `crates/mokly-css/src/compiler_assets.rs:13-18` (the segment check of `confined_node`), `crates/mokly-model/src/_tests_/reader_privacy_tests.rs:143` (`privacy_rejects_unsafe_unknown_paths_and_preserves_other_extension_values`).
+- **Reason:** Option A changes three files outside the diff of the branch that found it: `public_privacy.rs`, `public_locations.rs`, and `compiler_assets.rs`.
 
 - **Source:** Review.
 - **Category:** Code structure.
@@ -12,27 +12,28 @@
   - **Repository-relative path:** a nonempty POSIX path inside the repository. The rule of the invocation source permits no absolute path, drive prefix, URL, backslash, NUL, empty or dot segment, or `..` escape (`docs/protocol/mokly-instances.md`, section "Optional Invocation Source").
   - **Privacy scan:** `public_privacy::validate`, which the lenient readers `index_lenient` and `detail_lenient` run on the JSON value before they decode it. It rejects a `path` key, or a key that ends in `Path`, whose value is not a safe relative path, with `ContractViolation::PublicPath`.
 - **Background:**
-  - The branch that found this problem put the rule of the invocation source in one public predicate, `mokly_model::paths::is_repository_path`. A path passes when it is not empty, does not start with `/`, holds no `\`, `:`, or NUL, and has no empty, `.`, or `..` segment. The invocation source check of `usage_context.rs` and the element map reader use it.
+  - The branch that found this problem put the rule of the invocation source in one public predicate, `mokly_model::paths::is_repository_path`. A path passes when it is not empty, does not start with `/`, holds no `\`, `:`, or NUL, and has no empty, `.`, or `..` segment.
+  - These checks call the predicate: the invocation source check of `crates/mokly-model/src/usage_context.rs:79-84`, the element map reader at `crates/mokly-model/src/element_map_validation.rs:86`, the `sourcePath` check of each entry at `crates/mokly-model/src/public_validation.rs:170-172`, and the discovery check of each matched file in `crates/mokly-catalogue/src/discovery.rs:201-226`.
   - Three other Rust checks keep their own copy of the rule:
-    - `public_validation.rs:170-180` checks the `sourcePath` of the details of each entry, with `ContractViolation::SourcePath`. The readers `index` and `index_lenient` run it through `public_validation::validate`. It tests no NUL.
-    - `relative` in `public_privacy.rs:117-122` is the path test of the privacy scan. It also rejects a path that holds only whitespace, with `path.trim().is_empty()`. The case `"   "` of the test at `reader_privacy_tests.rs:113` requires that.
+    - `relative` in `public_privacy.rs:119-124` is the path test of the privacy scan. It also rejects a path that holds only whitespace, with `path.trim().is_empty()`. The case `"   "` of the test at `reader_privacy_tests.rs:143` requires that, at line 146.
     - The first test of `denial` in `crates/mokly-graph/src/public_locations.rs:10-15` gives an unsafe public path `PublicDenial::Unsafe`. Its later tests give the hidden, generated, dependency, and private results.
-  - The strict reader `index` runs no privacy scan, so it accepts an entry whose `sourcePath` holds a NUL. `index_lenient` rejects that entry in its privacy scan. The decision item `plans/follow-ups/index-source-path-accepts-nul.md` holds the choice whether the entry check rejects a NUL.
-- **Problem:** Four Rust checks state one path rule, and two of them differ from it: the entry check accepts a NUL, and the privacy scan also rejects a blank path. Each change of the rule must reach each copy by hand.
+    - `confined_node` in `crates/mokly-css/src/compiler_assets.rs:13-18` walks the path of a CSS asset one segment at a time. It returns no node for a segment that is empty, `.`, or `..`, or that holds `\`, `:`, or a NUL. A call of `is_repository_path` before the walk gives the same results, because the walk then meets no such segment. `mokly-css` already depends on `mokly-model`.
+  - On 2026-12-04 Cal chose that the strict index reader `index` rejects an entry `sourcePath` with a NUL. So the `sourcePath` check now calls `is_repository_path`, and `index` rejects such an entry with `ContractViolation::SourcePath`. `index_lenient` rejects it earlier, in its privacy scan, with `ContractViolation::PublicPath`. The test `index_readers_reject_nul_in_an_entry_source_path` in `crates/mokly-model/src/_tests_/public_reader_tests.rs` covers both readers.
+- **Problem:** The shared predicate and three copies state one path rule: the privacy scan, `denial`, and `confined_node`. The privacy scan differs from it, because it also rejects a blank path. Each change of the rule must reach each copy by hand.
 - **Impact if no action:** The copies can drift further, and a path that one boundary rejects can pass another.
 - **Root question:** How does every Rust check of a repository-relative path apply one rule?
 - **Options:**
-  - **A.** Use `is_repository_path` in the privacy scan and in the first test of `denial`. Keep the blank-path test of the privacy scan and the other results of `denial`. Leave the entry check of `public_validation.rs` as it is. No result changes. A changes two files, `public_privacy.rs` and `public_locations.rs`. Effort: Small.
-  - **B.** Do A, and also use `is_repository_path` in the entry check of `public_validation.rs`. That check then rejects a `sourcePath` with a NUL, which it accepts today. A new rejection needs the user's consent, so `plans/follow-ups/index-source-path-accepts-nul.md` holds this choice. That item stays open when A lands. Effort: Small.
-- **Left out:** Keeping every copy, because the copies already differ. The item has two options, because the only open choice is whether the entry check joins the shared rule.
-- **Wider fix:** B. Every Rust check of the rule then calls one predicate, so no copy can drift.
+  - **A.** Use `is_repository_path` in the privacy scan, in the first test of `denial`, and in `confined_node`, before its walk. Keep the blank-path test of the privacy scan, the other results of `denial`, and the walk of `confined_node`. No result changes. A changes three files, `public_privacy.rs`, `public_locations.rs`, and `compiler_assets.rs`. Effort: Small.
+- **Left out:**
+  - Keeping every copy, because the copies already differ, so it fails the goal.
+  - The earlier option B, which did A and also moved the `sourcePath` check of `public_validation.rs` to `is_repository_path`. Cal chose that part on 2026-12-04, and the check calls the predicate since then, so B held no more work than A.
+  - Only one approach is real, because each copy can either call the shared predicate or keep its own text of the rule, and keeping its own text fails the goal.
+- **Wider fix:** A. With the `sourcePath` check, which already calls the predicate, every Rust check of the rule then calls one predicate, so no copy is left to drift.
 - **Previous examples:**
   - Before commit `41f3c9535` of the branch that found this problem, the element map reader had no path check, so a map with the absolute source path `/example.html` passed it. That commit gave the reader the rule through `is_repository_path`.
   - The same commit replaced `safe_path`, a private copy of the rule in `crates/mokly-model/src/usage_context.rs`, with `is_repository_path`.
+  - On 2026-12-04 the `sourcePath` check of `crates/mokly-model/src/public_validation.rs` replaced its own copy of the rule, which accepted a NUL, with `is_repository_path`.
 - **Related:**
-  - `plans/follow-ups/contract-violation-table-test.md`: the same file. `ContractViolation::SourcePath`, the result of the entry check, is one of the variants that no test names, and B here gives it a new rejected case, a `sourcePath` with a NUL.
-  - `plans/follow-ups/index-source-path-accepts-nul.md`: a shared wider fix. Its option B moves the entry check of `public_validation.rs` to `is_repository_path`, which is the part of B here that needs the user. A here does not wait for its answer.
-  - `plans/follow-ups/builds-write-source-paths-readers-reject.md`: a shared fix. Its option B builds one validated source location type on `is_repository_path`. Its option C lets that predicate, the entry check, and `relative` accept a colon inside a segment, and it keeps the colon test of `denial`.
-  - `plans/follow-ups/colon-source-paths-break-the-index.md`: the same rule. Its option B changes three of the four copies that this item lists: `is_repository_path`, the entry check, and `relative`. It keeps the colon test of `denial`. After B here, those three copies are one predicate, so that option changes one predicate. After A alone, the entry check stays apart. Under A or B, `denial` calls `is_repository_path`, so that option then gives `denial` its own colon test.
-- **Recommendation:** A. It gives one rule to every copy whose results stay the same. B best protects the codebase, but its NUL rejection needs the user's consent.
-- **Action:** fix after merge, apply A, because it changes two files outside the diff of the branch that found it: `public_privacy.rs` and `public_locations.rs`.
+  - `plans/follow-ups/defining-module-paths-break-the-index.md`: the same rule. Its options A, B, and E apply `is_repository_path` to the path of the module that defines a JavaScript entry, and its option E builds one validated path type on the predicate. No option of either item depends on the other.
+- **Recommendation:** A. It gives one rule to the three copies that remain, and no result changes.
+- **Action:** fix after merge, apply A, because it changes three files outside the diff of the branch that found it: `public_privacy.rs`, `public_locations.rs`, and `compiler_assets.rs`.

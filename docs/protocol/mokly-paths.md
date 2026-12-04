@@ -151,6 +151,7 @@ an entry module export.
 | --------------------- | ------------------------------------------------------------------------------------------------------ |
 | `invalid-segment`     | `<location>: <field> <json> is not a valid path segment; use letters, digits, hyphens and underscores` |
 | `invalid-path`        | `<location>: <field> <json> is not a valid path`                                                       |
+| `invalid-source-path` | `<location>: the path has a backslash or a colon; rename the file or its directory`                    |
 | `duplicate-path`      | `path <path> is defined twice:` then one `  <location>` line per definition                            |
 | `case-collision`      | `paths <path> and <path> differ only by letter case:` then one `  <location>` line per definition      |
 | `root-index`          | `<location> has no folder to be the index of; give it a path`                                          |
@@ -171,6 +172,22 @@ and column. The CLI inserts the source code after that location under the
 Folder record diagnostics live in the
 [folder contract](./mokly-folders.md#diagnostics); export collection
 diagnostics live in the [entry module contract](./mokly-entry-modules.md).
+
+The build fails with `invalid-source-path` for each matched file whose
+repository path breaks the
+[source path rule](./mokly-instances.md#optional-invocation-source). The
+check covers a file that a folder record excludes too, but no folder record.
+The repository path keeps each character of each file and directory name, and
+only the path separators of the platform become `/`. On Linux and macOS, a
+backslash or a colon in a name breaks the rule. The issue names the file by
+its repository path alone, with no export, line, or column.
+
+One build failure lists one issue for each such file, in the UTF-16 order of
+the repository path. When another discovery check fails, the build reports
+that failure and none of these issues. Decision: such a file fails the build,
+because a published source path is the literal repository path, and every
+reader applies one rule. Rejected: a path rule that allows a colon inside a
+segment, and an escaped published path.
 
 ## Related Docs
 

@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use crate::read_contract::ContractViolation;
-use crate::readers::{ReadError, detail, index};
+use crate::readers::{ReadError, detail, index, index_lenient};
 use crate::{canonical, canonical_view};
 
 pub(super) fn empty_index() -> Value {
@@ -13,6 +13,39 @@ pub(super) fn empty_index() -> Value {
 
 pub(super) fn metadata(path: &str) -> Value {
     json!({"path":path,"detailId":"c".repeat(64),"title":"Home","tags":[],"details":{"description":"","relatedDocs":[],"sourcePath":"specs/home.screen.html"},"changes":{"status":"disabled"}})
+}
+
+#[test]
+fn index_readers_reject_nul_in_an_entry_source_path() {
+    let mut value = empty_index();
+    value["screens"] = json!([screen("home", None)]);
+    value["screens"][0]["details"]["sourcePath"] = json!("specs/a\0.screen.html");
+    value["tree"] = json!([{"kind":"entry","path":"home"}]);
+    let text = value.to_string();
+
+    let lenient = index_lenient(&text).map(|_| ());
+    assert!(
+        matches!(
+            lenient,
+            Err(ReadError::Contract {
+                boundary: "catalogue index",
+                message: ContractViolation::PublicPath,
+            })
+        ),
+        "lenient reader: {lenient:?}"
+    );
+
+    let strict = index(&text).map(|_| ());
+    assert!(
+        matches!(
+            strict,
+            Err(ReadError::Contract {
+                boundary: "catalogue index",
+                message: ContractViolation::SourcePath,
+            })
+        ),
+        "strict reader: {strict:?}"
+    );
 }
 
 pub(super) fn screen(path: &str, parent: Option<&str>) -> Value {

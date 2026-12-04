@@ -87,6 +87,11 @@ so an aliased output directory stays outside the entry inventory.
 subdirectories and symlinks. Excluded files remain protected source inputs.
 The inventory stores lexical paths, physical aliases, file kinds, and root
 ownership. Later stages reuse it instead of walking again.
+After the walks, `Discoverer` checks the repository path of each matched
+file, also an excluded file, with `mokly_model::paths::is_repository_path`.
+Each file that breaks that path rule fails the build with the
+`invalid-source-path` issue of the
+[path diagnostics](../../docs/protocol/mokly-paths.md#diagnostics).
 
 A root that names a Storybook folder and has no `dir` needs its `main.*`
 before discovery. `storybook_roots::expand` replaces each such root with one

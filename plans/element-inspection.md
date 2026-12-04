@@ -2006,6 +2006,68 @@ answers of 2026-12-04 leave open.
   settles the outline, and the redline of a rare copy does not justify a new
   frame message. Milestone 27 states the rule, and Milestone 21 builds it.
 
+### Design calls of Milestone 28
+
+The orchestrator of Milestone 28 made these calls on 2026-12-04. Each settles
+a detail that Cal's answers of 2026-12-04 to items 114, 119, and 120 leave
+open. Those answers approved the new build error and the new rejection.
+`docs/protocol/mokly-paths.md`, section "Diagnostics", states the failure.
+
+- The failure has a new diagnostic code, `invalid-source-path`, inside a
+  `build-invalid` failure. Rejected: `config-invalid`, because the fix is a
+  rename, and its terminal hint is "Fix the reported configuration value and
+  retry." Reason: the `build-invalid` hint is "Fix the reported catalogue
+  source and retry." The new code also matches the code table of the paths
+  page and the file-name diagnostic `invalid-segment`.
+- The exact text of each issue is
+  `<location>: the path has a backslash or a colon; rename the file or its directory`.
+  `<location>` is the repository path of the file, with no export suffix and
+  no line or column. Reason: only a backslash or a colon can reach the check
+  from a file or directory name on Linux or macOS.
+- The check covers every file that a root matches, also a file that a folder
+  record excludes. Reason: option A of item 114, which Cal chose, checks each
+  authored file. The text of option B of item 120, which Cal read, says that
+  option A of item 114 fails an excluded file too. Folder records are not
+  checked, because no published file carries their path.
+- One failure lists every such file, with one issue for each, in the UTF-16
+  order of the repository path. Rejected: a stop at the first file, because a
+  `build-invalid` failure lists every root-cause issue.
+- No guide table changes. Reason: no guide under `docs/guides` lists build
+  diagnostics by code. The CLI guide lists only the categories, and
+  `build-invalid` already covers the new failure.
+- The orchestrator of the parent workspace W-440 decided on 2026-12-04 to
+  delete `plans/follow-ups/builds-write-source-paths-readers-reject.md` in this
+  branch. That item had the outcome `fix after merge` by an agent's call, not
+  by an answer of Cal. Its problem was the source locations of element maps
+  and usage records that the readers reject. Reason: the discovery check of
+  item 114 removes that problem for every writer of today. The Rust session
+  of this milestone confirmed the claim:
+  - The colon build test uses the case of that item, the HTML screen
+    `report:2026.screen.html` with the declared path `demo`. It now fails at
+    discovery.
+  - Build, Serve, publish, and the base side of a comparison run discovery
+    before the steps that write element maps and usage records. A discovery
+    failure stops them before those steps.
+  - Element maps and HTML usage records take their sources only from
+    discovered HTML files. JavaScript usage records take their invocation
+    sources from the sidecar, which rejects a backslash, a colon, and a NUL.
+- The orchestrator of the parent workspace W-440 also decided three findings
+  of the docs work of this milestone on 2026-12-04:
+  - The section "Plain Compatibility" of
+    `docs/protocol/mokly-terminal-errors.md` names `invalid-source-path`
+    beside the five entry-module codes, whose exact messages hold their
+    location after the inner code tag. Reason: the CLI prints the location of
+    `invalid-source-path` in that place, and the page must match the output.
+  - `plans/follow-ups/backslash-conversions-split-file-names.md` records the
+    other conversions of `\` to `/`, with option C of item 120, one shared
+    helper, as `fix after merge`. Reason: Cal's answer A of 2026-12-04 to
+    item 120 covered `relative` only, so the class keeps a record.
+  - `plans/follow-ups/catalogue-diagnostics-print-location-twice.md` records,
+    for a separate branch, the catalogue codes whose plain error lines print
+    their location twice. Reason: the problem is older than this change and
+    lies outside this milestone, and each fix changes a rule of a protocol
+    page, so it waits for Cal.
+
 ### Size and cost
 
 - On 2026-11-30, the example catalogue had 710 screen and component views,
@@ -3858,29 +3920,35 @@ branch, so their fix lands here.
         `docs/protocol/mokly-paths.md`, section "Diagnostics". No reader
         changes. No published path then breaks the path rule: not in the
         index, the element maps, or the usage records.
-  - [ ] Add a build test with a file whose path holds a colon, where the
+  - [x] Add a build test with a file whose path holds a colon, where the
         platform allows such a name.
-- [ ] Apply option A of item 120,
+        Branch: `calummoore/element-inspection-path-rules-m28-l0ie`.
+- [x] Apply option A of item 120,
       `plans/follow-ups/backslash-file-names-get-wrong-paths.md`, with option A
       of item 114. `relative` in `crates/mokly-catalogue/src/config.rs` joins
       the components of the relative path with `/`. A Linux or macOS file name
       then keeps its backslash. The check of item 114 then fails such a file
       at discovery, with a diagnostic that names the real file. Add a test that
       runs only where a file name can hold a backslash.
-- [ ] Apply option B of item 119,
+      Branch: `calummoore/element-inspection-path-rules-m28-l0ie`.
+- [x] Apply option B of item 119,
       `plans/follow-ups/index-source-path-accepts-nul.md`. The entry check of
       the strict index reader uses `is_repository_path`. That check is the
       `sourcePath` check of `metadata` in
       `crates/mokly-model/src/public_validation.rs`.
-  - [ ] `readers::index` then rejects a NUL with
+      Branch: `calummoore/element-inspection-path-rules-m28-l0ie`.
+  - [x] `readers::index` then rejects a NUL with
         `ContractViolation::SourcePath`, and `readers::index_lenient` keeps its
         `PublicPath` result. Add a NUL `sourcePath` case for both readers.
-  - [ ] Extend the entry of `src/paths.rs` in `crates/mokly-model/README.md` to
+        Branch: `calummoore/element-inspection-path-rules-m28-l0ie`.
+  - [x] Extend the entry of `src/paths.rs` in `crates/mokly-model/README.md` to
         entry source paths.
-- [ ] Delete the three items, and fix the links to them. Keep the **Related**
+        Branch: `calummoore/element-inspection-path-rules-m28-l0ie`.
+- [x] Delete the three items, and fix the links to them. Keep the **Related**
       lines of the other items true, such as those of
       `plans/follow-ups/repository-path-rule-copies-differ.md` and
       `plans/follow-ups/builds-write-source-paths-readers-reject.md`.
+      Branch: `calummoore/element-inspection-path-rules-m28-l0ie`.
 
 ## Milestone 12: Verification, commit, review, and pull request
 
