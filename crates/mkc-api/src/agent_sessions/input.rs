@@ -24,6 +24,7 @@ const MAX_SEQUENCE: i64 = (1 << 53) - 1;
 #[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct CreateAgentBranch {
+    /// The branch to start from: a valid Git branch name of at most 255 UTF-8 bytes.
     #[schema(min_length = 1, max_length = 255)]
     pub(super) start_branch: String,
     /// Non-empty after trimming whitespace.

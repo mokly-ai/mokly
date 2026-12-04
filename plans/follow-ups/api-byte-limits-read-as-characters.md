@@ -1,0 +1,46 @@
+# API byte limits read as character limits
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from the review of branch `calummoore/agents-panel-m37-clip-popover-and-branch-5o20`, finding 300 (the wider fix, split off) and the problems that its check found outside the branch.
+- **Location:**
+  - Schemas: `crates/mkc-api/src/contract/scalars.rs`, `crates/mkc-api/src/contract/parameter_schemas.rs`, `crates/mkc-api/src/agent_sessions/input.rs:27-28`, `crates/mkc-api/src/builds/input.rs:25-26`, `crates/mkc-api/src/input.rs:137-138`, `crates/mkc-api/src/github/input.rs:30`, `crates/mkc-api/src/contract/builds.rs:32`, `crates/mkc-api/src/contract/agent_sessions.rs:97`, `crates/mkc-api/src/contract/publications.rs:94`.
+  - Server checks: `crates/mkc-domain/src/validation.rs:14`, `:43` and `:68`, `crates/mkc-api/src/builds/input.rs:42`, `crates/mkc-api/src/preview_dispatch.rs:55`, `crates/mkc-api/src/github/callback.rs:27`, `crates/mkc-api/src/viewer/input.rs:136`.
+  - Generated: `docs/api/openapi.json`, `packages/app/src/api/generated/schema.ts`.
+- **Reason:** The fix changes many API fields outside the branch that found the problem, and that branch fixed only its own field.
+- **Category:** Docs or spec.
+
+- **Terms:**
+  - **OpenAPI document:** `docs/api/openapi.json`, which `cargo xtask openapi` generates from the `utoipa` attributes and doc comments of `crates/mkc-api`. The same command regenerates the app's types in `packages/app/src/api/generated/schema.ts`, and `cargo xtask openapi --check` reports drift.
+  - **`maxLength`:** The JSON Schema keyword for the most characters (Unicode code points) that a string may hold. It does not count bytes.
+  - **Byte limit:** A limit on the length of a value in UTF-8 bytes, which Rust's `str::len` gives. A character outside ASCII takes 2 to 4 bytes.
+- **Background:**
+  - The server limits these API inputs in UTF-8 bytes, each with a literal number at its check:
+    - `startBranch` of `POST /v1/projects/{projectId}/agent-branches`: 1 to 255 bytes, in `mkc_domain::validation::branch` (`crates/mkc-domain/src/validation.rs:68`). Schema: `maxLength` 255, and a doc comment that states the byte limit.
+    - `branch` of the build request: 255 bytes and no control characters, in `Reference::validate` (`crates/mkc-api/src/builds/input.rs:38-51`). Schema: `maxLength` 255, and a doc comment that states the byte limit. The build worker applies the full Git branch rule later, through `Branch::new` in `crates/mkc-build-interface/src/input.rs`.
+    - The preview password: 1 to 1024 bytes (`crates/mkc-api/src/preview_dispatch.rs:55`). Schema: a doc comment that states the byte limit, and `format: password`.
+    - `code` of the GitHub callback: 1 to 1024 bytes (`crates/mkc-api/src/github/callback.rs:27`). Schema: `maxLength` 1024 and no unit.
+    - The `branch` query parameter of `listHistory` and of `listAgentSessions`: 2048 bytes, in `valid_branch` (`crates/mkc-api/src/viewer/input.rs:136`). Schema: `maxLength` 2048 and no unit.
+    - The `branch` query parameter of `listPublications` (`crates/mkc-api/src/contract/publications.rs:94`): the same 2048-byte `valid_branch` check. Schema: no limit at all.
+    - `configPath` of the project requests: 512 bytes, in `validation::config_path` (`validation.rs:43`). Schema: no limit.
+    - `email` of the invite and magic link requests: 254 bytes, in `validation::email` (`validation.rs:14`). Schema: `format: email` and no limit.
+  - The protocol pages state four of these limits: the start branch in `docs/protocol/cloud/agent-sessions.md` ("1 to 255 UTF-8 bytes"), the build branch in `docs/protocol/cloud/cloud-build-api.md:156`, the preview password in `docs/protocol/cloud/preview-sign-in.md:130`, and the viewer branch filter in `docs/protocol/cloud/viewer-read-model.md:109-111`. No protocol page states the 1024-byte `code` limit or the 2048-byte limit of the agent session list.
+  - `crates/mkc-api/src/contract/scalars.rs` holds the "scalar constraints that derive attributes cannot express directly", as builders of `utoipa` schema objects. `crates/mkc-api/src/contract/parameter_schemas.rs` holds `PositiveInteger`, a hand-built schema that an inline query parameter uses as `inline(Option<PositiveInteger>)` (`crates/mkc-api/src/contract/builds.rs:33`).
+- **Problem:** A schema validator accepts 128 copies of `é` as a `startBranch`, because that is 128 characters. The server refuses it with `validation-failed`, because it is 256 bytes. Five of the fields above give no unit at all, and three give no limit at all.
+- **Impact if no action:** A client that trusts the schema sends values that the server refuses, and finds out only from the error. Each new byte-limited field repeats a hand-written description, or forgets it.
+- **Root question:** How can the OpenAPI document state each byte limit that the server enforces, from one place?
+- **Options:**
+  - **A.** Add a sentence that gives the UTF-8 byte limit to each field that lacks one: a doc comment on the struct fields, and an inline `description` on the three `branch` query parameters. Add the missing `maxLength` values. Regenerate with `cargo xtask openapi`. Each new field still needs its own hand-written sentence, and the numbers stay copied by hand. Effort: Small.
+  - **B.** Give each limit a named constant beside its server check, and make the check use it. Add one helper to `crates/mkc-api/src/contract/scalars.rs` that builds a string schema from a byte-limit constant: it sets `minLength` and `maxLength` and writes the limit and its unit into the description. Use it with `schema_with` on the struct fields. `schema_with` replaces the whole schema, with the field's doc comment and its `format`, so the helper must take the description and the format too, for example `format: password` for the preview password. For the inline query parameters, which do not take `schema_with`, add a type with a hand-built schema, as `PositiveInteger` does, and use it as `inline(T)`. Effort: Medium.
+- **Left out:**
+  - Count characters on the server. Four limits are protocol requirements in the pages named under Background, and the start branch limit is Cal's decision of 2026-12-04 to share the Git branch rule with a 255-byte limit.
+  - A regular expression that limits bytes. It must count each character by its byte length, so it becomes too large to use.
+  - A `maxLength` of a quarter of the limit, the most 4-byte characters that fit. It refuses valid ASCII values.
+  - An ASCII-only grammar, as `EntryPath` uses so that characters equal bytes (`docs/protocol/cloud/viewer-read-model.md:223-225`). It refuses valid non-ASCII branch names, and a stricter check needs the user.
+- **Wider fix:** B. The schema and the server check read one constant, so a new byte-limited field cannot lose its unit or its number.
+- **Previous examples:** Commit `377eb69eb` added `plans/follow-ups/agent-start-branch-name-rule.md`, which recorded the same unit mismatch for `startBranch` at its old `maxLength` of 2048. Commit `057d1d40a` fixed that rule and deleted the item. The build `branch` and the preview password got their byte-limit sentences by hand.
+- **Related:**
+  - `plans/follow-ups/query-parsers-bypass-contract-types.md`: same file and an overlapping fix. Its viewer `Query::parse` calls `valid_branch`, and its fix parses each query into its contract type. A query type that B adds for a `branch` parameter should be the type that its fix parses into, not one more unused contract type.
+  - `plans/follow-ups/optional-request-fields-accept-null.md`: the same class in reverse, where the published contract and the server check disagree on a request field. It changes the same structs: `PreviewCredential` in `crates/mkc-api/src/input.rs` and the structs in `crates/mkc-api/src/github/input.rs`.
+- **Recommendation:** B. It makes the schema and the validator read one constant, which A cannot do.
+- **Action:** fix after merge, apply B, because it changes many fields outside the branch that found the problem, and the field of that branch already states its limit.

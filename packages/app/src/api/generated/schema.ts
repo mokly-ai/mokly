@@ -1501,6 +1501,7 @@ export interface components {
             codeVerifier: string;
         };
         CreateAgentBranch: {
+            /** @description The branch to start from: a valid Git branch name of at most 255 UTF-8 bytes. */
             startBranch: string;
             /** @description Non-empty after trimming whitespace. */
             message: string;

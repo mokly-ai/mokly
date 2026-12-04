@@ -6964,6 +6964,7 @@
         "properties": {
           "startBranch": {
             "type": "string",
+            "description": "The branch to start from: a valid Git branch name of at most 255 UTF-8 bytes.",
             "maxLength": 255,
             "minLength": 1
           },

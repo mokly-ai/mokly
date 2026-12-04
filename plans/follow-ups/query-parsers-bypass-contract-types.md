@@ -21,7 +21,9 @@
 - **Left out:** Change nothing. The drift class stays open, and the dead-code stubs stay.
 - **Wider fix:** A. One type per query removes the class.
 - **Previous examples:** `LogQuery` in `crates/mkc-api/src/builds/input.rs:63-102` already derives `IntoParams` and parses into the same struct. `crates/mkc-api/src/github/listing_input.rs:9-34` parses the installation list query by hand.
-- **Related:** `plans/follow-ups/follow-up-list-hides-item-choices.md` names this task as an earlier example of work outside the follow-up list.
+- **Related:**
+  - `plans/follow-ups/follow-up-list-hides-item-choices.md` names this task as an earlier example of work outside the follow-up list.
+  - `plans/follow-ups/api-byte-limits-read-as-characters.md`: same file and an overlapping fix. Its option B adds schema types for the `branch` query parameters that the viewer `Query::parse` checks with `valid_branch`. The contract type that this item parses into should be that type.
 - **Recommendation:** A. It follows the precedent of `LogQuery` and removes the dead-code stubs.
 - **Action:** ask the user, because condition 6 holds: the item is about code structure, and the post-merge note of PR #49 chose no design. The first action was "fix after merge, apply A". Its reason was that the change that created the stubs kept the behaviour and left the parser change for later.
 

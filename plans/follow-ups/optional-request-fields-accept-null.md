@@ -35,6 +35,8 @@
 - **Left out:** Remove the `returnTo` fields. Each one carries an approved return destination.
 - **Wider fix:** C. One decoder refuses null for every optional field, and its runtime twin catches a new field that skips the decoder. D is the type-only form of the same fix.
 - **Previous examples:** `automaticBuilds` and `installationId`, which refuse null with present decoders. Commit `5cba4dc4b` brought the decoder of the project update into this repository.
-- **Related:** `plans/follow-ups/request-bodies-accept-json-arrays.md`, a shared wider fix: option E here validates each body against its schema, which also refuses a JSON array where OpenAPI declares an object.
+- **Related:**
+  - `plans/follow-ups/request-bodies-accept-json-arrays.md`, a shared wider fix: option E here validates each body against its schema, which also refuses a JSON array where OpenAPI declares an object.
+  - `plans/follow-ups/api-byte-limits-read-as-characters.md`: the same class in reverse, where the published contract and the server check disagree on a request field. It changes the same structs, `PreviewCredential` in `crates/mkc-api/src/input.rs` and the structs in `crates/mkc-api/src/github/input.rs`.
 - **Recommendation:** A, for each of the five fields. It matches the published non-null strings and keeps malformed input out of admission. C best protects the codebase after the merge, when the user approves its runtime twin.
 - **Action:** ask the user, because option A refuses requests that the API accepts today, a new rejection that the always-on rules leave to the user.

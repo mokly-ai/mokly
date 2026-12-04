@@ -115,22 +115,21 @@ function TopRow({ open }: { open: boolean }) {
 }
 
 /**
- * The dialog over the viewer, with its field empty or holding a message. Its
- * clip leads to the drawing of the clip's popover, or, while that popover
- * shows, back to the dialog at rest.
+ * The dialog over the viewer, with Cal's first message typed in its field.
+ * Every drawing of the dialog holds the same message, so no link between
+ * them fills or empties the field. Its clip leads to the drawing of the
+ * clip's popover, or, while that popover shows, back to the dialog at rest.
  */
 function NewBranchDialog({
   viewport,
   screen,
   open,
-  message,
   attach = false,
 }: {
   viewport: Viewport;
   screen: string;
   /** Whether the Start from list is open. */
   open: boolean;
-  message?: string;
   /** Whether the clip's popover shows. */
   attach?: boolean;
 }) {
@@ -168,7 +167,7 @@ function NewBranchDialog({
               labelId="mkc-new-branch-message-label"
               name={newBranchCopy.field}
               rows={4}
-              {...(message === undefined ? {} : { value: message })}
+              value={turn.prompt}
             />
             <div className="fo-agent-foot">
               <AttachClip
@@ -204,29 +203,24 @@ function NewBranchDialog({
 }
 
 /**
- * The dialog over the branch that Cal reads, with his first message typed:
- * Create makes the branch and starts its sandbox.
+ * The dialog over the branch that Cal reads: Create makes the branch and
+ * starts its sandbox.
  */
 // status: "ahead" (agent sessions, Claude)
 export function AgentNewBranchScreen({ viewport }: { viewport: Viewport }) {
   return (
-    <NewBranchDialog
-      viewport={viewport}
-      screen={dialogPath}
-      open={false}
-      message={turn.prompt}
-    />
+    <NewBranchDialog viewport={viewport} screen={dialogPath} open={false} />
   );
 }
 
-/** The same dialog with its Start from list open, before the message. */
+/** The same dialog with its Start from list open. */
 export function AgentNewBranchListScreen({ viewport }: { viewport: Viewport }) {
   return <NewBranchDialog viewport={viewport} screen={listPath} open />;
 }
 
 /**
- * The dialog with Cal's first message typed, after a press on its clip: the
- * popover over the clip says "Coming soon".
+ * The dialog after a press on its clip: the popover over the clip says
+ * "Coming soon".
  */
 export function AgentNewBranchAttachScreen({
   viewport,
@@ -238,7 +232,6 @@ export function AgentNewBranchAttachScreen({
       viewport={viewport}
       screen={attachPath}
       open={false}
-      message={turn.prompt}
       attach
     />
   );
