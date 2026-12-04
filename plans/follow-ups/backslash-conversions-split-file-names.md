@@ -1,0 +1,57 @@
+# Backslash conversions split file names
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from branch `calummoore/element-inspection-path-rules-m28-l0ie`, Milestone 28 of `plans/element-inspection.md`. It keeps option C of item 120, the wider fix of an item that the same branch deleted after it applied option A. The W-440 orchestrator chose on 2026-12-04 to record it.
+- **Location:**
+  - `crates/mokly-catalogue/src/config.rs:261-270` (`relative`, whose rule the helper can share).
+  - `crates/mokly-compare/src/ancestor_roots.rs:9` and `crates/mokly-compare/src/ignored_modules.rs:82`.
+  - `crates/mokly-compare/src/git_tree.rs:67`, another copy of the rule of `relative`, which the helper can replace.
+  - `crates/mokly-css/src/compiler_assets.rs:52`, line 80, and line 137, `crates/mokly-css/src/lookup_roots.rs:20` and line 58, and `crates/mokly-css/src/resolver.rs:190` and line 207.
+  - `crates/mokly-graph/src/policy.rs:115` and line 159, and `crates/mokly-graph/src/watch_rules.rs:145`.
+  - In `crates/mokly-render/src/`: `bundle_finish.rs:62` and line 80, `imported_assets.rs:65`, `postcss_nested.rs:54`, `postcss_read_inventory.rs:228`, `render_environment.rs:95`, `runtime.rs:260` and line 266, `side.rs:181` and line 191, `source_paths.rs:23`, `sources.rs:40`, line 83, and line 135, `sources_hint.rs:21`, `stylesheet_capture.rs:63`, `stylesheet_compiler.rs:186`, and `stylesheet_watch.rs:83`.
+  - `crates/mokly-static/src/ownership.rs:125`.
+  - `crates/mokly-source-interface/src/lib.rs`, the crate that can hold the helper.
+  - `crates/mokly-static/src/comparison_embeds.rs:175`, a URL reference that the work leaves as it is.
+- **Reason:** The fix changes 31 sites in five crates and adds a helper to a sixth, outside the diff of the branch that found it, and only a name with a backslash on Linux or macOS meets the problem.
+
+- **Source:** Implementation.
+- **Category:** Product bug.
+- **Terms:**
+  - **Native path:** a `Path` of the platform, whose parts `/` separates on Linux and macOS, and `/` or `\` separates on Windows.
+  - **Repository path:** the text of a path relative to a root, such as `repoRoot`, with `/` between its parts.
+  - **Matched file:** a file that the `files` globs of a configured root select, which the discovery check covers.
+- **Background:**
+  - `relative` in `crates/mokly-catalogue/src/config.rs:261-270` gives the repository path of a source-tree path. Since 2026-12-04 it splits the lossy text of the path at the separators of the platform, with `std::path::is_separator`, and it joins the parts with `/`. As its doc comment says, it keeps repeated separators and dot segments. So on Linux and macOS a backslash in a name stays, and on Windows `\` and `/` both become `/`.
+  - Before 2026-12-04, `relative` replaced each `\` with `/`. On 2026-12-03 a scratch check on Linux saw a strict build of `specs/report\2026.screen.html`, with a declared path, fail with a message that names `specs/report/2026.screen.html`, a file that does not exist. From reading the code, the failure had the code `build-invalid` and the text `could not read entry source specs/report/2026.screen.html`.
+  - On 2026-12-04 Cal chose to change `relative` only, the answer A to the follow-up item `backslash-file-names-get-wrong-paths.md`. The same branch deleted that item and made discovery fail each matched file whose repository path holds a backslash or a colon, with the code `invalid-source-path` (`docs/protocol/mokly-paths.md`, section "Diagnostics"). The wider fix of that item, one shared helper, was not built.
+  - 31 other non-test sites turn a native path into text with `.to_string_lossy().replace('\\', "/")`. Most strip a root first, such as `repoRoot` or the folder that holds the sources of the working tree or of a base commit. Their paths name module, stylesheet, asset, package, configuration, and output files, not only matched files, so the discovery check does not stop a backslash in those names.
+  - This command lists them: `grep -rnF --include='*.rs' "replace('\\\\', \"/\")" crates | grep -v -e /_tests_/ -e /tests/`. On 2026-12-04 at the working tree of the branch above, it printed 32 lines in 22 files: the 31 sites and `crates/mokly-static/src/comparison_embeds.rs:175`. Before `relative` changed, it printed 33 lines.
+  - `crates/mokly-compare/src/git_tree.rs:67` does `.replace(std::path::MAIN_SEPARATOR, "/")` before `RepoPath::parse`. It keeps `\` on Linux and macOS, so it is not a defect, but it is another copy of the rule of `relative`.
+  - `comparison_embeds.rs:175` is not in the class. It reads a URL reference in a document, and a browser reads `\` as `/` in such a URL, so that replacement stays.
+  - The 31 sites are in five crates: `mokly-compare` (2), `mokly-css` (7), `mokly-graph` (3), `mokly-render` (18), and `mokly-static` (1). `relative` is in `mokly-catalogue`, and 30 non-test modules import it, in `mokly-catalogue`, `mokly-cli`, `mokly-compare`, `mokly-graph`, `mokly-render`, and `mokly-static`.
+  - `mokly-css` does not depend on `mokly-catalogue`, so it cannot call `relative`. Seven crates hold the sites or use `relative`: `mokly-catalogue`, `mokly-cli`, `mokly-compare`, `mokly-css`, `mokly-graph`, `mokly-render`, and `mokly-static`. Each of them depends on `mokly-model` and on `mokly-source-interface`. `mokly-source-interface` has no internal dependency, and its README says that the working-tree and Git-tree adapters use the same path contract.
+- **Problem:** On Linux and macOS, each of the 31 sites turns a backslash in a file or directory name into `/`. The text then names another path, which does not exist or is another file. No run checked these sites, and the effect comes from reading the code.
+- **Impact if no action:** A file that no root matches, and whose name holds a backslash, gets a wrong key, a wrong watch name, or a failed lookup, and a message can name a file that does not exist. Each new copy of the replacement adds one more site to the fix.
+- **Root question:** How does every conversion of a native path to a repository path keep each character of a name on every platform?
+- **Options:**
+  - **A.** Change each of the 31 sites in place to the rule of `relative`: split at `std::path::is_separator`, and join with `/`. It keeps 31 copies of the rule, and a later site can copy the replacement again. Effort: Medium.
+  - **B.** Make one public helper with the rule of `relative`, and use it at the 31 sites, in `relative`, and in `git_tree.rs:67`. This is option C of the deleted item `backslash-file-names-get-wrong-paths.md`. Effort: Medium.
+    - Put the helper in `mokly-source-interface`, which each of the seven crates can use. `mokly-model` is the other shared crate, but its `paths.rs` holds the platform-independent grammar of the catalogue.
+    - Keep the rule of `relative` exactly: the lossy text, split at `std::path::is_separator`, joined with `/`. `Path::components` would also drop `.` segments and repeated separators, which `relative` keeps.
+    - Give the helper one table test, and run its backslash case only where a file name can hold a backslash, as the test `rejects_authored_backslash_paths_with_the_real_file_name` in `crates/mokly-catalogue/tests/filesystem_tests.rs` does with `#[cfg(unix)]`.
+    - Leave `comparison_embeds.rs:175` as it is.
+  - **C.** Do B, and add a repository lint that rejects `replace('\\', "/")` in non-test code outside the helper and `comparison_embeds.rs`. A new lint needs the user. Effort: Medium.
+  - **D.** Give every consumer of a repository path one repository path type, with one constructor from a native path and a root. No consumer then builds the text itself. It changes the types of the seven crates. Effort: Large.
+- **Left out:**
+  - Change nothing, because it fails the goal: the 31 sites keep splitting such a name.
+  - A build error for each file whose name holds a backslash, because it adds a new build error for files whose path no published file names, and B keeps the real name with no error. For a published path, `plans/follow-ups/defining-module-paths-break-the-index.md` holds that choice.
+- **Wider fix:** D. A type that every consumer takes stops a later site from building the text itself, and a structural fix ranks above a detection fix. C stops a new copy through a lint, a detection fix. B gives each current site the rule of `relative`, but a later site can copy the replacement again.
+- **Previous examples:** `relative` before 2026-12-04, with the same replacement. It split `specs/report\2026.screen.html` into `specs/report/2026.screen.html`, and a strict build failed with a message that names that path.
+- **Related:**
+  - `plans/follow-ups/verbatim-prefix-helpers.md`: the same class, one rule for platform paths in more than one copy. Its option B makes one public helper in `mokly-source-interface` for the Windows verbatim prefix, and B here can put the separator helper in the same crate. No option of either item depends on the other.
+  - `plans/follow-ups/defining-module-paths-break-the-index.md`: the same cause in part, and a step that the wider fixes can share. A file name with a backslash on Linux or macOS can meet both items: that item covers the published entry `sourcePath`, and this item covers the text of the other paths. The sidecar spells a defining module with `logical` (`packages/mokly/src/sidecar/path-scope.ts:3-10`), which keeps a backslash on Linux and macOS. E there can take the text that D here spells from a native path, and then apply the path rule. They stay two steps, because the path rule rejects the `\` and the `:` that the spelling of D keeps. No option of either item depends on the other.
+  - `plans/follow-ups/windows-base-names-skip-the-path-rule.md`: the same class, a conversion between a native path and a repository path that changes a name on one platform. On Windows, the walk joins a Git name into a native path, where its `\` becomes a separator, and `crates/mokly-compare/src/git_tree.rs:67`, which B here replaces with the helper, writes that separator as `/`. That item keeps such a name as one name. The helper keeps the rule of `relative`, so it does not change that result. No option of either item depends on the other.
+  - `plans/follow-ups/publish-config-path-checked-late.md`: the same function. Since 2026-12-04, `relative` keeps a `\` in a name on Linux and macOS, so `publish` gets a `configPath` with a backslash, which the upload metadata rejects only after the render. B here keeps that `\` in the helper, so the late failure stays until option C of that item checks the path before the render. No option of either item depends on the other.
+- **Recommendation:** B, which the orchestrator of the element inspection work chose on 2026-12-04, because Cal's answer of 2026-12-04 changed `relative` only. B gives each site the rule of `relative` with one shared test. D best protects the codebase, because no consumer then builds the text itself.
+- **Action:** fix after merge, apply B, because the severity is Low, the likelihood is Rare, and the change reaches six crates outside the diff of the branch that found it.

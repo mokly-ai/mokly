@@ -1,5 +1,7 @@
 # CLI Terminal Compatibility And Errors
 
+Status: Serve does not show the issues of a base catalogue that fails validation yet. It shows `catalogue validation failed` in their place. The [Serve base diagnostics item](../../plans/follow-ups/serve-hides-base-diagnostics.md) shows each issue.
+
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit
 statuses of `serve`, `build`, and `publish`.
@@ -50,8 +52,8 @@ location once, outside the source message. JavaScript locations use
 `{module} export {name}` when no coordinate is available. The entry-module
 codes `array-export`, `duplicate-export`, `empty-module`, `invalid-definition`,
 and `unknown-link-definition` are an exception: their exact messages contain
-the module-and-export locations, after the inner code tag. Do not add another
-location prefix. A diagnostic whose exact text lists locations prints
+the module-and-export locations, after the inner code tag. The [path diagnostic](./mokly-paths.md#diagnostics) `invalid-source-path` is an exception too: its exact message
+contains the repository path of its file, after the inner code tag. Do not add another location prefix. A diagnostic whose exact text lists locations prints
 those locations as following lines, as `git-uncommitted` does. Each line
 escapes its control characters and has its own width bound in rich mode.
 Timing mode keeps the same stdout and adds its JSON

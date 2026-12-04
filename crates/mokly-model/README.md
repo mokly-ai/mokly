@@ -235,7 +235,7 @@ The map reader tests read the shared corpus in
 - [`src/element_map_validation.rs`](./src/element_map_validation.rs) checks
   map rules that the wire types cannot express.
 - [`src/paths.rs`](./src/paths.rs) provides `is_repository_path`, which checks
-  the paths of invocation sources and element sources.
+  the paths of invocation sources, element sources, and entry source paths.
 - [`src/element_map_encoding.rs`](./src/element_map_encoding.rs) implements
   `ElementMapV1::encode_canonical` with a byte limit.
 - [`src/routes.rs`](./src/routes.rs) derives the element map path from a

@@ -68,12 +68,6 @@
 - **Related:**
   - `plans/follow-ups/sidecar-render-later-gains.md` holds the style `Scope`
     element, the other later gain of the same plan that waits for a decision.
-  - `plans/follow-ups/builds-write-source-paths-readers-reject.md` also covers
-    `invocationSource`, which applies the sidecar's copy of the source path
-    rule. Its option C would allow a colon within a path segment. The memo
-    from A already stores path results within each render. B would store
-    them across renders. Both would use the new path rule. The two items
-    can proceed independently.
   - `plans/follow-ups/storybook-merge-small-costs.md`: its option B adds a
     memo of `normalizeName` results for the whole sidecar process, a memo
     that keeps state across renders. So that option waits for the answer
