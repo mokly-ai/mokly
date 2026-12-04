@@ -1084,12 +1084,27 @@ Design of F, my calls of 2026-12-04 under Cal's choice:
 - [ ] Add the runtime fixes of review round 2 to the same round.
 - [ ] Run the targeted tests, Clippy, the formatter, the Rust length lint,
       and the `examples/basic` byte proof against `main`.
-- [ ] Run the low-capacity builds in one E2B sandbox: `main` and the pass at
+- [x] Run the low-capacity builds in one E2B sandbox: `main` and the pass at
       `--sidecars 1` and at `--sidecars 2`. Report the wall times, the root
       changes, and the byte comparisons. Merge condition: identical output,
       and not clearly slower than `main` at either setting.
-- [ ] Report what F changes on the four-sidecar path of #709: the root
+  - Measured on 2026-12-04 with the runtime of `376abfc4a`, one timed build
+    each, against `main` at `9feb888ea`, whose core equals `584b8cb1a`. At
+    two sidecars: 330.6 s against 409.6 s, 0 root changes against 4. At one
+    sidecar: 521.5 s against 942.0 s, 5 root changes against 100. Every
+    tree was byte-identical, and F made 9,596 renders at every capacity. So
+    the merge condition holds. The results are in
+    `.context/per-view-build-pass/e2b/proof12-results/`.
+- [x] Report what F changes on the four-sidecar path of #709: the root
       changes and the lead reads of one timed build.
+  - Measured in the same sandbox: 3,981 lead reads with a peak of 61.7 MB,
+    2 root changes near the end, and 9,596 renders. The build took 231.4 s
+    against 217.7 s for the core of `2b0010e33`, and 664 CPU seconds
+    against 636: the packing of the lead reads costs CPU on the busy
+    four-CPU template. Reported to the orchestrator on 2026-12-04 with
+    three options: keep F, lead reads only at a read capacity of one, or
+    lead reads only when the read capacity is below the core count, which I
+    recommend.
 - [ ] Send the orchestrator the SHA only after Cal answers its item 32, with
       the fix of its option D first when Cal chooses D.
 
