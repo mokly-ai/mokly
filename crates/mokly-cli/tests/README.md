@@ -14,10 +14,10 @@ head edits reuse the pinned base generation. Four distinct CSS delivery rules
 share one registered base and one head. Excluded, unresolved, and matched
 shared rules use separate selectors in one head, with exact per-rule evidence.
 The matrix runs with the `design-matrix` feature. A separate optional workflow
-runs it nightly, on manual dispatch, and on each pull request that changes its
-inputs. The default workspace tests and required verification gate exclude this
-target. Its triggers, runner, and hang guards follow the
-[CI workflow contract](../../../docs/protocol/ci-workflow.md#design-attribution-matrix).
+runs it nightly, on manual dispatch, and on the pull requests that the
+[CI workflow contract](../../../docs/protocol/ci-workflow.md#design-attribution-matrix)
+names, with the runner and hang guards of that contract. The default workspace
+tests and required verification gate exclude this target.
 
 The design behaviour target checks parents' own-props views and the stacked
 frames of the Canvas comparisons in the default workspace suite. It renders an

@@ -57,8 +57,8 @@ checks still apply. Binary files are outside the whitespace check.
 The suite compiles and lints the feature-gated design matrix target. Only the
 [Design Attribution Matrix](./ci-workflow.md#design-attribution-matrix)
 workflow runs it. Leaving that target to that workflow alone was rejected,
-because a compile error from a change outside its inputs then stays hidden
-until the nightly run fails.
+because a compile error from a change that does not start the workflow then
+stays hidden until the nightly run fails.
 
 The [baseline audit contract](./dependency-audit-baseline.md#xtask-and-ci-selection)
 selects the npm audit mode and defines its comparison rules. Report, input,
