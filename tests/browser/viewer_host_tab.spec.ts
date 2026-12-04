@@ -105,16 +105,33 @@ test("content taller than the panel scrolls the host tab's slot", async ({
 });
 
 /**
- * The right panel's widths at each page width: the host tab's 440px, which
- * is 28px less below the 1180px panel step, and Inspect's own.
+ * The right panel's widths at each page width: the host tab's 440px and
+ * 500px, each 28px less below the 1180px panel step, and Inspect's own.
  */
 const PANEL_WIDTHS = [
-  { pageWidth: 1280, host: 440, inspect: 312 },
-  { pageWidth: 1100, host: 412, inspect: 284 },
+  { pageWidth: 1280, host: 440, wider: 500, inspect: 312 },
+  { pageWidth: 1100, host: 412, wider: 472, inspect: 284 },
 ] as const;
 
-for (const { pageWidth, host, inspect } of PANEL_WIDTHS)
-  test(`at ${pageWidth}px the right panel is ${host}px on the host tab and ${inspect}px on Inspect, and the canvas's stage ends 8px before it`, async ({
+/**
+ * Give the harness's host tab another width. The reader cannot change the
+ * app's width, so the host renders the viewer again with the new option.
+ */
+async function setHostTabWidth(page: Page, width: number) {
+  await page.evaluate((next) => {
+    const host = window.viewerHarness.get("one");
+    const hostTab = host.props.slots?.hostTab;
+    if (!hostTab) throw new Error("The harness's viewer has no host tab");
+    host.props.slots = {
+      ...host.props.slots,
+      hostTab: { ...hostTab, width: next },
+    };
+    host.render();
+  }, width);
+}
+
+for (const { pageWidth, host, wider, inspect } of PANEL_WIDTHS)
+  test(`at ${pageWidth}px the right panel is ${host}px, then ${wider}px, on the host tab and ${inspect}px on Inspect, and the canvas's stage ends 8px before it`, async ({
     page,
   }) => {
     await start(page, pageWidth, "fill", 440);
@@ -125,6 +142,8 @@ for (const { pageWidth, host, inspect } of PANEL_WIDTHS)
       .toEqual({ gap: 8, width: inspect });
     await tab("Agent").click();
     await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width: host });
+    await setHostTabWidth(page, 500);
+    await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width: wider });
     await tab("Inspect").click();
     await expect
       .poll(() => panelPlace(root))
@@ -134,7 +153,7 @@ for (const { pageWidth, host, inspect } of PANEL_WIDTHS)
 test("in the compact layout the dock names the host tab and opens the sheet on it, which spans the viewer whatever the tab's width", async ({
   page,
 }) => {
-  await start(page, 390, "fill", 440);
+  await start(page, 390, "fill", 320);
   const root = page.locator("#one");
   const dock = root.getByRole("group", { name: "Canvas controls" });
   await dock.getByRole("button", { name: "Inspect", exact: true }).click();

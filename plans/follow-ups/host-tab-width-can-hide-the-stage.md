@@ -7,14 +7,20 @@
   finding 600.
 - **Location:**
   - `packages/viewer/src/shell/host_tab.tsx:57-73`, `hostTabWidth`, which
-    gives the layout any finite positive width of the host tab.
+    gives the layout any finite positive width of the host tab. The width
+    reaches the CSS through `packages/viewer/src/shell/embedded_viewer.tsx:76`,
+    which passes it as `panelWidth`, and `canvasLayoutMarks` at
+    `packages/ui/src/shell-layout/root-marks.ts:37-50`, which writes
+    `--mbk-panel-width` on the viewer root.
   - `packages/ui/src/floating-panel/floating-panel.css:64-67` and
     `:103-105`, the right panel's width, `var(--mbk-panel-width, 312px)`,
     and 28px less below the 73.75rem panel step.
   - `packages/ui/src/shell-layout/shell-layout.css:105-108` and
     `:122-125`, the canvas's end inset.
   - `packages/viewer/src/shell/nav_resize.ts:92-113`, the catalogue's
-    maximum width.
+    maximum width, and `:73-78` with
+    `packages/viewer/src/shell/store_actions.ts:100` and `:188`, which clamp
+    the shown width to it.
   - `docs/protocol/mokly-viewer-api.md`, section "Host Tab", which states
     the width and that the stage keeps clear of the panel.
   - `docs/protocol/cloud/viewer-chrome-agent.md:65-68`, the decision
@@ -46,8 +52,8 @@
   - Since 2026-12-04, `slots.hostTab.width` sets the right panel's width
     while the host tab is current. The cloud protocol requires the Agent
     tab to pass 440, so it is 440px, and 412px below the panel step. The
-    cloud app does not mount the Agent tab yet. The plan of the agents panel
-    adds it.
+    cloud app does not mount the Agent tab yet. The plan of the agents
+    panel, `plans/agents-panel.md`, adds it.
   - Each inset of the stage is its panel's width, an 8px margin and an 8px
     gap. So the stage is the canvas less the catalogue and 16px, and less
     the right panel and 16px.
@@ -68,6 +74,8 @@
     catalogue is wider than the window's width less 544px, which is 356px
     at 900px and 476px at 1020px.
   - A width of 28 or less gives a right panel of no width below the step.
+- **Screenshot:** None, because no browser fixture holds a side panel with
+  a widened catalogue at 900px. The sums above give the widths.
 - **Impact if no action:** While the host tab is current, the reader sees
   little or none of the preview, and Fit cannot bring it back. The preview
   comes back on Inspect, in a wider window, or with a narrower catalogue.
@@ -133,9 +141,13 @@
   - `plans/follow-ups/catalogue-maximum-ignores-right-panel.md`: the same
     loss of the stage on Inspect. Option E fixes both, and option D here is
     that item's catalogue bound with the current tab's width.
+  - `plans/follow-ups/compact-sheet-width-beside-side-panel.md`: the same
+    rules. Options C and E show the right panel as a sheet in some desktop
+    windows, so they meet that item's width question.
   - `plans/follow-ups/shell-breakpoint-source-claims.md`: the same code.
-    Its option B moves the 73.75rem rules of `floating-panel.css` and
-    `shell-layout.css`, which options B and E here rewrite.
+    Its option B gives each width of the 73.75rem rules of
+    `floating-panel.css` and `shell-layout.css` a named constant, and options
+    B and E here rewrite those rules.
 - **Recommendation:** B. It changes only the panel whose tab the reader
   opened, it works for every host down to Inspect's width, and it keeps the
   host's width wherever the room allows.

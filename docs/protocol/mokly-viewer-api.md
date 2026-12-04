@@ -126,7 +126,8 @@ has no host tab.
   these widths. When `width` is absent or is not a finite positive number, the
   host tab does not change the panel's width. In the
   [compact layout](./mokly-shell-device-chrome.md#compact-layout), `width`
-  does not apply, because the panel's sheet spans the shell's width.
+  does not apply: the host tab does not change the width of the panel's
+  sheet.
 - In the compact layout, the panel's sheet holds the host tab too. While the
   host tab is the current tab, the dock's control for the current tab draws
   `icon` and `label`, and it opens the sheet on the host tab.

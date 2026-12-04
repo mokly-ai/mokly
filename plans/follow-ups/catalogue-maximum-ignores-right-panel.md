@@ -59,10 +59,14 @@
 - **Wider fix:** B. One calculation owns every width of the canvas.
 - **Previous examples:** None found. The bound came with commit
   `b5c9f07dc`.
-- **Related:** `plans/follow-ups/host-tab-width-can-hide-the-stage.md`: the
-  same loss of the stage while a host tab is current. Its option E is this
-  item's option B, and its option D is this item's option A with the host
-  tab's width. A choice there can settle this item.
+- **Related:**
+  - `plans/follow-ups/host-tab-width-can-hide-the-stage.md`: the same loss
+    of the stage while a host tab is current. Its option E is this item's
+    option B, and its option D is this item's option A with the host tab's
+    width. A choice there can settle this item.
+  - `plans/follow-ups/compact-sheet-width-beside-side-panel.md`: the same
+    rules. Option B here makes the panels sheets when the minimums do not
+    fit, so it meets that item's width question.
 - **Recommendation:** A. It fixes the loss on Inspect at Medium effort and
   leaves the larger layout choice to the host tab item.
 - **Action:** ask the user, because option A changes the catalogue bound
