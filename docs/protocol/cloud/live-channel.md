@@ -105,7 +105,7 @@ The server sends these messages:
 | `type`              | Fields                   | Meaning                                                |
 | ------------------- | ------------------------ | ------------------------------------------------------ |
 | `notice`            | `kind`, `id`, `sequence` | A stored record of the project changed                 |
-| `resync`            | None                     | The server can have missed notices, so read again      |
+| `resync`            | None                     | Messages can have been lost, so read again             |
 | A client event kind | The fields of that kind  | A client event from another socket of the same project |
 
 The client sends only client events. The `type` of a client event is its
@@ -136,7 +136,7 @@ notification only after its transaction commits, a rolled-back write sends no
 notice.
 
 Each replica listens on `mkc_live_notice` and sends each notice to every
-socket of its project. `id` is a UUID string, and `sequence` is an integer.
+socket of its project, or a later `resync`, as [Resync](#resync) says. `id` is a UUID string, and `sequence` is an integer.
 The protocol doc of each kind defines the writes that send it, its `id`, its
 `sequence` and the reads that follow it:
 
@@ -180,15 +180,30 @@ includes a gap mark for each recorded project. The optional `gap` field is
 
 ## Resync
 
+An open socket gets every notice of its project, or a later `resync` when it
+can have missed one. On `resync`, the client reads again each kind that the
+app shows. The cases below send `resync`.
+
 A replica that loses its subscription to the two channels can miss notices
 and relay messages until it subscribes again. After it subscribes again, it
-sends `resync` to each of its sockets. On `resync`, the client reads again
-each kind that the app shows. The client does the same each time its socket
-opens, the first open included, because a change can commit between its last
-read and the open.
+sends `resync` to each of its sockets. The client also reads again each time
+its socket opens, the first open included, because a change can commit
+between its last read and the open.
 
 A replica sends `resync` to the sockets of a project after it receives a
 relay gap mark for that project.
+
+The server keeps a queue of at most 256 messages for each socket. When the
+queue of a socket is full, the server drops its messages and sends it
+`resync`. When the relay receiver of a replica falls behind, the replica sends
+`resync` to each of its sockets. Decision: a bounded queue for each socket. An
+unbounded queue, or a hub that waits for a slow socket, was rejected, because
+one slow reader could then hold unbounded memory or delay the other sockets.
+
+A second read restores notices, because each notice names a stored record. It
+does not restore client events, because the server stores none. The server
+does not send again a client event that a socket lost. A client event kind
+whose readers must recover lost events defines its own answer to `resync`.
 
 ## Limits
 

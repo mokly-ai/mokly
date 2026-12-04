@@ -138,6 +138,14 @@ sessions build on this channel in their own plans.
 - **Complete gate, 2026-12-03, Cal: the CI of the pull request is the complete
   gate.** It replaces a local run of `cargo xtask check` before the pull
   request.
+- **Resync guarantee, 2026-12-04, Cal: an open socket gets every notice of
+  its project, or a later `resync`.** The server keeps a bounded queue of 256
+  messages for each socket, and a full queue or a lagging relay receiver sends
+  `resync`. A second read restores notices but not client events, so a client
+  event kind that must recover lost events defines its own answer to `resync`.
+  Alternatives: list the causes of `resync` only, left out because the list
+  goes stale with each new loss path; close the socket after a loss, left out
+  because each loss would cost a reconnect and its access checks.
 
 ### Design calls
 
@@ -353,7 +361,7 @@ Depends on: every other milestone
       polling.
 - [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
 - [x] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review

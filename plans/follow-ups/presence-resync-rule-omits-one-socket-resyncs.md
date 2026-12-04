@@ -32,8 +32,8 @@
   - **B.** Apply A, and let the replica also send that one socket a presence snapshot from its own state of local and remote connections, so that its view recovers at once. Cost: one more server message for presence, and its test. Effort: Small.
   - **C.** The client sends a sync request on every `resync`, as a client event. Cost: one slow socket makes every replica send a heartbeat for its project at once. Effort: Small.
 - **Left out:** No change leaves the presence work to guess, and its reading can be C. A sync request on a timer, in place of one on `resync`, repeats the heartbeat of every 10 seconds.
-- **Wider fix:** None here. Option D of `plans/follow-ups/resync-documentation-omits-receive-side-losses.md` makes each client event kind define its own answer to `resync`, which covers the class.
+- **Wider fix:** None here. The Resync section of `docs/protocol/cloud/live-channel.md` (decision of 2026-12-04 by Cal) already makes each client event kind that must recover lost events define its own answer to `resync`, which covers the class.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/resync-documentation-omits-receive-side-losses.md`: the same rule, at the level of the channel. Under its option D, each kind that needs recovery defines its own answer to `resync`, and this item gives the answer of presence. Under its option B, a full queue closes the socket in place of a `resync` of one socket, and A here still holds.
+- **Related:** None. The channel rule is in force: the Resync section of `docs/protocol/cloud/live-channel.md` says that each client event kind that must recover lost events defines its own answer to `resync`. This item gives the answer of presence.
 - **Recommendation:** A. It needs no new message and no relay traffic for one slow socket, and the scope decision of 2026-11-24 calls a loss of presence state harmless.
 - **Action:** fix after merge, apply A, because the rule matters only when the presence work builds presence in the hub, after this merge.

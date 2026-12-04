@@ -27,6 +27,6 @@
 - **Left out:** A test that injects `Gap` repeats the existing tests, and it leaves the `Lagged` arm unreached. A browser spec cannot hold back the hub task.
 - **Wider fix:** None. The `testing` skill already requires a test at the entry point that can fail on the regression.
 - **Previous examples:** The route tests of the live socket did not cover the idle deadline of the recheck until commit `cea2b9ab0` of the live channel branch added them.
-- **Related:** `plans/follow-ups/resync-documentation-omits-receive-side-losses.md`: the same code. That item decides what the protocol promises after a lag. Under its option B, a lag closes the sockets, so this test then checks a close in place of a `resync`.
+- **Related:** None. The Resync section of `docs/protocol/cloud/live-channel.md` (decision of 2026-12-04 by Cal) says that a lagging relay receiver sends `resync` to each socket of the replica, which this test checks.
 - **Recommendation:** A. It drives the real `Lagged` arm through the existing in-memory relay, and the socket of the other project proves that the `resync` comes from the lag.
 - **Action:** fix after merge, apply A, because the second and last review round found the gap, and the branch runs no later round to review a new test.
