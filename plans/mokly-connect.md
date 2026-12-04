@@ -847,6 +847,10 @@ Depends on: 3, 5
 - [ ] Register the Mokly MCP server of decision 176 A with the runner, as a
       command of the same `mokly` binary, with `MOKLY_SERVE_ORIGIN` set to
       serve's loopback origin. Needed by agents-panel Milestone 33.
+- [ ] Add one warning layer for `tracing` that writes the warnings of the
+      runner, `mokly-link` and `mokly-platform` through the command's
+      redacting reporter of Milestone 5, so every warning of the command has
+      an output (option E of Milestone 5 item 256, my call of 2026-12-04).
 - [ ] Test a runner `hello` that reaches a test receiver through the link,
       two threads on one runner channel, and a reconnect that resends
       unconfirmed events. Use stub agent programs.

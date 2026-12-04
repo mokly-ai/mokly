@@ -137,6 +137,7 @@ impl Harness {
                 build_claim: QUICK_WORKER_PAUSE,
                 ..WorkerIntervals::default()
             },
+            ..Default::default()
         };
         let mut settings = settings(&schema, listener.address, configured, &github.origin);
         settings.desktop_client = desktop_client;

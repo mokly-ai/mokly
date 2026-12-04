@@ -34,6 +34,12 @@ migrations; scripts and fixtures create data through the API after migrating.
 When you edit an unmerged migration that a local database has already
 applied, use a fresh disposable database.
 
+`mkc_live_notice(project, kind, id, sequence)` lets a trigger send a live
+notice in its write transaction. Postgres delivers the notice after commit.
+Build triggers call it on build and log chunk inserts. A build update calls
+it when a field of the build view or the stored log completion flag changes.
+See [Build notices](../../docs/protocol/cloud/cloud-build-api.md#live-notices).
+
 ## Quick Start
 
 ```rust
@@ -99,9 +105,11 @@ the existing rows are preserved.
 - [schema/mod.rs](./src/schema/mod.rs) — the generated Diesel schema and the column reference for every table; `scripts/cloud/db-schema.sh` regenerates it with `diesel print-schema` into the fifteen table groups of the root `diesel.toml`, each file below the line cap.
 - [desktop grant schema](./src/schema/desktop_grant.rs) — the independent `desktop_grants` group, generated with the separate `diesel print-schema` command above.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
+- Creates and drops the shared `mkc_live_notice` function. [Live notice migration](./migrations/202612031200_live_notice/)
+- Adds the build and build-log notice triggers and their rollback. [Build notices migration](./migrations/202612031201_build_live_notices/)
 - [connect schema](./src/schema/connect.rs) — the independent `connect_codes`, `connect_links` and `connect_replicas` group, generated with its separate `diesel print-schema` command above.
 - [migrations/202612041200_connect_links](./migrations/202612041200_connect_links/) — `connect_codes`, the SHA-256 digest of each one-use connect code with its opaque sandbox ID, project, branch, expiry and use time; `connect_links`, one row for each successful exchange with its token digest, machine description, replacement time and online state columns, and a partial unique index that keeps one current link for each sandbox; and `connect_replicas`, one heartbeat row for each API replica. Codes and links cascade with their project. `connect_codes_expiry_idx` and the partial `connect_links_retention_idx` serve the connect step of `mkc-api prune`. Apart from the replacement time, no query updates a link after its insert, and no query inserts or updates `connect_replicas`, yet.
-- [build schema](./src/schema/build.rs) and [build output schema](./src/schema/build_output.rs) — `builds`, attempt-fenced publish launch intent, and the grants, log chunks and checks that cascade with their build.
+- [build schema](./src/schema/build.rs) and [build output schema](./src/schema/build_output.rs) define `builds`, attempt-fenced publish launch intent, and the `build_upload_grants`, `build_log_chunks` and `build_checks` rows that cascade with their build.
 - [publication schema](./src/schema/publication.rs), [publication event schema](./src/schema/publication_events.rs) and [screen selection schema](./src/schema/publication_screens.rs) — `publications`, `publication_files`, `blobs`, `publication_events`, `catalogue_grants`, `publication_branch_aliases` and `publication_screen_views`; expiry keeps the publication row and `publication_events` and deletes the files, grants and screen views that reference the publication.
 - [slug schema](./src/schema/slug.rs) — the workspace and project slug claim registries.
 - [migrations/202609171200_retention_indexes](./migrations/202609171200_retention_indexes/) — the partial indexes behind the bounded retention and collection candidate reads: attempt deadlines, retained ages, collectible blobs by grace and by tombstone, and undelivered dead letters.
