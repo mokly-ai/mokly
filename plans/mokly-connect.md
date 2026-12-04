@@ -594,6 +594,9 @@ where it says so.
   Changed on 2026-12-04 from my call of the same day, under which the API
   named the server in each turn, to follow the agents panel's call. Needed by
   agents-panel Milestone 33.
+  The server is the top-level command `mokly mcp`. The runner's own MCP
+  helper is the hidden argument under `connect`, so the two names never
+  clash. My call of 2026-12-04.
 - **The agent programs.** `connect` finds `claude` on its `PATH` and gives
   its path to the runner. The runner offers it only at its exact pin, and the
   session template installs that version (D5). `connect` logs one line for
