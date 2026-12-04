@@ -75,7 +75,7 @@ filter = { only_tables = ["^build_upload_grants$", "^build_log_chunks$", "^build
 [print_schema.agent_sessions]
 file = "crates/mkc-db/src/schema/agent_sessions.rs"
 with_docs = true
-filter = { only_tables = ["^agent_sessions$", "^agent_session_messages$", "^agent_session_events$"] }
+filter = { only_tables = ["^agent_branches$", "^agent_sessions$", "^agent_session_messages$", "^agent_session_events$"] }
 
 [print_schema.agent_runner]
 file = "crates/mkc-db/src/schema/agent_runner.rs"

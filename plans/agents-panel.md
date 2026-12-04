@@ -1406,6 +1406,39 @@ My calls of 2026-12-04, from the questions of the docs implementor:
   sandbox, as the pill does. While a paused or lost sandbox resumes or starts
   again, the stage keeps that publication until serve is ready.
 
+**Calls from the mockups of Milestone 30**
+
+My calls of 2026-12-04, from the problems that the drawings showed:
+
+- The chip of a changed file at a turn's foot opens that file's diff inline,
+  under the turn. Reason: the panel must show a diff for each changed file,
+  and the earlier drawings kept the diff beside its turn.
+- The cloud's own bar, which shows while a branch has no ready publication,
+  also draws the + joined to its branch selector. Reason: decision 180 joins
+  the + to the branch selector, and a start needs no publication.
+- Below 73.75rem, where the package's right panel is 284px, the Agent tab is
+  412px wide. Reason: the tab stays 128px wider than Inspect at every width.
+- The branch selector drawings list the agent branch with its state.
+- The New branch dialog's field says "Message Claude", as the Agent tab's
+  composer does.
+- The sign-in notice says "Sign in with GitHub again to send a message",
+  with **Sign in with GitHub**.
+- A reviewer on a branch that Mokly did not make reads "No sessions on this
+  branch".
+- Only the shown session tab draws its ×, as the drafts do. Other tabs
+  shorten first.
+- The session history lists every session of the branch, newest first, with
+  its starter. A hidden session also says Hidden.
+- Start from shows each branch's detail under its name, as the registered
+  list draws a checked row.
+- On a phone, the New branch dialog is a bottom sheet with Close.
+- Open pull request is a secondary button. A narrow branch line shortens the
+  start branch's name and gives the full name as a tooltip.
+- The Paused pill shows the short SHA of the publication on the stage.
+- The limit refusal shows on a message to a paused branch. The composer keeps
+  the message, and the refusal's rows are not links.
+- The panel's overage line keeps its words, because it names no period.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their

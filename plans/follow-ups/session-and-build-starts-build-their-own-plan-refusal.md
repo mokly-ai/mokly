@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from branch `calummoore/agents-panel-m4-session-records-and-rest-n1pn`, review finding 167.
-- **Location:** `crates/mkc-api/src/builds/scheduling.rs:33`, `crates/mkc-api/src/agent_sessions/writes.rs`.
+- **Location:** `crates/mkc-api/src/builds/scheduling.rs:33`, `crates/mkc-api/src/agent_sessions/starts.rs`.
 - **Reason:** The fix changes the build service, which the agent session branch does not otherwise change.
 
 - **Background:** `billing-plan-gates.md` refuses a build request and an agent session start on a private project of a Free workspace with `plan-required` and `data: {requiredPlan: "team", feature: "private-projects"}`. Both starts call `Plan::allows_publication` with the project visibility.
