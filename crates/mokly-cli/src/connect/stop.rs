@@ -1,8 +1,15 @@
 //! Stop tokens for graceful and forced shutdown.
 
+use std::time::Duration;
+
 use tokio_util::sync::CancellationToken;
 
-/// The first signal requests a goodbye. The second signal forces exit.
+use super::signals::StopSignals;
+
+/// Signals that arrive less than this interval after the first count as copies.
+pub const SIGNAL_COPY_WINDOW: Duration = Duration::from_millis(1_000);
+
+/// The first signal requests a goodbye. A later signal forces exit once the window ends.
 #[derive(Clone, Default)]
 pub struct Stop {
     pub(super) requested: CancellationToken,
@@ -10,6 +17,20 @@ pub struct Stop {
 }
 
 impl Stop {
+    /// Follow the signal source until a signal forces exit or the source ends.
+    pub(super) async fn follow(&self, signals: &mut dyn StopSignals) {
+        let Some(first) = signals.next().await else {
+            return;
+        };
+        self.request();
+        while let Some(delivered) = signals.next().await {
+            if Duration::from_millis(delivered.saturating_sub(first)) >= SIGNAL_COPY_WINDOW {
+                self.force();
+                return;
+            }
+        }
+    }
+
     /// Request orderly shutdown of the link and the serve process.
     pub fn request(&self) {
         self.requested.cancel();

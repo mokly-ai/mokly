@@ -2,6 +2,8 @@
 
 use std::process::ExitCode;
 use std::sync::Arc;
+#[cfg(unix)]
+use std::{env, path::Path, time::Duration};
 
 use mokly_cli::codes::Code;
 use mokly_cli::grammar::Connect;
@@ -17,10 +19,11 @@ use {
     mokly_cli::connect::backoff::{RandomJitter, TokioPause},
     mokly_cli::connect::checkout::{CheckoutError, CheckoutReader, GitCheckout},
     mokly_cli::connect::exchange::HttpExchange,
+    mokly_cli::connect::lifecycle::{CommandLifecycle, Lifecycle},
     mokly_cli::connect::lines::{Output, Reporter},
     mokly_cli::connect::origin::LoopbackOrigin,
     mokly_cli::connect::platform::platform,
-    mokly_cli::connect::run::{ConnectRun, Prepared, Services},
+    mokly_cli::connect::run::{Prepared, Services},
     mokly_cli::connect::runner::mcp::SystemMcpFile,
     mokly_cli::connect::runner::settings::{ClaudeLookup, PathClaude, RunnerInputs},
     mokly_cli::connect::runner::supervisor::ComposedRunner,
@@ -28,8 +31,8 @@ use {
     mokly_cli::connect::serve::report::PlainReport,
     mokly_cli::connect::serve::select::{SelectedCli, SystemProbe},
     mokly_cli::connect::settings::{Settings, SystemHostName},
+    mokly_cli::connect::signals::SystemSignals,
     mokly_cli::connect::state::{self, MachineIds, StateFolder},
-    mokly_cli::connect::stop::Stop,
     mokly_cli::connect::warnings::{WarningLayer, WarningSink},
     mokly_cli::output::warning_line,
     mokly_cli::version::VERSION,
@@ -39,9 +42,7 @@ use {
     mokly_link::wire::exchange::Platform,
     mokly_link::wire::status::ServeSource,
     mokly_platform::processes::{ProcessGroups, SystemProcessGroups},
-    std::{env, path::Path, time::Duration},
-    tokio::signal::unix::{Signal, SignalKind, signal},
-    tokio_util::task::AbortOnDropHandle,
+    mokly_sidecar::process_clock::SystemClock,
     tracing_subscriber::{Registry, layer::SubscriberExt},
 };
 
@@ -99,6 +100,14 @@ pub(super) fn run(
             return ExitCode::FAILURE;
         }
     };
+    let Ok(exchange) = HttpExchange::new(Duration::from_secs(30)) else {
+        output.stderr(&style.error(
+            Code::ServerFailed,
+            "The Connect HTTP client could not start.",
+            redactor,
+        ));
+        return ExitCode::FAILURE;
+    };
     let Some(prepared) = prepare(
         options,
         settings,
@@ -110,27 +119,7 @@ pub(super) fn run(
     ) else {
         return ExitCode::FAILURE;
     };
-    let Ok(runtime) = tokio::runtime::Builder::new_multi_thread()
-        .worker_threads(2)
-        .enable_all()
-        .build()
-    else {
-        output.stderr(&style.error(
-            Code::ServerFailed,
-            "The Connect runtime could not start.",
-            redactor,
-        ));
-        return ExitCode::FAILURE;
-    };
-    let Ok(exchange) = HttpExchange::new(Duration::from_secs(30)) else {
-        output.stderr(&style.error(
-            Code::ServerFailed,
-            "The Connect HTTP client could not start.",
-            redactor,
-        ));
-        return ExitCode::FAILURE;
-    };
-    let command: &dyn ConnectRun = &Services {
+    let command = Services {
         exchange: &exchange,
         machine: &LinkMachine,
         origin: &LoopbackOrigin,
@@ -146,27 +135,14 @@ pub(super) fn run(
         serve_pause: &TokioPause,
         runner_pause: &TokioPause,
         jitter: &RandomJitter,
+        warnings: warnings.clone(),
+    };
+    let lifecycle: &dyn Lifecycle = &CommandLifecycle {
+        command: &command,
+        signals: &SystemSignals::new(Arc::new(SystemClock::new())),
         warnings,
     };
-    let exit = runtime.block_on(async {
-        let (Ok(interrupt), Ok(terminate)) = (
-            signal(SignalKind::interrupt()),
-            signal(SignalKind::terminate()),
-        ) else {
-            output.stderr(&style.error(
-                Code::ServerFailed,
-                "Connect could not handle terminal signals.",
-                redactor,
-            ));
-            return ExitCode::FAILURE;
-        };
-        let stop = Stop::default();
-        let _signals =
-            AbortOnDropHandle::new(tokio::spawn(listen(interrupt, terminate, stop.clone())));
-        ExitCode::from(command.run(&prepared, style, redactor, output, &stop).await)
-    });
-    runtime.shutdown_timeout(Duration::from_secs(1));
-    exit
+    ExitCode::from(lifecycle.run(prepared, style, redactor, output))
 }
 
 #[cfg(unix)]
@@ -256,21 +232,6 @@ fn prepare(
         checkout_id,
         runner,
     })
-}
-
-#[cfg(unix)]
-async fn listen(mut interrupt: Signal, mut terminate: Signal, stop: Stop) {
-    for first in [true, false] {
-        tokio::select! {
-            _ = interrupt.recv() => {}
-            _ = terminate.recv() => {}
-        }
-        if first {
-            stop.request();
-        } else {
-            stop.force();
-        }
-    }
 }
 
 fn unsupported(style: &Style, redactor: &Redactor, terminal: &dyn Terminal) -> ExitCode {

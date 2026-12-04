@@ -922,8 +922,12 @@ where it says so.
 - **Platforms.** `mokly-cli` depends on the agent-runner crates only on Unix
   targets, because agent-runner does not build on Windows. On Windows,
   `connect` refuses with one plain line. v1 tests Linux only.
-- **The end.** `SIGINT` or `SIGTERM` sends the goodbye, stops each running
-  turn, stops serve, and exits with code 0. A second signal exits at once.
+- **The end.** `SIGINT`, `SIGTERM`, or `SIGHUP` sends the goodbye, stops each
+  running turn, stops serve, and exits with code 0. A signal within one second
+  of the first is a copy of it. A later signal exits at once. Changed on
+  2026-12-04 by the fixes after merge of Milestone 6: `SIGHUP` counts, as in
+  serve, and copies count once, as in build, because a closed terminal and the
+  npm launcher send copies.
 - **An end from the host.** The host closes the link when the sandbox record
   ends: the sandbox is lost (decision 151 A) or destroyed. `connect` then
   logs the reason, stops serve, and exits. A pause is not an end.
@@ -1190,28 +1194,69 @@ Depends on: 3, 5
       two threads on one runner channel, and a reconnect that resends
       unconfirmed events. Use stub agent programs.
       Branch: `calummoore/mokly-connect-m6-embedded-runner-s6ci`.
-- [ ] Fix after merge: `connect` treats `SIGHUP` as it treats `SIGTERM`, as
+- [x] Fix after merge: `connect` treats `SIGHUP` as it treats `SIGTERM`, as
       serve does, and the Ends section of `docs/protocol/mokly-connect.md`
       says so. `connect` keeps its own signal handling and never calls
       `runner_cli::shutdown_signal()`. Today a closed terminal's `SIGHUP`
       ends `connect` with no drop guard, so agent process groups and the
       serve session can outlive it. The plan orchestrator's call of
       2026-12-04, from the checks of review round 2 of Milestone 6.
-- [ ] Fix after merge: `connect` deletes the run folder itself at the end, and
+      Branch: `calummoore/mokly-connect-m6-fix-after-merge-lfmj`.
+- [x] Fix after merge: `connect` deletes the run folder itself at the end, and
       it prints the cause of a failed deletion as a warning, by the decision
       that each recovered failure prints its cause. Today only the drop of
       the folder deletes it, and the drop ignores every error. The plan
       orchestrator's call of 2026-12-04, from the checks of review round 2
       of Milestone 6.
-- [ ] Fix after merge, item 308 of Milestone 6, option B: the two-signal
+      Branch: `calummoore/mokly-connect-m6-fix-after-merge-lfmj`.
+- [x] Fix after merge, item 308 of Milestone 6, option B: the two-signal
       process test proves that the second real signal, not the end of the
       graceful stop, ends `connect`. The binary turns the operating system's
       signals into a controlled source, and the library holds the logic of
       the first and the second signal, so a test can hold the graceful stop
       until the second signal has ended the command. The same test must also
-      catch a return of item 301's defect on each run: before the fix of
-      `82839c7b4`, it failed only on the seventh run. My call of 2026-12-04,
-      because the review found it after the second fix round.
+      catch a return of item 301's defect: before the fix of `654550ce8`, it
+      failed only on the seventh run. My call of 2026-12-04, because the
+      review found it after the second fix round. I removed "on each run" on
+      2026-12-04, in my answer to item 320 of the fix-after-merge branch.
+      Branch: `calummoore/mokly-connect-m6-fix-after-merge-lfmj`.
+
+Calls of the fix-after-merge workspace, 2026-12-04, for the TODOs above. The
+library owns the end of a run: the runtime, the stop signals, the wait for
+the runtime's tasks, and the deletion of the run folder. Reason: a test then
+runs the real end with signals from a channel and a graceful stop that waits
+for the test. The real binary has no such wait, so the process test keeps the
+real-process checks and sends `SIGHUP` first.
+
+A current-thread runtime was tried and withdrawn the same day, after the plan
+orchestrator's check. Reason for the try: the runtime's end would then drop
+each agent task on the command's own thread, so a test catches a return of
+item 301's defect on each run. The old test caught such a return in only 2 of
+20 runs, and the new test in 1 of 20 on the 2-worker runtime.
+
+Reason for the withdrawal: agent-runner at `ae0c8c4` blocks its async thread.
+On Linux, each runner start waits while `notify` walks every folder of the
+checkout, and the walk repeats every 10 seconds while the watch fails. On one
+thread, that walk stalls the link and the screens.
+
+The plan orchestrator's calls of 2026-12-04, on items of the branch:
+
+- Item 320, option A: keep the 2-worker runtime and the one-second wait, and
+  catch a return of item 301's defect without "on each run". Reason: the wait
+  ends every agent in practice, and each exact option needs a second runtime
+  or an agent-runner change. Moving the runner's blocking work off its async
+  thread becomes an agent-runner follow-up item, with decision 207 A.
+- Item 325, option D: a stop signal within one second of the first counts as
+  the same request, as in build. Reason: a closed terminal sends two `SIGHUP`
+  copies, and the npm launcher forwards more, so one terminal close forced
+  the stop. Item 321, option E: a dedicated `signal-hook` thread reads the
+  signals, as in build, so a blocked command thread loses no request.
+- Item 324, option D: the forced stop waits at most one second for the
+  runtime to drop the agent tasks before it deletes the run folder. The
+  status line of `docs/protocol/mokly-connect.md` names this limit. A runner
+  that confirms each agent's exit becomes a follow-up item.
+
+Evidence of the branch: `.context/mokly-connect/m6-fix/` in its workspace.
 
 ## Milestone 7: Codes and links in Postgres
 

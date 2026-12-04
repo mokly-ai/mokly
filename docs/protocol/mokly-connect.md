@@ -1,6 +1,6 @@
 # Mokly Connect
 
-Status: The host origin for serve is not built yet. [Milestone 5](../../plans/mokly-connect.md#milestone-5-the-connect-command-with-serve) passes the host origin to serve after [decision 200](../../plans/mokly-connect.md#200-who-builds-the-local-mode-work-that-v1-needs-open) of that plan.
+Status: The host origin for serve is not built yet. [Milestone 5](../../plans/mokly-connect.md#milestone-5-the-connect-command-with-serve) passes the host origin to serve after [decision 200](../../plans/mokly-connect.md#200-who-builds-the-local-mode-work-that-v1-needs-open) of that plan. A forced stop does not yet wait for each agent process to end before it deletes the private folder of the run and exits. [Milestone 6](../../plans/mokly-connect.md#milestone-6-the-embedded-runner) of that plan records the fix.
 
 `mokly connect` links a checkout to a host over the
 [connect link](./mokly-connect-link.md). It starts a `mokly serve` for the
@@ -194,17 +194,22 @@ keep the form of the [terminal error contract](./mokly-terminal-errors.md).
 
 ## Ends
 
-On `SIGINT` or `SIGTERM`, the command sends the goodbye status line, stops
-each running agent process, stops serve, closes the socket with code 1000,
-and exits with status 0. After the goodbye, the command sends no status line
-for a change of serve or of the branch. A second signal exits at once with
-status 0.
+On `SIGINT`, `SIGTERM`, or `SIGHUP`, the command sends the goodbye status line,
+stops each running agent process, stops serve, closes the socket with code
+1000, and exits with status 0. After the goodbye, it sends no status line for a
+change of serve or of the branch. A signal within one second of the first is a
+copy of it. A later signal ends each agent process and serve at once, with
+status 0. Decision: `SIGHUP` counts, as in serve, and copies count once, as in
+build, because a closed terminal and the npm launcher send copies.
 
 The host ends the link with close code 4403 or 4409, or with a 401 answer to
 an upgrade. The command then prints the `ended by the host` line, stops each
 running agent process, stops serve, and exits with status 0. Decision: status
 0, because the host asked for the end, so a supervisor must not start the
 command again.
+
+Before it exits, after the agents end, it deletes the private folder of the run.
+A failure prints `! Connect could not delete the agent runner files: <reason>.`
 
 A lost socket does not end the command. Serve and the agent processes keep
 running, and the command reconnects with the delay of

@@ -117,7 +117,8 @@ pub(super) struct ServePause {
     pub(super) release: oneshot::Sender<()>,
 }
 
-struct LowJitter;
+/// Start retry delays at their minimum.
+pub(super) struct LowJitter;
 
 impl Jitter for LowJitter {
     fn nanos(&self, _: u64) -> u64 {
@@ -125,7 +126,8 @@ impl Jitter for LowJitter {
     }
 }
 
-struct NoCheckoutCli;
+/// Select the bundled CLI without checking the checkout.
+pub(super) struct NoCheckoutCli;
 
 #[async_trait]
 impl CliProbe for NoCheckoutCli {
@@ -241,7 +243,8 @@ impl Running {
     }
 }
 
-struct IdleRunner;
+/// Wait for shutdown without starting an agent.
+pub(super) struct IdleRunner;
 
 #[async_trait]
 impl EmbeddedRunner for IdleRunner {
