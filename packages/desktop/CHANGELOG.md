@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.6.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.5.0...desktop-v0.6.0) (2026-12-04)
+
+
+### Features
+
+* **app:** add Create workspace to the viewer and a way back ([#686](https://github.com/mokly-ai/mokly/issues/686)) ([5ce5d15](https://github.com/mokly-ai/mokly/commit/5ce5d15617f99f1aff4b3f666d59fc08c24f76b0))
+* **cloud:** add the live channel and live build updates ([#704](https://github.com/mokly-ai/mokly/issues/704)) ([e3f3c91](https://github.com/mokly-ai/mokly/commit/e3f3c91a1d3eb7d0c5541fb221ea40b0e13d9950))
+* **storybook:** support Storybook projects and the Vite adapter ([#664](https://github.com/mokly-ai/mokly/issues/664)) ([e7631be](https://github.com/mokly-ai/mokly/commit/e7631becff6bceedc0b64a2a218b4523b9e402fc))
+* **ui:** draw each comparison evidence file as a card ([#714](https://github.com/mokly-ai/mokly/issues/714)) ([a1c740c](https://github.com/mokly-ai/mokly/commit/a1c740caaa9ce66047d5225fd777597fd4d1e846))
+* **viewer:** keep the canvas view across entries of the same layout ([#691](https://github.com/mokly-ai/mokly/issues/691)) ([34d63bc](https://github.com/mokly-ai/mokly/commit/34d63bcf64feb2b67bcecd0064d745a50b73c221))
+* **viewer:** show how long a build ran on its card ([#694](https://github.com/mokly-ai/mokly/issues/694)) ([9feb888](https://github.com/mokly-ai/mokly/commit/9feb888ea08ce43e697b60a621683ed709671e06))
+
+
+### Bug Fixes
+
+* **ui:** let the whole viewer top bar move the Mac window ([#692](https://github.com/mokly-ai/mokly/issues/692)) ([8e8b3d0](https://github.com/mokly-ai/mokly/commit/8e8b3d08b91f2374ec895dd2b8f24288cc4f6fe8))
+
 ## [0.5.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.4.1...desktop-v0.5.0) (2026-12-03)
 
 
