@@ -1893,8 +1893,10 @@ Depends on: none
 - [ ] Item 158 B: the send route refuses blank text and drops the
       16,000-character limit. State both rules in `agent-sessions.md`, and
       close `plans/follow-ups/agent-session-message-text-rule.md`.
-- [ ] Item 171 A: the `testing` skill change runs in its own workspace on
-      `Firna-AI/skills`. Link its pull request here when it merges.
+- [x] Item 171 A: the `testing` skill change ran in its own workspace on
+      `Firna-AI/skills`:
+      [pull request #116](https://github.com/Firna-AI/skills/pull/116),
+      merged on 2026-12-04 as `6aca0f9`. Its follow-up item is deleted.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

@@ -14,7 +14,7 @@
   - **A.** Send a valid build request body with the `text/plain` header, and keep a separate case for an empty object. Effort: Small.
   - **B.** Rely on the session route's case, which now sends a valid body, because the header check is shared. Effort: Small.
 - **Left out:** A unit test of the private `json_body` helper, which the `testing` skill forbids.
-- **Wider fix:** None, because the extended item `plans/follow-ups/gate-test-release-order-proof.md` proposes the shared rule.
+- **Wider fix:** None, because the shared `testing` skill states the rule since `Firna-AI/skills` pull request #116 (decision 171 A, merged 2026-12-04).
 - **Previous examples:** Review finding 169 on the same branch, for the session start.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because the test is outside the branch's diff.

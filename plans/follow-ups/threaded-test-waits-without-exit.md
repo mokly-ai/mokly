@@ -116,9 +116,9 @@
   - `plans/follow-ups/indexed-overlap-test-hangs-serially.md`: the recorded
     barrier wait. Its option B is the deadline that option C here gives a wait
     that no thread end can break.
-  - `plans/follow-ups/gate-test-release-order-proof.md`: it also asks the user
-    for a rule in the shared `testing` skill, for tests of gates that a signal
-    opens. Change the skill once for both answers.
+  - The shared `testing` skill gained its rule for tests of waits that a
+    signal opens in `Firna-AI/skills` pull request #116 (2026-12-04). A skill
+    change for this item extends that rule.
   - `plans/follow-ups/indexed-results-helper.md`: its option C moves the
     projection overlap test, a recorded case here, to a new shared helper. The
     moved test must keep the start sender that its held thread owns and the
