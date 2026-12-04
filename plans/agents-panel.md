@@ -6,7 +6,8 @@ design and the milestones below predate it until Milestone 30 rewrites them. The
 the `plans` skill says. Cal approved the plan on 2026-12-02 ("impl the
 plan"). Decisions 15 and 17 are open. Decision 15 also governs the plan
 `mokly-connect` and the later desktop plan. The sandbox milestones wait for
-the separate plan `mokly-connect` (decision 12).
+the separate plan `mokly-connect` (decision 12), which Cal approved on
+2026-12-04 and which now runs in its own workspace.
 
 Mokly Cloud has no way to change a screen from the viewer. This change adds
 phase 3, "Edit", of the [product direction](../docs/product-direction.md): an
