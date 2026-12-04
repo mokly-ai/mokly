@@ -1,6 +1,6 @@
 # Connected Machines
 
-Status: Not built yet. [Milestone 7](../../../plans/mokly-connect.md#milestone-7-codes-and-links-in-postgres) builds the codes, the link records and the exchange, [Milestone 8](../../../plans/mokly-connect.md#milestone-8-link-listener) builds the link upgrade, the online state and the link's own check, [Milestone 9](../../../plans/mokly-connect.md#milestone-9-replicas-and-kubernetes) builds the replica routing, the Service and the link cap, and [Milestone 10](../../../plans/mokly-connect.md#milestone-10-link-notices) builds the notices.
+Status: Not built yet. [Milestone 7](../../../plans/mokly-connect.md#milestone-7-codes-and-links-in-postgres) builds the codes, the link records and the exchange, [Milestone 8](../../../plans/mokly-connect.md#milestone-8-link-listener) builds the link upgrade, the online state and the link's own check, and [Milestone 9](../../../plans/mokly-connect.md#milestone-9-replicas-and-kubernetes) builds the replica routing, the Service and the link cap.
 
 Mokly Cloud is a host of the public [connect link](../mokly-connect-link.md).
 A branch sandbox is the E2B sandbox that holds the checkout of one branch for
@@ -132,12 +132,41 @@ because only the replica that holds a socket runs the link's own check.
 
 ## Notices
 
-A trigger on the link records sends a live notice for each change of a link:
-online, offline, serve state, branch, goodbye and end. The notice kind is
-`connect-link`. Its `id` is the link ID. Its `sequence` grows with each
-change of the link. The trigger calls `mkc_live_notice` in the write
-transaction, so a rolled-back write sends no notice. The agents panel names
-the read that follows a notice.
+Writes of a link send [live notices](./live-channel.md#notices) of kind
+`connect-link` to the live sockets of its project. The `id` of a notice is the
+link ID.
+
+The creation of a link sends a notice with `sequence` 0. A later write sends a
+notice when it changes one of these values of the link:
+
+- whether the link is online
+- the replica that holds its socket
+- the serve state, with its source, version and retry delay
+- the branch of the checkout
+- the goodbye
+- the end
+- the replacement by a new exchange
+
+Each such write adds one to the `sequence` of the link. Its notice carries the
+new `sequence`. Such a write sends one notice for each link that it changes,
+also when it changes several of these values.
+
+A write that changes none of these values sends no notice and keeps the
+`sequence`. The time of the last online change is not one of these values. A
+rolled-back write sends no notice and keeps the `sequence`. The deletion of a
+link sends no notice.
+
+The state of a link comes from the read of the current link of its sandbox.
+The current link of a sandbox is its link that no exchange has replaced. The
+read returns that link also when it is offline or ended. The read gives the
+link ID, the creation time, whether the link is online, the time of the last
+online change and the replica. It also gives the serve state, the branch of the
+checkout, the time of the goodbye and the time of the end.
+
+A notice names a link, but this read takes a sandbox. An exchange replaces the
+earlier link of a sandbox and creates the new link in one transaction. So the
+notice of the earlier link tells a reader of the sandbox that its current link
+changed. The agents panel names the read that follows a notice.
 
 ## Turn Cap
 
