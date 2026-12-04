@@ -62,8 +62,9 @@
     output holds at most 16 MiB of before documents that repeat a current
     document, until it knows which ones the before side embeds. It keeps the
     rest in the private stage, "and no such file enters the output".
-  - The comparison writer of a build with Changes defers equal before
-    documents that the scan has yet to retain. It holds the bytes of
+  - In a build with Changes and a comparable or removed entry, the
+    comparison writer defers equal before documents that the scan has yet
+    to retain. It holds the bytes of
     inspected documents in a buffer of up to 16 MiB and spills any that
     exceed the remaining budget. `DeferredDocuments::save`
     creates the files, and `DeferredDocuments::write_embedded` removes their

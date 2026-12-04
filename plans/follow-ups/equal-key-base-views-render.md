@@ -224,7 +224,7 @@
     unsupported input stays hidden, as the render cache already allows
     today. It changes
     `docs/protocol/mokly-comparison.md` (Sides),
-    `docs/protocol/mokly-comparison-serving.md` (line 160, "renders both
+    `docs/protocol/mokly-comparison-serving.md` (line 185, "renders both
     sides"), `docs/protocol/mokly-comparison-capture.md`,
     `docs/protocol/mokly-base-preparation.md` (early renders),
     `docs/protocol/mokly-runtime.md` (render graph and cache), and
@@ -286,7 +286,8 @@
 - **Wider fix:** B. It makes the existing key sharing hold in every phase, not
   only while the cache holds the composition.
 - **Previous examples:** #671 skips snapshot renders that the comparison proved
-  equal (`crates/mokly-static/src/comparison_files.rs:47-70`). Serve's proven
+  equal (the document loop of `write_before`,
+  `crates/mokly-static/src/comparison_files.rs:74-97`). Serve's proven
   view reuse (`docs/protocol/mokly-changes-serving.md:78-110`).
 - **Related:**
   - `plans/follow-ups/side-specific-render-store-identity.md`: option A here

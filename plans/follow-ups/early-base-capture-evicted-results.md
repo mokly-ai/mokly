@@ -100,7 +100,7 @@
   - By line 23 of that page, memory use stays bounded independently of
     repository size. By lines 194-195, each early render ends before its
     classification ends.
-  - By `docs/protocol/mokly-comparison-serving.md:50` to line 53, the base
+  - By `docs/protocol/mokly-comparison-serving.md:55` to line 57, the base
     capture has its own 256 MiB bound beside the render cache. By
     `docs/protocol/mokly-comparison-capture.md:33-37`, the capture
     window takes the smaller of the worker count and the sidecar capacity. The

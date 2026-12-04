@@ -14,8 +14,8 @@ pub(crate) struct DocumentFact {
     pub(crate) before_embed_markup: bool,
 }
 
-/// The facts of every compared before document. A route without a record has
-/// the default fact, so the writer reads it and writes it.
+/// The facts of every compared before document. The default fact for an
+/// unrecorded route does not prove byte equality.
 #[derive(Default)]
 pub(crate) struct DocumentFacts<'a> {
     routes: BTreeMap<&'a str, DocumentFact>,

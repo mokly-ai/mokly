@@ -50,5 +50,6 @@
   - `plans/follow-ups/cloud-removed-detail-source.md`: its removed-screen check needs a public catalogue.
   - `plans/follow-ups/viewer-credential-rule.md`: its A and C describe the credential rule in the READMEs and `fetchJson` comment. Option B here changes that wording by adding a host transport. Option B there reverses the 2026-11-12 standalone rule and removes the cookie that B here keeps.
   - `plans/follow-ups/cloud-comparison-check-after-deploy.md`: a post-merge check of comparisons and removed previews in deployed Mokly Cloud. The package-owned reads of this item carry no cookie, so that check needs a public project. Neither item waits for the other.
+  - `plans/follow-ups/private-comparison-after-read-unchecked.md`: it checks that each pane read of a private comparison sends no credentials and gets 401. Options B and C here give those reads a host transport, so that check then changes its expectation. Neither item waits for the other.
 - **Recommendation:** A. A partitioned cookie restores private current screens inside the app in every current browser with no token in a URL. B is still needed for private Changes, and D protects the codebase best.
 - **Action:** ask the user, because the recommended option changes the cookie rule of `docs/protocol/cloud/catalogue-hosting.md`, and the user deferred this choice on 2026-11-01.

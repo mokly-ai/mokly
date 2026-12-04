@@ -27,5 +27,6 @@
 - **Wider fix:** None. The restore is in `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`.
 - **Previous examples:** None found.
 - **Related:** `plans/follow-ups/private-comparison-overlay-blocks-current.md`, same code. Both answers change one card in `stage.tsx`.
+  `plans/follow-ups/private-comparison-after-read-unchecked.md`: its browser step finds the title of that card, "Open the catalogue in its own tab", which each option here rewords. Neither item waits for the other.
 - **Recommendation:** C. It keeps the card's title form, and it gives one recovery that works on every platform.
 - **Action:** ask the user, because this is new user-facing text that no requirement states.

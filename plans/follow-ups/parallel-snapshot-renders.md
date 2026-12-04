@@ -7,7 +7,7 @@
   dropped the parallel reads of the comparison writer on 2026-12-02. The
   agent session that runs the official performance checks and merges for Cal
   allowed the drop.
-- **Location:** `crates/mokly-static/src/comparison_files.rs:48-73` (the
+- **Location:** `crates/mokly-static/src/comparison_files.rs:75-100` (the
   document loop of `write_before`),
   `crates/mokly-static/src/comparison_deferred.rs:73-92` (the loop of
   `write_embedded`), `crates/mokly-static/src/assembly_views.rs:24-50` (the
@@ -30,7 +30,7 @@
     planned document and no generated resource. Then
     `EmbeddedDocuments::contains`, at lines 33-35, accepts every route, so
     the writer writes every deferred route. The rule "Before Side Of A
-    Build", at `docs/protocol/mokly-comparison-serving.md:77-79`, requires
+    Build", at `docs/protocol/mokly-comparison-serving.md:102-104`, requires
     it.
   - **Ordered stream:** `RenderGeneration::schedule_comparison_stream`, at
     `crates/mokly-graph/src/types.rs:215`. On the worker pool,
@@ -48,13 +48,13 @@
 - **Background:**
   - For each before route in route order, `write_before` calls the
     checkpoint of the stage writer and picks one of three paths with no read,
-    at `crates/mokly-static/src/comparison_files.rs:48-63`. It takes the byte
+    at `crates/mokly-static/src/comparison_files.rs:75-90`. It takes the byte
     equality and `before_embed_markup` of each document from the view
     comparison, through `crates/mokly-static/src/comparison_facts.rs`.
     `before_embed_markup` is true when the before document holds a frame
     element, which is an `iframe`, `frame`, `object`, or `embed` element, or
     a `base` element. The writer keeps the eligibility rules of its function
-    `same_document`, at `comparison_files.rs:110-146`.
+    `same_document`, at `comparison_files.rs:137-173`.
     - Write: the route is not an equal document. A route without a
       comparison record takes this path too. The writer renders it, collects
       its embedded routes, and writes it.
@@ -62,17 +62,17 @@
       true. The writer renders it and collects its embedded routes. It
       writes it when an earlier document or the document itself embeds it,
       because it collects the embedded routes of the document first, at
-      `comparison_files.rs:65-68`. It also writes it when the keep-all
+      `comparison_files.rs:92-95`. It also writes it when the keep-all
       fallback is already set, because `EmbeddedDocuments::contains` then
       accepts every route. It defers it with its bytes otherwise.
     - Skip: the route is an equal document whose `before_embed_markup` is
       false. The writer reads nothing and defers the route by its name. This
       is the Skip decision of `write_before`,
-      `if equal && !fact.before_embed_markup`, at line 60.
+      `if equal && !fact.before_embed_markup`, at line 87.
   - After the documents, the writer copies the before resources and the
-    public files, at `comparison_files.rs:74-95`. It scans each public file
+    public files, at `comparison_files.rs:101-122`. It scans each public file
     that can be a document for its embedded routes. Then
-    `EmbeddedDocuments::check_resources`, at line 96, checks the addresses
+    `EmbeddedDocuments::check_resources`, at line 123, checks the addresses
     under `mokly-generated/` for the keep-all fallback. Then
     `write_embedded`, at
     `crates/mokly-static/src/comparison_deferred.rs:67-97`, writes each
@@ -81,7 +81,7 @@
     deferred route under the keep-all fallback. It renders a Skip route at
     that time, at lines 87-90.
   - The writer renders one document at a time: `generation.render` at
-    `comparison_files.rs:64` and `comparison_deferred.rs:88`. A checkpoint
+    `comparison_files.rs:91` and `comparison_deferred.rs:88`. A checkpoint
     comes before each one. When the before generation is the base capture, a
     kept view restores, and each other view renders through the source of
     the capture, on the calling thread. A base without a capture renders each
@@ -127,8 +127,11 @@
       holds no frame element to the Skip path, through a fact then named
       `before_frames`. Commit `4719edf23` renamed the fact
       `before_embed_markup` and made it count the `base` element too. No
-      current page of #709 holds either element, so on #709 every route
-      takes the Skip path, and the writer renders none.
+      current page of #709 holds either element. So until 2026-12-03, every
+      route of #709 took the Skip path, and the writer rendered none. Since
+      2026-12-03, `write_before` does not run on #709. #709 has no comparable
+      or removed entry, and such a build writes no file into its comparison
+      generation.
     - One render at a time kept 59 % of the 4 CPUs busy, because the core
       composes while the sidecar renders.
     - The page writes, on the ordered stream, reached a render concurrency
@@ -173,7 +176,7 @@
       route that `EmbeddedDocuments::contains` accepts: a route that a before
       document or a copied public file embeds, or every deferred route under
       the keep-all fallback. That fallback has three triggers, under "Before
-      Side Of A Build" in `docs/protocol/mokly-comparison-serving.md:77-79`:
+      Side Of A Build" in `docs/protocol/mokly-comparison-serving.md:102-104`:
       a local embed address that the scan cannot resolve, a `<base href>`
       that it cannot resolve, and an address under `mokly-generated/` that
       names no planned document and no generated resource. The answer of
@@ -367,6 +370,10 @@
     a rule that each measurement shows a count of the changed path. A
     measurement of this item needs a workload whose views change. Neither
     item waits for the other.
+  - [snapshot-resource-copies.md](./snapshot-resource-copies.md): it
+    measures the copies of the before resources, the public files, and the
+    viewer faces, which option B here keeps on the calling thread. A fix
+    there changes those loops. Neither item waits for the other.
 - **Recommendation:** B. It reuses the ordered stream of the page writes,
   keeps the files, the `sameDocument` marker, and the first error, and saves
   about a sixth of the render time of a pull request whose views change.

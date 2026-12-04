@@ -96,7 +96,9 @@ export const page = definePage({title: '${title}', description: '', relatedDocs:
 export async function coldBaseFixture(
   tier: DependencyTier,
   owner: FixtureOwner,
-  options: { install?: boolean } | { nodeModules: string } = {},
+  options: { removedDocument?: boolean } & (
+    { install?: boolean } | { nodeModules: string }
+  ) = {},
 ) {
   const temporary = await fs.mkdtemp(path.join(os.tmpdir(), "mokly-cold-"));
   owner.after(() => fs.rm(temporary, { recursive: true, force: true }));
@@ -145,12 +147,16 @@ export async function coldBaseFixture(
     "specs/source-value.ts",
     "export const value = 'Base source';",
   );
+  const retired = "specs/retired.md";
+  if (options.removedDocument)
+    await write(root, retired, "# Retired document\n");
   await git(root, "init", "-q");
   await git(root, "config", "user.name", "Mokly Test");
   await git(root, "config", "user.email", "test@mokly.invalid");
   await git(root, "add", "-A");
   await git(root, "commit", "-qm", "cold base fixture");
   const base = await git(root, "rev-parse", "HEAD");
+  if (options.removedDocument) await fs.unlink(path.join(root, retired));
   await inputs(root, working);
   const env = {
     ...process.env,

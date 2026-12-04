@@ -9,7 +9,7 @@
   `crates/mokly-compare/src/comparison_consumer.rs:185-202` (where
   `Consumer::consume` sets them),
   `crates/mokly-static/src/comparison_facts.rs` (the index of the facts), and
-  `crates/mokly-static/src/comparison_files.rs:60` (the Skip decision of
+  `crates/mokly-static/src/comparison_files.rs:87` (the Skip decision of
   `write_before`).
 - **Reason:** The fix changes `crates/mokly-compare`, whose changes go to the
   performance orchestrator for review before they merge, and the meaning of
@@ -126,6 +126,9 @@
     the reuse charge of Serve's kept view comparisons sums the fields of
     `DocumentComparison` by hand. Options B and C here change those fields,
     which its options must charge. Neither item waits for the other.
+  - [snapshot-resource-copies.md](./snapshot-resource-copies.md): its
+    Background copies the deferral by route that `before_embed_markup`
+    decides, which option B here replaces. Neither item waits for the other.
 - **Recommendation:** B. It is the smallest change that makes a missing
   proof read the document.
 - **Action:** fix after merge, apply B, because it changes
