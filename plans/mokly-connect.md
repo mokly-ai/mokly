@@ -610,6 +610,11 @@ where it says so.
   2026-12-04, from item 291 of Milestone 6. The agents panel builds that host
   rule. A runner setting that removes the tool is a follow-up item of
   agent-runner.
+- **One `notify` version.** Milestone 6 moves `mokly-watch` from
+  `notify = "=9.0.0-rc.7"` to the release 9.0.0, because agent-runner's
+  `runner-files` needs `^9.0.0` and Cargo keeps one version in each range.
+  The watcher README already named 9.0.0 as the exit from the pin. My call of
+  2026-12-04, from item 292 of Milestone 6.
 - **The agent programs.** `connect` finds `claude` on its `PATH` and gives
   its path to the runner. The runner offers it only at its exact pin, and the
   session template installs that version (D5). `connect` logs one line for
