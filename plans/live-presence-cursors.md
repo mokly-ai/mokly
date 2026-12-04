@@ -1,13 +1,12 @@
 # Live presence and cursors
 
-Status: Active. Not started. Milestones 1 to 5 do not need the foundation and can start at once. Milestones 6 to 8 wait for the merge of [live-channel-foundation](./live-channel-foundation.md). No branch or pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says.
+Status: Active. Not started. Milestones 1 to 5 do not need the foundation and can start at once. Milestones 6 to 8 wait for the merge of the live channel foundation, whose contract is [Live channel](../docs/protocol/cloud/live-channel.md). No branch or pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says.
 
 The viewer shows nobody else who looks at the same project. The Canvas
 redesign of the site draws avatars in the viewer bar, readers on catalogue
 rows, live cursors with name tags and the selections of agents, and marks each
 drawing `status: "ahead" (presence)`. This change adds presence, live
-cursors, following, and live selections on top of the live channel that
-[live-channel-foundation](./live-channel-foundation.md) builds. Nothing that
+cursors, following, and live selections on top of the [live channel](../docs/protocol/cloud/live-channel.md). Nothing that
 these features send is stored.
 
 The change does not build comments or agent sessions. Agents join presence
