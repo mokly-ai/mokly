@@ -1,0 +1,68 @@
+/* The people on the canvas of a host that shows presence: each person's
+   colour, their pointer over a frame, and the readers of a catalogue row.
+   `design-canvas.css` imports this sheet, so the Canvas screens and the
+   library samples of the Canvas parts read it. No rule here names a colour. */
+
+/* A person's colour: one of the four people roles of the Canvas palette,
+   which a cursor, a selection and a reader's avatar read as --cv-person. */
+[data-cv-person="pink"] {
+  --cv-person: var(--cv-person-pink);
+  --cv-on-person: var(--cv-on-person-pink);
+}
+
+[data-cv-person="blue"] {
+  --cv-person: var(--cv-person-blue);
+  --cv-on-person: var(--cv-on-person-blue);
+}
+
+[data-cv-person="orange"] {
+  --cv-person: var(--cv-person-orange);
+  --cv-on-person: var(--cv-on-person-orange);
+}
+
+[data-cv-person="violet"] {
+  --cv-person: var(--cv-person-violet);
+  --cv-on-person: var(--cv-on-person-violet);
+}
+
+/* Another person's pointer over a frame: its tip on its point in the
+   frame's document, at the frame's scale, above the document and unclipped
+   by it, so a point past the frame's edge stands between frames. A cursor
+   whose tag stands on the left keeps its tip on the point. */
+.cv-cursor-place {
+  left: calc(var(--cv-cursor-x) * var(--cv-frame-scale) * 1px);
+  pointer-events: none;
+  position: absolute;
+  top: calc(var(--cv-cursor-y) * var(--cv-frame-scale) * 1px);
+  z-index: 3;
+}
+
+.cv-cursor-place[data-cv-flip] {
+  transform: translateX(calc(-100% + 20px));
+}
+
+/* The readers of a catalogue row stand at the row's end, before its changed
+   mark. The shipped row takes no readers, so a drawing anchors each row's
+   readers to the row of its entry: the row names an anchor, and the readers
+   take it as theirs. They stand above the catalogue column, whose drawer
+   takes the stacking level 10, and inside the panel body's own stacking
+   context, under a sheet's close control. */
+.cv-float .mbk-nav-row[data-entry-id="welcome"] {
+  anchor-name: --cv-row-welcome;
+}
+
+.cv-float .mbk-nav-row[data-entry-id="details"] {
+  anchor-name: --cv-row-details;
+}
+
+.cv-readers-place {
+  align-items: center;
+  bottom: anchor(bottom);
+  display: flex;
+  pointer-events: none;
+  position: absolute;
+  position-anchor: var(--cv-row-anchor);
+  right: calc(anchor(right) + 22px);
+  top: anchor(top);
+  z-index: 11;
+}

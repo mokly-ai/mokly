@@ -1,4 +1,10 @@
+import type { CSSProperties } from "react";
+
 import { CanvasGlyph } from "../../library/canvas/glyphs.js";
+import {
+  rowReaders,
+  type RowReadersProps,
+} from "../../library/chrome/row-readers.js";
 import { optional, useDesignInstance } from "../../library/composition.js";
 import { floatingPanel } from "../../library/panels/floating-panel.js";
 import { NavTree, type ChangesStatus, type NavNode } from "../../parts/nav.js";
@@ -28,6 +34,36 @@ export interface CatalogueView {
   changedCount?: number | undefined;
   /** False for a catalogue without comparison data, which has no Changes filter. */
   showChanges?: boolean | undefined;
+  /**
+   * The people who have each row's entry open in a host that shows
+   * presence, by the row's key, in the order in which they arrived.
+   */
+  readers?: Readonly<Record<string, RowReadersProps["readers"]>> | undefined;
+}
+
+/**
+ * The readers of one row, anchored to the row of its entry at the row's end,
+ * because the shipped row takes no readers. `design-canvas-presence.css`
+ * names the anchor of each row that a drawing gives readers.
+ */
+function RowReadersPlace({
+  people,
+  row,
+}: {
+  people: RowReadersProps["readers"];
+  row: string;
+}) {
+  const anchor: CSSProperties & Record<"--cv-row-anchor", string> = {
+    "--cv-row-anchor": `--cv-row-${row}`,
+  };
+  return (
+    <span className="cv-readers-place" style={anchor}>
+      <rowReaders.Component
+        moklyInstance={useDesignInstance(`readers-${row}`)}
+        readers={people}
+      />
+    </span>
+  );
 }
 
 /** The foot of the Changes filter: the base that it compares with. */
@@ -83,6 +119,9 @@ export function CanvasCatalogue({
           return to === undefined ? row : retarget(row, to);
         })}
       />
+      {Object.entries(view.readers ?? {}).map(([row, people]) => (
+        <RowReadersPlace key={row} people={people} row={row} />
+      ))}
     </floatingPanel.Component>
   );
 }

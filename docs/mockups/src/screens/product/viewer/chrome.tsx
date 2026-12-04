@@ -11,6 +11,7 @@ import { ViewerStage } from "../shell";
 import { defaultReader } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
 import { ViewerBar } from "./bar";
+import type { BarPresence } from "./presence-person";
 import type { PublishedSubject } from "./published-slots";
 import { PublishedViewer } from "./published-viewer";
 import { StageCard } from "./stage-card";
@@ -37,12 +38,15 @@ type ViewerChromeProps = {
       published: true;
       /** Whether a panel or a sheet is open over the viewer. */
       layered?: boolean;
+      /** The people who have the project open, which the bar shows. */
+      presence?: BarPresence;
       publication?: never;
       waiting?: never;
     }
   | {
       published?: false;
       layered?: never;
+      presence?: never;
       publication: ReactNode;
       /** The project read the route still runs, which the frame waits for. */
       waiting?: string;
@@ -78,6 +82,7 @@ export function ViewerChrome({
   comparisonBlocked = false,
   view = "all",
   waiting,
+  presence,
 }: ViewerChromeProps) {
   if (waiting !== undefined)
     return (
@@ -118,6 +123,7 @@ export function ViewerChrome({
           comparisonBlocked={comparisonBlocked}
           view={view}
           layered={layered}
+          {...(presence === undefined ? {} : { presence })}
         />
       ) : (
         <ViewerStage

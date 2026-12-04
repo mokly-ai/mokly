@@ -3,8 +3,8 @@
 Status: Active. In progress on the branch `calummoore/live-presence-cursors-implementation-degj`. No pull request yet. The live channel foundation merged into `main` as #704, so no milestone waits for it. Its contract is [Live channel](../docs/protocol/cloud/live-channel.md). The pull request that completes the work deletes this plan, as the `plans` skill says.
 
 The viewer shows nobody else who looks at the same project. The Canvas
-redesign of the site draws avatars in the viewer bar, readers on catalogue
-rows, live cursors with name tags and the selections of agents, and marks each
+redesign of the site draws avatars in the viewer bar, live cursors with name
+tags and the selections of agents, and marks each
 drawing `status: "ahead" (presence)`. This change adds presence, live
 cursors, following, and live selections on top of the [live channel](../docs/protocol/cloud/live-channel.md). Nothing that
 these features send is stored.
@@ -106,6 +106,57 @@ My calls, 2026-12-04:
 - **Milestones 6 to 8 do not wait.** The foundation merged as #704 on
   2026-12-04, so Milestone 6 depends on Milestone 2 only.
 
+My calls after the mockups, 2026-12-04. The mockups showed each problem
+below. The report is `.context/live-presence-cursors/reports/m1-mockups.md`.
+
+- **A pointer between frames is an edge offset.** A point inside a frame
+  stays a document point. A point outside its nearest frame goes as an
+  offset from that frame's edge in screen pixels, and the reader clamps it
+  to the gap on that side. The gap between frames keeps its screen size at
+  every zoom, so a document point past the edge would land on the next
+  frame at another zoom. Left out: hiding such pointers, because readers
+  then lose every pointer in a gap, and a second anchor kind for sections,
+  because sections differ between readers.
+- **Presence keeps the publication readable.** While people show, History
+  shows only its clock below 86rem, the follow chip stands beside the pill,
+  and the compact bar shows one avatar and a count. The centred bar gives
+  each pixel of the end slot from the centre twice, so the branch name was
+  cut at 1280 pixels without these rules.
+- **Eight people colours.** The palette gets four more people colours in
+  both schemes, and a person's colour is a hash of the user ID over the
+  eight. With four colours, every colour repeats among seven people. The
+  reader's own account avatar keeps its colour, because the reader never
+  sees their own cursor and the account avatar is outside this plan.
+- **Catalogue rows take readers from the row record.** The `@mokly/ui`
+  catalogue row draws a readers field before its changed mark, as it draws
+  the changed mark from its record.
+- **A remote selection is a form of `CanvasSelection`.** The part takes a
+  person's name, colour and kind. A remote outline sits 3 pixels outside
+  the element, with the name at the top right and no handles, so the
+  reader's own selection does not hide it. Each further person on one
+  element gets an outline 3 pixels further out, and one tag lists every
+  name. The tag hides below 60% zoom, like the other frame tags.
+- **The menu, Go to and Follow use the person's most recently active
+  tab.** That is the connection that sent the person's last `location`,
+  `cursor` or `view` event. It is where the person looks now.
+- **Follow stops when the leader leaves or expires, and pauses during a
+  reconnect.** It resumes when the reader's channel opens again and the
+  leader is still present. Otherwise the follow chip would show a follow
+  whose view no longer moves.
+- **A tag flips against the visible canvas.** A pointer's tag moves to the
+  left of the pointer near the edge of the canvas part between the
+  floating panels, not the canvas's own edge, so a panel does not cut it.
+- **A presence avatar shows two letters with a 3 pixel overlap,** as the
+  product's account avatar does. The site's one letter with a 6 pixel
+  overlap would make the stack differ from the reader's own avatar.
+- **A name can show twice.** A selection keeps its tag while its owner's
+  pointer rests on it. Hiding it adds logic for little gain.
+- **The bar shows a reconnect after the first retry fails,** so a short
+  network drop does not make the stack flash.
+- **The presence drawings name a pending app owner.** The app-parity check
+  names `screens/viewer/presence.tsx` until Milestone 7 names the real app
+  files.
+
 Contract owners:
 
 - A new protocol doc, `docs/protocol/cloud/live-presence.md`.
@@ -125,17 +176,19 @@ The cloud viewer bar, the catalogue rows and the canvas stage show other
 people. Draw every state: alone, two people, many people, following, a
 reconnect, and a touch screen.
 
-- [ ] Draw the avatar stack in the cloud viewer bar, with overflow, and its
+- [x] Draw the avatar stack in the cloud viewer bar, with overflow, and its
       menu with Go to and Follow, in `docs/mockups/src/screens/product/viewer/`.
-- [ ] Draw the follow state in the bar, with the control that stops it.
-- [ ] Draw the readers of each catalogue row.
-- [ ] Draw remote cursors with name tags and remote selection boxes on the
+- [x] Draw the follow state in the bar, with the control that stops it.
+- [x] Draw the readers of each catalogue row.
+- [x] Draw remote cursors with name tags and remote selection boxes on the
       canvas stage, over a frame and between frames, in the design mockups
       under `examples/basic/specs/design`.
-- [ ] Run the mockup checks named in `AGENTS.md` and in
+- [x] Run the mockup checks named in `AGENTS.md` and in
       `docs/mockups/README.md`. Smoke-test the changed pages.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockups show.
+
+Evidence: `.context/live-presence-cursors/reports/m1-mockups.md` and `.context/live-presence-cursors/m1/`.
 
 ## Milestone 2: Documentation and protocol
 
@@ -176,6 +229,15 @@ Depends on: 1, 4
 
 - [ ] Add the cursor, avatar stack, avatar menu and follow bar components to
       `packages/ui`.
+- [ ] Add the four more people colours to the palette, and run
+      `npm run palette:generate`.
+- [ ] Add a readers field to the catalogue row record, drawn before the
+      changed mark.
+- [ ] Add the person's name, colour and kind to `CanvasSelection`, with the
+      outline 3 pixels outside the element and one more 3 pixels for each
+      further person.
+- [ ] Flip a cursor's tag against the visible canvas between the floating
+      panels.
 - [ ] Render the remote cursor, reader and selection props in
       `packages/viewer`.
 
@@ -201,6 +263,12 @@ Depends on: 5, 6
 - [ ] Pass presence, cursors and selections to the viewer, and the avatar
       stack to the bar slot.
 - [ ] Add Go to and Follow, with the stop rules.
+- [ ] Keep the publication readable in the bar while people show: History
+      shows only its clock below 86rem, the follow chip stands beside the
+      pill, and the compact bar shows one avatar and a count.
+- [ ] Replace the pending app owner `screens/viewer/presence.tsx` of the
+      presence drawings in `docs/mockups/src/_tests_/owners/viewer-presence.ts`
+      with the real app files.
 - [ ] Remove `status: "ahead" (presence)` from each drawing that the product
       now matches, in the site and its mockups.
 

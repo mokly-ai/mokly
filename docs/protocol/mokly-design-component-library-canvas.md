@@ -2,9 +2,9 @@
 
 This continues the
 [design component library inventory](./mokly-design-component-library.md). It
-lists the eleven parts of the Canvas viewer in the design library: the
-`canvas` and `panels` groups, and the Frames filter and the box model of the
-`inspector` group. The [Canvas screens](./mokly-shell-canvas-inventory.md)
+lists the thirteen parts of the Canvas viewer in the design library: the
+`canvas` and `panels` groups, the Frames filter and the box model of the
+`inspector` group, and the row readers of the `chrome` group. The [Canvas screens](./mokly-shell-canvas-inventory.md)
 compose them. The `@mokly/ui` package does not provide these parts, so each
 part implements its own markup and its own stylesheet. The
 [design components contract](./mokly-design-components.md) gives the rules
@@ -20,7 +20,9 @@ under the same rules as the
 | ------------------------- | -------------------------------------------------------------------------- |
 | canvas / canvas-frame     | `desktop-light`, `mobile-dark`, `component`, `document`, `swipe`, `before` |
 | canvas / zoom-pill        | `fitted`, `zoomed`, `fit`                                                  |
-| canvas / selection        | `action`, `toolbar`, `small`, `frame`                                      |
+| canvas / selection        | `action`, `toolbar`, `small`, `frame`, `remote`                            |
+| canvas / cursor           | `person`, `flipped`, `agent`                                               |
+| chrome / row-readers      | `one`, `two`, `overflow`                                                   |
 | canvas / swipe-divider    | `centred`, `moved`                                                         |
 | panels / floating-panel   | `catalogue`, `panel`, `sheet`                                              |
 | panels / panel-tabs       | `changed`, `unchanged`                                                     |
@@ -57,12 +59,16 @@ its switch are native controls that work in place.
 2. **Zoom pill:** zoom in percent, presentation `pill/fit`, and optional Zoom
    out, Zoom in and Fit destinations. Controls: zoom and presentation. The
    `fit` presentation is Fit alone, as the phone dock holds it.
-3. **Selection:** name, width and height, optional padding and border, and the
-   selected kind `instance/frame`. Controls: name, width, height, padding,
-   border and kind. An instance draws an outline with eight handles, its name
-   tag, its size tag, and the redline of its padding where the instance is
-   large enough to read. A frame draws an outline with a handle at each corner
-   and its size. The marks keep their size at every zoom.
+3. **Selection:** name, width and height, optional padding and border, the
+   selected kind `instance/frame`, and another person's name and colour
+   `pink/blue/orange/violet`. Controls: name, width, height, padding, border,
+   kind, person and colour. An instance draws an outline with eight handles,
+   its name tag, its size tag, and the redline of its padding where the
+   instance is large enough to read. A frame draws an outline with a handle
+   at each corner and its size. Another person's selection draws their
+   outline in their colour 3px outside the element, and their name in a tag
+   of their colour over the top-right corner, with no handles, size or
+   redline. The marks keep their size at every zoom.
 4. **Swipe divider:** the divider's position in percent, from 5 to 95.
    Control: position. It draws the line, its grip, and the `Before` and
    `Current` tags.
@@ -105,6 +111,16 @@ its switch are native controls that work in place.
 11. **Box model:** the padding of each side and the content width and height.
     Controls: each side, the content width and the content height. It is one
     image whose name gives the same numbers in words.
+12. **Cursor:** another person's name and colour, an agent flag and a flag
+    that puts the tag on the left. Controls: name, colour, agent and the tag's
+    side. It draws the arrow in the person's colour and the name in a tag of
+    their colour below the arrow's tail, which an agent's tag ends with the
+    Agent badge. The tip is the part's origin, and the part keeps its size at
+    every zoom.
+13. **Row readers:** the people who have a row's entry open, each with a name,
+    initials and a colour, and the number of avatars from 1 to 4, two by
+    default. Control: avatars. It draws the first avatars and the count of the
+    rest, at the end of a catalogue row.
 
 ## Related Docs
 

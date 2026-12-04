@@ -6,7 +6,11 @@
    Mono faces come from design.css, which every design route links. The roles
    below mix those roles; no rule here names a colour. The shell's layout,
    its floating panels, its compact form, and the package parts that it
-   restyles follow the component sheets, in design-canvas-shell.css. */
+   restyles follow the component sheets, in design-canvas-shell.css. The
+   people on the canvas of a host that shows presence are in
+   design-canvas-presence.css, which this sheet imports. */
+
+@import "./design-canvas-presence.css";
 
 /* Roles the palette lacks: the hover fill, a stronger hairline, the frame
    ring, the screen section, and the shadows, mixed from Canvas roles. The

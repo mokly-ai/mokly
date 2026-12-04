@@ -37,8 +37,9 @@ setting, as the `auto-appearance` sample does.
 | preview / empty-state         | `home`, `missing-route`, `no-changes`                                                                                                         |
 
 The [Canvas viewer parts](./mokly-design-component-library-canvas.md) page
-lists the other eleven components: the `canvas` and `panels` groups, and the
-Frames filter and the box model of the `inspector` group.
+lists the other thirteen components: the `canvas` and `panels` groups, the
+Frames filter and the box model of the `inspector` group, and the row readers
+of the `chrome` group.
 
 Each variant depicts the corresponding screen state with complete explicit
 props, apart from the render-context fallback a dual-scheme sample uses above.

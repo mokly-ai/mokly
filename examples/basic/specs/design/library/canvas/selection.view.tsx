@@ -10,6 +10,35 @@ const HANDLES = {
 } as const;
 
 /**
+ * Another person's selection: an outline in their colour, 3px outside the
+ * element, so that it stays clear of the reader's own selection of the same
+ * element, and the person's name in a tag of their colour over the top-right
+ * corner, as the site draws an agent's selection. It draws no handles, no
+ * size and no redline, because only the reader edits their own selection.
+ * The tag is one of the frame's fixed-size tags, so it hides with them.
+ */
+function RemoteSelection({
+  color,
+  name,
+  person,
+}: {
+  color: NonNullable<SelectionProps["color"]>;
+  name: string;
+  person: string;
+}) {
+  return (
+    <div
+      aria-label={`${person} selected ${name}`}
+      className="cv-sel cv-sel-remote"
+      data-cv-person={color}
+      role="img"
+    >
+      <span className="cv-sel-person">{person}</span>
+    </div>
+  );
+}
+
+/**
  * The selection on a frame: a signal outline with square handles and the
  * selection's size in a tag below the centre. An instance has eight handles,
  * its component's name in a tag above the top-left corner, and, where it is
@@ -22,12 +51,16 @@ const HANDLES = {
  */
 export function SelectionView({
   border = 0,
+  color = "blue",
   height,
   kind = "instance",
   name,
   padding,
+  person,
   width,
 }: SelectionProps) {
+  if (person !== undefined)
+    return <RemoteSelection color={color} name={name} person={person} />;
   const frame = kind === "frame";
   const redline:
     | (CSSProperties & Record<`--cv-sel-${"border" | "pad"}`, number>)

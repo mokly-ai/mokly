@@ -15,7 +15,7 @@ import {
 } from "./instances.js";
 
 /** The box of a selection over a frame, in the sketch's pixels. */
-function SelectionPlace({
+export function SelectionPlace({
   box,
   children,
 }: {
@@ -41,7 +41,7 @@ function SelectionPlace({
  * The canvas is zoomed far enough for the padding to read, so the selection
  * draws its redline inside the instance's border.
  */
-function StageSelection({ instance }: { instance: CanvasInstance }) {
+export function StageSelection({ instance }: { instance: CanvasInstance }) {
   return (
     <SelectionPlace box={instance.box}>
       <selection.Component

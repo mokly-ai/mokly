@@ -46,11 +46,13 @@
       "light-only",
       "dark-hidden"
     ],
-    "canvas/selection": ["action", "toolbar", "small", "frame"],
+    "canvas/selection": ["action", "toolbar", "small", "frame", "remote"],
     "inspector/box-model": ["action", "toolbar"],
     "canvas/swipe-divider": ["centred", "moved"],
     "panels/change-stepper": ["first", "second"],
-    "panels/compare-modes": ["current", "side-by-side", "swipe", "added"]
+    "panels/compare-modes": ["current", "side-by-side", "swipe", "added"],
+    "canvas/cursor": ["person", "flipped", "agent"],
+    "chrome/row-readers": ["one", "two", "overflow"]
   },
   "links": [
     {

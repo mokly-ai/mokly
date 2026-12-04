@@ -77,7 +77,8 @@ The Canvas states of the canonical branch depict these entries:
 
 - Welcome, which the branch changed, stands on the overview as four frames,
   with its Changes tab and the five compare modes. It is also the subject of
-  the selection, the tag search and the entry loading states.
+  the selection, the tag search, the entry loading states and the Presence
+  states.
 - Details, which the branch added, depicts an added entry, whose Changes tab
   offers Current alone. It is also the subject of screen inspection.
 - Profile, which the branch did not modify and which renders in Light only,

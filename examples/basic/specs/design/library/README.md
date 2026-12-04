@@ -2,13 +2,13 @@
 
 ## Scope
 
-These twenty-one components render both Mokly's design artboards and the
+These twenty-three components render both Mokly's design artboards and the
 independent pages under **Components → Design → Shared components**. This is the
 consumer's mockup library. Ten render the `@mokly/ui` component that the shipped
 shell uses: each view imports its component, and each component sheet imports the
 package stylesheets of the component and of each package component that it
 renders, each by its repository path under `packages/ui/src`, so each side of a
-comparison renders its own package files. The eleven parts of the Canvas viewer,
+comparison renders its own package files. The thirteen parts of the Canvas viewer,
 which `@mokly/ui` does not provide yet, implement their own markup; [Canvas
 viewer parts](#canvas-viewer-parts) describes them. The Mokly browser shell
 itself remains in the package source.
@@ -133,9 +133,9 @@ surface.
 
 ## Canvas viewer parts
 
-The `canvas` group, the `panels` group, and the inspector's Frames filter
-and box model draw the Canvas viewer that the `design/canvas/**` family
-depicts: `canvas/canvas-frame`, a bare frame with its mono label and its
+The `canvas` group, the `panels` group, the inspector's Frames filter
+and box model, and the row readers of the `chrome` group draw the Canvas
+viewer that the `design/canvas/**` family depicts: `canvas/canvas-frame`, a bare frame with its mono label and its
 size tag in whole CSS pixels that holds a screen at its nominal size scaled
 by the zoom, in the frame's own scheme, and an unclipped overlay, such as a
 selection, that its caller places at the frame's scale; a component's frame
@@ -152,8 +152,15 @@ and Fit, whose Fit-only form the dock holds; `canvas/selection`, the
 selected instance's outline with eight handles, its name and size tags, and
 the redline of its padding from inside its border to its content, or a
 selected frame's outline with a handle at
-each corner and its size, whose marks keep their size at every zoom;
-`canvas/swipe-divider`,
+each corner and its size, whose marks keep their size at every zoom, or
+another person's selection, their outline 3px outside the element and their
+name in a tag of their colour; `canvas/cursor`, another person's pointer,
+the arrow in their colour with their name in a tag, which an agent's tag
+ends with the Agent badge and whose tip its caller places at the frame's
+scale; `chrome/row-readers`, the first avatars of the people who have a
+catalogue row's entry open and the count of the rest, which a drawing
+anchors to the end of the shipped row, because the shipped row takes no
+readers; `canvas/swipe-divider`,
 Swipe's divider over a frame, with its grip and the Before and Current tags;
 `panels/floating-panel`, the floating catalogue and right panel, and their
 bottom sheets with a grabber and a close control; `panels/panel-tabs`, the

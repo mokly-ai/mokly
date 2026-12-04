@@ -93,6 +93,7 @@
         "design/canvas/outcomes/removed-variant",
         "design/canvas/outcomes/removed-variant/inspect",
         "design/canvas/outcomes/removed/inspect",
+        "design/canvas/presence/many",
         "design/canvas/props/editing",
         "design/canvas/props/editing/edited",
         "design/canvas/props/editing/reset",
@@ -128,6 +129,7 @@
         "design/canvas/loading/changes/preparing",
         "design/canvas/loading/changes/unavailable",
         "design/canvas/loading/changes/without-changes",
+        "design/canvas/presence/many",
         "design/canvas/stage/catalogue",
         "design/canvas/stage/home"
       ]
@@ -438,6 +440,9 @@
         "design/canvas/outcomes/removed/no-view",
         "design/canvas/outcomes/removed/unavailable",
         "design/canvas/overview",
+        "design/canvas/presence/cursors",
+        "design/canvas/presence/cursors/between",
+        "design/canvas/presence/many",
         "design/canvas/props/read-only/no-props",
         "design/canvas/search/tags",
         "design/canvas/search/tags/forms",
@@ -485,6 +490,8 @@
         "design/canvas/outcomes/added/welcome",
         "design/canvas/outcomes/removed-variant/inspect",
         "design/canvas/overview",
+        "design/canvas/presence/cursors",
+        "design/canvas/presence/cursors/between",
         "design/canvas/props/editing",
         "design/canvas/props/editing/edited",
         "design/canvas/props/editing/reset",
@@ -616,6 +623,9 @@
         "design/canvas/outcomes/added/secondary",
         "design/canvas/outcomes/added/toolbar",
         "design/canvas/outcomes/added/welcome",
+        "design/canvas/presence/cursors",
+        "design/canvas/presence/cursors/between",
+        "design/canvas/presence/many",
         "design/canvas/props/editing",
         "design/canvas/props/editing/edited",
         "design/canvas/props/editing/reset",
@@ -649,6 +659,7 @@
         "design/canvas/outcomes/added/secondary",
         "design/canvas/outcomes/added/toolbar",
         "design/canvas/outcomes/added/welcome",
+        "design/canvas/presence/many",
         "design/canvas/stage/component-set/toolbar-primary",
         "design/canvas/stage/component-set/toolbar-secondary"
       ]
@@ -835,6 +846,34 @@
       "component": "canvas/swipe-divider",
       "reason": "Swipe draws its divider over every frame, and over a phone's one frame.",
       "only": ["design/canvas/changes/swipe"]
+    },
+    {
+      "family": "canvas",
+      "component": "canvas/cursor",
+      "reason": "The Presence states draw other people's pointers on the frames.",
+      "only": [
+        "design/canvas/presence/cursors",
+        "design/canvas/presence/cursors/between",
+        "design/canvas/presence/many"
+      ]
+    },
+    {
+      "family": "canvas",
+      "component": "chrome/row-readers",
+      "reason": "A desktop window draws the readers of the catalogue's rows in the Presence states.",
+      "viewports": ["desktop"],
+      "only": [
+        "design/canvas/presence/cursors",
+        "design/canvas/presence/cursors/between",
+        "design/canvas/presence/many"
+      ]
+    },
+    {
+      "family": "canvas",
+      "component": "chrome/row-readers",
+      "reason": "A phone draws the readers of the catalogue's rows in the sheet that the many people state opens.",
+      "viewports": ["mobile"],
+      "only": ["design/canvas/presence/many"]
     }
   ]
 }

@@ -29,6 +29,8 @@ export const CANVAS_SAMPLES: ReadonlySet<string> = new Set<LibraryStyle>([
   "swipe-divider",
   "change-stepper",
   "compare-modes",
+  "cursor",
+  "row-readers",
 ]);
 
 /**

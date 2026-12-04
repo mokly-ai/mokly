@@ -7,6 +7,9 @@ import type { AccountLabel } from "./account-trigger";
 import { HistoryTrigger, MoreTrigger, ShareTrigger } from "./bar-actions";
 import type { CheckedPullRequest } from "./check-panel";
 import type { ReferenceKind } from "./pill";
+import { FollowChip } from "./presence-follow";
+import type { BarPresence } from "./presence-person";
+import { PresenceSlot } from "./presence-stack";
 import { ProjectTrigger } from "./project-trigger";
 import { slotBars, slotClass } from "./published-bar";
 import type { SlotBar } from "./published-bar";
@@ -93,14 +96,18 @@ export function PublishedSlotStart({
  * The `topBarCenter` slot: the publication pill, in the middle of the full bar
  * and right after the mark on the compact bar. The published viewer always
  * shows a ready publication. The full bar draws the publication's Changes
- * badge, GitHub and View latest beside the pill.
+ * badge, GitHub and View latest beside the pill, and then whom the reader
+ * follows.
  */
 export function PublishedSlotCenter({
   viewport,
   subject,
+  presence,
 }: {
   viewport: "mobile" | "desktop";
   subject: PublishedSubject;
+  /** The people who have the project open, where the drawing shows them. */
+  presence?: BarPresence;
 }) {
   return slotBars(viewport).map((bar) => (
     <div
@@ -131,6 +138,9 @@ export function PublishedSlotCenter({
             tone="secondary"
           />
         )}
+        {!bar.compact && presence?.following !== undefined && (
+          <FollowChip person={presence.following} />
+        )}
       </span>
     </div>
   ));
@@ -139,19 +149,23 @@ export function PublishedSlotCenter({
 /**
  * One composition's end. Share takes the signal fill as the screen's one
  * primary action; under a panel or a sheet it keeps the secondary tone,
- * because the layer owns the screen's filled action.
+ * because the layer owns the screen's filled action. The people who have the
+ * project open come first, where a drawing shows them.
  */
 function EndSlot({
   bar,
   account,
   layered,
+  presence,
 }: {
   bar: SlotBar;
   account: AccountLabel;
   layered: boolean;
+  presence: BarPresence | undefined;
 }) {
   return (
     <div className={slotClass("fo-package-slot-end", bar)}>
+      {presence !== undefined && <PresenceSlot bar={bar} presence={presence} />}
       {bar.compact ? (
         <MoreTrigger />
       ) : (
@@ -177,16 +191,19 @@ function EndSlot({
 /**
  * The `topBarEnd` slot: History, Share and the account's avatar on the full
  * bar, with History's label or its clock alone as the bar's width holds, and
- * one More menu on the compact bar.
+ * one More menu on the compact bar, each after the people of `presence`.
  */
 export function PublishedSlotEnd({
   viewport,
   account,
   layered,
+  presence,
 }: {
   viewport: "mobile" | "desktop";
   account: AccountLabel;
   layered: boolean;
+  /** The people who have the project open, where the drawing shows them. */
+  presence?: BarPresence;
 }) {
   return slotBars(viewport).map((bar) => (
     <EndSlot
@@ -194,6 +211,7 @@ export function PublishedSlotEnd({
       bar={bar}
       account={account}
       layered={layered}
+      presence={presence}
     />
   ));
 }

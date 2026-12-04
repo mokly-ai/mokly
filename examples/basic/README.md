@@ -170,8 +170,8 @@ screen derives its states from real props instead.
 `specs/design/components/controls/parts/copy.ts` holds the settled copy of
 the controls in Inspect's Props section.
 
-`specs/design/canvas/` holds the Canvas viewer family: 41 screens and 67
-saved variants in eleven folders, which the
+`specs/design/canvas/` holds the Canvas viewer family: 45 screens and 73
+saved variants in thirteen folders, which the
 [Canvas inventory](../../docs/protocol/mokly-shell-canvas-inventory.md)
 lists. A screen opens as four frames on a dot-grid canvas, between the
 floating catalogue and the right panel. A use case opens as one row of step
@@ -182,9 +182,12 @@ shell draws none before the catalogue arrives. The family's shared scaffolds,
 instance records
 and destinations live in `specs/design/canvas/parts/`, and each folder keeps
 the parts of its own states in its own `parts/` directory. The family's
-eleven shared parts, the `canvas` and `panels` groups of
-`specs/design/library/` and the inspector's Frames filter and box model,
-implement their own markup, because `@mokly/ui` does not provide them yet.
+thirteen shared parts, the `canvas` and `panels` groups of
+`specs/design/library/`, the inspector's Frames filter and box model and the
+row readers of the `chrome` group, implement their own markup, because
+`@mokly/ui` does not provide them yet. The Presence folder depicts the
+canvas of a host that shows the other people who have the catalogue open:
+their pointers, their selections and the readers of each catalogue row.
 The [library README](./specs/design/library/README.md#canvas-viewer-parts)
 describes them. `specs/design/parts/canvas_palette.ts` maps the Canvas
 palette of `@mokly/ui`, imported by repository path, to the custom properties

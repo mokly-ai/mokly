@@ -6,7 +6,12 @@ import {
   type CanvasInstance,
 } from "../../canvas/parts/instances.js";
 import { libraryMetadata } from "../metadata.js";
-import { enumOptions, text, type LibraryProps } from "../schemas.js";
+import {
+  enumOptions,
+  personColor,
+  text,
+  type LibraryProps,
+} from "../schemas.js";
 
 import { SelectionView } from "./selection.view.js";
 
@@ -22,6 +27,8 @@ const propSchema = {
     padding: { type: "integer", minimum: 1, maximum: 400 },
     border: { type: "integer", minimum: 0, maximum: 400 },
     kind: { enum: ["instance", "frame"] },
+    person: text,
+    color: personColor,
   },
 } as const;
 export type SelectionProps = LibraryProps<typeof propSchema>;
@@ -53,7 +60,7 @@ export const selection = defineComponent({
     "canvas",
     "selection",
     "Selection",
-    "The selected instance on a frame, with its outline and handles, its name and size, and its padding, or the selected frame, with its corners and size.",
+    "The selected instance on a frame, with its outline and handles, its name and size, and its padding, or the selected frame, with its corners and size. Another person's selection draws their outline and their name in their colour.",
   ),
   propSchema,
   props: { name: action.name, width: action.width, height: action.height },
@@ -67,6 +74,12 @@ export const selection = defineComponent({
       kind: "select",
       label: "Selects",
       options: enumOptions(propSchema.properties.kind),
+    },
+    person: { kind: "text", label: "Person" },
+    color: {
+      kind: "select",
+      label: "Colour",
+      options: enumOptions(propSchema.properties.color),
     },
   },
   render: SelectionView,
@@ -94,6 +107,11 @@ export const selection = defineComponent({
         height: 132,
         kind: "frame",
       },
+    },
+    {
+      slug: "remote",
+      title: "Another person's",
+      props: { ...action, person: "Maya Chen", color: "blue" },
     },
   ],
 });

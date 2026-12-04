@@ -44,7 +44,8 @@ The `design/canvas/**` route links the Canvas viewer's shared sheets in this
 order: `design.css`, `design-preview.css`, `design-shots.css` with the mini
 screen sketches and the component documents that a frame holds, and
 `design-canvas.css`, which holds the roles that the Canvas palette lacks and
-the stage. Then come
+the stage, and imports `design-canvas-presence.css`, the people's colours,
+their pointers' places and the readers anchored to catalogue rows. Then come
 `design-canvas-inspect.css`, Inspect's sections; `design-canvas-sections.css`,
 the sections that a selection and an unfolded section fill, which imports the
 package stylesheets of the instance tree, the supplied props, the usage list,
@@ -62,9 +63,12 @@ shell's layout and the package parts that it restyles, and
 `design-canvas-compact.css` holds its compact form.
 
 The Canvas part sheets under `canvas/`, `panels/`, `inspector/frames-filter.css`,
-and `inspector/box-model.css` read the `--cv-*` roles, and a frame's document
-reads the preview tokens of its own scheme; a selection's handles and the
-Swipe divider's line and grip take the surface of the document under them.
+`inspector/box-model.css` and `chrome/row-readers.css` read the `--cv-*`
+roles, and a frame's document reads the preview tokens of its own scheme; a
+selection's handles and the Swipe divider's line and grip take the surface of
+the document under them. A person's cursor, selection and avatar read
+`--cv-person`, which `design-canvas-presence.css` maps from the person's
+colour.
 `canvas/canvas-frame.css` imports the package stylesheets of the comparison
 panes and stage, whose stacked layers a frame holds in a comparison. No
 Canvas sheet names a colour: a role that the Canvas palette lacks mixes

@@ -1,14 +1,16 @@
 # Canvas Design Inventory
 
+Status: The viewer draws none of the other people that the [Presence](#presence) states depict yet. [Milestone 5: Viewer components](../../plans/live-presence-cursors.md#milestone-5-viewer-components) adds them.
+
 This page is part of the [shell design inventory](./mokly-shell-design-inventory.md).
 It lists the `design/canvas` family, which depicts the Canvas viewer: the
 [canvas stage](./mokly-shell-canvas-stage.md), the floating panels, Inspect,
 Changes and the [compact layout](./mokly-shell-device-chrome.md#compact-layout).
-This page lists six of the family's eleven folders. The
+This page lists seven of the family's thirteen folders. The
 [loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
 lists three, and the
 [component design inventory](./mokly-component-design-inventory.md) lists the
-Component explorer and Props and controls folders. The family rules below
+Component explorer, Props and controls, and Storybook stories folders. The family rules below
 apply to every entry of the three pages.
 
 ## Inventory
@@ -76,9 +78,12 @@ compact height unless the column says expanded.
 | `design/canvas/flows/tour/mobile`                     | Use cases (variant)       | The Frames filter chooses Mobile                          | Inspect           |
 | `design/canvas/flows/tour/dark`                       | Use cases (variant)       | The Frames filter chooses Dark                            | None              |
 | `design/canvas/flows/tour/second-step`                | Use cases (variant)       | The phone's frame picker on step 2, Details               | None              |
+| `design/canvas/presence/cursors`                      | Presence                  | Maya Chen's pointer and selection on Mobile · Light       | None              |
+| `design/canvas/presence/cursors/between`              | Presence (variant)        | Maya Chen's pointer between the two light frames          | None              |
+| `design/canvas/presence/many`                         | Presence                  | Four pointers, two selections of the Toolbar, row readers | Catalogue         |
 
 The entries marked as variants stay under their parent screen in authored
-order rather than becoming folder members. The family holds 41 screens and 67
+order rather than becoming folder members. The family holds 45 screens and 73
 saved variants. `design/canvas/overview` is the family's canonical screen,
 and each folder holds at most five screens.
 
@@ -144,6 +149,31 @@ and each folder holds at most five screens.
   dock Fit.
 - Served and built previews are identical, so no static-delivery state is
   designed.
+
+## Presence
+
+The Presence states depict the canvas of a host that shows presence, such as
+Mokly Cloud, which passes the viewer the other people who have the catalogue
+open. A local Serve has no other people. The host's bar names the people, and
+the canvas draws their marks:
+
+- A person's pointer is the cursor in their colour, with their name. It
+  stands on the frame that it names, at its point in that frame's document,
+  at the frame's scale, and keeps its size at every zoom. A point past the
+  frame's edge stands between frames. A pointer near the right panel or the
+  canvas's right edge draws its tag on the left.
+- A person's selection is the selection's form for another person: their
+  outline 3px outside the element, clear of the reader's own selection, and
+  their name in a tag of their colour, which hides with the frames' tags
+  below 60%.
+- A catalogue row draws the first two avatars of the people who have its
+  entry open, and the count of the rest.
+- A phone draws the marks on its one frame. A mark of another frame, such as
+  a frame of the other scheme, does not show. A touch screen sends no
+  pointer, so a person on a phone, such as Noor Haddad, shows on a row but
+  has no cursor.
+- The stage keeps no mark while the host's live channel reconnects, so a
+  reconnect looks like the states without other people.
 
 ## Related Docs
 

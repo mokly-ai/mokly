@@ -17,6 +17,10 @@ export function enumOptions<const V extends string>(schema: {
 
 export const text = { type: "string" } as const;
 export const flag = { type: "boolean" } as const;
+/** One of the four people colours of the Canvas palette. */
+export const personColor = {
+  enum: ["pink", "blue", "orange", "violet"],
+} as const;
 export const destination = { enum: Object.values(CANVAS_PAGES) } as const;
 export const changeStatus = {
   enum: ["unmodified", "added", "changed", "removed"],

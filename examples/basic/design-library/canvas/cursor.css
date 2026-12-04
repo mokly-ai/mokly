@@ -1,0 +1,72 @@
+/* Another person's pointer: the arrow in the person's colour with a ring of
+   the surface, and the person's name in a tag of their colour below the
+   arrow's tail, on its right, or on its left for a pointer near the canvas's
+   right edge. The tip is the part's origin. The part keeps its drawn size at
+   every zoom and at any text size, as a selection's marks do, and lets the
+   pointer through. The `--cv-person` roles come from the person's colour,
+   which `design-canvas-presence.css` maps. */
+.cv-cursor {
+  align-items: flex-start;
+  display: inline-flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.cv-cursor[data-cv-flip] {
+  align-items: flex-end;
+}
+
+.cv-cursor-arrow {
+  display: block;
+  filter: drop-shadow(
+    0 1px 2px color-mix(in srgb, var(--cv-text) 24%, transparent)
+  );
+  flex: none;
+  overflow: visible;
+}
+
+.cv-cursor-arrow path {
+  fill: var(--cv-person);
+  stroke: var(--cv-surface);
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.cv[data-mbk-appearance="dark"] .cv-cursor-arrow path {
+  stroke: var(--cv-text);
+}
+
+.cv-cursor-tag {
+  align-items: center;
+  background: var(--cv-person);
+  border-radius: 4px 11px 11px;
+  box-shadow:
+    0 0 0 1.5px var(--cv-surface),
+    0 2px 6px color-mix(in srgb, var(--cv-text) 18%, transparent);
+  color: var(--cv-on-person);
+  display: inline-flex;
+  font: 600 12.5px/1 var(--cv-sans);
+  gap: 5px;
+  height: 23px;
+  letter-spacing: -0.01em;
+  margin: -3px 0 0 15px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.cv-cursor[data-cv-flip] .cv-cursor-tag {
+  border-radius: 11px 4px 11px 11px;
+  margin: -3px 6px 0 0;
+}
+
+/* An agent's tag ends with the Agent badge. */
+.cv-cursor-agent {
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 6px;
+  font: 500 10px/1 var(--cv-mono);
+  font-style: normal;
+  letter-spacing: 0.02em;
+  margin-left: 2px;
+  padding: 3px 5px;
+  text-transform: uppercase;
+}

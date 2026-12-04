@@ -37,7 +37,7 @@ const placement: ViewStyle = { top: 0, right: 0, width: 260 };
  * One menu row: its glyph, its label, and where it leads: the catalogue
  * entry its action opens, or the page of the public site that it links.
  */
-type DrawnRow = { id: string; label: string; glyph: ReactNode } & (
+export type DrawnRow = { id: string; label: string; glyph: ReactNode } & (
   { to: string; href?: undefined } | { href: string; to?: undefined }
 );
 
@@ -47,7 +47,7 @@ type DrawnRow = { id: string; label: string; glyph: ReactNode } & (
  * it opens, with the library's ring; the sheet has no keyboard and marks
  * none.
  */
-function Menu({
+export function Menu({
   label,
   rows,
   marked,
@@ -224,7 +224,13 @@ function MoreRows({ marked }: { marked: boolean }) {
 }
 
 /** A popover in the package's surface chrome, named by its trigger's menu. */
-function Popover({ label, children }: { label: string; children: ReactNode }) {
+export function Popover({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   const chrome = useDropdownSurfaceStyles();
   return (
     <View style={[chrome.surface, placement]}>

@@ -206,3 +206,9 @@ The drawing and the app use the same version-failure card.
 
 The build drawings and the stage cards around them are in
 [Product mockups: viewer builds](./product-mockups-viewer-builds.md).
+
+## Presence
+
+The drawings of the people who have the project open, of following and of the
+menus that the people open are in
+[Product mockups: viewer presence](./product-mockups-viewer-presence.md).
