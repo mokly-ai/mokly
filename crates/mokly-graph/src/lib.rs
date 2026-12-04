@@ -103,6 +103,7 @@ pub mod styles;
 mod stylesheet_jobs;
 mod stylesheet_keys;
 mod stylesheet_routes;
+pub mod stylesheet_text;
 mod validation;
 pub mod watch_rules;
 mod weight;

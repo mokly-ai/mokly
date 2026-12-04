@@ -20,5 +20,6 @@
 - **Previous examples:** `7a14afd32` added the `cache` assertion. Branch `calummoore/ci-speed-shard-balance-tooling-nnht` added the `shardGroups` assertion.
 - **Related:**
   - [shard-spread-budget-values.md](./shard-spread-budget-values.md): the same code. Its option C changes the `shardGroups` field, whose parser and committed-file test this item covers.
+  - [viewer-browser-job-budgets-above-shard-rule.md](./viewer-browser-job-budgets-above-shard-rule.md): the same code. Its option D adds a time target to the `shardGroups` field, whose parser and committed-file test this item covers. Neither item waits for the other.
 - **Recommendation:** B. A new optional field is then tested by default.
 - **Action:** fix after merge, apply B, because it reshapes how the report reads its fields.

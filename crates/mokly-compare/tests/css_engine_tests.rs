@@ -182,3 +182,43 @@ fn formatting_only_css_and_screen_only_matches_do_not_invent_component_impact() 
         EvidenceOwner::Entry
     );
 }
+
+#[test]
+fn ignored_siblings_shape_selectors_and_ignored_links_stay_ignored() {
+    let fixture = Fixture::new(&[
+        (
+            "mokly.config.json",
+            "{\"stylesheets\":[{\"match\":\"**\",\"stylesheets\":[\"styles.css\"]}]}",
+        ),
+        (
+            "styles.css",
+            ".notice:nth-child(2) { --tone: red } .clock { color: red }",
+        ),
+        ("chrome.css", ".notice { color: red }"),
+        (
+            "specs/home.screen.html",
+            "---\ntitle: Home\n---\n<mokly-ignore id=\"chrome\"><link rel=\"stylesheet\" href=\"../../chrome.css\"></mokly-ignore><main><mokly-ignore id=\"clock\"><time class=\"clock\">Now</time></mokly-ignore><p class=\"notice\">Hi</p></main>",
+        ),
+    ]);
+    fixture.edit("chrome.css", ".notice { color: blue }");
+    fixture.edit(
+        "styles.css",
+        ".notice:nth-child(2) { --tone: red } .clock { color: blue }",
+    );
+    assert!(
+        fixture
+            .compare()
+            .unwrap()
+            .snapshot
+            .changed_entries
+            .is_empty()
+    );
+    fixture.edit(
+        "styles.css",
+        ".notice:nth-child(2) { --tone: blue } .clock { color: blue }",
+    );
+    assert_eq!(
+        fixture.compare().unwrap().snapshot.changed_entries,
+        ["home"]
+    );
+}

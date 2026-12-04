@@ -14,9 +14,10 @@ head edits reuse the pinned base generation. Four distinct CSS delivery rules
 share one registered base and one head. Excluded, unresolved, and matched
 shared rules use separate selectors in one head, with exact per-rule evidence.
 The matrix runs with the `design-matrix` feature. A separate optional workflow
-runs it nightly and on manual dispatch. The default workspace tests and required
-verification gate exclude this target. Its runner and hang guards follow the
-[CI workflow contract](../../../docs/protocol/ci-workflow.md#design-attribution-matrix).
+runs it nightly, on manual dispatch, and on the pull requests that the
+[CI workflow contract](../../../docs/protocol/ci-workflow.md#design-attribution-matrix)
+names, with the runner and hang guards of that contract. The default workspace
+tests and required verification gate exclude this target.
 
 The design behaviour target checks parents' own-props views and the stacked
 frames of the Canvas comparisons in the default workspace suite. It renders an
@@ -129,6 +130,12 @@ binary exits. The Rust test `allocator_tests.rs` checks both lines with and
 without `MIMALLOC_PURGE_DELAY`. A unit test in
 [`serve_changes_tests.rs`](../src/_tests_/serve_changes_tests.rs) checks that
 only a ready Changes result calls `PurgeDelay`.
+
+On Linux, the `allocator-huge-pages` value of `MOKLY_TEST_STATIC_FAULTS` runs
+the THP probe instead of the command. The probe prints
+`allocator-huge-pages-disabled` and the process flag from `PR_GET_THP_DISABLE`,
+then exits with success. [`allocator_tests.rs`](./allocator_tests.rs) checks
+that the flag is `1` by default and `0` with `MIMALLOC_ALLOW_THP=1`.
 
 The optional `MOKLY_TEST_STATIC_READY`, `MOKLY_TEST_STATIC_EVENTS`,
 `MOKLY_TEST_STATIC_PREVIOUS`, and `MOKLY_TEST_STATIC_COLUMNS` values provide

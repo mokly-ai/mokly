@@ -1,0 +1,24 @@
+# Inventory test title repeats a stale page count
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from review finding 7 of the branch `calummoore/adding-new-workspace-not-possible-8n58`.
+- **Location:** `docs/mockups/src/_tests_/product.test.ts:90` (the title) and `:113` (`assert.equal(rendered / 4, 296)`).
+- **Reason:** That branch had used both review fix rounds when the review found this, so the fix waits for its own branch.
+- **Category:** Test.
+
+- **Terms:**
+  - **Inventory page:** one product page of the cloud mockup catalogue under `docs/mockups`, as `docs/mockups/src/_tests_/product-inventory.ts` declares them.
+- **Background:** One cloud mockup test renders every inventory page at both widths and both colour schemes, then checks the number of pages. That branch added the page `product/account/create-workspace/returning` and changed the assertion to 296.
+- **Problem:** The title still says "all 295 inventory pages".
+- **Impact if no action:** The test report shows the wrong count, and the next added page starts from two different numbers.
+- **Root question:** How does the test name stay true when the number of inventory pages changes?
+- **Options:**
+  - **A.** Change the title to 296. Cost: the next new page needs two edits again. Effort: Small.
+  - **B.** Remove the number from the title, for example "every inventory page renders both widths and schemes with its stable identity". The assertion keeps the literal count. Cost: the title no longer shows the count. Effort: Small.
+  - **C.** Keep the count in one constant used by the title and the assertion. Cost: the test name still changes with each new page, so a saved name pattern stops matching. Effort: Small.
+- **Left out:** A title built from `inventoryPages().length`, because a saved name pattern then matches no test after each new page. A lint for counts in titles, because this is the only such title.
+- **Wider fix:** B, because only B gives a name that never changes.
+- **Previous examples:** Commits `895ad2d1c`, `6d4f4f6cf`, `1a5d2b241` and `9ef0cdec7` each edited both numbers by hand.
+- **Recommendation:** B. It keeps one copy of the count and a name that never changes.
+- **Action:** fix after merge, apply B, because the review found it after both fix rounds of that branch.

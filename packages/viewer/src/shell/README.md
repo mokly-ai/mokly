@@ -490,7 +490,11 @@ the workspace offers its compare modes. `workspace_panel.tsx` and
 `comparison_canvas.tsx` draws the compare on the
 canvas. The dock's Fit refits the canvas that `canvas_stage.tsx` registers in
 `root_context.tsx` while it shows, also during a compare, and it hides while
-the state of a comparison covers the canvas.
+the state of a comparison covers the canvas. `root_context.tsx` also keeps the
+latest view of the routed entry's canvas and that entry's path, because the
+canvas unmounts while the next entry loads. `canvas_stage.tsx` offers that view
+as the canvas's kept view only to another entry, so the next entry of the same
+layout keeps it and the same entry's Frames filter still refits.
 
 `stages.tsx` shows the routed screen, component, page or document on the
 canvas of `@mokly/ui/canvas-stage`, under the

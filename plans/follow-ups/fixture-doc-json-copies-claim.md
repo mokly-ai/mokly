@@ -1,0 +1,35 @@
+# Fixture doc says JSON copies keep producer bytes
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-03, from the review of the branch `calummoore/freeze-viewer-client-in-contract-uonq`, the check of review finding 3.
+- **Location:** `docs/protocol/cloud/mokly-fixture-regeneration.md:104-105` ("JSON copies preserve producer bytes."), `:174-175` ("The existing artifact fixtures retain their producer bytes"), `:90-95` and `:106-108` (the envelope rule and its exception), `xtask/scripts/mokly-fixture-normalize.mjs:11-72` (the normalization), and `crates/mkc-mokly-contract/fixtures/README.md:55-59` (the README text of the same rule).
+- **Reason:** Both sentences are already on `origin/main`, outside the diff of the branch whose review found them.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Contract fixtures:** the golden archives and JSON files under `crates/mkc-mokly-contract/fixtures/`. `cargo xtask mokly-fixtures` regenerates them, and the cloud contract tests read them.
+  - **Drift check:** `cargo xtask mokly-fixtures --check`, which regenerates in temporary storage and fails when one fixture byte or file name differs.
+  - **Upload envelope:** `mokly-upload.json`, the publication metadata that `mokly publish` puts in its upload. The moves copy is `moves-mokly-upload.json`.
+  - **Ownership marker:** the list of every export file with its SHA-256 and size. The fixtures keep the marker of the publish request as `inventory.json` and `moves-inventory.json`.
+- **Background:**
+  - The generator sends `mokly publish` to a loopback receiver and takes the envelope, the ownership marker and the index from that request. Only the publish marker lists the envelope.
+  - The CLI writes the real client time and the real release number into the envelope. The generator replaces `exportedAt` with `2000-01-01T00:00:00.000Z` and `moklyVersion` with `0.0.0`. It then writes the new SHA-256 and size of the envelope into the envelope's entry of the marker.
+  - The doc states that rule at lines 90-95, which end with "No other producer content changes.", and again at lines 106-108: the drift check "never hides a difference by normalizing content beyond the client time and release attribution".
+  - The fixture README says the same with its exception at lines 57-59: "It preserves all other producer JSON bytes."
+  - `.prettierignore` excludes the golden JSON files, so that they keep the bytes that the generator writes.
+- **Problem:** Two sentences of the doc state the byte rule without its exception. Line 104 says "JSON copies preserve producer bytes.", and lines 174-175 say "The existing artifact fixtures retain their producer bytes". Four golden JSON files hold normalized bytes: `mokly-upload.json`, `moves-mokly-upload.json`, `inventory.json` and `moves-inventory.json`.
+- **Impact if no action:** A reader can take either sentence as a rule that forbids the envelope normalization, which lines 90-95 and 106-108 of the same doc require.
+- **Root question:** How does the regeneration doc say which golden JSON bytes the generator changes?
+- **Options:**
+  - **A.** Narrow both sentences to the exception, with the words of the fixture README, for example "JSON copies preserve all other producer bytes." Cost: the rule keeps three places in one doc, and each must name the exception. Effort: Small.
+  - **B.** Delete both sentences. Cost: the doc loses the word "bytes", which lines 90-95 do not say and which the Prettier exclusion of golden JSON depends on. It also deletes protocol text that is on `origin/main`, so it needs the user. Effort: Small.
+- **Left out:** Stopping the normalization breaks a requirement that stays: a real client time makes the drift check fail on every run. The release placeholder is the subject of `plans/follow-ups/release-changes-contract-fixture-bytes.md`.
+- **Wider fix:** None, because the `documentation` skill already says that each fact has one home.
+- **Previous examples:** Review finding 3 of the branch `calummoore/freeze-viewer-client-in-contract-uonq`: the new "Frozen Viewer Client" section of the same doc said that the generator changes no digest. It now links to "Reproducible Output".
+- **Related:**
+  - `plans/follow-ups/release-changes-contract-fixture-bytes.md`: the same envelope rule. Its option C builds the fixture binary with the placeholder version, so the generator would stop replacing `moklyVersion`. The exception that option A names then shrinks to the client time.
+  - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: its fix 4 edits the authored-inputs sentence of the same doc, at lines 137-140. The two edits touch different paragraphs and do not conflict.
+- **Recommendation:** A. It aligns both sentences with the rule that the same doc already requires, keeps the byte rule that the Prettier exclusion needs, and deletes no protocol text.
+- **Action:** fix after merge, apply A, because both sentences are outside the diff of the branch whose review found them.

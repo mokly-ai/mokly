@@ -154,7 +154,7 @@ impl Fixture {
         .unwrap();
         store.transaction(&mut Callback(&mut seed)).unwrap();
         Some(Self {
-            router: app.build_router().unwrap(),
+            router: app.build_router(Arc::new(Unimock::new(()))).unwrap(),
             store,
             _files: files,
             schema,

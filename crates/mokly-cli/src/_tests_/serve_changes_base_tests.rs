@@ -3,15 +3,16 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use mokly_catalogue::diagnostic::WarningSubject;
+use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_compare::base_render::{
-    BasePreparationError, BaseProvider, BaseProviderMock, BaseRequest, HistoricalSources,
-    PreparedBase,
+    BasePreparationError, BasePreparationResult, BaseProvider, BaseProviderMock, BaseRequest,
+    HistoricalSources, PreparedBase,
 };
 use mokly_compare::error::Error;
 use mokly_git::identity::ObjectId;
 use mokly_graph::error::GraphError;
 use mokly_graph::prefetch::{PrefetchGuard, PrefetchMock};
+use mokly_graph::stylesheet_text::KeptStylesheet;
 use mokly_graph::types::{RenderGeneration, RenderGenerationMock};
 use mokly_model::public_metadata::ChangesStatus;
 use mokly_server::changes::ChangeProgressMock;
@@ -40,41 +41,17 @@ fn base_preparation_retains_dependency_warnings_and_never_composes_a_view() {
                 .returns(catalogue(records)),
         );
         let graph: Arc<dyn RenderGeneration> = Arc::new(graph);
-        let inner = Unimock::new(
-            BaseProviderMock::prepare
-                .next_call(matching!(_))
-                .returns(Ok(PreparedBase {
-                    prefetch: Some(PrefetchGuard::new(Arc::new(prefetch.clone()))),
-                    generation: graph,
-                    scripts_off: true,
-                    freshness: None,
-                })),
-        );
-        let progress = Unimock::new(
-            ChangeProgressMock::status
-                .next_call(matching!(ChangesStatus::Pending))
-                .returns(Ok(active)),
-        );
         let warnings = Arc::new(Mutex::new(Vec::new()));
-        let provider: &dyn BaseProvider = &AttemptBase {
-            warnings: warnings.clone(),
-            inner: Arc::new(inner),
-            progress: Arc::new(progress),
-        };
-        let config = config();
-        let result = provider.prepare(&BaseRequest {
-            head: &Unimock::new(()),
-            working_config: &config,
-            repository: Arc::new(Unimock::new(())),
-            commit: ObjectId::parse(&"a".repeat(40)).unwrap(),
-            install_scripts: false,
-            sources: HistoricalSources {
-                failures: Arc::new(Unimock::new(())),
-                tree: Arc::new(Unimock::new(())),
-                sources: Arc::new(Unimock::new(())),
+        let result = prepare_base(
+            PreparedBase {
+                prefetch: Some(PrefetchGuard::new(Arc::new(prefetch.clone()))),
+                generation: graph,
+                scripts_off: true,
+                freshness: None,
             },
-            steps: Arc::new(Unimock::new(())),
-        });
+            active,
+            warnings.clone(),
+        );
         assert_eq!(*warnings.lock().unwrap(), [dependency]);
         assert_eq!(
             joined.load(Ordering::SeqCst),
@@ -90,6 +67,78 @@ fn base_preparation_retains_dependency_warnings_and_never_composes_a_view() {
         }
         assert!(joined.load(Ordering::SeqCst));
     }
+}
+
+#[test]
+fn base_preparation_forwards_the_kept_stylesheet_buffer_and_digest() {
+    const ROUTE: &str = "styles/a.css";
+    const DIGEST: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+    let encoded: Arc<[u8]> = Arc::from([0x78, 0x01, 0x03, 0, 0, 0, 0, 0x01]);
+    let graph = Unimock::new((
+        RenderGenerationMock::catalogue
+            .next_call(matching!())
+            .returns(catalogue(Vec::new())),
+        RenderGenerationMock::kept_stylesheet
+            .some_call(matching!((route) if *route == ROUTE))
+            .returns(Some(KeptStylesheet {
+                digest: DIGEST.into(),
+                encoded: encoded.clone(),
+            })),
+    ));
+    let prepared = prepare_base(
+        PreparedBase {
+            prefetch: None,
+            generation: Arc::new(graph),
+            scripts_off: false,
+            freshness: None,
+        },
+        true,
+        Arc::new(Mutex::new(Vec::new())),
+    )
+    .unwrap();
+
+    let kept = prepared.generation.kept_stylesheet(ROUTE);
+    assert_eq!(
+        kept.as_ref().map(|stylesheet| stylesheet.digest.as_str()),
+        Some(DIGEST)
+    );
+    assert!(Arc::ptr_eq(&kept.unwrap().encoded, &encoded));
+}
+
+fn prepare_base(
+    prepared: PreparedBase,
+    active: bool,
+    warnings: Arc<Mutex<Vec<Warning>>>,
+) -> BasePreparationResult {
+    let inner = Unimock::new(
+        BaseProviderMock::prepare
+            .next_call(matching!(_))
+            .returns(Ok(prepared)),
+    );
+    let progress = Unimock::new(
+        ChangeProgressMock::status
+            .next_call(matching!(ChangesStatus::Pending))
+            .returns(Ok(active)),
+    );
+    let provider = AttemptBase {
+        warnings,
+        inner: Arc::new(inner),
+        progress: Arc::new(progress),
+    };
+    let config = config();
+    provider.prepare(&BaseRequest {
+        head: &Unimock::new(()),
+        working_config: &config,
+        repository: Arc::new(Unimock::new(())),
+        commit: ObjectId::parse(&"a".repeat(40)).unwrap(),
+        install_scripts: false,
+        sources: HistoricalSources {
+            failures: Arc::new(Unimock::new(())),
+            tree: Arc::new(Unimock::new(())),
+            sources: Arc::new(Unimock::new(())),
+        },
+        steps: Arc::new(Unimock::new(())),
+    })
 }
 
 #[test]

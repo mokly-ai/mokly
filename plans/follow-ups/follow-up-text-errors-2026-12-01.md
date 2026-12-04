@@ -6,7 +6,7 @@
 - **Location:**
   - `plans/follow-ups/marked-scope-read-reuse.md:29` to line 31, line 94, and line 114
   - `plans/follow-ups/head-capture-overflow-renders-twice.md:37` to line 38, and line 42 to line 44
-  - `plans/follow-ups/conductive-cloud-build-time-check.md:22` to line 23, and line 96 to line 98
+  - `plans/follow-ups/conductive-cloud-build-time-check.md:22` to line 23, and line 100 to line 102
   - `plans/follow-ups/package-tsconfig-extends-reuse.md:37` to line 38, line 57 to line 59, and line 72 to line 74
   - `plans/follow-ups/in-process-resolution-coherence.md:63` to line 64
   - `plans/follow-ups/jsconfig-resolution-input.md:85`
@@ -85,7 +85,7 @@
     - Memory admission can hold the sidecar capacity of a default pool below its default limit. So the second renders do not always run on every sidecar.
     - `head-capture-overflow-renders-twice.md:37` to line 38 says that the head capture renders every view "in a sliding window over all sidecars". The same section says that the smaller of the worker count and the sidecar capacity limits that window, at line 178 to line 180.
     - `conductive-cloud-build-time-check.md:22` to line 23 says that the views that do not fit the head capture "render again when assembly writes them". A view that the render cache holds does not render again.
-    - Its **Related** entry at line 96 to line 98 says that the `output.stage` span "gives the cloud cost of the second renders". That span also holds the file writes and the restore of the kept views. So it bounds that cost, and it does not measure it alone.
+    - Its **Related** entry at line 100 to line 102 says that the `output.stage` span "gives the cloud cost of the second renders". That span also holds the file writes and the restore of the kept views. So it bounds that cost, and it does not measure it alone.
   - The profile of the configuration reads:
     - Step 1 of the **Task** of `marked-scope-read-reuse.md` asks for the time of the configuration reads of each Serve edit. Its evidence, at line 94, gives only the deltas of `catalogue.bundle`.
     - `marked-request-walk-allocation.md:151` and line 152 record an owner profile of 2026-11-20 of one marked edit. In a profiled mapped span of 65.24 ms, "the `paths` recorder" had 3 samples and 0.47 ms. "configuration" had 2 samples and 0.32 ms.
@@ -123,5 +123,6 @@
   - [shard-spread-budget-values.md](./shard-spread-budget-values.md): the same code. Its option D changes the spread warning of `ci-timing-shards.mjs`, whose comment at line 74 this item rewords.
   - [actions-cache-budget-failing-mode.md](./actions-cache-budget-failing-mode.md): the same page. It names the section "Actions Cache" of `docs/protocol/ci-duration-budgets.md`, whose line 129 this item rewords.
   - [actions-cache-replaced-entry-cleanup.md](./actions-cache-replaced-entry-cleanup.md): the same page. It names the section "Actions Cache" of `docs/protocol/ci-duration-budgets.md`, whose line 129 this item rewords.
+  - [viewer-browser-job-budgets-above-shard-rule.md](./viewer-browser-job-budgets-above-shard-rule.md): the same code and the same page. Its option D adds a warning beside `shardWarnings` in `ci-timing-shards.mjs`, whose comment at line 74 this item rewords, and it edits `docs/protocol/ci-duration-budgets.md`. Neither item waits for the other.
 - **Recommendation:** A. A short branch makes all the listed sentences and both docs true now, without the wait for a shared rule.
 - **Action:** fix after merge, apply A, because these lines are unchanged lines of the branch that found them.

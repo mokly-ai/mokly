@@ -169,12 +169,20 @@ additions.
 Each stylesheet root compiles through its own recording tree, resolver, and
 compiler, so roots that compile in parallel never share captured results.
 Class-map preparation compiles cold plain-CSS roots in bounded parallel chunks
-when both stylesheet stores are empty and no head store is live. It needs at
-least two distinct roots and two available workers. The worker
-bound is the available parallelism, four, or the root count, whichever is
-smallest. Other cases use serial preparation. Maps, records, observations,
-watch inputs, and dependency usage follow root order. A failed chunk can finish
-up to three later roots, but their dependency usage and records are discarded.
+when both stylesheet stores are empty and no head store is live. The batch
+needs at least two roots and two available workers. Each root must have a
+unique key. The worker count is the smallest of the available parallelism,
+four, and the root count. Other cases use serial preparation. The renderer
+or preview closure that later roots exclude compiles first. A cold
+plain-CSS attempt compiles it on a fork and applies its dependency usage at
+once. The attempt keeps each compilation outside the stores if it fits
+within the remaining byte budget. Serial preparation commits each kept
+compilation. It recompiles a closure root if its first compilation exceeded
+the remaining budget. The parallel batch compiles the root on a worker and
+releases the kept compilation when it commits the result. Maps, records,
+observations, watch inputs, and dependency usage follow root order. A failed
+chunk can finish up to three later roots. Preparation discards their dependency
+usage and records.
 The recording tree keeps each read, digest, unretained digest, and projection
 of the core CSS compiler, its resolver, and the nested-import check of
 PostCSS. A read keeps the digest of the returned bytes, so a `package.json`
@@ -216,8 +224,10 @@ Range digests never replace the whole-file cache stamp. Range admission checks
 one stream per path and keeps the original observations through cache hits.
 File-object stamps invalidate same-byte replacements. Base identity checks
 retain the extracted-file identity beside the pinned Git content proof.
-Shared and generation-local stylesheet result caches each have a 64 MiB bound.
-Their records share storage. Oversized results return without cache retention.
+The shared and attempt-local stylesheet stores each have a 64 MiB byte limit
+by default. A cold attempt uses the same limit for its kept closure
+compilations. The stores share record storage. Oversized results return
+without cache retention.
 Each record keeps the read evidence of its own inputs. The private PostCSS
 evidence of a context is kept once. When a later result of the context carries
 more private evidence, its entry links to the earlier entry and keeps only the
@@ -227,7 +237,11 @@ When the shared store removes records under its bound, or keeps a record in
 its attempt because its evidence disagreed, it keeps the key and the reason.
 The `css.bundle` span of the next bundle for that key records the reason.
 Each graph factory captures source and dependency reads in a fresh snapshot.
-Evicted stylesheet text rebuilds from that generation's captured parsed inputs.
+When the render cache has evicted stylesheet text, `mokly-graph` serves it
+from the
+[kept stylesheet text](../../docs/protocol/mokly-imported-styles-assets.md#kept-stylesheet-text)
+of its generation. Only a stylesheet outside that kept text rebuilds from that
+generation's captured parsed inputs.
 Opaque asset records contain metadata only. Delivery verifies a source stream
 against the generation's digest; assets never enter the stylesheet byte cache.
 Asset streams use the same selected dependency reader as CSS compilation,
@@ -506,7 +520,8 @@ view after the edit and counts real process starts and hello calls.
   `local_input_digest` covers the configured and declared stylesheet roots.
 - [`src/bundle_style_roots.rs`](./src/bundle_style_roots.rs) holds
   `prepare_roots`, which excludes from each later root the stylesheets that
-  the renderer or the selected preview already delivers. It counts a CSS
+  the renderer or the selected preview already delivers. It reads each such
+  closure with `ClassMapCompiler::closure_bundle`. It counts a CSS
   Module as delivered only when that earlier bundle has a class map for its
   path. With several folder graphs, it reads the renderer, preview, and entry
   roots from the module graph of their own graph and gives each root its
@@ -579,8 +594,8 @@ view after the edit and counts real process starts and hello calls.
   `CachedStylesheets`, which serves one attempt's stylesheet bundles from its
   attempt-local store, the shared store of its runtime, and, in a base
   runtime, the head store that `CachedStylesheets::with_head` adds as the
-  last read-only source. It times each real bundle as `css.bundle` with its
-  miss reason.
+  last read-only source. On a serial cache miss, it can commit a kept closure
+  compilation. It times each real bundle as `css.bundle` with its miss reason.
 - [`src/stylesheet_preparation.rs`](./src/stylesheet_preparation.rs)
   implements the `StylesheetPreparation` trait of
   [`src/stylesheet_compiler.rs`](./src/stylesheet_compiler.rs) for
@@ -595,8 +610,15 @@ view after the edit and counts real process starts and hello calls.
 - [`src/stylesheet_class_maps.rs`](./src/stylesheet_class_maps.rs) defines
   `ClassMapCompiler`, the bounded preparation boundary for class-map roots.
   It keeps serial preparation for warm stores, live head stores, and PostCSS.
+  Its `closure_bundle` applies dependency usage at once and keeps cold
+  plain-CSS closure compilations that fit within the separate byte budget.
+- [`src/stylesheet_closures.rs`](./src/stylesheet_closures.rs) defines
+  `ClosureCompilations`, which tracks the bytes of compilations kept for
+  serial preparation.
 - [`src/stylesheet_commit.rs`](./src/stylesheet_commit.rs) gives serial and
-  parallel preparation one record insertion and delivery path.
+  parallel preparation one record insertion and delivery path. It releases
+  the kept closure compilation and its byte charge for the root key at
+  commit. It replays record observations during delivery.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines
   `BufferedUsage`, which retains raw dependency calls until their root's
   serial position, including the partial calls of a failing root.

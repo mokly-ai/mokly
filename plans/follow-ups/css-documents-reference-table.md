@@ -93,6 +93,7 @@
   `52b4c1461` of 2026-11-25 moved both to the shared table, but not the
   stylesheet reader.
 - **Related:**
+  - `plans/follow-ups/srcdoc-frames-pair-by-element-number.md`: it changes the frame naming in the same loop of `css_documents::collect`. Whichever lands second must keep the other's change.
   - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):
     its options B and C also fix the `srcdoc` case. That item covers
     `frame[src]` and proposes one active-source rule for Changes and the

@@ -49,6 +49,7 @@ export const builds = {
     state: "running",
     step: "install",
     time: "15 Sep, 16:30",
+    elapsed: 102_000,
     output: [...checkoutOutput(heads.running), ...installOutput(false)],
   },
   /** The build that published the branch's current publication. */
@@ -58,6 +59,7 @@ export const builds = {
     state: "published",
     step: "publish",
     time: "15 Sep, 14:12",
+    elapsed: 134_000,
     output: [
       ...checkoutOutput(heads.published),
       ...elidedInstallOutput(1_412_866),
@@ -73,6 +75,7 @@ export const builds = {
     step: "install",
     cause: "exit",
     time: "15 Sep, 11:47",
+    elapsed: 48_000,
     output: [
       ...checkoutOutput(heads.failed),
       ...lockfileMismatchOutput("2026-09-15T11_48_02_417Z"),
@@ -86,6 +89,7 @@ export const builds = {
     step: "publish",
     cause: "deadline",
     time: "15 Sep, 10:05",
+    elapsed: 1_800_000,
     output: [
       ...checkoutOutput(heads.timedOut),
       ...installOutput(true),
@@ -101,6 +105,7 @@ export const builds = {
     step: "checkout",
     cause: "infrastructure",
     time: "15 Sep, 08:41",
+    elapsed: 6_000,
     output: unreachableOutput(heads.infrastructure),
   },
   /** Claimed after the workspace returned to Free, so no step ran. */
@@ -111,6 +116,7 @@ export const builds = {
     step: null,
     cause: "plan-required",
     time: "16 Oct, 09:30",
+    elapsed: null,
     output: [],
   },
   /** An older branch that still installs the 0.12 CLI. */
@@ -121,6 +127,7 @@ export const builds = {
     step: "publish",
     cause: "unsupported-mokly-version",
     time: "14 Sep, 17:22",
+    elapsed: 65_000,
     output: [
       ...checkoutOutput(heads.version),
       ...installOutput(true),
@@ -138,6 +145,7 @@ export const builds = {
     step: "install",
     cause: "unsupported-lockfile",
     time: "15 Sep, 12:18",
+    elapsed: 3_000,
     output: [...checkoutOutput(heads.lockfile), ...unsupportedLockfileOutput()],
   },
   /** The push the running build replaced while it installed. */
@@ -147,6 +155,7 @@ export const builds = {
     state: "superseded",
     step: "install",
     time: "15 Sep, 16:21",
+    elapsed: 52_000,
     output: [...checkoutOutput(heads.superseded), ...installOutput(false)],
   },
   /** Alex's branch, cancelled while it fetched. */
@@ -156,6 +165,7 @@ export const builds = {
     state: "cancelled",
     step: "checkout",
     time: "15 Sep, 15:02",
+    elapsed: 7_000,
     output: fetchingOutput(heads.cancelled),
   },
   /** The same branch requested again after Alex pushed. */
@@ -165,6 +175,7 @@ export const builds = {
     state: "queued",
     step: null,
     time: "15 Sep, 15:10",
+    elapsed: null,
     output: [],
   },
   /** The default branch's first build, scheduled when the project was created. */
@@ -174,6 +185,7 @@ export const builds = {
     state: "running",
     step: "checkout",
     time: "12 Sep, 10:04",
+    elapsed: 3_000,
     output: fetchingOutput(heads.setup),
   },
   /**
@@ -186,6 +198,7 @@ export const builds = {
     state: "running",
     step: "publish",
     time: "15 Sep, 16:02",
+    elapsed: 151_000,
     output: [
       ...checkoutOutput(heads.pullRequest),
       ...installOutput(true),
@@ -204,6 +217,7 @@ export const builds = {
     step: "install",
     cause: "exit",
     time: "14 Sep, 15:36",
+    elapsed: 22_000,
     output: [
       ...checkoutOutput(heads.closed),
       ...lockfileMismatchOutput("2026-09-14T15_37_19_806Z"),
