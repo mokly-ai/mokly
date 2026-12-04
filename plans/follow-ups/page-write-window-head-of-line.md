@@ -95,8 +95,10 @@
     that bounds these renders.
   - `plans/follow-ups/asset-copies-retain-payloads.md`: it copies the
     `mokly-export.md` bound that B and C change.
-  - `plans/follow-ups/stream-forwarders-untested.md`: B leaves the ordered
-    stream chain that it tests.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: a weak
+    link. B here leaves the ordered stream chain, whose forwards that item
+    covers: option A there tests them, and option B there makes them
+    required. Neither item waits for the other.
   - `plans/follow-ups/parallel-snapshot-renders.md`: its option B reads the
     before documents of the comparison writer through the same ordered
     window, so one slow document stops new reads there too. It consumes in

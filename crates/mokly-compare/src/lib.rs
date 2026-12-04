@@ -23,6 +23,7 @@ pub mod dependency_paths;
 pub mod error;
 pub mod extraction;
 pub mod extraction_snapshots;
+mod git_directories;
 pub mod git_tree;
 pub mod inputs;
 pub mod locations;

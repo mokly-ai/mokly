@@ -5,7 +5,7 @@
 - **Added:** 2026-12-01, from branch `calummoore/cpu-performance-issue-59gf`,
   the wider fixes that its review split off finding 1 (a cancel check) and
   finding 7 (a stop after a failed write).
-- **Location:** `crates/mokly-cli/src/cancelled_work.rs:156-183`,
+- **Location:** `crates/mokly-cli/src/cancelled_work.rs:160-187`,
   `crates/mokly-graph/src/workers.rs:26-28`,
   `crates/mokly-graph/src/workers.rs:141-152`,
   `crates/mokly-graph/src/comparison_stream.rs:38`,
@@ -27,8 +27,8 @@
     `crates/mokly-cli/src/cancelled_work.rs`. It checks the command signal
     before a background, closure, document, stylesheet, or validation job.
     Its `capture_window`, `prefetch_tasks`, `comparison_tasks`, and
-    `comparison_stream` methods pass the task on with no check (lines 156 to
-    183). The same wrapper runs in Serve
+    `comparison_stream` methods pass the task on with no check (lines 160 to
+    187). The same wrapper runs in Serve
     (`crates/mokly-cli/src/serve_eager_native.rs:166`,
     `crates/mokly-cli/src/serve_changes_native.rs:159`), where the signal is
     a base lifetime, not Ctrl+C.
@@ -136,13 +136,11 @@
     with the cancel skip and the stop skip in its own task. C here moves
     those skips into the scheduler, and removes them from that task too.
     Neither item waits for the other.
-  - `plans/follow-ups/stream-forwarders-untested.md`: both change
-    `RenderWorkers::comparison_stream` and `comparison_tasks` and their
-    wrapper forwards.
-  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its
-    option B removes the default bodies of the same scheduler methods. Until
-    then, a wrapper above `CancellableWorkers` that drops a forward runs the
-    jobs serially and skips the check that C adds.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: both
+    change `RenderWorkers::comparison_stream` and `comparison_tasks` and their
+    wrapper forwards. Its option B removes the default bodies of these
+    scheduler methods. Until then, a wrapper above `CancellableWorkers` that
+    drops a forward runs the jobs serially and skips the check that C adds.
   - `plans/follow-ups/indexed-results-helper.md`: its helper would own the
     projection's failure skip, and it leaves the cancel skip to C. Until C
     lands, the helper runs the caller's check before each job, and C removes

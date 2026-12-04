@@ -5,7 +5,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use mokly_catalogue::config::{ConfigLoader, Loader};
+use mokly_catalogue::config::{ConfigLoader, Loader, relative};
 use mokly_catalogue::discovery::Discoverer;
 use mokly_catalogue::error::Result;
 use mokly_catalogue::preparation::{Builder, CatalogueBuilder, PreparedCatalogue};
@@ -15,8 +15,10 @@ use serde_json::{Value, json};
 
 use crate::definitions::EmptyDefinitions;
 
+const ROOT: &str = "/repo";
+
 pub(super) fn prepare(fixture: &Value) -> Result<PreparedCatalogue> {
-    let root = Path::new("/repo");
+    let root = Path::new(ROOT);
     let mut files = BTreeMap::<PathBuf, Vec<u8>>::new();
     files.insert(
         root.join("mokly.config.json"),
@@ -39,7 +41,15 @@ pub(super) fn prepare(fixture: &Value) -> Result<PreparedCatalogue> {
             directories.insert(parent.to_owned());
         }
     }
-    let tree: Arc<dyn SourceTree> = Arc::new(FixtureTree { files, directories });
+    let non_native = fixture
+        .get("nonNative")
+        .map(|paths| paths.as_object().unwrap().keys().cloned().collect())
+        .unwrap_or_default();
+    let tree: Arc<dyn SourceTree> = Arc::new(FixtureTree {
+        files,
+        directories,
+        non_native,
+    });
     let config = Loader { tree: tree.clone() }.load(root, Some("mokly.config.json"))?;
     let builder: &dyn CatalogueBuilder = &Builder {
         tree: tree.clone(),
@@ -52,6 +62,7 @@ pub(super) fn prepare(fixture: &Value) -> Result<PreparedCatalogue> {
 struct FixtureTree {
     files: BTreeMap<PathBuf, Vec<u8>>,
     directories: BTreeSet<PathBuf>,
+    non_native: Vec<String>,
 }
 
 impl SourceTree for FixtureTree {
@@ -91,6 +102,21 @@ impl SourceTree for FixtureTree {
                     .into_owned(),
                 kind,
             })
+            .collect())
+    }
+    fn non_native_paths(&self, path: &Path) -> mokly_source_interface::error::Result<Vec<String>> {
+        if !self.directories.contains(path) {
+            return Err(missing(path));
+        }
+        let mut prefix = relative(path, Path::new(ROOT));
+        if !prefix.is_empty() {
+            prefix.push('/');
+        }
+        Ok(self
+            .non_native
+            .iter()
+            .filter_map(|candidate| candidate.strip_prefix(&prefix))
+            .map(str::to_owned)
             .collect())
     }
     fn read(&self, path: &Path) -> mokly_source_interface::error::Result<Vec<u8>> {
