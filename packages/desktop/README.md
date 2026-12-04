@@ -136,6 +136,16 @@ It also opens a used grant, then a valid grant on the same callback route, and
 proves that a new document signs in. It reads the clipboard from the main
 process and awaits the result. It saves screenshots under `.context/m5/`. A
 failed Electron capture prints the last 200 lines of the launch's Chromium log.
+Each launch also writes a frame record beside its Chromium log in the
+profile. The record starts after the first document of the launch. It has
+one JSON line for each frame event: a frame element that the window adds or
+removes, a `load` event, a change of a frame's state, sandbox or source, a
+navigation or a document of a frame with its address and response status,
+and a message between the window and a frame. The viewer does not report
+why a mount failed, so the lines before a frame's change to `error` show the
+way that the frame took. A failed test keeps its Electron profile under
+`.context/m5/`. It prints the path of each Chromium log and frame record, and
+the last 200 lines of each frame record. A passed test removes its profile.
 `MKC_API_PORT`, `MKC_APP_PORT`, `MKC_CATALOGUE_PORT` and `MKC_STRIPE_PORT`
 move the complete stack when the default ports are busy. Rebuild after
 changing ports because Expo bakes the API origin into the export.
@@ -283,7 +293,8 @@ The fallback needs the deployed app's public metadata, but no API or secret.
 - [Safe main-process diagnostics](./src/diagnostics.ts)
 - [Updater](./src/updates.ts) and the
   [move to Applications offer](./src/install-location.ts)
-- [Build](./scripts/build.mjs) and [Electron smoke](./src/_tests_/desktop.spec.ts)
+- [Build](./scripts/build.mjs), [Electron smoke](./src/_tests_/desktop.spec.ts)
+  and its [frame record](./src/_tests_/frame-record.ts)
 - [App icon source](./build/icon.svg) and [icon renderer](./scripts/icon.mjs)
 - [Release inputs](./scripts/release-environment.py), [packaging](./scripts/package.mjs)
   and [packaged launch](./scripts/packaged-smoke.mjs)

@@ -21,6 +21,7 @@ import { DESKTOP_ORIGIN } from "../origin.js";
 
 import { expectShareClipboard } from "./clipboard";
 import { browserGrant, launchHandoff, startSignIn } from "./desktop-sign-in";
+import { printKeptProfile } from "./electron-output";
 import {
   captureOpener,
   deliverHandoff,
@@ -39,6 +40,7 @@ test("the bundled shell keeps its origin, session, navigation and catalogue boun
 }) => {
   const profile = profileDirectory("profile");
   let electron: ElectronApplication | undefined;
+  let passed = false;
   try {
     electron = await launch(profile);
     let page = await electron.firstWindow();
@@ -201,8 +203,12 @@ test("the bundled shell keeps its origin, session, navigation and catalogue boun
     expect(page.url()).toBe(DESKTOP_ORIGIN + "/auth/github/callback");
     expect(await storedFlow(page, flowKeys.signIn)).toBeNull();
     await expectSafeNavigationDiagnostic(electron);
+    passed = true;
   } finally {
     await electron?.close();
-    rmSync(profile, { recursive: true, force: true });
+    // A failed run keeps its profile, with the Chromium log and the frame
+    // record of each launch, as the evidence of the failure.
+    if (passed) rmSync(profile, { recursive: true, force: true });
+    else printKeptProfile(profile);
   }
 });

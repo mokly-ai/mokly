@@ -7,7 +7,8 @@ import type { ElectronApplication, Page } from "@playwright/test";
 import type * as Scratch from "../../../../apps/_tests_/scratch.mjs";
 import { catalogueOrigin } from "../../../app/src/_tests_/origins";
 
-import { chromiumLog, keepLog, printCaptureFailure } from "./electron-output";
+import { keepLog, launchOutput, printCaptureFailure } from "./electron-output";
+import { recordFrames } from "./frame-record";
 
 // The app harness loads this shared MJS helper through CommonJS. Use the same
 // loader so Playwright never tries to register it as both CJS and ESM.
@@ -23,12 +24,12 @@ export async function launch(
   profile: string,
   address?: string,
 ): Promise<ElectronApplication> {
-  const log = chromiumLog(profile);
+  const output = launchOutput(profile);
   const electron = await _electron.launch({
     args: [
       ".",
       `--user-data-dir=${profile}`,
-      ...log.args,
+      ...output.args,
       ...(address ? [address] : []),
     ],
     cwd: process.cwd(),
@@ -37,9 +38,11 @@ export async function launch(
       MKC_DESKTOP_CATALOGUE_SOURCE: `http://*.localhost:${new URL(catalogueOrigin).port}`,
     },
   });
-  keepLog(electron, log.file);
+  keepLog(electron, output.log);
   const page = await electron.firstWindow();
   await page.waitForURL((url) => url.protocol === "mokly-app:");
+  // The first document has started, so the record covers each later one.
+  await recordFrames(electron, output.frames);
   if (!address)
     await expect(page.locator("[data-mkc-screen]").first()).toBeVisible();
   await electron.evaluate(({ BrowserWindow }) => {
