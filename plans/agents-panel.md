@@ -754,32 +754,38 @@ What it changes:
 - Sessions show as closeable tabs inside the Agent tab, with + and the
   session history at the row's end, as Conductive's tab row does. Cal
   corrected a top-bar draft on 2026-12-04: "I meant inside the agent tab".
-  The bar keeps its Agent control.
-- A new session is a draft with no branch and no sandbox. The first message
-  makes the branch and starts the sandbox, and the stage switches to the
-  live screens when serve is ready.
+- Cal, 2026-12-04, later: a + joined to the branch selector in the bar
+  opens a New branch dialog, as Conductive's New workspace dialog does, in
+  dialog form only. It starts from the shown branch or from main. Without
+  a connected GitHub account there is no + and no Agent tab. The bar loses
+  its Agent control. The screens keep Mokly's own colours, fonts and
+  capitalisation, and take Conductive's layout, positions and icons.
+- The first message of the New branch dialog makes the branch and starts
+  its sandbox. The stage keeps the screens of the start branch until serve
+  is ready, then shows the live screens.
 
-My design calls of 2026-12-04, from Conductive's new workspace
-(`docs/mockups/src/entries/app/new-workspace` in `Firna-AI/conductive`):
+My design calls of 2026-12-04, from Conductive (`Firna-AI/conductive`,
+`docs/protocol/start-from-a-branch.md`, `tab-row.md` and the New workspace
+mockups):
 
+- A branch that Mokly made works as a Conductive workspace: one sandbox for
+  the branch, and any number of sessions on it as tabs. The + of the tab row
+  starts another session on the same branch and sandbox. The limit of two
+  counts running branch sandboxes.
+- The branch selector switches the shown branch. A branch with a running
+  sandbox shows its live screens, and any other branch its newest
+  publication. The Agent tab shows the sessions of the shown branch. So
+  "Start from" exists only in the New branch dialog.
 - The new branch is named with the member's GitHub login and a city with a
   random suffix, such as `calummoore/lisbon-7k2q`, as Conductive's decision
-  53 does.
-- A small model names the tab from the first message, as Conductive names a
-  new workspace.
-- The first tab of the bar is the branch that the member browses, with its
-  publication. It cannot close.
-- The Agent tab follows Conductive's chat column: its tab row, its empty
-  New session state, its composer and model control, its "Starting the
-  sandbox" steps, its folded tool calls and its file chips. A line above the
-  tab row names the session's branch, its base and its commits, as
-  Conductive's right column does.
-- The draft's branch control sits in the empty New session state, as
-  Conductive's New workspace places it, with Conductive's Start from list.
-- The right panel grows from 312px to 440px while the Agent tab shows, so
-  that the chat has room.
+  53 does. A small model names each session tab from its first message.
+- The dialog's top row holds the branch control, "→ new branch {name}", and
+  the project. Its Start from list puts the shown branch first, then the
+  default branch, then the rest by their last change.
+- A line above the conversation gives the start branch and the commit count.
+- The right panel grows from 312px to 440px while the Agent tab shows.
 
-Drafts of these screens are in `.context/agents-panel/walkthrough/v2/`.
+Drafts of these screens are in `.context/agents-panel/walkthrough/v3/`.
 Items 174 to 177 ask what the direction leaves open.
 
 ### Decisions in Firna-AI/agent-runner
