@@ -318,8 +318,8 @@ its reason. Endpoint fixtures validate every JSON response, including the
 `data` of each error, against the operation's response schema and status.
 Router tests exercise every documented method and path, wrong-method and
 unknown-path envelopes, and typed construction errors for malformed contracts.
-Command tests prove that every implemented operation dispatches to a typed
-command and every platform command reaches an implemented handler.
+Command tests check typed construction for operations that use the standard
+endpoint parser. They also check that each platform command reaches its handler.
 
 The GitHub suite starts [`mkc-github-double`](../mkc-github-double/README.md)
 in-process and points the configured GitHub origins at it, so the production
@@ -415,7 +415,7 @@ setting or test detection that selects the fake runner. The
 - [operation_policy.rs](./src/operation_policy.rs) — implementation and authentication capabilities for the typed operation inventory; `Operation::anonymous_read()` names the reads that need no session, which the route contract compares with the document's GET security requirements.
 - [dispatch.rs](./src/dispatch.rs) — `ApiDispatcher` uses `Operation::implemented()` to refuse deferred operations. Its `cookie` helper writes the session cookie with `SameSite=None` for the admitted desktop origin and `Lax` for the app.
 - [preview_dispatch.rs](./src/preview_dispatch.rs) — preview password validation and admission. Admitted requests await one of two hash permits outside the blocking pool. The worker releases the permit when the password check ends.
-- [configuration.rs](./src/configuration.rs) — `dispatch_target` gates preview sign-in, GitHub and billing before handler validation. `GET /v1/configuration` reads from the same gate.
+- [configuration.rs](./src/configuration.rs) — `dispatch_target` gates preview sign-in, GitHub, billing and agent logins before handler validation. `GET /v1/configuration` reads from the same gate.
 - [contract/configuration.rs](./src/contract/configuration.rs) — the OpenAPI contract for the public configuration answer.
 - [desktop_grant_dispatch.rs](./src/desktop_grant_dispatch.rs) and [desktop_grant_input.rs](./src/desktop_grant_input.rs) — desktop request validation after session, Origin and CSRF admission, the grant response, and exchange cookies whose `Max-Age` follows the inherited deadline.
 - [desktop_grant_tests.rs](./tests/desktop_grant_tests.rs) — the auth service against Postgres, including issuer sign-out, a wrong verifier that leaves the grant unused, concurrent exchange and atomic session replacement.

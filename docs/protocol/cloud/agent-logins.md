@@ -71,9 +71,10 @@ cache headers and error envelopes. `{agent}` is `claude`.
   `not-found`.
 - A list answers a page of logins, each with `agent` and `kind`. `kind` is
   `subscription`, `api-key` or `endpoint`.
-- `PUT` takes one login of the kinds that the pane offers: `{"kind":
-"api-key", "apiKey"}` or `{"kind": "endpoint", "url", "apiKey"}`. It
-  answers 200 with the login.
+- `PUT` takes an API key with `kind` set to `api-key` and the `apiKey` field.
+  For an own endpoint, it takes `kind` set to `endpoint` and the `url` and
+  `apiKey` fields. See the [OpenAPI document](../../api/openapi.json) for the
+  exact request shape. A successful request returns 200 with the login.
 - `DELETE` answers 204, also when no login exists.
 - A key has 1 to 4096 visible ASCII characters. Mokly checks no prefix, so a
   new key format of the vendor needs no change.

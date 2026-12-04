@@ -44,14 +44,14 @@ enforcement are implemented. The four [billing](./billing.md) operations are
 implemented; an unconfigured environment returns `operation-unavailable`. The
 Stripe webhook has the same 2 MiB body limit as GitHub deliveries.
 
-For preview sign-in and every implemented GitHub operation, absent runtime
-configuration returns 503 `operation-unavailable` before operation-specific
-Origin, CSRF or JSON-body validation, so malformed JSON and a missing or wrong
-Origin or CSRF never mask absent configuration. A configured operation
-performs required session authentication, validates Origin and CSRF before the
-body, and consumes admission only after JSON decoding and body-shape checks
-pass; an operation skips the steps it does not use. The preview, desktop grant
-and GitHub authentication operations follow the same precedence.
+For preview sign-in, agent logins and every implemented GitHub operation,
+absent runtime configuration returns 503 `operation-unavailable` before
+required session authentication and operation-specific Origin, CSRF or
+JSON-body validation. A configured operation performs required session
+authentication and validates Origin and CSRF before the body. It consumes
+admission after JSON decoding and body-shape checks pass. Each operation
+uses the steps it needs. The preview, desktop grant and GitHub authentication
+operations follow the same precedence.
 
 The [cloud build API](./cloud-build-api.md) implements five operations,
 project and reference fields, and four reasons. The generated document and

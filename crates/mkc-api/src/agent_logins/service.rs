@@ -200,3 +200,7 @@ pub(super) fn associated_data(
     let kind = kind.as_str();
     format!("mokly/agent-login/v1/{id}/{subject_kind}/{subject_id}/{agent}/{kind}")
 }
+
+#[cfg(test)]
+#[path = "_tests_/retry_tests.rs"]
+mod retry_tests;

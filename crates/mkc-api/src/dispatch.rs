@@ -262,7 +262,6 @@ impl ApiDispatcher {
             | Endpoint::VerifyMagicLink(_)
             | Endpoint::VerifyPreviewSignIn(_)
             | Endpoint::DesktopGrant
-            | Endpoint::AgentLogins
             | Endpoint::AgentSessions
             | Endpoint::GitHub
             | Endpoint::Billing => Err(ApiError::OperationUnavailable),

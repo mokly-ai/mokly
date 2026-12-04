@@ -1,0 +1,31 @@
+# HEAD requests reach the GET handlers
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the branch `calummoore/agents-panel-m6-agent-logins-muqf`, review finding 409.
+- **Location:** `crates/mkc-api/src/router.rs:58-60` (the `on(route.filter, …)` route) and `:159` (`mutating: parts.method != Method::GET`), `crates/mkc-api/src/route_contract.rs`, `crates/mkc-api/src/_tests_/router_inventory_tests.rs:67`, `docs/protocol/cloud/rest-api.md:20` and `:126-128`.
+- **Reason:** Every option changes the answer of `HEAD` on paths that answer it today, and the recommended one adds a rejection, which the always-on rules reserve for the user.
+
+- **Terms:**
+  - **OpenAPI document:** `docs/api/openapi.json`, which Rust generates. `docs/protocol/cloud/rest-api.md` says that the running router serves exactly the document's methods, paths and operation IDs.
+  - **Write flag:** the `mutating` field of each request in `router.rs`. A request with the flag set must pass the CSRF check, which needs the `Origin` header and the `x-csrf-token` header.
+- **Background:**
+  - `docs/protocol/cloud/rest-api.md:126-128` says that an unsupported method on a registered path answers 400 `method-not-allowed`.
+  - The OpenAPI document declares no `HEAD` operation. Axum 0.8 sends a `HEAD` request to the `GET` handler of a path, and drops the body of the answer.
+  - The router sets the write flag for every method other than `GET`, so a `HEAD` request runs the CSRF check. With a valid session and no CSRF headers it answers 403. An anonymous `HEAD /v1/projects/{projectId}` answers 401, and `HEAD /v1/health` answers 200.
+  - 36 paths declare `GET`. The agent login lists `/v1/account/agent-logins` and `/v1/workspaces/{workspaceId}/agent-logins`, added on 2026-12-04, are two of them. The other 34 answered `HEAD` this way since commit `5cba4dc4b`.
+  - The route inventory test picks an unsupported method from a list that omits `HEAD`. No probe of the repository sends `HEAD` to the API: the Helm probes and `infra/scripts/smoke.py:139` use `GET`, and the viewer sends `HEAD` only to catalogue and preview URLs.
+- **Problem:** The API answers a method that the OpenAPI document does not declare, with a status that depends on the session and the CSRF headers, where the protocol asks for 400 `method-not-allowed`.
+- **Impact if no action:** A client or a monitor that probes a path with `HEAD` gets 200, 401 or 403, not the documented answer.
+- **Root question:** How should the router answer a method that the OpenAPI document does not declare on a path, `HEAD` included?
+- **Options:**
+  - **A.** Send `HEAD` on the two agent login list paths to the unsupported-method handler, and add a route test. The other 34 paths keep today's answer. Effort: Small.
+  - **B.** Declare `HEAD` on the two login list paths and handle it as a read. Effort: Medium.
+  - **C.** Select handlers from the declared method set throughout the router. Effort: Large.
+  - **D.** Keep the declared method in each route of `route_contract.rs`. In the shared handler, answer 400 `method-not-allowed` before dispatch when the request method differs. Send `HEAD` to every path in `router_inventory_tests.rs`, and check only the status and the headers. `HEAD /v1/health` changes from 200 to 400. Effort: Small.
+  - **E.** Serve `HEAD` as a read on every `GET` path: set the write flag from the declared method, add a rule to `rest-api.md` that every `GET` operation also answers `HEAD` with the same status and no body, and test it in the inventory test. A `HEAD` error carries no reason, because it has no body. Effort: Small.
+- **Left out:** Adding CSRF headers to client probes, because the server still serves an undeclared method. A layer that rejects every `HEAD` before routing, because it turns the 404 of an unknown path into 400 and blocks a `HEAD` operation that the document may declare later, so D is better on every point.
+- **Wider fix:** D. It does not need to know about `HEAD` or about one path, and it stops every method that the document does not declare.
+- **Previous examples:** The write flag rule dates to commit `5cba4dc4b`.
+- **Recommendation:** D. It costs about as much as A and fixes all 36 paths. Choose E instead when `HEAD` support is needed, for example for uptime monitors.
+- **Action:** ask the user, because D adds a rejection on paths that answer `HEAD` today, and E changes a protocol rule.

@@ -23,7 +23,6 @@ pub(crate) enum Endpoint {
     GitHub,
     Billing,
     DesktopGrant,
-    AgentLogins,
     AgentSessions,
     CatalogueGrant(ProjectId, PublicationId),
     SendMagicLink(MagicLink),
@@ -58,9 +57,6 @@ pub(crate) fn action(
     }
     if operation.desktop_grant() {
         return Ok(Endpoint::DesktopGrant);
-    }
-    if operation.agent_logins() {
-        return Ok(Endpoint::AgentLogins);
     }
     if operation.agent_sessions() {
         return Ok(Endpoint::AgentSessions);
