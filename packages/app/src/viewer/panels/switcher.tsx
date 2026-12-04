@@ -87,11 +87,12 @@ export function NoBranches({ setUpPublishing }: { setUpPublishing?: string }) {
  * attempt did, so choosing one is a decision the reader can make from the list
  * rather than by opening it.
  *
- * The search keeps the keyboard. Its active row starts on the reader's own
- * reference, the arrows move it through the listed rows, a new search starts
- * it on the first match, and Enter opens it: a row that leads somewhere is
- * followed as a press on it is, and the reader's own row closes the panel,
- * because they are already there. The panel ends with these keys.
+ * The search keeps the keyboard. Its active row is the reader's own reference
+ * until the reader moves or edits, also when that reference arrives after the
+ * panel opened. Each edit of the search makes the first match active, the
+ * arrows move it through the listed rows, and Enter opens it: a row that leads
+ * somewhere is followed as a press on it is, and the reader's own row closes
+ * the panel, because they are already there. The panel ends with these keys.
  */
 export function SwitcherPanel({
   projectId,

@@ -7,6 +7,7 @@ import { icons } from "../../components/icons";
 import { useCompact } from "../../layout/viewport";
 import { PanelLead } from "../panel";
 
+import { rowKeyAction } from "./active-row";
 import type { RowStep } from "./active-row";
 
 /** What the search finds, which names the field. */
@@ -21,20 +22,6 @@ interface Focusable {
 }
 
 /**
- * The key that a press names, or none while an input method composes, so the
- * Enter that commits a candidate never opens a row. The field hands over the
- * browser's keyboard event, whose composition flags its typed key data leaves
- * out, so they are read only where the event carries them.
- */
-function pressedKey(event: KeyPress): string | undefined {
-  const press = event.nativeEvent;
-  const composing =
-    ("isComposing" in press && press.isComposing === true) ||
-    ("keyCode" in press && press.keyCode === 229);
-  return composing ? undefined : press.key;
-}
-
-/**
  * The search that leads the switcher, in the panel's bar in place of the
  * visible title, as the catalogue's switcher draws it: the package's plain
  * field with the search glyph, which the field's own name labels for
@@ -43,10 +30,12 @@ function pressedKey(event: KeyPress): string | undefined {
  * search, and it fades as a disabled control does.
  *
  * It is the combobox of the rows beneath it, and it keeps the focus while the
- * arrows move the active row and Enter opens it. The active row draws the
- * focus, so the field draws no ring of its own. On a pointer surface the
- * field takes the focus once it can be searched; on a touch surface it waits
- * for the reader, so the panel opens without the on-screen keyboard.
+ * arrows move the active row and Enter opens it, as `rowKeyAction` decides:
+ * an arrow with a modifier stays the field's own text command. The active
+ * row draws the focus, so the field draws no ring of its own. On a pointer
+ * surface the field takes the focus once it can be searched; on a touch
+ * surface it waits for the reader, so the panel opens without the on-screen
+ * keyboard.
  */
 export function SwitcherSearch({
   value,
@@ -73,15 +62,13 @@ export function SwitcherSearch({
     if (takesFocus) field?.focus();
   }, [field, takesFocus]);
   const onKeyPress = (event: KeyPress) => {
-    const key = pressedKey(event);
-    if (key === "ArrowDown" || key === "ArrowUp") {
-      // The arrows move the active row, so the caret stays where it is.
-      event.preventDefault();
-      onStep(key === "ArrowDown" ? 1 : -1);
-    } else if (key === "Enter") {
-      event.preventDefault();
-      onOpen();
-    }
+    const action = rowKeyAction(event.nativeEvent);
+    if (action === undefined) return;
+    // A step keeps the caret where it is, and an open keeps the field from
+    // blurring, as the single-line field does on an Enter whose default runs.
+    event.preventDefault();
+    if (action.kind === "step") onStep(action.step);
+    else onOpen();
   };
   return (
     <PanelLead>

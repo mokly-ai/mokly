@@ -3,15 +3,22 @@ import type { Locator, Page } from "@playwright/test";
 import { publicationPathFor } from "../addresses";
 import { fillHistory } from "../database-fixture";
 import { expect, freshEmail, open, signIn, test } from "../harness";
+import { apiOrigin } from "../origins";
 import { createProject } from "../project-setup";
 import { createToken, publish } from "../publish";
 
-import { publicationReference, publishedViewerReady } from "./support";
+import { holdReads } from "./held-reads";
+import {
+  publicationReference,
+  publishedProject,
+  publishedViewerReady,
+} from "./support";
 
 const searchName = "Find a branch or pull request";
-const topicNames = ["topic-1", "topic-2", "topic-3"] as const;
 const scrollingTopics = [
-  ...topicNames,
+  "topic-1",
+  "topic-2",
+  "topic-3",
   ...Array.from(
     { length: 12 },
     (_, index) => `topic-extra-${String(index + 1).padStart(2, "0")}`,
@@ -23,16 +30,12 @@ function row(panel: Locator, name: string): Locator {
   return panel.getByRole("listitem").filter({ hasText: name });
 }
 
-async function openSwitcher(
-  page: Page,
-  label: string,
-  branches: readonly string[] = topicNames,
-): Promise<Locator> {
+async function openSwitcher(page: Page, label: string): Promise<Locator> {
   await signIn(page, freshEmail(label));
   const projectId = await createProject(page, label + " Org");
   const token = await createToken(page, projectId);
   const current = await publish(token, projectId, { branch: "main" });
-  for (const [index, branch] of branches.entries()) {
+  for (const [index, branch] of scrollingTopics.entries()) {
     fillHistory(projectId, branch, 1, 101 + index);
   }
 
@@ -41,7 +44,7 @@ async function openSwitcher(
   await page.getByTestId("viewer-publication").click();
   const panel = page.getByTestId("viewer-panel-switcher");
   await expect(panel).toBeVisible();
-  await expect(panel.getByRole("listitem")).toHaveCount(branches.length + 1);
+  await expect(panel.getByRole("listitem")).toHaveCount(rowNames.length);
   return panel;
 }
 
@@ -71,7 +74,7 @@ test("the switcher search stays focused while its active row moves and opens", a
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const panel = await openSwitcher(page, "switcher-keys", scrollingTopics);
+  const panel = await openSwitcher(page, "switcher-keys");
   const search = panel.getByRole("combobox", { name: searchName, exact: true });
 
   await test.step("focus starts in the combobox and only the Current row has an outline", async () => {
@@ -162,6 +165,51 @@ test("the switcher search stays focused while its active row moves and opens", a
     await expect(panel).toHaveCount(0);
     await expect(publicationReference(page)).toHaveText("topic-2");
   });
+
+  await test.step("modified arrows keep the same search result active", async () => {
+    await page.getByTestId("viewer-publication").click();
+    await expect(search).toBeFocused();
+    await search.fill("topic");
+    await expectActiveRow(panel, search, "topic-1", scrollingTopics);
+    await page.keyboard.press("ArrowDown");
+    await expectActiveRow(panel, search, "topic-2", scrollingTopics);
+
+    for (const key of ["Shift+ArrowDown", "Control+ArrowUp", "Alt+ArrowDown"]) {
+      await test.step(`${key} leaves topic-2 active`, async () => {
+        await page.keyboard.press(key);
+        await expectActiveRow(panel, search, "topic-2", scrollingTopics);
+      });
+    }
+  });
+});
+
+test("the open switcher activates Current when the publication resolves", async ({
+  page,
+}) => {
+  const made = await publishedProject(page, "switcher-late-current", {
+    branch: "topic-2",
+  });
+  fillHistory(made.projectId, "main", 1, 101);
+  const publication = await holdReads(
+    page,
+    (url) =>
+      url.origin === apiOrigin &&
+      url.pathname.endsWith(`/publications/${made.publicationId}`),
+  );
+  const panel = page.getByTestId("viewer-panel-switcher");
+  const current = row(panel, "topic-2");
+  const search = panel.getByRole("combobox", { name: searchName, exact: true });
+
+  try {
+    await open(page, `${made.publicationPath}?panel=switcher`);
+    await expect(current).toBeVisible();
+    await expect(current).not.toContainText("Current");
+  } finally {
+    publication.release();
+  }
+
+  await expect(current).toContainText("Current");
+  await expectActiveRow(panel, search, "topic-2", ["main", "topic-2"]);
 });
 
 test("the desktop switcher ends with Move, Open and Close keys and hides them on the compact sheet", async ({
@@ -169,9 +217,32 @@ test("the desktop switcher ends with Move, Open and Close keys and hides them on
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const panel = await openSwitcher(page, "switcher-key-footer");
+  const footer = panel.getByTestId("panel-keys");
+
+  await test.step("the desktop key strip stays in view while the rows scroll", async () => {
+    const last = row(panel, "topic-extra-12");
+    const first = row(panel, "main");
+    await expect(last).not.toBeInViewport();
+    await expect(footer).toBeInViewport({ ratio: 1 });
+    await expect(first).toBeInViewport();
+    const before = await footer.boundingBox();
+    const firstBox = await first.boundingBox();
+    if (!before || !firstBox) {
+      throw new Error("The key strip and the first row must have bounds");
+    }
+    await page.mouse.move(
+      firstBox.x + firstBox.width / 2,
+      firstBox.y + firstBox.height / 2,
+    );
+    await page.mouse.wheel(0, 100_000);
+    await expect(last).toBeInViewport();
+    await expect(footer).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(() => footer.boundingBox(), "the key strip keeps its position")
+      .toEqual(before);
+  });
 
   await test.step("the desktop panel puts its key footer after the rows", async () => {
-    const footer = panel.getByTestId("panel-keys");
     await expect(footer).toBeVisible();
     await expect(footer).toHaveAttribute("aria-hidden", "true");
     await expect(footer).toHaveText(/Move[\s\S]*Open[\s\S]*Close/);
