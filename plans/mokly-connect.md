@@ -785,7 +785,13 @@ merged commit.
       `with_git_credential_args`, `runner_cli::serve_mcp()`,
       `runner_cli::git_credential(operation)`, and
       `runner_agents::CLAUDE_VERSION`. Milestone 6 adds the dependency at this
-      commit. Items 217 to 219 of that review wait for Cal.
+      commit. Cal answered items 217 and 218 of that review on 2026-12-04:
+      "follow up". Each stays a follow-up item of agent-runner, of the kind
+      Fix after merge, for a later branch, and neither blocks this plan.
+      Until then, `connect` uses one `HelperCommands` value to register and
+      to parse its helper arguments (217), and it owns its own signals and
+      never calls `runner_cli::shutdown_signal()` (218). Item 219 waits for
+      Cal.
 
 ## Milestone 4: Link crate
 
