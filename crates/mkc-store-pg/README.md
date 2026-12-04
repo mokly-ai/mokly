@@ -45,6 +45,10 @@ Checkout sessions, subscriptions, confirmed seat items and leased seat
 commands, the Stripe delivery queue with the same lease boundary, and the one
 statement that counts distinct active users by their strongest seat kind.
 
+Agent login reads select the ID and kind. The turn login query reads both
+owners in one statement. Credential replacement locks the existing ID
+and writes the kind, key ID and ciphertext together.
+
 The publication modules enforce the conditional lifecycle transitions, the
 ready-identity uniqueness, exact path-to-hash reads, one-use grants and
 incarnation-fenced collection. Blob rows are keyed by project and hash, so
@@ -207,6 +211,7 @@ and provider calls stay in the service.
 ### Key Code
 
 - [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log.
+- [Agent login queries](./src/agent_logins.rs) read login metadata and write sealed credentials.
 - [Runner store](./src/runner/mod.rs) implements `RunnerStore` and persists checkpoints and receipts for bound runners.
 
 - [connection.rs](./src/connection.rs) — `PgStoreFactory` and the pool of up to eight connections with a five-second acquisition wait; it implements the transaction, read and autocommit modes of `Store`.

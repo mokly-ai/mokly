@@ -9,7 +9,7 @@ pub(crate) struct Request {
     pub(crate) operation: Operation,
     pub(crate) params: HashMap<String, String>,
     pub(crate) body: Vec<u8>,
-    /// A session route reports this failure after authentication and CSRF.
+    /// Agent operations report this failure after authentication and CSRF.
     pub(crate) body_error: Option<ApiError>,
     pub(crate) credential: Option<String>,
     pub(crate) csrf: Option<String>,

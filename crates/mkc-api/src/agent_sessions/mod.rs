@@ -10,4 +10,4 @@ mod writes;
 
 #[cfg(test)]
 #[path = "_tests_/mod.rs"]
-mod tests;
+pub(crate) mod tests;

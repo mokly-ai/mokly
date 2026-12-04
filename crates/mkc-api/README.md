@@ -3,7 +3,7 @@
 The Mokly Cloud platform REST API: the `mkc-api` binary and the application
 factory behind it. The crate is the composition root of the platform. It wires
 the services (`mkc-auth`, `mkc-publications`, `mkc-billing` and the platform,
-GitHub, build, viewer and agent session services defined here) to the adapters
+GitHub, build, viewer, agent session and agent login services defined here) to the adapters
 (`mkc-store-pg`, `mkc-email-postmark`, `mkc-github`, `mkc-billing-stripe`,
 `mkc-build-sandbox` and the file stores), serves every `/v1` operation, maps
 every outcome to HTTP, and runs the GitHub delivery, check delivery, build,
@@ -16,7 +16,7 @@ in a test. It serves no app pages and no publication HTML;
 
 Serve authenticated accounts, preview sign-in, workspaces, invitations,
 projects, grants, billing, publishing tokens, GitHub App integration,
-publication uploads, viewer reads, cloud builds, agent branches and session records.
+publication uploads, viewer reads, cloud builds, agent branches, session records and agent logins.
 Deliver Changes checks and derive the OpenAPI document from the Rust boundary types.
 
 ## What This Crate Does
@@ -38,7 +38,7 @@ Rust owns the API boundary types. `utoipa` derives the
 operation contracts, and the Axum routes are built from the document's
 methods, paths and operation IDs. Every documented operation has a route. A
 deferred operation, and an optional operation (preview sign-in, GitHub,
-billing) whose runtime configuration is incomplete, returns
+billing, agent logins) whose runtime configuration is incomplete, returns
 `operation-unavailable` from the dispatcher before Origin, CSRF or body
 validation. The public `GET /v1/configuration` reports which of these
 optional configurations the API has, from the same configuration as that
@@ -48,6 +48,20 @@ upload, GitHub, build and billing outcomes into the pinned `rpc-error`
 envelope; the reason catalogue in [REST API](../../docs/protocol/cloud/rest-api.md)
 is the contract. Client failures (4xx) log at warn and internal or unavailable
 failures (5xx) at error, each correlated with the echoed `X-Request-ID`.
+
+The agent login routes list, connect, replace and remove personal and
+workspace Claude logins. A view gives the agent and credential kind.
+The list reads those fields without reading the sealed credential. An
+owner or admin can write a workspace login. All workspace members can
+read it.
+
+`MKC_SECRET_KEYS` is optional. Set it to a comma-separated list of
+`keyId:base64url` pairs with 32-byte keys. The first key seals each write.
+Keep earlier keys in the list to open rows that use them. The API uses
+AES-256-GCM and binds each credential to its login ID, owner, agent and
+kind. An absent or empty setting disables the login routes and sets
+`agentLogins` to false in `GET /v1/configuration`. Local development sets
+a fixed key.
 
 The platform service runs each command in one transaction and executes its
 recorded effects, such as the invitation mail, after the commit. Workspace

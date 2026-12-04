@@ -14,7 +14,8 @@ use uuid::Uuid;
 
 use crate::queries::PgQueries;
 
-use self::row::{Row, agent_column};
+use self::row::Row;
+pub(crate) use self::row::agent_column;
 
 mod admission;
 mod branches;

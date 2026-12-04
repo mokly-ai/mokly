@@ -3,6 +3,8 @@
 #![warn(unreachable_pub)]
 
 mod action;
+mod agent_logins;
+mod agent_logins_dispatch;
 mod agent_sessions;
 mod agent_sessions_dispatch;
 mod api_transaction;
@@ -48,6 +50,7 @@ mod project_input;
 mod response;
 mod route_contract;
 mod router;
+mod secret_sealing;
 mod viewer;
 mod views;
 pub mod worker_intervals;

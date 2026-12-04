@@ -12,6 +12,7 @@ mkc-auth = { workspace = true }
 mkc-file-store-interface = { workspace = true }
 mkc-domain = { workspace = true }
 internal-error.workspace = true
+base64 = "0.23.1"
 ipnet = "2.12.2"
 psl = "=2.1.232"
 thiserror = "2.0.20"

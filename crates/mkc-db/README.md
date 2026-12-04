@@ -41,6 +41,9 @@ from the time of each action. The runner tables hold a checkpoint for each
 bound runner and a receipt for each event in its stream. Project deletion
 removes the branches, sessions and runner records.
 
+The agent login table holds one encrypted credential of each agent for
+each user or organization. Deleting its owner deletes the login.
+
 The agent branch migration clears development session and runner records in
 both directions. Its rollback restores the session schema. These records
 have no production data.
@@ -75,6 +78,9 @@ DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs --only-tables desktop_grants \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/desktop_grant.rs
+DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
+  diesel print-schema --config-file /dev/null --with-docs --only-tables agent_logins \
+  | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_logins.rs
 cargo xtask migration-immutability
 ```
 
@@ -109,6 +115,7 @@ the existing rows are preserved.
 - [schema/mod.rs](./src/schema/mod.rs) — the generated Diesel schema and the column reference for every table; `scripts/cloud/db-schema.sh` regenerates it with `diesel print-schema` into the seventeen table groups of the root `diesel.toml`, each file below the line cap.
 - [desktop grant schema](./src/schema/desktop_grant.rs) — the independent `desktop_grants` group, generated with the separate `diesel print-schema` command above.
 - [Agent branch migration](./migrations/202612040256_agent_branches/) and [schema](./src/schema/agent_sessions.rs) define agent branches, their sessions, message and stop events, and the index for branch session pages.
+- [Agent login migration](./migrations/202612041523_agent_logins/) and [schema](./src/schema/agent_logins.rs) define encrypted credentials and owner deletion.
 - [Runner receipt migration](./migrations/202612031336_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts linked to sessions.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
 - [build schema](./src/schema/build.rs) and [build output schema](./src/schema/build_output.rs) — `builds`, attempt-fenced publish launch intent, and the grants, log chunks and checks that cascade with their build.

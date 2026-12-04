@@ -67,6 +67,12 @@ outside development fails startup naming the key.
 `stripe` requires the API key and the webhook secret, and an HTTP Stripe
 origin is accepted only in development.
 
+`MKC_SECRET_KEYS` is an optional comma-separated list of `keyId:base64url`
+pairs with 32-byte keys. Each key ID occurs once. The first key seals new
+credentials. Every configured key can open matching rows. An absent or
+empty value gives an empty key list. A malformed value fails startup
+with `Error::Invalid("MKC_SECRET_KEYS")`.
+
 `BuildConfigProvider` reads the all-or-none `MKC_E2B_API_KEY`,
 `MKC_E2B_BUILD_TEMPLATE` and `MKC_E2B_DEPLOYMENT_ID` group. It requires GitHub
 configuration. The deployment ID accepts 1–63 lowercase letters, digits and
@@ -140,6 +146,7 @@ check compares the documented and the rendered settings in both directions.
 - [github.rs](./src/github.rs) — `GitHubSettings`, `GitHubConfigProvider` and `GitHubEnvironmentConfig`, the all-or-none App integration.
 - [billing.rs](./src/billing.rs) — `BillingSettings`, `BillingConfigProvider` and `BillingEnvironmentConfig`, the explicit Stripe selection and origin rule.
 - [builds.rs](./src/builds.rs) — `BuildSettings`, `BuildConfigProvider` and `BuildEnvironmentConfig`, the all-or-none E2B build group, which requires the GitHub settings.
+- [secret_keys.rs](./src/secret_keys.rs) — the ordered key list for stored credentials.
 - [publications.rs](./src/publications.rs) — `PublicationSettings`, `FileStorage` and `PublicationConfig`, the catalogue origin isolation, signing key, storage and runtime bounds shared by both binaries.
 - [catalogue.rs](./src/catalogue.rs) — `CatalogueSettings` and `CatalogueConfig`, the catalogue binary's loader without mail credentials.
 - [proxy.rs](./src/proxy.rs) — `TrustedProxies`, `TrustedProxies::client_ip` and `ProxyConfig`, the bounded trusted-hop walk.

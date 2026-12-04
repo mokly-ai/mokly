@@ -26,6 +26,8 @@ optional_configurations!(
     GitHub,
     /// Configured billing service.
     Billing,
+    /// Configured key ring for agent logins.
+    AgentLogins,
 );
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
@@ -165,6 +167,18 @@ pub(crate) enum Operation {
     SendAgentSessionMessage,
     #[serde(rename = "stopAgentSessionTurn")]
     StopAgentSessionTurn,
+    #[serde(rename = "listAccountAgentLogins")]
+    ListAccountAgentLogins,
+    #[serde(rename = "setAccountAgentLogin")]
+    SetAccountAgentLogin,
+    #[serde(rename = "removeAccountAgentLogin")]
+    RemoveAccountAgentLogin,
+    #[serde(rename = "listWorkspaceAgentLogins")]
+    ListWorkspaceAgentLogins,
+    #[serde(rename = "setWorkspaceAgentLogin")]
+    SetWorkspaceAgentLogin,
+    #[serde(rename = "removeWorkspaceAgentLogin")]
+    RemoveWorkspaceAgentLogin,
     #[serde(rename = "listThreads")]
     ListThreads,
     #[serde(rename = "createThread")]

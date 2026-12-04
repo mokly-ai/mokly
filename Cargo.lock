@@ -2640,6 +2640,7 @@ dependencies = [
  "mkc-upload-memory-interface",
  "regex",
  "reqwest",
+ "ring",
  "rpc-error",
  "sandbox-e2b",
  "sandbox-interface",
@@ -2818,6 +2819,7 @@ dependencies = [
 name = "mkc-config"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "internal-error",
  "ipnet",
  "mkc-auth",

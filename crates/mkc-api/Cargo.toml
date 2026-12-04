@@ -63,6 +63,7 @@ bytes = "1.12.1"
 subtle = "2.6.1"
 unimock = "0.6.8"
 flate2 = "1.1.10"
+ring = "0.17.14"
 
 [lints]
 workspace = true

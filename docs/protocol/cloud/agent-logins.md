@@ -1,6 +1,6 @@
 # Agent Logins
 
-Status: Mokly stores no agent login yet. The [agent logins milestone](../../../plans/agents-panel.md#milestone-6-agent-logins) stores the logins, the [login panes milestone](../../../plans/agents-panel.md#milestone-7-login-panes) adds their panes, and the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) picks the login of each turn.
+Status: Mokly stores no Claude subscription yet, and no turn uses a stored login. The [agent logins milestone](../../../plans/agents-panel.md#milestone-6-agent-logins) adds the subscription, the [login panes milestone](../../../plans/agents-panel.md#milestone-7-login-panes) adds the panes, and the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) picks the login of each turn.
 
 A login pays for the model use of Claude's turns. This page owns the logins
 that Mokly stores for sessions in Mokly sandboxes, where they live, and the
@@ -44,10 +44,48 @@ the two Agents panes.
   through the model gateway, whichever login it uses.
 - No login reaches a Mokly sandbox. The gateway adds the login to each model
   request, as [Model gateway](./model-gateway.md) says.
-- A read of a login returns its kind, never its secret. A pane shows only the
-  kind of each login.
+- A read of a login returns its agent and its kind, never its key, its
+  address or the host of its address. A pane shows only the kind of each
+  login.
+- A stored login opens only as the login that it was stored as. A copy of the
+  stored login of one owner does not open as the login of another owner, or as
+  another login of the same owner.
+- No change of a login writes back a secret that it read earlier. Reason: the
+  gateway can save a renewed token between that read and the write.
 - Mokly counts no use of a personal or a workspace login, as
   [Agent usage](./agent-usage.md#the-meter) says.
+
+## Routes
+
+The routes follow [REST transport](./rest-transport.md) for bodies, CSRF,
+cache headers and error envelopes. `{agent}` is `claude`.
+
+- `GET /v1/account/agent-logins` lists the reader's personal logins.
+  `PUT /v1/account/agent-logins/{agent}` connects or replaces the reader's
+  personal login, and `DELETE` on the same path removes it.
+- `GET /v1/workspaces/{workspaceId}/agent-logins` lists the workspace's login.
+  Every member of the workspace reads it, reviewers included. `PUT` and
+  `DELETE /v1/workspaces/{workspaceId}/agent-logins/{agent}` connect, replace
+  and remove it. Owners and admins write it. Members and reviewers get
+  `permission-denied`. A reader with no access to the workspace gets
+  `not-found`.
+- A list answers a page of logins, each with `agent` and `kind`. `kind` is
+  `subscription`, `api-key` or `endpoint`.
+- `PUT` takes one login of the kinds that the pane offers: `{"kind":
+"api-key", "apiKey"}` or `{"kind": "endpoint", "url", "apiKey"}`. It
+  answers 200 with the login.
+- `DELETE` answers 204, also when no login exists.
+- A key has 1 to 4096 visible ASCII characters. Mokly checks no prefix, so a
+  new key format of the vendor needs no change.
+- The address of an own endpoint has at most 2048 bytes. It uses `https`
+  and a DNS host name with a dot. It has no IP address, no `localhost`, no
+  user name, no password, no query and no fragment. A development API also
+  takes `http` on a numeric loopback address. Any other body gets
+  `validation-failed`.
+- Without the key that seals logins, every login route answers
+  `operation-unavailable`, and the
+  [configuration answer](./rest-api-surface.md#configuration-answer) says
+  `agentLogins: false`.
 
 ## Login Order
 

@@ -63,6 +63,7 @@ fn every_implemented_platform_operation_executes_a_handler() {
                     | Operation::SendAgentSessionMessage
                     | Operation::StopAgentSessionTurn
             )),
+            Endpoint::AgentLogins => assert!(operation.agent_logins()),
             Endpoint::GitHub => assert!(operation.github()),
             Endpoint::Billing => assert!(operation.billing()),
             Endpoint::DesktopGrant => {

@@ -27,6 +27,7 @@ use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime;
 use tokio::net::TcpListener;
 
+use crate::agent_logins;
 use crate::agent_sessions::service::AgentSessionsService;
 use crate::billing::service::{BillingService, BillingServiceConfig, DatabaseBillingService};
 use crate::billing_providers::{BillingProviderFactory, SystemBillingProviderFactory};
@@ -122,7 +123,7 @@ impl ApplicationFactory for ConfiguredApplicationFactory {
 }
 
 impl ConfiguredApplicationFactory {
-    pub(crate) fn compose(&self, settings: Settings) -> Result<ApiApplication> {
+    pub(crate) fn compose(&self, mut settings: Settings) -> Result<ApiApplication> {
         let migrations: Arc<dyn MigrationRunner> = Arc::new(DieselMigrations);
         migrations
             .migrate(&settings.database_url)
@@ -253,6 +254,8 @@ impl ConfiguredApplicationFactory {
             app_origin: settings.app_origin.clone(),
         });
 
+        let agent_logins =
+            agent_logins::service::compose(&mut settings, store.clone(), runtime.clone())?;
         let agent_sessions = Arc::new(AgentSessionsService {
             store,
             runtime: runtime.clone(),
@@ -265,6 +268,7 @@ impl ConfiguredApplicationFactory {
             origins,
             dispatcher: Arc::new(ApiDispatcher {
                 builds,
+                agent_logins,
                 agent_sessions,
                 auth,
                 platform,

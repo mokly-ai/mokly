@@ -19,6 +19,9 @@ pub(crate) fn body(operation: Operation) -> Value {
         Operation::UpdateAccount | Operation::CreateToken => {
             json!({"name":"Name"})
         }
+        Operation::SetAccountAgentLogin | Operation::SetWorkspaceAgentLogin => {
+            json!({"kind":"api-key","apiKey":"test-key"})
+        }
         Operation::CreateWorkspace => json!({"name":"Name", "slug":"name"}),
         Operation::UpdateWorkspace => json!({"name":"Name", "slug":"name", "version":1}),
         Operation::DeleteWorkspace => json!({"confirmationName":"Team", "version":1}),

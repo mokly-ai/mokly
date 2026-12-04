@@ -3,6 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 source scripts/cloud/dev-publication-env.sh
 export MKC_DESKTOP_CLIENT="${MKC_DESKTOP_CLIENT:-true}"
+if [[ "$MKC_ENV" == development ]]; then
+  export MKC_SECRET_KEYS="${MKC_SECRET_KEYS-dev:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8}"
+fi
 umask 077
 mkc_preview_file="$PWD/.context/preview-password"
 if [[ ! -e "$mkc_preview_file" ]]; then
