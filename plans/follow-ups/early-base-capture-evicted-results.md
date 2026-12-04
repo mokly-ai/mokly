@@ -295,6 +295,11 @@
   - `plans/follow-ups/capture-encode-span-omits-packing.md`: its options B and C
     change `EncodedComparisonDocument::encode` and the `ComparisonEncoder`
     trait, the path that option D here hands off.
+  - `plans/follow-ups/storybook-merge-small-costs.md`: the same read path. Its
+    read path of the base side says that the base capture renders a view
+    again when the render cache no longer holds its early result, and its
+    render counts of a #709 build include those renders. Neither item waits
+    for the other.
 - **Recommendation:** A. It bounds the lead with no memory outside the cache
   charge, keeps every protocol rule, and keeps the compact restore as its
   fallback. D best protects the codebase, at a Large cost and with a new bound.

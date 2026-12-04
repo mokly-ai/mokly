@@ -2,7 +2,8 @@
  * The canvas: a full-bleed dot grid that holds the selected entry's section,
  * with the zoom pill at the bottom centre of its stage. It keeps the view,
  * the zoom and the position of the section, itself: an entry opens fitted,
- * and the reader pans and zooms with the pointer, the wheel, a pinch and the
+ * or in the view that the host keeps for a section of the same layout, and
+ * the reader pans and zooms with the pointer, the wheel, a pinch and the
  * pill. A host reaches Fit and the zoom steps through the handle that `ref`
  * receives, such as from its keys, and hears of each change of the view. A
  * host that runs no script, such as a static mockup, cannot measure the
@@ -31,9 +32,15 @@ import {
   panView,
   wheelZoom,
   zoomAbout,
+  type CanvasExtent,
   type CanvasView,
 } from "./canvas-view.js";
-import { useCanvasView, type CanvasStageHandle } from "./use-canvas-view.js";
+import {
+  UNMEASURED,
+  useCanvasView,
+  type CanvasKeptView,
+  type CanvasStageHandle,
+} from "./use-canvas-view.js";
 
 export { canvasKeyCommand, type CanvasCommand } from "./canvas-keys.js";
 export { wheelPixels } from "./canvas-gestures.js";
@@ -48,7 +55,7 @@ export {
   type CanvasView,
   type FitAlign,
 } from "./canvas-view.js";
-export type { CanvasStageHandle } from "./use-canvas-view.js";
+export type { CanvasKeptView, CanvasStageHandle } from "./use-canvas-view.js";
 
 /** The section that the canvas holds: a `CanvasSection` less its reading size. */
 export type CanvasStageSection = Omit<
@@ -101,6 +108,7 @@ export function CanvasStage({
   canvasRef,
   fitKey = "",
   interactive = true,
+  keptView,
   onEmptyClick,
   onViewChange,
   ref,
@@ -123,12 +131,22 @@ export function CanvasStage({
    */
   interactive?: boolean;
   /**
+   * Gives the view that the reader left, such as on the entry before a link
+   * opened this one. The canvas asks as a section opens, and the section
+   * keeps that view when its tracks are the same; otherwise it fits.
+   */
+  keptView?: (() => CanvasKeptView | undefined) | undefined;
+  /**
    * Hears of each click on the empty canvas, around the frames and away
    * from every control, that no drag made, such as to clear a selection.
    */
   onEmptyClick?: (() => void) | undefined;
-  /** Hears of each pan, zoom and Fit, such as to measure frames again. */
-  onViewChange?: ((view: CanvasView) => void) | undefined;
+  /**
+   * Hears of each pan, zoom and Fit, with the shown section's tracks, such
+   * as to measure frames again or to keep the view for the next section.
+   * It hears nothing before the stage is measured.
+   */
+  onViewChange?: ((view: CanvasView, extent: CanvasExtent) => void) | undefined;
   /** Receives the handle with Fit and the zoom steps. */
   ref?: Ref<CanvasStageHandle> | undefined;
   /** Whether it is the routed entry's stage, which a host finds by `data-mokly-stage`. */
@@ -152,10 +170,11 @@ export function CanvasStage({
   const stageBox = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLDivElement>(null);
   const [panning, setPanning] = useState(false);
-  const { change, handle, reading, view } = useCanvasView(
+  const { change, extent, handle, reading, view } = useCanvasView(
     stageBox,
     section,
     fitKey,
+    keptView,
   );
   const shown = given ?? view;
   useImperativeHandle(ref, () => handle, [handle]);
@@ -163,8 +182,8 @@ export function CanvasStage({
   const viewChange = useRef(onViewChange);
   viewChange.current = onViewChange;
   useEffect(() => {
-    viewChange.current?.(view);
-  }, [view]);
+    if (extent && view !== UNMEASURED) viewChange.current?.(view, extent);
+  }, [extent, view]);
 
   // A drag swallows the click that its release makes, so a click that
   // reaches the canvas is a press without movement.
