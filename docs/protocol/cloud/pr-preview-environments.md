@@ -28,7 +28,7 @@ environments keep Cloud SQL, GCE ingress, Origin CA and their Terraform states.
 | Seed Job template          | `CronJob/preview-seed`, suspended                                          | PR Helm release                                 |
 | Seed Jobs                  | `Job/preview-seed-<run>`, one for each workflow run attempt                | Preview workflow creates and deletes each       |
 | Generated secrets          | `postgres-credentials`, `catalogue-signing-key`                            | Preview deploy script; namespace lifetime       |
-| Verifier copy              | `preview-sign-in` in PR namespace                                          | Preview deploy script; copied on each deploy    |
+| Verifier copy, login key   | `preview-sign-in` in PR namespace                                          | Preview deploy script; copied on each deploy    |
 | Bucket access and objects  | Two conditional IAM members, prefix `pr-N/`                                | Preview deploy/destroy scripts                  |
 
 Terraform accepts only `production` and `main-preview` environments. No PR

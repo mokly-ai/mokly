@@ -8,7 +8,7 @@
 use mkc_domain::values::SessionAgent;
 use utoipa::OpenApi;
 
-use crate::agent_logins::input::SetAgentLogin;
+use crate::agent_logins::input::{SetAgentLogin, SetWorkspaceAgentLogin};
 use crate::agent_logins::views::AgentLoginView;
 use crate::payload::Page;
 
@@ -130,7 +130,7 @@ fn list_workspace_logins() {}
     tag = "Workspace",
     summary = "Connect or replace an agent login as an owner or admin.",
     params(("workspaceId" = String, Path, format = "uuid"), ("agent" = SessionAgent, Path), Csrf, Origin),
-    request_body(content = SetAgentLogin, content_type = "application/json"),
+    request_body(content = SetWorkspaceAgentLogin, content_type = "application/json"),
     responses(
         (status = 200, description = "Login metadata.", body = AgentLoginView, content_type = "application/json"),
         (status = "4XX", response = ErrorResponse),

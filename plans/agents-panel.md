@@ -1513,6 +1513,23 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
     fragment. Development also takes `http` on a loopback address. A key has
     no prefix check, so a new vendor prefix breaks nothing.
   - The login order of decision 14 is a store read. Milestone 11 calls it.
+- My calls of 2026-12-05, from the answers to decisions 400 to 403:
+  - A subscription token follows the key rule, 1 to 4096 visible ASCII
+    characters with no prefix check. The workspace route has its own body
+    schema without the subscription, so the generated app types show the
+    rule, and a subscription body there gets `validation-failed`. No new
+    reason code.
+  - The mark keeps the time and the cause, `unauthorized` or
+    `refresh-rejected`, and a read gives only `state`, `ready` or
+    `refused`. A mark applies once and only to its login ID, so a late
+    report for a replaced login marks nothing.
+  - The panel line shows for a skipped workspace login too, because the
+    text of option C says that the panel shows a line when a turn skips a
+    marked login.
+  - The key secret's purpose is `secret-keys`, not a login name, because
+    Milestone 32 seals GitHub tokens with the same keys. A pull request
+    preview keeps its own generated key in its Secret `preview-sign-in`,
+    which only the API reads.
 
 **Usage (decisions 11, 13 and 17)**
 
@@ -2012,9 +2029,15 @@ tokens, API keys and own endpoints in the cloud gateway.
         keys of `MKC_SECRET_KEYS`, with their routes and the `agentLogins`
         field of the configuration answer.
         Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
-  - [ ] The personal subscription, as decision 400 chooses.
-  - [ ] The rule of decision 401 for a replace or a remove while a turn runs.
-  - [ ] The production key, as decision 402 chooses.
+  - [x] The personal subscription, as decision 400 chooses, in the store
+        and the routes. Milestone 8 reads it as a fixed token.
+        Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
+  - [x] The rule of decision 401 for a replace or a remove while a turn runs:
+        each replace writes a new login ID.
+        Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
+  - [x] The production key, as decision 402 chooses, off until Cal adds the
+        secret values.
+        Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
   - [ ] The rule of decision 403 for a login that stops working.
 - [ ] Define how a member's Claude subscription comes into Mokly:
       `runner-sidecar` needs a refresh token, and a `claude setup-token`
@@ -2028,7 +2051,7 @@ tokens, API keys and own endpoints in the cloud gateway.
 
 Tags: ui
 
-Depends on: 1, 6, 23, 30
+Depends on: 1, 6, 23, 30, 38
 
 - [ ] Add the personal login pane and the workspace login pane in
       `packages/app`, from `@mokly/ui` parts, with the Claude row only.
@@ -2067,6 +2090,9 @@ Depends on: 3, 4, 6
       use one copy of `runner-protocol`.
 - [ ] Propose, as a decision, how an operator learns that Anthropic refused
       one of Mokly's own keys.
+- [ ] Read a stored subscription as the fixed-token login kind of
+      `runner-sidecar`, and implement its refusal report over the mark of
+      Milestone 6 (decisions 400 A and 403 C).
 
 ## Milestone 9: Session sandbox
 
@@ -2158,7 +2184,7 @@ Depends on: 10, and the `--host-origin` flag of `mokly serve` from the plan
 
 Tags: ui
 
-Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36
+Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38
 
 - [ ] Add the panel parts to `@mokly/ui`: the session tab row with + and the
       session history, the branch line with Open pull request, the log, the
@@ -2191,6 +2217,8 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36
       width of Milestone 36. Then delete
       `docs/mockups/src/screens/product/viewer/host-tab.tsx` and
       `docs/mockups/styles/product/viewer-host-tab.css`.
+- [ ] Show the line of a turn that skipped a refused login, from the
+      drawings of Milestone 38 (decision 403 C).
 
 ## Milestone 14: Publish to the branch
 
@@ -2611,6 +2639,22 @@ Depends on: none
       255-byte limit, and test `bad branch`, `..`, `feature//one` and `-x`.
       State the rule in `agent-sessions.md`, and delete
       `plans/follow-ups/agent-start-branch-name-rule.md`.
+
+## Milestone 38: Mockups of a refused login
+
+Tags: mockup
+
+Depends on: 1
+
+Decision 403 C: the Agents pane and the agent panel show a login that a
+provider refused.
+
+- [ ] Draw the refused state of the Claude row in both Agents panes, with
+      Replace.
+- [ ] Draw the panel's line for a turn that skipped a refused login: the
+      starter's personal login, or the workspace login.
+- [ ] Update the design and the TODOs of this plan for each problem that
+      the drawings show.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

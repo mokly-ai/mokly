@@ -142,7 +142,8 @@ def check_workloads(documents, defaults, postgres_image):
         assert {"name": "secrets", "mountPath": "/var/run/mokly-secrets", "readOnly": True} in container["volumeMounts"]
         sources = pod["volumes"][1]["projected"]["sources"]
         preview = {"secret": {"name": "preview-sign-in", "optional": True, "items": [
-            {"key": "preview-sign-in", "path": "preview-sign-in"}]}}
+            {"key": "preview-sign-in", "path": "preview-sign-in"},
+            {"key": "secret-keys", "path": "secret-keys"}]}}
         assert sources == ([SIGNING_SECRET, preview] if name == "api" else [SIGNING_SECRET])
     assert resource(documents, "Deployment", "api")["spec"]["strategy"] == {"type": "Recreate"}
     api = pods["api"]["containers"][0]

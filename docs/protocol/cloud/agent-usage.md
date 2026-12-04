@@ -122,7 +122,7 @@ login pays for a turn.
   grows with each Editor seat.
 - On Free, the line names the member's own trial credit:
   "On your trial credit · {amount} left".
-- A turn on a personal or a workspace login draws no line.
+- A turn on a personal or a workspace login draws no credit line.
 - When a Free workspace's minutes are spent, a notice takes the composer's
   place until the pool resets: "Sessions resume on {date}" and "This workspace
   used its {minutes} session minutes for {month}.". An owner gets

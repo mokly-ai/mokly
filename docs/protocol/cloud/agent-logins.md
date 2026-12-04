@@ -1,14 +1,14 @@
 # Agent Logins
 
-Status: Mokly stores no Claude subscription yet, and no turn uses a stored login. The [agent logins milestone](../../../plans/agents-panel.md#milestone-6-agent-logins) adds the subscription, the [login panes milestone](../../../plans/agents-panel.md#milestone-7-login-panes) adds the panes, and the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) picks the login of each turn.
+Status: No gateway reports a refused login yet, no pane shows a login, and no turn uses a stored login. The [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) adds the report, the [login panes milestone](../../../plans/agents-panel.md#milestone-7-login-panes) adds the panes, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) picks the login of each turn, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's notices and its line for a skipped login.
 
 A login pays for the model use of Claude's turns. This page owns the logins
-that Mokly stores for sessions in Mokly sandboxes, where they live, and the
-order in which a turn picks one. [Agent sessions](./agent-sessions.md) owns the
-sessions and their turns, [Model gateway](./model-gateway.md) the gateway that
-adds a login to each model request, [Agent usage](./agent-usage.md) the Mokly
-credits and their pools, and [Settings dialog](./settings-dialog.md#agents-panes)
-the two Agents panes.
+that Mokly stores for sessions in Mokly sandboxes, where they live, the mark of
+a refused login, and the order in which a turn picks one.
+[Agent sessions](./agent-sessions.md) owns the sessions and their turns,
+[Model gateway](./model-gateway.md) the gateway that adds a login to each model
+request, [Agent usage](./agent-usage.md) the Mokly credits and their pools, and
+[Settings dialog](./settings-dialog.md#agents-panes) the two Agents panes.
 
 ## Kinds Of Login
 
@@ -26,6 +26,16 @@ the two Agents panes.
   the vendors' consumer terms forbid sharing an account.
 - An own endpoint is the address of a service that serves the Anthropic
   Messages API, with the key of that service.
+- A Claude subscription token is the token that `claude setup-token` prints.
+  The member pastes it to connect a subscription, and pastes a new one when it
+  stops working. The gateway never renews it, as
+  [Model gateway](./model-gateway.md#subscription-tokens) says.
+- Decision: a pasted `claude setup-token` token, rather than Claude Code's
+  sign-in run from Mokly's servers, the three values of a second sign-in, or
+  the token with a false refresh token. Reason: no recorded permission covers
+  Claude Code's sign-in from Mokly's servers, a second sign-in asks the member
+  for three values, and a false refresh token makes the gateway try to renew a
+  token that cannot renew.
 - Mokly credits are Mokly's own API keys, which the gateway holds as hidden
   logins. They are API keys, never subscriptions. No pane shows them, and no
   read returns them.
@@ -44,14 +54,15 @@ the two Agents panes.
   through the model gateway, whichever login it uses.
 - No login reaches a Mokly sandbox. The gateway adds the login to each model
   request, as [Model gateway](./model-gateway.md) says.
-- A read of a login returns its agent and its kind, never its key, its
-  address or the host of its address. A pane shows only the kind of each
-  login.
+- A read of a login returns its agent, its kind and its state, never its key,
+  its token, its address or the host of its address. A pane shows only the
+  kind and the state of each login.
 - A stored login opens only as the login that it was stored as. A copy of the
   stored login of one owner does not open as the login of another owner, or as
   another login of the same owner.
-- No change of a login writes back a secret that it read earlier. Reason: the
-  gateway can save a renewed token between that read and the write.
+- No change of a login writes back a secret that it read earlier, as the
+  [guarantees of a store](./model-gateway.md#where-logins-live) of the gateway
+  require.
 - Mokly counts no use of a personal or a workspace login, as
   [Agent usage](./agent-usage.md#the-meter) says.
 
@@ -69,15 +80,23 @@ cache headers and error envelopes. `{agent}` is `claude`.
   and remove it. Owners and admins write it. Members and reviewers get
   `permission-denied`. A reader with no access to the workspace gets
   `not-found`.
-- A list answers a page of logins, each with `agent` and `kind`. `kind` is
-  `subscription`, `api-key` or `endpoint`.
+- A list answers a page of logins, each with `agent`, `kind` and `state`.
+  `kind` is `subscription`, `api-key` or `endpoint`. `state` is `refused` for
+  a login that Mokly marked, as [Refused Logins](#refused-logins) says, and
+  `ready` for every other login.
 - `PUT` takes an API key with `kind` set to `api-key` and the `apiKey` field.
   For an own endpoint, it takes `kind` set to `endpoint` and the `url` and
-  `apiKey` fields. See the [OpenAPI document](../../api/openapi.json) for the
-  exact request shape. A successful request returns 200 with the login.
+  `apiKey` fields. On the account path, it also takes a subscription token
+  with `kind` set to `subscription` and the `token` field. The workspace path
+  takes no subscription token, and a subscription body there gets
+  `validation-failed`. See the [OpenAPI document](../../api/openapi.json) for
+  the exact request shape. A successful request returns 200 with the login.
+- Each `PUT` stores the login under a new ID and deletes the login that it
+  replaces.
 - `DELETE` answers 204, also when no login exists.
-- A key has 1 to 4096 visible ASCII characters. Mokly checks no prefix, so a
-  new key format of the vendor needs no change.
+- A key and a subscription token each have 1 to 4096 visible ASCII
+  characters. Mokly checks no prefix, so a new format of the vendor needs no
+  change.
 - The address of an own endpoint has at most 2048 bytes. It uses `https`
   and a DNS host name with a dot. It has no IP address, no `localhost`, no
   user name, no password, no query and no fragment. A development API also
@@ -87,6 +106,17 @@ cache headers and error envelopes. `{agent}` is `claude`.
   `operation-unavailable`, and the
   [configuration answer](./rest-api-surface.md#configuration-answer) says
   `agentLogins: false`.
+
+## Refused Logins
+
+- Mokly marks a personal or a workspace login as refused when the gateway
+  reports a refusal of the login that lasts until its owner acts, as
+  [Model gateway](./model-gateway.md#refused-logins) says.
+- A replace clears the mark, because the new login has a new ID. A remove
+  deletes the login with its mark.
+- A report about a login that was replaced or removed marks nothing.
+- The Agents panes show each refused login, as
+  [Settings dialog](./settings-dialog.md#agents-panes) says.
 
 ## Login Order
 
@@ -101,6 +131,22 @@ cache headers and error envelopes. `{agent}` is `claude`.
   which keeps its cost low, as Amp does. A member who already pays for Claude
   uses that login first. Each turn picks again, so a session goes on after an
   empty pool once a login is added.
+- A running turn whose login is replaced or removed ends at its next model
+  request, as [Model gateway](./model-gateway.md#turn-tokens) says. The next
+  message starts a turn that picks its login again.
+- Decision: the turn ends, rather than moving to the new key, keeping the old
+  key until it ends, or stopping at once. Reason: a turn never moves to
+  another key in its middle, and a key that its owner replaced or removed pays
+  for no later request.
+- The order counts a refused login as none. A refused personal login lets the
+  workspace login or Mokly credits serve, and a refused workspace login lets
+  Mokly credits serve.
+- When a turn skips a refused login, the starter's personal login or the
+  workspace login, the panel shows that the turn skipped it.
+- Decision: a turn skips a refused login, rather than a mark that stops the
+  next turns until a person acts, a cause named only in the failed turn, or no
+  mark. Reason: a refused login then never blocks the workspace login or Mokly
+  credits, and the member's work goes on.
 - When no login can run the next turn, a notice takes the place of the
   panel's composer: "Connect Claude to send a message", with
   **Connect Claude**, which opens the member's Agents pane. On Free, its line

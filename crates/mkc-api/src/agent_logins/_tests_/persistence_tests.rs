@@ -2,6 +2,7 @@
 
 use std::array;
 
+use chrono::DateTime;
 use diesel::prelude::*;
 use mkc_db::schema::agent_logins::agent_logins;
 use mkc_domain::values::SessionAgent;
@@ -13,7 +14,7 @@ use crate::agent_logins::service::associated_data;
 use crate::agent_sessions::tests::support::{Fixture, Reader, get};
 use crate::secret_sealing::{Error, KeyRing};
 
-use super::{ACCOUNT, ENDPOINT, KEY, KEY_ID, fixture, item, put, remove};
+use super::{ACCOUNT, ENDPOINT, KEY, KEY_ID, TOKEN, fixture, item, put, remove, workspace};
 
 #[tokio::test]
 async fn personal_login_crud_returns_only_metadata_and_seals_for_the_saved_row() {
@@ -23,7 +24,7 @@ async fn personal_login_crud_returns_only_metadata_and_seals_for_the_saved_row()
     let owner = AgentLoginOwner::User(Reader::Owner.id());
     let target = item(ACCOUNT);
     let body = json!({"kind":"endpoint","url":ENDPOINT,"apiKey":KEY});
-    let endpoint = json!({"agent":"claude","kind":"endpoint"});
+    let endpoint = json!({"agent":"claude","kind":"endpoint","state":"ready"});
     assert_eq!(
         fixture
             .response(put(Reader::Owner, &target, &body), 200)
@@ -85,9 +86,24 @@ async fn personal_login_crud_returns_only_metadata_and_seals_for_the_saved_row()
         ));
     }
 
+    let marked = diesel::update(agent_logins::table.find(first.0))
+        .set((
+            agent_logins::refused_at.eq(DateTime::UNIX_EPOCH),
+            agent_logins::refusal.eq("unauthorized"),
+        ))
+        .execute(&mut fixture.connection())
+        .unwrap();
+    assert_eq!(marked, 1);
+    assert_eq!(
+        fixture
+            .response(get(Some(Reader::Owner), ACCOUNT), 200)
+            .await,
+        json!({"items":[{"agent":"claude","kind":"endpoint","state":"refused"}],"nextCursor":null})
+    );
+
     let new_key = "replacement-secret";
     let body = json!({"kind":"api-key","apiKey":new_key});
-    let api_key = json!({"agent":"claude","kind":"api-key"});
+    let api_key = json!({"agent":"claude","kind":"api-key","state":"ready"});
     assert_eq!(
         fixture
             .response(put(Reader::Owner, &target, &body), 200)
@@ -95,7 +111,16 @@ async fn personal_login_crud_returns_only_metadata_and_seals_for_the_saved_row()
         api_key
     );
     let replaced = stored(&fixture, owner);
-    assert_eq!(replaced.0, first.0);
+    assert_ne!(replaced.0, first.0);
+    assert_eq!(
+        agent_logins::table
+            .find(first.0)
+            .select(agent_logins::id)
+            .first::<Uuid>(&mut fixture.connection())
+            .optional()
+            .unwrap(),
+        None
+    );
     assert_ne!(&replaced.2[..12], &first.2[..12]);
     let data = associated_data(replaced.0, owner, agent, AgentLoginKind::ApiKey);
     let opened = keys
@@ -118,7 +143,62 @@ async fn personal_login_crud_returns_only_metadata_and_seals_for_the_saved_row()
     fixture
         .response(put(Reader::Owner, &target, &body), 200)
         .await;
-    assert_ne!(stored(&fixture, owner).0, first.0);
+    let reconnected = stored(&fixture, owner).0;
+    assert_ne!(reconnected, first.0);
+    assert_ne!(reconnected, replaced.0);
+}
+
+#[tokio::test]
+async fn the_account_seals_a_subscription_token_and_the_workspace_refuses_it() {
+    let Some(fixture) = fixture(true, false) else {
+        return;
+    };
+    let token = format!("{TOKEN}{}", "~".repeat(4096 - TOKEN.len()));
+    let body = json!({"kind":"subscription","token":token});
+    let account = item(ACCOUNT);
+    let workspace = workspace();
+    let view = json!({"agent":"claude","kind":"subscription","state":"ready"});
+
+    assert_eq!(
+        fixture
+            .response(put(Reader::Owner, &account, &body), 200)
+            .await,
+        view
+    );
+    let owner = AgentLoginOwner::User(Reader::Owner.id());
+    let (id, key_id, sealed) = stored(&fixture, owner);
+    let data = associated_data(
+        id,
+        owner,
+        SessionAgent::Claude,
+        AgentLoginKind::Subscription,
+    );
+    let keys = KeyRing::new([(KEY_ID.into(), array::from_fn(|i| i as u8))])
+        .unwrap()
+        .unwrap();
+    let opened = keys.open(&key_id, data.as_bytes(), &sealed).unwrap();
+    assert_eq!(
+        serde_json::from_slice::<Value>(opened.expose()).unwrap(),
+        json!({"token":token})
+    );
+    assert_eq!(
+        fixture
+            .response(get(Some(Reader::Owner), ACCOUNT), 200)
+            .await,
+        json!({"items":[view],"nextCursor":null})
+    );
+
+    let error = fixture
+        .response(put(Reader::Owner, &item(&workspace), &body), 400)
+        .await;
+    assert_eq!(error["error"]["reason"], "validation-failed");
+    assert!(!error.to_string().contains(TOKEN));
+    assert_eq!(
+        fixture
+            .response(get(Some(Reader::Owner), &workspace), 200)
+            .await,
+        json!({"items":[],"nextCursor":null})
+    );
 }
 
 fn stored(fixture: &Fixture, owner: AgentLoginOwner) -> (Uuid, String, Vec<u8>) {

@@ -1,7 +1,6 @@
 //! Authorize each login operation and bind replacement credentials to their row.
 
 use std::mem;
-use std::result;
 use std::sync::Arc;
 
 use mkc_auth::runtime::Runtime;
@@ -10,7 +9,7 @@ use mkc_config::settings::Settings;
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_domain::values::SessionAgent;
 use mkc_store_interface::agent_logins::{AgentLoginKind, AgentLoginOwner, AgentLoginWrite};
-use mkc_store_interface::store::{Queries, Store, TRANSACTION_ATTEMPTS};
+use mkc_store_interface::store::{Queries, Store};
 use ring::rand::SystemRandom;
 use uuid::Uuid;
 
@@ -95,7 +94,7 @@ impl AgentLoginsService {
                 items: page
                     .items
                     .into_iter()
-                    .map(|login| AgentLoginView::new(agent, login.kind))
+                    .map(|login| AgentLoginView::new(agent, login.kind, login.refused))
                     .collect(),
                 next_cursor: page.next_cursor,
             })))
@@ -114,41 +113,32 @@ impl AgentLoginsService {
             Ok(bytes) => bytes,
             Err(_) => return Err(ApiError::internal(WriteError::Encode)),
         };
-        let reserved_id = self.runtime.id();
+        let id = self.runtime.id();
         let at = self.runtime.now();
-        let random = SystemRandom::new();
-        let mut nonces = (0..TRANSACTION_ATTEMPTS)
-            .map(|_| SealingNonce::generate(&random))
-            .collect::<result::Result<Vec<_>, _>>()
-            .context("reserve agent login nonces")?
-            .into_iter();
+        let nonce =
+            SealingNonce::generate(&SystemRandom::new()).context("reserve agent login nonce")?;
+        let sealed = self
+            .keys
+            .seal(
+                nonce,
+                associated_data(id, owner, agent, kind).as_bytes(),
+                &plaintext,
+            )
+            .context("seal agent login")?;
+        let write = AgentLoginWrite {
+            id,
+            owner,
+            agent,
+            kind,
+            secret_key_id: sealed.key_id,
+            secret: sealed.bytes,
+            at,
+        };
         api_transaction::run(self.store.as_ref(), false, "set agent login", |queries| {
             authorize(queries, actor, owner, true)?;
-            let id = queries
-                .lock_agent_login_id(owner, agent)?
-                .unwrap_or(reserved_id);
-            let nonce = nonces
-                .next()
-                .ok_or_else(|| ApiError::internal(WriteError::MissingNonce))?;
-            let sealed = self
-                .keys
-                .seal(
-                    nonce,
-                    associated_data(id, owner, agent, kind).as_bytes(),
-                    &plaintext,
-                )
-                .context("seal agent login")?;
-            queries.save_agent_login(&AgentLoginWrite {
-                id,
-                owner,
-                agent,
-                kind,
-                secret_key_id: sealed.key_id,
-                secret: sealed.bytes,
-                at,
-            })?;
+            queries.save_agent_login(&write)?;
             Ok(Reply::ok(Payload::AgentLogin(AgentLoginView::new(
-                agent, kind,
+                agent, kind, false,
             ))))
         })
     }
@@ -158,8 +148,6 @@ impl AgentLoginsService {
 enum WriteError {
     #[error("[mkc-api/agent_logins] cannot encode credential")]
     Encode,
-    #[error("[mkc-api/agent_logins] missing nonce for transaction attempt")]
-    MissingNonce,
 }
 
 fn authorize(

@@ -92,7 +92,9 @@ assertions fail instead of copying secrets or silently choosing another origin.
 4. Upsert the two exact principal/role/condition tuples in the bucket's IAM
    policy. Preserve unrelated bindings; retry a concurrent-change conflict at
    most five times with bounded backoff, then fail.
-5. Copy the verifier privately into Secret `preview-sign-in`, or warn and
+5. Keep the preview's own key that seals agent logins in Secret
+   `preview-sign-in`, and generate it once when the Secret holds none.
+   Copy the verifier privately into the same Secret, or warn and
    delete that copy when the verifier is missing or malformed, as
    [Preview sign-in](./preview-sign-in.md#deploy) defines. Keep the existing
    value and marker when the store read fails for another reason.

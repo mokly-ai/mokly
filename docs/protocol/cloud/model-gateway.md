@@ -33,6 +33,24 @@ session, which would also work in later turns.
   [guarantee of a store](https://github.com/Firna-AI/agent-runner/blob/08d8587ac4fda340f6c029109c3c68b1a4d0d613/docs/sidecar-stores.md#guarantees-of-a-store)
   across every API replica.
 
+## Subscription Tokens
+
+- The gateway carries a stored Claude subscription token as a fixed token. It
+  never refreshes or renews the token, because a `claude setup-token` token
+  has no refresh token.
+- When the provider answers a model request on a subscription token with a
+  401, the gateway makes no new attempt. The request fails, and the gateway
+  reports the refusal, as [Refused Logins](#refused-logins) says.
+
+## Refused Logins
+
+- The gateway reports to Mokly each refusal of a personal or a workspace
+  login that lasts until the owner of the login acts.
+- Such a refusal is a 401 to a model request with an API key, the key of an
+  own endpoint, or a subscription token.
+- Mokly then marks the login, as
+  [Agent logins](./agent-logins.md#refused-logins) says.
+
 ## Turn Tokens
 
 - The API signs one turn token for each turn with an Ed25519 key, in the
@@ -46,6 +64,9 @@ session, which would also work in later turns.
 - At turn end the runner revokes the turn token. The gateway also refuses a
   request whose turn no longer runs in Mokly's records, so a lost revoke call
   leaves no usable token.
+- A turn token names the login of its turn. The gateway refuses each model
+  request of a turn whose login was replaced or removed, so the turn ends at
+  that request, as [Agent logins](./agent-logins.md#login-order) says.
 - A turn credential also carries the API's Git credential route. So `git`
   and `gh` get the GitHub token of the turn's starter while that turn runs,
   as [GitHub App requests](./github-app-requests.md#agent-branches) says.

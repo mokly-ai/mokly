@@ -1311,13 +1311,16 @@ export interface components {
             branch: components["schemas"]["AgentBranch"];
             session: components["schemas"]["AgentSession"];
         };
-        /** @description The agent and credential kind of a connected login. */
+        /** @description The agent, credential kind and readiness of a connected login. */
         AgentLogin: {
             agent: components["schemas"]["SessionAgent"];
             kind: components["schemas"]["AgentLoginKind"];
+            state: components["schemas"]["AgentLoginState"];
         };
         /** @enum {string} */
         AgentLoginKind: "subscription" | "api-key" | "endpoint";
+        /** @enum {string} */
+        AgentLoginState: "ready" | "refused";
         AgentSession: {
             /** Format: uuid */
             id: string;
@@ -2334,7 +2337,13 @@ export interface components {
             session: components["schemas"]["Session"];
             returnTo: string;
         };
-        SetAgentLogin: {
+        /** @description A new personal credential, with subscription support. */
+        SetAgentLogin: components["schemas"]["SetWorkspaceAgentLogin"] | {
+            /** @enum {string} */
+            kind: "subscription";
+            token: string;
+        };
+        SetWorkspaceAgentLogin: {
             apiKey: string;
             /** @enum {string} */
             kind: "api-key";
@@ -3149,7 +3158,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetAgentLogin"];
+                "application/json": components["schemas"]["SetWorkspaceAgentLogin"];
             };
         };
         responses: {

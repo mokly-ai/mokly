@@ -67,6 +67,10 @@ spec:
       - resourceName: "projects/{{ $.Values.project }}/secrets/mkc-{{ include "mkc.environment" $ }}-stripe-webhook-secret/versions/latest"
         path: "stripe-webhook-secret"
       {{- end }}
+      {{- if and (eq $name "api") $.Values.agentLogins.enabled }}
+      - resourceName: "projects/{{ $.Values.project }}/secrets/mkc-{{ include "mkc.environment" $ }}-secret-keys/versions/latest"
+        path: "secret-keys"
+      {{- end }}
       {{- if and (eq $name "api") $.Values.builds.enabled }}
       - resourceName: "projects/{{ $.Values.project }}/secrets/mkc-{{ include "mkc.environment" $ }}-e2b-api-key/versions/latest"
         path: "e2b-api-key"

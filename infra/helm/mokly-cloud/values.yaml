@@ -29,6 +29,8 @@ github:
   appSlug: ""
 billing:
   enabled: false
+agentLogins:
+  enabled: false
 builds:
   enabled: false
   template: ""

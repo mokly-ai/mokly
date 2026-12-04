@@ -30,6 +30,11 @@ Stable promotion reads a separate environment `stripe-catalogue-key` only when
 billing is enabled, reconciles Stripe before rollout, and never mounts that key
 into a workload.
 
+Stable releases mount `secret-keys` into the API through CSI when
+`agentLogins.enabled` is true. Both stable overlays keep it false.
+PR previews enable agent logins and keep a generated key in their namespace.
+See [Agent login encryption keys](../docs/ops/secrets.md#agent-login-encryption-keys).
+
 Cloud builds use an explicit `builds.enabled` group beside GitHub in stable
 app-config JSON. The API alone receives the E2B key through CSI. The chart
 requires GitHub and at least two API replicas. PR releases and unprovisioned
@@ -226,10 +231,11 @@ Terraform/rollout wrappers reject PR inputs. The main deploy runs
 platform values before planning main-preview; the installer inventories and
 authorizes every cluster-scoped chart object before its idempotent upgrades.
 `preview-deploy.sh` creates and validates generated Secrets and reconciles
-DNS and IAM. It syncs the preview verifier before Helm and passes its rollout
-marker to the chart. Helm replaces the API pod when the marker changes. The
-deploy waits for TLS and runs smoke checks. `preview-destroy.sh` deletes the namespace before
-external state. `preview-link.py` reads exact-address links from API logs.
+DNS and IAM. It stages the API encryption key and syncs the preview verifier
+before Helm. It passes the verifier's rollout marker to the chart. Helm
+replaces the API pod when the marker changes. The deploy waits for TLS and
+runs smoke checks. `preview-destroy.sh` deletes the namespace before external
+state. `preview-link.py` reads exact-address links from API logs.
 The parallel, credential-free capture job checks out the
 PR with full history and runs the PR's own `capture-catalogue.py`,
 which installs the PR's locked packages, runs the PR's workspace Mokly

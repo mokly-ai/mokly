@@ -146,7 +146,9 @@ access.
 The two Agents panes hold the [agent logins](./agent-logins.md): `agents` the
 member's own, and `workspace-agents` the workspace's. Each lists Claude under
 **Logins**, with the kind of its login and a three-dot menu with **Replace**
-and **Remove**, or with "Not connected" and **Connect**.
+and **Remove**, or with "Not connected" and **Connect**. The row of a
+[refused login](./agent-logins.md#refused-logins) shows that the login stopped
+working, with **Replace**.
 `agents` says "Your sessions use these first.", and `workspace-agents` says
 "Members without a login of their own use these, then Mokly credits.".
 **Connect** opens a modal titled "Connect Claude", with a switch of the kinds

@@ -5,6 +5,10 @@ if [ -f "$secrets_dir/catalogue-signing-key" ]; then
   MKC_CATALOGUE_SIGNING_KEY=$(cat "$secrets_dir/catalogue-signing-key")
   export MKC_CATALOGUE_SIGNING_KEY
 fi
+if [ -f "$secrets_dir/secret-keys" ]; then
+  MKC_SECRET_KEYS=$(cat "$secrets_dir/secret-keys")
+  export MKC_SECRET_KEYS
+fi
 verifier_file="$secrets_dir/preview-sign-in"
 if [ -f "$verifier_file" ]; then
   verifier=$(cat "$verifier_file")
