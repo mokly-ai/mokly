@@ -1,0 +1,47 @@
+# Element clicks stop silently after a page change
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of `plans/element-inspection.md` listed after the review of pull request #697.
+- **Location:** `docs/protocol/mokly-frame-elements.md:85-89` and lines 91-99, section "Element Under The Pointer", and lines 58-68, section "Runtime Check". `docs/protocol/mokly-viewer-layers.md:189-205`, section "Frames Without Element Details". `docs/protocol/mokly-viewer-element-selection.md:148-162`, section "Maps". `packages/frame/src/probe/elements.ts:53-64` (`verify` and `checked`) and lines 85-92 (`__eventElement`). `packages/frame/src/probe/runtime.ts:207-211` (`mutated`).
+- **Reason:** No requirement says what Inspect shows when a checked page stops matching its check. Each option but A adds behaviour at the frame or the viewer boundary.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Element map:** the JSON file of one view that lists its body elements by number with their details, which the viewer reads to name an element.
+  - **Runtime check:** the frame's comparison of the map's element count and tag checksum with its own document, before the frame names any element.
+  - **Layers tree:** the tree at the top of Inspect in the right panel, which lists the component instances, elements, and slots of one frame's page.
+- **Background:**
+  - In the Inspect tab of the right panel, a click on a frame selects a component instance or an element of its page. A frame names an element by its number in the element map.
+  - On 2026-12-03 Cal chose that a frame names an element only after a runtime check passes. Events and element requests use a number only while the document still has the count and the tag checksum of the last passed check. "When the document has those values again, its events carry `element` again." (`docs/protocol/mokly-frame-elements.md:58-68` and lines 85-89).
+  - Its reason: "the frame withholds an element's number when the page no longer matches the check, because the number can name another element of the map" (lines 91-94).
+  - Mokly Cloud frames run page scripts, with the sandbox tokens `allow-scripts` and `allow-same-origin` (`docs/protocol/cloud/viewer.md:114-115`). A same-origin mount of Serve runs no page script.
+  - A page script can add or remove elements after the check passed. Examples are a menu that renders its list when it opens, a toast, and a list that loads more rows.
+  - After a child list change, the frame drops its element list and sends a `geometry` event (`runtime.ts:207-211`). The next event then compares a new count with the checked count (`elements.ts:53-64`).
+  - So after such a change, no event of the mount carries `element`, also for an element whose number did not move. A click outside every component then sends no event (lines 96-99). An element request rejects with `invalid-boundary`.
+  - The viewer reads the map and runs the check when the frame first shows in Inspect (`docs/protocol/mokly-viewer-element-selection.md:148-162`). No rule makes it check again, and no message tells it that the page stopped matching.
+  - The Layers tree shows component rows only, with the line "Element details aren’t available for this frame.", for three kinds of frame (`docs/protocol/mokly-viewer-layers.md:189-205`). They are a mount without element methods, a missing or broken map, and "a frame whose runtime check failed".
+  - The check of this mount passed, so the tree keeps its element rows.
+- **Problem:** After a page script changes the element count or the tag checksum of a checked page, element clicks stop working. No rule says what Inspect shows meanwhile, and the reader gets no reason.
+- **Impact if no action:** In Mokly Cloud, a reader inspects a page, opens a menu in the Browse tab, and returns to Inspect. A click on an element then does nothing, while the Layers tree still lists element rows.
+- **Root question:** How does Inspect respond when a frame's page stops matching the runtime check that passed?
+- **Options:**
+  - **A.** State the result only. After such a change, a click outside every component selects nothing, and a click inside a component selects the component. The Layers tree keeps its rows until the page matches again. It needs no new copy, and the reader gets no reason. Effort: Small.
+  - **B.** The viewer runs the runtime check again after each `geometry` event of a frame that shows in Inspect. Until a later check passes, a failed check makes the frame a frame without element details. The Layers tree and the Selection section then show the element-details line. It uses messages and copy that exist, and it adds one check request after each `geometry` event. Effort: Medium.
+  - **C.** The frame reports a click on an element that it cannot name, with a flag, as option E of `plans/follow-ups/inspect-first-click-before-map.md` proposes for a click before the first check. The viewer says why the click selects nothing. It changes the version 6 click event, so it must merge with wire version 6. A later change of the frame messages waits for the next release window (`docs/protocol/mokly-format-versions.md:41-47`). Effort: Medium.
+  - **D.** The frame binds each number to its node at the first passed check, as option C of `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` proposes. An element that a script adds later has no number, and every other element keeps its number. A page that replaces its nodes with new equal nodes still loses their numbers. It changes the rules "Runtime Check" and "Element Under The Pointer". Effort: Medium.
+  - **E.** The core writes each element's number into the published page, as option E of `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` proposes. The frame reads the number from the element, so numbers need no check, and an insertion keeps every number. It changes every published page and the numbering rule of the frame. Effort: Large.
+- **Shared assumptions:**
+  - A frame names an element only after a runtime check passes, and only while the page still matches that check. Source: Cal's choice of 2026-12-03. A, B, and C keep it. D keeps the check but drops the match at each event, and E needs no check.
+  - The number of an element is its place in the tree order of the current document. Source: the code (`elements.ts:10-35`) and the element map page. D and E drop it.
+- **Left out:**
+  - A runtime check before each click, because each click would then wait for a round trip, and B checks at each change of the page instead.
+  - A map read from the changed page, because the map holds the published bytes, and the frame sends no tag or text.
+- **Wider fix:** E. A number then travels with its element, so no insertion or removal stops element naming. C gives every click that a frame cannot name a reason, also before the first check.
+- **Previous examples:** Commit `8e0ca928a` of 2026-12-03 made events name elements only for a checked page. `plans/follow-ups/inspect-first-click-before-map.md` records the same silence before the first check passes.
+- **Related:**
+  - [inspect-first-click-before-map.md](./inspect-first-click-before-map.md): the same cause. In both items, a frame cannot name an element while its page does not match a passed check, and Inspect gives no reason. That item covers the time before the first check, and this item the time after a page change. Its option E is C here, so one flag can answer both.
+  - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same rule and the same numbering code. Its options C and E are D and E here. Answer the two together, because one change of the numbering rule serves both.
+- **Recommendation:** B. It keeps Cal's rule and the wire, and it shows the reason that the Layers page already gives for a frame whose check failed. E best protects the codebase, because numbers then travel with their elements, at Large effort.
+- **Action:** ask the user, because B adds a check and a visible state at the viewer boundary that no requirement covers.

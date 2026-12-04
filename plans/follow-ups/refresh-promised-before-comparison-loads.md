@@ -1,0 +1,34 @@
+# Two pages promise Refresh before a comparison loads
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of `plans/element-inspection.md` listed after the review of pull request #697.
+- **Location:** `docs/protocol/mokly-comparison-scroll-together.md:7-9`, section "Reader Control". `docs/guides/catalogue/changes.md:191-192`. The rule in force: `docs/protocol/mokly-changes-controls.md:161-164`. The code: `packages/ui/src/compare-modes/compare-modes.tsx:168-169` and `packages/viewer/src/shell/compare_modes.tsx:111`.
+- **Reason:** The review that found the two lines did not change them, and the shipped guide changes in the same fix as the protocol page.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Compare modes:** the five tiles of the Changes tab of the right panel: Current, Side by side, Overlay, Difference, and Swipe.
+  - **Scroll together:** the switch of the Changes tab that links or unlinks the scrolling of the two versions of a comparison.
+- **Background:**
+  - Every compare mode other than Current adds the Scroll together switch. Refresh loads the comparison again.
+  - The Changes tab rules give Refresh one home: "In these modes, Refresh shows while a compared row holds a loaded comparison. So Refresh is absent before the first comparison arrives and after every compared row failed." (`docs/protocol/mokly-changes-controls.md:161-164`).
+  - A design call of 2026-12-03 of the orchestrator of Milestone 17 set that home. Its reason: the Changes tab rules own each control of the tab. The viewer hides Refresh before the first comparison loads and after every row failed.
+  - The package draws Refresh only while its prop `loaded` is true (`packages/ui/src/compare-modes/compare-modes.tsx:168-169`). The viewer passes `loaded` while a compared row has a loaded generation (`packages/viewer/src/shell/compare_modes.tsx:111`).
+  - The scroll-together page places the switch "after the mode tiles and before Refresh in every compare mode other than Current, including loading or failure states" (`docs/protocol/mokly-comparison-scroll-together.md:7-9`).
+  - The guide, which ships with the npm package, says: "Every mode other than Current adds **Scroll together** and Refresh to the Changes tab." (`docs/guides/catalogue/changes.md:191-192`).
+- **Problem:** Two pages promise Refresh in every mode other than Current, also while a comparison loads or after it failed. The Changes tab rules and the code show no Refresh in those states.
+- **Impact if no action:** A reader of the guide looks for Refresh while a comparison loads or after it failed. The protocol keeps two rules for one control, and a later change can follow the wrong one.
+- **Root question:** How do the pages that place the Scroll together switch and teach the Changes tab say when Refresh shows?
+- **Options:**
+  - **A.** In the scroll-together page, place the switch after the mode tiles, and link the Changes tab rules for Refresh. In the guide, say that Refresh shows once a comparison loaded. Effort: Small.
+  - **B.** Show Refresh in every mode other than Current, also while a comparison loads and after every row failed. Change the Changes tab rules and the code to match the two pages. It adds a control to the loading and failed states, where the canvas already offers Try again after a failure. Effort: Medium.
+- **Left out:**
+  - Change nothing, because the guide keeps a wrong promise to readers.
+  - Correct only one of the two pages, because the other keeps the wrong rule.
+  - Only two approaches exist, because the item chooses which side of the mismatch is right.
+- **Wider fix:** None, because the rule "Each fact lives in one place. Other docs link to it." of the `documentation` skill already covers this class.
+- **Previous examples:** The second review fix round of Milestone 17 removed Refresh from the shell design page, under the design call "The shell design names no Refresh" (`plans/element-inspection.md:1900-1903`).
+- **Recommendation:** A. It keeps the rule that the code follows in one home, and the guide says what the reader sees.
+- **Action:** fix after merge, apply A, because the two lines are outside the scope of the review that found them.

@@ -136,6 +136,10 @@
     check, `keyboardStopViolations`. Under C here, the picture of Try again
     must take no keyboard stop. That item makes the check find an anchor
     without `href` that a `tabindex` makes focusable. No options conflict.
+  - [controls-design-names-retry.md](./controls-design-names-retry.md): the
+    same lines of `docs/protocol/mokly-component-controls-design.md`. That
+    item names the action Try again at line 65, so the rule that C here
+    quotes then says Try again in place of Retry. No options conflict.
 - **Recommendation:** B. One record per attempt sets the values, the sentence,
   and Try again of its views. So a new attempt cannot open the pending view of
   another attempt.

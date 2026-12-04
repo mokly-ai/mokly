@@ -1,0 +1,36 @@
+# Copies of one instance share one outline
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of `plans/element-inspection.md` listed after the review of pull request #697.
+- **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:143-155`, section "Selected Instance", with the box model rule at lines 144-146, and lines 198-207, section "Sizes". `packages/viewer/src/shell/instance_box_model.ts:49-63` (`boundaryBox`). `packages/frame/src/probe/inspection.ts:111-130` (`__boxModel`, which returns null for a key with more than one range at lines 117-118). The fixture `crates/mokly-graph/tests/fixtures/catalogue/specs/home.screen.html:31-35` with `crates/mokly-graph/tests/fixtures/catalogue/specs/components/card.component.html:19`.
+- **Reason:** The best option depends on the open answer of `plans/follow-ups/layers-instance-copies-selection.md`, which decides whether a selection names an instance or one of its copies.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Copy:** one rendered region of an instance, which a slot can render in several places with one instance key, as the fixture `slot-action` does.
+  - **Box model:** the border box, the border widths, and the padding of one element, which a frame measures for a selected instance with one element.
+- **Background:**
+  - In the Inspect tab of the right panel, a click on a frame selects a component instance. The canvas draws a signal outline around its box, with handles, a name tag, and a size tag.
+  - The canvas selection page says: "Its box is the instance's border box from the box model. An instance without a box model uses the smallest rectangle that holds its boxes in that frame." (`docs/protocol/mokly-viewer-selection-canvas.md:144-146`). The padding redline shows only with a box model, and the size tag gives the size of the box (lines 149-152 and 198-207).
+  - The usage records allow copies: "Replaying a slot may place one logical instance several times", and repeated placements keep one instance key (`docs/protocol/mokly-component-usage-records.md:46-47` and lines 54-55). The fixture `slot-action` is a button in the default slot of a card, which renders that slot twice.
+  - A frame gives no box model for a key with more than one range (`inspection.ts:117-118`). So the viewer outlines the smallest rectangle that holds the boxes of every copy (`boundaryBox`, `instance_box_model.ts:49-63`).
+  - No view of the strict example build of 2026-12-03 at commit `630bd1b7f` repeats a region, so the example catalogue has no copies.
+  - `plans/follow-ups/layers-instance-copies-selection.md` asks whether a selection in Inspect names the instance or one copy. Under its options C and D, the outline uses the chosen copy. Under its options A and B, the selection keeps the key, and this item's question stays.
+- **Problem:** For an instance with two copies, the outline covers both copies and the content between them. Its size tag gives the size of that rectangle, which no element of the page has, and no redline shows.
+- **Impact if no action:** A reader who selects one copy sees an outline and a size that match nothing on the page. The reader can take the size of the rectangle for the size of the component.
+- **Root question:** How does the canvas outline a selected instance whose copies sit apart on the page?
+- **Options:**
+  - **A.** Outline each copy's own rectangle, with the handles on each, and one name tag. The boundary list already gives the boxes of each range (`instance_box_model.ts:54-56`). Show no size tag while the instance has more than one copy. It changes the box rule of the canvas selection page. Effort: Small.
+  - **B.** Outline only the copy that the selection names, under option C or D of `plans/follow-ups/layers-instance-copies-selection.md`, with that copy's size from the boxes of its range. Its padding redline needs the frame to measure one range, which changes `boxModel` and the version 6 wire. Without that change, the copy shows no redline. It needs that item's C or D. Effort: Medium.
+  - **C.** Keep the rectangle, and give the size tag a mark of the copies, such as `2 copies`. It needs new copy, and the outline still covers the content between the copies. Effort: Small.
+- **Left out:**
+  - Change nothing, because the outline and the size keep matching nothing on the page.
+  - One key for each copy, because it breaks the usage record rule that repeated placements keep one instance key.
+- **Wider fix:** B. With C or D of `plans/follow-ups/layers-instance-copies-selection.md`, a selection names one region, so the outline, the size, the scroll, and Escape all use that region.
+- **Previous examples:** None found.
+- **Related:**
+  - [layers-instance-copies-selection.md](./layers-instance-copies-selection.md): the same code and work that waits for its answer. Under its C or D, a selection names one copy, so B here applies. Under its A or B, a selection keeps the key, so A or C here applies. Its E joins B or D and changes only the scroll. That item's problem also names the outline, and this item holds the outline question that its A and B leave open.
+- **Recommendation:** A. It draws only what the page shows, with no wire change and no new copy. B best protects the codebase if Cal chooses C or D of `plans/follow-ups/layers-instance-copies-selection.md`.
+- **Action:** ask the user, because the best option depends on the open answer of `plans/follow-ups/layers-instance-copies-selection.md`.

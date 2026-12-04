@@ -158,8 +158,11 @@ resolve under the dependency tiers of the
 
 Browse trusts only explicit path-addressed catalogue links from composed
 documents. Other authored HTML is never trusted, and consumer contexts cannot
-replace the shell. The [navigation contract](../protocol/mokly-navigation.md)
-defines the link marker, the sandbox boundary, and the active-tree invariant.
+replace the shell. The
+[navigation presentation contract](../protocol/mokly-navigation-presentation.md#browse-presentation)
+defines the link marker and the sandbox boundary. The
+[active catalogue visibility rules](../protocol/mokly-viewer-catalogue-visibility.md#active-row)
+define the active-tree invariant.
 
 ## Static Build Boundary
 

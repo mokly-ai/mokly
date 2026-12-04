@@ -3,7 +3,15 @@
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-03, from the branch `calummoore/element-inspection-docs-m17-a2js`, pull request #697: the review of Milestone 17 of `plans/element-inspection.md`, which documents Browse, Inspect, and Layers.
-- **Location:** `docs/protocol/mokly-navigation.md:212-221`, section "Enhanced Navigation And Safe Degradation", which moves to lines 152-161 when the branch `calummoore/element-inspection-docs-m17-a2js` merges. `packages/viewer/src/shell/frame_event_router.tsx:43-49` (`routeNavigation`, the condition at line 46). `packages/frame/src/navigation/target.ts:13-26` (`parseBrowsingTarget`) and `packages/frame/src/navigation/activation.ts:12-23` (`frameLinkActivation`). `plans/element-inspection.md:1195-1198`, the design call of 2026-12-02 in the design section "The canvas in each mode". `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By Tab", at lines 74-77, 121-125, and 136-139 of that branch. `tests/browser/browse_navigation_security.spec.ts:145-149` and `tests/browser/navigation_fixture.ts:31-32`.
+- **Location:**
+  - `docs/protocol/mokly-navigation.md:152-161`, section "Enhanced Navigation And Safe Degradation".
+  - `packages/viewer/src/shell/frame_event_router.tsx:43-49` (`routeNavigation`, the condition at line 46).
+  - `packages/frame/src/navigation/target.ts:13-26` (`parseBrowsingTarget`) and `packages/frame/src/navigation/activation.ts:12-23` (`frameLinkActivation`).
+  - `plans/element-inspection.md:1195-1198`, the design call of 2026-12-02 in the design section "The canvas in each mode".
+  - Four plan passages that repeat that call. Two are the Browse cell and the Inspect cell of the row of a modified or middle click in the table of "The canvas in each mode" (`plans/element-inspection.md:1181`). The others are lines 1485-1486 in the design section "How the frame stops links in Inspect" and lines 3077-3078, the last TODO of Milestone 18.
+  - `plans/element-inspection.md:391`, the **Left out** line of the record of decision 8, which makes the same claim. That record is history, so no option changes it.
+  - `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By Tab", at lines 74-77, 121-125, and 136-139.
+  - `tests/browser/browse_navigation_security.spec.ts:80-149` and `tests/browser/navigation_fixture.ts:26-32`.
 - **Reason:** The design call and the built router open different contexts for one gesture, and the option that matches the browser changes routing that `main` holds.
 
 - **Source:** Review.
@@ -19,22 +27,26 @@
   - A marked link takes its target from its own `target`, or from the document's first `<base target>` (`docs/protocol/mokly-logical-links.md:18-21`). The frame reports the parsed target and the kind of activation (`target.ts:13-26`, `activation.ts:12-23`).
   - The viewer's router opens a new context only for `_blank`, a named target, or a `_self` link with a modified or a middle activation (`frame_event_router.tsx:43-48`, the condition at line 46).
   - Every other marked link, `_top` and `_parent` included, takes the outer route transition at line 49, also for a modified or a middle click. The viewer has routed in this way since commit `d7b0ac356` of 2026-09-16, and `main` holds the rule.
-  - A link to a path that the catalogue does not hold takes the outer route at lines 38-41, whatever its target and its click. For a path that names no current or removed entry, the shell shows the missing destination, or a controlled viewer emits a frame error (`docs/protocol/mokly-navigation.md:205-209`).
-  - The branch's canvas selection page lets the navigation contract set where the destination of a modified or a middle click opens, in every tab ("Clicks By Tab", lines 121-125 and 136-139).
-  - The browser spec "modified and explicit targets open only canonical parent-owned contexts" (`tests/browser/browse_navigation_security.spec.ts:64`) clicks the `_top` and `_parent` links of `tests/browser/navigation_fixture.ts:31-32` without a modifier, at lines 145-149. No test covers a modified click on them.
+  - A link to a path that the catalogue does not hold takes the outer route at lines 38-41, whatever its target and its click. For a path that names no current or removed entry, the shell shows the missing destination, or a controlled viewer emits a frame error (`docs/protocol/mokly-navigation.md:145-149`).
+  - Milestone 17 of `plans/element-inspection.md` wrote the pages of Browse, Inspect, and the Layers tree. These pages send the reader to the navigation contract for where a destination opens. The canvas selection page does so for a modified or a middle click in every tab ("Clicks By Tab", lines 121-125 and 136-139). The Inspect state page does so for such a click on a marked link (`docs/protocol/mokly-frame-inspect-state.md:43-46`).
+  - The browser spec "modified and explicit targets open only canonical parent-owned contexts" (`tests/browser/browse_navigation_security.spec.ts:64`) uses the links of `tests/browser/navigation_fixture.ts:26-32`. It clicks the default-target link of line 26 with Meta, Shift, Ctrl, and the middle button, at lines 80-132. It clicks the `_blank` and named links of lines 29-30 without a modifier, at lines 96-97 and 134-143. It clicks the `_top` and `_parent` links of lines 31-32 without a modifier, at lines 145-149. No browser step clicks a `_top`, `_parent`, or named marked link with a modifier or the middle button.
 - **Problem:** For a link with an explicit `_top` or `_parent` target, the design call and the built routing disagree.
-- **Impact if no action:** A reader who Ctrl-clicks such a link to keep their place in Inspect leaves the entry.
+- **Impact if no action:** A reader who Ctrl-clicks such a link to keep their place in Inspect leaves the entry. Milestone 18 of `plans/element-inspection.md`, which builds Browse and Inspect in the shell, builds one side without a rule.
 - **Root question:** Which destination context wins when a link names one context and the reader's modified click asks for another?
 - **Options:**
-  - **A.** The link's explicit target wins, as built. The pages refer to the navigation contract, and the design call is corrected. Effort: Small.
-  - **B.** The modified or middle click wins and always opens a new tab, as browsers do. The navigation contract states it. Milestone 18 of `plans/element-inspection.md`, which builds Browse and Inspect in the shell, changes the router condition. It adds one browser step on the existing `_top` and `_parent` fixture. Effort: Small.
+  - **A.** The link's explicit target wins, as built. The navigation contract states this order, and the four plan passages and their reason are corrected. Effort: Small.
+  - **B.** The modified or the middle click wins and always opens a new tab, as browsers do. The navigation contract states it, with a status line that links Milestone 18. Milestone 18 changes the router condition and adds one browser step on the existing `_top` and `_parent` fixture. Effort: Small.
 - **Shared assumptions:**
-  - The frame reports the target and the kind of activation, and the viewer chooses the context. Source: the code (`frame_event_router.tsx:33-50`) and the type `FrameNavigation` (`docs/protocol/mokly-frame-adapter.md:39-47`). It stays.
-  - One rule holds in every tab. Source: the branch's canvas selection page, lines 121-125. A different order in each tab drops it, and **Left out** gives its reason.
-- **Left out:** A different order in each tab, because one gesture on one link would then open different contexts. Only two approaches exist, because the item chooses which of two rules wins.
+  - The frame reports the target and the kind of activation, and the viewer chooses the context. Source: the code (`frame_event_router.tsx:33-50`) and the type `FrameNavigation` (`docs/protocol/mokly-frame-adapter.md:41-49`). It stays.
+  - One rule holds in every tab. Source: the canvas selection page, lines 121-125. A different order in each tab drops it, and **Left out** gives its reason.
+- **Left out:**
+  - A different order in each tab, because one gesture on one link would then open different contexts.
+  - Change nothing, because the pages send the reader to a contract that gives no order. The plan also promises a new tab that the router does not give.
+  - Only two approaches exist, because the item chooses which of two rules wins.
 - **Wider fix:** None, because the item sets one rule.
-- **Previous examples:** None found.
+- **Previous examples:** The browser specs check modified clicks on default targets and ordinary clicks on explicit targets (`tests/browser/browse_navigation_security.spec.ts:80` and `:145`), and no test checks either order.
 - **Related:**
+  - The review of Milestone 17 made the pages link the navigation contract for where a destination opens. Its fixes of findings 5, 10, 101, and 309 did so. So among the docs, the answer changes only the navigation contract and the plan. It must not change which activations a frame forwards under the section "Forwarded Activations" of `docs/protocol/mokly-frame-link-navigation.md`.
   - [inspect-protection-during-replacement.md](./inspect-protection-during-replacement.md): the same pages. Both items rest on the section "Clicks By Tab" of the canvas selection page and the section "Enhanced Navigation And Safe Degradation" of the navigation contract. Each answer can change one of them. Neither answer depends on the other.
 - **Recommendation:** B. It matches the browser and the design call, and it keeps the reader in Inspect.
 - **Action:** ask the user, because B changes built routing behaviour that is on `main`.

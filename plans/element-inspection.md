@@ -1174,24 +1174,24 @@ the five questions that the answers left open with design calls on
 
 #### The canvas in each mode
 
-| Input                                | Browse                                                            | Inspect                                                             | Changes          |
-| ------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------- |
-| A click or a tap in a frame          | Acts on the page. A link follows. Nothing is selected.            | Selects under decisions 2 and 7. No default action runs.            | As today.        |
-| Enter or Space on a focused control  | Acts on the page.                                                 | Selects, as a click does.                                           | As today.        |
-| A modified or middle click on a link | Opens the destination in a new tab.                               | Opens the destination in a new tab.                                 | As today.        |
-| Hover                                | No outline.                                                       | A 1px outline shows what the next click selects.                    | No outline.      |
-| Wheel, swipe, pinch, pan, zoom, Fit  | As today: the active frame scrolls, and elsewhere the wheel pans. | As today, under decision 19's A.                                    | As today.        |
-| A frame's label on a variant set     | Selects the frame.                                                | Selects the frame.                                                  | Selects nothing. |
-| Escape                               | Ends a highlight or a pick, then clears a selected frame.         | Ends a highlight or a pick, then steps up under decisions 2 and 17. | As today.        |
-| A click on the empty canvas          | Clears a selected frame and ends the active frame.                | Clears the selection and ends the active frame, as today.           | As today.        |
+| Input                                | Browse                                                            | Inspect                                                                      | Changes          |
+| ------------------------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------- |
+| A click or a tap in a frame          | Acts on the page. A link follows. Nothing is selected.            | Selects under decisions 2 and 7. An unmodified click runs no default action. | As today.        |
+| Enter or Space on a focused control  | Acts on the page.                                                 | Selects, as a click does.                                                    | As today.        |
+| A modified or middle click on a link | Opens the destination in a new tab.                               | Opens the destination in a new tab.                                          | As today.        |
+| Hover                                | No outline.                                                       | A 1px outline shows what the next click selects.                             | No outline.      |
+| Wheel, swipe, pinch, pan, zoom, Fit  | As today: the active frame scrolls, and elsewhere the wheel pans. | As today, under decision 19's A.                                             | As today.        |
+| A frame's label on a variant set     | Selects the frame.                                                | Selects the frame.                                                           | Selects nothing. |
+| Escape                               | Ends a highlight or a pick, then clears a selected frame.         | Ends a highlight or a pick, then steps up under decisions 2 and 17.          | As today.        |
+| A click on the empty canvas          | Clears a selected frame and ends the active frame.                | Clears the selection and ends the active frame, as today.                    | As today.        |
 
-- Design call (2026-12-02): in Inspect, no activation runs its default action.
-  A pointer click, Enter, or Space on a focused control selects under
-  decisions 2 and 7. A link does not follow, and a checkbox or a disclosure in
-  the page does not toggle. Reason: decision 8's design call says that the
-  mode decides what a click does, with no input kind on the wire. A click
-  without a pointer position already reports its target. Under decision 20's
-  A, the frame's Inspect state stops these actions.
+- Design call (2026-12-02): in Inspect, no unmodified primary activation runs
+  its default action. A pointer click, Enter, or Space on a focused control
+  selects under decisions 2 and 7. A link does not follow, and a checkbox or a
+  disclosure in the page does not toggle. Reason: decision 8's design call says
+  that the mode decides what a click does, with no input kind on the wire. A
+  click without a pointer position already reports its target. Under decision
+  20's A, the Inspect state stops these actions. A mount without it keeps them.
 - Design call (2026-12-02): in every mode, a modified or a middle click on a
   marked link opens its destination in a new tab. It selects nothing. Reason:
   the navigation contract requires it, the canvas stays as it is, and no
@@ -1224,10 +1224,10 @@ the five questions that the answers left open with design calls on
   and Usage. Reason: decision 8 lists these parts for Inspect. Under
   decision 14's B, the Layers tree stands above them as the top part of
   Inspect. Under decision 15's C, the Components section goes.
-- Under decision 13's A, an entry whose Inspect would hold nothing shows
-  Browse alone, with Changes where the entry has it. These entries are a
-  page, a Markdown document, a use case, and a removed screen's previous
-  version.
+- Under decision 13's A, an entry whose Inspect would hold nothing has no
+  Inspect tab. It shows the Browse tab, with Changes where the entry has it.
+  These entries are a page, a Markdown document, a use case, and a removed
+  screen's previous version.
 - In Inspect, the section head on the canvas and the compact entry bar still
   name the entry.
 
@@ -1243,8 +1243,8 @@ the five questions that the answers left open with design calls on
   says that a selected region shows in Selection, which Inspect holds. Below
   60% zoom the labels hide, so a fitted canvas in Browse then offers no label
   to select.
-- Design call (2026-12-03): a highlight label in an entry that shows Browse
-  alone, such as a use case, only draws. Reason: such an entry has no Inspect
+- Design call (2026-12-03): a highlight label in an entry without an Inspect
+  tab, such as a use case, only draws. Reason: such an entry has no Inspect
   to select into. The Example tour draws Highlight components, and its labels
   show at 78% zoom in `design/canvas/flows/tour/mobile`.
 - Design call (2026-12-03): a highlight label takes the clicks over its own
@@ -1257,7 +1257,7 @@ the five questions that the answers left open with design calls on
   Reason: the element selection contract.
 - Design call (2026-12-03): the selection takes over the nested focus of the
   highlight, which a selected or expanded nested entry of the Components
-  section gives today (`docs/protocol/mokly-component-explorer.md:167-171`).
+  section gives today (`docs/protocol/mokly-component-explorer.md:142-153`).
   Reason: the tree's keys give Right and Left to opening and closing, and
   Enter to selecting. A row that focused when it opened would select each row
   that a keyboard reader opens. In the built viewer, that focus already
@@ -1266,7 +1266,7 @@ the five questions that the answers left open with design calls on
     component focuses the highlight on its instance. A Layers row or a
     highlight label can make that selection.
   - Design call (2026-12-03): at the nested depth of the explorer contract
-    (`docs/protocol/mokly-component-explorer.md:167-171`), the highlight
+    (`docs/protocol/mokly-component-explorer.md:155-161`), the highlight
     draws the selected nested component and its siblings with their labels,
     and the rest dims again. Reason: the contract gives this depth, so that a
     large shared container does not hide its nested controls. The built
@@ -1440,15 +1440,15 @@ the five questions that the answers left open with design calls on
 
 #### Decisions 2 and 7 inside Inspect
 
-- The click rules of decision 2's F and decision 7's D apply in Inspect only,
-  to every click.
+- The click rules of decision 2's F and decision 7's D apply in Inspect only.
+  They apply to every click but a modified or a middle click on a marked link.
 - The first click selects the innermost component under the pointer. A later
   click selects the element under the pointer when that component is the
   selected component or the component that holds the selected element.
   Otherwise it selects that component. A click outside every component
   selects its element at once.
 - Design call (2026-12-02): the element selection page drops "a click outside
-  every link". Reason: under option I, no click in Inspect follows a link.
+  every link". Reason: under the Inspect state, no unmodified click follows a link.
 - Hover outlines what the next click selects, and a phone draws no hover, as
   the element selection contract says.
 - Under decision 16's B, the chip and the pill name the holding component,
@@ -1497,7 +1497,7 @@ the five questions that the answers left open with design calls on
 - Decision 20's A settles the open note of 2026-12-02 on presses. The call
   above on clicks did not cover a press, which keeps its default action, so
   a press could focus a text field, open a `select`, or drag a range
-  (`docs/protocol/mokly-frame-canvas-input.md:107-110`). The Inspect state
+  (`docs/protocol/mokly-frame-canvas-input.md:111-115`). The Inspect state
   also stops the default action of each unmodified primary press, so a press
   in Inspect does none of these.
 
@@ -1624,7 +1624,7 @@ the five questions that the answers left open with design calls on
 
 - The catalogue server serves any uploaded path, so it serves the maps with
   `no-cache` and `application/json` without a code change. The request-class
-  table of `docs/protocol/cloud/catalogue-hosting.md:73-91` and the paths
+  table of `docs/protocol/cloud/catalogue-hosting.md:75-92` and the paths
   table of `docs/protocol/cloud/mokly-artifact-compatibility.md:137-152` gain
   a row.
 - The receiver accepts the new files without a change. Each map counts toward
@@ -1859,12 +1859,12 @@ in `.context/element-inspection/m17/`.
   boundary, and its component page comparisons. Each split kept every heading
   that another page or a README links.
 - Calls of the review fix round of the Milestone 17 branch:
-  - "Clicks By Tab" holds the complete Inspect rule for each kind of
-    activation. A modified or a middle click keeps its default action. On a
-    marked link it selects nothing, and the navigation contract sets where the
-    destination opens. On another target it selects as a click does, because
-    the click message carries no modifier. Reason: decision 20's A stops only
-    unmodified primary presses and clicks.
+  - "Clicks By Tab" holds the complete Inspect rule for each kind of activation.
+    The Inspect state stops no modified or middle click, so the frame link rules
+    of every tab apply to it. On a marked link it selects nothing, and the
+    navigation contract sets where the destination opens. On another target it
+    selects as a click does, because the click message carries no modifier.
+    Reason: decision 20's A stops only unmodified primary presses and clicks.
   - The tab rules of "Clicks By Tab" hold in current frames. Comparison
     documents and a removed entry's earlier version stay read-only in every
     tab. Reason: the pane and removed preview contracts guard those documents.
@@ -3045,7 +3045,7 @@ Escape rules, which the rules of each mode extend.
       from Milestone 16 on 2026-12-03, because the cloud drawings compose the
       package parts, which get the Browse tab in this milestone.
 - [ ] Split the panel in `packages/viewer/src/shell/workspace_panel.tsx`,
-      `workspace_inspect.tsx`, and `target_panel.tsx`. Show Browse alone
+      `workspace_inspect.tsx`, and `target_panel.tsx`. Show no Inspect tab
       where Inspect would hold nothing. Milestone 19 adds the Layers tree at
       the top of Inspect.
 - [ ] Open Browse on a full page load, under decision 18's A. Select Inspect
@@ -3059,7 +3059,7 @@ Escape rules, which the rules of each mode extend.
       today's scroll rules in every mode, under decision 19's A. Apply the
       highlight rule of decision 21's A, with the highlight labels: in
       Browse, every highlight only draws, and the frames stay in mode `off`.
-      A label in an entry that shows Browse alone only draws. A label takes
+      A label in an entry without an Inspect tab only draws. A label takes
       the clicks over its own area, also where it covers a page link, and
       every other click of Browse reaches the page (design calls of
       2026-12-03 in "Highlight components").
@@ -3116,6 +3116,17 @@ milestone follows Milestone 18.
       element rows of a view without a registered component, and "Component
       inspection is unavailable for this view." for a frame that holds no
       page (design calls of 2026-12-03 in "The Layers tree").
+- [ ] Give the resting grip of the Layers separator a contrast of 3:1 or more.
+      The section "Palette And Ownership" of
+      `docs/protocol/mokly-viewer-appearance.md` sets this minimum for control
+      graphics. The mockups' design part `inspector/layers-tree` draws the grip
+      in `--cv-line-strong`. That colour is about 1.6:1 on the panel's surface
+      in the light scheme and 1.8:1 in the dark one. Draw the resting grip in
+      the control edge colour: `--cv-border-strong` in the mockups and
+      `--chrome-control-edge` in the package tree. The section "Recorded
+      Contrast" of `docs/protocol/mokly-viewer-palette.md` exempts only the
+      catalogue's resting grip. Finding 104 of the Milestone 17 review deferred
+      this fix.
 - [ ] Under decision 15's C, delete Inspect's Components section and the
       instance tree, and list them under "Replaced ways" with their
       consumers. The tree's head takes the count line and the waiting and

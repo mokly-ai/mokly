@@ -13,7 +13,7 @@
   - **Shared runtime:** `probeRuntime` in `packages/frame/src/probe/runtime.ts`, the event core that both built-in frame adapters run in each frame's document, which starts the canvas input of `canvas_input.ts`.
 - **Background:**
   - The canvas stage contract at `docs/protocol/mokly-shell-canvas-stage.md:132-133` says that a two-finger pinch zooms the canvas about the pinch over every frame.
-  - The compact layout of `docs/protocol/mokly-shell-device-chrome.md` shows one frame at a time and says at line 143 that a pinch zooms the canvas.
+  - The compact layout of `docs/protocol/mokly-shell-device-chrome.md` shows one frame, or a variant set's whole set until a selection picks a frame. Line 143 of that page says that a pinch zooms the canvas.
   - A frame's document receives every touch that starts over it. The host page never sees those touches.
   - Canvas input forwards a wheel event with Ctrl or Command, which is how Chrome, Edge and Firefox report a trackpad pinch. It also forwards the WebKit gesture events, which Safari sends for a trackpad pinch and iOS sends for a two-finger touch pinch.
   - Chrome on Android and the browsers of touch-screen Windows report a two-finger touch pinch only as touch and pointer events.

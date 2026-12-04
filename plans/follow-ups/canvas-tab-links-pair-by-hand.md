@@ -24,8 +24,10 @@
   `canvas/layers/parts/highlight.tsx`, and its drawing in
   `examples/basic/specs/design/components/parts/highlight.tsx`; the state
   record of Details in `canvas/outcomes/added.tsx:29-49`;
-  `docs/protocol/mokly-design-links.md:17-26`; and
-  `docs/protocol/mokly-design-links-navigation.md:31`.
+  `docs/protocol/mokly-design-links.md:17-26`;
+  `docs/protocol/mokly-design-links-navigation.md:31-33`; and the `links`
+  row of Zoom in on `design/canvas/inspect/props` in
+  `tests/fixtures/design/expectations.json`.
 - **Reason:** The fix rewrites the links of every Canvas folder that open
   another state, and it turns each unpaired state into an explicit choice,
   which is more than the review fixes of the branch needed.
@@ -140,6 +142,21 @@
       in `canvas/layers/parts/highlight.tsx`.
   - On Inspect, the Selection head chip, the Changes filter, and the phone
     dock's Catalogue still open Browse artboards, as the contract allows.
+    The chips of the Action and the Toolbar open
+    `design/canvas/stage/component-set` and
+    `design/canvas/stage/component-set/toolbar`, although both sets have
+    Inspect artboards (`canvas/parts/instance_records.ts:56`, `:68`, `:100`,
+    and `:112`, and `canvas/parts/instances.ts:132`).
+  - Two zoom links leave their state too, as the navigation controls allow
+    (`docs/protocol/mokly-design-links-navigation.md:32-33`). Zoom in on
+    `design/canvas/inspect/props` opens `design/canvas/stage/zoomed`, which
+    shows Welcome on Browse, because the state takes the zoom targets of
+    Welcome's overview (`canvas/parts/navigation_states.ts:191-194`).
+    `tests/fixtures/design/expectations.json` pins that link. Fit on
+    `design/canvas/browse/highlight` opens `design/canvas/overview`, where
+    Highlight components is off (`canvas/browse/parts/navigation.ts:13-17`
+    and `:32-35`). Line 33 of the navigation controls calls the overview the
+    fitted artboard of the same state.
   - The contract's canonical-state rule allows these fallbacks. But no record
     says which states are pairs and which fall back, so each new state
     chooses again. A wrong pair passes the tests unless the fixture or a
@@ -225,6 +242,10 @@
   - [removal-branch-action-row-target.md](removal-branch-action-row-target.md):
     the target of the Action row on the removal branch, which D here moves
     into the record.
+  - [design-fit-exceptions-lack-expectations.md](design-fit-exceptions-lack-expectations.md):
+    the same links. That item adds the missing `links` rows of the Fit
+    exceptions, among them the Fit of `design/canvas/browse/highlight`. When
+    a fix here changes a Fit target, its row follows the new target.
   - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): a
     weak link through `canvas/layers/parts/highlight.tsx`. E moves the
     regions and the focus of `welcomeNestedHighlight` into the record, and

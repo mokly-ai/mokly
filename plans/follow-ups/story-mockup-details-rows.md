@@ -85,7 +85,7 @@ Desktop · Dark`.
     changed views of each drawn entry. They drop `Schemes` on component
     pages, and they draw `Changed views` and `Variant of`. `StoryHead` passes
     its Story and Storybook rows to `ComponentHead`. It edits `StoryHead` and
-    the 11 call sites of `ComponentHead` and `SubjectRows`, all on
+    the 9 call sites of `ComponentHead` and `SubjectRows`, all on
     `origin/main`. Effort: Large.
   - **E.** Give `@mokly/ui` one Details rows component that takes the row
     facts as props. The viewer's container turns the catalogue into those

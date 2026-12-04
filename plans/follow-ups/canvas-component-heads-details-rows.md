@@ -4,9 +4,9 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`: two new problems outside the scope that the check of finding 402 found.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/inspect_sets.tsx:53`, the `ComponentHead` function, which draws `Schemes` at lines 66-68.
-  - `examples/basic/specs/design/canvas/parts/inspect_entries.tsx:36`, the `SubjectRows` function of screen pages.
-  - The 11 call sites of the two functions, all under `examples/basic/specs/design/canvas/`: `parts/inspect_sets.tsx:103` and `:166`, `parts/inspect_entries.tsx:99`, `parts/inspect_screen.tsx:97`, `components/parts/inspect_default.tsx:103`, `components/parts/inspect_states.tsx:70` and `:125`, `evidence/parts/inspect.tsx:92`, `evidence/parts/inspect_entries.tsx:34`, `loading/parts/inspect.tsx:50`, and `props/parts/inspect.tsx:67`.
+  - `examples/basic/specs/design/canvas/parts/inspect_sets.tsx:36`, the `ComponentHead` function, which draws `Schemes` at lines 49-51.
+  - `examples/basic/specs/design/canvas/parts/inspect_entries.tsx:32`, the `SubjectRows` function of screen pages.
+  - The 9 call sites of the two functions, all under `examples/basic/specs/design/canvas/`: `parts/inspect_sets.tsx:88` and `:137`, `parts/inspect_entries.tsx:95`, `parts/browse_screen.tsx:64`, `components/parts/browse.tsx:21` and `:55`, `evidence/parts/inspect.tsx:70`, `evidence/parts/inspect_entries.tsx:27`, and `loading/parts/inspect.tsx:38`.
   - `packages/viewer/src/shell/inspect_head.tsx:89-130`, the viewer's Details rows.
   - `docs/protocol/mokly-shell-design.md:128-140`, the list of Details rows and the rule of the Changed views row.
 - **Reason:** The heads and the list are on `origin/main` since commit `6d4f4f6cf`, the Canvas redesign of pull request 488, so the problems are outside the scope of this branch. Each fix decides which side of a mismatch between the mockups, the viewer, and the shell design page is right.
@@ -62,12 +62,13 @@
     Effort: Small.
   - **B.** Do A, and fix the shared head parts of the family in place:
     - The design data gives no parent and no changed views today.
-      `CanvasEntry`, at `examples/basic/specs/design/canvas/parts/entries.ts:14-28`,
-      holds only `title`, `slug`, `path`, `kind`, `status`, and `changed`.
+      `CanvasEntry`, at `examples/basic/specs/design/canvas/parts/entries.ts:14-35`,
+      holds only `title`, `slug`, `path`, `kind`, `status`, `inspectable`, and
+      `changed`.
       `SubjectRows` takes a subject id. B adds the parent and the changed
       views to that data.
     - `ComponentHead` drops `Schemes`, and both heads draw `Changed views`
-      and `Variant of`. This edits the 11 call sites.
+      and `Variant of`. This edits the 9 call sites.
     - Run the mockup check of `AGENTS.md`: `npm run build`, then
       `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
       Then smoke-test the changed pages through `npm run dev`.
@@ -95,8 +96,9 @@
 - **Wider fix:** C. The viewer and the mockups then take the presence of
   each row from the same facts, so a new page cannot copy wrong rows.
 - **Previous examples:** The story pages of the Canvas family copied the rows
-  of `ComponentHead` on the branch `calummoore/mokly-storybook-integration`,
-  at `examples/basic/specs/design/canvas/stories/parts/inspect.tsx:67-69`.
+  of `ComponentHead` on the branch `calummoore/mokly-storybook-integration`.
+  `StoryHead` now draws that `Schemes` row at
+  `examples/basic/specs/design/canvas/stories/parts/browse.tsx:55-57`.
 - **Related:**
   - [story-mockup-details-rows.md](./story-mockup-details-rows.md): the
     same class for the three story pages that the branch added. Its options

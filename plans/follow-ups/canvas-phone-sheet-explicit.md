@@ -8,11 +8,11 @@
   split off its direct fix. Review round 2, finding 8, added the narrow
   desktop window and its wider fix B, which this item names F.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/shell.tsx:48-49`, the optional
-    `sheet` prop of `CanvasShell`, `:151`, where only a mobile render is
-    compact, and `:179-197`, where a phone render draws the catalogue or the
+  - `examples/basic/specs/design/canvas/parts/shell.tsx:57-58`, the optional
+    `sheet` prop of `CanvasShell`, `:159`, where only a mobile render is
+    compact, and `:189-208`, where a phone render draws the catalogue or the
     right panel only for the named sheet.
-  - `examples/basic/specs/design/canvas/parts/set_stage.tsx:63`, the optional
+  - `examples/basic/specs/design/canvas/parts/set_stage.tsx:64`, the optional
     `sheet` prop of `VariantSetArtboard`.
   - The wrappers with an optional sheet of their own:
     `examples/basic/specs/design/canvas/outcomes/parts/removed_artboard.tsx:28`,
@@ -62,18 +62,19 @@
     each entry: "None means that no sheet opens." A mobile render draws "only
     the sheet that the Phone sheet column names". The other two Canvas
     inventory pages use the same column.
-  - Under `examples/basic/specs/design/canvas/`, `CanvasShell` has 34 uses in
-    32 files, and `VariantSetArtboard` has 8 uses in 6 files.
-  - Fourteen of these uses pass no `sheet`: thirteen outside the stories
-    folder, and the failed story comparison at `stories/failed.tsx:64`.
-  - Six more pass `undefined` on one branch of a condition, as in
+  - Under `examples/basic/specs/design/canvas/`, `CanvasShell` has 40 uses in
+    38 files, and `VariantSetArtboard` has 11 uses in 8 files, on
+    2026-12-04.
+  - Twelve of these uses pass no `sheet`: eleven outside the stories folder,
+    and the failed story comparison at `stories/failed.tsx:81`.
+  - Eight more pass `undefined` on one branch of a condition, as in
     `sheet={mode === "current" ? "panel" : undefined}`.
   - The phone lists of `tests/fixtures/design/adoption.json` name the views
     whose phone draws the panel sheet, as the part `panels/floating-panel`
     does. The adoption check requires each listed view to draw it. It does
     not catch a view that the list leaves out.
   - A desktop render ignores `sheet`. `CanvasShell` is compact only in a
-    mobile render, at `shell.tsx:151`, so a desktop render draws both panels
+    mobile render, at `shell.tsx:159`, so a desktop render draws both panels
     as floating panels, without `data-sheet`.
   - Below the breakpoint, `design-canvas-compact.css:7-10` hides each
     floating panel without `data-sheet`, and `:26-37` shows the dock while no
@@ -119,8 +120,10 @@
   their finding checks on the source branch. A, B, and C fixed the three
   story views in round 1. The branch applied B:
   `StoryInspectArtboard` in
-  `examples/basic/specs/design/canvas/stories/parts/artboard.tsx` opens the
-  panel sheet at Inspect for each story state. The branch also added the
+  `examples/basic/specs/design/canvas/stories/parts/artboard.tsx` opened the
+  panel sheet at Inspect for each story state. Since the mockups of
+  2026-12-03, `StoryArtboard` in that file opens the panel sheet at Browse,
+  where the Details rows are. The branch also added the
   three views to the phone lists of the adoption fixture. F is the wider fix
   B of round 2, for the narrow desktop window.
   - **D.** Add a family `^design/canvas/stories/` to
@@ -133,7 +136,7 @@
     `VariantSetArtboard`, with an explicit `"none"`. Effort: Medium.
     - Type the prop as `"catalogue"`, `"panel"`, or `"none"`, with no
       default. The typecheck then names every use that states no sheet.
-    - Give `"none"` to the fourteen uses that pass no sheet. Replace each
+    - Give `"none"` to the twelve uses that pass no sheet. Replace each
       `undefined` branch of a condition with `"none"`.
     - Give the same required prop to the three wrappers with an optional
       sheet:

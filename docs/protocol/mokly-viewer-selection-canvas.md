@@ -71,10 +71,10 @@ In Inspect, the canvas selects:
   [press and click rules](./mokly-frame-inspect-state.md#presses-and-clicks).
   A link does not follow, and a checkbox or a disclosure in the page does not
   toggle.
-- Under the Inspect state, a modified or a middle click keeps its default
-  action. On a marked link, it selects nothing, under the rule of every tab
-  below. On another target, it selects as a click does, because the frame's
-  `click` event carries no modifier.
+- The Inspect state does not stop a modified or a middle click, so the
+  [frame link rules](./mokly-frame-link-navigation.md#forwarded-activations)
+  of every tab apply to it. On a marked link, it selects nothing. Elsewhere, it
+  selects as a click does, because the frame's `click` event has no modifier.
 - A mount without the optional `inspect` method keeps the default action of
   each press and click, under the
   [adapter rules](./mokly-frame-inspect-state.md#adapters). On such a mount, a
