@@ -25,6 +25,8 @@
 - **Left out:** A lint that rejects a default body that calls another default method, because it would reject correct code that no test mocks, and a new gate needs the user.
 - **Wider fix:** B. Each agent reads the rules before it adds a trait method or a clause.
 - **Previous examples:** The first implementation of that branch, described in the background.
-- **Related:** `plans/follow-ups/log-text-states-unsettled-outcome.md` also adds a rule to `skills/rust/references/architecture.md` in `Firna-AI/skills`, so one skills branch can carry both rules.
+- **Related:**
+  - `plans/follow-ups/log-text-states-unsettled-outcome.md` also adds a rule to `skills/rust/references/architecture.md` in `Firna-AI/skills`, so one skills branch can carry both rules.
+  - `plans/follow-ups/cli-source-tree-mocks-repeat-each-call.md`: a weak link, the same tool. Its options B and D rely on the two `unimock` facts that B here writes down: how a default body runs, and when a mocked method fails the test. It shares no code. No option of either item depends on the other.
 - **Recommendation:** B. A few lines in the shared rules prevent both mistakes in every repository.
 - **Action:** fix after merge, apply B, because the rules live in the shared skills repository, outside this repository.

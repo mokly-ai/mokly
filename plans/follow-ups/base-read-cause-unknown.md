@@ -121,7 +121,7 @@
     - `docs/protocol/mokly-base-preparation.md:105-108`: a fatal failure
       takes precedence over historical validation. Base diagnostics name the
       full base commit and the original terminal code.
-    - `docs/protocol/mokly-git.md:153-155`: a failed conversion makes
+    - `docs/protocol/mokly-git.md:155-157`: a failed conversion makes
       that resource unavailable with a `base-conversion` warning.
     - `docs/protocol/mokly-root-discovery.md:28` to line 30: other read or
       projection errors of a walk fail with `config-invalid`. The text names
@@ -205,6 +205,11 @@
     read error at `crates/mokly-catalogue/src/discovery_folders.rs:120`, and
     options A, C, D, and E there change its `invalid-folder` builder at lines
     130-141. No option of either item depends on the other.
+  - `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`: a
+    weak link, the same function, `storybook_folder`. Options B and C here
+    change its read error at `crates/mokly-catalogue/src/config_paths.rs:58-60`,
+    and option B there rejects each folder part that the Windows extraction
+    skips, at lines 51-56. No option of either item depends on the other.
 - **Recommendation:** C. It keeps the cause for users and tests, and it
   reports a failed conversion as the base preparation page asks.
 - **Action:** ask the user, because C changes the code and the reason that a

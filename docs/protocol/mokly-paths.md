@@ -1,5 +1,7 @@
 # Paths, Roots, And Identity
 
+Status: On Windows, a configured root or `main.*` stories directory of a base commit whose Git name has a part with a drive prefix, such as `specs/c:archive`, fails the base with `config-invalid` before discovery runs, so the matched files below it get no `invalid-source-path` issue yet. The [Windows base names item](../../plans/follow-ups/windows-base-names-bypass-the-walk.md) reports them as Linux and macOS do.
+
 ## Identity
 
 Every entry has exactly one path. A path is one or more segments joined with

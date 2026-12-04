@@ -21,7 +21,7 @@
   - **C.** Remove the default body of `hint_projections`, so that a wrapper that does not forward it fails to compile. Effort: Small (estimate).
     - Eight implementers have no body today and must get one: the wrapper `CapturedTree` (`crates/mokly-static/src/fingerprint.rs:71`), `WorkingTree` (`crates/mokly-catalogue/src/working_tree.rs:16`), and six test trees. The test trees are `FixtureTree` (`crates/mokly-catalogue/tests/support/memory.rs:68`) and the trees at `crates/mokly-graph/tests/side_warning_tests.rs:49`, `crates/mokly-render/src/_tests_/stylesheet_support.rs:119`, `crates/mokly-render/src/_tests_/stamp_match_tests.rs:61`, `crates/mokly-server/tests/head_validation/unavailable.rs:14`, and `crates/mokly-server/src/_tests_/reuse_oracle/head_tree.rs:49`.
     - A strict mock test whose code reaches `hint_projections` with no clause then panics when it runs, because `unimock` runs a default body only when the trait has one. 99 test files use `SourceTreeMock`, and only `crates/mokly-render/src/_tests_/postcss_module_hint_tests.rs` sets a `hint_projections` clause. The one caller that is not a forward is the PostCSS read inventory, at `crates/mokly-render/src/postcss_read_inventory.rs:151`. 24 of the 99 files also name PostCSS. No run counted the tests that reach the inventory.
-    - On 2026-12-04 the orchestrator of the parent workspace W-440 of the element inspection work decided that a required method of an internal trait needs no approval. Such a method is a compile-time contract of the code, not a new build error, when each implementer of the trait lives in this repository. The decision names `SourceTree` as such a trait, so C needs no approval. A new lint still needs the user.
+    - On 2026-12-04 the orchestrator of the element inspection work decided that a required method of an internal trait needs no approval. Such a method is a compile-time contract of the code, not a new build error, when each implementer of the trait lives in this repository. The decision names `SourceTree` as such a trait, so C needs no approval. A new lint still needs the user.
 - **Left out:** Extending the historical PostCSS integration test of the Problem with a Git command count, because A catches the same defect without Node or Git.
 - **Wider fix:** C, because it stops the class at compile time for each new wrapper.
 - **Previous examples:** None found before this item. `plans/follow-ups/api-worker-pause-wiring-untested.md`, of the same day, records the same class in Mokly Cloud: wiring that a change can remove while every test still passes.
@@ -33,7 +33,8 @@
     trait.
   - `plans/follow-ups/windows-base-names-bypass-the-walk.md`: the same
     class, a `SourceTree` method that each wrapper must forward to `GitTree`,
-    in the same files. On 2026-12-04, Milestone 29 added
+    in the same files. On 2026-12-04, the branch
+    `calummoore/element-inspection-windows-base-names-kku0` added
     `SourceTree::non_native_paths`, which lists the base paths that the host
     cannot hold, as a required method with no default body, under the
     decision given in option C here. Each of the seven wrappers forwards it.
@@ -49,5 +50,14 @@
     trait default that hides a dropped forward, with a forward in the same
     file, `crates/mokly-cli/src/cancelled_work.rs`. No option of either item
     depends on the other.
+  - `plans/follow-ups/cli-source-tree-mocks-repeat-each-call.md`: the same
+    class only, a required `SourceTree` method that each strict mock must
+    answer when its test reaches the call. Only the PostCSS read inventory
+    calls `hint_projections` outside a forward
+    (`crates/mokly-render/src/postcss_read_inventory.rs:151`). From reading
+    the code, none of the nine tests of that item reaches it. So C here needs
+    no clause in the five fixtures there, and a clause would fail those
+    tests, because `unimock` fails a mocked method that gets no call. No
+    option of either item depends on the other.
 - **Recommendation:** C. It stops the class at compile time for each new wrapper, and the decision of 2026-12-04 lets a branch apply it without the user.
 - **Action:** fix after merge, apply C, because the severity is Low, and the branch that found it had ended its fix rounds.

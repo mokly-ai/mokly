@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-26, from a finding check in the review of the branch `calummoore/ci-speed-slowest-tests-and-remaining-mfoi`.
-- **Location:** `crates/mokly-git/src/history.rs:45-58`, `crates/mokly-git/src/repository_command.rs:52`, and `docs/protocol/mokly-git.md:94-95`.
+- **Location:** `crates/mokly-git/src/history.rs:45-58`, `crates/mokly-git/src/repository_command.rs:52`, and `docs/protocol/mokly-git.md:96-97`.
 - **Reason:** A finding check found it while it checked another finding. Each option changes either the reported changes or a protocol requirement.
 
 - **Source:** Review.
@@ -13,7 +13,7 @@
   - **Optional lock:** A lock that Git takes only to refresh the index during a read. A read skips the refresh when the lock is taken. `--no-optional-locks` and `GIT_OPTIONAL_LOCKS=0` tell Git not to take it.
   - **Stat-dirty file:** A tracked file whose file system metadata, such as its modification time, changed while its content did not.
 - **Background:**
-  - `docs/protocol/mokly-git.md:94-95` says: "No Git command refreshes the index through optional locks."
+  - `docs/protocol/mokly-git.md:96-97` says: "No Git command refreshes the index through optional locks."
   - Every command of the shared repository command starts with `--no-optional-locks`, in `crates/mokly-git/src/repository_command.rs:52`.
   - The Changes comparison lists changed paths with `git --no-optional-locks diff --name-status -z --find-renames --no-ext-diff --no-textconv {base} --`, in `crates/mokly-git/src/history.rs:45-58`.
   - In Git 2.43.0 and in Git master, `git diff` against the working tree runs `refresh_index_quietly()`. That refresh ignores optional-lock settings.

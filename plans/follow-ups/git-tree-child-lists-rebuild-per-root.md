@@ -1,0 +1,50 @@
+# Git tree child lists rebuild for each root
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from the branch `calummoore/element-inspection-windows-base-names-kku0`, pull request #720. The check of finding 3 of round 1 of its review found it outside the scope.
+- **Location:** `crates/mokly-compare/src/git_directories.rs:53-91` (`DirectoryIndex::refresh`), `crates/mokly-compare/src/git_tree.rs:75-95` (`directory_index`) and lines 120-141 (`children` and `non_native_paths`), `crates/mokly-compare/src/sources.rs:199-241` (`GitSources::ensure` and `GitSources::expand`), and `crates/mokly-compare/src/sources_extraction.rs:23-27` (`attach_extraction`).
+- **Reason:** The full rebuild dates from the Rust rebuild `d935e6a66` of 2026-10-25, so it is older than the branch that found it.
+
+- **Source:** Review.
+- **Category:** Performance.
+- **Terms:**
+  - **Base `GitTree`:** the source tree of `crates/mokly-compare/src/git_tree.rs`, which reads a base commit through Git for discovery and the comparison.
+  - **Tree index:** `TreeIndex` of `crates/mokly-compare/src/sources.rs`, the loaded part of the Git tree of the base commit, ordered by repository path.
+  - **Child list:** the direct children of one directory, which `GitTree::children` returns from the tree index.
+  - **Extraction:** a leased copy of the files of the base commit on disk. A base attaches one when its preparation needs the sidecar.
+  - **Root:** a configured directory that discovery walks.
+- **Background:**
+  - Discovery walks each configured root in turn (`crates/mokly-catalogue/src/discovery.rs:137-162`). The walk lists the root and each directory below it with `children` (`crates/mokly-catalogue/src/discovery_walk.rs:80`).
+  - On a base, each listing goes through `GitTree::directory_index` (`git_tree.rs:75-95`), which calls `GitSources::expand` for the directory. When no earlier expansion covers the directory, `expand` lists the tree below it with Git and adds those entries to the tree index (`sources.rs:220-241`).
+  - `GitSources::ensure` adds the entry of each looked-up path that no expansion covers (`sources.rs:199-218`). Each projection of a path calls it.
+  - `DirectoryIndex::refresh` (`git_directories.rs:53-91`) builds the child lists. It compares only the number of index entries with the number at its last run. When the number changed, it clears every child list and builds them all again from every entry of the index. On Windows, the same pass builds the ordered list of omitted files that `non_native_paths` reads.
+  - `GitTree::children` first expands the index through `directory_index` (`git_tree.rs:121` and line 81). `DirectoryIndex::children` then calls `refresh` before it answers (`git_directories.rs:27`). So the call that grows the index also rebuilds the child lists.
+  - `attach_extraction` lists the whole tree into the index once (`sources_extraction.rs:23-27`). After that, each expansion and each lookup finds its path covered (`crates/mokly-compare/src/source_index.rs:18-22`). So the index stops growing, and the child lists get built once.
+  - The base source phase discovers each root before the base attaches its extraction (`crates/mokly-cli/src/changes_base_sources.rs:122-130`, before the attach at `crates/mokly-cli/src/changes_base.rs:150`).
+    - It attaches an extraction early only when the working configuration needs the sidecar and an earlier run left an extraction (`changes_base_sources.rs:152-182`).
+    - A configuration with Storybook roots discovers after the attach (`changes_base.rs:176-182`).
+  - The rule comes from the Rust rebuild `d935e6a66` of 2026-10-25, in `git_tree.rs`. On 2026-12-04, the branch above moved it to `git_directories.rs` and kept it.
+- **Problem:** Without an extraction, the first listing of each root that no earlier root contains grows the index, and the same `children` call then rebuilds every child list. Each rebuild reads each entry that the index holds at that point. So discovery reads up to the number of roots times the number of entries, on every platform, where the walk needs only the entries below each root.
+- **Impact if no action:** A base with many roots and many files that discovers without an extraction, such as each HTML-only base, which attaches none, prepares more slowly than its walk needs. The work is in memory and starts no Git process, and nobody measured it.
+- **Root question:** How does base discovery without an extraction keep the cost of the child lists of each root to the entries below that root?
+- **Options:**
+  - **A.** Record the paths that each growth adds, in `GitSources::ensure` and `GitSources::expand`, and let `DirectoryIndex::refresh` read only the paths after its last run. It inserts each new child at its sorted place. Risk: an exact lookup can add a file before an expansion adds its directory. So on Windows, a newly omitted directory must also mark the files below it that the index already holds. Effort: Medium.
+  - **B.** Keep the derived lists in the index layer. `ensure` and `expand` update the child lists, and on Windows the omitted list, each time they extend the tree index. `GitTree` then reads them with no refresh. B moves the Windows name rule into `GitSources`, and it changes `TreeIndex`, which seven tests in `crates/mokly-compare/src/_tests_/` build as literals. Effort: Medium.
+  - **C.** Build each child list on demand from the key range of its directory in the ordered tree index, and keep it until the index grows. Effort: Medium.
+    - A listing skips the range below each child directory, so it reads only the direct children and the first entry below each child directory.
+    - On Windows, `non_native_paths` reads the range below the requested directory once and checks each name part below it.
+    - The full rebuild goes, and no list covers the whole index.
+    - The range of a directory starts at `{dir}/`, not at `{dir}`. `RepoPath` orders by its text (`crates/mokly-git/src/identity.rs:33-34`), and `-` sorts before `/`, so a sibling such as `specs-old` lies between `specs` and `specs/a`. In the same way, the range that a listing skips below a child directory `a` is the prefix `a/`, so a sibling such as `a-b` stays in the listing.
+- **Left out:**
+  - Change nothing, because each root still rebuilds every child list, which fails the goal.
+  - List the whole commit once before discovery, as an extraction does, because a Git listing of a commit over 100,000 files then fails (`crates/mokly-git/src/tree.rs:105`). So base discovery that works today breaks.
+  - An extraction for each base before discovery, because each HTML-only base then extracts the whole commit, which it does not need today (`crates/mokly-cli/src/changes_base_sources.rs:131-141`).
+- **Wider fix:** C. It derives each list only when a caller asks for it, so no growth of the index can force a rebuild of every list.
+- **Previous examples:**
+  - The first version of `GitTree::non_native_paths`, in commit `099f11e26` of 2026-12-04, read every entry of the index for each root on Windows. The review fix of that branch replaced it with the ordered list of omitted files, so each root reads only its own range.
+- **Related:**
+  - `plans/follow-ups/windows-base-names-bypass-the-walk.md`: the same code. `DirectoryIndex::refresh` builds the ordered list of omitted files in the pass that rebuilds every child list. B there removes that list and `non_native_paths`, and C here removes the full rebuild. No option of either item depends on the other.
+  - `plans/follow-ups/git-lookup-batch-hides-directory-record.md`: a weak link, the same function, `GitSources::ensure` (`crates/mokly-compare/src/sources.rs:199-218`). Options A and B here change what `ensure` records, and option A there changes which paths one lookup batch holds. No option of either item depends on the other.
+- **Recommendation:** C. It removes the full rebuild in one file, and each listing then reads only its own children.
+- **Action:** fix after merge, apply C, because the rule is older than the branch that found it, and C is Medium work on the base reader of every platform.

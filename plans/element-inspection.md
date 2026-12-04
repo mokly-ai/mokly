@@ -2321,13 +2321,32 @@ option C, the Windows base fix that Milestone 29 builds.
   excludes, for the empty-root check. It reads no folder record in a
   directory whose name the host cannot hold. It adds no pruned directory
   below such a directory to the list of directories that it did not search.
-  Reason: every listed path breaks the path rule, so the build fails in each
-  case. The wider fix B of the review finding removes these differences.
-  `plans/follow-ups/windows-base-names-bypass-the-walk.md` records it. The
-  status lines of `docs/protocol/mokly-root-discovery.md` and
-  `docs/protocol/mokly-folders.md` name these differences and link that
-  item, because the first page states the same rules and diagnostics for
-  both trees, and the second states that discovery reads each folder record.
+  Reason: these differences need the shared walk of the wider fix B of the
+  review finding, which reaches both source adapters and every caller of the
+  walk, and the final call of that review defers B until after the merge.
+  The effect on Windows, corrected after round 1 of the review of #720:
+  - A base with a matched listed path fails on every platform, because each
+    listed path breaks the path rule.
+  - A base whose only problem is a folder record below such a directory
+    passes. Linux and macOS fail it: with `invalid-folder` for a malformed
+    record, and with `invalid-segment` for a well-formed one, because the
+    name of the directory is not a valid path segment.
+  - A configured root or `main.*` stories directory whose Git name has a
+    part with a drive prefix, such as the root `specs/c:archive`, fails the
+    base with `config-invalid` before discovery runs. Linux and macOS report
+    `invalid-source-path` for each matched file below it.
+  - A Storybook folder with a colon in a part never works on Windows, also
+    after B, because the base extraction skips the names that Windows
+    cannot store, and the sidecar reads `main.*` from the extraction. That
+    cause predates this milestone, so
+    `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`
+    records it as a problem outside the scope, and the status lines do not
+    promise the Linux result for such a folder.
+
+  `plans/follow-ups/windows-base-names-bypass-the-walk.md` records these
+  differences and B. Each protocol page that states the behaviour has a
+  status line that names them and links that item.
+
 - The Windows CLI test is a module of the `changes_build_tests` test binary.
   Reason: `changes_build_tests.rs` would pass 300 lines, and a new test
   binary adds link time on every CI platform.

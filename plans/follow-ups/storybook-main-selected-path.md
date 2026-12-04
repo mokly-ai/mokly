@@ -125,6 +125,13 @@
     worker request. That item splits the request into a `stories` variant
     and a `framework` variant, and the options here change the file that the
     worker loads. The two changes do not conflict.
+  - `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`: the
+    same code, `findMain` and the text `no main file found`. On Windows, the
+    base extraction skips the `main.*` of a Storybook folder whose name
+    Windows cannot store, and that item quotes the failure text of the
+    missing file. D here moves that error after the lookup of the
+    `storybook` package, and its option E adds the Windows reason to the
+    same message. No option of either item depends on the other.
 - **Recommendation:** D, changed from A by the orchestrator on 2026-11-28.
   D keeps the rule that Mokly finds `main.*` as Storybook does, so the
   reported layout fails as it does in Storybook and the message names the

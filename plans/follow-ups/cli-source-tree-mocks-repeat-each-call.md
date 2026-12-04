@@ -1,0 +1,70 @@
+# CLI source tree mocks repeat each call
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from the branch `calummoore/element-inspection-windows-base-names-kku0`, pull request #720, round 1 of its review, finding 1. Its final call, `fix now, apply A, and fix after merge, apply B`, split off this wider fix.
+- **Location:**
+  - The five fixtures: `crates/mokly-cli/src/_tests_/base_source_support.rs:34-75` (`tree`), `crates/mokly-cli/src/_tests_/changes_base_success_tests.rs:35-73` (`tree`), `crates/mokly-cli/src/_tests_/changes_base_sources_tests.rs:90-127` (`base_tree`), `crates/mokly-cli/src/_tests_/eager_cold_sources_tests.rs:126-166` (`source_tree`), and `crates/mokly-cli/src/_tests_/eager_startup_tests.rs:40-76`, a tree inside its test.
+  - The trait: `crates/mokly-source-interface/src/tree.rs:83-93`, the four required methods of `SourceTree`.
+- **Reason:** B changes five shared fixtures and the clauses of nine tests of the CLI crate, beyond the direct fix of the branch that found it.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Source tree:** the `SourceTree` trait of `crates/mokly-source-interface/src/tree.rs`, the read boundary through which discovery lists and reads the working tree or a base commit.
+  - **Strict mock:** a `unimock` test double, built with `Unimock::new`, that panics at each unanswered call of a required method or of a method with a clause.
+  - **Clause:** one `SourceTreeMock::{method}` entry of a strict mock. It says which calls of one method it answers, and how.
+  - **Required method:** a trait method with no default body. `SourceTree` has four: `project`, `children`, `non_native_paths`, and `read`.
+  - **Discoverer:** the discovery of `crates/mokly-catalogue/src/discovery.rs`, which walks each configured root through a source tree and returns the matched files.
+- **Background:**
+  - Nine unit tests of the CLI crate run the real `Discoverer` over a strict mock of the source tree. They check base preparation, dependency selection, and Serve startup.
+    - The five tests of `crates/mokly-cli/src/_tests_/changes_base_tests.rs` use the fixture of `base_source_support.rs`.
+    - `native_base_success_keeps_scripts_off_after_a_tier_two_install`, `source_package_order_uses_base_then_working_without_sidecar_sources`, `eager_complete_source_lease_reaches_admission_before_discovery`, and `eager_source_starts_before_the_head_bundle_and_a_failed_head_drains_it` each use one of the other four fixtures.
+    - `crates/mokly-cli/src/main.rs:16`, line 17, and line 84 declare the parent modules `changes_base`, `changes_base_sources`, and `serve_services`. Those files declare the test modules, at `changes_base.rs:273-294`, `changes_base_sources.rs:185-186`, and `serve_services.rs:196-197`. So the nine tests are tests of the `mokly` binary. `cargo nextest run -p mokly-cli` runs them, and `cargo nextest run -p mokly-cli --lib` does not.
+  - Each of the five fixtures builds the same tree: the directories `/repo` and `/repo/specs`, the file `/repo/mokly.config.json`, and one source file in `/repo/specs`. The source file is `card.mockup.ts` in four fixtures and `card.page.html` in one.
+  - Each fixture repeats the same `project` clause of 18 lines. Each also has a `children` clause that lists the source file, a `non_native_paths` clause, and a `read` clause that returns the configuration. Three also have a `prefetch` clause.
+  - The fixtures differ in the checks of their tests:
+    - `base_source_support.rs` logs `read configuration` at each configuration read. `eager_cold_sources_tests.rs` logs it too, and it logs `discovery` at each listing.
+    - `changes_base_sources_tests.rs` returns a configuration with `moduleResolution` settings.
+    - `changes_base_success_tests.rs` gives the configuration read and the `prefetch` call as `next_call` clauses, so their order is part of its check.
+    - The fixtures use `each_call`, `some_call`, and `next_call` clauses, which check different call counts.
+  - The source of `unimock` 0.6.8 is in the Cargo registry, under `~/.cargo/registry/src/index.crates.io-*/unimock-0.6.8/`.
+    - At a call of a method with a default body and no clause, a strict mock runs the default body and does not panic (`src/lib.rs:359-362`).
+    - A strict mock also fails a test when a mocked method gets no call at all, with the text "Mock for {path} was never called. Dead mocks should be removed." (`src/fn_mocker.rs:46-62`).
+  - On 2026-12-04, a branch added the required method `SourceTree::non_native_paths`, which discovery calls once for each root after its walk (`crates/mokly-catalogue/src/discovery.rs:162`). A design call of the same day gave it no default body, so that the compiler names each adapter and wrapper that lacks it (`crates/mokly-source-interface/README.md:61-62`).
+  - The five fixtures had no clause for it. On macOS and Windows, the nine tests panicked with `SourceTree::non_native_paths("/repo/specs"): No mock implementation found.` The Linux repository shard stopped at the first failure.
+  - The review fix of that branch added one clause that returns an empty list to each fixture: `base_source_support.rs:71`, `changes_base_sources_tests.rs:123`, `changes_base_success_tests.rs:69`, `eager_cold_sources_tests.rs:162`, and `eager_startup_tests.rs:73`, all in `crates/mokly-cli/src/_tests_/`.
+  - `crates/mokly-html/src/_tests_/source_tree_fixture.rs` shows the other way. One builder answers each source tree call for every HTML test over a map of files, so the same method needed one clause there, at lines 55-57.
+- **Problem:** The five fixtures repeat one strict mock of the same tree, with a clause for each source tree call that discovery makes. So each new required method or new discovery call needs one edit in each fixture. A missed fixture fails only at run time, in the nine tests.
+- **Impact if no action:** The next change to the source tree contract or to discovery fails Required CI again until each fixture gets its clause. Each new CLI test that copies a fixture adds one more place to edit.
+- **Root question:** How do tests that run discovery through a mocked source tree keep checking their scenarios when the `SourceTree` contract changes?
+- **Options:**
+  - **A.** Change nothing more. Each fixture keeps its own clause for each call, as the review fix did for `non_native_paths`. The next required method needs five edits again. Effort: Small.
+  - **B.** Add one strict fixture helper in `crates/mokly-cli/src/_tests_/` that builds the source tree mock of the five fixtures from one list of files. Effort: Medium.
+    - It answers `project`, `children`, `non_native_paths`, and the configuration read, as `source_tree_fixture.rs` of `mokly-html` does.
+    - Each test passes in what differs: its files, its configuration bytes, its logged events, and its other clauses, such as `prefetch` and the `next_call` order.
+    - The helper mocks only the methods that each of the nine tests calls, because a mocked method with no call fails the test.
+    - A later required method then needs one edit. The change removes no assertion and loosens none.
+    - The `mock` feature of `mokly-source-interface` is a better home only when the HTML builder moves there too, because only then do two crates share the helper. For the CLI tests alone, a helper beside them adds no item to another crate.
+  - **C.** Carry Git names through one directory listing contract, option B of `plans/follow-ups/windows-base-names-bypass-the-walk.md`. It removes `non_native_paths` and its five clauses. The next required method still needs five edits. Effort: Large.
+  - **D.** Give `non_native_paths` a default body that returns an empty list, and add a forwarding test for each of the seven wrappers of `SourceTree`. `unimock` runs a default body when a strict mock has no clause for the method (`unimock-0.6.8/src/lib.rs:359-362`), so the fixtures need no clause for it. Effort: Medium.
+    - Risk: a later wrapper that does not forward the call still compiles. On Windows, it then drops the base names that the host cannot hold, and a base with such a name passes.
+    - D reverses the design call of 2026-12-04 that the method has no default body.
+- **Left out:**
+  - A `cfg!(windows)` gate around the call in discovery, because CI also runs these tests on `windows-2025`, where the fixtures still need an answer.
+  - A second listing only when `children` reports an omitted name, because C is better on every point. Both change the listing contract, and C also removes the second pass. This approach also adds an entry kind that each other caller of `children` must skip, such as `crates/mokly-render/src/postcss_scan.rs:36`.
+  - A partial mock, `Unimock::new_partial` with `unmock_with` functions in the `unimock` attribute of `SourceTree` (`unimock-0.6.8/src/lib.rs:833` and line 604), because it loosens the strict check of each call. A call that no clause answers then runs the fallback function and does not fail the test, so a test no longer catches an unexpected source tree call. The nine tests keep that check.
+  - A mock of `Discovery` in the CLI tests, because it breaks a rule of the `testing` skill: a test must not assert a value that goes from a test double straight to the assertion.
+    - Two tests assert discovery results, at `changes_base_sources_tests.rs:77-81` and `eager_cold_sources_tests.rs:108-112`.
+    - It also needs a new seam at the four places that build `Discoverer`: `crates/mokly-cli/src/changes_base.rs:182`, `crates/mokly-cli/src/changes_base_sources.rs:125`, `crates/mokly-cli/src/serve_services.rs:245`, and `crates/mokly-cli/src/static_runtime.rs:172`, a module of the binary (`main.rs:98`).
+  - A hand-written in-memory `SourceTree`, because the `rust` skill makes `unimock` the required double for unit tests at trait boundaries.
+- **Wider fix:** B. One helper answers each source tree call for the five fixtures, so a later required call needs one edit. D also prevents the class, but it gives up the compile-time check of the seven wrappers. C removes only this one call.
+- **Previous examples:**
+  - `plans/follow-ups/unimock-default-delegation-rule.md`: a new `Repository` method got a default body so that the existing test doubles keep working. The default body never reached the clause of an existing test, so the test `checkout_change_after_first_read_keeps_old_sample_then_prepares_and_reuses_new_sample` in `crates/mokly-cli/src/_tests_/serve_base/checkout_tests.rs` failed.
+- **Related:**
+  - `plans/follow-ups/windows-base-names-bypass-the-walk.md`: the same code. C here is option B there, which removes `non_native_paths` and the five clauses. B here gives the fixtures one helper. No option of either item depends on the other.
+  - `plans/follow-ups/projection-hint-forwarding-untested.md`: the same class only. Its option C removes the default body of `SourceTree::hint_projections`, so each strict mock whose test reaches that call then needs a clause. Only the PostCSS read inventory calls it outside a forward (`crates/mokly-render/src/postcss_read_inventory.rs:151`), and from reading the code, none of the nine tests reaches it. So C there needs no clause in the five fixtures here, and a clause would fail the tests, because a mocked method with no call fails. No option of either item depends on the other.
+  - `plans/follow-ups/unimock-default-delegation-rule.md`: a weak link, the same tool. Its option B writes into the shared Rust rules how `unimock` runs a default body and when a mocked method fails the test, the facts that D and B here use. It shares no code. No option of either item depends on the other.
+  - `plans/follow-ups/scripts-off-flag-record.md`: a weak link, the same test file. The test `native_base_success_keeps_scripts_off_after_a_tier_two_install` in `crates/mokly-cli/src/_tests_/changes_base_success_tests.rs` checks the flag of that item, and its option D changes the provider result that the test reads. B here changes the `tree` fixture of the same file. No option of either item depends on the other.
+- **Recommendation:** B. One helper makes the next required method one edit and keeps the checks of each test.
+- **Action:** fix after merge, apply B, because B is Medium and reaches five shared fixtures of the CLI tests beyond the direct fix of the branch that found it.

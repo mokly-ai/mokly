@@ -97,13 +97,13 @@
     - Each new mock test and test double adds work to B. On 2026-12-03, 101
       test files used `RenderGenerationMock` and 33 used `RenderWorkersMock`,
       against 91 and 30 on 2026-12-02.
-    - On 2026-12-04 the orchestrator of the parent workspace W-440 of the
-      element inspection work decided that a required method of an internal
-      trait needs no approval. Such a method is a compile-time contract of the
-      code, not a new build error, when each implementer of the trait lives in
-      this repository. `RenderGeneration` and `RenderWorkers` are such traits:
-      their crate `mokly-graph` is not published, and each of their
-      implementations is in this repository. So B needs no approval.
+    - On 2026-12-04 the orchestrator of the element inspection work decided that
+      a required method of an internal trait needs no approval. Such a method is
+      a compile-time contract of the code, not a new build error, when each
+      implementer of the trait lives in this repository. `RenderGeneration` and
+      `RenderWorkers` are such traits: their crate `mokly-graph` is not
+      published, and each of their implementations is in this repository. So B
+      needs no approval.
   - **C.** An ast-grep rule under `rules/rust` that rejects an
     `impl RenderGeneration for` or `impl RenderWorkers for` block outside the
     test folders without the scheduler forwards. Cost: it adds a lint, which

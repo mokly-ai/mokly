@@ -36,5 +36,6 @@
   - On 2026-12-04 the `sourcePath` check of `crates/mokly-model/src/public_validation.rs` replaced its own copy of the rule, which accepted a NUL, with `is_repository_path`.
 - **Related:**
   - `plans/follow-ups/defining-module-paths-break-the-index.md`: the same rule. Its options A, B, and E apply `is_repository_path` to the path of the module that defines a JavaScript entry, and its option E builds one validated path type on the predicate. No option of either item depends on the other.
+  - `plans/follow-ups/windows-base-names-bypass-the-walk.md`: the same code. The Background here names `validate_paths` in `crates/mokly-catalogue/src/discovery_non_native.rs:122-150` as a caller of the predicate. Option B of that item removes the second pass of Windows base names from that file, so that caller can move. No option of either item depends on the other.
 - **Recommendation:** A. It gives one rule to the three copies that remain, and no result changes.
 - **Action:** fix after merge, apply A, because it changes three files outside the diff of the branch that found it: `public_privacy.rs`, `public_locations.rs`, and `compiler_assets.rs`.

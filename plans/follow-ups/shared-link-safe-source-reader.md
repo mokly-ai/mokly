@@ -35,5 +35,6 @@
 - **Related:**
   - `plans/follow-ups/evidence-metadata-fifo-open.md`: the same files and the same kind of fix. Its option C builds one shared open helper for `file_read::open` and `working_tree_read::open` in `mokly-source-interface`. One branch can build both helpers in the same module.
   - `plans/follow-ups/preview-store-keeps-uncharged-bytes.md`: the same file. Its option D changes `ConfinedReader::read` (`crates/mokly-server/src/public_read.rs:70-93`), so that a public file of a preview bundle keeps no spare `Vec` capacity. `read` calls the confined walk of `ConfinedReader::open`, which A here moves into the shared module. Do the two in order.
+  - `plans/follow-ups/windows-base-names-bypass-the-walk.md`: a weak link, the same code, the readers of `WorkingTree`. A here gives the public-file reads of the working tree the shared walk, and keeps `working_tree_read::read`, which `WorkingTree::read` calls (`crates/mokly-catalogue/src/working_tree.rs:165`). Option B of that item makes `WorkingTree` resolve a repository name when it reads a file. No option of either item depends on the other.
 - **Recommendation:** A. One walk keeps the no-link rule in one place, and `mokly-source-interface` is the crate that every caller already uses.
 - **Action:** fix after merge, apply A, because it reaches Serve and source readers outside the branch that found it.

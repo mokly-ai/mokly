@@ -157,15 +157,14 @@
       gets the default with no sign.
       `plans/follow-ups/capture-totals-use-extra-handoff.md` holds the case of
       `capture_observer`.
-    - On 2026-12-04 the orchestrator of the parent workspace W-440 of the
-      element inspection work decided that a required method of an internal
-      trait needs no approval. Such a method is a compile-time contract of the
-      code, not a new build error, when each implementer of the trait lives in
-      this repository. `RenderGeneration` and `RenderWorkers` are such traits.
-      Their crate `mokly-graph` is not published, and on 2026-12-04 their 15
-      implementations were in `mokly-cli`, `mokly-compare`, `mokly-graph`, and
-      `mokly-server`. So B needs no approval. C and D each add a lint, which
-      still needs the user.
+    - On 2026-12-04 the orchestrator of the element inspection work decided that
+      a required method of an internal trait needs no approval. Such a method is
+      a compile-time contract of the code, not a new build error, when each
+      implementer of the trait lives in this repository. `RenderGeneration` and
+      `RenderWorkers` are such traits. Their crate `mokly-graph` is not
+      published, and on 2026-12-04 their 15 implementations were in `mokly-cli`,
+      `mokly-compare`, `mokly-graph`, and `mokly-server`. So B needs no
+      approval. C and D each add a lint, which still needs the user.
 
     Cost: the implementations and the test doubles above change. Effort:
     Medium.

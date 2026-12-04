@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`: a new problem outside the scope that the check of finding 455 found.
-- **Location:** `packages/mokly/src/sidecar/story-reader.ts:271-285`, the `entryTitle` function, whose file fallback is at line 283. On `origin/main`, the same fallback is at `packages/mokly/src/sidecar/stories.ts:63-67`. `tests/sidecar_storybook.test.ts:104`, the test of untitled stories files. `docs/protocol/mokly-storybook.md:165-174`, section "Names, Tags, And The Description". `docs/protocol/mokly-paths.md:62-63`, the index rule. The [title rules](../../docs/protocol/mokly-folders.md#titles) and [row rules](../../docs/protocol/mokly-folders.md#rows-and-clicks) for folders. `docs/guides/authoring/storybook.md`, section "Add a stories file". `node_modules/storybook/dist/preview/runtime.js:35503-35511`, the `sanitize2` function of Storybook's `autoTitle.ts`.
+- **Location:** `packages/mokly/src/sidecar/story-reader.ts:271-285`, the `entryTitle` function, whose file fallback is at line 283. On `origin/main`, the same fallback is at `packages/mokly/src/sidecar/stories.ts:63-67`. `tests/sidecar_storybook.test.ts:104`, the test of untitled stories files. `docs/protocol/mokly-storybook.md:165-174`, section "Names, Tags, And The Description". `docs/protocol/mokly-paths.md:64-65`, the index rule. The [title rules](../../docs/protocol/mokly-folders.md#titles) and [row rules](../../docs/protocol/mokly-folders.md#rows-and-clicks) for folders. `docs/guides/authoring/storybook.md`, section "Add a stories file". `node_modules/storybook/dist/preview/runtime.js:35503-35511`, the `sanitize2` function of Storybook's `autoTitle.ts`.
 - **Reason:** The fallback is on `origin/main` before this branch, so the problem is outside the scope of its review. Each fix changes the title rule of `docs/protocol/mokly-storybook.md`, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -28,7 +28,7 @@
     Storybook's titles and from its automatic titles, so the rejection
     covers paths, not displayed titles.
   - The slug `index` collapses, so the entry owns the path of its folder,
-    under `docs/protocol/mokly-paths.md:62-63`.
+    under `docs/protocol/mokly-paths.md:64-65`.
   - Since index 10, the folder record can name the folder. Without a record
     title, the index supplies the folder's title. The index row keeps its
     own entry title. An index alone takes the folder's place when the

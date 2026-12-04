@@ -12,7 +12,7 @@ use mokly_source_interface::stream::SourceStream;
 use mokly_source_interface::tree::{Child, FileKind, Node, SourceTree};
 
 use crate::error::Error;
-use crate::git_directories::{self, DirectoryIndex, kind};
+use crate::git_directories::{DirectoryIndex, kind};
 use crate::source_cache::SourceCache;
 use crate::sources::{Sources, TreeIndex};
 
@@ -24,7 +24,7 @@ pub struct GitTree {
     pub(crate) cache: Mutex<SourceCache>,
     pub(crate) failure: Mutex<Option<Arc<Error>>>,
     pub(crate) unavailable: Mutex<BTreeMap<RepoPath, String>>,
-    children: Mutex<DirectoryIndex>,
+    directories: Mutex<DirectoryIndex>,
     pub(crate) digests: Mutex<BTreeMap<RepoPath, String>>,
 }
 
@@ -38,7 +38,7 @@ impl GitTree {
             cache: Mutex::new(SourceCache::new(bytes)),
             failure: Mutex::new(None),
             unavailable: Mutex::new(BTreeMap::new()),
-            children: Mutex::new(DirectoryIndex::default()),
+            directories: Mutex::new(DirectoryIndex::default()),
             digests: Mutex::new(BTreeMap::new()),
         }
     }
@@ -121,7 +121,7 @@ impl SourceTree for GitTree {
         let (index, relative) = self.directory_index(path, "children")?;
         let key = relative.as_ref().map_or("", RepoPath::as_str);
         Ok(self
-            .children
+            .directories
             .lock()
             .unwrap_or_else(|error| error.into_inner())
             .children(&index, key))
@@ -129,8 +129,15 @@ impl SourceTree for GitTree {
 
     fn non_native_paths(&self, path: &Path) -> Result<Vec<String>> {
         let (index, relative) = self.directory_index(path, "non_native_paths")?;
+        if !cfg!(windows) {
+            return Ok(Vec::new());
+        }
         let key = relative.as_ref().map_or("", RepoPath::as_str);
-        Ok(git_directories::non_native_paths(&index, key))
+        Ok(self
+            .directories
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .non_native_paths(&index, key))
     }
 
     /// Serves a hit from the byte-bounded LRU. A miss reads only the requested
