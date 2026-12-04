@@ -95,6 +95,10 @@ impl Harness {
         Some(harness)
     }
 
+    pub(super) fn store(&self) -> Arc<dyn Store> {
+        self.store.clone()
+    }
+
     pub(super) fn start(&self, sandbox_id: Uuid, sequence: u128) -> IssuedCode {
         self.service(sequence, now())
             .create_code(&SandboxStart {

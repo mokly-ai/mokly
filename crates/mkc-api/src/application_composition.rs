@@ -20,10 +20,12 @@ use mkc_publications::build_head::DatabaseBuildHeadRecorder;
 use mkc_publications::build_scheduler::DatabaseBuildScheduler;
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime;
+use mokly_link::host::LinkHost;
 
 use crate::application::{ApiApplication, ConfiguredApplicationFactory};
 use crate::billing::service::{BillingService, BillingServiceConfig, DatabaseBillingService};
 use crate::builds::service::{BuildsApi, BuildsService};
+use crate::connect::link::{ConnectLinkListener, LinkTimings};
 use crate::dispatch::ApiDispatcher;
 use crate::error::{ApiErrorResultExt, Result};
 use crate::github_composition::{GitHubComposer, GitHubComposition};
@@ -167,6 +169,14 @@ impl ConfiguredApplicationFactory {
             app_origin: settings.app_origin.clone(),
         });
 
+        let link_listener = Arc::new(ConnectLinkListener::from_store(
+            store.clone(),
+            runtime.clone(),
+            runtime.id(),
+            Arc::new(LinkHost),
+            LinkTimings::default(),
+            None,
+        ));
         let preview_seed = SystemSeedComposer.compose(
             auth.clone(),
             platform.clone(),
@@ -194,6 +204,7 @@ impl ConfiguredApplicationFactory {
             build_reconciler: integration.reconciler,
             billing_worker,
             seat_worker,
+            link_listener,
             upload: publishing.upload,
             intervals: self.intervals,
             live: LiveComposition {

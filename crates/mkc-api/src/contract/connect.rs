@@ -1,8 +1,8 @@
-//! Public contract for exchanging a branch sandbox's code.
+//! Public contract for connect code exchange and link upgrade.
 
 #![expect(
     dead_code,
-    reason = "The contract stub registers the deferred exchange route."
+    reason = "The contract stubs register the deferred connect routes."
 )]
 
 use utoipa::OpenApi;
@@ -15,7 +15,7 @@ use super::parameter_schemas::PositiveInteger;
 use super::responses::ErrorResponse;
 
 #[derive(OpenApi)]
-#[openapi(paths(exchange))]
+#[openapi(paths(exchange, open_link))]
 pub(super) struct Doc;
 
 #[utoipa::path(
@@ -36,3 +36,29 @@ pub(super) struct Doc;
     security(),
 )]
 fn exchange() {}
+
+#[utoipa::path(
+    get,
+    path = "/v1/connect/link",
+    operation_id = "openConnectLink",
+    tag = "Connect",
+    summary = "Open the WebSocket for a branch sandbox link.",
+    params(
+        ("Upgrade" = String, Header, description = "Contains the websocket token."),
+        ("Connection" = String, Header, description = "Contains the Upgrade token."),
+        ("Sec-WebSocket-Version" = String, Header, description = "WebSocket version 13."),
+        ("Sec-WebSocket-Key" = String, Header, description = "Base64-encoded 16-byte WebSocket key."),
+    ),
+    responses(
+        (status = 101, description = "WebSocket open.",
+            headers(
+                ("Upgrade" = String, description = "websocket"),
+                ("Connection" = String, description = "Upgrade"),
+                ("Sec-WebSocket-Accept" = String, description = "WebSocket acceptance of the supplied key."),
+            )),
+        (status = "4XX", response = ErrorResponse),
+        (status = "5XX", response = ErrorResponse),
+    ),
+    security(("connectLinkToken" = [])),
+)]
+fn open_link() {}

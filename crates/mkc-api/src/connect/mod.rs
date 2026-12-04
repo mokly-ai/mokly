@@ -10,6 +10,7 @@ pub mod error;
 mod exchange;
 mod grammar;
 pub(crate) mod input;
+pub mod link;
 mod locations;
 pub mod service;
 pub mod views;

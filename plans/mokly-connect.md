@@ -958,22 +958,87 @@ Depends on: 4, 7
 
 - [ ] Accept `GET /v1/connect/link` in `mkc-api` with the link token, and
       start the host role of `mokly-link`.
-- [ ] Write the online state and the goodbye to the link row, write the
+      Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+  - [x] Build the upgrade handler with the checks of the connected
+        machines page and the host role on the upgraded socket, and add
+        `openConnectLink` to the OpenAPI document as deferred, so that the
+        router answers it with 503 `operation-unavailable`.
+        Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+  - [ ] Give the refused link token the reason of decision 201, connect the
+        handler to the router, mark the operation implemented, and test the
+        answers of the route over HTTP. In the same change, refuse a method
+        other than `GET` before the token lookup, and make the shutdown wait
+        cover the upgrades that are still in progress, because both become
+        reachable when the router calls the handler (review findings 266 and
+        263 of the branch). Waits for decision 201.
+        Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+- [x] Write the online state and the goodbye to the link row, write the
       heartbeat of each replica, and add the sweeper of the links of stale
       replicas. The sweeper also ends each link whose sandbox record ended,
       online or offline, because only the replica that holds a socket runs
       the link's own check. A lost sandbox has no socket (my call of
       2026-12-04, from the options check of decision 202).
-- [ ] Check every 30 seconds that the link's sandbox record runs, and close
+      Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+- [x] Check every 30 seconds that the link's sandbox record runs, and close
       the link with its reason when the record ends. Needed by agents-panel
       Milestone 9.
-- [ ] Add the seams that the agents panel uses: a runner handler that takes
+      Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+- [x] Add the seams that the agents panel uses: a runner handler that takes
       the runner transport of a link, and a function that sends one screen
       request to the serve of a link. Needed by agents-panel Milestones 10
       and 12.
-- [ ] Test with the machine role of `mokly-link` in the same process: a
+      Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+- [x] Test with the machine role of `mokly-link` in the same process: a
       screen request, a declined runner channel, an ended record, and a
       closed socket.
+      Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+
+My calls of 2026-12-04, made while Milestone 8 built the listener:
+
+- The upgrade runs the WebSocket of `mokly-link` on the upgraded HTTP
+  connection. Reason: the API then has no second WebSocket library, and it
+  keeps the message limit and the close rules that both roles share.
+- The stored replica and change time of the online state are the version of
+  a claim. A socket marks its link offline only over its own claim. Reason:
+  an earlier socket then never marks offline a link that a newer socket
+  holds, and the table needs no new column.
+- A socket closes with 1001 when a newer socket of its link takes over, on
+  the same replica or another, or when the sweeper cleared its claim.
+  Reason: the pages name no code for this case, and 1001 makes a machine
+  that still reads the socket reconnect.
+- One runner handler for each replica receives the runner channel of each
+  link that the replica holds. Reason: only the holding replica knows when
+  it holds a link, so the agents panel registers its handler once.
+- The replica that holds an earlier socket closes it with 4409 at its next
+  check, at most 30 seconds after the exchange. Reason: the exchange can run
+  on another replica, and the notices of Milestone 10 can make it faster.
+- A socket whose claim cannot be written closes with 1001. Reason: a working
+  link that shows offline could get its sandbox treated as lost.
+- On `SIGTERM`, the API waits at most 10 seconds for the closes, beside the
+  build hand-off.
+- Until the agents panel adds its sandbox record, the token lookup, the
+  claim, the link's own check and the end step of the sweeper read the end
+  of a sandbox from the stand-in of Milestone 7, through one SQL predicate
+  in `mkc-store-pg`. No production code ends a sandbox yet. Reason: no other
+  data records the end of a sandbox, and one predicate gives the record one
+  place to replace.
+- Serve and branch writes change the link row only under the claim of their
+  socket. A write that finds the claim gone closes the socket with code 1001.
+  The goodbye is written on the link alone, as its first goodbye.
+  Reason: the command exits after its goodbye, so a goodbye from any socket
+  of a link is true, and a fenced goodbye would be lost after a sweep. From
+  review finding 261 of the branch.
+
+Calls of the primary branch orchestrator of 2026-12-04, from the Milestone 7
+work on decision 202 D: the upgrade refuses the token of a replaced link with
+the same refusal as any token that the API does not accept, whose reason
+still waits for decision 201. The heartbeat write of each replica is an
+upsert, so it creates the row of a replica again after the prune step deleted
+it. They replace my call of the same day under which a replaced link's token
+still opened a socket that closed at once with 4409.
+
+Evidence of the branch: `.context/mokly-connect/m8/checks.md` in its
+workspace.
 
 ## Milestone 9: Replicas and Kubernetes
 
