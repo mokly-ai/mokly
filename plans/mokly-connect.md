@@ -1081,6 +1081,15 @@ Depends on: 3, 5
       the folder deletes it, and the drop ignores every error. The plan
       orchestrator's call of 2026-12-04, from the checks of review round 2
       of Milestone 6.
+- [ ] Fix after merge, item 308 of Milestone 6, option B: the two-signal
+      process test proves that the second real signal, not the end of the
+      graceful stop, ends `connect`. The binary turns the operating system's
+      signals into a controlled source, and the library holds the logic of
+      the first and the second signal, so a test can hold the graceful stop
+      until the second signal has ended the command. The same test must also
+      catch a return of item 301's defect on each run: before the fix of
+      `82839c7b4`, it failed only on the seventh run. My call of 2026-12-04,
+      because the review found it after the second fix round.
 
 ## Milestone 7: Codes and links in Postgres
 
