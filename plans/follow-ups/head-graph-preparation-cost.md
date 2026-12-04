@@ -7,10 +7,10 @@
   for cheaper proofs of reused Serve comparisons put this cost outside its
   scope.
 - **Location:** `crates/mokly-graph/src/graph.rs:51` and line 68,
-  `crates/mokly-graph/src/planning.rs:21`, line 36, line 64, and line 104,
+  `crates/mokly-graph/src/planning.rs:22-23`, line 36, line 64, and line 104,
   `crates/mokly-graph/src/planning_resources.rs:23`,
   `crates/mokly-graph/src/routing_records.rs:50`,
-  `crates/mokly-cli/src/serve_services.rs:104`, and
+  `crates/mokly-cli/src/serve_services.rs:107`, and
   `crates/mokly-cli/src/serve_trace_stages.rs:14-18`.
 - **Reason:** The branch that measured this cost changes only the proof work
   inside `review.compare-views`, and graph preparation ends before that span
@@ -97,9 +97,9 @@
     - Its `review.compare-views` median is 116 ms.
   - The code, by reading only. Nobody timed these parts:
     - Each Serve preparation attempt reads its sources through a new
-      read-once `SourceSnapshot`, at `crates/mokly-cli/src/serve_services.rs:104`.
+      read-once `SourceSnapshot`, at `crates/mokly-cli/src/serve_services.rs:107`.
     - `planning::documents` opens `graph.prepare.documents` at
-      `crates/mokly-graph/src/planning.rs:21`. It first runs
+      `crates/mokly-graph/src/planning.rs:22-23`. It first runs
       `Resources::prepare`, the `graph.prepare.resources` span.
     - Then it digests each entry source at line 36, resolves the component
       keys, and builds the plans of each entry at line 64.
@@ -200,6 +200,22 @@
     not count it inside `graph.prepare`.
   - [macos-serve-timing.md](./macos-serve-timing.md): it reads the same timing
     records on macOS. Its stage list can add the sub-stages of B or C.
+  - [mixed-case-public-html.md](./mixed-case-public-html.md): another part of
+    the same file, `crates/mokly-graph/src/planning_resources.rs`, where
+    lines 60-62 read edges only from lowercase `.css`, `.html`, and `.htm`
+    names. There is no shared cause or fix, so neither item waits for the
+    other.
+  - [serve-preparation-compresses-stylesheets.md](./serve-preparation-compresses-stylesheets.md):
+    the same span, `graph.prepare`, in Serve edits. Since 2026-12-03 each head
+    preparation also compresses and hashes its stylesheets, so one
+    measurement setup can serve both items. Neither item waits for the other.
+  - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md):
+    the same span, `graph.prepare`, in builds, whose stylesheet stores start
+    empty. There, graph preparation
+    compiles each stylesheet root a second time after the class maps, 18.7 s
+    summed on the Conductive pull request #709 catalogue. The measured edits
+    here bundled no stylesheet.
+    Neither item waits for the other.
 - **Recommendation:** B. No option is clearly best until a split names the
   work inside `graph.prepare.documents`, and B names it without a product
   change. D best protects the codebase, at Large effort.

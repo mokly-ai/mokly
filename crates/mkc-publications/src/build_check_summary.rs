@@ -6,7 +6,7 @@ use mkc_store_interface::build::Build;
 use mkc_store_interface::build_state::{BuildFailure, BuildState, BuildStep};
 
 use crate::build_check_worker::BuildCheckDelivery;
-use crate::build_log_text::normalize;
+use crate::build_log_text::BuildLogTail;
 use crate::error;
 
 const SUMMARY_LIMIT: usize = 60_000;
@@ -29,7 +29,7 @@ impl BuildCheckOutput for BuildCheckDelivery {
         {
             return Ok(String::new());
         }
-        let mut bytes = Vec::new();
+        let mut tail = BuildLogTail::default();
         self.transactions
             .run(true, &mut |queries| {
                 let mut after = 0;
@@ -46,7 +46,7 @@ impl BuildCheckOutput for BuildCheckDelivery {
                     }
                     for chunk in window.chunks {
                         if chunk.sequence <= build.log_sequence {
-                            bytes.extend(chunk.bytes);
+                            tail.push(chunk.stream, &chunk.bytes);
                         }
                     }
                     if window.next_after <= after || window.next_after >= build.log_sequence {
@@ -57,9 +57,7 @@ impl BuildCheckOutput for BuildCheckDelivery {
                 Ok(())
             })
             .context("load build check output tail")?;
-        let text = normalize(&bytes);
-        let lines: Vec<_> = text.lines().rev().take(50).collect();
-        Ok(lines.into_iter().rev().collect::<Vec<_>>().join("\n"))
+        Ok(tail.into_text())
     }
 }
 
@@ -167,7 +165,7 @@ fn cause(cause: Option<BuildFailure>) -> &'static str {
     match cause {
         Some(BuildFailure::UploadRejected) => "Check the output and publish again.",
         Some(BuildFailure::UnsupportedLockfile) => "Use an npm, pnpm or Yarn lockfile.",
-        Some(BuildFailure::UnsupportedMoklyVersion) => "Update Mokly to version 0.18.0 or later.",
+        Some(BuildFailure::UnsupportedMoklyVersion) => "Update Mokly to version 0.25.0 or later.",
         Some(BuildFailure::UncommittedChanges) => {
             "Add build output to .gitignore and publish again."
         }

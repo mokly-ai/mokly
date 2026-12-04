@@ -12,7 +12,7 @@ fixed.
 
 | Path below `mokly-viewer/`                                   | Purpose                                                         | Where         |
 | ------------------------------------------------------------ | --------------------------------------------------------------- | ------------- |
-| `index.json`                                                 | the catalogue index v9                                          | Serve, output |
+| `index.json`                                                 | the catalogue index v10                                         | Serve, output |
 | `deployment.json`                                            | the deployment file v1                                          | output only   |
 | `entries/<entry path>.json`                                  | one entry detail v4 per current entry                           | Serve, output |
 | `diffs/generations/<generation>/entries/<entry path>.json`   | the entry detail v4 of a removed entry                          | Serve, output |
@@ -83,9 +83,14 @@ Versions identify meaning before a reader interprets any path. The
 every boundary and the reader of each. Unknown versions fail closed. An
 unreadable deployment file, including one with another version, changes
 nothing. The deployment file requires schema version 1 and is static-only;
-Serve never writes or answers it. No other envelope exists.
+Serve never writes or answers it. No other envelope exists. The layout of a
+comparison generation has no version of its own, under the
+[layout rule](./mokly-format-versions.md#comparison-generation-layout). A
+viewer that does not know a layout can request a pane document that the layout
+omits. It then shows the comparison failure, not the
+[version failure](#compatibility-failure).
 
-Index v9 carries identity-only entries: no layout prefix, per-entry route,
+Index v10 carries identity-only entries: no layout prefix, per-entry route,
 `documentPath`, or `fragmentPath`. A reader derives every file from the
 entry's path, viewport, and scheme through the artifact path contract. The
 index carries no `usage` and no `resourceEvidence`. The detail carries them.
@@ -159,10 +164,12 @@ Fixed deployed names that Mokly chooses must not start with `.`, `_`, `#`, or
 `~`. This applies to the viewer namespace, `entries`, `generations`,
 `snapshots`, `previews`, `mokly-generated`, and every other fixed segment
 Mokly writes. It adds no validation rule for authored closure names, entry
-paths, or repository paths mirrored below `styles/` and `assets/`; those
-user-chosen names keep their path validation and diagnostics, including
-hidden-segment rejection, and no accepted authored path is rejected or
-renamed for this policy.
+paths, or the repository paths in routes below `styles/` and `assets/`; those
+user-chosen names keep their path validation and diagnostics, and this policy
+rejects or renames no accepted authored path. Authored closure names keep
+their hidden-segment rejection. A route below `styles/` or `assets/` follows
+the [route rules](./mokly-imported-styles.md#routes-and-ownership) of the
+imported stylesheet contract, so no segment of it starts with a dot.
 
 Plain Mokly directory names do not make every consumer path portable to every
 host. GitHub Pages with Jekyll, for example, omits a user-chosen name that

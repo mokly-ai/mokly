@@ -2,7 +2,8 @@
  * Removed rows follow real background baselines in Serve: base moves add and
  * reconcile removed rows in place, a changed historical record replaces the
  * previous one rather than showing stale content, and a removed screen
- * variant joins its surviving parent's list. Only Changes shows removed rows.
+ * variant joins its surviving parent's Variants list in Inspect. Only Changes
+ * shows removed rows.
  */
 
 import { expect, type Page } from "@playwright/test";
@@ -155,7 +156,7 @@ test("background baselines reconcile removed rows and invalidate changed histori
   expect(previews).toHaveLength(settledPreviews);
 });
 
-test("a background baseline places a removed variant under its parent", async ({
+test("a background baseline names a removed variant in its parent's Variants list", async ({
   page,
   changes,
 }) => {
@@ -163,8 +164,9 @@ test("a background baseline places a removed variant under its parent", async ({
   // 23 seconds, as docs/protocol/ci-test-timing.md asks: 180 seconds.
   test.slow();
   // A private base where Plain screen had one variant; the head has none, so
-  // the parent's variant list exists only while that base is the baseline.
-  // The variant has no props, so the parent's own fields stay unchanged.
+  // the removed variant exists only while that base is the baseline. The tree
+  // lists no variants, so the parent's row stands for it. The variant has no
+  // props, so the parent's own fields stay unchanged.
   const parent = changes.paths.plainScreen;
   const withVariant = await changes.commitBase({
     [`specs/${parent}.screen.html`]:
@@ -174,13 +176,11 @@ test("a background baseline places a removed variant under its parent", async ({
   const row = page.locator(
     `a[data-nav-row][data-route="${parent}/extra/index.html"]`,
   );
-  const list = page.locator(`[data-nav-disclosure="variants:${parent}"]`);
   const parentRow = navRow(page, parent);
   const combined = await combinePublications(page);
   await page.goto(`/view/${parent}/`);
   await expect(parentRow).toHaveAttribute("aria-current", "page");
   await expect(row).toHaveCount(0);
-  await expect(list).toHaveCount(0);
 
   await changes.moveBase(withVariant);
   await combined.release();
@@ -189,23 +189,23 @@ test("a background baseline places a removed variant under its parent", async ({
   await expect(parentRow).toHaveAttribute("data-changed-variants", "true");
   // The parent itself is unchanged, so only its removed variant marks it.
   await expect(parentRow).not.toHaveAttribute("data-changed", "true");
-  // All lists no removed row, so the parent shows no list there.
-  await expect(list).toHaveCount(0);
   await expect(row).toHaveCount(0);
+  // Inspect's Variants list names the removed variant.
+  const removed = page
+    .getByRole("region", { name: "Variants" })
+    .locator(`[data-inspect-variant="${parent}/extra"]`);
+  await expect(removed).toHaveText("Plain extra · Removed");
 
   await chooseFilter(page, "changed");
-  await expect(list.locator(row)).toHaveCount(1);
-  await expect(row).toBeVisible();
-  await expect(row).toContainText("Plain extra · Removed");
+  await expect(row).toHaveCount(0);
   await expect(parentRow).toBeVisible();
 
   await page.fill("[data-mokly-search]", "Plain extra");
-  await expect(row).toBeVisible();
   await expect(parentRow).toBeVisible();
   await expect(navRow(page, changes.paths.changed)).toBeHidden();
 
   await page.fill("[data-mokly-search]", "");
-  const retained = await row.elementHandle();
+  const retained = await parentRow.elementHandle();
   await changes.edit(
     CONSUMER_SOURCE,
     consumerSource("Consumer renamed"),
@@ -216,13 +216,13 @@ test("a background baseline places a removed variant under its parent", async ({
     "Consumer renamed",
   );
   expect(await retained!.evaluate((node) => node.isConnected)).toBe(true);
-  await expect(row).toHaveCount(1);
+  await expect(parentRow).toHaveAttribute("data-changed-variants", "true");
 
   await chooseFilter(page, "all");
   await changes.moveBase("base");
   await combined.release();
   await expect(row).toHaveCount(0);
-  await expect(list).toHaveCount(0);
+  await expect(removed).toHaveCount(0);
   await expect(parentRow).toHaveAttribute("aria-current", "page");
   await expect(parentRow).not.toHaveAttribute("data-changed-variants", "true");
 });

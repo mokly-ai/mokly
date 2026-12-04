@@ -14,7 +14,7 @@ mod ignored_modules;
 #[path = "changes_support/links.rs"]
 mod links;
 use changes_support::{base, run, run_configured, write};
-use ignored_modules::warning_fixture;
+use ignored_modules::{LOGO, warning_fixture};
 use links::link_directory;
 
 #[test]
@@ -144,6 +144,7 @@ const WARNINGS: &str = concat!(
     "[mokly/warning] configuration \"mokly.config.json\": module packages/record/esm/index.mjs is ignored by Git, so a later base cannot load it; set moduleResolution.sourcePackages for record-plugin\n",
     "[mokly/warning] configuration \"mokly.config.json\": module packages/theme/esm/ignored-source.cjs is ignored by Git, so a later base cannot load it; set moduleResolution.sourcePackages for workspace-theme\n",
     "[mokly/warning] configuration \"mokly.config.json\": module packages/theme/esm/index.mjs is ignored by Git, so a later base cannot load it\n",
+    "[mokly/warning] configuration \"mokly.config.json\": module packages/theme/esm/logo.svg is ignored by Git, so a later base cannot load it; set moduleResolution.sourcePackages for workspace-theme\n",
     "[mokly/warning] configuration \"mokly.config.json\": module packages/theme/esm/package.css is ignored by Git, so a later base cannot load it; set moduleResolution.sourcePackages for workspace-theme\n",
     "[mokly/warning] configuration \"mokly.config.json\": module packages/theme/esm/package.mjs is ignored by Git, so a later base cannot load it; set moduleResolution.sourcePackages for workspace-theme\n",
     "[mokly/warning] configuration \"mokly.config.json\": module packages/theme/esm/skin.css is ignored by Git, so a later base cannot load it\n",
@@ -160,6 +161,8 @@ fn build_warns_only_for_ignored_imports_and_strict_preserves_the_output() {
     assert_eq!(build.status.code(), Some(0), "{stderr}");
     assert_eq!(stderr, WARNINGS);
     let output = path.join("mokly-static");
+    let asset = output.join(namespace::generated("assets/packages/theme/esm/logo.svg"));
+    assert_eq!(fs::read_to_string(asset).unwrap(), LOGO);
     let css = fs::read_to_string(output.join(namespace::generated("styles/style.css"))).unwrap();
     for text in [".loose", ".untracked", ".theme", ".package", "node-loaded"] {
         assert!(css.contains(text), "{css}");
@@ -188,7 +191,7 @@ fn build_warns_only_for_ignored_imports_and_strict_preserves_the_output() {
     assert_eq!(strict.status.code(), Some(1));
     assert_eq!(
         String::from_utf8(strict.stderr).unwrap(),
-        format!("{WARNINGS}[mokly/build-invalid] 18 build warnings with --strict\n")
+        format!("{WARNINGS}[mokly/build-invalid] 19 build warnings with --strict\n")
     );
     let after = fs::read(&index).unwrap();
     let after_strict: CatalogueReadModel = serde_json::from_slice(&after).unwrap();

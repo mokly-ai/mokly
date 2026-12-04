@@ -1,6 +1,6 @@
 //! Render sidecar calls into the authenticated fragment contract.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -8,12 +8,13 @@ use mokly_html::error::{HtmlError, InternalError};
 use mokly_html::fragment::StyleAttribution;
 use mokly_html::fragment::{
     Fragment, FragmentMarker, FragmentMarkerKind, FragmentRenderer, FragmentRequest, OwnedStyle,
-    RenderKind,
+    RenderKind, StoryRenderFailure,
 };
 use mokly_model::usage::{ComponentInstanceRecord, ComponentSlotRecord};
 use mokly_sidecar::pool::SidecarPool;
 use mokly_sidecar::render_records::MarkerPayload;
-use mokly_sidecar::results::Render;
+use mokly_sidecar::results::{Render, StoryRender};
+use mokly_sidecar::wire::MethodResult;
 
 use crate::error::{RenderError, Result};
 use crate::{render_call, transport_values};
@@ -63,6 +64,22 @@ impl Fragments {
                 resources: result.resources,
                 ..Default::default()
             })
+        } else if let MethodResult::StoryRender(story) = result {
+            match story {
+                StoryRender::Rendered(render) => fragment(render),
+                StoryRender::Failed {
+                    story_id,
+                    name,
+                    reason,
+                } => Ok(Fragment {
+                    story_failure: Some(Box::new(StoryRenderFailure {
+                        story_id,
+                        name,
+                        reason,
+                    })),
+                    ..Default::default()
+                }),
+            }
         } else {
             fragment(result.into_render())
         }
@@ -71,6 +88,7 @@ impl Fragments {
 
 pub(crate) fn fragment(result: Render) -> Result<Fragment> {
     let mut instances: BTreeMap<String, ComponentInstanceRecord> = BTreeMap::new();
+    let mut numbered_instances = BTreeSet::new();
     for instance in &result.instances {
         let record = ComponentInstanceRecord {
             key: instance.key.clone(),
@@ -89,6 +107,9 @@ pub(crate) fn fragment(result: Render) -> Result<Fragment> {
             return Err(RenderError::Input {
                 key: instance.key.clone(),
             });
+        }
+        if instance.numbered {
+            numbered_instances.insert(instance.key.clone());
         }
         instances.insert(instance.key.clone(), record);
     }
@@ -126,9 +147,11 @@ pub(crate) fn fragment(result: Render) -> Result<Fragment> {
         });
     }
     Ok(Fragment {
+        story_failure: None,
         html: result.html,
         markers,
         instances: instances.into_values().collect(),
+        numbered_instances,
         slots: slots.into_values().collect(),
         styles: result
             .styles

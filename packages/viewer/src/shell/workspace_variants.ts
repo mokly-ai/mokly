@@ -9,6 +9,7 @@ export interface WorkspaceVariant {
   value: ShellCatalogueComponent;
   removed: boolean;
   comparisonEligible: boolean;
+  basePath?: string;
   snapshotId?: string;
   status?: EntryStatus;
 }

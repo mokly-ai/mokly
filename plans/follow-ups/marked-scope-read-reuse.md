@@ -7,7 +7,7 @@
 - **Added:** 2026-11-18, from the performance orchestrator's acceptance of the
   post-compile reads of marked Serve edit compiles, on branch
   `calummoore/mokly-absolute-paths-evidence-fix-zqzl`.
-- **Location:** `packages/mokly/src/sidecar/bundle-recipe.ts:119` to line 128,
+- **Location:** `packages/mokly/src/sidecar/bundle-recipe.ts:67` to line 76,
   `packages/mokly/src/sidecar/serve-edit-imports.ts:61`,
   `packages/mokly/src/sidecar/serve-edit-paths.ts:41` and line 104 to line
   116, `packages/mokly/src/sidecar/serve-edit-lookups.ts:36` (`mapped.accept`)
@@ -41,7 +41,7 @@
   - Since the absolute paths fix of 2026-11-18, `bundleRecipe` runs
     `ServeEditImports.record` after each marked compile, in the timing phase
     `sidecar.bundle.mapped-lookups`, at
-    `packages/mokly/src/sidecar/bundle-recipe.ts:119` to line 128. It calls
+    `packages/mokly/src/sidecar/bundle-recipe.ts:67` to line 76. It calls
     `serveEditLookups` in `packages/mokly/src/sidecar/serve-edit-lookups.ts`,
     which reads the edges of the compile's metafile once. For each authored
     bare import, `ServeEditPaths.accept`, at
@@ -53,7 +53,7 @@
     added the package folder classification of `PackageFolderLookups`. On
     2026-11-24, #501 added the workspace lookup check `WorkspaceLookups.marked`.
     On 2026-11-27, #596 added `runtimeFiles`, `hasUnresolvedRequire`, and
-    `runtimeBuilds`, at `bundle-recipe.ts:123` to line 125. So the span now
+    `runtimeBuilds`, at `bundle-recipe.ts:71` to line 73. So the span now
     times more than the scope reads.
   - In `serveEditLookups`, `mapped.accept` makes the scope reads of
     `ServeEditPaths`. `mapped.finish` makes its `stat` calls. The folder

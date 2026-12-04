@@ -135,6 +135,11 @@ The fixtures have these limits:
 - They isolate only the changes that fixtures make. Another writer can still
   make a capture not durable. It can write in `target` or in a folder above
   it, such as the checkout folder, the home folder, or `/`.
+- A test that runs a Mokly command with the host cache home is such a writer.
+  On a machine without `~/.cache`, its first cache write creates that folder
+  in the home folder. Give the child of such a test its own `HOME`,
+  `XDG_CACHE_HOME`, and `LOCALAPPDATA`, as `Cache` in
+  `crates/mokly-cli/tests/process_support/cache.rs` does.
 - A checkout inside a `.context` folder keeps that `.context` folder and its
   task folder above `target`. Many agent worktrees use such paths. The
   fixtures cannot isolate those folders, and the product has no hook for it.

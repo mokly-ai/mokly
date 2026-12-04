@@ -14,7 +14,7 @@
   - The probe calls `clipNode` once per node per list, and only for a node with a rectangle in the viewport (`geometry.ts:51-63`).
   - `clipNode` walks every ancestor up to the root and reads its computed style (`clipping.ts:69`). A hidden or zero-opacity ancestor empties the clip and ends the walk (`clipping.ts:70-73`).
   - For each other ancestor that a fixed-position descendant does not escape, it calls `getBoundingClientRect()` (`clipping.ts:76`) before it checks the overflow (`clipping.ts:77-86`).
-  - `docs/protocol/mokly-frame-probe.md:93` caps the frame probe at 13,312 bytes. A higher cap changes that protocol rule, so it needs the user. On 2026-12-01, #633 cut the probe from 12,285 to 12,251 bytes. That left 37 bytes under the 12,288-byte cap at the time. The contract fixture `crates/mkc-mokly-contract/fixtures/inventory.json` at `b267fde0e` records that size. The active frame change in #642 built a 12,580-byte probe on 2026-12-01. That left 732 bytes under the 13,312-byte cap.
+  - `docs/protocol/mokly-frame-probe.md:94` caps the frame probe at 13,312 bytes. A higher cap changes that protocol rule, so it needs the user. On 2026-12-01, #633 cut the probe from 12,285 to 12,251 bytes. That left 37 bytes under the 12,288-byte cap at the time. The contract fixture `crates/mkc-mokly-contract/fixtures/inventory.json` at `b267fde0e` records that size. The active frame change in #642 built a 12,580-byte probe on 2026-12-01. That left 732 bytes under the 13,312-byte cap.
 - **Problem:** `clipping.ts:76` reads the rectangle of an ancestor also when that ancestor clips on neither axis. A node at depth 30 costs up to 30 rectangle reads, and the walk repeats for each sibling node.
 - **Impact if no action:** Each list repeats layout reads in proportion to the depth of the measured nodes.
 - **Root question:** How can one list read each ancestor's layout only when the clip needs it?
@@ -29,6 +29,7 @@
   - `plans/follow-ups/canvas-touch-pinch-over-frames.md`: also needs probe bytes.
   - `plans/follow-ups/probe-error-withholds-geometry.md`: its option A also changes the probe size under the same cap.
   - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: its option C needs probe bytes under the same cap.
+  - `plans/follow-ups/static-stage-frame-deployment-mix.md`: its option B needs probe bytes under the same cap to send the `documentKey` of a page.
   - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): an example. That item names this item in its **Background** as a question to the user before a byte count. Its option B puts the count first, as the **Recommendation** here does.
 - **Recommendation:** B. It removes both kinds of repeated read, where A keeps every style read. Do the work in this order:
   1. At the time of the fix, draft A and B. The items under **Related** can change the probe size before then.

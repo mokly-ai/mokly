@@ -7,7 +7,7 @@
   `calummoore/mokly-first-edit-warm-sidecars-8npz`.
 - **Location:** `crates/mokly-sidecar/src/pool_affinity.rs:72`, line 75,
   line 76, and line 86, the B rank at line 18 and line 35,
-  `crates/mokly-sidecar/src/pool.rs:171`, and
+  `crates/mokly-sidecar/src/pool.rs:220`, and
   `docs/protocol/mokly-sidecar-root-scheduling.md`, sections Roots And The
   Warm Head Process and Generation Affinity.
 - **Reason:** C and D change the replacement rule and need their own
@@ -38,7 +38,7 @@
     pass, at line 72. Then it takes an empty slot, at line 76. Then it takes the oldest
     idle process other than the warm head process, at line 86. The warm head
     process comes last. A slot goes to the back of the idle queue when its
-    request ends, at `pool.rs:171`.
+    request ends, at `pool.rs:220`.
   - Option B, below, now ranks the idle processes of one root by the
     generation state that a call needs, at `pool_affinity.rs:18` and line 35.
     When no idle process holds the generation, a head request still takes the
@@ -83,7 +83,9 @@
     table. Next comes another process that holds that lifetime. Queue order
     breaks ties. The pass preference comes before the rank. A call never
     waits for a busy process that holds its generation. Calls without a
-    generation keep queue order. The rank starts no process and keeps no state
+    generation keep queue order, except a head `bundle` and a head
+    `transformViteCss` call, which use the head bundle rank. The rank starts no
+    process and keeps no state
     of its own.
   - The orchestrator kept C and D open. B answers the root question below
     only inside one root. The choice of the process that changes root still

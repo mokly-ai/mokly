@@ -1,6 +1,11 @@
 import { expect, open, test } from "../harness";
 
-import { corrected, publishedViewerReady, publishedProject } from "./support";
+import {
+  corrected,
+  publishedViewerReady,
+  publishedProject,
+  savedVariant,
+} from "./support";
 
 /**
  * Addresses the pinned viewer cannot take as they are. Each is corrected
@@ -35,9 +40,15 @@ test("an address the pinned viewer cannot take is corrected before the package m
     await expect(
       catalogue.getByRole("link", { name: /^Notice( Changed)?$/ }),
     ).toHaveAttribute("aria-current", "page");
+    // The catalogue lists no variants, so Draft has no row of its own, and
+    // Inspect's Variants list does not mark it as the current page.
     await expect(
       catalogue.getByRole("link", { name: /^Draft( Changed)?$/ }),
-    ).not.toHaveAttribute("aria-current", "page");
+    ).toHaveCount(0);
+    await expect(savedVariant(page, "Draft")).not.toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   await test.step("a snapshot the package would refuse is corrected before it mounts", async () => {

@@ -20,10 +20,11 @@ const VIEWPORTS = {
 } as const;
 
 /**
- * The rows that the Action branch marks changed in a desktop catalogue: the
- * changed Action and its saved variants.
+ * The rows that a desktop catalogue marks changed where only the Action
+ * changed: its own row, which also stands for its changed variants, because
+ * the catalogue lists no variants.
  */
-const CHANGED_ROWS = ["Action", "Default", "Disabled", "Secondary"] as const;
+const CHANGED_ROWS = ["Action"] as const;
 
 /**
  * The rows that a desktop catalogue marks changed where Welcome also changed
@@ -65,10 +66,29 @@ export function registerComponentDesign() {
   for (const viewport of ["desktop", "mobile"] as const) {
     test.describe(`${viewport} component designs`, () => {
       test.use({ viewport: VIEWPORTS[viewport] });
+      if (!builtCatalogueDelivery() && viewport === "desktop")
+        test("the failed story shows one Expanded · Light pair side by side", async ({
+          page,
+        }) => {
+          await page.goto(
+            designDocumentUrl("design/canvas/stories/failed/changes", viewport),
+          );
+          const frames = page
+            .locator('.cv-frames[data-cv-compare="side-by-side"]')
+            .getByRole("figure");
+          await expect(frames).toHaveCount(2);
+          for (const side of ["before", "after"]) {
+            const frame = page.locator(
+              `[data-cv-frame="expanded-light"][data-cv-side="${side}"]`,
+            );
+            await expect(frames.and(frame)).toBeVisible();
+          }
+        });
+
       // The usage list reads the same on a phone, so the desktop alone
       // checks it.
       if (viewport === "desktop")
-        test("a component-only change lists the component and its variants, not its affected screens", async ({
+        test("a component-only change lists the component, not its affected screens", async ({
           page,
         }) => {
           await page.goto(

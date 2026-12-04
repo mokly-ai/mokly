@@ -1,0 +1,34 @@
+# The progress timer can break exact stdout tests
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`: the wider fix of finding 57 of review round 2, split off from its direct fix.
+- **Location:** `crates/mokly-cli/src/one_shot/progress.rs:31` (the progress timer on the real clock), `crates/mokly-cli/src/test_faults/mod.rs:1` (the debug-only fault seam to model the new seam on), `tests/helpers/one_shot_stdout.ts:4` and `crates/mokly-cli/tests/process_support/progress.rs:6` (the duration normalisers of the exact stdout assertions), and `tests/helpers/static_publication.ts:166` (`command`, the Node command helper).
+- **Reason:** The seam reaches the native CLI, the Node helpers, and the Rust process tests outside the branch that found the class.
+- **Category:** Test.
+
+- **Terms:**
+  - **Count line:** a progress line of plain `mokly build` or `mokly publish` that shows a render or upload count, such as `Rendering catalogue · 0 of 1 document`.
+  - **Exact stdout assertion:** a process test that compares the whole stdout of a command with an expected text, with its durations masked.
+- **Background:**
+  - Plain output prints the first count line of a pass 10 seconds after the pass starts, and redraw mode prints it after 3 seconds, as `docs/protocol/mokly-terminal-progress.md` says.
+  - Three Node call sites and 15 Rust call sites in 10 files compare exact stdout through the two shared normalisers. A test whose render pass takes longer than 10 seconds then gets a valid count line that its assertion does not expect.
+  - The test "SIGINT during a pipe-blocked render cancels build and publish before installation" in `tests/static_cancellation.test.ts` failed that way when a probe held its signal past the count. The branch that found this item changed that test to wait for the count frame in redraw mode.
+  - `grep -rl CARGO_BIN_EXE_mokly crates/mokly-cli/tests` finds 28 Rust test files, support modules included, that run the binary. Many build their own command, so a seam must reach each of them, or a shared helper.
+- **Problem:** The progress timer runs on the real clock in every process test. So each exact stdout assertion that reaches a render pass depends on the speed of the machine.
+- **Impact if no action:** The gate can fail on a slow CI machine while Mokly works correctly, and each new exact stdout test copies the dependency.
+- **Root question:** How can process tests assert exact stdout without depending on how long a render pass takes?
+- **Options:**
+  - **C.** A shared assertion in which each test names where optional count lines may appear. Each test must know where its counts can appear. Effort: Medium.
+  - **F.** Make the two shared normalisers drop plain count lines. Every exact assertion then stops checking where a count prints, so it loosens tests, and it needs the user. Effort: Medium.
+  - **G.** A debug-only seam, like `MOKLY_TEST_STATIC_FAULTS`, that holds the native progress timer until the test releases it. Set it in the command environment of the Node helpers and of the Rust process support. Exact assertions stay exact, with no wait. A test of the live timer, such as the cancellation test, leaves the seam off. Effort: Medium.
+- **Left out:**
+  - Options A, B, D, and E of the review finding that raised this item, because they fixed only the cancellation test, and that branch applied E.
+  - A longer timeout or a retry, because the flaky-test rule of the `testing` skill forbids both.
+  - A product change that drops the first count line, because the count schedule of the progress contract stays.
+- **Wider fix:** G. It removes the dependency on the clock without loosening an assertion.
+- **Previous examples:** Commit `b343edfbc` replaced timing races in the render writer tests and the hanging Git checkout filter tests with an explicit readiness signal. The cancellation test fix of the branch that found this item did the same for one test.
+- **Related:**
+  - `plans/follow-ups/upload-retry-shows-old-count.md`: the same file, `crates/mokly-cli/src/one_shot/progress.rs`. The two fixes do not conflict.
+- **Recommendation:** G. It keeps each assertion exact and removes the race for every current and later test.
+- **Action:** fix after merge, apply G, because it adds a test seam to the native CLI and reaches the Node helpers and the Rust process tests outside the branch that found the class.

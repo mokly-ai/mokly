@@ -36,5 +36,6 @@
   - `plans/follow-ups/template-release-proves-no-comparison.md`: the same script and runbook section. Its option B needs a new probe run against the same kind of release as F here.
   - `plans/follow-ups/build-template-pin-rule-has-two-copies.md`: the same test file, `infra/tests/test_build_template.py`. The edits do not overlap.
   - `plans/follow-ups/template-image-change-keeps-release-name.md`: B here changes `infra/e2b/build/e2b.Dockerfile` and publishes a release, so it must change `template_name`, which that item checks.
+  - `plans/follow-ups/cloud-cache-line-names-unreachable-directory.md`: the same step environment in `crates/mkc-build-sandbox/src/command.rs`. Its options B and E add a variable to it, so E here and that change touch the same code.
 - **Recommendation:** F, then B only if F cannot run. F proves that a template-only value survives, on a release that passes the current probe, with no new release. If its `NODE_VERSION` check fails after a passing control run, choose between E and A, and do not weaken the probe.
 - **Action:** ask the user, because F and B need a credentialed E2B run, and their result can force a protocol change.

@@ -129,8 +129,9 @@ pins on published releases, so that a change across both parts needs no
 release and no version bump.
 
 `cargo xtask mokly-fixtures` regenerates the cloud contract fixtures from the
-workspace build, not from installed npm releases. The drift check of the gate
-fails when the committed fixtures differ from that build.
+workspace CLI build and a frozen viewer client, not from installed npm
+releases. The drift check of the gate fails when the committed fixtures differ
+from that output.
 
 ## Related Docs
 

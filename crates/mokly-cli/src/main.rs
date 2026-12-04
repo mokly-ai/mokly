@@ -2,6 +2,9 @@
 
 use mimalloc::MiMalloc;
 
+#[cfg(target_os = "linux")]
+use crate::allocator::{ProcessHugePages, TransparentHugePages};
+
 mod allocator;
 mod base_dependencies;
 mod base_dependency_selection;
@@ -27,6 +30,7 @@ mod entry_publish;
 mod entry_serve;
 mod interrupts;
 mod one_shot;
+mod one_shot_runtime;
 mod one_shot_summary;
 mod publication_runtime;
 mod render_runtime;
@@ -100,6 +104,14 @@ mod viewer_assets;
 static GLOBAL: MiMalloc = MiMalloc;
 
 fn main() -> std::process::ExitCode {
+    #[cfg(target_os = "linux")]
+    ProcessHugePages.turn_off_by_default();
+
+    #[cfg(all(debug_assertions, target_os = "linux"))]
+    if let Some(result) = test_faults::allocator_probe::transparent_huge_pages() {
+        return result;
+    }
+
     #[cfg(debug_assertions)]
     if let Some(result) = test_faults::allocator_probe::purge_delay() {
         return result;

@@ -18,6 +18,7 @@ use crate::base_reader::BaseReader;
 use crate::base_retention::{BaseReleaseMock, BaseReuse, KeptBase};
 use crate::capture_generation::CapturedGeneration;
 use crate::capture_restore::DocumentRestorerMock;
+use crate::captured_views::CapturedViews;
 use crate::comparison_capture::CapturedView;
 use crate::error::Error;
 
@@ -90,7 +91,7 @@ fn reused_captured_views_prepare_the_head_in_the_parallel_phase() {
 fn capture(source: Arc<dyn RenderGeneration>, restorer: Unimock) -> Arc<dyn RenderGeneration> {
     Arc::new(CapturedGeneration {
         source,
-        views: BTreeMap::from([(
+        views: CapturedViews::from_iter([(
             route(0),
             CapturedView::encode(&artifact(0), closure(0)).unwrap(),
         )]),
@@ -111,7 +112,10 @@ fn failed_retained_restore_reads_through_the_reader_and_records_its_owned_failur
     });
     let generation = capture(
         source(1, 1, control.clone()),
-        Unimock::new(
+        Unimock::new((
+            DocumentRestorerMock::closure
+                .some_call(matching!(_))
+                .answers(&|_, closure| closure.unpack()),
             DocumentRestorerMock::restore
                 .each_call(matching!(_))
                 .answers(&|_, _| {
@@ -119,7 +123,7 @@ fn failed_retained_restore_reads_through_the_reader_and_records_its_owned_failur
                         source: io::Error::other("failed retained restore"),
                     }))
                 }),
-        ),
+        )),
     );
     let releases = Arc::new(AtomicUsize::new(0));
     let before = Arc::new(reader(
@@ -154,7 +158,13 @@ fn cancelled_reader_does_not_restore_or_forward_a_retained_input() {
                 .each_call(matching!())
                 .answers(&|_| Ok(())),
         )),
-        Unimock::new(
+        Unimock::new((
+            DocumentRestorerMock::closure
+                .some_call(matching!(_))
+                .answers(&|_, closure| closure.unpack()),
+            DocumentRestorerMock::usage
+                .some_call(matching!(_))
+                .answers(&|_, view| view.usage()),
             DocumentRestorerMock::restore
                 .each_call(matching!(_))
                 .answers_arc({
@@ -164,7 +174,7 @@ fn cancelled_reader_does_not_restore_or_forward_a_retained_input() {
                         view.restore()
                     })
                 }),
-        ),
+        )),
     );
     let cancelled = Arc::new(AtomicBool::new(false));
     let before = reader(generation, cancelled.clone(), None);

@@ -6,6 +6,11 @@ use std::process::Command;
 
 use tempfile::TempDir;
 
+#[path = "process_support/progress.rs"]
+mod progress;
+
+use progress::{RENDERING, masked_stdout};
+
 fn write(root: &Path, path: &str, text: &str) {
     let path = root.join(path);
     fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -17,13 +22,19 @@ fn failure(root: &Path, config: &str, mode: &str) -> String {
         .args(["build", "--no-changes", "--config", config])
         .current_dir(root)
         .env("MOKLY_OUTPUT", mode)
+        .env_remove("MOKLY_PROGRESS")
         .env("NO_COLOR", "1")
         .env("COLUMNS", "80")
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(1));
     if mode == "plain" {
-        assert!(output.stdout.is_empty());
+        let expected = if config == "mokly.config.json" {
+            RENDERING
+        } else {
+            "Loading configuration…\n"
+        };
+        assert_eq!(masked_stdout(&output.stdout), expected);
     } else {
         let text = String::from_utf8_lossy(&output.stdout);
         assert!(text.contains("Loading configuration"));

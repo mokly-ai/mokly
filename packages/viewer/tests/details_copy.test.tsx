@@ -5,7 +5,7 @@ import type { CatalogueReadModel } from "@mokly/model";
 
 import { EntryInspectHead } from "../src/shell/inspect_head.js";
 
-import { catalogueFixture, indexFixture } from "./catalogue_v9_fixture.js";
+import { catalogueFixture, indexFixture } from "./catalogue_v10_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
 /** The Details body of one current or removed entry of the edited fixture. */

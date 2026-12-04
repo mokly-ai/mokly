@@ -19,6 +19,7 @@ import {
   expectTakesClicks,
   expectTakesClicksThroughout,
   partsUnderButtons,
+  regionAt,
   spaceAfter,
   windowInsets,
 } from "./regions";
@@ -182,6 +183,20 @@ test("the viewer's cloud bars move the window and keep clear of its buttons, whi
       .poll(() => spaceAfter(page, part, slot), `the space ${label}`)
       .toEqual({ width: expect.any(Number), region: "drag" });
     expect((await spaceAfter(page, part, slot)).width).toBeGreaterThan(16);
+    // On the full bar, the package's own room after the centre slot, up to
+    // the search, moves the window as well.
+    if (composition === "full") {
+      const room = await centre.boundingBox();
+      expect(room, "the centre slot is drawn").not.toBeNull();
+      if (room !== null)
+        await expect
+          .poll(
+            () =>
+              regionAt(page, room.x + room.width + 8, room.y + room.height / 2),
+            "the space after the centre slot",
+          )
+          .toBe("drag");
+    }
   }
 
   // A dialog or a menu over the bar takes its clicks.

@@ -31,7 +31,8 @@ slotKey?: string,
  */
 order: number,
 /**
- * Validated complete data props.
+ * The component's data props or the recorded props of a story component use.
+ * See docs/protocol/mokly-component-usage-records.md.
  */
 props: { [key in string]: ComponentWireValue },
 /**

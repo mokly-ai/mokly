@@ -1,8 +1,8 @@
 //! Retained head and tail caps, cursors, elision and attempt sequence identity.
 
 use chrono::Duration;
-use mkc_store_interface::build_log::NewBuildLogChunk;
-use mkc_store_interface::build_state::{BuildState, BuildStream};
+use mkc_store_interface::build_log::{BuildLogAppend, NewBuildLogChunk};
+use mkc_store_interface::build_state::{BuildState, BuildStep, BuildStream};
 use mkc_store_interface::store::Callback;
 
 use super::support::{attempt, finish, fixture};
@@ -80,7 +80,7 @@ fn cap_preserves_first_256_kib_and_newest_tail_with_exact_elision_counts() {
 }
 
 #[test]
-fn uneven_chunk_crossing_head_boundary_splits_without_losing_bytes() {
+fn oversized_for_head_chunk_stays_whole_and_closes_the_head() {
     let Some(f) = fixture() else {
         return;
     };
@@ -95,19 +95,34 @@ fn uneven_chunk_crossing_head_boundary_splits_without_losing_bytes() {
                 q.append_build_log(b.id, &chunk(a.operation_id, vec![2; 65536], f.now))?;
             }
             let stored = q.build(f.project.id, b.id)?.unwrap();
-            assert_eq!(stored.log_head_sequence, 5);
-            assert_eq!(stored.log_sequence, 6);
+            assert_eq!(stored.log_head_sequence, 4);
+            assert_eq!(stored.log_sequence, 5);
             assert_eq!(stored.log_bytes, 262149);
             let first = q.build_log(f.project.id, b.id, 0, 100)?.unwrap();
-            assert_eq!(first.chunks.len(), 5);
+            assert_eq!(
+                first.chunks.iter().map(|c| c.sequence).collect::<Vec<_>>(),
+                [1, 2, 3, 4]
+            );
             assert_eq!(
                 first.chunks.iter().map(|c| c.bytes.len()).sum::<usize>(),
-                262144
+                196613
             );
             let last = q
                 .build_log(f.project.id, b.id, first.next_after, 100)?
                 .unwrap();
-            assert_eq!(last.chunks[0].bytes, vec![2; 5]);
+            assert_eq!(last.chunks[0].sequence, 5);
+            assert_eq!(last.chunks[0].bytes, vec![2; 65536]);
+
+            assert!(q.append_build_log(b.id, &chunk(a.operation_id, b"small".to_vec(), f.now))?);
+            let tail = q
+                .build_log(f.project.id, b.id, first.next_after, 100)?
+                .unwrap();
+            assert_eq!(tail.head_sequence, 4);
+            assert_eq!(
+                tail.chunks.iter().map(|c| c.sequence).collect::<Vec<_>>(),
+                [5, 6]
+            );
+            assert_eq!(tail.chunks[1].bytes, b"small");
             Ok(())
         }))
         .unwrap();
@@ -122,19 +137,42 @@ fn sequence_counter_survives_retry_deletion_and_rejects_old_attempt_output() {
     f.schedule(&b);
     let old = attempt(f.now);
     let new = attempt(f.now + Duration::seconds(60));
+    let publish = |operation, bytes: &[u8], at| NewBuildLogChunk {
+        step: Some(BuildStep::Publish),
+        ..chunk(operation, bytes.to_vec(), at)
+    };
     f.store
         .transaction(&mut Callback(&mut |q| {
             q.start_build(b.id, &old)?.unwrap();
-            q.append_build_log(b.id, &chunk(old.operation_id, b"first".to_vec(), f.now))?;
+            assert!(q.record_build_sandbox(b.id, old.lease_token, "old-sandbox", &|| f.now)?);
+            assert_eq!(
+                q.append_publish_log(b.id, &publish(old.operation_id, b"first", f.now), 0..5)?,
+                BuildLogAppend::Appended
+            );
             let mut retry = finish(f.now, BuildState::Queued);
             retry.next_attempt_at = new.now;
             assert!(q.finish_build(b.id, Some(old.lease_token), &retry)?);
-            assert!(q.append_build_log(b.id, &chunk(old.operation_id, b"last".to_vec(), f.now))?);
-            q.start_build(b.id, &new)?.unwrap();
-            assert!(
-                !q.append_build_log(b.id, &chunk(old.operation_id, b"stale".to_vec(), new.now))?
+            assert_eq!(
+                q.append_publish_log(b.id, &publish(old.operation_id, b"last", f.now), 5..9)?,
+                BuildLogAppend::Appended
             );
-            assert!(q.append_build_log(b.id, &chunk(new.operation_id, b"new".to_vec(), new.now))?);
+            let started = q.start_build(b.id, &new)?.unwrap();
+            assert_eq!(
+                (
+                    started.sandbox_provider_ref,
+                    started.publish_stdout_offset,
+                    started.publish_stderr_offset
+                ),
+                (None, Some(0), Some(0))
+            );
+            assert_eq!(
+                q.append_publish_log(b.id, &publish(old.operation_id, b"stale", new.now), 0..5)?,
+                BuildLogAppend::AttemptMismatch
+            );
+            assert_eq!(
+                q.append_publish_log(b.id, &publish(new.operation_id, b"new", new.now), 0..3)?,
+                BuildLogAppend::Appended
+            );
             let log = q.build_log(f.project.id, b.id, 2, 100)?.unwrap();
             assert_eq!(log.chunks.len(), 1);
             assert_eq!(log.chunks[0].sequence, 3);

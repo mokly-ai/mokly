@@ -12,7 +12,7 @@ export function registerComponentDesignSelection() {
   const { designDocumentUrl } = designDocumentFixture();
 
   // A phone draws no catalogue, so the desktop artboard shows the membership.
-  test("desktop: a removed variant keeps its own Changes row under its changed parent", async ({
+  test("desktop: a removed variant's changed parent stands for it in Changes", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -26,16 +26,18 @@ export function registerComponentDesignSelection() {
     );
     await expect(changed).toHaveCount(1);
     await expect(changed).toContainText(["Action"]);
+    // The catalogue lists no variants, so the Action's row is current.
     await expect(
       page.locator(".mbk-nav-scroll a[aria-current='page']"),
-    ).toContainText("Compact · Removed");
+    ).toContainText("Action");
   });
 
   test("a removed consumer keeps independent Changes membership", async ({
     page,
   }) => {
-    // A desktop's catalogue lists Farewell's own Removed row beside the
-    // removed variant's, counts both, and marks only the Action changed.
+    // A desktop's catalogue lists Farewell's own Removed row, counts it with
+    // the removed variant, and marks only the Action changed, which stands
+    // for its removed variant.
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(
       designDocumentUrl("design/canvas/components/removed/consumer", "desktop"),
@@ -43,8 +45,10 @@ export function registerComponentDesignSelection() {
     await expect(page.locator(".mbk-nav-filter-count")).toHaveText("2");
     await expect(page.locator(".mbk-nav-scroll a")).toContainText([
       "Farewell · Removed",
-      "Compact · Removed",
     ]);
+    await expect(
+      page.locator(".mbk-nav-scroll a", { hasText: "Compact" }),
+    ).toHaveCount(0);
     await expect(
       page.locator(
         '.mbk-nav-scroll [data-nav-row][data-changed="true"]:not([data-nav-removed]):visible',

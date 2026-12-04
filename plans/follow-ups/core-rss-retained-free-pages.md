@@ -5,10 +5,10 @@
 - **Added:** 2026-11-22, from the memory breakdown of the second speed change
   of branch `calummoore/mokly-edit-background-render-olos`, which the
   performance orchestrator requested after its gate.
-- **Location:** `crates/mokly-cli/src/main.rs:99`, the mimalloc global
+- **Location:** `crates/mokly-cli/src/main.rs:103`, the mimalloc global
   allocator of the core, and `MimallocPurgeDelay` in
-  `crates/mokly-cli/src/allocator.rs:59`, which sets the purge delay with
-  `mi_option_set_default` at line 68. Its caller is `Source::finished` in
+  `crates/mokly-cli/src/allocator.rs:101`, which sets the purge delay with
+  `mi_option_set_default` at line 110. Its caller is `Source::finished` in
   `crates/mokly-cli/src/serve_changes.rs:179`.
   `crates/mokly-cli/Cargo.toml:38` (`mimalloc`) and line 39
   (`libmimalloc-sys`) select `mimalloc` 0.1.52 and `libmimalloc-sys` 0.1.49
@@ -211,6 +211,11 @@
     [changes-detail-revision-copies.md](./changes-detail-revision-copies.md)
     keeps H with option I as an open fix that depends on this item. Its
     option I is H with no typed copy in a ready record.
+  - Every measurement of this item let the core use transparent huge pages,
+    the 2 MiB pages that mimalloc asks Linux for, and no measurement recorded
+    them. Since 2026-12-03, the core turns them off at its start on Linux, and
+    a valid `MIMALLOC_ALLOW_THP` value in the environment keeps priority, so
+    `MIMALLOC_ALLOW_THP=1` keeps them on.
 - **Problem:** The core RSS stays about twice its live heap, and no
   measurement names the share of each source. The 30 ms purge delay after the
   first ready Changes leaves the startup memory resident into the edits, and
@@ -310,10 +315,6 @@
   - [serve-edit-background-pass-split.md](./serve-edit-background-pass-split.md)
     holds the decision of 2026-11-22 that brings H back only after an
     allocator change removes the retained RSS that this item measures.
-  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md):
-    the same allocator. That item measured transparent huge pages, the 2 MiB
-    pages that mimalloc asks Linux for, in `build` and `publish`. This item
-    never measured them.
 - **Recommendation:** B. Its split names the largest source of the gap that
   stays, so that F, C, or D runs only when its source is large. Until
   2026-11-22 the recommendation was A, with B in the same sessions.

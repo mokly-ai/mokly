@@ -34,6 +34,9 @@
 - **Left out:** Change nothing, because the code then breaks a rule that stays.
 - **Wider fix:** B. The lint catches each new case. No structural fix was found, because a `#[cfg(test)]` attribute can go on any item.
 - **Previous examples:** The eight files of the **Location** line, and the first commit of the branch `calummoore/mokly-stamp-early-exit`, `11569c997`.
-- **Related:** None.
+- **Related:**
+  - [blob-publication-files-query-unused.md](./blob-publication-files-query-unused.md):
+    a shared wider fix. Option D of that item is a lint of the same kind, for a
+    product trait method that only tests call.
 - **Recommendation:** B. It removes the present cases and stops new ones.
 - **Action:** ask the user, because the lint adds a new gate, and only the user can approve a new gate.

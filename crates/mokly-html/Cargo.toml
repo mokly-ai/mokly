@@ -12,6 +12,7 @@ mock = []
 [dependencies]
 mokly-model = { workspace = true }
 mokly-catalogue = { workspace = true }
+mokly-content-types = { workspace = true }
 mokly-source-interface = { workspace = true }
 html5ever = "0.39.0"
 pulldown-cmark = "0.13.6"
@@ -21,6 +22,8 @@ tracing = "0.1.44"
 unimock = "0.6.8"
 unicode-general-category = "1.1.0"
 linkify = "0.11.0"
+roxmltree = "0.21.2"
+mime_guess = "2.0.5"
 
 [dev-dependencies]
 insta = "1.49.0"

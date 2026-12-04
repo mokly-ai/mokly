@@ -7,15 +7,15 @@
 - **Added:** 2026-11-21, from the branch
   `calummoore/mokly-eager-base-preparation-5dkn` at `237c1785b`, after the
   owner accepted its remaining warm readiness cost.
-- **Location:** `crates/mokly-cli/src/serve_services.rs:73` to line 76 and
-  line 206 to line 245, `crates/mokly-cli/src/serve_preparation.rs:24` to
+- **Location:** `crates/mokly-cli/src/serve_services.rs:75-79` and `:211-269`,
+  `crates/mokly-cli/src/serve_preparation.rs:24` to
   line 81, `crates/mokly-cli/src/entry_serve.rs:191` to line 237,
   `crates/mokly-cli/src/serve_eager.rs:79` to line 118,
   `crates/mokly-cli/src/serve_eager_task.rs:108` to line 140,
   `crates/mokly-cli/src/serve_eager_sources.rs:28` to line 151,
-  `crates/mokly-cli/src/changes_base_sources.rs:56` to line 159,
+  `crates/mokly-cli/src/changes_base_sources.rs:58` to line 165,
   `crates/mokly-cli/src/serve_eager_source_gate.rs:91` to line 108,
-  `crates/mokly-cli/src/changes_base.rs:101` to line 236,
+  `crates/mokly-cli/src/changes_base.rs:103` to line 258,
   `crates/mokly-cli/src/serve_gate.rs:134` to line 140,
   `crates/mokly-git/src/source_key.rs:25` to line 80,
   `crates/mokly-compare/src/extraction.rs:99` to line 113, and the Start
@@ -69,9 +69,11 @@
     the larger cost comes from that diff or from the different sessions.
   - Startup order on `237c1785b`, from the code:
     - `AttemptPreparation::prepare` validates the working configuration. Then
-      it calls `EagerStarts::start` at
-      `crates/mokly-cli/src/serve_services.rs:221` to line 223, before the
-      head catalogue work at line 240.
+      it calls `EagerStarts::start` before the head catalogue work in
+      [`crates/mokly-cli/src/serve_services.rs` at `237c1785b`](https://github.com/mokly-ai/mokly/blob/237c1785bda51fd14b1c2d1e4c8357990008fc64/crates/mokly-cli/src/serve_services.rs#L221-L240).
+      The current preparation calls it at
+      `crates/mokly-cli/src/serve_services.rs:236-238`, after Storybook root
+      expansion and before the head catalogue at line 251.
     - `NativeEagerFactory::start` spawns one `mokly-base-prepare` thread, at
       `crates/mokly-cli/src/serve_eager_task.rs:108` to line 140. The thread
       can run the source phase at once. Every later eager step runs on it.
@@ -102,17 +104,17 @@
       follows. Its source key runs the same three Git commands again, at
       `crates/mokly-git/src/source_key.rs:70` to line 80.
     - Then the base configuration loads through the historical source tree,
-      at `crates/mokly-cli/src/changes_base_sources.rs:88` to line 103.
+      at `crates/mokly-cli/src/changes_base_sources.rs:90` to line 105.
     - **Warm source reads** can run before readiness only with a complete lease.
       `SourceWait::enter` waits for the latch only for an unleased start.
       With a complete lease, discovery, the extraction, and the clean
       dependency identity reads run at once. The code is
-      `crates/mokly-cli/src/changes_base_sources.rs:104` to line 125.
+      `crates/mokly-cli/src/changes_base_sources.rs:106` to line 131.
     - A pure HTML configuration has no lease probe. So its discovery always
       waits for the first readiness.
     - **Adopted-head validation** starts when the source phase has ended and
       the adopted head exists. `NativeBase::prepare_generation`, in
-      `crates/mokly-cli/src/changes_base.rs:101` to line 236, selects and
+      `crates/mokly-cli/src/changes_base.rs:103` to line 258, selects and
       prepares the base dependencies. Then it validates the base catalogue,
       with the base bundle, and prepares the base graph.
     - Base catalogue validation waits for the classification unless the

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { readEntryDetail } from "../src/catalogue/detail_reader.js";
 import { MoklyVersionError } from "../src/catalogue/version_error.js";
 
-import { rawDetailFixtures } from "./catalogue_v9_fixture.js";
+import { rawDetailFixtures } from "./catalogue_v10_fixture.js";
 
 const HASH = "b".repeat(64);
 const RETIRED =

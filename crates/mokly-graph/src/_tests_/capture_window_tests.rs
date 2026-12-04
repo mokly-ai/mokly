@@ -95,3 +95,37 @@ fn a_completed_later_route_refills_the_window_before_the_first_route_finishes() 
     completed.sort_unstable();
     assert_eq!(completed, [0, 1, 2, 3, 4, 5]);
 }
+
+#[test]
+fn a_new_completion_is_reported_before_held_slots_are_rechecked() {
+    let (release, wait) = mpsc::channel();
+    let wait = Mutex::new(wait);
+    let task = Unimock::new((
+        ComparisonTaskMock::run.some_call(matching!(0)).returns(()),
+        ComparisonTaskMock::run
+            .some_call(matching!(1))
+            .answers_arc(Arc::new(move |_, _| wait.lock().unwrap().recv().unwrap())),
+    ));
+    let reports = Arc::new(Mutex::new(Vec::new()));
+    let observed = reports.clone();
+    let mut consumer = Unimock::new((
+        CaptureConsumerMock::admit
+            .each_call(matching!(_))
+            .answers(&|_, index| index < 2),
+        CaptureConsumerMock::complete
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, index| {
+                let mut reports = observed.lock().unwrap();
+                let first = reports.is_empty();
+                reports.push(index);
+                if first {
+                    release.send(()).unwrap();
+                }
+                !first
+            })),
+    ));
+    ThreadWorkers::new(2)
+        .unwrap()
+        .capture_window(2, &task, &mut consumer);
+    assert_eq!(*reports.lock().unwrap(), [0, 1, 0]);
+}

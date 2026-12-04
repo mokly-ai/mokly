@@ -57,11 +57,15 @@ pub(super) fn mokly(package: &str, source: &str) -> Result<Vec<Violation>> {
     };
     let mut violations = Vec::new();
     let version = Version::parse(&pin.version).context("parse workspace CLI version")?;
-    if version.cmp_precedence(&minimum).is_lt() {
+    // The floor may name the next minor release, which Release Please cuts for
+    // a breaking change before 1.0. A change that needs a new CLI, such as a
+    // format change, can then raise the floor before that release exists.
+    let next = Version::new(version.major, version.minor + 1, 0);
+    if next.cmp_precedence(&minimum).is_lt() {
         violations.extend(compare(
             "packages/mokly/package.json",
             "version",
-            &format!(">= {minimum}"),
+            &format!("{minimum} or the minor release before it"),
             &pin.version,
         ));
     }

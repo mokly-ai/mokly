@@ -1,5 +1,6 @@
 //! Serve shares one JavaScript pool and cache across preparation and live views.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,6 +20,7 @@ use mokly_cli::serve_settings::ServeSettings;
 use mokly_compare::render_writer::DocumentWriter;
 use mokly_graph::cache::RenderCache;
 use mokly_graph::source_snapshot::SourceSnapshot;
+use mokly_graph::watch_rules;
 use mokly_graph::write_activity::WriteActivity;
 use mokly_render::runtime::Runtime;
 use mokly_server::publication::Publications;
@@ -26,10 +28,11 @@ use mokly_sidecar::methods::BundleCapture;
 use mokly_sidecar::pool::SidecarPool;
 use mokly_sidecar::workers::Diagnostics;
 use mokly_source_interface::tree::SourceTree;
+use mokly_static::modules::preview_calls_mock;
 
 use crate::bundle_runtime::Reporting;
 use crate::cache_directory::ServeDirectory;
-use crate::render_runtime::Services;
+use crate::render_runtime::{CommandProfile, Services};
 use crate::render_store_runtime;
 use crate::serve_eager::{EagerAttempts, EagerStarts};
 use crate::serve_eager_diagnostics::{DiagnosticRouting, RootDiagnostics};
@@ -115,7 +118,7 @@ impl ServeServices {
             diagnostics.clone(),
             reporting.mode,
         );
-        let services = match Services::new(
+        let services = match Services::with_profile(
             tree.clone(),
             cwd,
             &config.repo_root,
@@ -124,6 +127,8 @@ impl ServeServices {
             cancellation,
             cache,
             reporting,
+            None,
+            CommandProfile::Serve,
         ) {
             Ok(services) => services,
             Err(source) => {
@@ -218,26 +223,45 @@ impl ServePreparation for AttemptPreparation {
             self.discard();
             return Err(error);
         }
-        if let Some(eager) = &self.eager {
-            eager.start(&config);
-        }
         let mut runtime = self.runtime.with_tree(tree.clone());
         runtime.bundle_capture = if self.head_published.load(Ordering::Acquire) {
             BundleCapture::ServeEdit
         } else {
             BundleCapture::Full
         };
+        if let Err(source) = runtime.expand_storybook_roots(&mut config) {
+            self.discard();
+            return Err(BuildError::Catalogue { source });
+        }
+        if let Some(eager) = &self.eager {
+            eager.start(&config);
+        }
         let runtime = Arc::new(runtime);
+        let previous = runtime.vite_inventory(&config);
         let preparation: &dyn ServePreparation = &CatalogueServe {
             config: Arc::new(PreparedConfig(config)),
-            catalogue: Arc::new(Builder {
+            catalogue: Builder {
                 tree: tree.clone(),
-                discovery: Arc::new(Discoverer { tree }),
+                discovery: Arc::new(Discoverer { tree: tree.clone() }),
                 definitions: runtime.clone(),
-            }),
+            }
+            .with_preview_mock_scan(preview_calls_mock),
             graphs: runtime,
         };
-        let result = preparation.prepare(cwd, options);
+        let mut result = preparation.prepare(cwd, options);
+        if let (Ok(prepared), Some(previous)) = (&mut result, previous) {
+            let old = &previous.catalogue().model.sources;
+            let current = &prepared.generation.catalogue().model.sources;
+            let current_names: BTreeSet<_> = current.iter().collect();
+            let former: BTreeSet<_> = old
+                .iter()
+                .filter(|name| !current_names.contains(name))
+                .collect();
+            prepared.recheck_vite_setup = !former.is_empty()
+                && watch_rules::rebuild_files(&prepared.config, tree.as_ref(), current)
+                    .iter()
+                    .any(|name| former.contains(name));
+        }
         if result.is_err() {
             self.discard();
         }

@@ -5,8 +5,8 @@
 - **Added:** 2026-11-19, at the request of the performance orchestrator, from
   the controlled ancestor churn runs of the Rust plan test investigation on
   branch `calummoore/mokly-flaky-saved-plan-test-5sod`.
-- **Location:** `packages/mokly/src/sidecar/resolution-evidence.ts:179` to
-  line 182 (`ResolutionEvidence.capture`) and line 185 (`package`),
+- **Location:** `packages/mokly/src/sidecar/resolution-evidence.ts:173` to
+  line 176 (`ResolutionEvidence.capture`) and line 179 (`package`),
   `packages/mokly/src/sidecar/package-lookup.ts:51` to line 58
   (`ancestorNodeModules`),
   `packages/mokly/src/sidecar/physical-inputs.ts:157`
@@ -22,9 +22,9 @@
   `crates/mokly-render/src/edit_plans.rs:60` to line 68,
   `crates/mokly-sidecar/src/durable_recipe.rs:31` to line 35,
   `docs/protocol/mokly-base-cache.md:176` to line 224, the section "Stable
-  Capture", `docs/protocol/mokly-sidecar-plans.md:71` to line 75 and line 111
-  to line 134, and `docs/protocol/mokly-sidecar-recipes.md:37` to line 39 and
-  line 43 to line 46, in the section "Capture Modes".
+  Capture", `docs/protocol/mokly-sidecar-plans.md:71` to line 75 and line 112
+  to line 135, and `docs/protocol/mokly-sidecar-recipes.md:37` to line 40 and
+  line 45 to line 48, in the section "Capture Modes".
 - **Reason:** The performance orchestrator deferred this real-use
   investigation and authorized no product change in the branch that found
   the mechanism, which changes no product code.
@@ -59,12 +59,12 @@
     also returns reuse evidence: the files, folder lists, and absent paths
     that resolution read.
   - Serve's head sends captured compiles only until it publishes its first
-    state, at `docs/protocol/mokly-sidecar-recipes.md:43` to line 46, in the
+    state, at `docs/protocol/mokly-sidecar-recipes.md:45` to line 48, in the
     section "Capture Modes". Its later edits record no capture witnesses, at
-    line 37 to line 39. So they never give durable evidence or a plan record.
-    A marked edit compile keeps only its private lookup files as reuse
-    evidence. A later edit of the same process can reuse it under the live
-    checks of
+    line 37 to line 40. So they never give durable evidence or a plan record.
+    A marked edit compile keeps its private lookup files and preview link
+    targets as reuse evidence. A later edit of the same process can reuse it
+    under the live checks of
     [Reuse And Identity](../../docs/protocol/mokly-sidecar-recipes.md#reuse-and-identity).
   - What durable evidence enables:
     - The bundle cache, the disk cache of compiled bundles, admits only a
@@ -90,7 +90,7 @@
     - For each bare import, the sidecar records a `node_modules` candidate in
       every ancestor folder of the importer, up to `/`. It does this also
       when a nearer folder holds the package. The loop is at
-      `resolution-evidence.ts:179` to line 182 (`ResolutionEvidence.capture`).
+      `resolution-evidence.ts:173` to line 176 (`ResolutionEvidence.capture`).
       It takes the folders from `package-lookup.ts:37`
       (`packageDirectories`), which walks the ancestors at line 51
       (`ancestorNodeModules`). An absent candidate becomes an absent input,
@@ -236,6 +236,17 @@
     - The helpers isolate only the changes that fixtures make. Another writer
       can still make a capture not durable. It can write in `target` or in a
       folder above it, such as the checkout folder, the home folder, or `/`.
+    - A traced case on 2026-12-02: CI run 46901711832 failed
+      `editor_file_removals_keep_checked_plans_and_native_results` in
+      `crates/mokly-render/tests/integration/plan_candidate_tests.rs` with
+      `remove=true` at line 39, where it expects a sent plan. A concurrent
+      test of the same binary ran `mokly build` with the host cache home. On a
+      machine without `~/.cache`, that build creates the folder in the home
+      folder. A local loop that made and removed a folder in the home folder
+      during the test failed it at the same line in 6 of 6 runs. Without the
+      loop, 6 of 6 runs passed. The branch
+      `calummoore/mokly-storybook-integration` gave that build its own cache
+      home.
     - A checkout or worktree inside a `.context` folder still has that
       `.context` folder and its task folder as ancestors of `target`. Agents
       run many worktrees there. The helpers cannot isolate those ancestors
@@ -268,7 +279,7 @@
   5. Evaluate whether each ancestor witness of an absent lookup is necessary
      for coherence. Coherence means that a kept plan or a stored compilation
      never keeps a module selection that a fresh compile would change. The
-     decision at `docs/protocol/mokly-sidecar-plans.md:122` to line 125 states
+     decision at `docs/protocol/mokly-sidecar-plans.md:123` to line 126 states
      this need. Record the evidence for each kind of witness.
   6. Make no product change. Give the results to the performance
      orchestrator. Ask it before any change to a durability requirement in
@@ -299,9 +310,21 @@
     it records the stale module selections that the durable check keeps out
     of the bundle cache. A narrower witness rule from this task must still
     keep them out.
+  - [shared-target-folder-stale-paths.md](./shared-target-folder-stale-paths.md):
+    the same rule. The test isolation above keeps the durable capture
+    fixtures under `target/durable-capture-fixtures` of the checkout, also
+    when `CARGO_TARGET_DIR` names another folder. A `mokly-test-support`
+    library that another checkout compiled into a shared target folder keeps
+    the folder of that checkout, so its fixtures go there. That item decides
+    how each checkout uses only its own compiled units. Neither item waits for
+    the other.
   - [sequential-evidence-capture-cost.md](./sequential-evidence-capture-cost.md):
     the same capture code, because a narrower witness rule from this task
     changes the cold capture cost that it records.
+  - [non-serve-process-cache-homes.md](./non-serve-process-cache-homes.md):
+    test children that use the host cache home. Such a child can add a folder
+    to the home folder during another test's capture, as in the traced case
+    above.
   - [capture-mount-root-match.md](./capture-mount-root-match.md): the same
     ancestor witnesses. On Windows, a mounted folder on the walk keeps the
     compilations of its volume out of the bundle cache.

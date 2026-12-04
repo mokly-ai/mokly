@@ -12,7 +12,7 @@
   (`ConfigChain.inherited`),
   `packages/mokly/src/sidecar/config-inputs.ts:49` to line 63
   (`ConfigInputs.scope`),
-  `packages/mokly/src/sidecar/resolution-evidence.ts:185` to line 221
+  `packages/mokly/src/sidecar/resolution-evidence.ts:179` to line 215
   (`package` and `targets`),
   `packages/mokly/src/sidecar/serve-edit-paths.ts:43` to line 44, and
   `packages/mokly/src/sidecar/serve-edit-paths.ts:104` to line 116.
@@ -82,8 +82,8 @@
     file directly.
   - `ResolutionEvidence` in
     `packages/mokly/src/sidecar/resolution-evidence.ts` already records the
-    package lookup of a bare import. `package` and `targets`, at lines 185
-    to 221, record each `node_modules` level, the package manifest, and the
+    package lookup of a bare import. `package` and `targets`, at lines 179
+    to 215, record each `node_modules` level, the package manifest, and the
     export targets, with absent candidates and link targets.
   - On 2026-11-16 a warm head compile of `examples/basic` took 1.5 s or more
     on the measuring machine. A describe took 0.26 s on 2026-10-30. Every

@@ -22,10 +22,10 @@
   - **Large fixture:** the generated HTML and React catalogues of
     `tests/fixtures/large/README.md`. The default dimensions give 1,620 routes
     and 5,850 documents.
-  - **Comparison bound:** the fixed 32 MiB bound that kept comparisons and
-    the optional fact store share, from
-    `docs/protocol/mokly-comparison-serving.md`. Facts never displace a kept
-    comparison.
+  - **Comparison bound:** the fixed 32 MiB bound of kept comparisons, in
+    `docs/protocol/mokly-comparison-reuse.md:38-47`. The optional fact store
+    shares it, and facts never displace a kept comparison, under
+    `crates/mokly-compare/README.md:557-561`.
   - **Proven view:** a head view whose kept validation facts still match, by
     a replay of its document key, closure reads, and link check inputs.
   - **Adopted kept check:** the kept validated output of a proven view, which
@@ -111,3 +111,6 @@
   - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
     the same code. Both tasks run the large React benchmark from one checkout
     for each arm.
+  - [validation-identity-holds-input-lock.md](./validation-identity-holds-input-lock.md):
+    the same code, the arena of head validation facts. A run of this task can
+    also time the wait of the input lock of that item.

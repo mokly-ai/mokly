@@ -8,7 +8,7 @@
 
 - **Terms:**
   - **Read model:** the JSON that the Mokly core writes for the viewer: the
-    catalogue index v9 at `mokly-viewer/index.json`, and one entry detail v4
+    catalogue index v10 at `mokly-viewer/index.json`, and one entry detail v4
     for each entry.
   - **Receiver:** a catalogue service that accepts the uploads of
     `mokly publish`, such as Mokly Cloud. `docs/protocol/mokly-upload-exchange.md`
@@ -76,8 +76,8 @@
     keyword.
   - Before they discard unknown fields, the lenient readers walk the original
     JSON for private evidence and unsafe public paths. The walk permits
-    authored props and schema property names. It stops at a depth of 128 and
-    at 5,000,000 visited values.
+    authored props and schema property names. It stops at a depth of 128, or
+    256 inside prop data, and at 5,000,000 visited values.
   - The strict readers `readers::index` and `readers::detail` stay. They
     reject every unknown field.
   - `docs/protocol/mokly-catalogue-serialization.md`, section Versions, gives
@@ -240,6 +240,19 @@
     Blobs again against each new index.
   - [cloud-removed-detail-source.md](./cloud-removed-detail-source.md) checks
     the same embedded viewer upgrade for removed entries.
+  - [index-readers-accept-any-story-url.md](./index-readers-accept-any-story-url.md)
+    asks whether the core readers reject a `story.url` that is not a web
+    address. This task carries that rule to Mokly Cloud uploads.
+  - [index-readers-accept-misplaced-story.md](./index-readers-accept-misplaced-story.md)
+    asks whether the core readers reject a `story` field outside a current
+    component record. This task carries that rule to Mokly Cloud uploads.
+  - [public-reader-depth-limit.md](./public-reader-depth-limit.md) asks
+    whether the depth limit of 128 leaves the privacy walk of the lenient
+    readers. Today that limit rejects an index whose entry path has 64
+    segments, so this task inherits it.
+  - [usage-record-format-versions.md](./usage-record-format-versions.md) asks
+    how readers learn of the newer usage rules of Storybook stories entries.
+    Its recommended option raises the index number that the receiver gates.
   - [index-room-under-file-ceiling.md](./index-room-under-file-ceiling.md)
     changes the same index parser in its option C, a new index version.
   - [receiver-buffered-decode-lint.md](./receiver-buffered-decode-lint.md)

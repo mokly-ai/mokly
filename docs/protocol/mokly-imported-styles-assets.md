@@ -21,14 +21,16 @@ asset and a nested `@import` target are protected inputs of the source
 inventory; a document that references one of them as a public file fails
 with the protected-target diagnostic of the
 [referenced closure](./mokly-public-closure.md), whose reason names the
-importing stylesheet. An in-repository `node_modules` asset is allowed
-and its full repository-relative path is mirrored; when that logical path is
-a symlink into an in-repository workspace package, both the logical and the
-physical identity enter the inventory, and physically installed package code
-is not inventoried.
+importing stylesheet. An in-repository `node_modules` asset is allowed, and
+its route holds its full repository-relative path in the
+[route form](./mokly-imported-styles.md#routes-and-ownership); when that
+logical path is a symlink into an in-repository workspace package, both the
+logical and the physical identity enter the inventory, and physically
+installed package code is not inventoried.
 
 Only these extensions, matched case-sensitively, are assets; every other
-extension fails. Serve and the static output use the same content types:
+extension fails. The [content type rule](./mokly-content-types.md) gives them
+these content types:
 
 | Extension       | Content type                    |
 | --------------- | ------------------------------- |
@@ -46,16 +48,37 @@ extension fails. Serve and the static output use the same content types:
 | `.woff`         | `font/woff`                     |
 | `.woff2`        | `font/woff2`                    |
 
-Binary assets are never decoded. `assets/<path>` satisfies the portable
-URL-path rule segment by segment: `/^[A-Za-z0-9][A-Za-z0-9._~-]*$/`, no
-trailing dot, and no Windows device-name stem (`aux`, `con`, `nul`, `prn`,
-`com1` to `com9`, `lpt1` to `lpt9`, ignoring case); no empty, `.`, `..`,
-backslash, drive, or colon segment. Only the segment directly after
-`node_modules` may instead match `/^@[A-Za-z0-9][A-Za-z0-9._~-]*$/`, an npm
-scope such as `@fontsource`; every other constraint still applies, including
-for a stylesheet root inside a scoped package. The rewritten `url()` carries
-the literal `@`; a link encodes it as `%40`, Serve decodes it, and the
-referenced closure accepts and decodes both forms.
+Serve and a host of the static output send these types. Mokly Cloud records
+them when it accepts a publication, and it sends the recorded types.
+
+The extension of an asset is the text after the last dot of the last path
+segment. A name without a dot in its last segment has no extension, so it
+fails with the
+[unsupported extension diagnostic](./mokly-imported-styles-errors.md#build-build-invalid).
+Decision: stylesheet assets and JavaScript asset imports read the extension by
+one rule, so a file without an extension never passes as an asset type. A
+whole name as the extension was rejected.
+
+Assets that JavaScript imports share this delivery and its routes, and they
+can have more types. [JavaScript Asset Imports](./mokly-imported-assets.md)
+gives their rules.
+
+Binary assets are never decoded. The route of an asset is `assets/` and its
+path in the [route form](./mokly-imported-styles.md#routes-and-ownership).
+Each segment of that path, after the route form, satisfies the portable
+URL-path rule: `/^[A-Za-z0-9][A-Za-z0-9._~-]*$/`, no trailing dot, and no
+Windows device-name stem (`aux`, `con`, `nul`, `prn`, `com1` to `com9`,
+`lpt1` to `lpt9`, ignoring case); no empty, `.`, `..`, backslash, drive, or
+colon segment. Only an npm scope segment, such as `@fontsource`, may instead
+match `/^@[A-Za-z0-9][A-Za-z0-9._~-]*$/`. An npm scope segment directly
+follows a `node_modules` segment. In an
+[additional dependency root](./mokly-sidecar-modules.md#source-and-dependency-files),
+it can also directly follow the index of the root, as `@fontsource` does in
+`assets/node_modules/dot-mokly-roots/1/@fontsource/inter/inter.woff2`. Every
+other constraint still applies, including for a stylesheet root inside a
+scoped package. The rewritten `url()` carries the literal `@`; a link encodes
+it as `%40`, Serve decodes it, and the referenced closure accepts and decodes
+both forms.
 
 The [renderer stylesheet contract](./mokly-rendering.md#renderer-stylesheets)
 owns the complete stylesheet list of a document, its order, href encoding,
@@ -83,7 +106,8 @@ the digest.
 
 Serve answers `GET` and `HEAD` for `/static/mokly-generated/styles/<route>`
 and `/static/mokly-generated/assets/<route>` with the generation's bytes, the
-content types above, and confined paths. There is no disk fallback, and a
+content types of the [content type rule](./mokly-content-types.md),
+and confined paths. There is no disk fallback, and a
 route absent from the current generation is not found even when an earlier
 generation had it. Transient component renders of the
 [component controls contract](./mokly-component-controls.md) use the same
@@ -146,3 +170,23 @@ declared, CSS-imported, and JavaScript-bundled rules follow
 conservative evidence for every view whose closure reaches it, without
 decoding it. Both sides of a comparison render with the current Mokly
 version, so no old resource reader exists.
+
+## Kept Stylesheet Text
+
+Each render generation keeps the text of the stylesheets that it delivers,
+compressed and with their digests, until the generation ends. It keeps at most
+64 MiB of compressed text. In the order of the delivery roots, a text that does
+not fit the rest of that bound stays out, and a later text that fits stays in.
+When the [render cache](./mokly-runtime.md#render-graph-and-cache) drops the
+bytes of a kept stylesheet, a later read takes them from the kept text and does
+not build the stylesheet again. A read of a stylesheet whose text stays out can
+build that stylesheet again after the render cache drops its bytes. A
+[comparison capture](./mokly-comparison-capture.md) uses the kept text of its
+generation as its own copy of each kept stylesheet. So the generation and its
+capture share one copy, and the capture charges that copy to its bound in
+full. The kept text changes no output byte, warning, or failure.
+Decision: each generation keeps its stylesheet text within its own 64 MiB
+bound. A larger stylesheet cache bound was rejected, because at 1 GiB it took
+about 290 MB more memory, left room for fewer sidecars, and slowed the
+comparison. Kept text without a bound was rejected, because every other memory
+owner of a build has a bound.
