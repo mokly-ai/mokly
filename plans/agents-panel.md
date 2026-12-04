@@ -751,9 +751,10 @@ What it changes:
   `mokly connect` runs move to "Later work", and with them the machine part
   of decision 15 and item 172.
 - Claude only in v1. Milestone 16, Codex, moves to "Later work".
-- Sessions show as closeable tabs in the top bar, with + at their end, in
-  place of the Agent control. The Agent tab of the right panel keeps the
-  conversation.
+- Sessions show as closeable tabs inside the Agent tab, with + and the
+  session history at the row's end, as Conductive's tab row does. Cal
+  corrected a top-bar draft on 2026-12-04: "I meant inside the agent tab".
+  The bar keeps its Agent control.
 - A new session is a draft with no branch and no sandbox. The first message
   makes the branch and starts the sandbox, and the stage switches to the
   live screens when serve is ready.
@@ -768,11 +769,17 @@ My design calls of 2026-12-04, from Conductive's new workspace
   new workspace.
 - The first tab of the bar is the branch that the member browses, with its
   publication. It cannot close.
-- The draft's branch control sits under the composer: the branch icon, the
-  name, and a chevron, with "→ {new branch}" beside it. Its list holds the
-  repository's branches, the default branch first.
+- The Agent tab follows Conductive's chat column: its tab row, its empty
+  New session state, its composer and model control, its "Starting the
+  sandbox" steps, its folded tool calls and its file chips. A line above the
+  tab row names the session's branch, its base and its commits, as
+  Conductive's right column does.
+- The draft's branch control sits in the empty New session state, as
+  Conductive's New workspace places it, with Conductive's Start from list.
+- The right panel grows from 312px to 440px while the Agent tab shows, so
+  that the chat has room.
 
-Drafts of these screens are in `.context/agents-panel/walkthrough/v1/`.
+Drafts of these screens are in `.context/agents-panel/walkthrough/v2/`.
 Items 174 to 177 ask what the direction leaves open.
 
 ### Decisions in Firna-AI/agent-runner
@@ -1810,9 +1817,9 @@ Depends on: Cal's answers to items 174 to 177
       the parts that wait for local and own-machine sessions.
 - [ ] Rework the session routes of Milestone 4 for a session that makes its
       own branch, and for a draft with no branch.
-- [ ] Redraw the agents panel mockups: the session tabs, +, the draft, the
-      branch picker, the start, live screens, and the closed tab. Remove the
-      Publish drawings.
+- [ ] Redraw the agents panel mockups in Conductive's look: the session tab
+      row in the Agent tab, +, the draft, the branch picker, the start, live
+      screens, and a closed tab. Remove the Publish drawings.
 - [ ] Update the protocol docs that decision 180 changes:
       `agent-sessions.md`, `github-app-requests.md`, `viewer-chrome-agent.md`
       and the product mockups pages.
