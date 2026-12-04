@@ -15,7 +15,7 @@
   - Ordered stream: `RenderGeneration::schedule_comparison_stream` in
     `crates/mokly-graph/src/types.rs`. Its default runs
     `comparison_stream::sequential` (`types.rs:220`), and `ThreadWorkers`
-    runs `comparison_stream::parallel` (`crates/mokly-graph/src/workers.rs:207`).
+    runs `comparison_stream::parallel` (`crates/mokly-graph/src/workers.rs:216`).
     Workers run a `ComparisonTask` for a window of indices, and a
     `ComparisonConsumer` on the calling thread consumes each index in order.
   - Result store: the map or slots where a task keeps each finished result
@@ -62,6 +62,9 @@
   - `plans/follow-ups/page-write-window-head-of-line.md`: its recommended
     option writes the page views in completion order, which conflicts with a
     helper that hands the results over in index order.
+  - `plans/follow-ups/parallel-snapshot-renders.md`: its option B adds a
+    stream consumer to the comparison writer, which keeps its own result
+    store until this helper exists. Neither item waits for the other.
 - **Recommendation:** B. The hand-off then lives and is tested once.
 - **Action:** fix after merge, apply B, because it adds a shared API outside
   the branch that found it.

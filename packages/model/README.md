@@ -3,11 +3,12 @@
 `@mokly/model` holds the catalogue rules and the generated types that Mokly's
 browser code shares: the path and link grammar, the static paths of current
 generated documents, the route and the id grammar of temporary renders, the
-directory names of the viewer namespace, and the TypeScript types that the
-Rust model crate generates. Each rule has one home here, so the Browse shell
-and the frame code read the same rule. A host that embeds a catalogue uses
-`@mokly/viewer`, which depends on this package at the exact shared version and
-re-exports the rules that its `./data` entry lists.
+directory names of the viewer namespace, the rule that says when a story page
+links the published Storybook, and the TypeScript types that the Rust model
+crate generates. Each rule has one home here, so the Browse shell, the frame
+code, and the design mockups read the same rule. A host that embeds a
+catalogue uses `@mokly/viewer`, which depends on this package at the exact
+shared version and re-exports the rules that its `./data` entry lists.
 
 ## Responsibilities
 
@@ -25,6 +26,10 @@ re-exports the rules that its `./data` entry lists.
   temporary renders.
 - `GENERATED_DIRECTORY` and `VIEWER_DIRECTORY`, the directory names of the
   viewer namespace.
+- `showsStorybookLink`, which says from an entry's own Changes facts whether
+  its story page shows the link to the published Storybook, under the
+  [Storybook links contract](../../docs/protocol/mokly-storybook-links.md#added-and-removed-entries).
+  The viewer's Details and the design mockups of the Storybook link call it.
 - The generated TypeScript types of the Rust model crate, such as
   `CatalogueReadModel` and `EntryDetailV4`.
 - Nothing else. The routes, the other delivery paths, and the prop schema
@@ -97,6 +102,9 @@ rejects the spelled name.
 - [`src/catalogue/delivery_paths.ts`](./src/catalogue/delivery_paths.ts) —
   `currentDocumentPath` with its inverse `currentDocumentRoute`, and
   `RENDERS_PATH` and `RENDER_ID` of temporary renders
+- [`src/catalogue/storybook_link.ts`](./src/catalogue/storybook_link.ts) —
+  `showsStorybookLink`, the rule that hides a story page's Storybook link
+  while ready Changes reports the entry as added
 - [`src/data/paths.ts`](./src/data/paths.ts) — `isSafeCatalogueRoute`, which
   checks that a document route is portable as a path and as a URL, and
   `encodeUrlPath`, which percent-encodes each path segment
@@ -106,7 +114,8 @@ rejects the spelled name.
   catalogue types, one module each, and the directory names in `Namespace.ts`
 - [`scripts/build.mjs`](./scripts/build.mjs) — removes `dist` and compiles the
   package with `tsconfig.build.json`
-- [`tests`](./tests) — the Node tests of the grammar and the paths
+- [`tests`](./tests) — the Node tests of the grammar, the paths, and the
+  Storybook link rule
 
 ### Related Docs
 

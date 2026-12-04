@@ -13,7 +13,7 @@ import sys
 text = Path(sys.argv[1]).read_text()
 parts = text.split("// @generated automatically by Diesel CLI.")[1:]
 expected_tables = {
-    "build": {"builds"},
+    "build": {"builds", "build_publish_launch_intents"},
     "build_output": {"build_upload_grants", "build_log_chunks", "build_checks"},
     "authentication": {"users", "sessions", "magic_links", "auth_rate_limits"},
     "platform": {

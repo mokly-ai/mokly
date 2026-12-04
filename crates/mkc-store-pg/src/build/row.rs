@@ -27,6 +27,9 @@ pub(crate) struct Row {
     pub(crate) lease_token: Option<Uuid>,
     pub(crate) lease_expires_at: Option<DateTime<Utc>>,
     pub(crate) deadline_at: Option<DateTime<Utc>>,
+    pub(crate) sandbox_provider_ref: Option<String>,
+    pub(crate) publish_stdout_offset: Option<i64>,
+    pub(crate) publish_stderr_offset: Option<i64>,
     pub(crate) failure_cause: Option<String>,
     pub(crate) exit_code: Option<i32>,
     pub(crate) publication_id: Option<Uuid>,
@@ -64,6 +67,17 @@ impl Row {
             lease_token: self.lease_token,
             lease_expires_at: self.lease_expires_at,
             deadline_at: self.deadline_at,
+            sandbox_provider_ref: self.sandbox_provider_ref,
+            publish_stdout_offset: self
+                .publish_stdout_offset
+                .map(u64::try_from)
+                .transpose()
+                .context("decode publish stdout offset")?,
+            publish_stderr_offset: self
+                .publish_stderr_offset
+                .map(u64::try_from)
+                .transpose()
+                .context("decode publish stderr offset")?,
             failure_cause: self
                 .failure_cause
                 .map(|v| v.parse().context("decode build failure"))

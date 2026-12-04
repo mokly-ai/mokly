@@ -283,3 +283,6 @@ fn reservation_touches_blobs_by_hash_then_path() {
         .collect();
     assert_eq!(actual, expected);
 }
+
+#[path = "reservation_content_type_tests.rs"]
+mod reservation_content_type_tests;

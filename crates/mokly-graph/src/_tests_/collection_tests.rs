@@ -63,7 +63,7 @@ fn validated_collection_composes_each_view_once_at_one_and_four_sizes() {
                         String::from_utf8_lossy(&input.document.restore().unwrap().bytes)
                             .contains("id=\"anchor\"")
                     );
-                    assert!(input.closure.files.is_empty());
+                    assert!(input.closure.unpack().unwrap().files.is_empty());
                     let pending = composed.lock().unwrap().len() - recorded.lock().unwrap().len();
                     assert!((1..=2).contains(&pending));
                     recorded.lock().unwrap().push(route.to_owned());

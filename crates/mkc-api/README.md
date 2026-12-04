@@ -131,6 +131,17 @@ tests. Every replica claims attempts at a two-second idle interval, runs them
 within its process limit and reconciles sandbox inventory every five minutes.
 Postgres claims, leases and outcome fences coordinate replicas. With the group
 absent, webhooks schedule no builds and no build worker runs.
+
+`SIGINT` or `SIGTERM` stops build claims and starts HTTP graceful shutdown.
+The API waits up to 15 seconds for builds to hand off. Publish preparation
+and launch can finish before detach. The worker releases the lease after
+detach settles the active log write.
+It requeues work dropped before takeover without delay or an attempt charge.
+A claim that returns after the stop handles its attempt in the blocking task.
+Another replica can resume publish in the same attempt. The API logs a warning
+if the hand-off reaches its time limit.
+See [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover).
+
 Signed default-branch pushes and eligible PR actions schedule in the same
 transaction as their stored observations. Webhook, request and setup triggers
 share a guarded head-recording step. They capture time before the provider read
@@ -141,7 +152,7 @@ cancels builds. Project creation schedules the repository's default
 branch after the project commits; provider failure leaves creation successful.
 Project responses expose build availability and request capabilities.
 Automatic builds updates preserve the stored value when the field is absent. Build-token uploads use the publication exchange.
-Build failure views expose the 0.18.0 runner causes. Unrecognized CLI codes
+Build failure views expose typed runner causes. Unrecognized CLI codes
 use `exit` and keep the publish exit code when available.
 
 Optional billing verifies both catalogue prices once at startup; when a price
@@ -156,7 +167,7 @@ catalogue access grants and the six viewer reads are implemented over
 `mkc-publications`: a failed attempt exposes its typed failure code, an
 expired exact read returns 404, a share URL carries a validated
 `catalogueScreen`, and an unsupported upload version returns HTTP 426 with the
-message `Update Mokly to 0.18.0 and publish again.` PR rows also carry required
+message `Update Mokly to 0.25.0 and publish again.` PR rows also carry required
 boolean `fork`, from the shared domain repository rule. Foreign or missing
 head/base IDs make it true. All authorized readers receive this fact,
 independently of role, plan and build availability. Build upload grants

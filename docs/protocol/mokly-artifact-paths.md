@@ -24,9 +24,16 @@ views like a variant. The logical entry route of every kind is
 identifier and not a document.
 
 Resources share the namespace: a root's bundled stylesheet at
-`styles/<repository-relative module path>.css` and a CSS asset at
-`assets/<repository-relative asset path>` under the
-[imported stylesheet contract](./mokly-imported-styles.md). A Markdown
+`styles/<module path>.css`, or at `styles/<folder path>/<module path>.css`
+for the renderer stylesheet of a later Vite folder graph, and a stylesheet or
+JavaScript asset at `assets/<asset path>` under the
+[imported stylesheet contract](./mokly-imported-styles.md) and the
+[JavaScript asset contract](./mokly-imported-assets.md). Each such path is a
+repository-relative or logical path in the
+[route form](./mokly-imported-styles.md#routes-and-ownership) of the imported
+stylesheet contract. The `<folder path>` of a later folder graph follows the
+folder route rule of that contract, which escapes each folder segment that
+cannot form a route. A Markdown
 document's resource is a closure file at `static/<repository-relative path>`
 under the [documents contract](./mokly-documents.md); no copy is made under
 `static/mokly-generated/`. `styles` and `assets` are
@@ -41,7 +48,8 @@ answers `/static/mokly-generated/<route>` through
 [generation delivery](./mokly-imported-styles-assets.md#validation-and-the-render-cache), and `build`
 writes `static/mokly-generated/<route>` into its output directory under the
 [shell delivery contract](./mokly-shell-delivery.md). A route uses the
-authored case of each segment; the output inventory rejects two files whose
+authored case of each segment, except that an escaped folder segment writes
+its hexadecimal in lowercase; the output inventory rejects two files whose
 case-folded paths collide, including a resource against a document directory.
 Nothing is read from disk by route.
 
@@ -119,7 +127,10 @@ validates its typed axes and its path before composing a relative POSIX
 path.
 
 These functions define the snapshot and preview layout. Every producer and
-reader of a comparison generation derives its paths from this layout. The
+reader of a comparison generation derives its paths from this layout. An after
+snapshot path names a file of a selected generation of Serve only. A
+generation of `build` holds no after side, and a pinned after pane uses the
+current document path `static/mokly-generated/<viewRoute(...)>` instead. The
 catalogue index and the entry details carry paths and axes, never these file
 names. A generation also holds the viewer's faces at
 `snapshots/mokly-viewer/fonts/Geist-Variable.woff2` and
@@ -175,17 +186,22 @@ routes. In Serve, the comparison snapshots of a current
 the row's own selection. Every other comparison snapshot, a removed entry's
 included, and every removed preview resolve from the generation that the
 index's `comparisonUrl` names. Their `snapshots/before/` and `snapshots/after/`
-paths are generation-local, never current `/static/` paths, and use their own
-adapters, as do transient renders under `mokly-viewer/components/renders/` of
-the [component controls contract](./mokly-component-controls.md). A
-provider-normalized extensionless URL identifies the same document through
-`providerNormalizedHtmlPath`.
+paths are generation-local, never current `/static/` paths. No frame adapter
+mounts a comparison pane or a removed preview, also when a pinned pane fetches
+a current document under `/static/mokly-generated/`. The
+[pane contract](./mokly-comparison-panes.md#presentation) and the
+[removed preview contract](./mokly-removed-previews.md#frames-and-lifecycle)
+give their fetch and presentation. Transient renders under
+`mokly-viewer/components/renders/` of the
+[component controls contract](./mokly-component-controls.md) use their own
+adapter. A provider-normalized extensionless URL identifies the same document
+through `providerNormalizedHtmlPath`.
 
 ## Reserved Prefixes And Validation
 
 `view/`, `static/`, `mokly-viewer/`, `snapshots/`, `previews/`, and
 `mokly-generated/` are reserved artifact prefixes. `static/mokly-generated/`
-holds only rendered documents, bundled stylesheets, and CSS assets. `static/<repository-relative path>` holds the referenced
+holds only rendered documents, bundled stylesheets, and stylesheet and JavaScript assets. `static/<repository-relative path>` holds the referenced
 authored closure, whose paths cannot start with `mokly-generated/`. Each
 helper keeps its stated scope: namespace-relative, static-relative,
 generation-relative, or origin-relative; `viewHref` and

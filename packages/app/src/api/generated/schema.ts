@@ -1236,7 +1236,11 @@ export interface components {
             step: components["schemas"]["BuildStep"];
             /** @enum {string} */
             stream: "stdout" | "stderr" | "system";
-            /** @description UTF-8 with replacement, terminal controls removed, and line endings normalized. */
+            /**
+             * @description UTF-8 with replacement. Terminal escapes and controls other than tab,
+             *     newline and carriage return are removed. Within a chunk, `\r\n` becomes
+             *     `\n`. A lone `\r` stays, including at the end of a chunk.
+             */
             text: string;
         };
         BuildLogElision: {

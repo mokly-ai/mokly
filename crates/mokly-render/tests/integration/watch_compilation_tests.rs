@@ -3,7 +3,7 @@
 use std::fs;
 use std::thread;
 
-use mokly_sidecar::methods::{Call, Generation};
+use mokly_sidecar::methods::{Call, Describe};
 use mokly_sidecar::operations::Operation;
 use mokly_sidecar::pool::SidecarPool;
 
@@ -26,8 +26,12 @@ fn evaluation_changes_reuse_compilation_on_a_recycled_second_sidecar() {
             assert_eq!(consumer.processes.count(Operation::Esbuild), 1);
             let (entered, release) = consumer.processes.hold_next();
             let busy = consumer.pool.clone();
-            let request =
-                thread::spawn(move || busy.request(Call::Describe(Generation { generation: id })));
+            let request = thread::spawn(move || {
+                busy.request(Call::Describe(Describe {
+                    generation: id,
+                    storybook_entries: Default::default(),
+                }))
+            });
             assert_eq!(entered.recv().unwrap(), 0);
             if configuration {
                 consumer.replace(

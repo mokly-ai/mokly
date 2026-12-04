@@ -56,30 +56,18 @@ export function registerMovedRowCases(
       await expect(row(page, entry)).toHaveAccessibleName(`${title} · Moved`);
       expect(await dot(page, entry)).toBe("none");
     }
-    for (const [parent, labels] of [
-      [INVOICE, ["Overdue · Moved", "Paid · Removed"]],
-      [
-        ACTION,
-        [
-          "Primary · Moved",
-          "Ghost · Moved",
-          "Iconic · Moved",
-          "Secondary · Removed",
-        ],
-      ],
-    ] as const)
-      await expect(
-        page
-          .locator(`[data-nav-disclosure="variants:${parent}"]`)
-          .locator("a[data-nav-row]"),
-      ).toHaveText(labels, { useInnerText: true });
+    // The tree lists no variants, so each parent's row stands for its moved
+    // and removed variants.
+    for (const parent of [INVOICE, ACTION])
+      await expect(row(page, parent)).toBeVisible();
     await expect(row(page, comparisonPaths.unchanged)).toBeHidden();
-    // A paired base path keeps no row; only its removed variants remain.
+    // A paired base path keeps no row, and its removed variants join their
+    // current parents.
     await expect(
       page.locator(
         `nav.mbk-nav a[data-nav-row][data-entry-id^="${PREVIOUS}/"]`,
       ),
-    ).toHaveCount(2);
+    ).toHaveCount(0);
     await chooseFilter(page, "all");
     await expect(row(page, INVOICE)).not.toContainText("Moved");
   });
@@ -93,20 +81,11 @@ export function registerMovedRowCases(
         moves.keptInvoiceVariant,
         [
           [INVOICE, "Invoice", true],
-          [moves.keptInvoiceVariant, "Overdue", false],
           [moves.pureMovedScreen, "Receipt", false],
           [moves.movedPage, "Payment guide", false],
         ],
       ],
-      [
-        moves.unchangedMovedVariant,
-        [
-          [ACTION, "Action", true],
-          [moves.unchangedMovedVariant, "Primary", false],
-          [moves.metadataMovedVariant, "Ghost", true],
-          [moves.nestedMovedVariant, "Iconic", true],
-        ],
-      ],
+      [moves.unchangedMovedVariant, [[ACTION, "Action", true]]],
     ] as const) {
       await host.open(page, entry);
       await expectMarks(page, rows);

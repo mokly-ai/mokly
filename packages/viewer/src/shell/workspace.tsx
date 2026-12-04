@@ -224,6 +224,10 @@ export function ComponentWorkspace({
         <WorkspacePanel
           input={{
             catalogue,
+            marks: {
+              changes: store.state.selection.view === "changes",
+              context: store.context,
+            },
             changedViews,
             changes,
             compare,

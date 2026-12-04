@@ -77,6 +77,8 @@ The optional detail-root `reasons` uses the review result's reason shape and
 order. A view's `state` and `ignoredIds` travel with its `resourceEvidence`,
 and `before` names the base side of a ready current screen or component.
 Ready included entries carry it even when their usage workspace is unavailable.
+The generated detail view also carries the optional `sameDocument` marker
+defined by the [entry detail contract](../../docs/protocol/mokly-shell-delivery.md#entry-detail).
 `ReadError::Contract` carries a typed `ContractViolation`. Version failures
 print the supplied integer or explain its absence.
 
@@ -86,8 +88,10 @@ relationships, and union field placement. They ignore additive unknown
 fields in public records. Prop schemas still reject unknown keywords.
 The readers inspect the original JSON for private evidence and unsafe public
 paths before they discard unknown fields. The privacy walk permits authored
-props and schema property names. It limits depth to 128 and visits to
-5,000,000. The existing `index` and `detail` readers stay strict and reject
+props and schema property names. It limits visits to 5,000,000. It limits the
+depth of the record structure to 128 levels. Authored prop data takes the
+256-level depth bound of the JSON decoder instead, because its tagged form
+nests deeper. The existing `index` and `detail` readers stay strict and reject
 unknown fields through their re-encode comparison.
 
 `detail_context::read` validates a current detail against its installed index.
@@ -95,7 +99,10 @@ It checks identity, deployment, revision, kind, exact views, and reason presence
 against ready included membership in the matching index record.
 `usage_context::validate` checks recorded props against component schemas,
 recomputes the shared props, instance, and slot keys, and checks references,
-cycles, input order, locations, and physical ranges. Historical callers supply
+cycles, input order, locations, and physical ranges. It also checks each slot
+name against the declared slots of the receiving component. An instance of a
+stories entry, whose index record carries `story`, skips the schema check and
+accepts every slot name. Historical callers supply
 the component schemas of the base catalogue. A structural detail read alone
 cannot validate relationships that need this context.
 
@@ -126,7 +133,9 @@ actual-instance `implementation` reason does not alter own view states.
 `routes` owns Rust artifact routes and portable relative URL operations,
 including comparison generation, snapshot-side, and removed-preview paths.
 
-`inference::infer` builds closed schemas from own and merged variant props.
+`inference::infer` builds a closed schema from one list of
+[complete prop sets](../../docs/protocol/mokly-entry-props.md#one-model). A
+top-level key is required when every set contains it.
 `data::merge_props` replaces top-level keys only. `wire_props` and `wire_decode`
 encode and decode tagged public props, including negative zero. Derived controls
 use the same binary64 values as the core. Plain prop decoding rounds integers
@@ -210,6 +219,10 @@ with the `test-support` feature in their dev-dependencies.
 - [`src/public_index.rs`](./src/public_index.rs) and
   [`src/public_detail.rs`](./src/public_detail.rs) define the public roots
   `CatalogueReadModel`, `EntryDetailV4`, and `LiveDescriptorV3`.
+- [`src/public_records.rs`](./src/public_records.rs) defines the index
+  entry records, including `CatalogueStory` for Storybook components.
+- [`src/storybook.rs`](./src/storybook.rs) defines `StorybookEntry`, the
+  normalized entry that the sidecar and catalogue discovery share.
 - [`src/projection.rs`](./src/projection.rs) provides `index` and
   `pending_details`, which project a validated model into public records.
 - [`src/readers.rs`](./src/readers.rs) provides the strict readers `index`,

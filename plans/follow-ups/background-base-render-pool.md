@@ -112,6 +112,10 @@
   - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
     the same Serve gate in `serve_gate.rs`, where base work waits for head
     work.
+  - [embedded-document-closures.md](./embedded-document-closures.md): its
+    option B changes the loop of `capture_side` at
+    `crates/mokly-server/src/comparison_capture.rs:182`, which this item
+    names. Neither item waits for the other.
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its option
     B removes the `prefetch_tasks` default that sends the early renders of
     `CaptureWorkers` to its capture pool, and gives `CaptureWorkers` an

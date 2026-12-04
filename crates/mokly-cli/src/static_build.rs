@@ -36,6 +36,15 @@ pub enum Phase {
     Uploading,
 }
 
+/// Completed documents and planned documents in one render pass.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RenderCount {
+    /// Number of documents that completed their capture job.
+    pub done: usize,
+    /// Number of documents in this side's render plans.
+    pub total: usize,
+}
+
 /// Phase notifications contain no source payloads or secrets.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = PhasesMock))]
 pub trait Phases: Send + Sync {
@@ -43,6 +52,8 @@ pub trait Phases: Send + Sync {
     fn start(&self, phase: Phase);
     /// Show the current comparison step beside the label of the running phase.
     fn step(&self, step: Step);
+    /// Record the newest document count of the running phase or step.
+    fn render_count(&self, count: RenderCount);
     /// Emit consumer diagnostics through the same terminal owner.
     fn diagnostic(&self, message: &str);
     /// Emit a formatted stdout note under the phase reporter lock.

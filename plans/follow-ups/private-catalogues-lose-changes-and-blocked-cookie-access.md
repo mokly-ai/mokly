@@ -17,7 +17,7 @@
   - The catalogue server sets the cookie only in its answer to the app's `POST /_access`. The cookie is `__Host-mkc_catalogue` with `Secure`, `HttpOnly`, `SameSite=None` and `Max-Age=300`, and without `Partitioned`.
   - Chrome and Edge allow third-party cookies by default. Firefox keeps them in a separate store for each top-level site. Safari and iOS web views block them.
   - The app uses the workspace `@mokly/viewer`. The app fetches the catalogue index and every entry detail itself, with the cookie, and passes them to the viewer as objects, at `packages/app/src/viewer/catalogue-source.web.ts:107`.
-  - The embedded viewer sends its package-owned reads, such as comparison documents and removed-entry previews, without the cookie. A pinned delivery uses `credentials: "omit"`, and the `credentials: "same-origin"` of a live delivery sends no cookie to the cross-origin catalogue. `docs/protocol/mokly-viewer.md:68` and `docs/protocol/mokly-comparison-panes.md:28-30` hold these rules.
+  - The embedded viewer sends its package-owned reads, such as comparison documents and removed-entry previews, without the cookie. A pinned delivery uses `credentials: "omit"`, and the `credentials: "same-origin"` of a live delivery sends no cookie to the cross-origin catalogue. `docs/protocol/mokly-viewer.md:68` and `docs/protocol/mokly-comparison-panes.md:36-38` hold these rules.
   - Since release 0.19.0, the standalone shell sends `credentials: "same-origin"` with every read, as `docs/protocol/mokly-shell-fences.md:53-55` requires. The 0.18.0 standalone shell used `credentials: "omit"`.
   - On 2026-11-01 the user chose to remove **Open catalogue in a new tab**. A blocked cookie now shows a final message, and a private-comparison error shows an overlay without an action.
   - The removed tab never had a cookie where the app's cookie was blocked: such a browser refuses the cookie or keeps it in the app's store. With 0.18.0, the standalone shell also could not load a private index. Nobody has checked the 0.19.0 standalone shell in a browser that keeps the cookie in the catalogue's own store.
@@ -45,6 +45,9 @@
   - Private comparison files that need no credential. It breaks the rule that private files are never exposed.
 - **Wider fix:** D, because only a cookie-free access design covers the package's reads without credentials and browsers without partitioned cookies.
 - **Previous examples:** The 0.5.0 private artifact limit that `docs/protocol/cloud/viewer.md` stated before the upgrade.
-- **Related:** `plans/follow-ups/viewer-frames-refuse-desktop-host.md`, same code. The desktop shell's origin decides whether its frames and its cookie test can pass.
+- **Related:**
+  - `plans/follow-ups/viewer-frames-refuse-desktop-host.md`, same code. The desktop shell's origin decides whether its frames and its cookie test can pass.
+  - `plans/follow-ups/viewer-credential-rule.md`: it corrects the viewer READMEs and a doc comment to state the credential rule of lines 20-21 here, with "an embedded viewer sends none". B here adds a host transport for every read of an embedded viewer, which changes that text. Neither item waits for the other.
+  - `plans/follow-ups/cloud-comparison-check-after-deploy.md`: a post-merge check of comparisons and removed previews in deployed Mokly Cloud. The package-owned reads of this item carry no cookie, so that check needs a public project. Neither item waits for the other.
 - **Recommendation:** A. A partitioned cookie restores private current screens inside the app in every current browser with no token in a URL. B is still needed for private Changes, and D protects the codebase best.
 - **Action:** ask the user, because the recommended option changes the cookie rule of `docs/protocol/cloud/catalogue-hosting.md`, and the user deferred this choice on 2026-11-01.

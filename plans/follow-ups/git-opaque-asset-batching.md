@@ -31,7 +31,7 @@
     holds without Git, at `crates/mokly-compare/src/sources.rs:243-258`
     (`digest`) and `:150-188` (`read_many`).
   - A base gets an extraction only when it needs the sidecar, at `needs_sidecar` in
-    `crates/mokly-cli/src/changes_base_sources.rs:125-134`. So each opaque asset of
+    `crates/mokly-cli/src/changes_base_sources.rs:131-141`. So each opaque asset of
     an HTML-only base still starts its own Git processes. `opaque_stream`
     still buffers each whole blob.
   - The plan also asked for a measurement first. It counts the Git digest
@@ -91,6 +91,10 @@
   - [base-batch-fallback-processes.md](base-batch-fallback-processes.md) is
     about Git processes per file after a failed batch of source reads. It is
     the same cost class in another reader, so one design can cover both.
+  - [base-link-target-batch-reads.md](base-link-target-batch-reads.md) is
+    about one Git process for each committed link of a base. Its wider
+    option E puts that reader and the opaque-asset digests of this item
+    through one bounded batch boundary.
   - The
     [opaque asset spool item at its last commit](https://github.com/mokly-ai/mokly/blob/c7e7d9b88efc84152eb33539ed8ed7ca2ad2bb93/plans/follow-ups/opaque-asset-generation-spool.md):
     the same code, the verified asset copy in
@@ -98,7 +102,9 @@
     Git. Commit `d148edc50` closed that item on 2026-11-01 with one shared
     copy for concurrent requests of one generation and asset route.
   - `plans/follow-ups/asset-copies-retain-payloads.md`, the same cause: the
-    streamed delivery of A removes one of its two whole-blob copies.
+    streamed delivery of A removes one of its two whole-blob copies. It also
+    lets a base public file stream, because `GitTree::open_stream` calls
+    `opaque_stream`.
   - `plans/follow-ups/css-base-imports-read-one-at-a-time.md`, the same cost
     class: its base stylesheet walk starts Git processes for each imported
     file through `GitTree`.

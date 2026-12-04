@@ -70,25 +70,54 @@ impl Builds for PgQueries<'_> {
         clock: &dyn BuildClock,
         duration: Duration,
     ) -> Result<bool> {
-        builds::table
-            .find(id.0)
-            .select(builds::id)
-            .for_update()
-            .first::<Uuid>(self.connection)
-            .optional()
-            .context("lock build before reading renewal clock")?;
-        let at = clock.now();
-        Ok(diesel::update(
-            builds::table
-                .find(id.0)
-                .filter(builds::state.eq("running"))
-                .filter(builds::lease_token.eq(lease))
-                .filter(builds::lease_expires_at.gt(at)),
-        )
-        .set(builds::lease_expires_at.eq(at + duration))
-        .execute(self.connection)
-        .context("renew build lease")?
-            == 1)
+        self.renew_lease(id, lease, clock, duration)
+    }
+
+    fn record_build_sandbox(
+        &mut self,
+        id: BuildId,
+        lease: Uuid,
+        provider_ref: &str,
+        clock: &dyn BuildClock,
+    ) -> Result<bool> {
+        self.record_sandbox(id, lease, provider_ref, clock)
+    }
+
+    fn release_build_lease(
+        &mut self,
+        id: BuildId,
+        lease: Uuid,
+        clock: &dyn BuildClock,
+    ) -> Result<bool> {
+        self.release_lease(id, lease, clock)
+    }
+
+    fn requeue_stopped_build(
+        &mut self,
+        id: BuildId,
+        lease: Uuid,
+        clock: &dyn BuildClock,
+    ) -> Result<bool> {
+        self.requeue_stopped_attempt(id, lease, clock)
+    }
+
+    fn record_publish_launch_intent(
+        &mut self,
+        id: BuildId,
+        lease: Uuid,
+        clock: &dyn BuildClock,
+    ) -> Result<bool> {
+        self.record_launch_intent(id, lease, clock)
+    }
+
+    fn take_over_build(
+        &mut self,
+        id: BuildId,
+        expired_lease: Uuid,
+        new_lease: Uuid,
+        clock: &dyn BuildClock,
+    ) -> Result<Option<Build>> {
+        self.take_over_lease(id, expired_lease, new_lease, clock)
     }
 
     fn set_build_step(

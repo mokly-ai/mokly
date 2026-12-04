@@ -8,7 +8,7 @@ use mkc_store_interface::build::BuildsMock;
 use mkc_store_interface::build_state::BuildState;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::build_worker::service::BuildClaim;
+use crate::build_worker::service::{BuildClaim, BuildShutdown};
 use crate::tests::build_fixtures::*;
 
 use super::support::{clock, start_queries, worker};
@@ -57,6 +57,9 @@ async fn invalid_repository_or_secret_retries_without_exposing_the_value() {
         let BuildClaim::Attempt(attempt) = worker.claim().unwrap() else {
             panic!("attempt required");
         };
-        worker.execute(*attempt).await.unwrap();
+        worker
+            .execute(*attempt, BuildShutdown::default())
+            .await
+            .unwrap();
     }
 }

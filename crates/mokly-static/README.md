@@ -9,7 +9,7 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 ## Responsibilities
 
 - Write every shell route, current detail, document, and reached resource.
-- Capture comparison documents, resources, removed records, and preview metadata.
+- Write the before generation, removed records, and preview metadata.
 - Insert bounded frame probe metadata into current document heads.
 - Validate package module requests against the exact browser inventory.
 - Compute deterministic deployment identities and finalize the ownership marker.
@@ -39,19 +39,44 @@ optional upload metadata. Ready Changes supplies the base commit, the
 generation root, detail-root reasons, each view's state, ignore ids, and
 evidence, the base side, workspace lists, and removed records from the same
 comparison result. The review result and the change snapshot stay private; no
-generation file holds them. Both pinned graph sides supply immutable documents
-and resources. Removed details carry their historical snapshot ID and content
-id. Removed page and document previews carry typed preview metadata.
+generation file holds them. The generation omits repeated before documents
+under the [before side rule](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
+It keeps the documents that before documents or copied public files embed
+and those that removed previews read.
+The comparison result supplies byte equality and records which before
+documents hold an element that loads another document or a `base` element,
+the markup that the scan reads. The writer reads no head document. It renders
+an equal before document for the scan when that document holds such an
+element. It defers the other equal documents by route and renders them after
+the scan when an embed or the fallback below needs them.
+
+The `mokly-html` document reader scans copied public files. It uses the same
+MIME lookup as Serve and Mokly Cloud, includes unknown types, and skips types
+such as stylesheets and raster images that cannot embed documents. The scan
+resolves directory indexes and follows active HTML embed sources. An HTML
+`iframe` loads its `srcdoc` when present and its `src` otherwise. The scan
+skips `template` contents and considers embed sources in the HTML namespace.
+The writer keeps every equal before document when the scan cannot resolve a
+local embed address or base, or a target under `mokly-generated/` has no
+planned document or generated resource. It renders any unread documents it
+keeps under this fallback.
+
+Every before resource stays. The after pane and a marked before pane read the
+current document from `static/mokly-generated/`. See the
+[pane contract](../../docs/protocol/mokly-comparison-panes.md#presentation).
+Removed details carry their historical snapshot ID
+and content id. Removed page and document previews carry typed preview metadata.
 `mokly_compare::projection_removed` owns these records, details, and metadata.
 The caller uses its shared workspace initializer for removed visual details
 before applying the comparison workspace projection.
 Each generation also holds a copy of each viewer face that the output
 delivers, at `snapshots/mokly-viewer/fonts/`, where the unchanged face address
 of a snapshot document resolves; the copies join the generation identity.
-The writer fills a private pending directory within the stage and moves it to the
-generation's digest path with one exclusive rename. Deployment identity uses the
-recorded digests. Disabled or unavailable Changes writes no generation. Both
-states remain explicit in the index.
+The writer fills a private pending directory within the stage. It hashes the
+files in that directory to name the generation, then moves the directory to
+that path with one exclusive rename. Deployment identity uses the recorded
+digests. Disabled or unavailable Changes writes no generation. Both states
+remain explicit in the index.
 Assembly trusts the typed index and detail records from the same build.
 Publication takes its base ref and commit from that same result.
 Assembly projects the workspace of each current detail as one task on the
@@ -71,7 +96,14 @@ Input capture and final verification use digest reads for hash-only inputs.
 The snapshot keeps bytes only for actual parsing and delivery.
 Capture walks each configured root with its own discovery file patterns. It
 records matching regular files and folder records, then hashes those files and
-the configured inputs through `CapturedTree`. Inventoried sidecar modules retain the digests of the exact bundled bytes.
+the configured inputs through `CapturedTree`. For a root without `dir`, it
+walks the roots from `main.*`. Before that walk, `CapturedTree::begin` checks
+all observed digests and absent candidates from Storybook discovery. It reads
+a present input through its resolved name, which must name a regular file
+inside the repository. A difference returns `InputsChanged`.
+After the CLI expands the roots, `Transaction::protect_roots` adds the roots
+from `main.*` and the authored inputs to the output boundary and checks the
+output again. Inventoried sidecar modules retain the digests of the exact bundled bytes.
 Capture rejects a different digest before document callbacks. PostCSS witnesses
 retain every observed whole-file version and byte range through cache reuse and worker replacement.
 The [evidence verifier](./src/fingerprint_evidence.rs) checks them before callbacks
@@ -139,6 +171,15 @@ exercise retained recovery bytes through debug-only fault adapters.
   the render workers.
 - [`src/changes.rs`](./src/changes.rs) defines `ChangeState`, the retained
   comparison state that assembly reads.
+- [`src/comparison_files.rs`](./src/comparison_files.rs) writes the before
+  side and marks eligible views with equal render bytes before detail ids are set.
+- [`src/comparison_facts.rs`](./src/comparison_facts.rs) supplies two facts of
+  the comparison for each before route: its byte equality, and
+  `before_embed_markup`, true when the before document holds an element that
+  loads another document or a `base` element.
+- [`src/comparison_deferred.rs`](./src/comparison_deferred.rs) keeps candidate
+  documents in a bounded buffer, uses scratch space in the private stage when
+  the buffer fills, and holds unread candidates by route until the scan ends.
 - [`src/transaction.rs`](./src/transaction.rs) defines `Transactions`,
   `Transaction`, and `OutputTransactions`, which reserve output, open the stage,
   and install or recover the output directory.
@@ -158,10 +199,17 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/fingerprint.rs`](./src/fingerprint.rs) defines `CapturedTree`, which
   records selected input digests and checks them before installation.
   `InputTree::captured_digest` returns the first recorded digest for a path.
+- [`src/fingerprint_evidence.rs`](./src/fingerprint_evidence.rs) verifies
+  observed Storybook reads and captures unreadable main candidates for recheck.
 - [`src/frame_probe.rs`](./src/frame_probe.rs) provides `inject`, which writes
   the frame probe metadata and script into a document head.
 - [`src/modules.rs`](./src/modules.rs) provides `validate`, which checks
-  package module requests against the browser inventory at package input.
+  package module requests against the browser inventory at package input. It
+  also provides `preview_calls_mock`, which parses the text of a Storybook
+  preview file without running it and tells whether the file has an
+  `sb.mock()` call with a literal module path. `mokly-cli` passes it to
+  `mokly-catalogue`, which has no JavaScript parser, for the
+  `storybook-mock-without-vite` warning.
 - [`src/error.rs`](./src/error.rs) defines `Error`, the typed static-output
   failure with its retained recovery paths.
 

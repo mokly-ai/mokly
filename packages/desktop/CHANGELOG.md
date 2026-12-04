@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.4.1...desktop-v0.5.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* keep screen index folders as folders and list no variants in nav ([#646](https://github.com/mokly-ai/mokly/issues/646))
+* **viewer:** the frame probe wire moves to version 5. A host that speaks only version 4 no longer mounts pages that this release builds. listenForCanvasInput now returns an object with dispose and scroll.
+
+### Features
+
+* **catalogue:** serve the cloud's own frame probe to every publication ([#677](https://github.com/mokly-ai/mokly/issues/677)) ([4db352f](https://github.com/mokly-ai/mokly/commit/4db352f823d0889859ccfe2434fd04dae9e99c9a))
+* keep screen index folders as folders and list no variants in nav ([#646](https://github.com/mokly-ai/mokly/issues/646)) ([a52bb07](https://github.com/mokly-ai/mokly/commit/a52bb078a337037d809331af1c27d78e41d989ab))
+* show progress in build and publish output and cloud build logs ([#647](https://github.com/mokly-ai/mokly/issues/647)) ([cb60de0](https://github.com/mokly-ai/mokly/commit/cb60de072229c233bb982c72ce14054abb31ae5d))
+* **site:** send signed-in readers from the home to the dashboard ([#663](https://github.com/mokly-ai/mokly/issues/663)) ([7a13a47](https://github.com/mokly-ai/mokly/commit/7a13a47f403e0aaa9c44e8bfb3de8c6c6722bca0))
+* **static:** write comparison copies by reference ([#667](https://github.com/mokly-ai/mokly/issues/667)) ([deb0bcc](https://github.com/mokly-ai/mokly/commit/deb0bcc133ed55ec72a9b37906b51bd0a0852077))
+* **viewer:** pan the canvas over frames that are not active ([#642](https://github.com/mokly-ai/mokly/issues/642)) ([30f5f86](https://github.com/mokly-ai/mokly/commit/30f5f86d77245d820144309255b495c2fd0845e8))
+
 ## [0.4.1](https://github.com/mokly-ai/mokly/compare/desktop-v0.4.0...desktop-v0.4.1) (2026-12-01)
 
 

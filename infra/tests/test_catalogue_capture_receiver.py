@@ -29,7 +29,7 @@ EXPIRES_AT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[.]\d{3}Z")
 def export_files(pages=2):
     """A finalized export whose page hashes are all distinct."""
     envelope = {"schemaVersion": 3}
-    files = {ENVELOPE: json.dumps(envelope).encode(), INDEX: json.dumps({"schemaVersion": 9}).encode()}
+    files = {ENVELOPE: json.dumps(envelope).encode(), INDEX: json.dumps({"schemaVersion": 10}).encode()}
     for index in range(pages):
         files[f"view/page-{index}/index.html"] = f"<main>{index}</main>".encode()
     return files

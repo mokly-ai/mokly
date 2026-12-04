@@ -21,12 +21,14 @@ use crate::comparison_routes;
 use crate::comparison_slots::Slots;
 use crate::comparison_types::{DocumentComparison, ViewKey};
 use crate::error::Result;
+use crate::instance_policy;
 use crate::instance_proof::InstanceProof;
 use crate::move_inventory::PlanIndex;
 use crate::move_types::Pairing;
 use crate::owned_styles;
 use crate::resource_memo::ResourceMemo;
 use crate::reuse_collection::Collection;
+use crate::reuse_digest;
 
 /// View address and compact usage retained until affected-consumer collection.
 pub(crate) struct UsageView {
@@ -118,7 +120,7 @@ pub(crate) fn collect(
     paths: &BTreeMap<String, String>,
     memo: &dyn ResourceMemo,
     plans: [&PlanIndex<'_>; 2],
-    reuse: Option<&mut Collection>,
+    mut reuse: Option<&mut Collection>,
     policy: UncapturedPreparation,
 ) -> Result<Vec<PairViews>> {
     let [before, after] = generations;
@@ -134,6 +136,13 @@ pub(crate) fn collect(
     after.check_cancelled().compare()?;
     let probes = reuse.as_ref().map(|reuse| reuse.probes.clone());
     let recording = reuse.as_ref().map(|reuse| reuse.recording.clone());
+    let transparent = [before.catalogue(), after.catalogue()].map(instance_policy::transparent);
+    if let Some(reuse) = &mut reuse {
+        reuse.projection = reuse_digest::digest(&(
+            paths,
+            transparent.each_ref().map(|policy| policy.cache_identity()),
+        ));
+    }
     let reads = (policy == UncapturedPreparation::Workers)
         .then(|| SideReadLimit::new(before.capture_parallelism()));
     let preparation: &dyn ViewPreparation = &Preparation {
@@ -143,6 +152,7 @@ pub(crate) fn collect(
         before: before.as_ref(),
         after: after.as_ref(),
         paths,
+        transparent: &transparent,
         paths_preserved,
     };
     let consumers: Vec<_> = pairs
@@ -169,6 +179,7 @@ pub(crate) fn collect(
                 current,
                 component,
                 paths,
+                transparent: &transparent,
                 memo,
             }
         })

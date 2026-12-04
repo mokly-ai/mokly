@@ -24,9 +24,9 @@ test("Serve comparison panes retain CSS Modules and url assets", async ({
   await page.goto(`/view/${importedCssPaths.screen}/`);
   await chooseViewport(page, "desktop");
   await loadComparison(page, "Overlay");
-  await expectStyledPanes(page, imageSize, "Overlay");
+  await expectStyledPanes(page, imageSize, "Overlay", "live");
   for (const mode of ["Difference", "Side by side"] as const) {
     await chooseMode(page, mode);
-    await expectStyledPanes(page, imageSize, mode);
+    await expectStyledPanes(page, imageSize, mode, "live");
   }
 });

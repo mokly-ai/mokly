@@ -6,7 +6,7 @@ use chrono::{DateTime, Utc};
 
 /// A live clock sampled by ownership queries after their required locks.
 /// Pass this guard into each retry; never replace it with a captured time.
-/// Claims, renewals and upload-grant consumption use this guard at the query boundary.
+/// Claims, lease writes and upload-grant consumption use this guard at the query boundary.
 /// A candidate scan may use an earlier observation to find work. Ownership checks
 /// sample the clock only after every required row lock is held. A claim rechecks
 /// eligibility under its organization and build locks. Each transaction retry

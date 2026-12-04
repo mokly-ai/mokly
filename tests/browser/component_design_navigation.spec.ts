@@ -55,9 +55,10 @@ test("the served catalogue follows a component design's variant link with delaye
     await expect(page).toHaveURL(
       /\/view\/design\/canvas\/stage\/component-set\/disabled\/$/u,
     );
+    // The catalogue lists no variants, so the set's row stays current.
     await expect(
       page.locator(
-        'a[data-nav-row][data-route="design/canvas/stage/component-set/disabled/index.html"]',
+        'a[data-nav-row][data-route="design/canvas/stage/component-set/index.html"]',
       ),
     ).toHaveAttribute("aria-current", "page");
     await expect.poll(() => delayedRequests).toBeGreaterThan(0);

@@ -1,14 +1,15 @@
 # Mokly Fixture Regeneration
 
 This is the fixture sub-contract of [Artifact compatibility](./mokly-artifact-compatibility.md).
-The procedure uses the workspace CLI and viewer that `npm run build` builds.
+The procedure uses the workspace CLI that `npm run build` builds and a
+[frozen viewer client](#frozen-viewer-client).
 
 ## Ownership
 
 Fixtures live under `crates/mkc-mokly-contract/fixtures`, beside the consumer
 and its integration tests, so a Mokly change and its parser evidence share
 one review diff. `cargo xtask mokly-fixtures` regenerates them from the
-workspace build;
+workspace CLI build and the frozen viewer client;
 `cargo xtask mokly-fixtures --check` regenerates in isolated temporary storage,
 compares every byte and filename, and fails on missing, extra or changed files.
 The `cloud-fixtures` suite runs check mode unconditionally. Neither mode
@@ -19,17 +20,45 @@ The archives, JSON artifacts, checksum records, authored corpus and the
 generated OpenAPI client are committed golden files. The frozen source trees
 are source only. They use the 0.19 authoring API and a data-only
 `mokly.config.json`. Build output exists only in the generator's
-private temporary checkout. Changes to `docs/mockups`, its config or unrelated
-docs must not change these fixtures. Regenerate only for deliberate Mokly or
-contract changes, including intentional improvements to the frozen coverage.
-The complete export archive stays under 640 KiB, so the committed golden file
-stays small while it holds the viewer shell bundle and its font.
+private temporary checkout. Changes to `docs/mockups`, its config, unrelated
+docs or the viewer client alone must not change these fixtures. Regenerate
+only for deliberate Mokly or contract changes, including intentional
+improvements to the frozen coverage. The complete export archive stays under
+640 KiB, so the committed golden file stays small while it holds the frozen
+viewer client.
 
 The live smoke uses a separate producer-owned 0.19 fixture under
 `scripts/cloud/fixtures/`, whose checked-in catalogue is source only.
 It must not consume the product catalogue or the contract fixture. The live
 smoke and the deployed proof use the newest npm release, `@mokly/mokly@latest`.
 They record the installed version. See [Publish smoke](../../ops/publish-smoke.md).
+
+## Frozen Viewer Client
+
+Each export carries a frozen viewer client, not the workspace viewer build.
+The client is a copy of the browser build of `@mokly/viewer`: the browser
+module inventory, its modules, the shell stylesheet, and the assets with the
+font licence. One committed archive beside the frozen source trees holds the
+client. It is an authored input, not a golden file, in the format of the
+golden archives.
+
+The generator gives the unpacked client to the workspace CLI as its viewer
+build. The CLI computes every digest, the inventory and the deployment ID over
+the frozen bytes, and the generator changes no more than [Reproducible Output](#reproducible-output)
+allows. So a change to the viewer client alone changes no fixture.
+
+Refresh the frozen client only on purpose: when the workspace CLI refuses it,
+or to cover a changed client file set. A refresh replaces the whole client
+with the current workspace build, in the same change as the fixtures that it
+regenerates. Between refreshes, the fixtures cover the client file set of the
+frozen copy, not of the current viewer.
+
+Decision (2026-12-03, user): the fixtures use a frozen viewer client, because
+the cloud parses no client file, but each viewer-only change rewrote every
+fixture file and made parallel branches conflict in binary archives.
+Regenerating after each conflict keeps that churn, and a CI job that
+regenerates and pushes each conflicting branch needs a push credential and
+races with the work on the branch.
 
 ## Reproducible Output
 
@@ -99,16 +128,16 @@ records the changed, added, removed and moved counts of the
 [Changes count](./publication-review.md#changes-count), or the cloud rejection
 kind of an index that the receiver refuses. Check mode runs the
 corpus, both real producer indexes and the published
-`fixtures/catalogue-v9.json` through the Rust reader and through the public
+`fixtures/catalogue-v10.json` through the Rust reader and through the public
 `readCatalogueIndex` of `@mokly/viewer`. The rule for the two
 readers is in
 [Publication index](./publication-review.md#reader-conformance-and-cloud-checks).
 The corpus carries no Mokly or viewer release number. A release alone changes
 no fixture. The moves checksum record includes the corpus SHA-256, so a corpus
 edit requires regeneration. Regeneration and drift cover
-every generated file; the corpus, its Node check, the README and the frozen
-source trees are the only authored inputs, and any other file under the
-fixture directory is an error.
+every generated file; the corpus, its Node check, the README, the frozen
+source trees and the frozen viewer client are the only authored inputs, and
+any other file under the fixture directory is an error.
 
 ## CLI Failure Codes
 

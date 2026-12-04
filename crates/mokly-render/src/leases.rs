@@ -1,9 +1,10 @@
 //! Graph-owned sidecar lifetimes release state after the final request finishes.
 
+use std::collections::BTreeMap;
 use std::fmt;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex, Weak};
 
 use mokly_catalogue::render_sources::GenerationLease;
 use mokly_sidecar::pool::SidecarPool;
@@ -13,15 +14,59 @@ use crate::bundle::BundleState;
 use crate::side::SideInputs;
 use crate::stylesheet_compiler::StylesheetPreparation;
 
-pub(crate) struct BundleLease {
+/// Own the sidecar epoch from the moment a bundle request returns it.
+pub(crate) struct BundleEpoch {
+    /// Sidecar generation ID.
     pub(crate) id: String,
-    pub(crate) epoch: u64,
+    /// Epoch assigned by the pool to this bundle result.
+    pub(crate) number: u64,
+    /// Pool that owns this epoch.
     pub(crate) pool: Arc<dyn SidecarPool>,
 }
 
-impl Drop for BundleLease {
+impl Drop for BundleEpoch {
     fn drop(&mut self) {
-        self.pool.release_generation(&self.id, self.epoch);
+        self.pool.release_generation(&self.id, self.number);
+    }
+}
+
+/// The lifetime and installed class maps shared by all states of one generation.
+pub(crate) struct BundleLease {
+    /// Epoch that keeps this generation alive.
+    pub(crate) epoch: BundleEpoch,
+    /// Fingerprint of the table installed before evaluation.
+    pub(crate) class_maps_digest: String,
+}
+
+impl BundleLease {
+    /// Sidecar generation ID.
+    pub(crate) fn id(&self) -> &str {
+        &self.epoch.id
+    }
+}
+
+/// Weak lookup for installed tables of generations held by catalogues.
+#[derive(Default)]
+pub(crate) struct BundleLeases(Mutex<BTreeMap<String, Weak<BundleLease>>>);
+
+impl BundleLeases {
+    /// Hold the live leases while a bundle request can acquire another epoch for them.
+    pub(crate) fn live(&self) -> BTreeMap<String, Arc<BundleLease>> {
+        self.0
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .iter()
+            .filter_map(|(id, lease)| Some((id.clone(), lease.upgrade()?)))
+            .collect()
+    }
+
+    /// Register a new lease after its class maps have been installed.
+    pub(crate) fn remember(&self, lease: BundleLease) -> Arc<BundleLease> {
+        let lease = Arc::new(lease);
+        let mut leases = self.0.lock().unwrap_or_else(|error| error.into_inner());
+        leases.retain(|_, value| value.strong_count() > 0);
+        leases.insert(lease.id().to_owned(), Arc::downgrade(&lease));
+        lease
     }
 }
 
@@ -128,7 +173,7 @@ impl fmt::Debug for PreparedLease {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
             .debug_struct("PreparedLease")
-            .field("generation", &self.bundle.lease.id)
+            .field("generation", &self.bundle.lease.id())
             .finish_non_exhaustive()
     }
 }

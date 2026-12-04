@@ -5962,7 +5962,7 @@
           },
           "text": {
             "type": "string",
-            "description": "UTF-8 with replacement, terminal controls removed, and line endings normalized."
+            "description": "UTF-8 with replacement. Terminal escapes and controls other than tab,\nnewline and carriage return are removed. Within a chunk, `\\r\\n` becomes\n`\\n`. A lone `\\r` stays, including at the end of a chunk."
           }
         },
         "additionalProperties": false

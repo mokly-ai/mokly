@@ -7,7 +7,7 @@ import type { ViewerSelection } from "../host/types.js";
 import { eligibleAnchor } from "../navigation/activation.js";
 
 import type { Catalogue } from "./catalogue.js";
-import { changesActivation } from "./changes_activation.js";
+import { changesActivation, changesRow } from "./changes_activation.js";
 import type { ShellContext } from "./context.js";
 import type { NavSectionNode } from "./nav_tree.js";
 import type { ShellElements } from "./root_context.js";
@@ -128,7 +128,7 @@ export function hostClick(
   if (!ownedCatalogueUrl(url, environment.baseUrl, anchor.ownerDocument))
     return;
   const requested = routeFromUrl(catalogue, url);
-  const route = elements?.navigation.current?.contains(anchor)
+  const route = changesRow(anchor, elements)
     ? changesActivation(catalogue, context, state.selection, requested)
     : requested;
   event.preventDefault();

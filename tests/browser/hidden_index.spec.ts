@@ -2,7 +2,6 @@ import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { serveCatalogue } from "./catalogue_fixture.js";
-import { readDisclosureStorage } from "./disclosure_storage.js";
 
 let server: Awaited<ReturnType<typeof serveCatalogue>>;
 test.beforeAll(async () => {
@@ -24,29 +23,23 @@ export const hiddenKit = defineFolder({path: "fx/kit", hidden: true});
   });
 });
 test.afterAll(async () => server?.close());
-for (const [kind, member, variant, list] of [
-  ["screen", "fx/vault/item", "fx/vault/sealed", "variants:fx/vault"],
-  ["component", "fx/kit/badge", "fx/kit/sealed", "variants:fx/kit"],
+for (const [kind, member, own, variant] of [
+  ["screen", "fx/vault/item", "fx/vault", "fx/vault/sealed"],
+  ["component", "fx/kit/badge", "fx/kit", "fx/kit/sealed"],
 ] as const) {
-  test(`a hidden folder's own ${kind} keeps its list hidden after mount and reload`, async ({
+  test(`a hidden folder's own ${kind} keeps its row hidden after mount and reload, and its variant has no row`, async ({
     page,
   }) => {
     await page.goto(`${server.url}/view/${member}/`);
     await expect(page.locator("#mb-main h2")).toBeVisible();
-    await expect
-      .poll(() => readDisclosureStorage(page))
-      .toMatchObject({ [list]: true });
-    await expect(page.locator(`[data-nav-disclosure="${list}"]`)).toBeHidden();
     await page.locator('a[data-entry-id="fx/open"][data-nav-row]').click();
     await expect(page).toHaveURL(/\/view\/fx\/open\/$/);
-    await expect(page.locator(`a[data-entry-id="${variant}"]`)).toBeHidden();
-    await expect
-      .poll(() => readDisclosureStorage(page))
-      .toMatchObject({ [list]: true });
+    await expect(page.locator(`a[data-entry-id="${own}"]`)).toBeHidden();
+    await expect(page.locator(`a[data-entry-id="${variant}"]`)).toHaveCount(0);
     await page.reload();
     await expect(page.locator("#mb-main h2")).toHaveText("Open");
-    await expect(page.locator(`a[data-entry-id="${variant}"]`)).toBeHidden();
-    await expect(page.locator(`[data-nav-disclosure="${list}"]`)).toBeHidden();
+    await expect(page.locator(`a[data-entry-id="${own}"]`)).toBeHidden();
+    await expect(page.locator(`a[data-entry-id="${variant}"]`)).toHaveCount(0);
     await expect(
       page.locator('a[data-entry-id="fx/open"][data-nav-row]'),
     ).toBeVisible();

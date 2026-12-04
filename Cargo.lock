@@ -2733,6 +2733,7 @@ dependencies = [
  "mkc-domain",
  "sandbox-interface",
  "semver",
+ "tempfile",
  "thiserror",
  "tokio",
  "tracing",
@@ -2995,7 +2996,6 @@ dependencies = [
  "hex",
  "hmac",
  "internal-error",
- "mime_guess",
  "mkc-auth",
  "mkc-build-interface",
  "mkc-db",
@@ -3008,6 +3008,7 @@ dependencies = [
  "mkc-store-pg",
  "mkc-test-pg",
  "mkc-upload-memory",
+ "mokly-content-types",
  "sandbox-interface",
  "serde",
  "serde_json",
@@ -3104,6 +3105,7 @@ dependencies = [
  "thiserror",
  "tracing",
  "unimock",
+ "url",
  "windows-sys 0.61.2",
  "yaml-rust2",
 ]
@@ -3184,6 +3186,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mokly-content-types"
+version = "0.14.0"
+dependencies = [
+ "mime_guess",
+]
+
+[[package]]
 name = "mokly-css"
 version = "0.14.0"
 dependencies = [
@@ -3192,6 +3201,7 @@ dependencies = [
  "insta",
  "jsonc-parser",
  "lightningcss",
+ "mokly-content-types",
  "mokly-model",
  "mokly-source-interface",
  "precomputed-hash",
@@ -3226,6 +3236,7 @@ dependencies = [
  "globset",
  "insta",
  "mokly-catalogue",
+ "mokly-content-types",
  "mokly-css",
  "mokly-html",
  "mokly-model",
@@ -3242,6 +3253,7 @@ dependencies = [
  "thiserror",
  "tracing",
  "unimock",
+ "url",
 ]
 
 [[package]]
@@ -3251,10 +3263,13 @@ dependencies = [
  "html5ever",
  "insta",
  "linkify",
+ "mime_guess",
  "mokly-catalogue",
+ "mokly-content-types",
  "mokly-model",
  "mokly-source-interface",
  "pulldown-cmark",
+ "roxmltree",
  "serde_json",
  "thiserror",
  "tracing",
@@ -3363,9 +3378,9 @@ dependencies = [
  "hyper",
  "hyper-util",
  "insta",
- "mime_guess",
  "mokly-catalogue",
  "mokly-compare",
+ "mokly-content-types",
  "mokly-css",
  "mokly-graph",
  "mokly-html",
@@ -4699,6 +4714,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 1.0.109",
+]
+
+[[package]]
+name = "roxmltree"
+version = "0.21.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9da7f59328b09405b181fee1018925fad50f157afb43c0c0f5c522c256dd5907"
+dependencies = [
+ "memchr",
 ]
 
 [[package]]

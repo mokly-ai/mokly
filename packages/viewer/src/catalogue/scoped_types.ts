@@ -1,4 +1,4 @@
-/** The shell's working catalogue: the index v9 with usage from held details. */
+/** The shell's working catalogue: the index v10 with usage from held details. */
 
 import type {
   CatalogueComponent,
@@ -12,6 +12,7 @@ import type {
   EntryDetailV4,
   RemovedEntry,
   ReviewState,
+  True,
   ViewEvidence,
 } from "@mokly/model";
 
@@ -26,6 +27,7 @@ export interface ShellCatalogueView extends CatalogueView {
   state?: ReviewState;
   ignoredIds?: readonly string[];
   resourceEvidence?: ViewEvidence;
+  sameDocument?: True;
 }
 
 /** A screen whose views carry detail usage. */

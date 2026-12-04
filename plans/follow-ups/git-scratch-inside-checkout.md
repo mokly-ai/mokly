@@ -74,7 +74,7 @@
   - `checkout_key` salts the key of a checkout that has a Git filter
     attribute with the path of an empty temporary directory. The caller
     reaches it through `Repository::source_key`, declared at
-    `crates/mokly-git/src/repository.rs:103`. `getrandom` is a dependency of
+    `crates/mokly-git/src/repository.rs:107`. `getrandom` is a dependency of
     `mokly-compare`, at `crates/mokly-compare/Cargo.toml:30`. `mokly-git` has
     no random source of its own.
   - A process keeps only its first `tempfile::env::override_temp_dir`. A later

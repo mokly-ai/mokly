@@ -7,7 +7,7 @@ import {
   VERSION_ERROR_MESSAGE,
 } from "../src/catalogue/version_error.js";
 
-import { rawIndexFixture } from "./catalogue_v9_fixture.js";
+import { rawIndexFixture } from "./catalogue_v10_fixture.js";
 
 const HASH = "a".repeat(64);
 
@@ -18,7 +18,7 @@ test("the index reader accepts the protocol fixture field for field", () => {
   assert.notStrictEqual(index, raw);
   assert.notStrictEqual(index.identity, raw.identity);
   assert.notStrictEqual(index.screens[0]!.views, raw.screens[0]!.views);
-  assert.equal(index.schemaVersion, 9);
+  assert.equal(index.schemaVersion, 10);
   assert.deepEqual(index.identity, raw.identity);
   assert.equal(index.deploymentId, raw.deploymentId);
   assert.equal(index.revision, 0);
@@ -56,23 +56,23 @@ test("the version gate runs before any other field is read", () => {
   for (const value of [
     undefined,
     null,
-    "9",
+    "10",
     7,
     [],
     {},
     { schemaVersion: 6 },
-    { schemaVersion: 8 },
-    { schemaVersion: 10, tree: "not a tree" },
-    { schemaVersion: "9" },
+    { schemaVersion: 9 },
+    { schemaVersion: 11, tree: "not a tree" },
+    { schemaVersion: "10" },
     { ...rawIndexFixture(), schemaVersion: 6 },
-    { ...rawIndexFixture(), schemaVersion: 8 },
+    { ...rawIndexFixture(), schemaVersion: 9 },
   ])
     assert.throws(
       () => readCatalogueIndex(value),
       (error) =>
         error instanceof MoklyVersionError &&
         error.boundary === "catalogue" &&
-        error.supported === 9 &&
+        error.supported === 10 &&
         error.code === "unsupported-mokly-version",
     );
   assert.equal(
