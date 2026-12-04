@@ -79,9 +79,10 @@ suspension while its link is read or after that read failed, in the
 `product/account/install-app` folder, the repository step's open select, its
 one-account select, its write, its Private choice on the free plan for an
 owner, with a member's choice and the choice on Team as its variants, and its
-CLI form with its wait for the workspace and its own Private choice, the
-Billing pane over the repository step and over the CLI form, the finished
-project's private drawing, the project pane's Automatic builds
+CLI form with its wait for the workspace and its own Private choice with the
+same variants, the Billing pane over the repository step and over the CLI
+form, the finished project's private drawings, the repository step's as a
+variant and the CLI form's beside it, the project pane's Automatic builds
 switch while it saves, the
 Account, Workspace, Members, Project, Delete project and Billing panes asked
 for by their address while the settings scope loads, the Account pane while

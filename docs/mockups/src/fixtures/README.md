@@ -177,9 +177,9 @@ generator emits; only the content differs.
   Checkout is told in place of that way on, in the modal and on the stage.
 - The account steps draw the workspace at the beginning, on the free plan,
   where the setup forms' visibility choice starts at Public. Their Private
-  drawings show what the free plan asks of an owner and of a member, and one
-  drawing shows the choice on Team, where it starts at Private, with the
-  finished private project that it creates.
+  drawings show what the free plan asks of an owner and of a member, and a
+  drawing of each form shows the choice on Team, where it starts at Private,
+  with the finished private project that it creates.
   `visibilityLines` holds the line under each choice, which the visibility
   modal asks too. The settings and viewer families draw the same workspace
   once it is on Team, with that project private: one lifecycle, in the order a

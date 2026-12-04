@@ -98,6 +98,10 @@ With nothing publishing, Publish from CI leads and Open project follows into
 the project's viewer, so its empty state is a situation of its own rather than
 a repeat of the canonical drawing. In its `private` variant,
 `product/account/project-created/private`, the Visibility fact reads Private.
+`product/account/project-created` is a folder. The screen
+`product/account/project-created/private-cli` beside it draws the private
+project that the CLI form creates, which cannot build: nothing is publishing,
+as in the empty state, and the Visibility fact reads Private.
 
 Every data-backed screen's loading variant keeps the shell and draws the wait
 that its screen reaches. A form whose write runs — sending the link,
@@ -179,13 +183,15 @@ and offers **Try again**. Screens beside the step draw its other situations:
 | `product/account/choose-repository/creating`    | The step while its write runs: the form, with **Create project** busy with "Creating…"                                               |
 | `product/account/choose-repository/cli`         | The CLI form with its empty, loading and error states, and its wait for the workspace as the `workspace-loading` variant             |
 | `product/account/choose-repository/private`     | An owner who chose Private on the free plan: "Private projects are on Team", **Open billing** and **Create project** disabled        |
-| `product/account/choose-repository/cli/private` | The CLI form with Private chosen on the free plan, as the `private` screen draws it for an owner                                     |
+| `product/account/choose-repository/cli/private` | The CLI form with Private chosen on the free plan, and the same `member` and `team` variants as the `private` screen                 |
 
 On the `private` screen, **Open billing** opens
 `product/settings/billing/repository-step`. Its `member` variant asks an owner
 in place of **Open billing**. Its `team` variant starts at Private with no plan
 line, and **Create project** leads to `product/account/project-created/private`.
-On `cli/private`, **Open billing** opens `product/settings/billing/cli-form`.
+`cli/private` draws the same for the CLI form. Its **Open billing** opens
+`product/settings/billing/cli-form`, and its `team` variant's **Create
+project** leads to `product/account/project-created/private-cli`.
 
 The CLI form, `/:workspace/-/new/cli`, is step 3 of the strip, with the title
 **Publish with the CLI**. It asks for **Repository**, Config path, the project
@@ -204,17 +210,8 @@ exists, the control keeps its label, and the reference stays under it.
 
 ## Invitation Acceptance
 
-`product/account/invitation-accept` shows the signed-in invitation handoff.
-Canonical shows the acceptance request in progress. Empty asks
-the reader to use the invited address. Error offers a retry after a temporary
-acceptance failure. The sibling `expired` screen asks for a new invitation.
-The sibling `open-error` screen shows a successful acceptance when the
-workspace read fails. Its retry opens the workspace without sending
-another acceptance request. The Loading variant keeps the "Invitation accepted"
-heading and shows "Opening your workspace" while that read is pending.
-The acceptance error uses the outcome heading, one retry button, and an error
-announcement without another visible title. Success opens the workspace's
-current slug route immediately.
+The drawings of the signed-in invitation handoff are in
+[Product mockups: invitation acceptance](./product-mockups-account-invitation.md).
 
 ## Callback Landings
 

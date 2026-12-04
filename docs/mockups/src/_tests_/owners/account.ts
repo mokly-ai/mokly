@@ -233,9 +233,13 @@ export const accountOwners = {
       "screens/app/project-route.tsx",
     ],
   },
-  // The private project the step creates on Team: the screen's own drawing,
-  // whose one control its own module writes.
+  // The private projects the two setup forms create on Team: the screen's own
+  // drawings, whose controls its own module writes.
   "product/account/project-created/private": {
+    region: "panelled",
+    files: ["screens/account/project-created-screen.tsx"],
+  },
+  "product/account/project-created/private-cli": {
     region: "panelled",
     files: ["screens/account/project-created-screen.tsx"],
   },

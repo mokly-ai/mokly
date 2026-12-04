@@ -15,11 +15,13 @@
 - **Impact if no action:** A retry still moves the form by the height of the refusal, the kind of move that the change of 2026-11-04 removed elsewhere.
 - **Root question:** What does a form show above and below its control while a retry runs?
 - **Options:**
-  - **A.** Change nothing: the refusal clears when the retry starts. Effort: Small.
-  - **B.** Keep the refusal on screen until the retry answers, then replace it with the new answer; announce a second identical refusal again. Effort: Medium.
+  - **A.** Change nothing: the refusal clears when the retry starts. Each retry keeps moving the form by the height of the refusal. Effort: Small.
+  - **B.** Keep the refusal on screen until the retry answers, then replace it with the new answer; announce a second identical refusal again. The reader sees the old cause while the new attempt runs. Effort: Medium.
 - **Left out:** Reserve the refusal's height at rest. Every form would carry empty space.
-- **Wider fix:** None.
+- **Wider fix:** B. It is one change in `run` of `useWrite`, which every write uses, so it covers every form.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/write-done-runs-after-unmount.md` changes the same function, `run`, for another reason: it runs a write's `done` after the screen is gone.
+- **Related:**
+  - `plans/follow-ups/write-done-runs-after-unmount.md` changes the same function, `run`, for another reason: it runs a write's `done` after the screen is gone.
+  - `plans/follow-ups/write-failure-survives-changed-input.md`, options that must agree. Its option B decides whether a failure leaves at the first change of the sent value or at the next attempt, and B here keeps a refusal until the retry answers.
 - **Recommendation:** B. It keeps the control in place, as Write in progress asks, and the old cause stays until the new answer replaces it.
 - **Action:** ask the user, because B changes visible behaviour that no requirement states.

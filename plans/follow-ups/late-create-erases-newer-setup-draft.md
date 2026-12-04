@@ -33,5 +33,6 @@
 - **Related:**
   - `plans/follow-ups/reload-keeps-a-created-projects-draft.md`, the same code. A reads the stored draft before the request, and that item's fix marks the same draft as sent at that moment, so one branch can do both.
   - `plans/follow-ups/write-done-runs-after-unmount.md`, the same late answer. The late create also runs the write's `done`, which replaces the route while the reader is on another screen. Its fix does not fix this item, because the forget runs in the write's work, not in `done`.
+  - `plans/follow-ups/downgrade-leaves-private-create-enabled.md`, the same code. Its fix turns a `plan-required` refusal of the create in `useSetupAnswers` into a read again of the workspace. A refused create runs no forget, so neither fix changes the other, and one branch can do both.
 - **Recommendation:** A. One comparison in the one forget protects newer answers, at Small effort.
 - **Action:** fix after merge, apply A, because the fix rule defers a Medium product bug that needs a rare timing.

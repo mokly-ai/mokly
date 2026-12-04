@@ -84,6 +84,15 @@ The design of decision 1 E, made by the agent on 2026-12-03:
   also survives a reload, because it lives in the tab.
 - Without a live record, the landing behaves as today. The API still builds
   every return address.
+- The record also keeps the dialog's own keys of the address, such as
+  `settingsProject`, beside the page. The app splits the query with the
+  dialog's key set, so no code names `settingsProject` for this. On a wide
+  screen, the landing puts those keys back on the page, then sets the
+  landing's pane and query. So Billing confirms the workspace whose Checkout
+  ended, also over a page that names it only through the dialog's project,
+  such as Create a workspace. The compact return still goes to the page
+  without the dialog's keys. The implementor of the review fix round made
+  this call on 2026-12-04. This was review finding 14.
 
 Design calls of Milestone 4, made by its implementor on 2026-12-03:
 

@@ -27,6 +27,8 @@
 - **Left out:** Change nothing. It breaks the rule that creating the project forgets the reader's answers.
 - **Wider fix:** C. Every open drops a draft whose project exists, however the project came to exist. It needs Cal.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/late-create-erases-newer-setup-draft.md`, the same code. Its fix reads the stored draft before the request, and B marks the same draft as sent at that moment, so one branch can do both.
+- **Related:**
+  - `plans/follow-ups/late-create-erases-newer-setup-draft.md`, the same code. Its fix reads the stored draft before the request, and B marks the same draft as sent at that moment, so one branch can do both.
+  - `plans/follow-ups/downgrade-leaves-private-create-enabled.md`, the same code. Its fix turns a `plan-required` refusal of the create in `useSetupAnswers` into a read again of the workspace. B marks the draft as sent before the request, and clears the mark when the answer arrives. So both fixes change the same function, and one branch can do both.
 - **Recommendation:** B. It forgets exactly the drafts whose create this tab sent, as the rule asks, and it reads only after a lost answer. C best protects the forms, but it needs Cal.
 - **Action:** fix after merge, apply B, because the fix rule defers a Low product bug that needs a rare timing.

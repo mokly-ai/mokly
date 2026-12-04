@@ -1,0 +1,39 @@
+# The CLI finish mockups show another project
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from the round 2 review fix of `calummoore/public-private-choice-95pl`, as a problem outside the scope. The fix that drew the private CLI finish found it. The problem is older than that branch.
+- **Location:** `ProjectFacts` and `ProjectCreatedPage` in `docs/mockups/src/screens/product/account/project-created-screen.tsx`, which draw the facts at lines 43-44 and the title at line 157 for every drawing. The two CLI finishes are `ProjectCreatedEmptyScreen` at `:183-185` and `ProjectCreatedPrivateCliScreen` at `:217-225`. The answers of the CLI form are `cliRepository` and `cliProjectSlug` in `docs/mockups/src/fixtures/product-states.ts:36-37`. The sample facts are `sample` and `addresses` in `docs/mockups/src/fixtures/product.ts`. `projectCreated` in `docs/mockups/src/screens/product/setup-destinations.ts` gives the finish of each creation. The app's finished screen is `packages/app/src/screens/account/project-created-screen.tsx:42-48` and `:86`.
+- **Reason:** The problem is older than the branch that found it, and the sample facts of the CLI finishes are outside the purpose of that branch, the visibility choice of new projects.
+- **Category:** Mockup.
+
+- **Terms:**
+  - **CLI form:** step 3 of project setup at `/{workspace}/-/new/cli`, which names a repository for the Mokly CLI on any Git host.
+  - **CLI finish:** the finished-project page after the CLI form creates a project. Nothing publishes yet, so **Publish from CI** leads.
+  - **Catalogue:** the static mockup pages under `docs/mockups` that show the screens and the flows of the app.
+- **Background:**
+  - The catalogue draws two CLI finishes: `product/account/project-created/empty` for a public project, and `product/account/project-created/private-cli` for a private project. `projectCreated` sends the Create project of the CLI form to one of them, by the visibility, at `docs/mockups/src/screens/product/account/cli-form-screen.tsx:83`.
+  - The CLI form mockup names the repository `gitlab.com/mokly-ai/web/site` and the slug `site`, so its address ends in `/mokly-team/site`. The comment on `cliRepository` says that it shows a host other than github.com and an owner with a group beneath it.
+  - Every drawing of the finished project draws the same sample facts. The title is "Mokly Cloud is ready", from `sample.project`. The address is `mokly.ai/mokly-team/mokly-cloud`, from `addresses.project`. The repository is `mokly-ai/mokly-cloud`, from `sample.repository`.
+  - The app's finished screen draws the facts of the project that it created: `project.name + " is ready"`, the address from the workspace slug and the project slug, and `project.repository`.
+  - The app names a new project after the last segment of its repository, through `projectName` in `packages/app/src/screens/account/project-name.ts:21-26`. So after the answers of the CLI form mockup, the app reads "site is ready", an address that ends in `/mokly-team/site`, and `gitlab.com/mokly-ai/web/site`.
+  - The repository step mockup chooses `mokly-ai/mokly-cloud` with the slug `mokly-cloud`. Its finish, `product/account/project-created`, draws the same repository and address. Its title differs, because the app names that project `mokly-cloud` and reads "mokly-cloud is ready".
+  - The **Set up publishing** actions of the viewer mockups open `product/account/project-created/empty` from the viewer of the Mokly Cloud project, at `docs/mockups/src/screens/product/viewer/unpublished-stage.tsx:29` and `docs/mockups/src/screens/product/viewer/switcher-screen.tsx:75`.
+  - Tests read these fixtures and pages. `docs/mockups/src/_tests_/cli-form.test.ts` checks the CLI fixture and that the CLI form leads to `project-created/empty`. `docs/mockups/src/_tests_/account-writes.test.ts:110` types `cliRepository` and `cliProjectSlug`. `docs/mockups/src/_tests_/onboarding-wait-cases.ts:60-67` pairs the CLI form with the wait and the finish of its project.
+  - `main` had the same facts at `product/account/project-created/empty` before the branch `calummoore/public-private-choice-95pl`. That branch added `private-cli` with the same facts.
+- **Problem:** Both CLI finishes draw another project than the one that the CLI form creates. After Create project with `gitlab.com/mokly-ai/web/site`, the finish reads "Mokly Cloud is ready", the repository `mokly-ai/mokly-cloud` and the address of `mokly-cloud`. The finish of the repository step also titles its project "Mokly Cloud", while the app names it `mokly-cloud`.
+- **Screenshot:** None, because nobody captured the pages. A picture would show the CLI form beside its finish, and box the Repository field of the form and the Repository fact of the finish.
+- **Impact if no action:** A reviewer who walks the CLI flow in the catalogue sees a finished project that the form did not create. A wrong fact on a CLI finish is then harder to see in a review.
+- **Root question:** How does each finished-project drawing show the project that its form creates?
+- **Options:**
+  - **A.** Give the two CLI finishes the facts of the CLI form: the title from the last segment of `cliRepository`, the address with `cliProjectSlug`, and the repository `cliRepository`. `ProjectCreatedPage` takes the facts of its project as a prop. A later finish can still copy the wrong facts. Effort: Small.
+  - **B.** A, and a test that compares the facts of each finish with the answers of the form that leads to it, through `projectCreated`. It adds a check to the catalogue tests, which needs the user. Effort: Medium.
+  - **C.** Give each setup form one fixture for the project that it creates: the name, the slug, the address and the repository. The form mockup and its finishes both read that fixture, and `projectCreated` gives each finish the fixture of its form. The finish of the repository step then reads "mokly-cloud is ready", as the app does. A new finish cannot draw the facts of another form. C changes the fixtures that `cli-form.test.ts`, `account-writes.test.ts` and `onboarding-wait-cases.ts` read. Effort: Medium.
+- **Left out:**
+  - Change the CLI form fixture to a repository whose last segment is `mokly-cloud`. The Repository fact would still read `mokly-ai/mokly-cloud`, so it fails the goal alone.
+  - Change nothing. The CLI flow keeps a finish for another project, so it fails the goal.
+- **Wider fix:** C. One fixture for each created project, which the form and its finishes both read, removes the second copy of the facts.
+- **Previous examples:** None found.
+- **Related:** `plans/follow-ups/publishing-mockups-link-inside-catalogue.md`, options that meet. Its options A and E move **Set up publishing** of the viewer mockups away from `product/account/project-created/empty`. Until one of them lands, each option here makes that action open the finish of another project.
+- **Recommendation:** C. It draws each finish from the facts of the form that leads to it, with no new check, so no later finish can show another project.
+- **Action:** fix after merge, apply C, because the problem is older than the branch that found it and outside the purpose of that branch.

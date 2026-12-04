@@ -73,22 +73,24 @@ export function setupBillingClose(form: SetupForm): string {
 }
 
 /**
- * The finished project a creation lands on: its default branch's first build
+ * The finished project of each creation: its default branch's first build
  * running, or, for a project that cannot build, nothing publishing yet and
- * the CLI setup guide first. The finished project reads its visibility as a
- * fact, so a private project lands on its own drawing of the running build.
- * No drawing shows a private project that cannot build, so that creation
- * leads to none.
+ * the CI setup guide first. The finished project reads its visibility as a
+ * fact, so each pair of builds and visibility has a drawing of its own, and a
+ * pair without one does not type-check.
  */
-export function projectCreated(
-  builds: Builds,
-  visibility: Visibility,
-): string | undefined {
-  if (visibility === "private")
-    return builds === "available"
-      ? "product/account/project-created/private"
-      : undefined;
-  return builds === "available"
-    ? "product/account/project-created"
-    : "product/account/project-created/empty";
+const finishedProjects = {
+  available: {
+    public: "product/account/project-created",
+    private: "product/account/project-created/private",
+  },
+  unavailable: {
+    public: "product/account/project-created/empty",
+    private: "product/account/project-created/private-cli",
+  },
+} as const satisfies Record<Builds, Record<Visibility, string>>;
+
+/** The finished project a creation lands on, for the new project's facts. */
+export function projectCreated(builds: Builds, visibility: Visibility): string {
+  return finishedProjects[builds][visibility];
 }

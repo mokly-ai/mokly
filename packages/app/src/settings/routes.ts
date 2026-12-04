@@ -1,5 +1,9 @@
 import { settingsPath } from "../navigation/paths";
-import { removeQueryKeys, setQueryValue } from "../navigation/query";
+import {
+  keepQueryKeys,
+  removeQueryKeys,
+  setQueryValue,
+} from "../navigation/query";
 
 import type { SurfaceId } from "./panes";
 
@@ -87,6 +91,21 @@ export function carrySettings(address: string, search: string): string {
   if (carried.length === 0) return address;
   const joiner = split === -1 ? "?" : own.length > 0 ? "&" : "";
   return address + joiner + carried;
+}
+
+/**
+ * A query split into the page's own pairs and the open dialog's, its pane and
+ * its project. Each part keeps its pairs byte for byte and in their order, so
+ * `carrySettings` can put the dialog back over the page as it was.
+ */
+export function splitDialogQuery(search: string): {
+  page: string;
+  dialog: string;
+} {
+  return {
+    page: removeQueryKeys(search, dialogKeys),
+    dialog: keepQueryKeys(search, dialogKeys),
+  };
 }
 
 /** The address the dialog is drawn over: this page without the dialog on it. */

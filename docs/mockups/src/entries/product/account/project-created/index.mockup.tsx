@@ -6,7 +6,7 @@ import {
   ProjectCreatedLoadingScreen,
   ProjectCreatedPrivateScreen,
   ProjectCreatedScreen,
-} from "../../../screens/product/account/project-created-screen";
+} from "../../../../screens/product/account/project-created-screen";
 
 /** The named screen component that each state draws. */
 const screens = {

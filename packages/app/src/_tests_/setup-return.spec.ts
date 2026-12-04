@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 
+import { createWorkspacePath } from "../navigation/paths";
+
 import { workspaceSettingsPathFor } from "./addresses";
 import { subscribe } from "./billing";
 import {
@@ -7,14 +9,34 @@ import {
   installedRepository,
   upgradeToTeam,
 } from "./database-fixture";
-import { expect, open, ready, readyScreen, test } from "./harness";
-import { chooseRepository, repositoryField } from "./project-setup";
-import { visibilityOption, walkToRepositoryStep } from "./setup-walks";
+import {
+  expect,
+  freshEmail,
+  open,
+  openDialog,
+  ready,
+  readyScreen,
+  signIn,
+  test,
+} from "./harness";
+import { apiOrigin } from "./origins";
+import {
+  chooseRepository,
+  createProject,
+  repositoryField,
+} from "./project-setup";
+import {
+  createWorkspace,
+  visibilityOption,
+  walkToRepositoryStep,
+} from "./setup-walks";
 
 /**
  * The repository step keeps the reader's answers in the tab, and the tab
  * records the page beneath the Billing pane, so an owner who leaves the step
- * for Checkout comes back to it, filled, with the plan confirmed over it.
+ * for Checkout comes back to it, filled, with the plan confirmed over it. The
+ * record keeps the dialog's project too, so the plan confirmed is that of the
+ * workspace whose Checkout ended.
  */
 
 /** How often a Checkout return asks for the plan again while it waits. */
@@ -23,6 +45,20 @@ const confirmIntervalMs = 2_000;
 /** The pane's fact list, whichever situation drew it. */
 function facts(page: Page) {
   return page.locator(".fo-facts").first();
+}
+
+/** The workspace that one project belongs to, read from the real API. */
+async function workspaceOf(page: Page, projectId: string): Promise<string> {
+  return page.evaluate(
+    async ([origin, id]) => {
+      const answer = await fetch(`${origin}/v1/projects/${id}`, {
+        credentials: "include",
+      });
+      if (!answer.ok) throw new Error(`project read failed: ${answer.status}`);
+      return ((await answer.json()) as { workspaceId: string }).workspaceId;
+    },
+    [apiOrigin, projectId] as const,
+  );
 }
 
 test("the step keeps its answers across a reload until it creates the project", async ({
@@ -129,4 +165,45 @@ test("a Checkout landing returns to the step that opened Billing, with the plan 
   await page.getByTestId("create-project").click();
   await readyScreen(page, "account-project-created");
   await expect(page.locator(".fo-facts")).toContainText("Private");
+});
+
+test("a Checkout landing confirms the workspace that the dialog's project named, over the page that opened Billing", async ({
+  page,
+}) => {
+  await signIn(page, freshEmail("checkout-scope"));
+  // The first workspace is the one the dialog reads over a page that names
+  // neither a workspace nor a project. Its plan stays Free.
+  await createWorkspace(page, "Scope First Org");
+  const projectId = await createProject(page, "Scope Second Org");
+  const workspaceId = await workspaceOf(page, projectId);
+  // Create a workspace has no workspace of its own, so the dialog's project
+  // gives the Billing pane the second workspace.
+  await openDialog(
+    page,
+    `${createWorkspacePath}?settings=billing&settingsProject=${projectId}`,
+  );
+  // Upgrade to Team draws once the dialog's scope has answered, which is when
+  // the tab records the page.
+  await expect(page.getByTestId("upgrade-to-team")).toBeVisible();
+
+  // Checkout ends for the second workspace, whose pane the API's return
+  // address names.
+  await page.clock.install();
+  const billing = await workspaceSettingsPathFor(page, workspaceId, "billing");
+  await page.goto(`${billing}?checkout=success`);
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === createWorkspacePath &&
+      url.searchParams.get("settingsProject") === projectId &&
+      url.searchParams.get("settings") === "billing",
+  );
+  await expect(page.getByText("Confirming your subscription…")).toBeVisible();
+  await subscribe(page, workspaceId, { status: "active", editors: 1 });
+  await page.clock.fastForward(confirmIntervalMs);
+  await expect(facts(page)).toContainText("Team");
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === createWorkspacePath &&
+      url.search === `?settings=billing&settingsProject=${projectId}`,
+  );
 });

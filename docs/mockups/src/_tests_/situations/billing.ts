@@ -120,7 +120,7 @@ export const billingSituations = [
     screen: "billing",
     name: "repository-step",
     states: ["default"],
-    gated: true,
+    gated: "Create project",
   },
   {
     path: "product/settings/billing/cli-form",
@@ -128,7 +128,7 @@ export const billingSituations = [
     screen: "billing",
     name: "cli-form",
     states: ["default"],
-    gated: true,
+    gated: "Create project",
   },
   // The pane in the desktop app's window, whose Stripe actions open the
   // browser: Upgrade to Team on the free plan, and Manage billing on Team.

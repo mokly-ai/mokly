@@ -23,6 +23,7 @@ import type { SetupStep } from "./setup-progress";
 import {
   freeDefault,
   ownerChosePrivate,
+  planDefault,
   planGates,
   VisibilityChoice,
 } from "./visibility-choice";
@@ -212,6 +213,36 @@ export function CliFormPrivateScreen(_props: { viewport: Viewport }) {
       installation="connected"
       choice={ownerChosePrivate}
       screen="product/account/choose-repository/cli/private"
+    />
+  );
+}
+
+/**
+ * A member chose Private on the free plan: only an owner opens Billing, so
+ * the consequence says to ask one, and Create project waits disabled.
+ */
+export function CliFormPrivateMemberScreen(_props: { viewport: Viewport }) {
+  return (
+    <CliFormPage
+      state="default"
+      installation="connected"
+      choice={{ ...ownerChosePrivate, role: "member" }}
+      screen="product/account/choose-repository/cli/private/member"
+    />
+  );
+}
+
+/**
+ * A workspace on Team: the choice starts at Private and needs no plan line,
+ * and Create project leads to the private project, which cannot build.
+ */
+export function CliFormTeamScreen(_props: { viewport: Viewport }) {
+  return (
+    <CliFormPage
+      state="default"
+      installation="connected"
+      choice={{ visibility: planDefault("team"), plan: "team", role: "owner" }}
+      screen="product/account/choose-repository/cli/private/team"
     />
   );
 }

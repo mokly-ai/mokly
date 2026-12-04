@@ -14,6 +14,7 @@ import {
   controlDocumentViolations,
   controlPolicyInput,
 } from "./controls-document-policy";
+import type { DisabledControls } from "./controls-document-policy";
 import { checkDiskOverlay } from "./disk-overlay-policy";
 import { serveOutput } from "./disk-requests";
 import {
@@ -24,10 +25,7 @@ import {
 import { documentViolations } from "./document-policy";
 import { focusPolicyViolations } from "./focus-policy";
 import { inventoryPages } from "./product-inventory";
-import {
-  gatedSituationPaths,
-  pendingSituationPaths,
-} from "./product-situations";
+import { gatedControls, pendingSituationPaths } from "./product-situations";
 import { settingsDocumentViolations } from "./settings-document-policy";
 
 const screenshots = resolve(catalogueRoot, "../../.context/mockups-smoke");
@@ -45,17 +43,18 @@ const disabledStates = new Set(
 );
 
 /**
- * Whether one entry draws a disabled control on purpose: a product screen's
- * empty or loading state, a write in flight, a control the plan keeps
- * disabled, or a component's disabled variant.
+ * The controls one entry draws disabled on purpose: all of them in a product
+ * screen's empty or loading state, in a write in flight and in a component's
+ * disabled variant, and only the control the plan keeps disabled where the
+ * plan keeps one so. Every other entry draws each action enabled.
  */
-function disabledByDesign(path: string): boolean {
-  if (path.split("/")[0] === "design") return path.endsWith("/disabled");
-  return (
-    disabledStates.has(path) ||
-    pendingSituationPaths.includes(path) ||
-    gatedSituationPaths.includes(path)
-  );
+function disabledByDesign(path: string): DisabledControls {
+  if (path.split("/")[0] === "design")
+    return path.endsWith("/disabled") ? "all" : [];
+  if (disabledStates.has(path) || pendingSituationPaths.includes(path))
+    return "all";
+  const gated = gatedControls.get(path);
+  return gated === undefined ? [] : [gated];
 }
 
 test("the complete generated catalogue is present", () => {

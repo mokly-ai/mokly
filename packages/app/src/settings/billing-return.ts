@@ -6,11 +6,16 @@ import {
   writeTabRecord,
 } from "../navigation/tab-storage";
 
+import type { SurfaceId } from "./panes";
+import { carrySettings, paneQuery, splitDialogQuery } from "./routes";
+
 /**
  * The page beneath the Billing pane, which a Checkout landing returns to. The
  * API builds every Checkout return address, and it names only the pane, so
  * the tab remembers the page the pane was opened over: each time the pane
- * opens over a product page, its record replaces the one before.
+ * opens over a product page, its record replaces the one before. The
+ * dialog's own keys, such as the project that gives the pane its workspace,
+ * are kept beside the page, because they address the dialog, not the page.
  */
 
 /** The tab's one record of the page beneath the Billing pane. */
@@ -19,12 +24,20 @@ const recordKey = "mkc:billing-return";
 /** How long a record lives: an hour, the life of a stored Checkout request. */
 const billingReturnLifeMs = 60 * 60 * 1000;
 
-/** The query keys that are not the page's own: the dialog's and Checkout's. */
-const notThePage = new Set(["settings", "settingsProject", "checkout"]);
+/** The Checkout landing's key, which is never the page's own. */
+const checkoutKeys = new Set(["checkout"]);
 
-interface BillingReturn {
-  workspaceId: string;
+/** Where a Checkout landing returns: the page and the dialog over it. */
+export interface BillingReturn {
+  /** The page's path, and its own query without `checkout`. */
   page: string;
+  /** The dialog's pairs of the recorded address, such as its project. */
+  dialog: string;
+}
+
+/** The record as the tab keeps it: whose landing it is for, and until when. */
+interface StoredReturn extends BillingReturn {
+  workspaceId: string;
   expiresAt: number;
 }
 
@@ -34,34 +47,43 @@ function isFields(value: unknown): value is Fields {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Whether the application may return a reader to an address as it is. */
+function returnable(address: string): boolean {
+  return validateReturnTo(address) === address;
+}
+
 /**
- * The page an address is beneath the dialog: its path, and its query without
- * the dialog's keys and the Checkout landing's. Every other pair is kept byte
- * for byte.
+ * The page an address is beneath the dialog, and the dialog over it: the
+ * path with the page's own query without the Checkout landing's key, and
+ * the dialog's pairs. Every pair is kept byte for byte.
  */
-function pageBeneathBilling(pathname: string, search: string): string {
-  const query = removeQueryKeys(search, notThePage);
-  return query.length > 0 ? `${pathname}?${query}` : pathname;
+function returnOf(pathname: string, search: string): BillingReturn {
+  const { page: query, dialog } = splitDialogQuery(search);
+  const own = removeQueryKeys(query, checkoutKeys);
+  return { page: own.length > 0 ? `${pathname}?${own}` : pathname, dialog };
 }
 
 /**
  * The record a stored value describes, or nothing for a value of another
- * shape. The page must be one the application may return a reader to, so a
- * record changed outside the application never leads anywhere else.
+ * shape. The page, and the page with the dialog's keys back on it, must each
+ * be an address the application may return a reader to, so a record changed
+ * outside the application never leads anywhere else.
  */
-function parseRecord(value: unknown): BillingReturn | undefined {
+function parseRecord(value: unknown): StoredReturn | undefined {
   if (!isFields(value)) return undefined;
-  const { workspaceId, page, expiresAt } = value;
+  const { workspaceId, page, dialog, expiresAt } = value;
   if (
     typeof workspaceId !== "string" ||
     typeof page !== "string" ||
+    typeof dialog !== "string" ||
     typeof expiresAt !== "number" ||
     !Number.isFinite(expiresAt) ||
-    validateReturnTo(page) !== page
+    !returnable(page) ||
+    !returnable(carrySettings(page, dialog))
   ) {
     return undefined;
   }
-  return { workspaceId, page, expiresAt };
+  return { workspaceId, page, dialog, expiresAt };
 }
 
 /**
@@ -74,24 +96,25 @@ export function recordBillingReturn(
   search: string,
   now: number,
 ): void {
-  writeTabRecord(recordKey, {
+  const record: StoredReturn = {
     workspaceId,
-    page: pageBeneathBilling(pathname, search),
+    ...returnOf(pathname, search),
     expiresAt: now + billingReturnLifeMs,
-  });
+  };
+  writeTabRecord(recordKey, record);
 }
 
 /**
- * The page that a Checkout landing for one workspace returns to at `now`,
- * used once: a live record for that workspace answers its page and is
- * removed. A record for another workspace stays for that workspace's landing.
- * A record that has lapsed, or that the tab holds in another shape, is
- * removed and answers nothing.
+ * Where a Checkout landing for one workspace returns at `now`, used once: a
+ * live record for that workspace answers its page and dialog and is removed.
+ * A record for another workspace stays for that workspace's landing. A
+ * record that has lapsed, or that the tab holds in another shape, is removed
+ * and answers nothing.
  */
 export function takeBillingReturn(
   workspaceId: string,
   now: number,
-): string | undefined {
+): BillingReturn | undefined {
   const record = parseRecord(readTabRecord(recordKey));
   if (record === undefined || now >= record.expiresAt) {
     removeTabRecord(recordKey);
@@ -99,5 +122,18 @@ export function takeBillingReturn(
   }
   if (record.workspaceId !== workspaceId) return undefined;
   removeTabRecord(recordKey);
-  return record.page;
+  return { page: record.page, dialog: record.dialog };
+}
+
+/**
+ * The address a wide Checkout landing reopens the dialog at: the recorded
+ * page with the dialog's recorded keys back on it, so the pane reads the
+ * workspace whose Checkout ended, then the landing's pane and query.
+ */
+export function reopenAddress(
+  recorded: BillingReturn,
+  pane: SurfaceId,
+  search: string,
+): string {
+  return paneQuery(carrySettings(recorded.page, recorded.dialog), pane, search);
 }

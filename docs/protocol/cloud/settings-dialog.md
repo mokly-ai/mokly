@@ -204,17 +204,20 @@ a history entry.
 
 Each time the `billing` pane opens over a product page, the tab records that
 page for the pane's workspace. The record holds the page's path, and its query
-without the dialog's keys and `checkout`. On a compact surface, the tab makes
-the record before the full-screen route replaces the page. A later record
-replaces an earlier one. A record lapses one hour after the tab makes it,
-which is the life of a stored Checkout request.
+without the dialog's keys and `checkout`. The record keeps the dialog's keys,
+such as `settingsProject`, apart from the page, because on a page that names
+no workspace, the dialog's project gives the pane its workspace. On a compact
+surface, the tab makes the record before the full-screen route replaces the
+page. A later record replaces an earlier one. A record lapses one hour after
+the tab makes it, which is the life of a stored Checkout request.
 
 A Checkout landing, success or cancelled, for the workspace of a live record
 uses the record once and removes it:
 
-- On desktop, the landing redirects to the recorded page with the pane open
-  and the landing's query, in place of the project's viewer or the
-  workspace's destination. The pane confirms the plan over that page.
+- On desktop, the landing redirects to the recorded page with the recorded
+  dialog keys, the pane open and the landing's query, in place of the
+  project's viewer or the workspace's destination. The pane confirms the plan
+  of the workspace whose Checkout ended, over that page.
 - On a compact surface, the full-screen pane confirms the plan as above. Once
   a read reports Team, or at once for a cancelled landing, the app replaces
   the landing's address with the recorded page, without adding a history

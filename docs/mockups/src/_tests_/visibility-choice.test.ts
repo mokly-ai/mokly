@@ -164,47 +164,68 @@ test("Private on the free plan waits on Team and gives each reader their way on"
         where,
       );
     }
-    const where = "product/account/choose-repository/private/member";
-    const member = drawnPage(where, viewport);
-    assert.deepEqual(choice(member, where).options, privateChosen);
-    assert.ok(member.html.includes(billing.copy.privateVisibility), where);
-    assert.ok(member.html.includes(billing.copy.askOwner), where);
-    assert.ok(!member.html.includes("Open billing"), where);
-    assert.deepEqual(createProject(member, where), {
-      disabled: true,
-      links: 0,
-    });
+    for (const id of [
+      "product/account/choose-repository/private/member",
+      "product/account/choose-repository/cli/private/member",
+    ]) {
+      const where = id + " " + viewport;
+      const member = drawnPage(id, viewport);
+      assert.deepEqual(choice(member, where).options, privateChosen, where);
+      assert.ok(member.html.includes(billing.copy.privateVisibility), where);
+      assert.ok(member.html.includes(billing.copy.askOwner), where);
+      assert.ok(!member.html.includes("Open billing"), where);
+      assert.deepEqual(
+        createProject(member, where),
+        { disabled: true, links: 0 },
+        where,
+      );
+    }
   }
 });
 
 test("on Team the choice starts at Private and asks nothing of the plan", () => {
-  for (const viewport of viewports) {
-    const where = "product/account/choose-repository/private/team";
-    const team = drawnPage(where, viewport);
-    assert.deepEqual(choice(team, where), {
-      name: "Visibility",
-      options: privateChosen,
-      disabled: false,
-      line: visibilityLines.private,
-    });
-    assert.ok(!team.html.includes(billing.copy.privateVisibility), where);
-    assert.ok(!team.html.includes("Open billing"), where);
-    assert.equal(createProject(team, where).disabled, false, where);
-    // Create project lands on the finished project, which reads Private.
-    const finished = "product/account/project-created/private";
-    assert.deepEqual(
-      links(team, "Create project").map(destination),
-      [finished],
-      where,
-    );
-    assert.deepEqual(
-      facts(drawnPage(finished, viewport)).filter(
-        ([term]) => term === "Visibility",
-      ),
-      [["Visibility", "Private"]],
-      finished,
-    );
-  }
+  // Each form on Team, and the finished project its Create project lands on:
+  // the running build of a repository, or nothing publishing for the CLI.
+  for (const viewport of viewports)
+    for (const [id, finished] of [
+      [
+        "product/account/choose-repository/private/team",
+        "product/account/project-created/private",
+      ],
+      [
+        "product/account/choose-repository/cli/private/team",
+        "product/account/project-created/private-cli",
+      ],
+    ] as const) {
+      const where = id + " " + viewport;
+      const team = drawnPage(id, viewport);
+      assert.deepEqual(
+        choice(team, where),
+        {
+          name: "Visibility",
+          options: privateChosen,
+          disabled: false,
+          line: visibilityLines.private,
+        },
+        where,
+      );
+      assert.ok(!team.html.includes(billing.copy.privateVisibility), where);
+      assert.ok(!team.html.includes("Open billing"), where);
+      assert.equal(createProject(team, where).disabled, false, where);
+      // Create project lands on the finished project, which reads Private.
+      assert.deepEqual(
+        links(team, "Create project").map(destination),
+        [finished],
+        where,
+      );
+      assert.deepEqual(
+        facts(drawnPage(finished, viewport)).filter(
+          ([term]) => term === "Visibility",
+        ),
+        [["Visibility", "Private"]],
+        finished,
+      );
+    }
 });
 
 test("Open billing opens the Billing pane over the form that offered it, or in its place", () => {

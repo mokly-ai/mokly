@@ -192,7 +192,8 @@ Change a doc only when a requirement or a decision changes.
 - [Approvals](./approvals.md) — review-phase draft: identity, staleness, optional gate and audit.
 - [Product mockups](./product-mockups.md) — complete screen/state inventory and journeys.
 - Product inventories: [account](./product-mockups-account.md) with its
-  [desktop app](./product-mockups-account-desktop.md) drawings,
+  [desktop app](./product-mockups-account-desktop.md) and
+  [invitation](./product-mockups-account-invitation.md) drawings,
   [settings](./product-mockups-settings.md), [viewer](./product-mockups-viewer.md)
   with its [builds](./product-mockups-viewer-builds.md),
   [Mac app](./product-mockups-mac-app.md), and

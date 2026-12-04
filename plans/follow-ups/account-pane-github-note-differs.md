@@ -20,5 +20,6 @@
 - **Left out:** Build a disconnect write. It is a new feature at the API boundary, outside this question.
 - **Wider fix:** None.
 - **Previous examples:** `plans/follow-ups/workspace-pane-mockup-lacks-role.md`, another settings pane that differs from its drawing.
+- **Related:** `plans/follow-ups/empty-and-loading-pages-skip-the-enabled-check.md`, a rule that A and B meet. A drawing of Disconnect GitHub disabled on the default Account pane fails the mockup check, which allows a disabled control only on the pages that it names. That item decides how the check names such a control.
 - **Recommendation:** A. The app is what readers use, and a drawn action that does nothing misleads.
 - **Action:** ask the user, because each option decides which side of a mockup and app difference is right.

@@ -1,6 +1,17 @@
 import { defineScreen } from "@mokly/mokly";
 
-import { CliFormPrivateScreen } from "../../../../../screens/product/account/cli-form-screen";
+import {
+  CliFormPrivateMemberScreen,
+  CliFormPrivateScreen,
+  CliFormTeamScreen,
+} from "../../../../../screens/product/account/cli-form-screen";
+
+/** The named screen component that each state draws. */
+const screens = {
+  default: CliFormPrivateScreen,
+  member: CliFormPrivateMemberScreen,
+  team: CliFormTeamScreen,
+};
 
 export default defineScreen({
   title: "Publish with the CLI · Private on the free plan",
@@ -13,7 +24,33 @@ export default defineScreen({
     "docs/protocol/cloud/product-accounts-and-roles.md",
   ],
   tags: ["product", "folio", "account", "plan"],
-  render: (_props, { viewport }) => (
-    <CliFormPrivateScreen viewport={viewport} />
-  ),
+  propSchema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["state"],
+    properties: { state: { enum: ["default", "member", "team"] } },
+  } as const,
+  props: { state: "default" },
+  render: ({ state }, { viewport }) => {
+    const Screen = screens[state];
+    return <Screen viewport={viewport} />;
+  },
+  variants: [
+    {
+      slug: "member",
+      title: "Publish with the CLI · Private on the free plan, as a member",
+      description:
+        "The same choice on the CLI form read by a member: only an owner opens Billing, so Ask an owner to upgrade to Team stands where Open billing would be, and Create project waits disabled. Static controls depict the documented action; no live writes occur.",
+      tags: ["product", "folio", "account", "plan-member"],
+      props: { state: "member" },
+    },
+    {
+      slug: "team",
+      title: "Publish with the CLI · Team",
+      description:
+        "A workspace on Team: the choice starts at Private, the plan's default, with its line and no plan line, and Create project creates the project private and leads to the finished project, which reads Private and, because the project cannot build, leads with Publish from CI. Static controls depict the documented action; no live writes occur.",
+      tags: ["product", "folio", "account", "team"],
+      props: { state: "team" },
+    },
+  ],
 });

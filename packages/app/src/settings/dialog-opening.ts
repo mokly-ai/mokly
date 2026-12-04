@@ -15,9 +15,11 @@ import type { SettingsScope } from "./scope";
  * What the dialog does with the page beneath it once its scope is read. Each
  * time the Billing pane opens over a product page, also by a switch to it
  * inside the open dialog, the tab records that page for the pane's workspace,
- * so a Checkout landing can return to it. Below the breakpoint the pane is a
- * full-screen route, so the query form hands over to it rather than rendering
- * nothing. That route replaces the page, so the record is made first.
+ * with the dialog's own keys, such as its project, beside it, so a Checkout
+ * landing can return to it with the same scope. Below the breakpoint the pane
+ * is a full-screen route, so the query form hands over to it rather than
+ * rendering nothing. That route replaces the page, so the record is made
+ * first.
  */
 export function useDialogOpening({
   open,

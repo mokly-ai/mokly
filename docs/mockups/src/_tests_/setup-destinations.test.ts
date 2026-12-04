@@ -1,7 +1,8 @@
 /**
  * The setup destinations: every link whose destination depends on whether the
- * workspace has a connected GitHub account, or on whether the new project can
- * build, takes that fact explicitly and lands on a drawing that agrees with it.
+ * workspace has a connected GitHub account, on whether the new project can
+ * build, or on its visibility, takes that fact explicitly and lands on a
+ * drawing that agrees with it.
  */
 
 import assert from "node:assert/strict";
@@ -23,15 +24,19 @@ const installations: readonly Installation[] = [
   "absent",
 ];
 
+/** Each pair of the new project's builds and visibility, and where it lands. */
+const finishedProjects = [
+  ["available", "public", "product/account/project-created"],
+  ["unavailable", "public", "product/account/project-created/empty"],
+  ["available", "private", "product/account/project-created/private"],
+  ["unavailable", "private", "product/account/project-created/private-cli"],
+] as const;
+
 test("each destination is a drawn page chosen by the context it is given", () => {
   const drawn = new Set(inventoryPages().map(({ path }) => path));
   for (const installation of installations)
     for (const path of [setupStep(installation), cliForm(installation)])
       assert.ok(drawn.has(path), installation + " " + path);
-  for (const builds of ["available", "unavailable"] as const)
-    assert.ok(drawn.has(projectCreated(builds, "public") ?? ""), builds);
-  const privateProject = projectCreated("available", "private");
-  assert.ok(drawn.has(privateProject ?? ""), "private");
   assert.deepEqual(installations.map(setupStep), [
     "product/account/choose-repository",
     "product/account/install-app",
@@ -42,18 +47,13 @@ test("each destination is a drawn page chosen by the context it is given", () =>
     "product/account/choose-repository/cli/empty",
     "product/account/choose-repository/cli/empty",
   ]);
-  assert.equal(
-    projectCreated("available", "public"),
-    "product/account/project-created",
-  );
-  assert.equal(
-    projectCreated("unavailable", "public"),
-    "product/account/project-created/empty",
-  );
-  // A private project reads Private on its own drawing of the running build,
-  // and no drawing shows a private project that cannot build.
-  assert.equal(privateProject, "product/account/project-created/private");
-  assert.equal(projectCreated("unavailable", "private"), undefined);
+  // A private project reads Private on a drawing of its own, of the running
+  // build or, for a project that cannot build, of nothing publishing yet.
+  for (const [builds, visibility, path] of finishedProjects) {
+    const where = builds + " " + visibility;
+    assert.equal(projectCreated(builds, visibility), path, where);
+    assert.ok(drawn.has(path), path);
+  }
 });
 
 test("the CLI form a workspace reaches goes back where it came from and claims only what is done", () => {
@@ -89,14 +89,25 @@ test("each creation link lands on the finished project its build context draws",
       ).map(destination),
       [projectCreated("unavailable", "public")],
     );
-    // On Team the step creates the project private, so it lands on the
-    // finished project that reads Private.
+    // On Team each form creates the project private, so it lands on the
+    // finished project that reads Private, which cannot build when the CLI
+    // form created it.
     assert.deepEqual(
       links(
         drawnPage("product/account/choose-repository/private/team", viewport),
         "Create project",
       ).map(destination),
       [projectCreated("available", "private")],
+    );
+    assert.deepEqual(
+      links(
+        drawnPage(
+          "product/account/choose-repository/cli/private/team",
+          viewport,
+        ),
+        "Create project",
+      ).map(destination),
+      [projectCreated("unavailable", "private")],
     );
   }
 });

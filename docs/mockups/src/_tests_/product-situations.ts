@@ -86,10 +86,18 @@ export const pendingSituationPaths = productSituations
   .flatMap((situation) => situationStatePaths(situation));
 
 /**
- * Situation screens whose plan keeps a control disabled, such as Create
- * project while Private is chosen on the free plan. The disabled control is
- * drawn on purpose, as it is in an empty or loading state.
+ * The label of the control that the plan keeps disabled on each situation
+ * screen that draws one, such as Create project while Private is chosen on
+ * the free plan. That control is drawn disabled on purpose, as it is in an
+ * empty or loading state. Every other control of the screen is not.
  */
-export const gatedSituationPaths = productSituations
-  .filter((situation) => "gated" in situation && situation.gated)
-  .flatMap((situation) => situationStatePaths(situation));
+export const gatedControls: ReadonlyMap<string, string> = new Map(
+  productSituations.flatMap((situation) =>
+    "gated" in situation
+      ? situationStatePaths(situation).map((path): [string, string] => [
+          path,
+          situation.gated,
+        ])
+      : [],
+  ),
+);

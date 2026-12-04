@@ -6,7 +6,7 @@ import { replaceAddress } from "../navigation/address";
 import { resolveHome } from "../navigation/destinations";
 import { projectPath, settingsPath } from "../navigation/paths";
 
-import { takeBillingReturn } from "./billing-return";
+import { reopenAddress, takeBillingReturn } from "./billing-return";
 import type { SurfaceId } from "./panes";
 import { landingOf } from "./panes/billing-stripe";
 import type { Landing } from "./panes/billing-stripe";
@@ -20,10 +20,12 @@ import type { SettingsScope } from "./scope";
  * canonical address; on a wide one it hands over to the dialog, over the
  * project the scope names, or else over the workspace's destination. A
  * Checkout landing with a live record of the page beneath the Billing pane
- * hands over to that page instead. The route draws the dialog's wait until
- * then, with its own ways out, so a destination that is read hands over only
- * while the route is still shown: a reader who left meanwhile stays where
- * they went.
+ * hands over to that page instead, with the dialog's recorded keys back on
+ * it, so the pane reads the workspace whose Checkout ended, also over a page
+ * that names that workspace only through the dialog's project. The route
+ * draws the dialog's wait until then, with its own ways out, so a destination
+ * that is read hands over only while the route is still shown: a reader who
+ * left meanwhile stays where they went.
  */
 export function useLayerAddress({
   compact,
@@ -79,7 +81,7 @@ export function useLayerAddress({
         ? takeBillingReturn(workspace.id, Date.now())
         : undefined;
     if (recorded !== undefined) {
-      replaceAddress(router, paneQuery(recorded, requested, search));
+      replaceAddress(router, reopenAddress(recorded, requested, search));
       return;
     }
     const resolvedProject = scope.value.project;
@@ -133,7 +135,9 @@ function useCompactReturn(
     if (!compact || landing === undefined || scope.status !== "ready") return;
     const workspace = scope.value.workspace;
     if (!workspace) return;
-    recorded.current ??= { page: takeBillingReturn(workspace.id, Date.now()) };
+    recorded.current ??= {
+      page: takeBillingReturn(workspace.id, Date.now())?.page,
+    };
     const page = recorded.current.page;
     if (page === undefined) return;
     if (landing === "success" && workspace.plan !== "team") return;

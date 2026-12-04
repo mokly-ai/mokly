@@ -1,0 +1,56 @@
+# The setup Free gate outlives an outside upgrade
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from the finding check of finding 15 of the round 2 review of `calummoore/public-private-choice-95pl`. The check found this problem beside that finding and gave it the check's option D. Option A here is that option D. `plans/follow-ups/downgrade-leaves-private-create-enabled.md` holds the finding itself.
+- **Location:** `Resolved` in `packages/app/src/screens/app/workspace-route.tsx:70-75`, the one workspace read of both setup forms. The Free gate is `planGates` and its use in `VisibilityChoice`, in `packages/app/src/screens/account/visibility-choice.tsx:25-27` and `:68-70`, and the `disabled` of **Create project** in `packages/app/src/screens/account/choose-repository-screen.tsx:278-280` and `packages/app/src/screens/account/cli-form-screen.tsx:212`. The read to copy is `useLatestPublication` in `packages/app/src/viewer/latest.ts:55-80`, which listens for `visibilitychange` at line 74. The desktop focus read is `onShellFocus` in `packages/app/src/navigation/shell-focus.ts`.
+- **Reason:** The fix rule defers a Medium product bug that needs a rare timing: the plan moves to Team outside the tab while a form stays open, and a reload already clears the gate with the answers kept.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Setup forms:** step 3 of project setup. The repository step at `/{workspace}/-/new` links an installed repository. The CLI form at `/{workspace}/-/new/cli` names a repository for the Mokly CLI.
+  - **Free gate:** what a setup form shows while Private is chosen on Free: a plan line under the choice, a way on for the reader's role, and a disabled **Create project**.
+  - **Workspace scope:** the invalidation key of `workspaceResourceScope` in `packages/app/src/data/resource-invalidation.tsx`. Its invalidation makes each mounted read with that key read again.
+- **Background:**
+  - On 2026-12-03 Cal chose that both setup forms offer a Public and Private choice. On Free, Private shows "Private projects are on Team." under the choice. An owner gets **Open billing**, which opens the Billing pane over the form. Everyone else gets "Ask an owner to upgrade to Team." **Create project** stays disabled until the plan is Team.
+  - `planGates(workspace.plan, visibility)` decides the Free gate. Both forms take `workspace` from `WorkspaceRoute`, which also serves the install step and the home redirect. It reads the workspace once, when the route opens, and tags the read with the workspace scope.
+  - Only an invalidation of the workspace scope, a reload or a new route reads the workspace again. `useResource` in `packages/app/src/data/use-resource.ts` keeps a ready value while it reads the same key again, so a read again keeps the form and its answers on screen.
+  - A read of the route that fails replaces the form with **Workspace couldn’t load** and its **Try again**. A refusal with `not-found` or `permission-denied` sends the reader to the dashboard.
+  - An upgrade in the same tab reaches the form. `useReconcilePlan` in `packages/app/src/settings/panes/billing-reconcile.ts` invalidates the workspace scope when a Billing read reports Team. A Checkout landing returns to the form with the Billing pane over it, as Cal chose on 2026-12-03.
+  - An upgrade outside the tab does not reach the form in a browser tab. Examples are an owner in another browser, another tab, and the desktop app.
+  - In the desktop app, `onShellFocus` calls a listener each time the window gets focus. A browser tab is never the desktop shell. These listeners read the workspace again on that focus:
+    - The install step invalidates the workspace scope, at `packages/app/src/screens/account/install-screen.tsx:246-253`.
+    - The GitHub pane and the GitHub fact of the Workspace pane invalidate it, at `packages/app/src/settings/panes/github-pane.tsx:183-184` and `packages/app/src/settings/panes/workspace-github.tsx:45-47`.
+    - The Billing pane reads billing again through `useFocusReads` in `packages/app/src/settings/panes/billing-watch.ts`, and a Team read invalidates the workspace scope through `useReconcilePlan`.
+  - So in the desktop app, a form learns of the upgrade on a window focus only while the settings dialog over it shows one of those panes.
+  - `useLatestPublication` asks again every `latestPollIntervalMs`, one minute, and when the tab becomes visible. It asks only while the tab is visible. It does not listen for window focus.
+  - The draft keeps the answers in session storage, so a reload shows the form on Team with the answers kept. The spec "the CLI form chooses who opens the project as the repository step does" in `packages/app/src/_tests_/visibility-choice.spec.ts` opens the form again after `upgradeToTeam` to see Team.
+- **Problem:** When the workspace moves to Team outside the tab, an open form keeps the Free gate, and **Create project** stays disabled. A reader who is not an owner still reads "Ask an owner to upgrade to Team." In a browser tab, only a reload or a new route shows Team.
+- **Screenshot:** None, because the finding check was read-only, and nobody reproduced it in a browser. A picture would show a member's form with Private chosen after an owner upgraded in another browser, and box the plan line and the disabled **Create project**.
+- **Impact if no action:** A member who asked an owner to upgrade sees no change after the upgrade, and can believe that the upgrade failed. The member must reload the page to create the private project.
+- **Root question:** How does an open setup form learn that its workspace moved to Team outside the tab?
+- **Options:**
+  - **A.** In `WorkspaceRoute`, read the workspace again with the read's own `reload` when the tab becomes visible or the window gets focus. Each route that `WorkspaceRoute` serves then follows a plan change when the reader comes back to the tab. `useLatestPublication` wakes on `visibilitychange` in the same way. Effort: Small.
+    - In the desktop app, the install step then reads the workspace twice on a focus, because its own `useShellFocus` also invalidates the workspace scope. A can take that read over.
+    - A read that fails on focus replaces the form with **Workspace couldn’t load**, and the draft keeps the answers. A misses a change while the tab keeps focus.
+    - Regression test: a browser spec for each setup form beside the visibility specs in `packages/app/src/_tests_/visibility-choice.spec.ts`. Choose Private on Free, and call `upgradeToTeam` of `packages/app/src/_tests_/database-fixture.ts` while the form stays open. Fire `visibilitychange` as `packages/app/src/_tests_/builds.spec.ts:140-146` does. Expect no plan line, an enabled **Create project**, and the answers kept.
+  - **B.** A, and also read the workspace every minute while a form shows the Free gate and the tab is visible, as `useLatestPublication` does. B also learns of an upgrade while the tab keeps focus. It costs one workspace read a minute for each open form with the gate. Effort: Small.
+  - **C.** Give the Free gate a **Check again** control that reads the workspace again, as the delayed state of the Billing pane offers **Check again** in `packages/app/src/settings/panes/billing-pane.tsx:209`. The billing copy and the mockups must gain the control first, and the reader must know to press it. Effort: Medium.
+  - **D.** In `ResourceInvalidationProvider`, read every mounted read with a workspace or a project scope again on window focus or tab visibility. Each screen that draws the plan from such a read then follows a plan change, such as the Workspace pane and the Team card of the viewer. Effort: Medium.
+    - The Billing pane draws the plan from its own billing read, which has neither scope, at `packages/app/src/settings/panes/billing-pane.tsx:64-68`. So D does not read it again.
+    - Each focus also reads lists again, such as the repository list of the repository step, which disables **Create project** while it reads. D changes what every screen does on focus, beyond the setup forms that the decision of 2026-12-03 covers, so it needs the user.
+  - **E.** The API tells each open tab of a plan change, and the tab invalidates the workspace scope. The app has no push channel today, so E needs a new server part and a new client part. Effort: Large.
+- **Left out:** Change nothing. The reader must know to reload, and nothing on the form says so, so it fails the goal.
+- **Wider fix:** D. It makes every screen that draws the plan from a workspace or a project read follow a plan change outside the tab. It needs the user. Within the routes of `WorkspaceRoute`, A is the structural fix.
+- **Previous examples:**
+  - The install step reads the workspace again on a window focus in the desktop app, at `packages/app/src/screens/account/install-screen.tsx:246-253`.
+  - `useLatestPublication` in `packages/app/src/viewer/latest.ts:55-80` asks again when the tab becomes visible.
+  - `useFocusReads` in `packages/app/src/settings/panes/billing-watch.ts` reads billing again on a window focus in the desktop app.
+- **Related:**
+  - `plans/follow-ups/downgrade-leaves-private-create-enabled.md`, the same workspace read that does not follow a plan change, in the other direction. Its fix reads the workspace again after a refused create. That fix does not help here, because a form with the Free gate sends no create. A here also catches a downgrade when the reader comes back to the tab, but not while the tab keeps focus.
+  - `plans/follow-ups/plan-refusal-outlives-upgrade.md`, the same symptom in the viewer: plan guidance that stays after an upgrade. Part of its cause is the same: after an upgrade outside the tab, the project read of the viewer and its `publishingAllowed` stay old until a reload. A does not reach the viewer, but D does.
+  - `plans/follow-ups/account-shell-remounts-drop-focus.md`, the same code. Its option D changes how `WorkspaceRoute` and `Resolved` draw their states, and A here adds the read again to `WorkspaceRoute`. The later branch adapts to the earlier one.
+- **Recommendation:** A. It reads the plan when a reader who asked an owner comes back to the tab, with no read while the tab is hidden, and it follows the visibility read that the viewer already makes. D best protects the codebase, but it needs the user.
+- **Action:** fix after merge, apply A, because the fix rule defers a Medium product bug that needs a rare timing, and a reload already clears the gate with the answers kept.
+  - A needs no user decision. Cal's decision of 2026-12-03 keeps **Create project** disabled only until the plan is Team, and A lets the setup routes see that plan when the reader comes back. A failed read again shows the existing failure state of the route, as a read again after an upgrade in the same tab does today.
+  - The branch that applies A records D as its own item, because D needs the user.

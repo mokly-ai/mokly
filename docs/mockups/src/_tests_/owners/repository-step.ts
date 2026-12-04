@@ -37,7 +37,7 @@ export const repositoryStepOwners = {
       "screens/account/visibility-choice.tsx",
     ],
   },
-  // Private chosen on the free plan and the step on Team: the step's own
+  // Private chosen on the free plan and the form on Team: each form's own
   // drawings. The owner's Open billing is the plan consequence's, which every
   // surface draws through its one shared part.
   "product/account/choose-repository/private": {
@@ -83,6 +83,20 @@ export const repositoryStepOwners = {
       "screens/account/cli-form-screen.tsx",
       "screens/account/visibility-choice.tsx",
       "components/plan-consequence.tsx",
+    ],
+  },
+  "product/account/choose-repository/cli/private/member": {
+    region: "panelled",
+    files: [
+      "screens/account/cli-form-screen.tsx",
+      "screens/account/visibility-choice.tsx",
+    ],
+  },
+  "product/account/choose-repository/cli/private/team": {
+    region: "panelled",
+    files: [
+      "screens/account/cli-form-screen.tsx",
+      "screens/account/visibility-choice.tsx",
     ],
   },
   // The project's address is drawn by the part both project forms share: the

@@ -133,7 +133,8 @@ function ProjectCreatedBody({
  * project's name, which the answer decides, so the heading holds a bar of its
  * line height, and screen readers hear the heading name the read. The free
  * plan's projects are public, so every drawing is a public project but the
- * one that the repository step creates on Team.
+ * two that the setup forms create on Team: the repository step's, whose
+ * build runs, and the CLI form's, which cannot build.
  */
 function ProjectCreatedPage({
   state,
@@ -203,6 +204,22 @@ export function ProjectCreatedPrivateScreen(_props: { viewport: Viewport }) {
       state="default"
       visibility="private"
       screen="product/account/project-created/private"
+    />
+  );
+}
+
+/**
+ * A private project, which the CLI form creates on Team: it has no repository
+ * link and cannot build, so nothing is publishing and the CI setup guide
+ * leads, as for any project made with the CLI, and its visibility reads
+ * Private.
+ */
+export function ProjectCreatedPrivateCliScreen(_props: { viewport: Viewport }) {
+  return (
+    <ProjectCreatedPage
+      state="empty"
+      visibility="private"
+      screen="product/account/project-created/private-cli"
     />
   );
 }
