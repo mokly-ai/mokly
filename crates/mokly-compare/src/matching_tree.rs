@@ -1,4 +1,5 @@
 //! Adapt composed ownership annotations to the pure CSS document arena.
+//! Ignore-region content stays in the arena, marked, so that selectors see the rendered structure.
 
 use std::collections::BTreeMap;
 
@@ -61,6 +62,7 @@ impl Context<'_> {
         let mut roots = regions.clone();
         let mut instance_inputs = BTreeMap::<String, ContainmentPath>::new();
         let mut owner = owner.clone();
+        let mut ignored = false;
         let mut pending: Vec<_> = nodes
             .iter()
             .rev()
@@ -74,11 +76,13 @@ impl Context<'_> {
                     previous_inputs,
                     previous_roots,
                     previous_owner,
+                    previous_ignored,
                 ) => {
                     regions = previous_regions;
                     inputs = previous_inputs;
                     roots = previous_roots;
                     owner = previous_owner;
+                    ignored = previous_ignored;
                     continue;
                 }
             };
@@ -88,7 +92,19 @@ impl Context<'_> {
                     let previous_inputs = inputs.clone();
                     let previous_roots = roots.clone();
                     let next_owner = match &region.kind {
-                        RegionKind::Ignore { .. } => continue,
+                        RegionKind::Ignore { .. } => {
+                            pending.push(Step::Restore(
+                                previous_regions,
+                                previous_inputs,
+                                previous_roots,
+                                owner.clone(),
+                                ignored,
+                            ));
+                            ignored = true;
+                            pending
+                                .extend(children.iter().rev().map(|node| Step::Node(node, parent)));
+                            continue;
+                        }
                         RegionKind::Root { path } | RegionKind::Instance { path, .. } => {
                             let path = mapped(path, self.paths);
                             let containment = Containment {
@@ -147,6 +163,7 @@ impl Context<'_> {
                         previous_inputs,
                         previous_roots,
                         owner,
+                        ignored,
                     ));
                     owner = next_owner;
                     pending.extend(children.iter().rev().map(|node| Step::Node(node, parent)));
@@ -167,6 +184,7 @@ impl Context<'_> {
                         regions: regions.clone(),
                         input_regions: inputs.clone(),
                         owner: owner.clone(),
+                        ignored,
                     });
                     if let Some(parent) = parent {
                         self.tree.elements[parent].children.push(index);
@@ -199,6 +217,7 @@ enum Step<'a> {
         ContainmentPath,
         ContainmentPath,
         EvidenceOwner,
+        bool,
     ),
 }
 
@@ -213,3 +232,7 @@ mod input_storage_tests;
 #[cfg(test)]
 #[path = "_tests_/supplier_identity_tests.rs"]
 mod supplier_identity_tests;
+
+#[cfg(test)]
+#[path = "_tests_/ignored_matching_tests.rs"]
+mod ignored_matching_tests;
