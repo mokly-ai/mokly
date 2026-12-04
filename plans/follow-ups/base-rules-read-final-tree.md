@@ -145,10 +145,17 @@
   - `foreign_plaintext_components_keep_later_escaped_text_inert`, in
     `crates/mokly-html/src/_tests_/foreign_plaintext_tests.rs`, covers another
     change of element placement after a component inside `<svg>`.
-- **Related:** [preview-srcdoc-data-base.md](./preview-srcdoc-data-base.md):
-  the same cause in the viewer. Its snapshot presentation also reads a
-  `<base>` that HTML ignores. Its option B, one shared table of base cases,
-  can also test the one lookup of option C here.
+- **Related:**
+  - [preview-srcdoc-data-base.md](./preview-srcdoc-data-base.md): the same
+    cause in the viewer. Its snapshot presentation also reads a `<base>` that
+    HTML ignores. Its option B, one shared table of base cases, can also test
+    the one lookup of option C here.
+  - [storybook-merge-small-costs.md](./storybook-merge-small-costs.md): the
+    same `validate` sequence in `crates/mokly-graph/src/rendering.rs`. Its
+    option A moves the asset token search into a walk of the final tree,
+    before the URL policy check. The asset base check after that search reads
+    `first_base_href`, which C here replaces. A change for either item must
+    keep the order that the other needs. Neither item waits for the other.
 - **Recommendation:** C. It fixes each case, a base that a component returns
   inside `<svg>` included, and it leaves one lookup for both base rules. D
   best protects the codebase, because the compiler then keeps every

@@ -110,9 +110,27 @@
     the mixed field for every repository.
 - **Related:**
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
-    the same code. Its option B adds a report mode to the listing helper, whose
-    list option B here changes.
-  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same field. Its option B limits the **Action** field to one sentence, and option B here reads the outcome of that field, the words before its first comma.
+    the same code. Its option B adds a report mode to the listing helper,
+    whose list option B here changes.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md):
+    the same field. Its option B limits the **Action** field to one
+    sentence. Option B here reads the outcome of that field, the words
+    before its first comma.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    the same page. Its option C adds a rule for copied claims to
+    `references/follow-up-items.md` and fields to the placeholders of
+    `templates/follow-up.md`, where C and D here change the wording of the
+    Kind field. One pull request to the skills repository can carry both.
+    Neither item waits for the other.
+  - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md):
+    the same fix. Its option B also makes `follow-ups.sh` print the outcome
+    of each **Action** line beside the kind, as option B here does. Both ask
+    how the list shows pending choices, so one change of the script can
+    serve both. Neither item waits for the other.
+  - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md):
+    a weak link, the same script. Its option B changes the score of
+    `follow-ups.sh`, and option B here changes its list. Neither item waits
+    for the other.
 - **Recommendation:** B. It shows every pending choice at once,
   reads the field that is already the authority, and needs no migration.
   D best separates origin and approval state as data, but it is Large, and

@@ -55,7 +55,16 @@
   would leave the repository, and a later change could repeat them.
 - **Wider fix:** A. One listed kind keeps every later record correct.
 - **Previous examples:** none outside these records.
-- **Related:** [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same file. Its option B changes the **Reason** and **Action** placeholders of `skills/plans/templates/follow-up.md`, to which option A here adds a kind.
+- **Related:**
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md):
+    the same template. Its option B changes the **Reason** and **Action**
+    placeholders of `skills/plans/templates/follow-up.md`, where option A
+    here adds a kind.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    a weak link, the same template. Its option C adds fields to the
+    placeholders of `skills/plans/templates/follow-up.md`, where option A
+    here adds a kind. One pull request to the skills repository can carry
+    both changes. Neither item waits for the other.
 - **Recommendation:** A. It keeps the records where speed work looks first,
   and it stops them from counting as open work.
 - **Action:** ask the user, because option A changes the shared `plans`

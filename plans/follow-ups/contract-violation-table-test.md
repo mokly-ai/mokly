@@ -125,49 +125,55 @@
 - **Wider fix:** D. Each later variant then needs its own
   rejected document.
 - **Previous examples:** None found, as the review of PR #223 recorded.
-- **Related:** `plans/follow-ups/readers-keep-separate-version-gates.md`:
-  the same tests. Its option A can move the shared corpus case
-  `root-array` from `shape` to `version`, so the rejected document of
-  `ElementShape` in that case can change.
-  `plans/follow-ups/repository-path-rule-copies-differ.md`: the same file.
-  Its option B makes the `sourcePath` check of
-  `crates/mokly-model/src/public_validation.rs` reject a NUL, which gives
-  `SourcePath`, a variant that no test names, a new rejected document.
-  `plans/follow-ups/index-source-path-accepts-nul.md`: the same variant. It
-  holds the choice of that option B, and its own option B gives `SourcePath`
-  the same new rejected document.
-  `plans/follow-ups/region-placement-repeats-region-order.md`: the same
-  variant. Its option D removes `ElementPlacement` and its rejected maps in
-  `cases.json`, so the enum then has 68 variants, and the tests name 35 of
-  them.
-  `plans/follow-ups/tag-checksum-work-bypasses-budget.md`: the same enum.
-  Its options A and D give the element map reader `element_map::read` a
-  typed limit error. When that error is a new `ContractViolation` variant,
-  the enum has 70 variants, and the counts of this item change.
-  `plans/follow-ups/region-key-form-and-owner-order-unchecked.md`: the same
-  variants. Its option D reports the region key form and the root position
-  with `ElementRegion`, and the owner order with a new variant, so the enum
-  then has 70 variants. Its option F removes `ElementRegion` and
-  `ElementPlacement` with the region table. Either option changes the
-  counts of this item.
-  `plans/follow-ups/map-reader-skips-numbering-exclusions.md`: the same
-  enum. Its option A can add a variant for the two numbering rules, so the
-  counts of this item change with it.
-  `plans/follow-ups/map-decoding-can-exhaust-host-memory.md`: the same
-  enum. Its options A and E give the element map reader a typed limit
-  result. When that result is a new `ContractViolation` variant, the enum
-  has 70 variants, and the counts of this item change.
-  `plans/follow-ups/colon-source-paths-break-the-index.md`: the same file
-  and the same variant. Its option B changes the `sourcePath` check at
-  lines 170-180 of `crates/mokly-model/src/public_validation.rs`, so the
-  citations of the tag rule at lines 181-192 and line 183 here move.
-  `SourcePath`, the result of that check, is one of the 31 variants that no
-  test names.
-  `plans/follow-ups/index-readers-accept-misplaced-story.md` and
-  `plans/follow-ups/index-readers-accept-any-story-url.md`: the same reader
-  contract. Each asks for a new rejection of the `story` field, with a new
-  `ContractViolation` variant. Under A or D here, each such variant needs its
-  own rejected document.
+- **Related:**
+  - `plans/follow-ups/readers-keep-separate-version-gates.md`: the same tests.
+    Its option A can move the shared corpus case `root-array` from `shape`
+    to `version`, so the rejected document of `ElementShape` in that case
+    can change.
+  - `plans/follow-ups/repository-path-rule-copies-differ.md`: the same file.
+    Its option B makes the `sourcePath` check of
+    `crates/mokly-model/src/public_validation.rs` reject a NUL, which gives
+    `SourcePath`, a variant that no test names, a new rejected document.
+  - `plans/follow-ups/index-source-path-accepts-nul.md`: the same variant. It
+    holds the choice of that option B, and its own option B gives
+    `SourcePath` the same new rejected document.
+  - `plans/follow-ups/region-placement-repeats-region-order.md`: the same
+    variant. Its option D removes `ElementPlacement` and its rejected maps
+    in `cases.json`, so the enum then has 68 variants, and the tests name
+    35 of them.
+  - `plans/follow-ups/tag-checksum-work-bypasses-budget.md`: the same enum.
+    Its options A and D give the element map reader `element_map::read` a
+    typed limit error. When that error is a new `ContractViolation`
+    variant, the enum has 70 variants, and the counts of this item change.
+  - `plans/follow-ups/region-key-form-and-owner-order-unchecked.md`: the
+    same variants. Its option D reports the region key form and the root
+    position with `ElementRegion`, and the owner order with a new variant,
+    so the enum then has 70 variants. Its option F removes `ElementRegion`
+    and `ElementPlacement` with the region table. Either option changes
+    the counts of this item.
+  - `plans/follow-ups/map-reader-skips-numbering-exclusions.md`: the same
+    enum. Its option A can add a variant for the two numbering rules, so
+    the counts of this item change with it.
+  - `plans/follow-ups/map-decoding-can-exhaust-host-memory.md`: the same
+    enum. Its options A and E give the element map reader a typed limit
+    result. When that result is a new `ContractViolation` variant, the enum
+    has 70 variants, and the counts of this item change.
+  - `plans/follow-ups/colon-source-paths-break-the-index.md`: the same file
+    and the same variant. Its option B changes the `sourcePath` check at
+    lines 170-180 of `crates/mokly-model/src/public_validation.rs`, so the
+    citations of the tag rule at lines 181-192 and line 183 here move.
+    `SourcePath`, the result of that check, is one of the 31 variants that
+    no test names.
+  - `plans/follow-ups/index-readers-accept-misplaced-story.md` and
+    `plans/follow-ups/index-readers-accept-any-story-url.md`: the same reader
+    contract. Each asks for a new rejection of the `story` field, with a new
+    `ContractViolation` variant. Under A or D here, each such variant needs
+    its own rejected document.
+  - [render-tests-bare-error-checks.md](./render-tests-bare-error-checks.md):
+    options that interact. Its options B and C also change the `is_err()`
+    mutation tables that A and D here rebuild as one table test. The branch
+    that lands second keeps the tables of the first. Neither item waits for the
+    other.
 - **Recommendation:** A. It is the test that the review proposed,
   and it gives every rule a rejected document without a new rejection. D
   best protects the codebase, but its exhaustive `match` adds a compile-time

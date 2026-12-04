@@ -290,6 +290,11 @@
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): a
     shared wider fix. Its option B keeps the list of the places that classify
     an env candidate complete, once `vite-env-fifo-candidate.md` adds it.
+  - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
+    the same class and fix, for other items. It re-anchors pointers onto
+    `crates/mokly-render/src/bundle_style_roots.rs` and
+    `packages/mokly/src/sidecar/vite-css-transform.ts` at a later commit. One
+    branch can fix both, and neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

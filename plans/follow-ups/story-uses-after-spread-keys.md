@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-25, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan.
-- **Location:** `packages/mokly/src/sidecar/jsx-module-source.ts:10-58`, the `jsxModuleSource` function, `packages/mokly/src/sidecar/plugins.ts:143-159`, in the `consumerPlugins` function, and `packages/mokly/src/sidecar/vite-plugin.ts:171-177`, in the `load` hook of `moklyVitePlugin`.
+- **Location:** `packages/mokly/src/sidecar/jsx-module-source.ts:10-68`, the `jsxModuleSource` function, `packages/mokly/src/sidecar/plugins.ts:143-159`, in the `consumerPlugins` function, and `packages/mokly/src/sidecar/vite-plugin.ts:171-177`, in the `load` hook of `moklyVitePlugin`.
 - **Reason:** The record of story component uses works for every other JSX form, and a facade for `react` touches both compile paths.
 
 - **Source:** Design.

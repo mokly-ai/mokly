@@ -74,6 +74,10 @@
     from A already stores path results within each render. B would store
     them across renders. Both would use the new path rule. The two items
     can proceed independently.
+  - `plans/follow-ups/storybook-merge-small-costs.md`: its option B adds a
+    memo of `normalizeName` results for the whole sidecar process, a memo
+    that keeps state across renders. So that option waits for the answer
+    here.
 - **Recommendation:** B, when the user confirms that a memo of a check is
   not a cache of render results. Otherwise C, because A is already in place.
 - **Action:** ask the user, because the task excluded caches across views,

@@ -127,6 +127,10 @@
 - **Previous examples:** PR #222 fixed another Windows-only failure of a
   timing-layer test on 2026-10-28. Its cache mock was released on another
   thread. That failure had a different cause.
+- **Related:** [render-tests-bare-error-checks.md](./render-tests-bare-error-checks.md):
+  the same test. Its option A changes only the check of the failed `prepare`
+  at line 46 of `watch_lifetimes_tests.rs`, before the release wait that
+  flaked. Neither item waits for the other.
 - **Recommendation:** B. Keep the test unchanged until another failure
   gives evidence of the source. The basis is that 100 isolated Windows
   repetitions passed, and the audit found no later failure in Windows
