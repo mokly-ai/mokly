@@ -645,12 +645,17 @@ until the calendar month ends.
 
 ### 49. The reasons for decisions 13 and 14
 
-Cal chose **A** on 2026-12-03, and on 2026-12-04 asked for my reasons.
-Until he confirms them, the docs keep the reasons of the recommendations
-that he accepted:
-13 C, a new user can try the panel, and accounts made only to collect free
-credits get little; 14 A, it keeps Mokly's cost low, as Amp does, and a
-session survives an empty pool.
+Cal chose **A** on 2026-12-03, asked for my reasons on 2026-12-04, and
+confirmed them the same day (**A**). The reasons:
+
+- 13 C: a new user can try the agent at once, with no key and no payment.
+  Free has no monthly credits, so accounts made only to collect credits get
+  one trial credit. Team seats pay for the monthly credits, so the cost
+  grows with revenue, as Amp's plans do.
+- 14 A: Mokly pays for model use only when nobody has a login, which keeps
+  its cost low, as Amp does. A member who already pays for Claude uses that
+  login first. Each turn picks again, so a session goes on after an empty
+  pool once a login is added.
 
 ### 50. Which answers the gateway reads to the end: B
 
@@ -809,6 +814,17 @@ Decided 2026-12-04, Cal: **B**. The branch line of the Agent tab has **Open
 pull request**, as Conductive's GitHub banner has, and then links to the
 pull request. Not chosen: **A**, Claude opens it when asked. **C**, a draft
 pull request after the first push.
+
+### 174. When commits reach GitHub: C
+
+Decided 2026-12-04, Cal, in his words: "lets not tell claude when to push or
+not, so it uses its default". The base prompt says nothing about commits or
+pushes, so Claude commits and pushes when the member asks, or by its own
+default. The live screens never wait for a push, because `mokly connect`
+serves the sandbox's files. Accepted cost: under 151 A a lost sandbox loses
+the work since the last push, and Open pull request (177 B) carries only the
+pushed commits. Not chosen: **A**, push at the end of each turn. **B**,
+commit each turn and push on Open pull request.
 
 ### 175. Closing a session tab: C
 
