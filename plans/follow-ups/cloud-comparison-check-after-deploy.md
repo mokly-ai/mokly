@@ -19,7 +19,7 @@
     `static/mokly-generated/{viewRoute}`, beside the comparison generation.
   - **Marked view:** a view whose entry detail carries `sameDocument: true`,
     because its before bytes equal its current page, under
-    `docs/protocol/mokly-comparison-panes.md:57-65`.
+    `docs/protocol/mokly-comparison-panes.md:59-67`.
   - **main-preview:** the Mokly Cloud environment that each push to `main`
     deploys.
 - **Background:**
@@ -37,7 +37,7 @@
     (Presentation) states these rules.
   - The previous version of a removed screen reads the removed entry detail
     and the before snapshots from the comparison generation, under
-    `docs/protocol/mokly-removed-previews.md:76-84` and `:164-175`.
+    `docs/protocol/mokly-removed-previews.md:78-90` and `:166-175`.
   - A stylesheet change alone keeps the markup of each view, so the build
     marks each view that the change reaches.
     `tests/static_changes_same_document.test.ts:72-81` shows this. A
@@ -62,7 +62,7 @@
     `docs/ops/environment.md:13-15` and `:49-53`.
   - The catalogue server serves each publication at
     `p-{publication UUID}.{catalogue domain}`, under
-    `docs/protocol/cloud/catalogue-hosting.md:17`. The app has another
+    `docs/protocol/cloud/catalogue-hosting.md:19`. The app has another
     origin, so each pane fetch needs a CORS answer. The CORS layer wraps each
     catalogue route, at `crates/mkc-catalogue-server/src/router.rs:50-51`.
     `docs/protocol/cloud/catalogue-delivery.md:28-29` allows CORS with
@@ -78,7 +78,7 @@
   - The upload must name the repository and the exact config path of the
     project, under `docs/protocol/cloud/publication-ingest.md:19-21`. Both
     are read-only after creation, under
-    `docs/protocol/cloud/product-accounts-and-roles.md:150-153`. A workspace
+    `docs/protocol/cloud/product-accounts-and-roles.md:153-156`. A workspace
     holds one project for each repository and config path, under
     `docs/protocol/cloud/platform-model.md:205-207`.
   - Released CLIs write "after" copies until an npm release holds the merge.
@@ -146,7 +146,7 @@
   7. Open `example/screens/welcome`, then `example/team/members`. For each,
      open the Changes tab of the right panel. Choose Side by side, then
      Overlay. The keys 2 and 3 choose them, under
-     `docs/guides/catalogue/changes.md:132-138`.
+     `docs/guides/catalogue/changes.md:133-139`.
   8. In the network panel and the console, check each comparison:
      - Both panes load. No pane request fails, and the console shows no CORS
        error.

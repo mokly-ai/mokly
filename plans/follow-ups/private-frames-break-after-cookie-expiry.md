@@ -37,5 +37,6 @@
   - [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): the same code. Its option B sends the frame errors that the viewer drops today to `onError`, which would make the first **Left out** line here false.
   - `plans/follow-ups/desktop-smoke-frame-error-flaky.md`, same mechanism: its test makes the project private, and a frame page that answers 401 has no probe, so it is one candidate source of that flake.
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines: it lists the stale facts of this item that a later branch updates.
+  - `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`, the same gap: the viewer reports no frame failure to its host. Its option D puts the code of the cause on the frame element, not in an event, so the frame-failure event that **Left out** here names stays out.
 - **Recommendation:** D. It renews right before each read that needs the cookie, works after a tab sleeps, and keeps the five-minute limit. E protects the code best.
 - **Action:** ask the user, because D adds a renewal rule at the catalogue boundary that no requirement covers.

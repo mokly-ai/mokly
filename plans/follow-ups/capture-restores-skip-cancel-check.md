@@ -84,7 +84,7 @@
       `crates/mokly-compare/src/comparison_capture.rs:114-117`. Its `render`,
       at `crates/mokly-graph/src/session.rs:207-209`, runs
       `CancellableWorkers::document`, which checks cancellation first, at
-      `crates/mokly-cli/src/cancelled_work.rs:190-193`.
+      `crates/mokly-cli/src/cancelled_work.rs:198-201`.
   - After the writer, `projection_workspace::apply` runs at
     `comparison_output.rs:50`. For each removed screen and component, it
     reads the base usage of each view whose usage is ready, at

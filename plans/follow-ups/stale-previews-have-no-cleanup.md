@@ -20,8 +20,8 @@
 - **Left out:** A destroy on every merge of `main`. It would remove previews that reviewers still use.
 - **Wider fix:** None found.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/preview-pull-request-target-startup-failure.md`: the same code. Since 2026-12-02 23:45 UTC, every `pull_request_target` run of the preview workflow fails at startup. So unlabel or close destroys nothing until that item is fixed, and B here would remove previews without that event.
+- **Related:** [`plans/follow-ups/preview-pull-request-target-startup-failure.md`](https://github.com/mokly-ai/mokly/blob/f44456779a6728269a41c26433df633c8d2a1d86/plans/follow-ups/preview-pull-request-target-startup-failure.md), which #705 resolved on 2026-12-04: the same code. From 2026-12-02 23:45 UTC through 2026-12-04 11:14 UTC, GitHub stopped every `pull_request_target` run of the preview workflow at startup, so unlabel and close destroyed nothing. B here would remove previews also without that event.
 - **Recommendation:** B. An expiry rule removes the cost without manual work. The user has chosen neither the rule nor its age, and A stays valid under the current lifecycle.
-- **Action:** ask the user, because condition 2 holds: B adds behaviour that no requirement covers.
+- **Action:** ask the user, because B adds behaviour that no requirement covers.
 
 Source: [the post-merge notes](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/pr-preview-environments.md?plain=1#L610-L625) of the deleted plan.
