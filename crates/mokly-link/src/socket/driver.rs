@@ -3,11 +3,15 @@
 use futures_util::stream::{SplitSink, SplitStream};
 use futures_util::{FutureExt, SinkExt, StreamExt, future::BoxFuture};
 use tokio::io::{AsyncWriteExt, DuplexStream};
-use tokio::sync::{Notify, mpsc, watch};
+use tokio::sync::{Notify, mpsc};
+use tokio::task::consume_budget;
 use tokio::time::{Instant, MissedTickBehavior, interval_at, sleep_until};
 
-use crate::limits::{FRAME_TIMEOUT, MESSAGE_BYTES, PING_INTERVAL, PONG_TIMEOUT};
+use tokio_util::sync::CancellationToken;
 
+use crate::limits::{MESSAGE_BYTES, PING_INTERVAL};
+
+use super::lifecycle::{CloseRequest, Lifecycle};
 use super::pipe::{ByteStream, WriteBlocked, pipeline};
 use super::{Close, CloseCode, LinkEnd, Lost, Message, Socket, SocketError};
 
@@ -17,60 +21,54 @@ pub(crate) enum Role {
     Host,
 }
 
-#[derive(Clone)]
-pub(crate) struct CloseRequest {
-    pub(crate) close: Close,
-    pub(crate) drain_writes: bool,
-}
-
 enum Stop {
     Close(CloseRequest),
     End(LinkEnd),
 }
 
 impl Stop {
-    fn close(code: CloseCode) -> Self {
-        Self::Close(CloseRequest {
-            close: Close {
-                code,
-                reason: String::new(),
-            },
-            drain_writes: false,
-        })
+    fn close(code: CloseCode, deadline: Instant) -> Self {
+        Self::Close(CloseRequest::immediate(code, deadline))
     }
 }
 
 pub(crate) fn transport(
     socket: Box<dyn Socket>,
     role: Role,
-    close: watch::Receiver<Option<CloseRequest>>,
+    lifecycle: Lifecycle,
+    drained: Option<CancellationToken>,
 ) -> (ByteStream, BoxFuture<'static, LinkEnd>, WriteBlocked) {
     let (io, socket_io, blocked) = pipeline();
-    let driver = async move { drive(socket, role, close, socket_io.input, socket_io.output).await };
+    let driver = async move {
+        drive(
+            socket,
+            role,
+            lifecycle,
+            drained,
+            socket_io.input,
+            socket_io.output,
+        )
+        .await
+    };
     (io, Box::pin(driver), blocked)
 }
 
 async fn drive(
     socket: Box<dyn Socket>,
     role: Role,
-    mut close: watch::Receiver<Option<CloseRequest>>,
+    lifecycle: Lifecycle,
+    drained: Option<CancellationToken>,
     mut input: DuplexStream,
     mut output: mpsc::Receiver<bytes::Bytes>,
 ) -> LinkEnd {
     let (mut sink, mut stream) = socket.split();
-    let (seen, last_seen) = watch::channel(Instant::now());
+    lifecycle.start();
     let pong_pending = Notify::new();
     let pong_flushed = Notify::new();
     let stop = tokio::select! {
         biased;
-        stop = receive(&mut stream, &mut input, role, &seen, &pong_pending, &pong_flushed) => stop,
-        request = close.wait_for(Option::is_some) => {
-            match request.ok().and_then(|request| request.clone()) {
-                Some(request) => Stop::Close(request),
-                None => Stop::End(LinkEnd::Lost(Lost::Ended)),
-            }
-        }
-        stop = idle(role, last_seen) => stop,
+        stop = control(role, &lifecycle, drained) => stop,
+        stop = receive(&mut stream, &mut input, role, &lifecycle, &pong_pending, &pong_flushed) => stop,
         result = send(&mut sink, &mut output, role, &pong_pending, &pong_flushed) => {
             Stop::End(result)
         }
@@ -79,7 +77,9 @@ async fn drive(
     match stop {
         Stop::Close(request) => finish(&mut sink, &mut stream, &mut output, request).await,
         Stop::End(end) => {
-            let _ = sink.flush().now_or_never();
+            if !matches!(end, LinkEnd::Lost(Lost::CloseTimeout { .. })) {
+                let _ = sink.flush().now_or_never();
+            }
             end
         }
     }
@@ -114,26 +114,31 @@ async fn receive(
     stream: &mut SplitStream<Box<dyn Socket>>,
     input: &mut DuplexStream,
     role: Role,
-    seen: &watch::Sender<Instant>,
+    lifecycle: &Lifecycle,
     pong_pending: &Notify,
     pong_flushed: &Notify,
 ) -> Stop {
     while let Some(message) = stream.next().await {
-        if matches!(role, Role::Machine) || matches!(message, Ok(Message::Pong(_))) {
-            seen.send_replace(Instant::now());
+        consume_budget().await;
+        if (matches!(role, Role::Machine) && message.is_ok())
+            || matches!(message, Ok(Message::Pong(_)))
+        {
+            lifecycle.record_activity();
         }
         match message {
             Ok(Message::Binary(bytes)) => {
                 if bytes.len() > MESSAGE_BYTES {
-                    return Stop::close(CloseCode::TOO_LARGE);
+                    return Stop::close(CloseCode::TOO_LARGE, lifecycle.deadline());
                 }
                 if input.write_all(&bytes).await.is_err() {
                     return Stop::End(LinkEnd::Lost(Lost::Http2));
                 }
             }
-            Ok(Message::Text) => return Stop::close(CloseCode::UNSUPPORTED_DATA),
+            Ok(Message::Text) => {
+                return Stop::close(CloseCode::UNSUPPORTED_DATA, lifecycle.deadline());
+            }
             Ok(Message::Ping(bytes) | Message::Pong(bytes)) if bytes.len() > MESSAGE_BYTES => {
-                return Stop::close(CloseCode::TOO_LARGE);
+                return Stop::close(CloseCode::TOO_LARGE, lifecycle.deadline());
             }
             Ok(Message::Ping(_)) => {
                 pong_pending.notify_one();
@@ -141,24 +146,41 @@ async fn receive(
             }
             Ok(Message::Pong(_)) => {}
             Ok(Message::Close(close)) => return Stop::End(peer_close(close)),
-            Err(SocketError::TooLarge) => return Stop::close(CloseCode::TOO_LARGE),
+            Err(SocketError::TooLarge) => {
+                return Stop::close(CloseCode::TOO_LARGE, lifecycle.deadline());
+            }
             Err(error) => return Stop::End(from_socket_error(error)),
         }
     }
     Stop::End(LinkEnd::Lost(Lost::Ended))
 }
 
-async fn idle(role: Role, mut seen: watch::Receiver<Instant>) -> Stop {
-    let (timeout, stop) = match role {
-        Role::Machine => (FRAME_TIMEOUT, Stop::End(LinkEnd::Lost(Lost::Idle))),
-        Role::Host => (PONG_TIMEOUT, Stop::close(CloseCode::PONG_TIMEOUT)),
-    };
+async fn control(role: Role, lifecycle: &Lifecycle, drained: Option<CancellationToken>) -> Stop {
+    let mut changes = lifecycle.subscribe();
     loop {
-        let deadline = *seen.borrow_and_update() + timeout;
+        let (deadline, closing) = {
+            let state = changes.borrow_and_update();
+            (state.deadline, state.closing.clone())
+        };
+        if let Some(request) = closing {
+            if let Some(drained) = drained.filter(|_| request.drain_writes) {
+                tokio::select! {
+                    biased;
+                    _ = drained.cancelled() => {}
+                    _ = sleep_until(request.deadline) => return Stop::End(request.timed_out()),
+                }
+            }
+            return Stop::Close(request);
+        }
+
+        let deadline = deadline.unwrap_or_else(|| lifecycle.deadline());
         tokio::select! {
             biased;
-            Ok(()) = seen.changed() => {}
-            _ = sleep_until(deadline) => return stop,
+            Ok(()) = changes.changed() => {}
+            _ = sleep_until(deadline) => return match role {
+                Role::Machine => Stop::End(LinkEnd::Lost(Lost::Idle)),
+                Role::Host => Stop::close(CloseCode::PONG_TIMEOUT, deadline),
+            },
         }
     }
 }
@@ -183,14 +205,17 @@ async fn finish(
         biased;
         result = send_close => match result {
             Ok(()) => LinkEnd::Closed(request.close),
+            Err(_) if Instant::now() >= request.deadline => request.timed_out(),
             Err(error) => from_socket_error(error),
         },
+        _ = sleep_until(request.deadline) => request.timed_out(),
         end = receive_during_close(stream) => end,
     }
 }
 
 async fn receive_during_close(stream: &mut SplitStream<Box<dyn Socket>>) -> LinkEnd {
     while let Some(message) = stream.next().await {
+        consume_budget().await;
         match message {
             Ok(Message::Close(close)) => return peer_close(close),
             // The receive error that requested a 1009 may be followed by an

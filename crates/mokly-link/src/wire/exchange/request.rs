@@ -4,14 +4,14 @@ use std::fmt;
 
 use mokly_model::output::repository::Repository;
 use mokly_model::output::validation::{hexadecimal, portable_path, text};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use thiserror::Error;
 
 use crate::limits::LINK_VERSION;
+use crate::wire::CliVersion;
+use crate::wire::fields::{FieldError, Fields, Scalar};
 
 use super::ConnectCode;
-use super::fields::{FieldError, Fields};
-use super::semver;
 
 const FIELDS: &[&str] = &[
     "code",
@@ -27,7 +27,7 @@ const FIELDS: &[&str] = &[
 ];
 
 /// A machine platform named by the exchange protocol.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Platform {
     /// Linux.
@@ -45,7 +45,7 @@ pub struct ExchangeRequest {
     /// The link protocol version.
     pub link_version: u32,
     /// The exact SemVer of the command.
-    pub mokly_version: String,
+    pub mokly_version: CliVersion,
     /// The machine platform.
     pub platform: Platform,
     /// The label that identifies the machine to readers.
@@ -118,10 +118,6 @@ impl ExchangeRequest {
             return Err(RequestError::UnsupportedVersion);
         }
         for (field, valid) in [
-            (
-                "moklyVersion",
-                self.mokly_version.len() <= 255 && semver::valid(&self.mokly_version),
-            ),
             ("machineLabel", text(&self.machine_label, 100)),
             ("checkoutId", hexadecimal(&self.checkout_id, &[16])),
             ("repository", self.repository.validate().is_ok()),
@@ -156,21 +152,21 @@ impl ExchangeRequest {
         if version.parse::<u32>().ok() != Some(LINK_VERSION) {
             return Err(RequestError::UnsupportedVersion);
         }
-        for (field, _) in &fields.0 {
-            if !FIELDS.contains(&field.as_str()) {
+        for field in fields.keys() {
+            if !FIELDS.contains(&field) {
                 return Err(RequestError::UnknownField {
-                    field: field.clone(),
+                    field: field.to_owned(),
                 });
             }
         }
         let request = Self {
             code: ConnectCode::new(decode::<String>(&fields, "code")?)?,
             link_version: LINK_VERSION,
-            mokly_version: decode(&fields, "moklyVersion")?,
-            platform: decode(&fields, "platform")?,
+            mokly_version: cli_version(&fields)?,
+            platform: platform(&fields)?,
             machine_label: decode(&fields, "machineLabel")?,
             checkout_id: decode(&fields, "checkoutId")?,
-            repository: decode(&fields, "repository")?,
+            repository: repository(&fields)?,
             config_path: decode(&fields, "configPath")?,
             branch: decode(&fields, "branch")?,
             head_sha: decode(&fields, "headSha")?,
@@ -180,10 +176,49 @@ impl ExchangeRequest {
     }
 }
 
-fn decode<'a, T: Deserialize<'a>>(
-    fields: &Fields<'a>,
-    field: &'static str,
-) -> Result<T, RequestError> {
+fn cli_version(fields: &Fields<'_>) -> Result<CliVersion, RequestError> {
+    let version: String = decode(fields, "moklyVersion")?;
+    match CliVersion::new(version) {
+        Ok(version) => Ok(version),
+        Err(_) => Err(RequestError::InvalidField {
+            field: "moklyVersion",
+        }),
+    }
+}
+
+fn platform(fields: &Fields<'_>) -> Result<Platform, RequestError> {
+    match decode::<String>(fields, "platform")?.as_str() {
+        "linux" => Ok(Platform::Linux),
+        "macos" => Ok(Platform::Macos),
+        _ => Err(RequestError::InvalidField { field: "platform" }),
+    }
+}
+
+fn repository(fields: &Fields<'_>) -> Result<Repository, RequestError> {
+    let object = match fields.object("repository") {
+        Ok(object) => object,
+        Err(error) => return Err(field_error("repository", error)),
+    };
+    let invalid = RequestError::InvalidField {
+        field: "repository",
+    };
+    if object
+        .keys()
+        .any(|key| !matches!(key, "host" | "owner" | "name"))
+    {
+        return Err(invalid);
+    }
+    match (
+        object.decode("host"),
+        object.decode("owner"),
+        object.decode("name"),
+    ) {
+        (Ok(host), Ok(owner), Ok(name)) => Ok(Repository { host, owner, name }),
+        _ => Err(invalid),
+    }
+}
+
+fn decode<T: Scalar>(fields: &Fields<'_>, field: &'static str) -> Result<T, RequestError> {
     match fields.decode(field) {
         Ok(value) => Ok(value),
         Err(error) => Err(field_error(field, error)),

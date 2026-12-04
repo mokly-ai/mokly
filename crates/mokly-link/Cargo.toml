@@ -37,7 +37,11 @@ webpki-root-certs = "1.0.10"
 
 [features]
 mock = ["dep:unimock"]
+test-roots = []
 
 [dev-dependencies]
+mokly-link = { path = ".", features = ["test-roots"] }
+rcgen = { version = "0.14.10", default-features = false, features = ["ring"] }
+time = "0.3.55"
 tokio = { version = "1.53.3", features = ["test-util"] }
 unimock = "0.6.8"

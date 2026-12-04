@@ -4,8 +4,6 @@
 
 mod support;
 
-use std::time::Duration;
-
 use bytes::Bytes;
 use futures_util::{StreamExt, stream};
 use http::{Request, Response};
@@ -13,9 +11,8 @@ use http_body_util::BodyExt;
 use tokio::io::{AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
-use tokio::time::{Instant, sleep_until};
 
-use support::{Handler, empty, from_chunks, full, pair};
+use support::{Handler, empty, from_chunks, full, idle_barrier, pair};
 
 const CHUNK: usize = 16 * 1024;
 const MIB: usize = 1024 * 1024;
@@ -29,7 +26,14 @@ async fn runner_writer_waits_for_reader_and_delivers_all_bytes_in_order() {
     let commands: Vec<_> = (0..4 * MIB).map(|index| (index % 251) as u8).collect();
     let events: Vec<_> = commands.iter().rev().copied().collect();
     let send_commands = write_body(host.writer, commands.clone());
-    let send_events = write_body(machine.writer, events.clone());
+    let send_events = tokio::spawn({
+        let events = events.clone();
+        async move {
+            let mut writer = machine.writer;
+            writer.write_all(&events).await.unwrap();
+            writer
+        }
+    });
 
     idle_barrier().await;
     assert!(
@@ -41,14 +45,18 @@ async fn runner_writer_waits_for_reader_and_delivers_all_bytes_in_order() {
         "the event writer passed the stream window"
     );
     let (mut received_commands, mut received_events) = (Vec::new(), Vec::new());
+    let receive_commands = async {
+        let result = machine.reader.read_to_end(&mut received_commands).await;
+        send_events.await.unwrap().shutdown().await.unwrap();
+        result
+    };
     let (command_result, event_result) = tokio::join!(
-        machine.reader.read_to_end(&mut received_commands),
+        receive_commands,
         host.reader.read_to_end(&mut received_events),
     );
     command_result.unwrap();
     event_result.unwrap();
     send_commands.await.unwrap();
-    send_events.await.unwrap();
     assert_eq!(received_commands, commands);
     assert_eq!(received_events, events);
 }
@@ -133,9 +141,4 @@ async fn stalled_screen_does_not_block_runner_or_second_screen() {
     assert_eq!(&traffic.await.unwrap(), b"event");
     assert_eq!(second_screen.await.unwrap(), b"second screen body"[..]);
     drop(slow);
-}
-
-/// Paused Tokio time advances to this deadline after runnable work drains.
-async fn idle_barrier() {
-    sleep_until(Instant::now() + Duration::from_millis(1)).await;
 }

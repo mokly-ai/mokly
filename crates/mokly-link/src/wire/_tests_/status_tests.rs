@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+use crate::wire::CliVersion;
+
 use super::{ServeSource, ServeState, StatusLine};
 
 #[test]
@@ -14,7 +16,7 @@ fn encodes_each_status_line_with_one_terminal_lf() {
         (
             StatusLine::Serve(ServeState::Ready {
                 source: ServeSource::Checkout,
-                version: "0.14.0".into(),
+                version: CliVersion::new("0.14.0").unwrap(),
             }),
             "{\"type\":\"serve\",\"state\":\"ready\",\"source\":\"checkout\",\"version\":\"0.14.0\"}\n",
         ),

@@ -8,6 +8,7 @@ use thiserror::Error;
 
 mod adapter;
 pub(crate) mod driver;
+pub(crate) mod lifecycle;
 pub(crate) mod pipe;
 
 pub use adapter::{client, server};
@@ -116,6 +117,11 @@ pub enum Lost {
     },
     /// The machine received no messages from the host within the idle period.
     Idle,
+    /// The heartbeat deadline expired before this side could flush its close.
+    CloseTimeout {
+        /// The code this side intended to send.
+        code: CloseCode,
+    },
     /// The HTTP/2 connection ended before a WebSocket close.
     Http2,
 }

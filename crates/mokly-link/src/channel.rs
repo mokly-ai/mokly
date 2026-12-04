@@ -26,7 +26,8 @@ pub type LinkBody = UnsyncBoxBody<Bytes, BodyError>;
 pub struct RunnerChannel {
     /// Read the peer's body bytes.
     pub reader: Box<dyn AsyncRead + Send + Unpin>,
-    /// Write body bytes. Shutdown or drop ends this side's body.
+    /// Write body bytes. On the host, shutdown or drop ends the request body.
+    /// On the machine, it ends the whole channel.
     pub writer: Box<dyn AsyncWrite + Send + Unpin>,
 }
 

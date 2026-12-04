@@ -1,10 +1,8 @@
 //! Request and answer documents for a Mokly Connect exchange.
 
 mod answer;
-mod fields;
 mod request;
 mod secrets;
-mod semver;
 
 pub use answer::{AnswerError, ExchangeAnswer};
 pub use request::{ExchangeRequest, Platform, RequestError};

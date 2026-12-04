@@ -22,6 +22,15 @@ Each HTTP/2 stream has a 1 MiB window. Each connection has a 16 MiB window.
 The request authority selects the channel. The machine returns 405 to CONNECT
 on every channel, including extended CONNECT.
 
+A local close uses the heartbeat deadline that applies when the close
+starts. The machine includes the status drain in that deadline. If the
+socket cannot flush the close, the link ends with
+`LinkEnd::Lost(Lost::CloseTimeout { code })`. The code identifies the close
+this side attempted.
+
+Use `wire::CliVersion::new` to construct the CLI version of an exchange
+request or a ready status line. The version serializes as a string.
+
 The dial has no timeout. The caller sets its deadline. A runner channel can
 reopen when its response ends. After a reset, an immediate reopen can return
 409 while the machine processes the reset.
@@ -82,6 +91,9 @@ cargo xtask rust-file-length-lint
 ```
 
 Use the `mock` feature to mock the machine and host traits in caller tests.
+The crate's integration tests enable `test-roots` to add short-lived test
+authorities through `LinkMachine::with_test_roots`. The tests use the same
+platform certificate and hostname checks as a normal dial.
 
 ### Key Code
 

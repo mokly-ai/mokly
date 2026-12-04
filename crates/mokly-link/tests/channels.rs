@@ -4,11 +4,16 @@
 
 mod support;
 
+use std::io::ErrorKind;
+use std::pin::pin;
+use std::task::Poll;
+
 use bytes::Bytes;
-use futures_util::{StreamExt, stream};
+use futures_util::{StreamExt, poll, stream};
 use http::{Method, Request, Response, StatusCode, Version};
 use http_body_util::BodyExt;
 use mokly_link::host::ChannelError;
+use mokly_link::wire::CliVersion;
 use mokly_link::wire::status::{ServeSource, ServeState, StatusLine};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::mpsc;
@@ -44,6 +49,14 @@ async fn runner_is_full_duplex_and_reopens_after_response_eof() {
     let mut bytes = [0; 3];
     accepted.reader.read_exact(&mut bytes).await.unwrap();
     assert_eq!(&bytes, b"new");
+    let mut byte = [0; 1];
+    let result = poll!(pin!(machine.reader.read(&mut byte)));
+    assert!(
+        matches!(result, Poll::Ready(Ok(0))),
+        "the previous machine runner reader still accepts commands: {result:?}"
+    );
+    let error = host.writer.write_all(&[0; 32 * 1024]).await.unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::BrokenPipe);
 }
 
 #[tokio::test]
@@ -69,7 +82,7 @@ async fn status_starts_with_current_lines_and_sends_updates_in_order() {
 
     let ready = ServeState::Ready {
         source: ServeSource::Bundled,
-        version: "1.2.3".into(),
+        version: CliVersion::new("1.2.3").unwrap(),
     };
     pair.status.set_serve(ready.clone());
     pair.status.set_branch(None);

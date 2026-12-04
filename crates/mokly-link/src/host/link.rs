@@ -5,11 +5,10 @@ use http::uri::{Authority, PathAndQuery, Scheme};
 use http::{Method, Request, Response, StatusCode, Uri};
 use hyper::client::conn::http2::SendRequest;
 use thiserror::Error;
-use tokio::sync::watch;
 
 use crate::channel::{LinkBody, RunnerChannel, empty_body, incoming_body, runner_body};
 use crate::limits::CLOSE_REASON_BYTES;
-use crate::socket::driver::CloseRequest;
+use crate::socket::lifecycle::Lifecycle;
 use crate::socket::{Close, CloseCode};
 
 use super::status::StatusLines;
@@ -63,15 +62,12 @@ pub enum ChannelError {
 
 pub(super) struct Channels {
     send: SendRequest<LinkBody>,
-    close: watch::Sender<Option<CloseRequest>>,
+    lifecycle: Lifecycle,
 }
 
 impl Channels {
-    pub(super) fn new(
-        send: SendRequest<LinkBody>,
-        close: watch::Sender<Option<CloseRequest>>,
-    ) -> Self {
-        Self { send, close }
+    pub(super) fn new(send: SendRequest<LinkBody>, lifecycle: Lifecycle) -> Self {
+        Self { send, lifecycle }
     }
 
     async fn send(&self, request: Request<LinkBody>) -> Result<Response<LinkBody>, ChannelError> {
@@ -139,16 +135,7 @@ impl HostLink for Channels {
             HostClose::ShuttingDown => (CloseCode::GOING_AWAY, String::new()),
         };
         reason.truncate(reason.floor_char_boundary(CLOSE_REASON_BYTES));
-        self.close.send_if_modified(|active| {
-            if active.is_some() {
-                return false;
-            }
-            *active = Some(CloseRequest {
-                close: Close { code, reason },
-                drain_writes: false,
-            });
-            true
-        });
+        self.lifecycle.request_close(Close { code, reason }, false);
     }
 }
 

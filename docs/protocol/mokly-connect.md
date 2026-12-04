@@ -81,8 +81,9 @@ The state folder is `$XDG_STATE_HOME/mokly` on Linux, or
 
 The command serves the files of the checkout as they are, uncommitted changes
 included. Decision: no clean checkout is required, unlike publish, because an
-agent session works on the files as they are. The command sends a `branch`
-status line each time the branch of the checkout changes.
+agent session works on the files as they are. When the branch of the checkout
+changes, the command sends the current branch in a `branch`
+[status line](./mokly-connect-link.md#status-channel).
 
 ## Serve
 
@@ -101,7 +102,8 @@ startup report of serve. It sends screen requests to that address only.
 When serve exits, the command sends a `stopped` status line and starts serve
 again after a delay. The first delay is 1 second. Each exit doubles it, up to
 30 seconds. The delay goes back to 1 second after serve stays ready for 60
-seconds. The status channel reports each state of serve.
+seconds. When the state of serve changes, the command sends the current state
+in a `serve` [status line](./mokly-connect-link.md#status-channel).
 
 ## Agents
 

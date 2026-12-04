@@ -105,3 +105,59 @@ async fn machine_drains_status_and_goodbye_before_sending_close_1000() {
     assert_eq!(pair.machine.await.unwrap(), LinkEnd::Closed(expected));
     assert_eq!(status.next().await, None);
 }
+
+#[tokio::test(start_paused = true)]
+async fn machine_flushes_goodbye_when_the_status_window_only_allows_a_prefix() {
+    let (handler, _) = Handler::echo();
+    let pair = pair(handler).await;
+    let mut status = pair.host.link.open_status().await.unwrap();
+
+    let branch = "x".repeat(4066);
+    for count in [16; 15].into_iter().chain([15]) {
+        for _ in 0..count {
+            pair.status.set_branch(Some(branch.clone()));
+        }
+        sleep_until(Instant::now() + Duration::from_millis(1)).await;
+    }
+    // The initial lines, the 255 full lines above, and this line leave
+    // three bytes of the 1 MiB window for the goodbye.
+    let last = "y".repeat(
+        4096 - 30
+            - 3
+            - b"{\"type\":\"serve\",\"state\":\"starting\"}\n".len()
+            - b"{\"type\":\"branch\",\"branch\":\"main\"}\n".len(),
+    );
+    pair.status.set_branch(Some(last.clone()));
+    sleep_until(Instant::now() + Duration::from_millis(1)).await;
+    pair.status.goodbye();
+    pair.closer.close();
+    sleep_until(Instant::now() + Duration::from_millis(1)).await;
+
+    assert!(
+        !pair.machine.is_finished(),
+        "the machine closed with only a prefix of goodbye in the HTTP/2 window"
+    );
+    assert_eq!(
+        status.next().await,
+        Some(StatusLine::Serve(ServeState::Starting))
+    );
+    assert_eq!(
+        status.next().await,
+        Some(StatusLine::Branch(Some("main".into())))
+    );
+    for i in 0..255 {
+        assert_eq!(
+            status.next().await,
+            Some(StatusLine::Branch(Some(branch.clone()))),
+            "line {i}"
+        );
+    }
+    assert_eq!(status.next().await, Some(StatusLine::Branch(Some(last))));
+    assert_eq!(status.next().await, Some(StatusLine::Goodbye));
+    let close = Close {
+        code: CloseCode(1000),
+        reason: String::new(),
+    };
+    assert_eq!(pair.host.ended.await, LinkEnd::PeerClosed(close.clone()));
+    assert_eq!(pair.machine.await.unwrap(), LinkEnd::Closed(close));
+}

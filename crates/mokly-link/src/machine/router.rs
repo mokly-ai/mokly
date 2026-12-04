@@ -1,18 +1,16 @@
 //! Route the machine's HTTP/2 requests and hold its single-channel slots.
 
-use std::pin::Pin;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::task::{Context, Poll};
 
-use bytes::Bytes;
 use http::header::{CONTENT_TYPE, HeaderValue};
 use http::{Method, Request, Response, StatusCode};
-use http_body::{Body, Frame};
 use http_body_util::BodyExt;
 use hyper::body::Incoming;
 
-use crate::channel::{BodyError, LinkBody, RunnerChannel, empty_body, incoming_body, runner_body};
+use crate::channel::{empty_body, incoming_body};
+
+use super::body::{ServerBody, server_body};
+use super::runner::RunnerSlot;
 
 use super::serve::MachineHandler;
 use super::status::{StatusBoard, StatusSlot};
@@ -20,7 +18,7 @@ use super::status::{StatusBoard, StatusSlot};
 pub(super) struct Router {
     handler: Arc<dyn MachineHandler>,
     board: StatusBoard,
-    runner: Arc<AtomicBool>,
+    runner: RunnerSlot,
     status: StatusSlot,
 }
 
@@ -29,12 +27,12 @@ impl Router {
         Self {
             handler,
             board,
-            runner: Arc::default(),
+            runner: RunnerSlot::default(),
             status: StatusSlot::default(),
         }
     }
 
-    pub(super) async fn route(&self, request: Request<Incoming>) -> Response<LinkBody> {
+    pub(super) async fn route(&self, request: Request<Incoming>) -> Response<ServerBody> {
         let authority = request
             .uri()
             .authority()
@@ -48,7 +46,11 @@ impl Router {
         match channel {
             Channel::Runner => self.runner(request.into_body()),
             Channel::Status => self.status(),
-            Channel::Serve => self.handler.screen(request.map(incoming_body)).await,
+            Channel::Serve => self
+                .handler
+                .screen(request.map(incoming_body))
+                .await
+                .map(server_body),
         }
     }
 
@@ -58,23 +60,15 @@ impl Router {
         }
     }
 
-    fn runner(&self, body: Incoming) -> Response<LinkBody> {
-        let Some(lease) = RunnerLease::acquire(&self.runner) else {
+    fn runner(&self, body: Incoming) -> Response<ServerBody> {
+        let Some((channel, output)) = self.runner.open(body) else {
             return empty_response(StatusCode::CONFLICT);
         };
-        let (writer, output) = runner_body();
-        let channel = RunnerChannel::new(incoming_body(body), writer);
         self.handler.runner(channel);
-        Response::new(
-            RunnerBody {
-                output,
-                lease: Some(lease),
-            }
-            .boxed_unsync(),
-        )
+        Response::new(server_body(output))
     }
 
-    fn status(&self) -> Response<LinkBody> {
+    fn status(&self) -> Response<ServerBody> {
         let Some(body) = self.status.open(&self.board) else {
             return empty_response(StatusCode::CONFLICT);
         };
@@ -107,46 +101,8 @@ impl Channel {
     }
 }
 
-fn empty_response(status: StatusCode) -> Response<LinkBody> {
-    let mut response = Response::new(empty_body());
+fn empty_response(status: StatusCode) -> Response<ServerBody> {
+    let mut response = Response::new(server_body(empty_body()));
     *response.status_mut() = status;
     response
-}
-
-struct RunnerLease(Arc<AtomicBool>);
-
-impl RunnerLease {
-    fn acquire(slot: &Arc<AtomicBool>) -> Option<Self> {
-        if slot.swap(true, Ordering::AcqRel) {
-            return None;
-        }
-        Some(Self(slot.clone()))
-    }
-}
-
-impl Drop for RunnerLease {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::Release);
-    }
-}
-
-struct RunnerBody {
-    output: LinkBody,
-    lease: Option<RunnerLease>,
-}
-
-impl Body for RunnerBody {
-    type Data = Bytes;
-    type Error = BodyError;
-
-    fn poll_frame(
-        mut self: Pin<&mut Self>,
-        cx: &mut Context<'_>,
-    ) -> Poll<Option<Result<Frame<Bytes>, BodyError>>> {
-        let frame = Pin::new(&mut self.output).poll_frame(cx);
-        if matches!(frame, Poll::Ready(None | Some(Err(_)))) {
-            self.lease = None;
-        }
-        frame
-    }
 }

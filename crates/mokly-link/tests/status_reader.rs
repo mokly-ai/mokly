@@ -7,6 +7,7 @@ mod support;
 use bytes::Bytes;
 use futures_util::StreamExt;
 use mokly_link::host::StatusLines;
+use mokly_link::wire::CliVersion;
 use mokly_link::wire::status::{ServeSource, ServeState, StatusLine};
 
 use support::chunks;
@@ -19,6 +20,10 @@ async fn reads_known_lines_and_recovers_after_unusable_lines() {
         Bytes::from_static(b"{\"type\":\"serve\",\"state\":\"start"),
         Bytes::from_static(b"ing\",\"extra\":true}\n{\"type\":\"new\"}\n{\"type\":\"serve\",\"state\":\"busy\"}\n"),
         Bytes::from_static(b"not json\n{\"type\":\"branch\"}\n"),
+        Bytes::from_static(b"[\"goodbye\"]\n[\"branch\",\"main\"]\n{\"type\":\"serve\",\"state\":0}\n"),
+        Bytes::from_static(b"{\"type\":\"serve\",\"state\":\"ready\",\"source\":{\"checkout\":null},\"version\":\"1.2.3\"}\n"),
+        Bytes::from_static(b"{\"type\":\"serve\",\"state\":\"ready\",\"source\":\"checkout\",\"version\":\"1.2\"}\n"),
+        Bytes::from_static(b"{\"type\":\"serve\",\"state\":\"ready\",\"source\":\"bundled\",\"version\":\"01.2.3\"}\n"),
         Bytes::from(large_branch),
         Bytes::from_static(b"}\n{\"type\":\"branch\",\"branch\":null}\n{\"type\":\"serve\",\"state\":\"ready\",\"source\":\"bundled\","),
         Bytes::from_static(b"\"version\":\"1.2.3\"}\n{\"type\":\"serve\",\"state\":\"stopped\",\"retryInSeconds\":5}\n"),
@@ -33,7 +38,7 @@ async fn reads_known_lines_and_recovers_after_unusable_lines() {
             StatusLine::Branch(None),
             StatusLine::Serve(ServeState::Ready {
                 source: ServeSource::Bundled,
-                version: "1.2.3".into()
+                version: CliVersion::new("1.2.3").unwrap()
             }),
             StatusLine::Serve(ServeState::Stopped {
                 retry_in_seconds: 5

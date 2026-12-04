@@ -4,6 +4,7 @@
 #![allow(dead_code)]
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use bytes::Bytes;
 use futures_util::future::BoxFuture;
@@ -14,11 +15,12 @@ use http_body_util::{BodyExt, Empty, Full, StreamBody};
 use mokly_link::channel::{LinkBody, RunnerChannel};
 use mokly_link::host::{Host, HostConnection, LinkHost};
 use mokly_link::machine::{LinkCloser, LinkMachine, Machine, MachineHandler, StatusBoard};
-use mokly_link::socket::{self, LinkEnd};
+use mokly_link::socket::{self, LinkEnd, Socket};
 use mokly_link::wire::status::ServeState;
 use tokio::io::duplex;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
+use tokio::time::{Instant, sleep_until};
 
 pub(crate) struct Handler {
     screen: Box<dyn Fn(Request<LinkBody>) -> BoxFuture<'static, Response<LinkBody>> + Send + Sync>,
@@ -64,15 +66,19 @@ pub(crate) struct Pair {
 
 pub(crate) async fn pair(handler: Arc<dyn MachineHandler>) -> Pair {
     let (machine_io, host_io) = duplex(8 * 1024);
+    pair_with_sockets(handler, socket::client(machine_io), socket::server(host_io)).await
+}
+
+pub(crate) async fn pair_with_sockets(
+    handler: Arc<dyn MachineHandler>,
+    machine_socket: Box<dyn Socket>,
+    host_socket: Box<dyn Socket>,
+) -> Pair {
     let status = board();
     let closer = LinkCloser::new();
-    let machine = tokio::spawn(LinkMachine.serve(
-        socket::client(machine_io),
-        handler,
-        status.clone(),
-        closer.clone(),
-    ));
-    let host = LinkHost.connect(socket::server(host_io)).await.unwrap();
+    let machine =
+        tokio::spawn(LinkMachine.serve(machine_socket, handler, status.clone(), closer.clone()));
+    let host = LinkHost.connect(host_socket).await.unwrap();
     Pair {
         host,
         machine,
@@ -101,4 +107,9 @@ pub(crate) fn full(bytes: &'static [u8]) -> LinkBody {
 
 pub(crate) fn empty() -> LinkBody {
     Empty::new().map_err(|never| match never {}).boxed_unsync()
+}
+
+/// The paused clock advances after runnable work drains.
+pub(crate) async fn idle_barrier() {
+    sleep_until(Instant::now() + Duration::from_millis(1)).await;
 }

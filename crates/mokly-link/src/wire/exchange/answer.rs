@@ -7,7 +7,7 @@ use thiserror::Error;
 use url::{Host, Url};
 
 use super::LinkToken;
-use super::fields::Fields;
+use crate::wire::fields::Fields;
 
 /// The four fields a machine uses from a successful exchange answer.
 #[derive(Clone, Eq, PartialEq, Serialize)]

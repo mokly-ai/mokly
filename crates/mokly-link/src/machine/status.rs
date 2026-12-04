@@ -14,6 +14,8 @@ use tokio_util::sync::CancellationToken;
 use crate::channel::BodyError;
 use crate::wire::status::{ServeState, StatusLine};
 
+use super::body::ServerData;
+
 const STATUS_QUEUE: usize = 32;
 
 /// Shared current status for the command and its open status channels.
@@ -66,13 +68,16 @@ impl StatusBoard {
 
     fn subscribe(&self) -> StatusBody {
         let mut board = self.0.lock();
-        let queue = Arc::new(StatusQueue::default());
+        let queue = Arc::new(StatusQueue {
+            pending: Mutex::new(Pending {
+                initial: board.snapshot().collect(),
+                ..Pending::default()
+            }),
+            ..StatusQueue::default()
+        });
         board.subscribers.retain(|queue| queue.strong_count() > 0);
         board.subscribers.push(Arc::downgrade(&queue));
-        StatusBody {
-            initial: board.snapshot().collect(),
-            queue,
-        }
+        StatusBody { queue }
     }
 }
 
@@ -148,6 +153,8 @@ pub(super) struct StatusQueue {
 
 #[derive(Default)]
 struct Pending {
+    initial: VecDeque<Bytes>,
+    in_flight: usize,
     updates: VecDeque<Update>,
     closing: bool,
     dropped: bool,
@@ -186,40 +193,71 @@ impl StatusQueue {
     }
 
     pub(super) async fn drain(&self) {
-        self.pending.lock().closing = true;
-        self.reader.wake();
+        let ready = {
+            let mut pending = self.pending.lock();
+            pending.closing = true;
+            pending.is_drained()
+        };
+        if ready {
+            self.drained.cancel();
+        }
         self.drained.cancelled().await;
+    }
+
+    fn next(&self, cx: &Context<'_>) -> Option<Bytes> {
+        self.reader.register(cx.waker());
+        let mut pending = self.pending.lock();
+        let bytes = pending
+            .initial
+            .pop_front()
+            .or_else(|| pending.updates.pop_front().map(|update| update.bytes))?;
+        pending.in_flight += 1;
+        Some(bytes)
+    }
+}
+
+impl Pending {
+    fn is_drained(&self) -> bool {
+        self.dropped
+            || (self.closing
+                && self.in_flight == 0
+                && self.initial.is_empty()
+                && self.updates.is_empty())
+    }
+}
+
+pub(super) struct StatusWrite(Arc<StatusQueue>);
+
+impl Drop for StatusWrite {
+    fn drop(&mut self) {
+        let ready = {
+            let mut pending = self.0.pending.lock();
+            pending.in_flight -= 1;
+            pending.is_drained()
+        };
+        if ready {
+            self.0.drained.cancel();
+        }
     }
 }
 
 pub(super) struct StatusBody {
-    initial: VecDeque<Bytes>,
     queue: Arc<StatusQueue>,
 }
 
 impl Body for StatusBody {
-    type Data = Bytes;
+    type Data = ServerData;
     type Error = BodyError;
 
     fn poll_frame(
-        mut self: Pin<&mut Self>,
+        self: Pin<&mut Self>,
         cx: &mut Context<'_>,
-    ) -> Poll<Option<Result<Frame<Bytes>, BodyError>>> {
-        if let Some(bytes) = self.initial.pop_front() {
-            return Poll::Ready(Some(Ok(Frame::data(bytes))));
-        }
-        self.queue.reader.register(cx.waker());
-        let closing = {
-            let mut pending = self.queue.pending.lock();
-            if let Some(update) = pending.updates.pop_front() {
-                return Poll::Ready(Some(Ok(Frame::data(update.bytes))));
-            }
-            pending.closing
+    ) -> Poll<Option<Result<Frame<ServerData>, BodyError>>> {
+        let Some(bytes) = self.queue.next(cx) else {
+            return Poll::Pending;
         };
-        if closing {
-            self.queue.drained.cancel();
-        }
-        Poll::Pending
+        let data = ServerData::status(bytes, StatusWrite(self.queue.clone()));
+        Poll::Ready(Some(Ok(Frame::data(data))))
     }
 }
 

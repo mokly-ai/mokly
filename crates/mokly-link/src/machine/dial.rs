@@ -17,7 +17,7 @@ use ring::digest::{Context, SHA1_FOR_LEGACY_USE_ONLY};
 use ring::rand::{SecureRandom, SystemRandom};
 use rustls::ClientConfig;
 use rustls::crypto::aws_lc_rs;
-use rustls::pki_types::ServerName;
+use rustls::pki_types::{CertificateDer, ServerName};
 use rustls_platform_verifier::Verifier;
 use thiserror::Error;
 use tokio::io::{AsyncRead, AsyncWrite};
@@ -55,7 +55,11 @@ pub enum DialError {
     },
 }
 
-pub(super) async fn dial(url: &Url, token: &LinkToken) -> Result<Box<dyn Socket>, DialError> {
+pub(super) async fn dial(
+    url: &Url,
+    token: &LinkToken,
+    extra_roots: &[CertificateDer<'static>],
+) -> Result<Box<dyn Socket>, DialError> {
     let (Some(host), Some(port)) = (url.host(), url.port_or_known_default()) else {
         return Err(UNAVAILABLE);
     };
@@ -74,7 +78,10 @@ pub(super) async fn dial(url: &Url, token: &LinkToken) -> Result<Box<dyn Socket>
         let Ok(server_name) = ServerName::try_from(name) else {
             return Err(UNAVAILABLE);
         };
-        let Ok(stream) = tls_connector()?.connect(server_name, stream).await else {
+        let Ok(stream) = tls_connector(extra_roots)?
+            .connect(server_name, stream)
+            .await
+        else {
             return Err(UNAVAILABLE);
         };
         upgrade(stream, url, token).await
@@ -83,10 +90,13 @@ pub(super) async fn dial(url: &Url, token: &LinkToken) -> Result<Box<dyn Socket>
     }
 }
 
-fn tls_connector() -> Result<TlsConnector, DialError> {
+fn tls_connector(extra_roots: &[CertificateDer<'static>]) -> Result<TlsConnector, DialError> {
     let provider = Arc::new(aws_lc_rs::default_provider());
     let Ok(verifier) = Verifier::new_with_extra_roots(
-        webpki_root_certs::TLS_SERVER_ROOT_CERTS.iter().cloned(),
+        webpki_root_certs::TLS_SERVER_ROOT_CERTS
+            .iter()
+            .chain(extra_roots)
+            .cloned(),
         provider.clone(),
     ) else {
         return Err(UNAVAILABLE);

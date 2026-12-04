@@ -72,7 +72,8 @@ loopback host. The machine treats a 200 answer that breaks these rules as a
 refusal.
 
 The exchange times out after 30 seconds, the read of the answer included. It
-follows no redirect. HTTPS verifies certificates as the upload exchange does.
+follows no redirect. Every TLS connection of the machine, the socket included,
+verifies certificates as the upload exchange does.
 
 | Answer                                    | Meaning                                | The machine           |
 | ----------------------------------------- | -------------------------------------- | --------------------- |
@@ -83,12 +84,11 @@ follows no redirect. HTTPS verifies certificates as the upload exchange does.
 | 500, 502, 503, 504, a timeout, no answer  | The host cannot answer now             | Retries after a delay |
 | Any other status                          | The host refuses the exchange          | Ends with a refusal   |
 
-A checkout does not match its code when its `repository` or `configPath`
-names another project of the host than the code, or when the host binds the
-code to a branch and `branch` differs. A host refuses an unknown, used or
-expired code. The refusal does not tell these three apart. A code works for
-one 200 answer only. A refused exchange does not use the code. A host sets the
-life of its codes.
+A checkout does not match its code when its `repository` or `configPath` names
+another project of the host than the code, or when the host binds the code to a
+branch and `branch` differs. A host refuses an unknown, used or expired code.
+The refusal does not tell them apart. A code works for one 200 answer only. A
+refused exchange does not use the code. A host sets the life of its codes.
 
 A host can allow one link for each checkout, or for each slot that it
 defines. A 200 answer that replaces an earlier link of the same checkout or
@@ -137,12 +137,12 @@ open socket sets the delay back to 1 second. After a 429 or 503 answer with
 
 ## HTTP/2
 
-Each socket starts a new HTTP/2 connection with prior knowledge and no TLS,
-because the socket already uses TLS. The host sends the client connection
-preface first. The host sends `SETTINGS_ENABLE_PUSH` 0. Both sides set the
-stream windows and the connection window to the [limits](#limits). When a
-socket closes, every stream of its connection ends. A reset stream cancels
-the request that it carries.
+Each socket starts a new HTTP/2 connection with prior knowledge and no TLS of
+its own. When the link uses TLS, the TLS belongs to the socket. The host sends
+the client connection preface first. The host sends `SETTINGS_ENABLE_PUSH` 0.
+Both sides set the stream windows and the connection window to the
+[limits](#limits). When a socket closes, every stream of its connection ends.
+A reset stream cancels the request that it carries.
 
 Decision: HTTP/2 inside one WebSocket. HTTP/2 gives streams, flow control for
 each stream, and cancellation, so a screen request stays an HTTP request from
@@ -190,21 +190,26 @@ The machine answers the status request with 200 and
 open. Each line is one JSON object in UTF-8, ended by LF. One link holds at
 most one status channel. The machine answers 409 to a second one. On each new
 status channel, the machine first sends its current `serve` line and its
-current `branch` line.
+current `branch` line. The latest line of each type gives the current value of
+that type. A host can miss values between two lines of a type. The second line
+can repeat the value of the first. Decision: current values, not each change,
+so that a slow host neither delays the machine nor grows its memory.
 
 | Line                                                      | Meaning                                       |
 | --------------------------------------------------------- | --------------------------------------------- |
 | `{"type":"serve","state":"starting"}`                     | Serve is starting                             |
 | `{"type":"serve","state":"ready","source":S,"version":V}` | Serve answers screen requests                 |
 | `{"type":"serve","state":"stopped","retryInSeconds":N}`   | Serve stopped and starts again in `N` seconds |
-| `{"type":"branch","branch":B}`                            | The current branch changed to `B`, or `null`  |
+| `{"type":"branch","branch":B}`                            | The current branch is `B`, or `null`          |
 | `{"type":"goodbye"}`                                      | The machine ends the link                     |
 
 `S` is `"checkout"` when the CLI of the checkout serves, and `"bundled"` when
 `mokly connect` serves from its own binary. `V` is the SemVer of the serving
-CLI. After the goodbye, the machine closes the socket with code 1000. The
-host ignores a line with an unknown `type` or unknown fields. Decision: ignore,
-not refuse, so that a machine and a host of different versions keep working.
+CLI, with the grammar of [`moklyVersion`](#exchange). After the goodbye, the
+machine closes the socket with code 1000. The host ignores a line with an
+unknown `type`, and it ignores an unknown field of a known line. It also
+ignores a line whose `V` breaks that grammar. Decision: ignore, not refuse, so
+that a machine and a host of different versions keep working.
 
 ### Screen Requests
 

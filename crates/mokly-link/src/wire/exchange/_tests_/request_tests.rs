@@ -5,6 +5,8 @@
 use mokly_model::output::repository::Repository;
 use serde_json::{Value, json};
 
+use crate::wire::CliVersion;
+
 use super::{ConnectCode, ExchangeRequest, Platform, RequestError};
 
 const REQUEST: &str = concat!(
@@ -18,7 +20,7 @@ pub(super) fn request() -> ExchangeRequest {
     ExchangeRequest {
         code: ConnectCode::new("code_12-A").unwrap(),
         link_version: 1,
-        mokly_version: "0.14.0-rc.1+test".into(),
+        mokly_version: CliVersion::new("0.14.0-rc.1+test").unwrap(),
         platform: Platform::Linux,
         machine_label: "Build machine".into(),
         checkout_id: "0123456789abcdef".into(),
@@ -66,6 +68,12 @@ fn names_invalid_missing_extra_and_repeated_request_fields() {
             json!(format!("0.0.0+{}", "a".repeat(250))),
         ),
         ("bad platform", "platform", json!("windows")),
+        ("map platform", "platform", json!({"linux":null})),
+        (
+            "array repository",
+            "repository",
+            json!(["git.example", "team", "screens"]),
+        ),
         ("empty label", "machineLabel", json!("")),
         ("long UTF-8 label", "machineLabel", json!("é".repeat(51))),
         ("label control", "machineLabel", json!("machine\tlabel")),

@@ -1,11 +1,13 @@
 //! Line-delimited machine status updates.
 
 use bytes::Bytes;
-use serde::{Deserialize, Serialize};
-use serde_json::value::RawValue;
+use serde::Serialize;
 use thiserror::Error;
 
 use crate::limits::STATUS_LINE_BYTES;
+
+use super::CliVersion;
+use super::fields::{FieldError, Fields};
 
 #[cfg(test)]
 #[path = "_tests_/status_tests.rs"]
@@ -23,7 +25,7 @@ pub enum StatusLine {
 }
 
 /// The current state of the serve process.
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(tag = "state", rename_all = "camelCase")]
 pub enum ServeState {
     /// The serve process is starting.
@@ -33,7 +35,7 @@ pub enum ServeState {
         /// The source of the serving executable.
         source: ServeSource,
         /// Its exact SemVer.
-        version: String,
+        version: CliVersion,
     },
     /// The serve process stopped and the machine plans to start it again.
     Stopped {
@@ -44,7 +46,7 @@ pub enum ServeState {
 }
 
 /// The source of the serving executable.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ServeSource {
     /// The executable from the checkout.
@@ -64,19 +66,15 @@ pub enum StatusError {
     Encoding,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
-enum WireLine<S, B> {
+enum WireLine<'a> {
     Serve {
         #[serde(flatten)]
-        state: S,
+        state: &'a ServeState,
     },
     Branch {
-        #[serde(
-            deserialize_with = "Deserialize::deserialize",
-            bound(deserialize = "B: Deserialize<'de>")
-        )]
-        branch: B,
+        branch: &'a Option<String>,
     },
     Goodbye,
 }
@@ -84,7 +82,7 @@ enum WireLine<S, B> {
 impl StatusLine {
     /// Encode one JSON object and a terminating LF.
     pub fn encode(&self) -> Result<Bytes, StatusError> {
-        let line: WireLine<&ServeState, &Option<String>> = match self {
+        let line = match self {
             Self::Serve(state) => WireLine::Serve { state },
             Self::Branch(branch) => WireLine::Branch { branch },
             Self::Goodbye => WireLine::Goodbye,
@@ -100,14 +98,47 @@ impl StatusLine {
     }
 
     pub(crate) fn decode(line: &[u8]) -> Option<Self> {
-        let Ok(raw) = serde_json::from_slice::<&RawValue>(line) else {
+        let Ok(fields) = serde_json::from_slice::<Fields<'_>>(line) else {
             tracing::warn!("invalid JSON status line");
             return None;
         };
-        match serde_json::from_str(raw.get()).ok()? {
-            WireLine::Serve { state } => Some(Self::Serve(state)),
-            WireLine::Branch { branch } => Some(Self::Branch(branch)),
-            WireLine::Goodbye => Some(Self::Goodbye),
+        match decode_line(&fields) {
+            Ok(line) => line,
+            Err(_) => {
+                tracing::warn!("invalid status line");
+                None
+            }
         }
     }
+}
+
+fn decode_line(fields: &Fields<'_>) -> Result<Option<StatusLine>, FieldError> {
+    Ok(match fields.decode::<String>("type")?.as_str() {
+        "serve" => decode_serve(fields)?.map(StatusLine::Serve),
+        "branch" => Some(StatusLine::Branch(fields.decode("branch")?)),
+        "goodbye" => Some(StatusLine::Goodbye),
+        _ => None,
+    })
+}
+
+fn decode_serve(fields: &Fields<'_>) -> Result<Option<ServeState>, FieldError> {
+    Ok(match fields.decode::<String>("state")?.as_str() {
+        "starting" => Some(ServeState::Starting),
+        "ready" => {
+            let source = match fields.decode::<String>("source")?.as_str() {
+                "checkout" => ServeSource::Checkout,
+                "bundled" => ServeSource::Bundled,
+                _ => return Err(FieldError::Invalid),
+            };
+            let value: String = fields.decode("version")?;
+            let Ok(version) = CliVersion::new(value) else {
+                return Err(FieldError::Invalid);
+            };
+            Some(ServeState::Ready { source, version })
+        }
+        "stopped" => Some(ServeState::Stopped {
+            retry_in_seconds: fields.decode("retryInSeconds")?,
+        }),
+        _ => None,
+    })
 }

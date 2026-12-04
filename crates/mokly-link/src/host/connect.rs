@@ -7,13 +7,14 @@ use futures_util::future::BoxFuture;
 use hyper::client::conn::http2;
 use hyper_util::rt::TokioIo;
 use thiserror::Error;
-use tokio::sync::{oneshot, watch};
+use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::AbortOnDropHandle;
 
 use crate::channel::{LinkBody, LinkExecutor};
-use crate::limits::{CONNECTION_WINDOW, HEADER_LIST, STREAM_WINDOW};
-use crate::socket::driver::{CloseRequest, Role, transport};
+use crate::limits::{CONNECTION_WINDOW, HEADER_LIST, PONG_TIMEOUT, STREAM_WINDOW};
+use crate::socket::driver::{Role, transport};
+use crate::socket::lifecycle::Lifecycle;
 use crate::socket::{LinkEnd, Lost, Socket};
 
 use super::link::{Channels, HostLink};
@@ -55,17 +56,14 @@ impl Host for LinkHost {
     ) -> BoxFuture<'static, Result<HostConnection, HostError>> {
         Box::pin(async move {
             let (ready, connected) = oneshot::channel();
-            let (close, closing) = watch::channel(None);
-            let keep_close = close.clone();
-            let task = AbortOnDropHandle::new(tokio::spawn(async move {
-                let _keep_close = keep_close;
-                connect(socket, closing, ready).await
-            }));
+            let lifecycle = Lifecycle::new(PONG_TIMEOUT);
+            let task =
+                AbortOnDropHandle::new(tokio::spawn(connect(socket, lifecycle.clone(), ready)));
             let Ok(send) = connected.await else {
                 return Err(HostError::Http2);
             };
             Ok(HostConnection {
-                link: Arc::new(Channels::new(send, close)),
+                link: Arc::new(Channels::new(send, lifecycle)),
                 ended: Box::pin(async move { task.await.unwrap_or(LinkEnd::Lost(Lost::Http2)) }),
             })
         })
@@ -74,12 +72,12 @@ impl Host for LinkHost {
 
 async fn connect(
     socket: Box<dyn Socket>,
-    closing: watch::Receiver<Option<CloseRequest>>,
+    lifecycle: Lifecycle,
     ready: oneshot::Sender<http2::SendRequest<LinkBody>>,
 ) -> LinkEnd {
     let tasks = CancellationToken::new();
     let _tasks_guard = tasks.clone().drop_guard();
-    let (io, driver, _) = transport(socket, Role::Host, closing);
+    let (io, driver, _) = transport(socket, Role::Host, lifecycle, None);
     let mut connection = pin!(async {
         let (send, connection) = http2::Builder::new(LinkExecutor(tasks))
             .adaptive_window(false)
@@ -98,7 +96,7 @@ async fn connect(
     tokio::select! {
         biased;
         end = driver => {
-            if !matches!(end, LinkEnd::Closed(_)) {
+            if !matches!(end, LinkEnd::Closed(_) | LinkEnd::Lost(Lost::CloseTimeout { .. })) {
                 // The driver has closed the read pipe. Consume any final
                 // HTTP/2 bytes before reporting the peer's WebSocket close.
                 let _ = connection.await;

@@ -11,13 +11,13 @@ use http::{Request, Response};
 use hyper::server::conn::http2;
 use hyper::service::service_fn;
 use hyper_util::rt::TokioIo;
-use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 use url::Url;
 
 use crate::channel::{LinkBody, LinkExecutor, RunnerChannel};
-use crate::limits::{CONNECTION_WINDOW, HEADER_LIST, MAX_STREAMS, STREAM_WINDOW};
-use crate::socket::driver::{CloseRequest, Role, transport};
+use crate::limits::{CONNECTION_WINDOW, FRAME_TIMEOUT, HEADER_LIST, MAX_STREAMS, STREAM_WINDOW};
+use crate::socket::driver::{Role, transport};
+use crate::socket::lifecycle::Lifecycle;
 use crate::socket::pipe::WriteBlocked;
 use crate::socket::{Close, CloseCode, LinkEnd, Lost, Socket};
 use crate::wire::exchange::LinkToken;
@@ -66,7 +66,7 @@ impl Machine for LinkMachine {
         link_url: &'a Url,
         token: &'a LinkToken,
     ) -> BoxFuture<'a, Result<Box<dyn Socket>, DialError>> {
-        Box::pin(dial(link_url, token))
+        Box::pin(dial(link_url, token, &[]))
     }
 
     fn serve(
@@ -81,8 +81,14 @@ impl Machine for LinkMachine {
 }
 
 /// Requests a normal machine close after queued HTTP/2 output is sent.
-#[derive(Clone, Debug, Default)]
-pub struct LinkCloser(CancellationToken);
+#[derive(Clone, Debug)]
+pub struct LinkCloser(Lifecycle);
+
+impl Default for LinkCloser {
+    fn default() -> Self {
+        Self(Lifecycle::new(FRAME_TIMEOUT))
+    }
+}
 
 impl LinkCloser {
     /// Create a close trigger for one link.
@@ -90,9 +96,16 @@ impl LinkCloser {
         Self::default()
     }
 
-    /// Request close 1000. Call after publishing the goodbye line.
+    /// Request close 1000 within the current heartbeat deadline.
+    /// Call after publishing the goodbye line.
     pub fn close(&self) {
-        self.0.cancel();
+        self.0.request_close(
+            Close {
+                code: CloseCode::NORMAL,
+                reason: String::new(),
+            },
+            true,
+        );
     }
 }
 
@@ -104,8 +117,13 @@ async fn serve(
 ) -> LinkEnd {
     let tasks = CancellationToken::new();
     let _tasks_guard = tasks.clone().drop_guard();
-    let (close, closing) = watch::channel(None);
-    let (io, driver, blocked) = transport(socket, Role::Machine, closing);
+    let drained = CancellationToken::new();
+    let (io, driver, blocked) = transport(
+        socket,
+        Role::Machine,
+        closer.0.clone(),
+        Some(drained.clone()),
+    );
     let router = Arc::new(Router::new(handler, status));
 
     let routes = router.clone();
@@ -128,7 +146,7 @@ async fn serve(
     tokio::select! {
         biased;
         end = driver => end,
-        end = run_server(connection, router, closer, close, blocked) => end,
+        end = run_server(connection, router, closer, drained, blocked) => end,
     }
 }
 
@@ -136,13 +154,13 @@ async fn run_server(
     connection: impl Future<Output = hyper::Result<()>>,
     router: Arc<Router>,
     closer: LinkCloser,
-    close: watch::Sender<Option<CloseRequest>>,
+    drained: CancellationToken,
     blocked: WriteBlocked,
 ) -> LinkEnd {
     let mut connection = pin!(connection);
     tokio::select! {
         biased;
-        _ = closer.0.cancelled() => {}
+        _ = closer.0.closing() => {}
         result = &mut connection => return http_end(result),
     }
 
@@ -167,13 +185,7 @@ async fn run_server(
         return http_end(result);
     }
 
-    close.send_replace(Some(CloseRequest {
-        close: Close {
-            code: CloseCode::NORMAL,
-            reason: String::new(),
-        },
-        drain_writes: true,
-    }));
+    drained.cancel();
     pending().await
 }
 
