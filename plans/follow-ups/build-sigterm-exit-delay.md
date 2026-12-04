@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-01, from the branch `conductor/rust-rebuild-59-performance-follow-ups`, which changed the large benchmark harness but not the build's signal handling.
-- **Location:** `crates/mokly-static/src/fingerprint.rs:87-88` and `:136-137`, the two `output.input-read` spans, and the cancellation checks of `crates/mokly-cli/src/build.rs:167`.
+- **Location:** `crates/mokly-static/src/fingerprint.rs:90-91` and `:142-143`, the two `output.input-read` spans, and the cancellation checks of `crates/mokly-cli/src/build.rs:167`.
 - **Reason:** The delay showed once, with the debug binary, during a harness run. Nobody reproduced it with the release binary.
 
 - **Source:** Implementation.

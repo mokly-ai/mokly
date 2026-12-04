@@ -38,13 +38,13 @@
   - **B.** Charge each style buffer by its block, `block_bytes` of the length plus the 16-byte `Arc` header rounded up to 8 bytes, in the capture and in the kept text. Use the same charge for a buffer that the capture shares and for a buffer that it compresses itself. The exact copies exist since the stylesheet-compilations branch, at `capture_styles.rs:46` and `stylesheet_text.rs:76`.
     - `compress_within` must leave room for the header and the rounding in the space that is left.
     - Change the two tests that pin the length charge, at `crates/mokly-compare/src/_tests_/capture_styles_tests.rs:33-34` and `crates/mokly-graph/src/_tests_/stylesheet_text_tests.rs:42-43`.
-    - Update `docs/protocol/mokly-imported-styles-assets.md:176-187` and `crates/mokly-compare/README.md:228-232`, which describe the 64 MiB bound of the kept text and the full charge of the shared buffer.
+    - Update `docs/protocol/mokly-imported-styles-assets.md:176-187` and `crates/mokly-compare/README.md:233-237`, which describe the 64 MiB bound of the kept text and the full charge of the shared buffer.
     - Cost: both charges grow by up to a quarter of the style bytes, about 3.1 MB for each side on the Conductive pull request #709 catalogue, so the capture and the kept text keep less near their bounds. Effort: Small.
   - **C.** Add one helper beside `block_bytes` that turns a grown vector into an exact buffer and returns its block charge, with a shared `Arc` form. Use it for the stylesheet buffers: the capture's own copies and the kept text. The compact payloads at `crates/mokly-graph/src/document_codec.rs:139`, the only other retained compressed buffer without an exact block, have their own item, `plans/follow-ups/compact-payload-doubled-blocks.md`, which can reuse the helper.
     - It changes the public `KeptStylesheet::encoded`, at `stylesheet_text.rs:23`, which `FrozenResources` forwards at `crates/mokly-server/src/comparison_graph.rs:96-98`, and `Content::Style`, at `capture_styles.rs:29`.
     - It changes the two `Arc::ptr_eq` tests, at `crates/mokly-compare/src/_tests_/capture_styles_tests.rs:58` and `crates/mokly-cli/src/_tests_/serve_changes_base_tests.rs:105`, and the two charge tests, at `capture_styles_tests.rs:33-34` and `crates/mokly-graph/src/_tests_/stylesheet_text_tests.rs:42-43`.
     - `compress_within` must leave room for the header and the rounding.
-    - Update `docs/protocol/mokly-imported-styles-assets.md:176-187`, `crates/mokly-compare/README.md:228-232`, and `crates/mokly-graph/code.md:31-32`.
+    - Update `docs/protocol/mokly-imported-styles-assets.md:176-187`, `crates/mokly-compare/README.md:233-237`, and `crates/mokly-graph/code.md:31-32`.
     - Effort: Medium, because it changes a public field and its forward, four tests, the cap, and three pages.
 - **Left out:**
   - Measure the style blocks first. `block_bytes` already bounds each block, the test `allocator_tests.rs` compares that bound with `mi_usable_size`, and the code shows the gap.

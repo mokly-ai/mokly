@@ -271,6 +271,16 @@
     same cause for a dotenv file. A tracked `.env.production` that is a
     committed link reads as absent on the base side, because the read hook
     does not observe that read and the extraction keeps no link.
+  - `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`: the
+    same class of cause, a base reader that treats absence from the
+    extraction as absence from the commit. On Windows, the extraction skips
+    each file whose name Windows cannot store, so the sidecar misses the
+    `main.*` and `preview.*` of such a Storybook folder. C here and its
+    option that writes such files under escaped names both change the
+    extraction rule of `docs/protocol/mokly-git.md` and need a new source
+    entry identity. Its option D reads base files through the core, the kind
+    of read redirection that B and F here need. No option of either item
+    depends on the other.
 - **Recommendation:** C with E, decided together, in place of C alone. C
   alone reaches the native and plugin readers and base JavaScript. E turns
   the silent false differences into a named failure at Small effort, until C

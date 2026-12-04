@@ -43,7 +43,12 @@ boundary, which this crate implements. `mokly-render` renders both sides. `mokly
 `GitSources::new` pins a commit with explicit file and metadata-node bounds.
 It indexes configured roots and exact requested paths and retains every tree
 mode. `GitTree` implements `dyn SourceTree` over that index, so the catalogue
-applies its roots, globs, and source rules to base files. Exact projections use
+applies its roots, globs, and source rules to base files. On Windows,
+`GitTree::children` leaves out each name with a `\` or a drive prefix such as
+`c:`, because the host cannot hold it as one native path component.
+`GitTree::non_native_paths` then lists each regular file below the directory
+whose path holds such a name, in its Git spelling, so that discovery checks
+it. On Linux and macOS, `GitTree` lists no such path. Exact projections use
 cached metadata and bounded path queries. `SourceTree::hint_projections` loads
 the metadata of many exact paths with one query, and leaves out a path that has
 a descendant in the set; a failed hint loads nothing, so each projection runs
@@ -633,6 +638,9 @@ dependencies, and no test uses the internet.
 - [`src/sources.rs`](./src/sources.rs) and
   [`src/git_tree.rs`](./src/git_tree.rs) define `GitSources` and `GitTree`,
   the commit-pinned source reader and its `SourceTree` adapter.
+  [`src/git_directories.rs`](./src/git_directories.rs) builds the child lists
+  of `GitTree` from the commit index, and lists the paths that `children`
+  leaves out on Windows.
 - [`src/extraction.rs`](./src/extraction.rs) defines `Extraction` and
   `CachedExtraction`, the on-demand commit extraction.
 - [`src/cache.rs`](./src/cache.rs) and

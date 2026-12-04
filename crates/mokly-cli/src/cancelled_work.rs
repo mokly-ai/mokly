@@ -118,6 +118,10 @@ impl SourceTree for CancellableTree {
         self.check(path)?;
         self.inner.children(path)
     }
+    fn non_native_paths(&self, path: &Path) -> mokly_source_interface::error::Result<Vec<String>> {
+        self.check(path)?;
+        self.inner.non_native_paths(path)
+    }
     fn read(&self, path: &Path) -> mokly_source_interface::error::Result<Vec<u8>> {
         self.check(path)?;
         self.inner.read(path)
