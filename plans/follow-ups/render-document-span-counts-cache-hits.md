@@ -87,6 +87,11 @@
     span table of `docs/protocol/mokly-timings.md`. Its option A adds a row,
     which moves the lines `:131-133` and `:134-136` that this item cites.
     Update them in the same change. Neither item waits for the other.
+  - `plans/follow-ups/equal-key-reads-decode-second-copy.md`: a weak link,
+    the same field. Its option A lets an equal-key base read take the head
+    composition of its slot before the cache lookup, which changes when the
+    `cache_hit` field of that `render.document` span is true. Neither item
+    waits for the other.
 - **Recommendation:** B. A field that already exists then reaches every
   record, and the protocol row states it.
 - **Action:** ask the user, because B and A change a protocol row of the

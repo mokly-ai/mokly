@@ -292,9 +292,12 @@
   equal-key base read that misses the render cache takes it, so that read
   never renders the view again. This is a hold outside the render cache, as
   the pins of option B here are. Second, a lead read keeps a packed head
-  view, an `EncodedComparisonDocument`, in a lead buffer with the 256 MiB
-  bound of a capture until the slot of that view takes it, as option D here
-  does for an early result.
+  view, an `EncodedComparisonDocument`, in a lead buffer until the slot of
+  that view takes it, as option D here does for an early result. The buffer
+  starts no new lead read once its charge reaches 256 MiB, the bound of a
+  capture, but the lead reads that already run can take the charge beyond
+  it. A capture instead skips a view that does not fit at its turn, under
+  `docs/protocol/mokly-comparison-capture.md:27-28`.
 - **Related:**
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its
     option B deletes the `prefetch_tasks` default body that option A here
@@ -325,6 +328,12 @@
     older #709 build counted repeats when the base capture reached an early
     result that the render cache no longer held. Serve still uses that
     capture read path. Neither item waits for the other.
+  - `plans/follow-ups/equal-key-reads-decode-second-copy.md`: the same class.
+    In the view pass, the equal-key base read asks the render cache before it
+    takes the head composition of its slot, so it restores a compact entry
+    again through the same `cache.rs:169`. Its option A moves the slot
+    fallback that the **Previous examples** here cite before the cache
+    lookup. Neither item waits for the other.
 - **Recommendation:** A. It bounds the lead with no memory outside the cache
   charge, keeps every protocol rule, and keeps the compact restore as its
   fallback. D best protects the codebase, at a Large cost and with a new bound.

@@ -95,15 +95,25 @@
   - On Conductive pull request #709, an E2B build with Mokly at commit
     `3dea0cd2c` counted 9,596 sidecar renders: 6,868 base views and 2,728
     head views whose keys moved. That build read the base first.
-  - Since 2026-12-04, each read of the view pass holds a permit of its side.
-    The read capacity is the smaller of the capture worker count and the
+  - Since 2026-12-04, each read of a slot of the view pass and each lead
+    read holds a permit of its side, under
+    `docs/protocol/mokly-build-pass.md#slot-read-limits`. The read capacity
+    is the smaller of the capture worker count and the
     sidecar capacity when the pass starts
     (`crates/mokly-cli/src/capture_workers.rs:53-58`,
     `crates/mokly-compare/src/pass_slot_reads.rs:54-59`). At a read capacity
-    of one, one side owns the one read at a time, and the head reads ahead
-    into a lead buffer of at most 256 MiB, so a sidecar changes root only
-    when the read passes to the other side
-    (`crates/mokly-compare/src/pass_read_state.rs:108-123`). At two or more,
+    of one, one side owns the one read at a time, so the slot reads and the
+    lead reads change the root of a sidecar only when the read passes to the
+    other side (`crates/mokly-compare/src/pass_read_state.rs:108-123`). The
+    comparison resource reads take no permit, so they can still change a
+    root, as `plans/follow-ups/comparison-reads-bypass-side-permits.md`
+    records. The head also
+    reads ahead into a lead buffer, under
+    `docs/protocol/mokly-build-pass.md#lead-reads`. New lead reads stop at a
+    charge of 256 MiB, and the lead reads that already run can take the
+    charge beyond it. The one-sidecar build of Conductive #709 on 2026-12-04,
+    with the runtime of `376abfc4a`, reported a `leadPeakBytes` of
+    268,621,616 bytes, 186,160 bytes above the bound. At two or more,
     the base gets half, rounded down, and the head gets the rest
     (`pass_read_state.rs:36-54`). When one side has no reads left to start,
     the other side gets one more read for each whole 220 reads that it still
@@ -256,6 +266,8 @@
     decision here changes. Neither item waits for the other.
   - `plans/follow-ups/view-pass-end-peak-memory.md`: the same low point. The view pass of a build with Changes reaches its lowest MemAvailable with four sidecars still running, and fewer sidecars hold less memory there.
   - `plans/follow-ups/view-pass-timing-records.md`: the same span. Option B here records the `review.compare-views` span, which holds the view pass today, and options A and D there move the pass to `output.views`.
+  - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: a weak link. A lower default limit gives a build a lower read capacity, and at a read capacity of one the comparison resource reads of that item can change the root of the only sidecar.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same builds. It moves the `--no-changes` builds that option B here measures into the view pass, so a benchmark after that work measures the pass, not the head capture.
 - **Recommendation:** B. It removes most of the idle memory with a small
   change, and C can follow when large catalogues need it.
 - **Action:** ask the user, because option B changes the default pool size

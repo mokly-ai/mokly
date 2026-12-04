@@ -85,13 +85,14 @@ file follows the [assembly rule](./mokly-export.md#assembly-and-installation).
 
 ## Slot Read Limits
 
-Each read of the view pass holds a permit of its side while it runs, also the
-head read of a view that has no base side. A read inside another read uses the
-permit of the outer read. The read capacity is the smaller of the core count
-and the [sidecar capacity](./mokly-sidecar-memory.md#capacity). The build reads
-it when the view pass starts. The reads that run never pass the read capacity.
-Of the waiting reads of one side, the read of the earliest view in stream
-order starts first. A [lead read](#lead-reads) counts as a head read. The
+Each read of a slot holds a permit of its side while it runs, also the head
+read of a view that has no base side. Each [lead read](#lead-reads) holds a
+head permit, because a lead read counts as a head read. A read inside another
+read uses the permit of the outer read. The read capacity is the smaller of
+the core count and the [sidecar capacity](./mokly-sidecar-memory.md#capacity).
+The build reads it when the view pass starts. At any time, the reads that hold
+a permit never pass the read capacity. Of the waiting reads of one side, the
+read of the earliest view in stream order starts first. The
 [root scheduling rules](./mokly-sidecar-root-scheduling.md#view-pass-reads)
 give how a read finds a process.
 
@@ -133,23 +134,31 @@ capacity of one, because it keeps a second flow for builds with Changes.
 
 ## Lead Reads
 
-A lead read reads the head of a view before the view enters the window. A
-thread whose base read waits for its permit makes a lead read when a head read
-could start and no head read waits. It reads the earliest view in stream order
-that is beyond the window, has a head side, and has no lead read yet. The lead
-read validates the view as a slot read does, and it keeps the packed document
-and closure of the view in the lead buffer.
+A lead read reads the head of a view before the slot of the view starts. A
+slot starts when a pass thread takes it, so a slot can wait in the window
+before it starts. A thread whose base read waits for its permit makes a lead
+read when a head read could start and no head read waits. It reads the
+earliest view in stream order that has a head side, has no lead read yet, and
+comes after each view whose slot has started. That view can be beyond the
+window, or in the window while its slot waits for a pass thread. The lead read
+validates the view as a slot read does, and it keeps the packed document and
+closure of the view in the lead buffer.
 
 The lead buffer has a bound of 256 MiB, and it charges each packed view as a
 [capture](./mokly-comparison-capture.md) charges a kept view. It starts no
 lead read while its charge is at the bound or above. A lead read that already
 runs can take the charge beyond the bound.
 
-When the view enters the window, its slot takes the packed read and does not
-read the head again. The slot uses the composition of the render cache when
-the cache holds the head document key. Otherwise it restores the packed
-document, and it puts that composition into the render cache when the base
-view has the same document key.
+When the slot of the view starts, it takes the packed read and does not read
+the head again. It waits for a lead read that still runs. The slot uses the
+composition of the render cache when the cache holds the head document key.
+Otherwise it restores the packed document, and it puts that composition into
+the render cache when the base view has the same document key.
+
+Decision: a lead read can read a view whose slot waits in the window.
+Rejected: lead reads only beyond the window. On a build host with four CPUs,
+at a read capacity of one, the slots that wait in the window then read their
+heads in later turns, at about six more root changes in each turn of the head.
 
 Decision: the threads that wait for a base permit make the lead reads.
 Rejected: a separate lead thread, because the waiting threads already have the
@@ -173,11 +182,6 @@ only the facts that the closing work needs. Rejected: a base capture that the
 view pass fills, because it holds a whole side. Rejected: base reads through
 the render cache after the view pass, because they render views again.
 
-## Idle Sidecars
-
-When the view pass returns, the build ends each idle sidecar. A later request
-that uses one of those slots starts a new process. Serve keeps its sidecars.
-
 ## Closing Work
 
 After the view pass, the build runs its closing work in this order:
@@ -191,9 +195,12 @@ After the view pass, the build runs its closing work in this order:
    comparison.
 3. The strict check. With `--strict`, a counted
    [build warning](./mokly-build-warnings.md#strict-mode) fails the build.
-4. The remaining writes: the files that need every view, such as the public
+4. The release of idle sidecars. The build ends each idle sidecar. A later
+   request that uses one of those slots starts a new process. Serve keeps its
+   sidecars.
+5. The remaining writes: the files that need every view, such as the public
    files, the entry details, the index, and the ownership marker.
-5. The input check and installation.
+6. The input check and installation.
 
 A failed strict check removes the private stage, so the output directory and
 the published catalogue stay unchanged.

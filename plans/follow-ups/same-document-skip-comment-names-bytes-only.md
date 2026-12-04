@@ -25,9 +25,9 @@
     `crates/mokly-compare/tests/document_facts_engine_tests.rs:66-77` expects
     `false` for a moved screen, so that view keeps its base usage read.
   - The README of the crate names the field as the condition
-    (`crates/mokly-compare/README.md:447-450`), and its Key Code entry
+    (`crates/mokly-compare/README.md:467-470`), and its Key Code entry
     describes the field as one route with equal bytes
-    (`crates/mokly-compare/README.md:514-516`).
+    (`crates/mokly-compare/README.md:534-535`).
 - **Problem:** The doc comment of `append` says that "a view whose two sides
   have the same document bytes" skips the base usage read. A moved view with
   equal bytes does not skip it, because the guard reads `same_document`.
@@ -49,7 +49,7 @@
 - **Wider fix:** None. The `documentation` skill already requires that a
   comment match the code.
 - **Previous examples:** The README sentence of the same skip, at
-  `crates/mokly-compare/README.md:447-450`, gave byte equality alone as the
+  `crates/mokly-compare/README.md:467-470`, gave byte equality alone as the
   condition until the review of the skip's pull request corrected it.
 - **Related:**
   - `plans/follow-ups/input-changes-from-view-comparison.md`: its option B

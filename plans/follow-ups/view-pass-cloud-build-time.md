@@ -41,3 +41,4 @@
   - `plans/follow-ups/index-room-under-file-ceiling.md`: a risk to step 4. The catalogue index of Conductive is near the file ceiling of a publication, so a newer Conductive commit can fail to publish.
   - `plans/follow-ups/cloud-progress-folding-unproven.md`: the same pin bump. It also makes a large catalogue such as Conductive build with the first release after a change, and watches its build card.
   - `plans/follow-ups/head-only-builds-view-pass.md`: when head-only builds join the view pass, push builds of the default branch run it too, and a later push build then measures that gain.
+  - `plans/follow-ups/view-pass-progress-lines.md` and `plans/follow-ups/view-pass-progress-and-timings.md`: the same phases. Step 3 records the phase durations and the Changes line duration, and the answer of those items changes the phases of a build with Changes. A baseline and a measurement on different sides of that change do not compare the same phases.

@@ -204,6 +204,11 @@
     element list in `crates/mokly-html/src/embeds.rs`. Its option B resolves
     the base at the first embed element, and `holds_embed_markup` then
     counts the elements of that list only. Neither item waits for the other.
+  - [comparison-reads-bypass-side-permits.md](./comparison-reads-bypass-side-permits.md):
+    the same function, `collect`. Its option D scans the generated documents
+    that a view embeds inside the slot reads of the view pass, and that scan
+    must follow the element rule that this item changes. Neither item waits
+    for the other.
 - **Recommendation:** C. It leaves one rule for both readers, so the CSS
   evidence and the static embed scan cannot disagree on an element again. B
   fixes the evidence alone at a smaller cost.

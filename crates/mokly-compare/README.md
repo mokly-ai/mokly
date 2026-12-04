@@ -296,7 +296,9 @@ waiting read. Each side grants its smallest waiting stream index first.
 A waiting base thread can use a free head permit to read beyond the slots
 that already started when no head read is waiting. It packs the checked head
 input for that slot to use later. New lead reads stop when the packed charge
-reaches 256 MiB. The read that crosses the bound stays in the buffer. A read
+reaches 256 MiB. A lead read that already runs still adds its packed input. At
+a read capacity of three or more, more than one lead read can run at once, so
+more than one can complete above the bound. A read
 releases its permit on success, error, or panic. A nested read uses its
 thread's permit. Build and publish have no foreground requests.
 

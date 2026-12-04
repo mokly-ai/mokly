@@ -1069,6 +1069,13 @@ Design of F, my calls of 2026-12-04 under Cal's choice:
   shows how much of the pass went through the buffer.
 - Rejected: a separate lead thread, because the waiting threads already have
   the time, and a new thread needs its own cancellation and context.
+- Decided by the performance orchestrator, for Cal, on 2026-12-04, from
+  finding 14 of review round 3: a lead read may read any view whose slot
+  thread has not started, so the build pass page follows the code. The page
+  had said "beyond the window". Reason: the rule is on this branch's own new
+  page and not in force on `main`, Cal's choice of F covers how the pass
+  reads ahead, and the measured behaviour spares about six root changes in
+  each head phase at one sidecar.
 
 - [x] Record Cal's decision in the plan and in
       `plans/follow-ups/view-pass-root-split.md`.

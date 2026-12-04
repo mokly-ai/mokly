@@ -152,6 +152,10 @@
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves
     head-only builds into the view pass, which replaces the page-write window
     at `assembly_views.rs:45` for those builds.
+  - `plans/follow-ups/failed-read-serializes-recovery-reads.md`: the same
+    question of write order. Its option D writes each recovered head page of
+    the view pass when its read ends, so it decides this question for those
+    pages before the user answers here. Its option B keeps route order.
 - **Recommendation:** B. It removes the block for the output of a head-only
   build, with fewer held views and no byte budget. D also needs a view
   comparison measurement first, and only D reaches the view pass of a build

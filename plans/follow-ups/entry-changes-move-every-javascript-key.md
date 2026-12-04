@@ -94,7 +94,7 @@
     at `docs/protocol/mokly-build-pass.md:58-63` and the key sharing rule at
     `docs/protocol/mokly-runtime.md:65`. It adds a count of these base reads to
     the `review.compare-views` records of a build at
-    `docs/protocol/mokly-review-timings.md:59-68`. Effort: Medium.
+    `docs/protocol/mokly-review-timings.md:59-69`. Effort: Medium.
   - **C.** Key on observed link targets. Each render records the link targets
     that it resolves, from the logical link records of its composition, not
     only from the `MockLink asChild` markers. A key adds a target record only

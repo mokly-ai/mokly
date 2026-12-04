@@ -56,12 +56,13 @@ closing work: validation, catalogue-wide comparison, strict check,
    render at the same time. When one side has no reads left to start, its idle
    processes can move to the root of the other side, never back. With one read
    at a time, the sides take turns, so a process changes its root only at a
-   turn, not for each view. The head can read ahead of the window: a thread
-   whose base read waits lets the head graph read a later head view. The
+   turn, not for each view. The head can read ahead of the slots that have
+   started: a thread whose base read waits lets the head graph read a later
+   head view, also one whose slot waits in the window. The
    comparison engine keeps that view packed in its bounded lead buffer until
    the slot of the view takes it.
-6. The closing work needs every view. The CLI runs the closing validation of
-   both sides. The comparison engine computes the Changes result from the
+6. The closing work needs every view. The comparison engine runs the closing
+   validation of both sides and computes the Changes result from the
    facts of every view. The CLI runs the strict check. The static output
    writes the files that need every view, such as the public files, the entry
    details, and the index. The CLI then checks the inputs and installs the
@@ -110,8 +111,8 @@ Comparison works on trees, never on text offsets. The
 
 - The [window of the view pass](../protocol/mokly-build-pass.md#window) bounds
   the views in flight by a view count, not by bytes. The
-  [lead buffer](../protocol/mokly-build-pass.md#lead-reads) adds up to
-  256 MiB of packed head views beyond the window.
+  [lead buffer](../protocol/mokly-build-pass.md#lead-reads) keeps packed head
+  views until their slots start, and a byte bound stops new lead reads.
 - The facts that the closing work needs stay in memory, at most until
   installation: the validation records of both sides, the comparison facts of
   each view, the usage of each head view, and the record of each written file.

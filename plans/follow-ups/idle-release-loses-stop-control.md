@@ -7,7 +7,7 @@
 - **Reason:** The defect needs a forced stop or a request that overlaps the idle release, which today's build never sends, and the runtime code of the branch that added the release had to stay equal to the commit that the performance orchestrator checked.
 
 - **Terms:**
-  - **Idle release:** `Pool::release_idle`, which a build with Changes calls when the view pass returns, so that the closing work runs without idle sidecars.
+  - **Idle release:** `Pool::release_idle`, which a build with Changes calls after its strict check and before its remaining writes, so that the remaining writes run without idle sidecars. The closing validation, the catalogue-wide comparison, and the strict check still run with them.
   - **Sidecar slot:** a pool reservation that holds one sidecar process at a time.
   - **Process control:** the handle in `State::controls` that the pool uses to request shutdown or to kill a process.
   - **Forced stop:** `Pool::abort`, which calls `Pool::stop` with `force`. The signal listener calls it before a forced exit, at `crates/mokly-cli/src/interrupts.rs:93-103`, and then calls `std::process::exit(1)`.
@@ -27,7 +27,7 @@
   - A request during the drain can take a released index through `acquire` and start a new process in it before the old process exits, so the pool briefly runs more processes than its exact size.
   - The drain waits up to two seconds for each idle sidecar in turn, where `Pool::stop` sends every `shutdown` first and waits one shared grace period.
   - In today's build no other thread sends a request during the drain, but `release_idle` is a public pool method, and the test `idle_release_leaves_an_in_flight_request_running` runs it beside a request.
-- **Impact if no action:** A forced exit during the release can leave the child processes of the draining sidecars alive on Linux, and whole sidecar process trees on macOS and Windows. A slow sidecar can delay every build with Changes by up to two seconds for each idle sidecar before its closing work.
+- **Impact if no action:** A forced exit during the release can leave the child processes of the draining sidecars alive on Linux, and whole sidecar process trees on macOS and Windows. A slow sidecar can delay every build with Changes by up to two seconds for each idle sidecar before its remaining writes.
 - **Root question:** How does the pool end idle processes while it keeps every live process under the stop rules and the size limit?
 - **Options:**
   - **A.** Take each draining index off `State::available`. Keep its control registered until the process exits. Restore the index only after the drain. Effort: Small.
@@ -47,7 +47,7 @@
   - `plans/follow-ups/root-switch-reap-wait.md`: the same cause. Its option C sends the root switch and recycle through `Pool::retire_return`. Option D here does the same and adds the idle release, so D closes both items. A branch that applies that option C alone must also cover the idle release.
   - `plans/follow-ups/forced-kill-reap-wait.md`: its answer sets when C and D retire a slot, because both wait for the exit after a kill.
   - `plans/follow-ups/sidecar-shutdown-keeps-esbuild.md`: the slow drain case. Its fix makes the two-second wait of each drain rare again.
-  - `plans/follow-ups/view-pass-end-peak-memory.md`: the same function. It measures the memory at the end of the view pass, before the release, and its option C lowers the recycle limit of build sidecars, so more processes end through `drain_worker`, which D changes.
+  - `plans/follow-ups/view-pass-end-peak-memory.md`: the same function. It measures the memory at the end of the view pass, before the release, and its option C lowers the recycle limit of build sidecars, so more processes end through `drain_worker`, which D changes. Its option D moves the call of the release to the end of the last read. Every option here works at any call point, but under that option D the call that the Location and the Background name moves.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same decision. A head-only build that runs the view pass would reach the call of the release, and the decision of 2026-12-03 says that head-only builds never call it.
 - **Recommendation:** D. It is the structural wider fix and nothing blocks it: one retirement step removes the lost stop handle, the early replacement, the serial waits, and the unconfirmed exit for every planned end of a process, so the paths cannot drift apart. D best protects the codebase. C is the direct fix, a Small change in `pool_idle.rs` alone, for a branch that must fix the idle release before the shared step exists.
 - **Action:** fix after merge, apply D, because the product bug is Medium and Rare, and the fix reaches recycle and the root switch outside the files of the branch that added the release.

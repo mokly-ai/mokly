@@ -174,7 +174,7 @@
   - `plans/follow-ups/idle-release-loses-stop-control.md`: the same drain. The
     idle release of a build with Changes waits up to two seconds for each idle
     sidecar in turn, so a sidecar that stays alive after its reply delays the
-    closing work of the build. B makes that wait rare again.
+    remaining writes of the build. B makes that wait rare again.
 - **Recommendation:** B. One exit ends the process whatever a library leaves
   open, at Small effort, and the two-second kill stays as the backstop.
 - **Action:** fix after merge, apply B, because the pool already kills such a

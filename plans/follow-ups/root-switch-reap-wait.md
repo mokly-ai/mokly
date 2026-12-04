@@ -138,6 +138,7 @@
     the same class. That item corrects the name of the default slot count,
     which the **Terms** entry "Slot" here calls "the core count".
   - `plans/follow-ups/view-pass-end-peak-memory.md`: the same recycle. Its option C lowers the recycle limit of the sidecars of builds, so they recycle more often.
+  - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: the same root switch. The comparison resource reads of the view pass take no side permit, so they can change the root of a sidecar through `Pool::isolate`. Each such root change is a replacement that starts a process before the old one is confirmed ended.
   - `plans/follow-ups/idle-release-loses-stop-control.md`: the same cause in the idle release of a build with Changes, which drains idle processes after their controls left the registry. Its option D sends the idle release, recycle, and the root switch through one retirement step and closes this item too. A branch that applies option C here alone must also cover the idle release.
 - **Recommendation:** C. One stop-and-exit-wait transition keeps every replacement
   inside the bound and reports every failure, with no second path that can

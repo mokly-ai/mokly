@@ -219,6 +219,10 @@
   - `plans/follow-ups/pass-writer-repeats-equality-check.md`: a weak link, the
     same embed scan of `BeforeFiles::write` and the same `same_document`
     function, whose equality input that item changes.
+  - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: the same
+    embeds. Its option D scans the generated documents that a view embeds
+    inside the slot reads of the view pass, so one list of embeds, such as
+    the edges that option C here records, can serve both.
 - **Recommendation:** C. It is the only option that fixes both Serve and
   the Changes evidence of embedded documents, although the static build
   keeps its own reader for the files that the walk does not read. B fixes
