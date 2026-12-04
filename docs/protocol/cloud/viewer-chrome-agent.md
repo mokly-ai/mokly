@@ -30,8 +30,11 @@ owns what the panel shows and does.
   row's end. The app reads the proposed name when the dialog opens, as
   [Agent branches](./agent-sessions.md#agent-branches) says.
 - The dialog's field takes the first message. It says "Message Claude", as
-  the composer of the Agent tab does. The dialog's foot holds the model menu
-  and the filled **Create**, which sends the message.
+  the composer of the Agent tab does. The dialog's foot holds the attach
+  clip, named "Attach files", the model menu and the filled **Create**, which
+  sends the message.
+- As in the composer, a press on the dialog's clip opens a small popover that
+  says "Coming soon". The clip attaches nothing.
 - On a phone, the dialog is a bottom sheet with **Close**.
 - The branch control names the start branch: the shown branch, until the
   reader picks another. A press on it opens the Start from list.
@@ -108,8 +111,16 @@ owns what the panel shows and does.
   beside the send button. The send button is an up arrow named "Send".
 - The composer stays ready while the sandbox starts, as
   [Turns](./agent-sessions.md#turns) says.
-- The composer's foot holds the model menu. It offers the Claude models and
-  efforts that the runner offers, with Opus at High first.
+- The composer's foot holds the attach clip and the model menu. The clip's
+  accessible name and its tooltip are "Attach files".
+- A press on the clip opens a small popover that says "Coming soon". The clip
+  attaches nothing.
+- Decision: no file attaches to a message in this version, rather than
+  images only or any file, because the Mokly MCP server already shows the
+  agent each screen, and an upload needs its own route, stored files and a
+  folder for them in the sandbox. The clip stays, with its popover.
+- The model menu offers the Claude models and efforts that the runner offers,
+  with Opus at High first.
 - Only a session's starter has its composer. A reviewer's tab has no + and no
   composer.
 - The tab has no close control of its own: the reader leaves it through the

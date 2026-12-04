@@ -34,8 +34,9 @@ keeps the start branch's screens dimmed under their note, and while it is
 paused or lost, the stage shows the branch's newest publication. On a branch
 that Mokly did not make, the tab has no tab row, and the pill shows the
 branch's publication. The drawings of Free sessions use a public project,
-because a private project on Free starts no branch. The composer's attach clip
-is drawn as the approved drafts draw it, and no drawing shows an attached file.
+because a private project on Free starts no branch. A press on the composer's
+attach clip opens a small popover that says Coming soon, and no drawing shows an
+attached file.
 The flow `flows/product-agent` steps from the ready viewer through the New
 branch dialog, the start and a working turn to the finished turn.
 
@@ -54,7 +55,9 @@ dimmed. Every other situation is a variant or a screen beside it, as the
 | `product/viewer/standalone/agent/diff`                  | `product/viewer/standalone/agent`               | Screen   | The chip of `home.tsx` pressed: the file's diff inline under the turn, with its path, its counts and its lines          |
 | `product/viewer/standalone/agent/new-branch`            | `product/viewer/standalone/agent`               | Screen   | The New branch dialog over the viewer: the branch control, the new branch, the project, the first message and Create    |
 | `product/viewer/standalone/agent/new-branch/start-from` | `product/viewer/standalone/agent/new-branch`    | Variant  | The dialog's Start from list open: the search, This branch with its check, main with Default, the rest by last change   |
+| `product/viewer/standalone/agent/new-branch/attach`     | `product/viewer/standalone/agent/new-branch`    | Variant  | The dialog with the first message after a press on its clip: the popover over the clip says Coming soon                 |
 | `product/viewer/standalone/agent/draft`                 | `product/viewer/standalone/agent`               | Screen   | A draft tab from the row's +, Untitled, with the line that it works in the branch's sandbox                             |
+| `product/viewer/standalone/agent/draft/attach`          | `product/viewer/standalone/agent/draft`         | Variant  | The draft tab after a press on the composer's clip: the popover over the clip says Coming soon                          |
 | `product/viewer/standalone/agent/history`               | `product/viewer/standalone/agent`               | Screen   | The session history open at the row's end, with the hidden tab listed                                                   |
 | `product/viewer/standalone/agent/pull-request`          | `product/viewer/standalone/agent`               | Screen   | The branch line after Open pull request, which links Pull request #5 in its place                                       |
 | `product/viewer/standalone/agent/closed`                | `product/viewer/standalone/agent`               | Screen   | The canonical branch on a phone with the sheet closed: the dock names the Agent tab, which opens the sheet again        |

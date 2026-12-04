@@ -43,11 +43,12 @@ function variantOf<const Screen extends string, const Name extends string>(
  * canonical drawing, with the draft on a branch that Mokly did not make, the
  * start of the branch's sandbox and a failed turn as its states and a
  * running turn as its fourth variant. Every other situation is a screen
- * beside it: a changed file's open diff, a draft tab, the session history,
- * the opened pull request, the phone's closed sheet, a paused sandbox with the refusal at the
- * workspace's limit, a lost sandbox, stopped turns, another member's
- * session, a reviewer's tab, no login and a GitHub sign-in that Mokly cannot
- * use. `agent-limits.ts` holds the plan's refusal and the credit notices.
+ * beside it: a changed file's open diff, a draft tab with its clip's popover,
+ * the session history, the opened pull request, the phone's closed sheet, a
+ * paused sandbox with the refusal at the workspace's limit, a lost sandbox,
+ * stopped turns, another member's session, a reviewer's tab, no login and a
+ * GitHub sign-in that Mokly cannot use. `agent-limits.ts` holds the plan's
+ * refusal and the credit notices.
  */
 const agentSessionSituations = [
   {
@@ -68,7 +69,9 @@ const agentSessionSituations = [
   // The canonical branch with a changed file's diff open under the turn,
   // beside it because the canonical drawing holds four variants.
   besideAgent("diff"),
+  // A draft tab, and the popover that a press on its composer's clip opens.
   besideAgent("draft"),
+  variantOf("draft", "attach"),
   besideAgent("history"),
   besideAgent("pull-request"),
   // On a phone, the canonical branch with the tab's sheet closed, where the
@@ -101,12 +104,14 @@ export const agentPanelSituations = [
 
 /**
  * The bar's way into the agents panel, which shows no Agent tab: the New
- * branch dialog that its + opens over the viewer, at rest and with its
- * Start from list open, and the viewer of a member with no connected GitHub
- * account, whose bar has no + and whose right panel has no Agent tab.
+ * branch dialog that its + opens over the viewer, at rest, with its Start
+ * from list open and with its clip's popover open, and the viewer of a
+ * member with no connected GitHub account, whose bar has no + and whose
+ * right panel has no Agent tab.
  */
 export const agentBarSituations = [
   besideAgent("new-branch"),
   variantOf("new-branch", "start-from"),
+  variantOf("new-branch", "attach"),
   besideAgent("no-github"),
 ] as const satisfies readonly ProductSituation[];

@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use mkc_domain::ids::ProjectId;
+use mkc_domain::validation;
 use mkc_store_interface::agent_sessions::SessionKey;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -23,7 +24,7 @@ const MAX_SEQUENCE: i64 = (1 << 53) - 1;
 #[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct CreateAgentBranch {
-    #[schema(min_length = 1, max_length = 2048)]
+    #[schema(min_length = 1, max_length = 255)]
     pub(super) start_branch: String,
     /// Non-empty after trimming whitespace.
     #[schema(min_length = 1)]
@@ -74,7 +75,7 @@ impl Action {
         let action = match operation {
             Operation::CreateAgentBranch if query.is_empty() => {
                 let input: CreateAgentBranch = object(bytes)?;
-                if !valid_branch(&input.start_branch) || input.message.trim().is_empty() {
+                if !validation::branch(&input.start_branch) || input.message.trim().is_empty() {
                     return Err(ApiError::ValidationFailed);
                 }
                 Self::CreateBranch(input)

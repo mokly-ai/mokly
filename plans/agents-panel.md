@@ -33,8 +33,7 @@ repository. Sessions on a member's own machine, desktop sessions and Codex are
 later work.
 
 This change does not cover comments, approvals, presence, attachments of
-files to a message unless decision 190 adds them, or desktop local mode
-itself. The brainstorm notes are in `.context/agents-panel/`.
+files to a message (decision 190), or desktop local mode itself. The brainstorm notes are in `.context/agents-panel/`.
 
 Contract owners:
 
@@ -77,7 +76,7 @@ Cal answered decisions 1, 3, 4 in part, 6, 7 and 8 on 2026-11-26,
 decisions 2, 5, 9 and 10 on 2026-12-02, and decisions 7 again, 11, 12, 13,
 14 and 16 on 2026-12-02 in a later round, and decisions 20, 21 and 22 on
 2026-12-02 after the usage sink merged. He answered decisions 30 to 100
-on 2026-12-03, and decisions 150 to 180 on 2026-12-04. Decision 190 is open.
+on 2026-12-03, and decisions 150 to 180 and 190 on 2026-12-04.
 The numbers are those of the brainstorm, so a gap in the numbers is not a
 missing item. Decision 180 replaced decisions 3 A, 5 D, 31 C, 32 A, 33 A and
 72 B on 2026-12-04, and each of them says so.
@@ -2199,10 +2198,10 @@ cloud code changes in this milestone.
 
 Depends on: none
 
-- [ ] Item 190: draw the clip's "Coming soon" popover in the composer of the
+- [x] Item 190: draw the clip's "Coming soon" popover in the composer of the
       Agent tab and of the New branch dialog, state it in
       `viewer-chrome-agent.md`, and add attachments to "Later work".
-- [ ] Item 210 D: move the Git branch rule of
+- [x] Item 210 D: move the Git branch rule of
       `crates/mkc-build-interface/src/input.rs` into `mkc_domain::validation`,
       use it on the agent branch start and on the build commands with one
       255-byte limit, and test `bad branch`, `..`, `feature//one` and `-x`.
@@ -2253,6 +2252,12 @@ Depends on: every other milestone
   logins, and the Codex rows of the Agents panes. The runner and the gateway
   already serve both. Decision 180 moved it here from Milestone 16 on
   2026-12-04.
+- **Attachments.** A member gives the agent a file, such as a screenshot,
+  with a message. Option B of decision 190, images only, is the next step:
+  an upload route, a stored copy with each message, and a folder for the
+  files in the sandbox of the plan `mokly-connect`. Until then, the
+  composer's clip opens a popover that says "Coming soon". Moved here on
+  2026-12-04 by decision 190.
 - **Extra credits.** Credit packs, option B of decision 11, can follow on
   the same pools.
 - **Presence.** A running agent joins presence with the `agent` participant

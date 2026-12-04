@@ -1,4 +1,4 @@
-//! Pure normalization and navigation safety rules.
+//! Pure normalization, input validation, and navigation safety rules.
 
 use std::borrow::Cow;
 
@@ -59,6 +59,25 @@ pub fn repository(value: &str) -> bool {
                 && part
                     .bytes()
                     .all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
+        })
+}
+
+/// Validate a Git branch name for direct checkout and refspecs.
+pub fn branch(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 255
+        && !value.starts_with('-')
+        && value != "@"
+        && !value.contains("..")
+        && !value.contains("@{")
+        && !value
+            .bytes()
+            .any(|byte| byte <= b' ' || byte == 127 || b"~^:?*[\\".contains(&byte))
+        && value.split('/').all(|part| {
+            !part.is_empty()
+                && !part.starts_with('.')
+                && !part.ends_with('.')
+                && !part.ends_with(".lock")
         })
 }
 

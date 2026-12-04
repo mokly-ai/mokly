@@ -60,6 +60,8 @@ export const agentCopy = {
     send: "Send",
     stop: "Stop",
     attach: "Attach files",
+    /** What the clip's popover says, because the clip attaches nothing. */
+    attachSoon: "Coming soon",
     model: "Opus 5.5",
     effort: "High",
     modelName: "Model and effort: Opus 5.5, High",

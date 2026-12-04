@@ -1,7 +1,8 @@
 /* What stands under the agents panel's log, which only the drawings draw
-   until the panel ships: the credit line, the notices, the composer, a
-   reader's line, and the line of a draft on a branch that Mokly did not
-   make. The New branch dialog shares the composer's foot. The drawing
+   until the panel ships: the credit line, the notices, the composer with
+   its clip's popover, a reader's line, and the line of a draft on a branch
+   that Mokly did not make. The New branch dialog shares the composer's
+   foot. The drawing
    modules import this sheet, so Mokly bundles it into their own entries,
    and the application never loads it. Every rule is scoped to the
    renderer's wrapper, the element that carries `data-color-scheme`, and
@@ -93,6 +94,24 @@
   align-items: center;
   gap: var(--mk-space-2);
   margin-left: auto;
+}
+/* The clip's wrapper, which anchors the clip's popover, and the popover's
+   words: "Coming soon" on one line, in the package's surface chrome that
+   the drawing gives the popover, at the package's menu row type, a 13px
+   label on an 18px line. */
+[data-color-scheme] .fo-agent-attach {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+[data-color-scheme] .fo-agent-soon {
+  margin: 0;
+  padding: 0 var(--mk-space-1);
+  color: var(--mk-color-text);
+  font-family: var(--mk-font-sans);
+  font-size: var(--mk-type-ui-size);
+  line-height: 1.125rem;
+  white-space: nowrap;
 }
 /* The model menu's parts: the model in ink, its effort in muted ink, and
    the chevron. */

@@ -17,19 +17,52 @@ import { agentPath } from "./agent-tabs";
 
 /**
  * The drawings of the sessions of Cal's agent branch beside the canonical
- * one: a draft tab, the session history, the opened pull request, stopped
- * turns, another member's session and a reviewer's tab. Each is one screen
- * component that renders in both viewports.
+ * one: a draft tab and its clip's popover, the session history, the opened
+ * pull request, stopped turns, another member's session and a reviewer's
+ * tab. Each is one screen component that renders in both viewports.
  */
 
-/** A draft tab from the row's +, Untitled, on the same branch and sandbox. */
+/** The drawing of a draft tab, and the drawing of its clip's popover. */
+const draftPath = agentPath + "/draft";
+const draftAttachPath = draftPath + "/attach";
+
+/**
+ * A draft tab from the row's +, Untitled, on the same branch and sandbox.
+ * Its clip leads to the drawing of the clip's popover.
+ */
 export function AgentDraftScreen({ viewport }: { viewport: Viewport }) {
-  const screen = agentPath + "/draft";
   return (
     <AgentPage
       viewport={viewport}
-      screen={screen}
-      panel={<DraftTabPanel viewport={viewport} screen={screen} />}
+      screen={draftPath}
+      panel={
+        <DraftTabPanel
+          viewport={viewport}
+          screen={draftPath}
+          clip={{ open: false, to: draftAttachPath }}
+        />
+      }
+      edited
+    />
+  );
+}
+
+/**
+ * The same draft tab after a press on its clip: the popover over the clip
+ * says "Coming soon", and the clip leads back to the draft tab at rest.
+ */
+export function AgentDraftAttachScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={draftAttachPath}
+      panel={
+        <DraftTabPanel
+          viewport={viewport}
+          screen={draftAttachPath}
+          clip={{ open: true, to: draftPath }}
+        />
+      }
       edited
     />
   );

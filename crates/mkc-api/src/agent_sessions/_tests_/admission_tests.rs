@@ -1,5 +1,7 @@
 //! Start authorization order, strict bodies, and the shared message text rule.
 
+use std::collections::HashMap;
+
 use axum::body::Body;
 use axum::http::{Method, header};
 use mkc_domain::values::Visibility;
@@ -7,7 +9,28 @@ use mkc_store_interface::store::Callback;
 use serde_json::json;
 use uuid::Uuid;
 
+use crate::agent_sessions::input::Action;
+use crate::error::ApiError;
+use crate::operation::Operation;
+
 use super::support::{Fixture, OTHER, PROJECT, Reader, branch, branches, post, request};
+
+#[test]
+fn start_branch_rejects_invalid_git_names() {
+    let params = HashMap::from([("projectId".to_owned(), PROJECT.to_string())]);
+    let names = ["bad branch", "..", "feature//one", "-x"];
+    let rejected: Vec<_> = names
+        .into_iter()
+        .filter(|start_branch| {
+            let input = json!({"startBranch": start_branch, "message": "Task"}).to_string();
+            matches!(
+                Action::parse(Operation::CreateAgentBranch, &params, input.as_bytes(), ""),
+                Err(ApiError::ValidationFailed)
+            )
+        })
+        .collect();
+    assert_eq!(rejected, names);
+}
 
 #[tokio::test]
 async fn starts_check_auth_csrf_body_access_role_plan_and_github_in_order() {

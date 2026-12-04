@@ -11,6 +11,7 @@ import {
   newHead,
   pushedHead,
 } from "./agent-branch-panel";
+import type { ClipState } from "./agent-composer";
 import { AgentLog, PanelState } from "./agent-panel";
 import {
   AlexTurn,
@@ -110,14 +111,17 @@ export function StoppedPanel({
 
 /**
  * A draft tab from the row's +: Untitled, shown after the branch's other
- * tabs, with its empty session and the composer.
+ * tabs, with its empty session and the composer, whose clip leads to the
+ * drawing of its popover, or shows the popover.
  */
 export function DraftTabPanel({
   viewport,
   screen,
+  clip,
 }: {
   viewport: Viewport;
   screen: string;
+  clip: ClipState;
 }) {
   return (
     <BranchPanel
@@ -127,6 +131,7 @@ export function DraftTabPanel({
         tabs: [...bothTabs, { session: "draft" }],
         current: 2,
       }}
+      composer={{ clip }}
     >
       <PanelState
         glyph={<AgentGlyph name="agent" size={iconSize.state} />}

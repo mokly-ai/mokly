@@ -25,14 +25,18 @@ import { ViewerChrome } from "./chrome";
  * the viewer: its top row with the branch control, the new branch's name and
  * the project, the field of the first message, and its foot with the attach
  * clip, the model menu and the filled Create. The branch control opens the
- * Start from list. The dialog is the registered panel frame, a modal on
- * desktop and a bottom sheet on a phone, which keeps a Close of its own,
- * because a touch reader has no Escape.
+ * Start from list, and the clip its popover. The dialog is the registered
+ * panel frame, a modal on desktop and a bottom sheet on a phone, which keeps
+ * a Close of its own, because a touch reader has no Escape.
  */
 
-/** The drawings of the dialog: at rest, and with its Start from list open. */
+/**
+ * The drawings of the dialog: at rest, with its Start from list open, and
+ * with its clip's popover open.
+ */
 const dialogPath = agentPath + "/new-branch";
 const listPath = dialogPath + "/start-from";
+const attachPath = dialogPath + "/attach";
 
 /**
  * The branch control: the branch glyph, the start branch in mono and the
@@ -110,18 +114,25 @@ function TopRow({ open }: { open: boolean }) {
   );
 }
 
-/** The dialog over the viewer, with its field empty or holding a message. */
+/**
+ * The dialog over the viewer, with its field empty or holding a message. Its
+ * clip leads to the drawing of the clip's popover, or, while that popover
+ * shows, back to the dialog at rest.
+ */
 function NewBranchDialog({
   viewport,
   screen,
   open,
   message,
+  attach = false,
 }: {
   viewport: Viewport;
   screen: string;
   /** Whether the Start from list is open. */
   open: boolean;
   message?: string;
+  /** Whether the clip's popover shows. */
+  attach?: boolean;
 }) {
   return (
     <div className="folio-root fo-viewer-screen" data-mkc-screen={screen}>
@@ -160,7 +171,10 @@ function NewBranchDialog({
               {...(message === undefined ? {} : { value: message })}
             />
             <div className="fo-agent-foot">
-              <AttachClip instance="new-branch-attach" />
+              <AttachClip
+                instance="new-branch-attach"
+                clip={{ open: attach, to: attach ? dialogPath : attachPath }}
+              />
               <ModelMenu instance="new-branch-model" />
               <span className="fo-agent-foot-end">
                 <Action
@@ -208,4 +222,24 @@ export function AgentNewBranchScreen({ viewport }: { viewport: Viewport }) {
 /** The same dialog with its Start from list open, before the message. */
 export function AgentNewBranchListScreen({ viewport }: { viewport: Viewport }) {
   return <NewBranchDialog viewport={viewport} screen={listPath} open />;
+}
+
+/**
+ * The dialog with Cal's first message typed, after a press on its clip: the
+ * popover over the clip says "Coming soon".
+ */
+export function AgentNewBranchAttachScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <NewBranchDialog
+      viewport={viewport}
+      screen={attachPath}
+      open={false}
+      message={turn.prompt}
+      attach
+    />
+  );
 }

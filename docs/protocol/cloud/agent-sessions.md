@@ -196,9 +196,16 @@ route answers `not-found`.
   start needs an effective project role of `admin` or `member`, so a reviewer
   gets `permission-denied`. A private project on Free gets `plan-required`,
   as builds do. A reader with no connected GitHub account gets
-  `permission-denied`. A start branch that is not a valid branch name gets
-  `validation-failed`. The API does not check that the start branch exists,
-  as [Start](./agent-sessions-sandbox.md#start) says.
+  `permission-denied`.
+- The agent branch start and the build commands use the same Git branch name
+  rule. A name must have 1 to 255 UTF-8 bytes. It cannot start with `-` or
+  consist of `@` alone. The rule forbids `..`, `@{`, spaces, ASCII control
+  characters, and the characters `~`, `^`, `:`, `?`, `*`, `[`, and `\`.
+  Slash-separated parts must contain at least one character. They cannot
+  start or end with `.` or end with `.lock`. The start route returns
+  `validation-failed` for names outside this rule. The API does not check
+  that the start branch exists, as [Start](./agent-sessions-sandbox.md#start)
+  says.
 - A route proposes a free branch name for the New branch dialog, and the
   start of an agent branch takes that name back, as
   [Agent branches](#agent-branches) says.

@@ -4,7 +4,7 @@
 
 use serde::Deserialize;
 
-use crate::validation::{config_path, email, name, repository, return_to};
+use crate::validation::{branch, config_path, email, name, repository, return_to};
 
 #[derive(Deserialize)]
 struct ReturnToFixture {
@@ -48,6 +48,36 @@ fn normalizes_product_inputs() {
     }
     assert!(name(&"x".repeat(81)).is_none());
     assert!(!repository("../repo"));
+}
+
+#[test]
+fn validates_git_branch_names() {
+    for value in ["main", "feature/cloud-builds", "build's-branch"] {
+        assert!(branch(value), "{value:?}");
+    }
+    for value in [
+        "-option",
+        "",
+        "HEAD..main",
+        "a@{b",
+        "a b",
+        "a\nb",
+        "a//b",
+        "a.lock",
+        ".main",
+        "a.",
+        "@",
+        "a\\b",
+    ] {
+        assert!(!branch(value), "{value:?}");
+    }
+}
+
+#[test]
+fn limits_git_branch_to_255_utf8_bytes() {
+    let at_limit = "é".repeat(127) + "a";
+    assert!(branch(&at_limit));
+    assert!(!branch(&(at_limit + "a")));
 }
 
 #[test]

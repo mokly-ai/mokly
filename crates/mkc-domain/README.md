@@ -41,7 +41,8 @@ list under `data/`) and deterministic candidate derivation; UUIDs remain the
 identity that authorization and the API operations use. `app_paths` builds the
 root-relative account, callback landing, workspace, project and
 publication addresses. `validation` normalizes emails and names. It validates
-GitHub repository names and repository-relative config paths ending in `.json`.
+GitHub repository names, Git branch names, and repository-relative config paths
+ending in `.json`.
 Config validation refuses `.ts` paths. `repository::RepositoryIdentity` validates portable
 CLI repository identities and produces their canonical stored spelling.
 `return_to` accepts a safe root-relative product path
@@ -105,7 +106,7 @@ site's and the app's route sources with it.
 - [billing.rs](./src/billing.rs) — `CATALOGUE`, the typed plan catalogue, with `SeatKind::of_role`, `Plan::allows_private_projects` and `Plan::allows_publication`, the public/private publication gate; `src/_tests_/billing_tests.rs` parses the `billing.md` and `billing-catalogue.md` tables against it.
 - [pull_request.rs](./src/pull_request.rs) — `PullRequestRepositories`, the bound, head and base GitHub repository IDs of a pull request, and `is_fork`, the shared fork rule.
 - [repository.rs](./src/repository.rs) — `RepositoryIdentity`, the CLI grammar, default GitHub host, single `.git` suffix removal and lowercase stored identity shared by project creation and upload authorization.
-- [validation.rs](./src/validation.rs) — email, config path and repository validation, `name` (1–80 characters, no control characters, the rule the stored workspace and user names and the email copy share), and `return_to`, which validates a decoded copy of the path and query keys while keeping the accepted destination's bytes unchanged.
+- [validation.rs](./src/validation.rs) — email, config path and repository validation, `branch`, the Git branch rule shared by agent branch starts and build commands, `name` (1–80 characters, no control characters, the rule the stored workspace and user names and the email copy share), and `return_to`, which validates a decoded copy of the path and query keys while keeping the accepted destination's bytes unchanged.
 - [entry_path.rs](./src/entry_path.rs) — `entry_path`, the portable grammar check without a byte quota; `EntryPath`, the checked 2048-byte API selection value with `FromStr`, `Display` and checked `Deserialize`; and `MAX_ENTRY_PATH_BYTES`.
 - [blob.rs](./src/blob.rs) — `BlobHash`, the lowercase SHA-256 content identity, and `BlobKey`, the hash plus incarnation whose `object_name` and `from_object_name` define the canonical private object name.
 

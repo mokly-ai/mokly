@@ -6964,7 +6964,7 @@
         "properties": {
           "startBranch": {
             "type": "string",
-            "maxLength": 2048,
+            "maxLength": 255,
             "minLength": 1
           },
           "message": {

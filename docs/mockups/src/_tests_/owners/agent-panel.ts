@@ -19,6 +19,7 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/working": panel,
   "product/viewer/standalone/agent/diff": panel,
   "product/viewer/standalone/agent/draft": panel,
+  "product/viewer/standalone/agent/draft/attach": panel,
   "product/viewer/standalone/agent/history": panel,
   "product/viewer/standalone/agent/pull-request": panel,
   "product/viewer/standalone/agent/closed": panel,
@@ -44,6 +45,7 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/credits/trial": panel,
   "product/viewer/standalone/agent/new-branch": dialog,
   "product/viewer/standalone/agent/new-branch/start-from": dialog,
+  "product/viewer/standalone/agent/new-branch/attach": dialog,
   "product/viewer/standalone/agent/no-github": {
     region: "bar",
     files: [
