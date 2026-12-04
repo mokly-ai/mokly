@@ -1,6 +1,6 @@
 # Viewer Presence
 
-Status: The viewer has no stage callbacks and no `setStageView` yet, and [Milestone 4: Viewer API](../../plans/live-presence-cursors.md#milestone-4-viewer-api) adds them. It draws no cursors, readers or selections of other readers yet, and [Milestone 5: Viewer components](../../plans/live-presence-cursors.md#milestone-5-viewer-components) draws them.
+Status: The viewer draws no cursors, readers or selections of other readers yet, and [Milestone 5: Viewer components](../../plans/live-presence-cursors.md#milestone-5-viewer-components) draws them.
 
 This continues the [embeddable viewer contract](./mokly-viewer.md). The
 [viewer API](./mokly-viewer-api.md) declares the types. These props and

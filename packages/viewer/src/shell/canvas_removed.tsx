@@ -85,6 +85,7 @@ function RemovedReadingSection({
       frames={[
         {
           column: 0,
+          frame: { screenPath: data.path, colorScheme: view.colorScheme },
           key: READING_KEY,
           node: (
             <HistoricalReadingFrame

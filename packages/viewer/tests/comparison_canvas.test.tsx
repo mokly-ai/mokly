@@ -12,8 +12,7 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 
-import type { CanvasSectionFrame } from "@mokly/ui/canvas-section";
-
+import type { StageFrame } from "../src/shell/canvas_stage_geometry.js";
 import { ComparisonCanvas } from "../src/shell/comparison_canvas.js";
 import { useCanvasComparison } from "../src/shell/comparison_canvas_context.js";
 import type { ComparisonEnvironment } from "../src/shell/comparison_context.js";
@@ -37,9 +36,10 @@ const ROOT = `${ORIGIN}/mokly-viewer/diffs/generations/one/`;
 const HOME = "product/browse/home";
 
 /** The live frame that the workspace's canvas gives the compare. */
-const LIVE: readonly CanvasSectionFrame[] = [
+const LIVE: readonly StageFrame[] = [
   {
     column: 0,
+    frame: { screenPath: HOME, viewport: "desktop", colorScheme: "light" },
     height: 800,
     key: "desktop-light",
     node: null,

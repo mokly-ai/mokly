@@ -11,8 +11,7 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { render, waitFor } from "@testing-library/react";
 import { Fragment } from "react";
 
-import type { CanvasSectionFrame } from "@mokly/ui/canvas-section";
-
+import type { StageFrame } from "../src/shell/canvas_stage_geometry.js";
 import { ComparisonCanvas } from "../src/shell/comparison_canvas.js";
 import { useCanvasComparison } from "../src/shell/comparison_canvas_context.js";
 import type { ComparisonEnvironment } from "../src/shell/comparison_context.js";
@@ -46,14 +45,17 @@ const PLANS: readonly ComparisonFramePlan[] = (
 }));
 
 /** The live frames that the workspace's canvas gives the compare. */
-const LIVE: readonly CanvasSectionFrame[] = PLANS.map(({ key, row }) => ({
-  column: 0,
-  height: 800,
-  key,
-  node: null,
-  row,
-  width: 1280,
-}));
+const LIVE: readonly StageFrame[] = PLANS.map(
+  ({ entry, key, row, scheme, viewport }) => ({
+    column: 0,
+    frame: { screenPath: entry.path, viewport, colorScheme: scheme },
+    height: 800,
+    key,
+    node: null,
+    row,
+    width: 1280,
+  }),
+);
 
 /** The frames that the canvas shows, drawn as the compare gives them. */
 function Section() {

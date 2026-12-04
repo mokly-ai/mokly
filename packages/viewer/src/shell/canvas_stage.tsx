@@ -22,10 +22,7 @@ import {
 } from "react";
 import type { RefObject } from "react";
 
-import type {
-  CanvasSectionFrame,
-  CanvasSectionKind,
-} from "@mokly/ui/canvas-section";
+import type { CanvasSectionKind } from "@mokly/ui/canvas-section";
 import {
   CanvasStage,
   canvasKeyCommand,
@@ -40,6 +37,7 @@ import {
   useCanvasActiveFrame,
 } from "./canvas_active_frame.js";
 import { useCanvasLayout } from "./canvas_layout.js";
+import type { StageFrame } from "./canvas_stage_geometry.js";
 import { useCanvasComparison } from "./comparison_canvas_context.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import {
@@ -48,6 +46,7 @@ import {
 } from "./frame_registry.js";
 import { useShellRoot, useShownCanvas } from "./root_context.js";
 import { useShellStore } from "./store_context.js";
+import { useStagePresence } from "./use_stage_presence.js";
 
 /**
  * The canvas that holds the routed entry's section, for a frame that forwards
@@ -141,10 +140,11 @@ export function CanvasEntryStage({
   quietLabel,
   status,
   title,
+  useCaseAxes,
 }: {
   /** Names the shown section; a new name fits the canvas again. */
   fitKey: string;
-  frames: readonly CanvasSectionFrame[];
+  frames: readonly StageFrame[];
   kind: CanvasSectionKind;
   /** Hears of a click on the empty canvas, such as to clear a selection. */
   onEmptyClick?: (() => void) | undefined;
@@ -153,6 +153,8 @@ export function CanvasEntryStage({
   quietLabel?: string | undefined;
   status?: ChangeStatusValue | undefined;
   title: string;
+  /** The use case's private Frames filter, independent of public selection. */
+  useCaseAxes?: string;
 }) {
   const store = useShellStore();
   const comparison = useCanvasComparison();
@@ -167,16 +169,36 @@ export function CanvasEntryStage({
   const zoom = useRef(1);
   const control = useMemo(() => ({ canvas, handle, zoom }), []);
   useCanvasKeys(canvas, handle, store.context.embedded ?? false);
-  const refresh = useGeometryRefresh(useOptionalShellFrameRegistry());
+  const registry = useOptionalShellFrameRegistry();
+  const refresh = useGeometryRefresh(registry);
+  const compact = !useCanvasLayout();
+  const reportView = useStagePresence(
+    canvas,
+    stage,
+    handle,
+    registry,
+    {
+      compact,
+      fitKey,
+      frames,
+      path,
+      schemes: store.state.frames,
+      snapshotId: store.state.selection.snapshotId,
+      useCaseAxes,
+      viewportFilterRevision: store.state.viewportFilterRevision,
+    },
+    store.interactive && !covered,
+  );
   const shownCanvas = useShownCanvas();
   const last = shownCanvas?.last;
   const viewChange = useCallback(
     (view: CanvasView, extent: CanvasExtent) => {
       zoom.current = view.zoom;
       if (last) last.current = { extent, path, view };
+      reportView(view, extent);
       refresh();
     },
-    [last, path, refresh],
+    [last, path, refresh, reportView],
   );
   // Another entry keeps the view that the reader left, such as after a
   // link in a frame opens it; the same entry's frames fit as they change.
@@ -198,7 +220,6 @@ export function CanvasEntryStage({
     const shown = handle.current;
     return shown && show && !covered ? show(shown) : undefined;
   }, [covered, show]);
-  const compact = !useCanvasLayout();
   const active = useCanvasActiveFrame(compact, path);
   const end = active.end;
   const emptyClick = useCallback(() => {

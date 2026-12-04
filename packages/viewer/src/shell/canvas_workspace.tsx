@@ -23,6 +23,7 @@ import {
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import { CanvasLiveFrame } from "./canvas_live_frame.js";
 import { CanvasEntryStage } from "./canvas_stage.js";
+import { stageFrameRef } from "./canvas_stage_geometry.js";
 import type { Catalogue } from "./catalogue.js";
 import { targetHead } from "./head.js";
 
@@ -89,6 +90,8 @@ export function CanvasWorkspaceStage({
         const size = frameSize(plan, sizes);
         return {
           column: plan.column,
+          current: true,
+          frame: stageFrameRef(plan),
           height: size.height,
           hidden: plan.hidden,
           key: plan.key,

@@ -9,10 +9,12 @@
 
 import type { CanvasFrameKind } from "@mokly/ui/canvas-frame";
 import { CanvasFrame } from "@mokly/ui/canvas-frame";
-import type { CanvasSectionFrame } from "@mokly/ui/canvas-section";
 import { ComparisonFailure } from "@mokly/ui/comparison-stage";
 
+import type { FrameRef } from "../host/types.js";
+
 import type { CanvasFrameSize } from "./canvas_frame_size.js";
+import type { StageFrame } from "./canvas_stage_geometry.js";
 import type { PaneDocument } from "./comparison_frame.js";
 import type { ComparisonSide } from "./comparison_scroll_owner.js";
 import type { ComparisonScrollSync } from "./comparison_scroll_types.js";
@@ -65,6 +67,14 @@ export interface ComparisonSectionInput {
   wording: Pick<EntryWording, "label">;
 }
 
+function comparisonFrameRef(frame: ComparedFrame): FrameRef {
+  return {
+    screenPath: frame.entry,
+    viewport: frame.view.viewport,
+    colorScheme: frame.view.colorScheme,
+  };
+}
+
 /**
  * A compared frame whose row could not be loaded: the failure in its place,
  * whose Try again requests that row again.
@@ -74,9 +84,10 @@ function failedCell(
   cell: ComparisonFrameCell,
   message: string,
   retry: (entry: string) => void,
-): CanvasSectionFrame {
+): StageFrame {
   return {
     column: cell.column,
+    frame: comparisonFrameRef(frame),
     height: cell.size.height,
     key: `compare:${frame.key}`,
     node: (
@@ -100,7 +111,7 @@ function failedCell(
 }
 
 /** The compared frame's two versions, side by side from the section's start. */
-function sideCells(input: ComparisonSectionInput): CanvasSectionFrame[] {
+function sideCells(input: ComparisonSectionInput): StageFrame[] {
   const compared = input.frames.find(
     ({ frame }) => frame.key === input.sideKey,
   );
@@ -108,6 +119,7 @@ function sideCells(input: ComparisonSectionInput): CanvasSectionFrame[] {
   const { cell, frame, state } = compared;
   return (["before", "after"] as const).map((side, column) => ({
     column,
+    frame: comparisonFrameRef(frame),
     height: cell.size.height,
     key: `compare:${frame.key}:${side}`,
     node: (
@@ -133,8 +145,8 @@ function stackedCell(
   input: ComparisonSectionInput,
   compared: ComparisonSectionInput["frames"][number],
   mode: "difference" | "overlay" | "swipe",
-  place: Pick<CanvasSectionFrame, "column" | "row"> = compared.cell,
-): CanvasSectionFrame {
+  place: Pick<StageFrame, "column" | "row"> = compared.cell,
+): StageFrame {
   const { frame, state } = compared;
   const cell = { ...compared.cell, column: place.column, row: place.row };
   if (state.status === "failed")
@@ -154,6 +166,7 @@ function stackedCell(
     ) : null;
   return {
     column: cell.column,
+    frame: comparisonFrameRef(frame),
     height: cell.size.height,
     key: `compare:${frame.key}`,
     node,
@@ -169,9 +182,9 @@ function stackedCell(
  */
 export function comparisonSectionFrames(
   input: ComparisonSectionInput,
-  live: readonly CanvasSectionFrame[],
-): CanvasSectionFrame[] {
-  const away = (frame: CanvasSectionFrame) => ({ ...frame, hidden: true });
+  live: readonly StageFrame[],
+): StageFrame[] {
+  const away = (frame: StageFrame) => ({ ...frame, hidden: true });
   const { mode } = input;
   if (mode === "side") return [...live.map(away), ...sideCells(input)];
   const byKey = new Map(input.frames.map((each) => [each.frame.key, each]));

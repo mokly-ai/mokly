@@ -133,6 +133,15 @@ function hostEvents(events: ViewerEvents, errors: HostErrors): ViewerEvents {
     guarded.onScreenNavigate = hostCall(events.onScreenNavigate, errors);
   if (events.onSelectionChange)
     guarded.onSelectionChange = hostCall(events.onSelectionChange, errors);
+  if (events.onStagePointer)
+    guarded.onStagePointer = hostCall(events.onStagePointer, errors);
+  if (events.onStageViewChange)
+    guarded.onStageViewChange = hostCall(events.onStageViewChange, errors);
+  if (events.onStageSelectionChange)
+    guarded.onStageSelectionChange = hostCall(
+      events.onStageSelectionChange,
+      errors,
+    );
   return guarded;
 }
 

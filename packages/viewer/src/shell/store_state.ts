@@ -34,6 +34,8 @@ export interface ShellState {
    * viewport toggles show the selection's viewport.
    */
   frames: FramesSchemes;
+  /** Advances when an embedded host commits a viewport from the Frames filter. */
+  viewportFilterRevision?: number;
   navigationMaximum: number;
   navScroll: number;
   /**

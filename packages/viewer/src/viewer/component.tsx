@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { sameOriginAdapter } from "@mokly/frame";
 import { RootState } from "@mokly/ui/shell-layout";
@@ -15,6 +22,10 @@ import {
 } from "../shell/catalogue_boundary.js";
 import { memoryScrollTogether } from "../shell/comparison_scroll_preference.js";
 import { RetryContent, useRetryFocus } from "../shell/retry_focus.js";
+import {
+  StagePresence,
+  StagePresenceContext,
+} from "../shell/stage_presence.js";
 import { normalizeTheme } from "../shell/theme.js";
 
 import {
@@ -30,6 +41,15 @@ export function MoklyViewer(props: MoklyViewerProps) {
   const source = useIndexSource(props.index, props.baseUrl);
   const [errors] = useState(hostErrors);
   const hosted = useHostProps(props, errors);
+  const hostedEvents = useRef(hosted);
+  hostedEvents.current = hosted;
+  const [presence] = useState(
+    () => new StagePresence(() => hostedEvents.current),
+  );
+  useLayoutEffect(() => presence.start(), [presence]);
+  const pointerEvents = Boolean(props.onStagePointer);
+  const viewEvents = Boolean(props.onStageViewChange);
+  useEffect(() => presence.refresh(), [pointerEvents, presence, viewEvents]);
   const focus = useRetryFocus();
   const [detailVersion, setDetailVersion] = useState<{
     key: unknown;
@@ -160,20 +180,22 @@ export function MoklyViewer(props: MoklyViewerProps) {
       markCleanup={props.frameAdapter ? errors.mark : undefined}
       onFailure={() => setRenderFailure({ key: source.key })}
     >
-      <RetryContent value={focus}>
-        <ReadyViewer
-          {...hosted}
-          loaded={source.loaded}
-          adapter={selectedAdapter}
-          bridgeOwner={bridgeOwner.current}
-          identifierPrefix={identifierPrefix}
-          onVersionError={(error) =>
-            setDetailVersion({ key: source.key, error })
-          }
-          replaced={replaced}
-          scrollTogether={scrollTogether}
-        />
-      </RetryContent>
+      <StagePresenceContext value={presence}>
+        <RetryContent value={focus}>
+          <ReadyViewer
+            {...hosted}
+            loaded={source.loaded}
+            adapter={selectedAdapter}
+            bridgeOwner={bridgeOwner.current}
+            identifierPrefix={identifierPrefix}
+            onVersionError={(error) =>
+              setDetailVersion({ key: source.key, error })
+            }
+            replaced={replaced}
+            scrollTogether={scrollTogether}
+          />
+        </RetryContent>
+      </StagePresenceContext>
     </CatalogueBoundary>
   );
 }

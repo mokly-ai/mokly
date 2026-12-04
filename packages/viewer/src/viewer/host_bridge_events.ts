@@ -86,6 +86,7 @@ export function useHostBridgeEvents({
 
   const receive = useCallback(
     (session: ShellFrameSession, event: FrameEvent) => {
+      if (event.type === "canvas-pointer") return;
       const current = inspection?.sessions().includes(session) ?? false;
       const visible = inspection?.visibleSessions().includes(session) ?? false;
       const ownedPick = current && Boolean(pickSessions.current?.has(session));

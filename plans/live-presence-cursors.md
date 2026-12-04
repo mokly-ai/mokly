@@ -267,12 +267,14 @@ Evidence: `.context/live-presence-cursors/reports/m3-frame.md`.
 
 Depends on: 3
 
-- [ ] Give the viewer an `onStagePointer` callback with the frame anchor, or
+- [x] Give the viewer an `onStagePointer` callback with the frame anchor, or
       null when the pointer leaves the stage.
-- [ ] Let a host read and set the canvas zoom and pan, and get an event when
+- [x] Let a host read and set the canvas zoom and pan, and get an event when
       the reader moves the view.
-- [ ] Give the viewer an `onStageSelectionChange` callback with the canvas
+- [x] Give the viewer an `onStageSelectionChange` callback with the canvas
       selection, or null when nothing is selected.
+
+Evidence: `.context/live-presence-cursors/reports/m4-viewer-api.md`.
 
 ## Milestone 4a: People colour mockups
 

@@ -3,6 +3,7 @@
 import type { MutableRefObject, RefObject } from "react";
 import {
   useCallback,
+  useContext,
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
@@ -24,6 +25,7 @@ import {
   useOptionalShellInspectionController,
   type ShellFrameSession,
 } from "../shell/frame_registry.js";
+import { StagePresenceContext } from "../shell/stage_presence.js";
 import { useShellStore } from "../shell/store_context.js";
 
 import { useHostBridgeEvents } from "./host_bridge_events.js";
@@ -64,6 +66,7 @@ export function ViewerHostBridge({
     [registry],
   );
   const store = useShellStore();
+  const presence = useContext(StagePresenceContext);
   const latestStore = useRef(store);
   const active = useRef(false);
   const [presentation, setPresentation] = useState<
@@ -233,6 +236,7 @@ export function ViewerHostBridge({
         if (picking.active || picking.activating)
           clearInspection({ reason: "cancelled" });
       },
+      setStageView: (view) => presence?.setView(view),
     }),
     [
       handleRef,
@@ -241,6 +245,7 @@ export function ViewerHostBridge({
       geometry,
       inspection,
       picking,
+      presence,
       publishPresentation,
       report,
       root,

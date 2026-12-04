@@ -39,11 +39,30 @@ function layOutStages(t: TestContext): void {
 }
 
 /** A screen's section: the Desktop and the Mobile frame, or Mobile alone. */
-function frames(mobileOnly = false) {
-  const desktop = { ...DESKTOP_FRAME_SIZE, column: 0, key: "desktop" };
-  const mobile = { ...MOBILE_FRAME_SIZE, column: 1, key: "mobile" };
+function frames(
+  path: string,
+  colorScheme: "dark" | "light",
+  mobileOnly = false,
+) {
+  const desktop = {
+    ...DESKTOP_FRAME_SIZE,
+    column: 0,
+    key: "desktop",
+    viewport: "desktop",
+  } as const;
+  const mobile = {
+    ...MOBILE_FRAME_SIZE,
+    column: 1,
+    key: "mobile",
+    viewport: "mobile",
+  } as const;
   const shown = mobileOnly ? [{ ...mobile, column: 0 }] : [desktop, mobile];
-  return shown.map((frame) => ({ ...frame, node: <i />, row: 0 }));
+  return shown.map((frame) => ({
+    ...frame,
+    frame: { screenPath: path, viewport: frame.viewport, colorScheme },
+    node: <i />,
+    row: 0,
+  }));
 }
 
 /**
@@ -70,7 +89,7 @@ function Shell({
   return (
     <CanvasEntryStage
       fitKey={`${owner ?? path}:${mobileOnly ? "mobile" : "both"}:${scheme}`}
-      frames={frames(mobileOnly)}
+      frames={frames(path, scheme, mobileOnly)}
       kind="screen"
       path={path}
       title={path}

@@ -170,6 +170,15 @@ catalogue.
 Read [Deployment and security](./docs/deployment/README.md) before you ship this
 configuration.
 
+### Read and set the stage
+
+Use `onStagePointer` to read the pointer's position relative to a frame. Use
+`onStageSelectionChange` to read the selected frame or instance. Use
+`onStageViewChange` to read the canvas zoom and centre. Its `reader` flag
+identifies changes from reader input. Call `setStageView` on the viewer ref
+to apply a view from the host. The presence contract defines the coordinates
+and when the callbacks run. [Viewer presence](../../docs/protocol/mokly-viewer-presence.md)
+
 ## Guides
 
 - [Core concepts](./docs/concepts/README.md): catalogue sources, selection,

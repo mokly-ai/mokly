@@ -578,6 +578,13 @@ cut at the panel's edge, and one fully under it is hidden. A compare mode
 draws on the canvas's frames, so the canvas keeps its pan, zoom, Fit and
 keys; while the state of a comparison covers the canvas, its keys stop.
 
+`use_stage_presence.ts` connects the visible canvas to the embedded viewer's
+stage callbacks. `canvas_stage_view.ts` reads the view and applies host
+commands through the canvas handle. `canvas_stage_pointer.ts` combines pointer
+input from the canvas with the session's `canvas-pointer` reports.
+`workspace_selection_view.tsx` sends the active Inspect selection to the same
+host. [Viewer presence](../../../../docs/protocol/mokly-viewer-presence.md)
+
 Static route parsing accepts the canonical slash, extensionless, and
 `index.html` forms; the shared parser resolves each selection through
 `catalogue/entry_selection.ts`. Historical

@@ -7,13 +7,14 @@
  * scrolls the frame's document to the instance.
  */
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import type { FramesToggleName } from "@mokly/ui/frames-filter";
 import type { PanelTab } from "@mokly/ui/panel-tabs";
 import { SelectionPill } from "@mokly/ui/selection-pill";
 
 import type { GeneratedComponentView } from "../components/views.js";
+import type { StageSelection } from "../host/types.js";
 
 import {
   componentFrameSize,
@@ -23,6 +24,7 @@ import {
 } from "./canvas_frame_size.js";
 import { framesViews, type CanvasFramePlan } from "./canvas_frames.js";
 import { sessionFrame } from "./canvas_selection_frames.js";
+import { stageFrameRef } from "./canvas_stage_geometry.js";
 import type { WorkspaceCanvas } from "./canvas_workspace.js";
 import { frameInstanceRef } from "./frame_instances.js";
 import {
@@ -36,6 +38,7 @@ import {
   selectionDetails,
 } from "./selection_details.js";
 import { selectionOverlay } from "./selection_overlay.js";
+import { StagePresenceContext } from "./stage_presence.js";
 import { useShellStore } from "./store_context.js";
 import type { WorkspaceCanvasSelection } from "./use_canvas_selection.js";
 import type { WorkspaceData } from "./workspace_data.js";
@@ -78,6 +81,18 @@ export function useWorkspaceSelection({
   const inspecting = tab === "inspect";
   const set = data.entry.kind === "component";
   const plan = frames.find((frame) => frame.key === selected?.frame);
+  const presence = useContext(StagePresenceContext);
+  useEffect(() => {
+    const selection: StageSelection | null =
+      inspecting && selected && plan && !plan.hidden
+        ? {
+            frame: stageFrameRef(plan),
+            ...(selected.kind === "instance" ? { key: selected.key } : {}),
+          }
+        : null;
+    presence?.reportSelection(selection);
+  }, [inspecting, plan, presence, selected]);
+  useEffect(() => () => presence?.reportSelection(null), [presence]);
   const session = selected ? picks.sessions.get(selected.frame) : undefined;
   const reading = useInstanceBoxModel(
     registry,

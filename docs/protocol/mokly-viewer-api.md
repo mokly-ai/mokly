@@ -1,6 +1,6 @@
 # Embeddable Viewer API
 
-Status: `onStagePointer`, `onStageViewChange`, `onStageSelectionChange` and `setStageView` do not exist yet, and [Milestone 4: Viewer API](../../plans/live-presence-cursors.md#milestone-4-viewer-api) adds them. `remoteCursors`, `remoteSelections` and `readers` do not exist yet, and [Milestone 5: Viewer components](../../plans/live-presence-cursors.md#milestone-5-viewer-components) adds them.
+Status: `remoteCursors`, `remoteSelections` and `readers` do not exist yet, and [Milestone 5: Viewer components](../../plans/live-presence-cursors.md#milestone-5-viewer-components) adds them.
 
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The contract defines their

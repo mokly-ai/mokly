@@ -29,6 +29,38 @@ export interface InstanceRef {
   colorScheme: "light" | "dark";
   key: string;
 }
+/** A canvas frame, named by the view it shows. */
+export interface FrameRef {
+  screenPath: string;
+  stepIndex?: number;
+  /** Reading frames have no viewport. */
+  viewport?: InstanceRef["viewport"];
+  colorScheme: InstanceRef["colorScheme"];
+}
+export interface StagePointer {
+  frame: FrameRef;
+  /** The closest point in the frame's document, in CSS pixels. */
+  x: number;
+  y: number;
+  /** The offset from that point, in screen pixels. */
+  dx: number;
+  dy: number;
+}
+export interface StageView {
+  zoom: number;
+  frame: FrameRef;
+  /** The point at the stage's centre, in CSS pixels from the frame's top left. */
+  x: number;
+  y: number;
+}
+export interface StageViewEvent {
+  view: StageView | null;
+  reader: boolean;
+}
+export interface StageSelection {
+  frame: FrameRef;
+  key?: string;
+}
 export interface InstanceEvent {
   instance: InstanceRef | null;
   boxes: readonly Box[];
@@ -89,6 +121,7 @@ export interface MoklyViewerHandle {
   scrollToInstance(instance: InstanceRef): Promise<void>;
   startPick(): Promise<void>;
   cancelPick(): void;
+  setStageView(view: StageView): void;
 }
 export interface ViewerEvents {
   onSelectionChange?: (selection: ViewerSelection) => void;
@@ -98,6 +131,9 @@ export interface ViewerEvents {
   onPickStart?: () => void;
   onPickEnd?: (event: PickEnd) => void;
   onMarkerChange?: (states: readonly MarkerState[]) => void;
+  onStagePointer?: (pointer: StagePointer | null) => void;
+  onStageViewChange?: (event: StageViewEvent) => void;
+  onStageSelectionChange?: (selection: StageSelection | null) => void;
   onError?: (error: ViewerError) => void;
 }
 export type SelectionProps =

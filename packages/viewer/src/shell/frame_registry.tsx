@@ -37,12 +37,15 @@ export interface ShellFrameSession {
   layout?: FrameLayout;
   sources?: readonly string[];
   mounted?: MountedFrame;
+  pointer?: FramePointerEvent;
   ready: Promise<MountedFrame>;
   source: string;
   status: "error" | "loading" | "ready";
   usage: CatalogueUsage;
   usageRevision: number;
 }
+
+export type FramePointerEvent = Extract<FrameEvent, { type: "canvas-pointer" }>;
 
 type RegistryListener = () => void;
 type FrameEventListener = (
@@ -90,6 +93,7 @@ export class ShellFrameRegistry {
 
   emit(session: ShellFrameSession, event: FrameEvent): void {
     if (!this.sessions.has(session)) return;
+    if (event.type === "canvas-pointer") session.pointer = event;
     if (event.type === "geometry")
       void this.geometry.refresh([session]).catch(() => undefined);
     for (const listener of this.eventListeners) listener(session, event);
