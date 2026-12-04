@@ -45,7 +45,7 @@
     snapshot of that view. It uses byte equality from the comparison facts
     without reading the head document. Commit `a8126228f` gave it a seventh
     copy of the axis match on 2026-12-02. A fix later that day replaced it.
-    At `crates/mokly-static/src/comparison_files.rs:137-143`, `same_document`
+    At `crates/mokly-static/src/comparison_files.rs:164-170`, `same_document`
     finds the view whose `routes::view` address equals the planned route.
   - That route names the before file that the writer skips, and the viewer
     derives the same address for the view. So the marker and the skipped

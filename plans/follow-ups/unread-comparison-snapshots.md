@@ -12,12 +12,13 @@
   `calummoore/smaller-json-milestone-9-no-comparison-ib0a`. That branch
   writes no generation file when no row compares and no entry is removed.
   The user's answers of 2026-11-28 and 2026-12-03 decided the rest, so the
-  item applies option C.
+  item applies option C. Updated on 2026-12-04 after round 1 of the review
+  of pull request #703, findings 3, 202 and 203.
 - **Location:** `crates/mokly-static/src/comparison_output.rs` (`append`,
   which writes no generation file when no row compares and no entry is
-  removed, `has_comparable_row`, which reads the row flags, and `faces`),
-  `crates/mokly-static/src/comparison_files.rs`
-  (`write_before` and `same_document`),
+  removed, and `has_comparable_row`, which reads the row flags),
+  `crates/mokly-static/src/comparison_files.rs` (`write_before`,
+  `same_document`, and `mark_same_documents`),
   `crates/mokly-static/src/comparison_embeds.rs:14` (`EmbeddedDocuments`),
   `crates/mokly-static/src/comparison_deferred.rs:22-98`
   (`DeferredDocuments`), `crates/mokly-compare/src/projection_context.rs:87-100`
@@ -50,7 +51,9 @@
     Under the rule of 2026-12-03 below, it can hold no file.
   - The decisions:
     - On 2026-11-28 the user decided that a pull-request build writes
-      snapshots only for the documents that a reader can open.
+      snapshots only for the documents that a reader can open. The plan text
+      of that decision wrote only the resources of the kept documents, and
+      it said "Keep the viewer-face copies".
     - On 2026-11-30 the user decided that no build writes an after
       snapshot. #667 built it on 2026-12-02, with the before side rule below.
     - On 2026-12-03 the user chose that the smaller catalogue JSON change
@@ -141,7 +144,9 @@
   - Only the own stylesheet of a Markdown document names the viewer's faces,
     under `docs/protocol/mokly-public-closure.md:79-91`. So a reader opens a
     face of the generation only through a before snapshot of a Markdown
-    document.
+    document. Option C keeps both faces in each generation that holds a file
+    all the same, as the plan text of 2026-11-28 did and as
+    `docs/protocol/mokly-public-closure.md:134-145` requires.
   - An eligible view is one of these:
     - A Changed view.
     - A Removed view of a component.
@@ -225,7 +230,7 @@
     [earlier cloud item](https://github.com/mokly-ai/mokly/blob/be242a628db21c24212b105c5a1f7277de2e8a29/plans/follow-ups/cloud-without-review-json.md?plain=1)
     tracked that work.
 - **Problem:** A build with a comparable or removed entry writes every before
-  resource, public file copy, and face, also when no reader opens it. It also
+  resource and public file copy, also when no reader opens it. It also
   writes the before snapshots of pages and Markdown documents that nothing
   embeds, and of unmarked Unmodified views outside a compared row. In the
   build of `examples/basic` with the older base `551d378db`, 2 such
@@ -233,7 +238,7 @@
   opens.
 - **Impact if no action:** In the example, the build with the older base
   writes 2 unread Markdown snapshots of 48,577 bytes, and unread before
-  resources and faces. A catalogue with large images, many changed Markdown
+  resources. A catalogue with large images, many changed Markdown
   documents, or many `ignored-only` views writes more of them, and it
   reaches the 60,000-file upload limit of
   `docs/protocol/mokly-upload-validation.md:52` sooner.
@@ -290,13 +295,15 @@
       the Overlay compare mode.
     - In the example it removes the same 2 files as D, because no unmarked
       view outside a compared row differs there. Effort: Medium (estimate).
-  - **C.** Do B, with its test. Also write a before resource, a copy of a
-    public file, or a face only when a kept document reaches it.
+  - **C.** Do B, with its test. Also write a before resource or a copy of a
+    public file only when a kept document reaches it.
+    - Keep both viewer faces in each generation that holds a file. The plan
+      text of the decision of 2026-11-28 kept the viewer-face copies, and
+      `docs/protocol/mokly-public-closure.md:134-145` requires both copies in
+      a generation with files.
     - The current document of each marked view of a compared row counts as
       kept, because its before pane resolves its resources on the before
       side.
-    - A face counts as reached only through a kept before snapshot of a
-      Markdown document.
     - Find the kept documents, their nested frames, and their resources in
       one walk, so that the embed scan and the resource closure read each
       file once. A copied public file that embeds a document joins the walk
@@ -311,45 +318,68 @@
       `DocumentPlan.stylesheets`, at `crates/mokly-graph/src/types.rs:48-49`,
       lists the stylesheet addresses of one document. So the walk reads the
       generated stylesheets of a kept document, and the addresses in them.
-    - With no compared row and no removed entry, C keeps no file. That is
-      the rule of 2026-12-03, so C replaces that rule with the general one.
-      Keep `comparisonUrl` naming the generation also when it holds no file.
-      Keep `mark_same_documents`, at
-      `crates/mokly-static/src/comparison_files.rs:30-55`. The early return
-      of `append`, at `crates/mokly-static/src/comparison_output.rs:34-38`,
-      calls it to set each `sameDocument` marker of a build that writes no
-      generation file.
+    - The rule of 2026-12-03 applies first. When it leaves the generation
+      empty, no retention exception adds a file: not the rule that keeps
+      every snapshot of a moved or case-renamed entry, not the embed
+      retention, and no other. The general rule of C applies only to a
+      generation that holds a file. Keep `comparisonUrl` naming the
+      generation also when it holds no file.
+    - Today the early return of `append`, at
+      `crates/mokly-static/src/comparison_output.rs:34-38`, calls
+      `mark_same_documents`, at
+      `crates/mokly-static/src/comparison_files.rs:30-55`. The path that
+      keeps files sets the markers inside `write_before`. Both read the facts
+      of `DocumentFacts` and `same_document`. Set the `sameDocument` markers
+      in one pass for both output paths, because C rewrites `write_before`
+      around the marker. One call site then applies the marker rule, and one
+      test table covers both paths.
     - Keep the memory rule of `docs/protocol/mokly-export.md:136-139`. Render
       a skipped document again at the end when a reader embeds it, as D
       describes, because no user decision covers a change of that rule.
-    - Rewrite the before side rule of
-      `docs/protocol/mokly-comparison-serving.md:67-118`. Remove the status
-      lines of `docs/protocol/mokly-comparison-serving.md:3` and
+    - Rewrite the before side rule at
+      `docs/protocol/mokly-comparison-serving.md:88-118`. Keep its rule of no
+      file, at lines 67-86, first, and keep both faces in its last
+      paragraph. Remove the status lines of
+      `docs/protocol/mokly-comparison-serving.md:3` and
       `docs/protocol/mokly-changes-serving.md:3`. Remove only the first
       sentence of `docs/protocol/mokly-export-delivery.md:3`, because the
       other sentences of that line link two other items.
-    - C also changes `crates/mokly-static/README.md:77-90`, which keeps every
-      before resource and both faces. It also changes the `FONT_FACES`
-      comment at `crates/mokly-model/src/namespace.rs:7-10`, which puts both
-      faces in each generation that holds before files.
+    - C also changes the sentence of `crates/mokly-static/README.md:77` that
+      keeps every before resource. The face sentence of that README, at
+      lines 87-90, and the `FONT_FACES` comment at
+      `crates/mokly-model/src/namespace.rs:7-10` stay true, because C keeps
+      both faces.
     - These tests in `crates/mokly-static/src/_tests_/comparison/` pin
       today's rule and change with C:
       - `an_eligible_index_view_keeps_the_before_generation_without_workspace_usage`
-        in `no_files_tests.rs`. It expects the generation of the rule of
-        #667, with a page snapshot, a stylesheet, a public file, and both
-        faces.
-      - `a_generation_holds_each_delivered_viewer_face_with_its_exact_bytes`
-        in `output_tests.rs`. Its generation holds one removed page and no
-        Markdown snapshot, so C writes no face there.
+        in `no_files_tests.rs`. It expects the stylesheet `theme.css` and the
+        public file `image.svg`, and no kept document of its fixture reaches
+        either one.
       - `static_generation_keeps_only_different_or_required_before_documents`
-        in `marker_tests.rs`. It lists the exact generation files, with
-        public files and page snapshots that no kept document reaches.
-      - The tests of `embed_tests.rs`. They call `write_before` with public
-        files that embed documents, and no kept document reaches those
+        in `marker_tests.rs`. It lists the exact generation files of today's
+        rule. No row of its fixture compares, because its details carry no
+        workspace and its index has no ready comparison, so C keeps fewer
+        snapshots and public files.
+      - The tests of `embed_tests.rs`. They call `write_before` with no
+        compared row and no removed entry, and expect the documents that
+        copied public files embed. Under C, no kept document reaches those
         files.
-    - `ready_build_writes_no_comparison_files_when_no_row_compares` in
-      `no_files_tests.rs` and `tests/browser/static_unchanged_baseline.spec.ts`
-      do not change, because C keeps the case with no file.
+      - The two tests of `capture_tests.rs`. They call `write_before` with no
+        compared row and no removed entry. One checks the cancellation before
+        each read of a generated stylesheet and a public file, and one
+        expects a failure when such a file is missing. Under C, no kept
+        document reaches those files.
+      - `marker_follows_the_route_of_the_omitted_snapshot` in
+        `marker_route_tests.rs`. It reads the markers after a call of
+        `write_before`, so it moves to the one marker pass.
+    - Add one case to
+      `ready_build_writes_no_comparison_files_when_no_row_compares` in
+      `no_files_tests.rs`. In its fixture, a page changes only its letter
+      case, from `Guide` to `guide`, and nothing compares. The test asserts
+      no generation file and no before read. A moved page fails the same
+      path test of `same_document`, so the one case covers both.
+    - `tests/browser/static_unchanged_baseline.spec.ts` does not change,
+      because C keeps the case with no file.
     - A missing resource shows a before pane without its stylesheet, so a
       reader can see a change that does not exist. Test that each pane of a
       compared row and each removed preview loads every resource that it
@@ -393,8 +423,12 @@
     missing. `docs/protocol/mokly-entry-details.md:97-99` rejects that
     fallback, because a host that answers 403 or serves a fallback page then
     breaks the comparison.
-- **Wider fix:** C. Then the generation holds only files that a reader can
-  open.
+- **Wider fix:** C. In each generation that holds a file, it removes the
+  before resources and public file copies that no kept document reaches. It
+  also removes the before snapshots of pages and Markdown documents that
+  nothing embeds and no removed preview reads, and of unmarked Unmodified
+  views outside a compared row. It keeps both faces and every before
+  snapshot of a moved or case-renamed entry.
 - **Previous examples:**
   - PR #220 stopped `build` from rendering the head five times, another case
     of work that no reader used.
@@ -444,7 +478,8 @@
     Neither item waits for the other.
   - [generation-layout-requirement.md](./generation-layout-requirement.md):
     options B, C, and D here each change the generation layout, and C also
-    omits before resources and faces. If the user chooses option B there,
+    omits the before resources that no kept document reaches. If the user
+    chooses option B there,
     each option here must keep earlier viewers correct or make them fail
     clearly. Neither item waits for the other.
   - [stage-entries-before-install.md](./stage-entries-before-install.md): its
@@ -491,15 +526,19 @@
     first check today. C here rewrites the walk of `write_before`, which
     checks cancellation before each read, so the new walk keeps a check
     before each read. Neither item waits for the other.
-- **Recommendation:** C. The user decided on 2026-11-28 that a build writes
-  snapshots only for the documents that a reader can open, and only C
-  writes no file that no reader opens. C is also the wider fix.
+- **Recommendation:** C. In each generation that holds a file, it removes
+  the before snapshots that B removes, and the before resources and public
+  file copies that no kept document reaches. It keeps both faces, as the
+  plan text of the decision of 2026-11-28 did. C is also the wider fix.
 - **Action:** fix after merge, apply C, because the user decided this rule
   on 2026-11-28, and on 2026-12-03 the user moved its rest out of the
   smaller catalogue JSON change, which builds only the case where nothing
   compares.
 - **Done when:** The before side rule of
-  `docs/protocol/mokly-comparison-serving.md` states C. The change removes
+  `docs/protocol/mokly-comparison-serving.md` states C. Its rule of no file
+  applies first: no rename retention, embed retention, or other retention
+  exception adds a file to a generation that the rule of 2026-12-03 leaves
+  empty. The change removes
   the status lines of `docs/protocol/mokly-comparison-serving.md` and
   `docs/protocol/mokly-changes-serving.md`, and it removes the part of the
   status line of `docs/protocol/mokly-export-delivery.md` that links this

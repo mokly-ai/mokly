@@ -49,7 +49,8 @@
     `crates/mokly-static/src/assembly.rs:54`.
   - Current details run as tasks on the render workers, in
     `crates/mokly-static/src/comparison_details.rs`. Removed screens and
-    components run in `crates/mokly-static/src/comparison_output.rs:50`.
+    components run in the call of `projection_workspace::apply` in `append`,
+    at `crates/mokly-static/src/comparison_output.rs:60`.
   - For each paired view whose documents differ and whose head usage is ready,
     the projection reads the base usage to list the caller props that changed, the `inputChanges` of
     the detail.
@@ -62,8 +63,8 @@
     cannot list an input change either.
   - After the current detail projection, the comparison writer renders the
     before snapshots that the build or publish needs, one at a time
-    (`crates/mokly-static/src/assembly.rs:151-152`,
-    `crates/mokly-static/src/comparison_files.rs:64`).
+    (`crates/mokly-static/src/assembly.rs:151-152`, and the render of
+    `write_before` at `crates/mokly-static/src/comparison_files.rs:91`).
     - For a view that the base capture keeps, the projection's read decodes
       usage from the captured document facts. The writer restores the stored
       document. A failed decode or restore reads the source

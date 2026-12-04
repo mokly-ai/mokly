@@ -7,7 +7,7 @@
   dropped the parallel reads of the comparison writer on 2026-12-02. The
   agent session that runs the official performance checks and merges for Cal
   allowed the drop.
-- **Location:** `crates/mokly-static/src/comparison_files.rs:48-73` (the
+- **Location:** `crates/mokly-static/src/comparison_files.rs:75-100` (the
   document loop of `write_before`),
   `crates/mokly-static/src/comparison_deferred.rs:73-92` (the loop of
   `write_embedded`), `crates/mokly-static/src/assembly_views.rs:24-50` (the
@@ -48,13 +48,13 @@
 - **Background:**
   - For each before route in route order, `write_before` calls the
     checkpoint of the stage writer and picks one of three paths with no read,
-    at `crates/mokly-static/src/comparison_files.rs:48-63`. It takes the byte
+    at `crates/mokly-static/src/comparison_files.rs:75-90`. It takes the byte
     equality and `before_embed_markup` of each document from the view
     comparison, through `crates/mokly-static/src/comparison_facts.rs`.
     `before_embed_markup` is true when the before document holds a frame
     element, which is an `iframe`, `frame`, `object`, or `embed` element, or
     a `base` element. The writer keeps the eligibility rules of its function
-    `same_document`, at `comparison_files.rs:110-146`.
+    `same_document`, at `comparison_files.rs:137-173`.
     - Write: the route is not an equal document. A route without a
       comparison record takes this path too. The writer renders it, collects
       its embedded routes, and writes it.
@@ -62,17 +62,17 @@
       true. The writer renders it and collects its embedded routes. It
       writes it when an earlier document or the document itself embeds it,
       because it collects the embedded routes of the document first, at
-      `comparison_files.rs:65-68`. It also writes it when the keep-all
+      `comparison_files.rs:92-95`. It also writes it when the keep-all
       fallback is already set, because `EmbeddedDocuments::contains` then
       accepts every route. It defers it with its bytes otherwise.
     - Skip: the route is an equal document whose `before_embed_markup` is
       false. The writer reads nothing and defers the route by its name. This
       is the Skip decision of `write_before`,
-      `if equal && !fact.before_embed_markup`, at line 60.
+      `if equal && !fact.before_embed_markup`, at line 87.
   - After the documents, the writer copies the before resources and the
-    public files, at `comparison_files.rs:74-95`. It scans each public file
+    public files, at `comparison_files.rs:101-122`. It scans each public file
     that can be a document for its embedded routes. Then
-    `EmbeddedDocuments::check_resources`, at line 96, checks the addresses
+    `EmbeddedDocuments::check_resources`, at line 123, checks the addresses
     under `mokly-generated/` for the keep-all fallback. Then
     `write_embedded`, at
     `crates/mokly-static/src/comparison_deferred.rs:67-97`, writes each
@@ -81,7 +81,7 @@
     deferred route under the keep-all fallback. It renders a Skip route at
     that time, at lines 87-90.
   - The writer renders one document at a time: `generation.render` at
-    `comparison_files.rs:64` and `comparison_deferred.rs:88`. A checkpoint
+    `comparison_files.rs:91` and `comparison_deferred.rs:88`. A checkpoint
     comes before each one. When the before generation is the base capture, a
     kept view restores, and each other view renders through the source of
     the capture, on the calling thread. A base without a capture renders each

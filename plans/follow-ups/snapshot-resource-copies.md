@@ -161,8 +161,9 @@
      byte-equal files, and give their share of the files and bytes of the
      whole output. Until the fix of
      [unread-comparison-snapshots.md](./unread-comparison-snapshots.md)
-     lands, the counts also hold before resources and faces that no reader
-     opens. Say so beside the counts.
+     lands, the counts also hold before resources that no reader opens. Say
+     so beside the counts. That fix keeps both faces in each generation that
+     holds a file.
   4. Bring the counts and the known fixes to the user as a decision, with
      the cost of each fix for earlier viewers. No rule gives a share that is
      large enough for a fix, so the user decides it. When the user chooses
@@ -184,9 +185,10 @@
 - **Related:**
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): the
     same before resources, with another question. That item has the kind
-    Fix after merge. Its option C writes a before resource or a face only
-    when a kept document reaches it, so it removes the copies that no reader
-    opens. This item asks about the copies that a reader opens and that
+    Fix after merge. Its option C writes a before resource only when a kept
+    document reaches it, so it removes the resource copies that no reader
+    opens. It keeps both faces in each generation that holds a file. This
+    item asks about the copies that a reader opens and that
     equal their current files. The Task here counts fewer copies after that
     fix, so run it after the fix when you can. Neither item waits for the
     other.

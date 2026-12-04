@@ -206,7 +206,7 @@
     smoke test of the desktop release can open the publication of this task
     before the npm release. Neither item waits for the other.
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
-    option C changes which before snapshots, stylesheets, and faces a
+    option C changes which before snapshots and before resources a
     generation holds. The before panes and removed previews that this task
     loads check that change on Mokly Cloud. Neither item waits for the other.
   - [snapshot-resource-copies.md](./snapshot-resource-copies.md): it

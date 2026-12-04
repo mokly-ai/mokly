@@ -11,7 +11,9 @@
   (`render` and `comparison_document`),
   `crates/mokly-compare/src/projection_removed.rs` (the read loop of `details`),
   `crates/mokly-compare/src/projection_inputs.rs:47`,
-  `crates/mokly-static/src/comparison_output.rs:32` and `:50` (`append`), and
+  `crates/mokly-static/src/comparison_output.rs:42` and `:60` (the calls of
+  `projection_removed::details` and `projection_workspace::apply` in
+  `append`), and
   `docs/protocol/mokly-terminal-errors.md:68-69`.
 - **Reason:** The fix changes `capture_generation.rs`,
   `projection_removed.rs`, and `projection_inputs.rs` in
@@ -44,9 +46,10 @@
     cancellation before it starts, at
     `crates/mokly-static/src/comparison_details.rs:75`. Then `assemble` calls
     `comparison_output::append`, at `assembly.rs:155`.
-  - `append` builds the details of removed entries at
-    `crates/mokly-static/src/comparison_output.rs:32`, before the comparison
-    writer `write_before` at line 35. `projection_removed::details`, at
+  - `append` builds the details of removed entries with
+    `projection_removed::details`, at
+    `crates/mokly-static/src/comparison_output.rs:42`, before it calls the
+    comparison writer `write_before` at line 45. `projection_removed::details`, at
     `crates/mokly-compare/src/projection_removed.rs`, reads the base document
     of each plan of each removed entry through `result.before.render`. It
     copies only the usage of the document into the matching detail view.
@@ -57,7 +60,7 @@
     these reads. `StageWriter::comparison`, at
     `crates/mokly-static/src/stage_writer.rs:146-156`, makes no check either.
     The first check after the loop is the checkpoint of `write_before`, at
-    `crates/mokly-static/src/comparison_files.rs:49`. Since commit
+    `crates/mokly-static/src/comparison_files.rs:76`. Since commit
     `10379ccb7`, each read of the writer follows a checkpoint.
   - Whether a read checks by itself depends on `result.before`:
     - `NativeBase`, in `crates/mokly-cli/src/changes_base.rs`, is the base
@@ -86,7 +89,7 @@
       `CancellableWorkers::document`, which checks cancellation first, at
       `crates/mokly-cli/src/cancelled_work.rs:190-193`.
   - After the writer, `projection_workspace::apply` runs at
-    `comparison_output.rs:50`. For each removed screen and component, it
+    `comparison_output.rs:60`. For each removed screen and component, it
     reads the base usage of each removed view with a before route and ready
     usage at `crates/mokly-compare/src/projection_inputs.rs:47`. The
     same-document skip protects paired views with equal bytes, so it does
@@ -106,7 +109,8 @@
 - **Problem:** When the first interrupt arrives while
   `projection_removed::details` reads a captured base, each later read of its
   loop still starts. A kept view restores, and another view reads its source
-  session, all before the checkpoint at `comparison_files.rs:49`. The base
+  session, all before the checkpoint of `write_before` at
+  `comparison_files.rs:76`. The base
   usage reads at `projection_inputs.rs:47` can also start after the first
   interrupt.
 - **Impact if no action:** A cancelled build can restore or read the remaining

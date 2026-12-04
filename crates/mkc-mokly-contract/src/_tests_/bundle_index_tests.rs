@@ -35,8 +35,19 @@ fn accepts_a_ready_plan_with_no_generation_files() {
         .unwrap()
         .retain(|file| !file["path"].as_str().unwrap().starts_with(root));
     index["comparisonUrl"] = json!(empty_root);
-    index["screens"] = json!([]);
-    index["components"] = json!([]);
+    let changes = json!({"status": "ready", "kind": "unmodified", "included": false});
+    let selection = json!({"status": "ready", "kind": "unmodified", "eligible": false});
+    for kind in ["screens", "components"] {
+        for record in index[kind].as_array_mut().unwrap() {
+            record["changes"] = changes.clone();
+            if kind == "components" {
+                record["comparison"] = selection.clone();
+            }
+            for view in record["views"].as_array_mut().unwrap() {
+                view["comparison"] = selection.clone();
+            }
+        }
+    }
 
     let files = with_index(with_marker(files, &inventory), &index);
     let bundle = validate(files);
@@ -46,6 +57,15 @@ fn accepts_a_ready_plan_with_no_generation_files() {
     assert_eq!(
         bundle.index().comparison_generation(),
         Some(empty_root.as_str())
+    );
+    assert_eq!(
+        bundle
+            .index()
+            .current_screens()
+            .iter()
+            .map(|screen| screen.path.as_str())
+            .collect::<Vec<_>>(),
+        ["finish", "start"]
     );
 }
 

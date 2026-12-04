@@ -56,7 +56,7 @@
   - A static build writes no after snapshot. It skips the before snapshot of
     a view, page, or Markdown document whose entry has the same path and kind
     on both sides and whose before bytes equal its current page, under
-    `same_document` at `crates/mokly-static/src/comparison_files.rs:110-146`.
+    `same_document` at `crates/mokly-static/src/comparison_files.rs:137-173`.
     An eligible equal view gets `sameDocument: true` even when a reader
     needs its before snapshot. Moved, case-renamed, and removed entries keep
     every before snapshot. The build also keeps each document that a before
@@ -72,8 +72,9 @@
   - The static build finds these documents with its own scan,
     `EmbeddedDocuments` in `crates/mokly-static/src/comparison_embeds.rs`,
     separate from the closure. Since #671 on 2026-12-02, the writer takes
-    byte equality from the comparison facts and reads no head document. At
-    `crates/mokly-static/src/comparison_files.rs:48-73`, it renders and scans
+    byte equality from the comparison facts and reads no head document. In
+    the document loop of `write_before`, at
+    `crates/mokly-static/src/comparison_files.rs:75-100`, it renders and scans
     different before documents and equal ones with an element that can load
     another document or a `base` element. It defers other equal documents by
     route. The late write renders each unread route that the scan retains at
@@ -184,7 +185,7 @@
     waits for the other.
   - [parallel-snapshot-renders.md](./parallel-snapshot-renders.md): its
     option B moves the embed scan of the document loop of `write_before`, at
-    `crates/mokly-static/src/comparison_files.rs:66`, into the consumer of the
+    `crates/mokly-static/src/comparison_files.rs:93`, into the consumer of the
     ordered stream. Option C here replaces that scan. Neither item waits for
     the other.
   - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):

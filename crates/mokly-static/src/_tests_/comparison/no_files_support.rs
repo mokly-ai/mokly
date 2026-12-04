@@ -1,4 +1,4 @@
-//! A complete mocked static assembly with a screen and a changed page.
+//! A mocked static assembly with settled comparison facts for screens and a page.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
@@ -18,7 +18,7 @@ use mokly_model::readers;
 use mokly_model::review::{
     EntryChangeReason, ReviewEntry, ReviewEntryAddress, ReviewKind, ReviewState,
 };
-use mokly_model::review_affected::ReviewSide;
+use mokly_model::review_affected::{AffectedConsumer, ReviewSide};
 use mokly_model::usage::CatalogueUsage;
 use unimock::{MockFn, Unimock, matching};
 
@@ -32,6 +32,8 @@ use super::marker_views::View;
 use super::support::{catalogue, comparison, plans};
 
 pub(super) const SCREEN: &str = "home";
+/// The screen whose Mobile view changes only inside an ignored region.
+pub(super) const CLOCK: &str = "clock";
 pub(super) const PAGE: &str = "guide";
 pub(super) const DESKTOP: Option<Viewport> = Some(Viewport::Desktop);
 pub(super) const MOBILE: Option<Viewport> = Some(Viewport::Mobile);
@@ -40,11 +42,27 @@ pub(super) const BEFORE_GUIDE: &str = "<p>Old guide</p>";
 pub(super) const STYLE: &[u8] = b"p { color: blue; }";
 pub(super) const PUBLIC_FILE: &str = "image.svg";
 pub(super) const PUBLIC_BYTES: &[u8] = b"<svg></svg>";
-const BASE: [View; 3] = [
+const BASE: [View; 5] = [
     (SCREEN, MOBILE, "<p>Mobile home</p>"),
     (SCREEN, DESKTOP, BEFORE_HOME),
+    (
+        CLOCK,
+        MOBILE,
+        r#"<!--mokly-ignore:start id="clock"-->12:00<!--mokly-ignore:end id="clock"-->"#,
+    ),
+    (CLOCK, DESKTOP, "<p>Desktop clock</p>"),
     (PAGE, None, BEFORE_GUIDE),
 ];
+
+/// The independent reasons the fixture can give the writer to keep a generation.
+pub(super) enum Case {
+    /// Only a page and an ignored region change.
+    Empty,
+    /// Home's Desktop view is eligible, with no workspace.
+    IndexView,
+    /// Home's Desktop bytes differ, but only its affected workspace is eligible.
+    Affected(AffectedConsumer),
+}
 
 struct Ready(ComparisonResult);
 
@@ -68,28 +86,50 @@ pub(super) struct Build {
     pub(super) before_reads: Vec<String>,
 }
 
-pub(super) fn build(compares: bool) -> Build {
-    let mut head = BASE;
-    head[2].2 = "<p>New guide</p>";
-    if compares {
-        head[1].2 = "<p>New desktop home</p>";
-    }
+pub(super) fn build(case: Case) -> Build {
+    let head = BASE.map(|(path, viewport, html)| {
+        let html = match (path, viewport, &case) {
+            (SCREEN, DESKTOP, Case::IndexView | Case::Affected(_)) => "<p>New desktop home</p>",
+            (CLOCK, MOBILE, Case::Empty) => {
+                r#"<!--mokly-ignore:start id="clock"-->12:01<!--mokly-ignore:end id="clock"-->"#
+            }
+            (PAGE, None, _) => "<p>New guide</p>",
+            _ => html,
+        };
+        (path, viewport, html)
+    });
     let before_reads = Arc::new(Mutex::new(Vec::new()));
     let before = generation(&BASE, ReviewSide::Before, false, before_reads.clone());
-    let after = generation(&head, ReviewSide::After, compares, Arc::default());
+    let after = generation(
+        &head,
+        ReviewSide::After,
+        matches!(&case, Case::IndexView),
+        Arc::default(),
+    );
     let mut result = comparison(Arc::new(before), Arc::new(after));
-    let mut entries = classified(&BASE, &head, &[SCREEN], &[]);
-    let desktop = entries.remove(1);
-    entries[0].documents[0].before_embed_markup = false;
-    entries[0].documents.extend(desktop.documents);
+    let [mut home, desktop, mut clock, clock_desktop, page]: [_; 5] =
+        classified(&BASE, &head, &[SCREEN], &[]).try_into().unwrap();
+    home.documents[0].before_embed_markup = false;
+    home.documents.extend(desktop.documents);
+    clock.documents.extend(clock_desktop.documents);
+    let mut entries = vec![home, clock, page];
     for entry in &mut entries {
         for document in &mut entry.documents {
             if !document.same_document {
-                document.state = ReviewState::Changed;
-                entry.state = ReviewState::Changed;
-                entry.included = true;
-                entry.reasons = vec![EntryChangeReason::Material];
+                document.state = match (entry.path.as_str(), &case) {
+                    (SCREEN, Case::Affected(_)) => ReviewState::Unchanged,
+                    (CLOCK, _) => {
+                        document.ignored_ids.push("clock".into());
+                        ReviewState::IgnoredOnly
+                    }
+                    _ => ReviewState::Changed,
+                };
             }
+        }
+        entry.state = ReviewState::aggregate(entry.documents.iter().map(|document| document.state));
+        if entry.state == ReviewState::Changed {
+            entry.included = true;
+            entry.reasons = vec![EntryChangeReason::Material];
         }
     }
     result.snapshot.removed_entries.clear();
@@ -98,7 +138,13 @@ pub(super) fn build(compares: bool) -> Build {
         .filter(|entry| entry.included)
         .map(|entry| entry.path.clone())
         .collect();
-    result.review.entries = vec![reviewed_screen(entries[0].state)];
+    result.review.entries = entries[..2]
+        .iter()
+        .map(|entry| reviewed_screen(&entry.path, entry.state))
+        .collect();
+    if let Case::Affected(consumer) = case {
+        result.review.affected.push(consumer);
+    }
     result.entries = entries;
     let changes = Ready(result);
     let config = config();
@@ -130,22 +176,30 @@ fn generation(
     omit_desktop_usage: bool,
     reads: Arc<Mutex<Vec<String>>>,
 ) -> Unimock {
-    let mut prepared = catalogue(SCREEN);
-    prepared.model.entries[0].content = EntryContent::Screen {
-        visual: visual(),
-        address: None,
-        use_case_paths: vec![],
-    };
-    prepared.model.entries.extend(catalogue(PAGE).model.entries);
+    let mut prepared = catalogue(PAGE);
+    for path in [SCREEN, CLOCK] {
+        let mut entry = catalogue(path).model.entries.remove(0);
+        entry.content = EntryContent::Screen {
+            visual: visual(),
+            address: None,
+            use_case_paths: vec![],
+        };
+        prepared.model.entries.push(entry);
+    }
     let mut routes = BTreeMap::new();
     let mut documents = BTreeMap::new();
     for &(path, viewport, html) in views {
-        let entry = usize::from(path == PAGE);
+        let entry = prepared
+            .model
+            .entries
+            .iter()
+            .position(|entry| entry.metadata.path == path)
+            .unwrap();
         let (_, mut plan) = plans(path, entry).pop_first().unwrap();
         plan.route = route(path, viewport);
         plan.viewport = viewport;
         let mut document = rendered_artifact(html);
-        if omit_desktop_usage && viewport == DESKTOP {
+        if omit_desktop_usage && path == SCREEN && viewport == DESKTOP {
             Arc::get_mut(&mut document)
                 .unwrap()
                 .document
@@ -158,6 +212,8 @@ fn generation(
     }
     let before = side == ReviewSide::Before;
     let render_reads = reads.clone();
+    let documents = Arc::new(documents);
+    let rendered = documents.clone();
     let graph = (
         RenderGenerationMock::catalogue
             .each_call(matching!())
@@ -169,7 +225,7 @@ fn generation(
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, route: &str| {
                 render_reads.lock().unwrap().push(route.to_owned());
-                Ok(documents[route].clone())
+                Ok(rendered[route].clone())
             })),
         RenderGenerationMock::resource_routes
             .each_call(matching!())
@@ -194,6 +250,14 @@ fn generation(
     let stylesheet_reads = reads.clone();
     Unimock::new((
         graph,
+        RenderGenerationMock::comparison_usage
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, route: &str| {
+                Ok(documents[route]
+                    .document
+                    .as_ref()
+                    .map(|document| document.usage.clone()))
+            })),
         GeneratedResourcesMock::resource
             .each_call(matching!("theme.css"))
             .answers_arc(Arc::new(move |_, path| {
@@ -210,17 +274,17 @@ fn generation(
     .no_verify_in_drop()
 }
 
-fn reviewed_screen(state: ReviewState) -> ReviewEntry {
+fn reviewed_screen(path: &str, state: ReviewState) -> ReviewEntry {
     let address = ReviewEntryAddress {
-        path: SCREEN.into(),
-        title: SCREEN.into(),
+        path: path.into(),
+        title: path.into(),
         props: None,
         supplied_slots: None,
     };
     ReviewEntry {
         kind: ReviewKind::Screen,
-        path: SCREEN.into(),
-        title: SCREEN.into(),
+        path: path.into(),
+        title: path.into(),
         before: Some(address.clone()),
         after: Some(address),
         previous_path: None,
