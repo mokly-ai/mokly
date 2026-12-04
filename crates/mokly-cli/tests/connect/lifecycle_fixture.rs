@@ -2,6 +2,7 @@
 
 use std::future::pending;
 use std::io;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
@@ -28,14 +29,25 @@ use tokio_util::sync::CancellationToken;
 use super::doubles::{BranchSource, LowJitter, NoCheckoutCli, Recorded};
 use super::serve_double::{Launch, Started};
 
-/// Record whether the runtime dropped the detached agent task.
-pub(super) type AgentDrop = Arc<AtomicBool>;
+/// Record the detached agent task's drop and the state of the run folder.
+#[derive(Default)]
+pub(super) struct AgentDrop {
+    dropped: AtomicBool,
+    run_folder_existed: AtomicBool,
+}
 
-struct AgentGuard(AgentDrop);
+struct AgentGuard {
+    record: Arc<AgentDrop>,
+    run_folder: PathBuf,
+}
 
 impl Drop for AgentGuard {
     fn drop(&mut self) {
-        self.0.store(true, Ordering::Release);
+        let run_folder_existed = self.run_folder.try_exists().unwrap();
+        self.record
+            .run_folder_existed
+            .store(run_folder_existed, Ordering::Relaxed);
+        self.record.dropped.store(true, Ordering::Release);
     }
 }
 
@@ -50,20 +62,23 @@ pub(super) struct HeldRunner {
     /// Report if the runner still waits for release after the second signal.
     pub(super) still_stopping: CancellationToken,
     /// Record the agent guard's drop.
-    pub(super) agent_drop: AgentDrop,
+    pub(super) agent_drop: Arc<AgentDrop>,
 }
 
 #[async_trait]
 impl EmbeddedRunner for HeldRunner {
     async fn run(
         &self,
-        _: Settings,
+        settings: Settings,
         _: Arc<dyn Connector>,
         _: HelperCommands,
         _: Arc<OutputFilter>,
         shutdown: Shutdown,
     ) -> Result<(), Error> {
-        let guard = AgentGuard(self.agent_drop.clone());
+        let guard = AgentGuard {
+            record: self.agent_drop.clone(),
+            run_folder: settings.runner.state_file.parent().unwrap().to_owned(),
+        };
         let started = self.started.clone();
         drop(tokio::spawn(async move {
             let _guard = guard;
@@ -120,6 +135,8 @@ pub(super) struct Finished {
     pub(super) status: u8,
     /// Whether the agent task was dropped when Connect returned.
     pub(super) agent_dropped: bool,
+    /// Whether the run folder still existed when the agent task dropped.
+    pub(super) run_folder_existed_at_drop: bool,
 }
 
 /// Controls and observations for a lifecycle running on a test thread.
@@ -142,7 +159,7 @@ impl RunningLifecycle {
         prepared: Prepared,
         runner: Arc<dyn EmbeddedRunner>,
         second_delivered: CancellationToken,
-        agent_drop: AgentDrop,
+        agent_drop: Arc<AgentDrop>,
     ) -> Self {
         let (signals, receive) = mpsc::unbounded_channel();
         let source = ControlledSignals(Mutex::new(Some(ChannelSignals {
@@ -191,10 +208,12 @@ impl RunningLifecycle {
                 warnings,
             };
             let status = lifecycle.run(prepared, &style, &redactor, recorded);
-            let agent_dropped = agent_drop.load(Ordering::Acquire);
+            let agent_dropped = agent_drop.dropped.load(Ordering::Acquire);
+            let run_folder_existed_at_drop = agent_drop.run_folder_existed.load(Ordering::Relaxed);
             let _ = report.send(Finished {
                 status,
                 agent_dropped,
+                run_folder_existed_at_drop,
             });
         });
         Self {

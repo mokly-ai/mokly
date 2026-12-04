@@ -28,7 +28,7 @@ async fn connect_second_signal_ends_while_the_stop_is_held_and_drops_each_agent(
         let (stopping, mut runner_stopping) = mpsc::unbounded_channel();
         let second_delivered = CancellationToken::new();
         let still_stopping = CancellationToken::new();
-        let agent_drop = AgentDrop::default();
+        let agent_drop = Arc::new(AgentDrop::default());
         let runner = Arc::new(HeldRunner {
             started,
             stopping,
@@ -72,6 +72,10 @@ async fn connect_second_signal_ends_while_the_stop_is_held_and_drops_each_agent(
             finished.agent_dropped,
             "Connect must drop the agent task before it returns"
         );
+        assert!(
+            finished.run_folder_existed_at_drop,
+            "Connect deleted the run folder before the agent task dropped"
+        );
         assert_eq!(release.send(()), Err(()));
         assert!(!run_folder.try_exists().unwrap());
         assert_eq!(link.ended.await, LinkEnd::Lost(Lost::Ended));
@@ -92,7 +96,7 @@ async fn connect_warns_with_the_cause_when_it_cannot_delete_the_run_folder() {
             inputs,
             Arc::new(IdleRunner),
             CancellationToken::new(),
-            AgentDrop::default(),
+            Arc::new(AgentDrop::default()),
         );
         let finished = (&mut run.finished).await.unwrap();
         run.thread.join().unwrap();
