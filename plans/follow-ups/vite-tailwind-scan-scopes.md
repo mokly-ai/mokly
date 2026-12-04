@@ -63,7 +63,8 @@
     Each matching file is also a protected input there, at
     `crates/mokly-render/src/postcss_inventory.rs:139`.
   - On a rebuild, the stylesheet cache serves a record while its stamp holds,
-    at `crates/mokly-render/src/stylesheet_cache.rs:94`. The stamp reads the
+    in `CachedStylesheets::lookup` at
+    `crates/mokly-render/src/stylesheet_cache.rs:99`. The stamp reads the
     reported files and `Bundle.directories`, at
     `crates/mokly-render/src/stylesheet_record.rs:152` and line 162. The Vite
     bundle leaves `Bundle.directories` empty, at

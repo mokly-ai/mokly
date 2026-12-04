@@ -9,7 +9,7 @@
   the completion after the publication in
   `crates/mokly-server/src/changes_execution.rs:63-72`, the sentence of
   `crates/mokly-cli/README.md:43-44` that names the trigger, the Key Code entry of
-  `src/allocator.rs` in `crates/mokly-cli/README.md:366-369`, the module and
+  `src/allocator.rs` in `crates/mokly-cli/README.md:379-386`, the module and
   trait docs of `crates/mokly-cli/src/allocator.rs`, and the definition in
   `plans/follow-ups/purge-delay-unmeasured-platforms.md:35-41`.
 - **Reason:** The fix rule of the `decisions-and-findings` skill defers this
@@ -88,7 +88,7 @@
     first ready Changes", the module and trait docs of `allocator.rs`, and the
     definition and Background of
     `plans/follow-ups/purge-delay-unmeasured-platforms.md`. Also edit the Key
-    Code entry of `src/allocator.rs` in `crates/mokly-cli/README.md:366-369`.
+    Code entry of `src/allocator.rs` in `crates/mokly-cli/README.md:379-386`.
     It says that `Source::finished` calls the switch "after each ready Changes
     result". Keep the rule of the README: state the setting, not a time.
     Effort: Small.
@@ -121,10 +121,6 @@
     not conflict.
   - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md) uses
     the same switch, because its option F adds a forced purge right after it.
-  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md)
-    can edit the same text: the allocator paragraph and the Key Code entry of
-    `crates/mokly-cli/README.md`, and the module doc of
-    `crates/mokly-cli/src/allocator.rs`.
 - **Recommendation:** D. It adds no code and matches the measured design and
   the other completion effects of Serve. If the switch must come at the
   publication, A is a better code fix than B.

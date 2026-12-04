@@ -20,6 +20,7 @@ use mkc_store_pg::runtime::SystemRuntime;
 use mkc_test_pg::scratch_schema::ScratchSchema;
 use serde_json::{Value, json};
 use tempfile::TempDir;
+use unimock::Unimock;
 use uuid::Uuid;
 
 use crate::application::ConfiguredApplicationFactory;
@@ -158,7 +159,7 @@ impl Fixture {
         .unwrap();
         store.transaction(&mut Callback(&mut seed)).unwrap();
         Some(Self {
-            router: app.build_router().unwrap(),
+            router: app.build_router(Arc::new(Unimock::new(()))).unwrap(),
             store,
             _files: files,
             schema,

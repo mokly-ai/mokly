@@ -2526,6 +2526,7 @@ Depends on: none
 Depends on: every other milestone
 
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+      The main merge resolutions are recorded in `.context/agents-panel/merge-main.md`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,

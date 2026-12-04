@@ -15,10 +15,23 @@ export function jsxModuleSource(
   original?: string,
 ): string {
   const runtime = JSON.stringify(original ?? "react/jsx-runtime");
+  // Without story uses and a wrapped jsxDEV, only Mokly components read the call site.
+  const componentSitesOnly =
+    mode === "development" && !recordStoryUses && !original;
   const entryPoints =
-    mode === "development"
-      ? `export function jsxDEV(type, props, key, staticChildren, source, self) {
-          let site = source && typeof source.fileName === "string" ? locate(source) : undefined;
+    mode === "production"
+      ? `export function jsx(type, props, key) {
+          return record(factory.jsx, type, props, key);
+        }
+        export function jsxs(type, props, key) {
+          return record(factory.jsxs, type, props, key);
+        }`
+      : componentSitesOnly
+        ? `export function jsxDEV(type, props, key, staticChildren, source) {
+          return record(staticChildren ? factory.jsxs : factory.jsx, type, props, key, source);
+        }`
+        : `export function jsxDEV(type, props, key, staticChildren, source, self) {
+          let site = located(source);
           ${recordStoryUses ? "site = moklyStory.source(site);" : ""}
           const create = ${
             original
@@ -26,12 +39,6 @@ export function jsxModuleSource(
               : "staticChildren ? factory.jsxs : factory.jsx"
           };
           return record(create, type, props, key, site);
-        }`
-      : `export function jsx(type, props, key) {
-          return record(factory.jsx, type, props, key);
-        }
-        export function jsxs(type, props, key) {
-          return record(factory.jsxs, type, props, key);
         }`;
   return `import * as factory from ${runtime};
         import { resolve } from "node:path";
@@ -39,15 +46,18 @@ export function jsxModuleSource(
         ${original || mode === "production" ? `export * from ${runtime}; export default factory.default;` : ""}
         export const Fragment = factory.Fragment;
         const locate = source => ({...source, fileName: resolve(${JSON.stringify(path.resolve(root, configurationDirectory))}, source.fileName)});
+        const located = source => source && typeof source.fileName === "string" ? locate(source) : undefined;
         function record(create, type, props, key, site) {
           if (props && Object.hasOwn(props, "key")) {
             const { key: spread, ...supplied } = props;
             props = supplied;
             if (spread !== undefined) key = spread;
           }
-          if (type && type[Symbol.for("mokly.component")])
+          if (type && type[Symbol.for("mokly.component")]) {
+            ${componentSitesOnly ? "site = located(site);" : ""}
             return create(type, {...props, __moklyKey: key,
               ...(site ? {__moklySource: site} : {})}, key);
+          }
           ${
             recordStoryUses
               ? "return moklyStory.element(create, type, props, key, site);"

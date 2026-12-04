@@ -37,6 +37,8 @@ pub(crate) enum Operation {
     /// Read the public API configuration.
     #[serde(rename = "getConfiguration")]
     GetConfiguration,
+    #[serde(rename = "openLiveChannel")]
+    OpenLiveChannel,
     #[serde(rename = "uploadPublication")]
     UploadPublication,
     #[serde(rename = "uploadPublicationBlob")]
