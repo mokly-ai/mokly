@@ -185,16 +185,23 @@ search above its stage, which takes the full remaining width. The switcher,
 history and share overlays open from that bar as the shared modal's centered
 frame on desktop and a bottom sheet on mobile. Back or Close dismisses an
 overlay without changing the publication. The live app makes the screen behind
-an overlay inert, traps focus and returns it to the trigger. On desktop the
-switcher's search takes the focus once it can be searched, and it keeps the
-focus while its keys work: ArrowDown and ArrowUp move the active row, which
-starts on the Current row and wraps at either end; typing makes the first
-match active; Enter opens the active row, or closes the panel on the Current
-row; and Escape closes the panel. Static mockups use
+an overlay inert, traps focus and returns it to the trigger. Static mockups use
 the registered overlay layout described in [Shared
 controls](./shared-controls.md), because the package modal requires a browser
 portal. The exact geometry is the viewer top bar and panel compositions in
 [Viewer compositions](./folio-viewer.md).
+
+On desktop the switcher's search takes the focus once it can be searched. It
+keeps the focus while its keys work. A plain ArrowDown or ArrowUp moves the
+active row, which wraps at either end. The active row starts on the Current row.
+Each edit of the search makes the first match active. A plain Enter opens the
+active row, or closes the panel on the Current row. Command or Control with
+Enter opens the active row in a new tab and keeps the panel open. On the
+Current row it does nothing. Shift or Option
+with Enter does nothing, also with Command or Control, because those
+combinations are reserved. Escape closes the panel. The search draws no focus
+ring. While it has the focus, the active row draws the [row focus
+outline](./design-tokens.md#radius-elevation-and-focus) in its place.
 
 ## Mockup Representation
 
