@@ -163,6 +163,12 @@
     the render cache and the render store miss. With option A here, a base
     view whose document key and identity inputs equal those of a head render
     can take that stored document. Neither item waits for the other.
+  - `plans/follow-ups/serve-head-reads-base-renders.md`: the same store
+    rule. In Serve, a head cache miss can read a document that the base
+    stored under an equal key, and option A here widens that to
+    JavaScript documents. Option A there gives base documents a side part
+    in the store key, so the change that lands second keeps the one-way
+    rule for both kinds of documents.
 - **Recommendation:** A. Only it lets a stored head document serve an equal
   base view.
 - **Action:** ask the user, because option A changes the rule of

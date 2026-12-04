@@ -334,6 +334,10 @@
     again through the same `cache.rs:169`. Its option A moves the slot
     fallback that the **Previous examples** here cite before the cache
     lookup. Neither item waits for the other.
+  - `plans/follow-ups/serve-head-reads-base-renders.md`: the same code.
+    Its option A moves the early base results of Serve under the `base:`
+    marker of the base handle, so the options here then read them
+    through that handle. The change that lands second follows the other.
 - **Recommendation:** A. It bounds the lead with no memory outside the cache
   charge, keeps every protocol rule, and keeps the compact restore as its
   fallback. D best protects the codebase, at a Large cost and with a new bound.

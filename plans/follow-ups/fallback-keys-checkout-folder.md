@@ -231,6 +231,11 @@
     so a build with Changes renders it on both sides. Option A here keeps a
     side identity in the new key, so that stays true. Neither item waits for
     the other.
+  - `plans/follow-ups/serve-head-reads-base-renders.md`: the same sharing
+    rule. It asks for the one-way sharing of builds in Serve, so that a
+    head read never takes a base render under an equal key. Option A here
+    keeps a side identity in the new fallback key. Neither item waits for
+    the other.
 - **Recommendation:** A, with the three conditions. It is the only Medium
   option that removes the folder from the fallback key for every trigger. B
   is wider but Large, and C leaves any later unnamed case folder-dependent.
