@@ -11,10 +11,6 @@ use uuid::Uuid;
 
 use super::State;
 
-pub(super) fn replaced() -> HostClose {
-    HostClose::Replaced("replaced by a newer exchange".into())
-}
-
 pub(super) fn verdict(
     read: Result<Option<LinkCheck>>,
     replica: Uuid,
@@ -24,7 +20,9 @@ pub(super) fn verdict(
         Err(_) => None,
         Ok(None) => Some(HostClose::Ended("project deleted".into())),
         Ok(Some(row)) if row.ended => Some(HostClose::Ended("sandbox ended".into())),
-        Ok(Some(row)) if row.replaced => Some(replaced()),
+        Ok(Some(row)) if row.replaced => {
+            Some(HostClose::Replaced("replaced by a newer exchange".into()))
+        }
         Ok(Some(row))
             if row.replica_id != Some(replica) || Some(row.online_changed_at) != since =>
         {

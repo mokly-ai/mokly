@@ -34,15 +34,11 @@ pub(super) async fn check_lifecycle(database: &Harness) {
         "exchange replaces an open link",
     )
     .await;
-    server
-        .connect(&old, board("topic/replaced"))
-        .await
-        .expect_peer_close(
-            CloseCode::REPLACED,
-            "replaced by a newer exchange",
-            "upgrade with a replaced token",
-        )
-        .await;
+    assert_eq!(
+        server.dial(&old).await.err(),
+        Some(DialError::TokenRejected),
+        "upgrade with a replaced token",
+    );
     let peer = server.connect(&new, board("topic/second")).await;
     wait_link(
         database,

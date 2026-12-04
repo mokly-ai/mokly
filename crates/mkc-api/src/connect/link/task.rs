@@ -12,7 +12,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::AbortOnDropHandle;
 
 use super::channels::{Backoff, run_runner};
-use super::check::{replaced, verdict};
+use super::check::verdict;
 use super::registry::Entry;
 use super::{HeldLink, State};
 
@@ -43,20 +43,13 @@ impl State {
             project_id: row.project_id,
             branch: row.branch,
         };
-        self.run_connection(held, row.replaced, connection).await;
+        self.run_connection(held, connection).await;
     }
 
-    async fn run_connection(
-        self: Arc<Self>,
-        held: HeldLink,
-        was_replaced: bool,
-        connection: HostConnection,
-    ) {
+    async fn run_connection(self: Arc<Self>, held: HeldLink, connection: HostConnection) {
         let HostConnection { link, ended } = connection;
         let link_id = held.link_id;
-        if was_replaced {
-            link.close(replaced());
-        } else if let Some(entry) = self.registry.insert(held, link.clone()) {
+        if let Some(entry) = self.registry.insert(held, link.clone()) {
             let claim = self.claim(&entry).await;
             if let Some(claim) = claim {
                 let (runner, status_ended, status) = self.start_channels(&entry, claim);

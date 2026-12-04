@@ -141,7 +141,7 @@ async fn invalid_upgrade_fields_are_refused_before_token_lookup() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn valid_bearer_grammar_reaches_lookup_and_refuses_unknown_or_ended_links() {
+async fn valid_bearer_grammar_reaches_lookup_and_refuses_unknown_ended_or_replaced_links() {
     let long = "z".repeat(600);
     let records = Unimock::new((
         LinkRecordsMock::find_token
@@ -159,12 +159,21 @@ async fn valid_bearer_grammar_reaches_lookup_and_refuses_unknown_or_ended_links(
                 "316bad61cf060f40ae123d5bb507f5dd24da222a3df2184cc36d772817285af2"
             ))
             .returns(Ok(None)),
+        LinkRecordsMock::find_token
+            .next_call(matching!(
+                "6c1aa50442a93e42c0eb2907cf4e017cd19547891fa190f3ea473582b0479290"
+            ))
+            .returns(Ok(Some(TokenLink {
+                replaced: true,
+                ..row(false)
+            }))),
     ));
     let listener = listener(records);
-    for authorization in [
-        "Bearer foo",
-        "bEaReR   a._~+/-==",
-        &format!("Bearer {long}"),
+    for (case, authorization) in [
+        ("unknown link", "Bearer foo"),
+        ("ended link", "bEaReR   a._~+/-=="),
+        ("long unknown token", &format!("Bearer {long}")),
+        ("replaced link", "Bearer replaced"),
     ] {
         let mut req = request(authorization);
         req.headers_mut()
@@ -181,10 +190,11 @@ async fn valid_bearer_grammar_reaches_lookup_and_refuses_unknown_or_ended_links(
             header::ORIGIN,
             HeaderValue::from_static("https://unknown.test"),
         );
-        assert!(matches!(
-            listener.upgrade(req).await,
-            Err(UpgradeError::TokenRefused)
-        ));
+        let result = listener.upgrade(req).await;
+        assert!(
+            matches!(result, Err(UpgradeError::TokenRefused)),
+            "{case}: {result:?}"
+        );
     }
 }
 

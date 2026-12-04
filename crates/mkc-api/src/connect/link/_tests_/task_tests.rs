@@ -82,11 +82,9 @@ async fn status_saves_while_the_first_runner_open_is_pending() {
         link,
         ended: Box::pin(async { ended.await.unwrap() }),
     };
-    let task = AbortOnDropHandle::new(tokio::spawn(Arc::new(state).run_connection(
-        held(),
-        false,
-        connection,
-    )));
+    let task = AbortOnDropHandle::new(tokio::spawn(
+        Arc::new(state).run_connection(held(), connection),
+    ));
 
     guarded(opening.notified()).await;
     assert_eq!(
@@ -144,11 +142,7 @@ async fn goodbye_retries_and_saves_after_the_socket_releases_its_claim() {
         link,
         ended: Box::pin(async { ended.await.unwrap() }),
     };
-    let task = AbortOnDropHandle::new(tokio::spawn(state.run_connection(
-        held(),
-        false,
-        connection,
-    )));
+    let task = AbortOnDropHandle::new(tokio::spawn(state.run_connection(held(), connection)));
 
     assert_eq!(
         time::timeout(GUARD, received.recv()).await,

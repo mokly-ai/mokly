@@ -114,9 +114,9 @@ it over the store. The application factory composes one listener for each
 headers and the bearer token, and it looks up the SHA-256 of the token. It
 then answers 101 and runs the host role of
 [`mokly-link`](../mokly-link/README.md) on the upgraded connection. An unknown
-token, and the token of an ended link or sandbox, get
-`UpgradeError::TokenRefused`. The token of a replaced link still gets 101,
-and its socket then closes with 4409. `TokenRefused` has no
+token, and the token of a replaced link or of an ended link or sandbox, get
+`UpgradeError::TokenRefused`. An open socket whose link a newer exchange
+replaces closes with 4409 at its next check. `TokenRefused` has no
 [REST reason](../../docs/protocol/cloud/rest-api.md#connect-routes) yet, so the
 OpenAPI document marks `openConnectLink` deferred and the router answers it
 with 503 `operation-unavailable`. No router branch calls `upgrade` yet.

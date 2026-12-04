@@ -9,7 +9,7 @@ pub enum UpgradeError {
     /// The request lacks a valid WebSocket upgrade or bearer credential.
     #[error("[mkc-api/connect/link] invalid upgrade request")]
     InvalidRequest,
-    /// The token is unknown, or its link or sandbox ended.
+    /// The token is unknown, its link was replaced, or its link or sandbox ended.
     #[error("[mkc-api/connect/link] link token refused")]
     TokenRefused,
     /// A server or store failure.

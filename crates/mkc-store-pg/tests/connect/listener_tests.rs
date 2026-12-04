@@ -11,6 +11,9 @@ use crate::fixture::{
     FIRST_LINK, PROJECT, REPLICA, SANDBOX, SECOND_LINK, database, end, link, now, read, time, write,
 };
 
+#[path = "heartbeat_tests.rs"]
+mod heartbeat_tests;
+
 #[test]
 fn socket_queries_fence_claims_write_status_and_read_lifecycle_flags() {
     let (store, schema) = database().expect("the connect store tests require Postgres");

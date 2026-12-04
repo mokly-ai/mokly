@@ -974,9 +974,6 @@ My calls of 2026-12-04, made while Milestone 8 built the listener:
   a claim. A socket marks its link offline only over its own claim. Reason:
   an earlier socket then never marks offline a link that a newer socket
   holds, and the table needs no new column.
-- The token of a replaced link still opens a socket, which closes at once
-  with 4409. Reason: the upgrade table admits a token whose sandbox record
-  runs, and the machine then prints why it ends.
 - A socket closes with 1001 when a newer socket of its link takes over, on
   the same replica or another, or when the sweeper cleared its claim.
   Reason: the pages name no code for this case, and 1001 makes a machine
@@ -1003,6 +1000,14 @@ My calls of 2026-12-04, made while Milestone 8 built the listener:
   Reason: the command exits after its goodbye, so a goodbye from any socket
   of a link is true, and a fenced goodbye would be lost after a sweep. From
   review finding 261 of the branch.
+
+Calls of the primary branch orchestrator of 2026-12-04, from the Milestone 7
+work on decision 202 D: the upgrade refuses the token of a replaced link with
+the same refusal as any token that the API does not accept, whose reason
+still waits for decision 201. The heartbeat write of each replica is an
+upsert, so it creates the row of a replica again after the prune step deleted
+it. They replace my call of the same day under which a replaced link's token
+still opened a socket that closed at once with 4409.
 
 Evidence of the branch: `.context/mokly-connect/m8/checks.md` in its
 workspace.

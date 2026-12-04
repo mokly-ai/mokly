@@ -87,7 +87,7 @@ impl LinkListener for ConnectLinkListener {
                 })
                 .await
                 .context("read connect link token")?
-                .filter(|row| !row.ended)
+                .filter(|row| !row.ended && !row.replaced)
                 .ok_or(UpgradeError::TokenRefused)?;
             let accept = accept_key(key)?;
             let upgrade = request
