@@ -107,7 +107,13 @@ comparison, a removed screen, a preview that loads or failed, or a view without
 registered components disables it, with the shell's own sentence for that
 reason. A checked switch reveals the shipped mask and labels over the regions; a
 label opens the artboard of its instance's selection, and a label without one is
-a picture of the shell's label.
+a picture of the shell's label. A label stands 22px above its instance's first
+box. Where that place would overlap a box of another highlighted instance of
+the same frame, the label stands 3px below its instance instead.
+`../components/parts/label_places.ts` places the labels, and it estimates a
+label's width from its text, because a static artboard cannot measure it. The
+frame that draws an instance's selection draws no label for that instance,
+because the selection's name tag takes its place.
 
 The metadata row and the prop field are the shipped `@mokly/ui` components too.
 The prop field frames the native control of its slot, and draws an optional

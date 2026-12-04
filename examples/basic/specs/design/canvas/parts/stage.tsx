@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 
-import { canvasFrame } from "../../library/canvas/canvas-frame.js";
 import { CanvasGlyph } from "../../library/canvas/glyphs.js";
-import { optional, useDesignInstance } from "../../library/composition.js";
+import { useDesignInstance } from "../../library/composition.js";
 import { changeStatusBadge } from "../../library/controls/change-status.js";
 import type { CompareModesProps } from "../../library/panels/compare-modes.js";
 import { useRenderedAppearance } from "../../parts/appearance.js";
@@ -12,9 +11,10 @@ import {
 } from "../../parts/depicted_view.js";
 
 import type { CanvasEntry } from "./entries.js";
-import { FrameLabels } from "./frame_labels.js";
 import { stageTags, type CanvasFrameSpec } from "./frames.js";
+import type { CanvasInstance } from "./instances.js";
 import { openingFrame, pickerFrames } from "./picked_frames.js";
+import { StageFrame } from "./stage_frame.js";
 
 /** A compare mode of the Changes tab. */
 type CompareMode = CompareModesProps["mode"];
@@ -116,16 +116,29 @@ interface CanvasStageProps {
    */
   picked?: string | undefined;
   /**
-   * The frame that holds the selection, a selected instance's frame or a
-   * selected frame, whose label takes the signal.
+   * The frame that holds the selection, whose label takes the signal: a
+   * selected frame, or the frame under another mark of a selection, such as
+   * an element's; by default, the frame that holds the drawn `selection`.
    */
   selected?: string | undefined;
+  /**
+   * The instance whose selection the stage draws over its frame, as Inspect
+   * draws a selection. The selection's name tag takes the place of the
+   * instance's highlight label, so that frame's highlight draws no label for
+   * it, while every other frame keeps the label. A tab that keeps a
+   * selection without drawing it, as Browse and Changes do, passes none, so
+   * its highlight keeps every label.
+   */
+  selection?: CanvasInstance | undefined;
   /**
    * The frames that the compact frame picker lists, every frame by default,
    * in the shell's order: a screen's Mobile frames first.
    */
   pickable?: readonly CanvasFrameSpec[] | undefined;
-  /** What lies over a frame, by the frame's id, such as the selection. */
+  /**
+   * What else lies over a frame, by the frame's id, such as an element's
+   * selection or the pointer, above a drawn `selection`.
+   */
   overlays?: Readonly<Record<string, ReactNode>> | undefined;
   /** The depicted view, whose regions the Highlight components switch reveals. */
   view?: DepictedView | undefined;
@@ -160,11 +173,13 @@ export function CanvasStage({
   pickable = frames,
   picked: pick,
   previous,
-  selected,
+  selected: chosen,
+  selection,
   view,
   zoom,
 }: CanvasStageProps) {
   const scheme = useRenderedAppearance();
+  const selected = chosen ?? selection?.frame.id;
   const picked =
     pick ??
     selected ??
@@ -196,6 +211,7 @@ export function CanvasStage({
             key={frame.id}
             overlay={overlays[frame.id]}
             selected={frame.id === selected}
+            selection={selection?.frame.id === frame.id ? selection : undefined}
             zoom={zoom}
           />
         ))}
@@ -232,63 +248,5 @@ export function CanvasStage({
         )}
       </div>
     </>
-  );
-}
-
-/**
- * One frame of the stage, holding its sketch and what lies over it, in a
- * slot that draws no box of its own. The sketch's highlight labels open the
- * selections that the shown entry's records give in this frame's view. The Frames filter hides the slot, so a
- * frame that the filter turns off stays hidden whatever rule shows the
- * frame, such as the compact frame picker's.
- */
-function StageFrame({
-  entry,
-  frame,
-  frames,
-  overlay,
-  selected,
-  zoom,
-}: {
-  entry: CanvasEntry;
-  frame: CanvasFrameSpec;
-  /** The stage's frames, which the highlight labels' targets read. */
-  frames: readonly CanvasFrameSpec[];
-  overlay: ReactNode;
-  selected: boolean;
-  zoom: number;
-}) {
-  const viewport =
-    frame.kind === "desktop" || frame.kind === "mobile"
-      ? frame.kind
-      : undefined;
-  return (
-    <div
-      className="cv-frame-slot"
-      data-cv-scheme={frame.scheme}
-      data-cv-viewport={viewport}
-    >
-      <canvasFrame.Component
-        moklyInstance={useDesignInstance(`frame-${frame.id}`)}
-        kind={frame.kind}
-        scheme={frame.scheme}
-        label={frame.label}
-        entry={entry.slug}
-        width={frame.width}
-        height={frame.height}
-        zoom={zoom / 100}
-        {...optional("compare", frame.compare)}
-        {...optional("side", frame.side)}
-        {...optional("before", frame.before)}
-        {...optional("variant", frame.variant)}
-        {...(frame.lightOnly ? { lightOnly: true } : {})}
-        {...(selected ? { selected } : {})}
-        {...optional("overlay", overlay ?? undefined)}
-      >
-        <FrameLabels entry={entry} frame={frame} frames={frames}>
-          {frame.content}
-        </FrameLabels>
-      </canvasFrame.Component>
-    </div>
   );
 }

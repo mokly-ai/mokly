@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { DesignInstances } from "../../library/composition.js";
 
 import type { CanvasDestination } from "./destinations.js";
+import type { ElementDetailsStatus } from "./element_details.js";
 import type { CanvasElement } from "./elements.js";
 import { InspectFold, InspectSelection } from "./inspect.js";
 import { InspectElementSelected } from "./inspect_element.js";
@@ -34,8 +35,12 @@ export interface ScreenInspectState<Id extends string> {
    * names the picked one.
    */
   frames?: readonly SelectionFrame[] | undefined;
-  /** The selected instance's frame gives no element details. */
-  unavailable?: boolean | undefined;
+  /**
+   * Why the element details of the listed frame are not ready, if they are
+   * not: they load while its runtime check runs, or the selected instance's
+   * frame gives none.
+   */
+  elementDetails?: ElementDetailsStatus | undefined;
   /**
    * The view's usage records are not ready: the tree waits for them, or
    * names that the view cannot be inspected.
@@ -70,17 +75,18 @@ interface ScreenInspectSubject<Id extends string> {
 /**
  * The Selection section of a screen's Inspect: the selected element, the
  * selected instance, or the hint while nothing is selected. A selected
- * instance on a frame without element details carries the line that says so.
+ * instance on a frame whose element details load or are not available
+ * carries the line that says so, and so does the hint while they load.
  */
 function SelectionSection<Id extends string>({
   element,
+  elementDetails,
   initial,
   instances,
   selected,
-  unavailable,
 }: Pick<
   ScreenInspectState<Id>,
-  "element" | "initial" | "selected" | "unavailable"
+  "element" | "elementDetails" | "initial" | "selected"
 > &
   Pick<ScreenInspectSubject<Id>, "instances">) {
   if (element !== undefined)
@@ -90,12 +96,13 @@ function SelectionSection<Id extends string>({
         initial={initial === "selection"}
       />
     );
-  if (selected === undefined) return <InspectSelection />;
+  if (selected === undefined)
+    return <InspectSelection loading={elementDetails === "loading"} />;
   return (
     <InspectSelected
+      elementDetails={elementDetails}
       initial={initial === "selection"}
       instance={instances[selected]}
-      unavailable={unavailable}
     />
   );
 }
@@ -109,7 +116,10 @@ function SelectionSection<Id extends string>({
  * clears it once the compact frame picker shows another frame: the Layers
  * tree of the picked frame at its default depth, and the Selection hint.
  * The compact form shows that copy while the picker shows another frame
- * than the selection's, and the wide canvas never shows it.
+ * than the selection's, and the wide canvas never shows it. Every frame
+ * first shows in Inspect when Inspect opens, so while the element details
+ * load, they load in that copy too, while a frame without element details
+ * is the selection's frame alone.
  */
 export function ScreenInspect<Id extends string>(
   state: ScreenInspectState<Id> & ScreenInspectSubject<Id>,
@@ -130,6 +140,9 @@ export function ScreenInspect<Id extends string>(
       <DesignInstances name="cleared">
         <div className="cv-ins-copy" data-cv-copy="cleared">
           <ScreenInspectBody
+            elementDetails={
+              state.elementDetails === "loading" ? "loading" : undefined
+            }
             frames={screenPickerFrames()}
             instances={state.instances}
             layers={state.layers}
@@ -143,6 +156,23 @@ export function ScreenInspect<Id extends string>(
   );
 }
 
+/**
+ * The status of a tree whose usage is ready: element rows, or component rows
+ * alone while the element details load or where the frame gives none.
+ */
+function detailsStatus({
+  elementDetails,
+}: Pick<ScreenInspectState<string>, "elementDetails">): LayersStatus {
+  switch (elementDetails) {
+    case undefined:
+      return "elements";
+    case "loading":
+      return "loading";
+    case "unavailable":
+      return "components";
+  }
+}
+
 /** One copy of a screen's Inspect, as the state that it depicts gives it. */
 function ScreenInspectBody<Id extends string>(
   state: ScreenInspectState<Id> & ScreenInspectSubject<Id>,
@@ -154,8 +184,7 @@ function ScreenInspectBody<Id extends string>(
   const frames = selected === undefined ? state.frames : [selected];
   if (frames === undefined)
     throw new Error("Inspect lists the frame that holds the selection.");
-  const status: LayersStatus =
-    state.records ?? (state.unavailable ? "components" : "elements");
+  const status: LayersStatus = state.records ?? detailsStatus(state);
   return (
     <InspectBody
       layers={
@@ -176,10 +205,10 @@ function ScreenInspectBody<Id extends string>(
     >
       <SelectionSection
         element={element}
+        elementDetails={state.elementDetails}
         initial={initial}
         instances={instances}
         selected={state.selected}
-        unavailable={state.unavailable}
       />
       <InspectFold
         count={state.props.count}

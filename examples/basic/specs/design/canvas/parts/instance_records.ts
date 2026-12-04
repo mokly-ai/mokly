@@ -53,6 +53,7 @@ export const WELCOME_INSTANCES: InstanceRecords<WelcomeInstanceId> = {
     padding: ACTION_PADDING,
     source: ACTION.source,
     page: CANVAS_PAGES.selection,
+    loadingPage: CANVAS_PAGES.layersLoadingSelected,
     componentPage: CANVAS_PAGES.componentSet,
   },
   toolbar: {

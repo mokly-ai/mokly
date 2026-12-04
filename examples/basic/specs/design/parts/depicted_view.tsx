@@ -76,27 +76,44 @@ export function useHighlightRegions(
 /** The artboards that the highlight labels of one frame open, by label. */
 export type LabelTargets = ReadonlyMap<string, DesignDestination>;
 
-const FrameLabels = createContext<LabelTargets>(new Map());
+/** What a stage frame tells the highlight labels over its sketch. */
+export interface FrameLabelsState {
+  /** The artboards that the labels open. */
+  targets: LabelTargets;
+  /**
+   * The label of the instance whose selection the frame draws. The
+   * selection's name tag takes that label's place, so the highlight draws no
+   * label for it. A selection that a tab keeps without drawing it names
+   * none.
+   */
+  selected?: string | undefined;
+}
+
+const FrameLabels = createContext<FrameLabelsState>({ targets: new Map() });
 
 /**
- * Holds the artboards that the highlight labels of one stage frame open:
- * each label whose instance has an artboard of its selection in that
- * frame's view.
+ * Holds what the highlight labels of one stage frame read: the artboards
+ * that they open, each label whose instance has an artboard of its selection
+ * in that frame's view, and the label of the instance whose selection the
+ * frame draws, if any.
  */
 export function FrameLabelsScope({
   children,
+  selected,
   targets,
 }: {
   children?: ReactNode;
+  selected?: string | undefined;
   targets: LabelTargets;
 }) {
-  return <FrameLabels value={targets}>{children}</FrameLabels>;
+  return <FrameLabels value={{ selected, targets }}>{children}</FrameLabels>;
 }
 
 /**
- * The artboards that the highlight labels of the frame open: none outside a
- * stage frame, such as in a library sample or a use case's step frame.
+ * What the stage frame tells its highlight labels. Outside a stage frame,
+ * such as in a library sample or a use case's step frame, the labels open
+ * nothing, and no selection takes a label's place.
  */
-export function useFrameLabelTargets(): LabelTargets {
+export function useFrameLabels(): FrameLabelsState {
   return useContext(FrameLabels);
 }

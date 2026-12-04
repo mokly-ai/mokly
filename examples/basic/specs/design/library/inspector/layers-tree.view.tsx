@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { mockLink } from "@mokly/mokly";
 
 import { count } from "../../../../../../packages/ui/src/count/count.js";
+import { ELEMENT_DETAILS_LINES } from "../../canvas/parts/element_details.js";
 import { useCurrentPage } from "../../parts/design_navigation.js";
 import { CanvasGlyph } from "../canvas/glyphs.js";
 
@@ -22,7 +23,8 @@ const GLYPHS = {
 /**
  * The head's lines below the title: the count line of the frame's
  * instances, or the line that says why the tree shows none, and the line of
- * a frame without element details.
+ * a frame without element details, or the polite status of a frame whose
+ * element details load.
  */
 function HeadLines({ tree }: { tree: LayersTreeState }) {
   if (tree.status === "waiting")
@@ -45,8 +47,11 @@ function HeadLines({ tree }: { tree: LayersTreeState }) {
           : `${count(tree.instances, "instance")} · ${count(tree.components, "component")}`}
       </p>
       {tree.status === "components" ? (
-        <p className="cv-layers-line">
-          Element details aren’t available for this frame.
+        <p className="cv-layers-line">{ELEMENT_DETAILS_LINES.unavailable}</p>
+      ) : null}
+      {tree.status === "loading" ? (
+        <p className="cv-layers-line" role="status">
+          {ELEMENT_DETAILS_LINES.loading}
         </p>
       ) : null}
     </>

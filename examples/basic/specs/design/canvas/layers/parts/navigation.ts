@@ -21,8 +21,13 @@ const tabs = { browseTab: C.overview, changesTab: C.changesCurrent } as const;
  * artboard shows the other sheets closed, so their close controls are
  * pictures. With Highlight components on, Inspect and the highlighted Browse
  * open each other, and a nested Action's selection under the highlight
- * returns to that Browse, which keeps the selection without drawing it. No
- * artboard shows them at another zoom, so the zoom controls are pictures.
+ * returns to that Browse, which keeps the selection without drawing it. That
+ * selection's phone sheet closes onto the same selection with the sheet
+ * closed, whose pill and dock open the sheet again. No artboard shows them
+ * at another zoom, so the zoom controls are pictures.
+ * While the element details load with nothing selected, Fit keeps that
+ * state. No artboard shows either loading state with the phone's sheet
+ * closed, so its close control is a picture there.
  */
 export const LAYERS_NAVIGATION_STATES = {
   [L.layersDefault]: {
@@ -43,8 +48,25 @@ export const LAYERS_NAVIGATION_STATES = {
   },
   [L.layersNested]: {
     changes: C.catalogue,
-    canvas: { ...browseOf(HIGHLIGHT_PAIR), changesTab: C.changesCurrent },
+    canvas: {
+      ...browseOf(HIGHLIGHT_PAIR),
+      changesTab: C.changesCurrent,
+      close: L.layersNestedClosed,
+    },
   },
+  [L.layersNestedClosed]: {
+    changes: C.catalogue,
+    canvas: {
+      ...browseOf(HIGHLIGHT_PAIR),
+      changesTab: C.changesCurrent,
+      panelSheet: L.layersNested,
+    },
+  },
+  [L.layersLoading]: {
+    changes: C.catalogue,
+    canvas: { fit: L.layersLoading, ...tabs },
+  },
+  [L.layersLoadingSelected]: { changes: C.catalogue, canvas: tabs },
   [L.layersElement]: {
     changes: C.catalogue,
     canvas: { panelSheet: L.layersHover, ...tabs },
