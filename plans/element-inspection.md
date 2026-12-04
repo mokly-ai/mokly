@@ -3099,18 +3099,23 @@ builds Cal's later answers of 2026-12-04 to items 137, 139, and 140, the rule
 of item 141 in the canvas selection, and the runtime check again of item 130,
 as their TODOs below say.
 
-- [ ] Add the map path and the map reader, with its version gate and the
+- [x] Add the map path and the map reader, with its version gate and the
       content check of decision 9's E, beside the index and detail readers
       in `packages/viewer/src/catalogue`. The model package keeps only the
       generated map types, because it holds only the rules that the frame
       package and the viewer share. The reader follows the format and the
       rules of Milestone 25. It passes the shared corpus with the result that
       Milestone 25 records for each case. The format and the rules are these:
-  - [ ] the tag checksum of one fixed-width digest for each distinct tag
-  - [ ] the region table without a placement, and the place of each region
+      Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+  - [x] the tag checksum of one fixed-width digest for each distinct tag
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+  - [x] the region table without a placement, and the place of each region
         that holds no element
-  - [ ] the key form, the owner order, and the root position
-  - [ ] the portable integer rule
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+  - [x] the key form, the owner order, and the root position
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+  - [x] the portable integer rule
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
 - [ ] Load a frame's map, and run the runtime check, when the frame first
       shows in Inspect, before the first element click. Cal chose option A
       of review finding 95 on 2026-12-03: a frame names an element only
@@ -3183,12 +3188,13 @@ as their TODOs below say.
       file and links the routes page for the path. Milestone 25 wrote the
       definition in the section "Reads" of
       `docs/protocol/mokly-element-map.md`.
-  - [ ] Serve the map file of a preview bundle at that path, in
+  - [x] Serve the map file of a preview bundle at that path, in
         `crates/mokly-server/src/preview_route.rs` and `get` of
         `crates/mokly-server/src/preview.rs`. No bundle file can take the
         path, because every file of a bundle has a path under `static/`.
         Serve answers 404 when the bundle has no map file, and 410 when the
         bundle has expired.
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
   - [ ] In the viewer, read and keep a preview's map by that URL, and keep a
         404 or a 410 answer for the render, because neither changes for one
         render. `stageDocumentKey` of

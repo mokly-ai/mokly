@@ -3,6 +3,7 @@
 import { encodeUrlPath } from "@mokly/model";
 import type { ColorScheme, EntryDetailV4, Viewport } from "@mokly/model";
 
+import { readCatalogueResponse } from "../catalogue/catalogue_response.js";
 import { removedEntryDetailPath } from "../catalogue/delivery_paths.js";
 import { historicalSnapshotId } from "../catalogue/snapshot_identity.js";
 import {
@@ -14,7 +15,7 @@ import { previewMetadataPath } from "../navigation/routes.js";
 import type { RemovedPreviewData } from "../shell/previews.js";
 
 import { pageContent, screenContent } from "./content.js";
-import { readSnapshot, type SnapshotReadEnvironment } from "./presentation.js";
+import type { SnapshotReadEnvironment } from "./presentation.js";
 
 /** One historical screen view rendered in its own canvas frame. */
 export interface PreviewScreenView {
@@ -141,7 +142,10 @@ async function pageRequest(
   signal: AbortSignal,
 ): Promise<PreviewContent> {
   const { value } = await fetchJson(request.endpoint, signal, (input, init) =>
-    readSnapshot(environment, "previous-version", input, { ...init, signal }),
+    readCatalogueResponse(environment, "previous-version", input, {
+      ...init,
+      signal,
+    }),
   );
   const parsed = pageContent(data, value, request.generation.href);
   if (!baseMatches(data, parsed.baseCommit)) unavailable();
