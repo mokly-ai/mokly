@@ -74,8 +74,9 @@ added options. Its report is in
      the form, because it hides what the reader typed. A lint against a block
      next to a control, because C removes the case by structure.
    - This answers the open follow-up
-     `plans/follow-ups/install-step-hides-control-while-working.md`. Its
-     option B with no pending line above the control is the chosen design.
+     [`plans/follow-ups/install-step-hides-control-while-working.md`](https://github.com/mokly-ai/mokly-cloud/blob/967ab6c84ae9cf1e6dbfed94909ceb53e185064e/plans/follow-ups/install-step-hides-control-while-working.md).
+     Its option B with no pending line above the control is the chosen
+     design.
 3. **Where a wait names its operation.** Chosen: **B**. The name shows in a
    text place that the loaded layout already has, such as the line under the
    title or the field that waits. Where no such place exists, the name is for
