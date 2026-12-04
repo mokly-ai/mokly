@@ -1,11 +1,14 @@
-//! Published nested fallback retains its tree or uses a namespace-specific container.
+//! Nested fallback keeps its tree, with a wrapper where an end tag is needed.
 
 use mokly_catalogue::html_input::DeliveredHtml;
 
 use crate::tree::Node;
 use crate::{parse, serialize};
 
-use super::noscript_tests::{outside_fallback, with_scripting};
+use super::noscript_tests::with_scripting;
+
+const FALLBACK_START: &str = "<noscript id=\"fallback\">";
+const FALLBACK_END: &str = "</noscript><main>tail</main></body></html>";
 
 #[test]
 fn enclosing_end_tags_keep_the_nested_html_noscript() {
@@ -34,7 +37,7 @@ fn enclosing_end_tags_keep_the_nested_html_noscript() {
 }
 
 #[test]
-fn nested_html_noscript_with_no_enclosing_close_becomes_an_applet() {
+fn nested_html_noscript_with_no_enclosing_close_keeps_its_tag_inside_an_applet() {
     for (open, close) in [
         ("", ""),
         ("<span>", "</span>"),
@@ -49,12 +52,12 @@ fn nested_html_noscript_with_no_enclosing_close_becomes_an_applet() {
             "</annotation-xml></math></div>",
         ),
     ] {
-        let fallback = |name| {
-            format!(
-                "{open}<{name} id='inner'><em>inner</em></{name}>{close}<button>fallback</button>"
-            )
-        };
-        assert_fallback(&fallback("noscript"), &fallback("applet"));
+        let fallback = |inner: &str| format!("{open}{inner}{close}<button>fallback</button>");
+        let inner = "<noscript id='inner'><em>inner</em></noscript>";
+        assert_fallback(
+            &fallback(inner),
+            &fallback(&format!("<applet>{inner}</applet>")),
+        );
     }
 }
 
@@ -74,21 +77,83 @@ fn nested_html_noscript_keeps_definition_list_item_parents() {
 
 #[test]
 fn nested_foreign_noscript_keeps_its_namespace_and_following_content() {
-    for (root, group, child) in [("svg", "mokly-noscript", "circle"), ("math", "mrow", "mi")] {
+    for (root, group, child) in [("svg", "g", "circle"), ("math", "mrow", "mi")] {
         let fallback = format!(
             "<{root}><noscript><{child}>inner</{child}></noscript></{root}><button>fallback</button>"
         );
         assert_fallback(&fallback, &fallback);
-        let fallback = |name| {
-            format!(
-                "<{root}><{name} id='inner'><{child}>inner</{child}></{name}><{child}>later</{child}></{root}><button>fallback</button>"
-            )
+        let fallback = |inner: &str| {
+            format!("<{root}>{inner}<{child}>later</{child}></{root}><button>fallback</button>")
         };
-        assert_fallback(&fallback("noscript"), &fallback(group));
+        let inner = format!("<noscript id='inner'><{child}>inner</{child}></noscript>");
+        assert_fallback(
+            &fallback(&inner),
+            &fallback(&format!("<{group}>{inner}</{group}>")),
+        );
         let fallback = format!(
             "<{root}><noscript id='empty'/><{child}>later</{child}></{root}><button>fallback</button>"
         );
         assert_fallback(&fallback, &fallback);
+    }
+}
+
+/// Insert the listed wrappers in a copy of the authored tree.
+/// Compare every node after parsing, including the nested names, attributes, and sibling order.
+#[test]
+fn nested_noscript_round_trip_preserves_the_authored_tree_and_outer_boundary() {
+    let cases: &[(&str, &[(&str, &str)])] = &[
+        (
+            "<ol><li>before<noscript id='inner'><li>nested</li></noscript>after</li><li>next</li></ol>",
+            &[("inner", "applet")],
+        ),
+        (
+            "<dl><dt>before<noscript id='inner'><dd>nested</dd></noscript>after</dt><dd>next</dd></dl>",
+            &[("inner", "applet")],
+        ),
+        (
+            "<p>before<noscript id='inner' data-mode='a &amp; b'><em>nested</em></noscript>after</p>",
+            &[("inner", "applet")],
+        ),
+        (
+            "<table><caption><noscript id='caption'>nested</noscript>after</caption><tbody><tr><td><noscript id='cell'>nested</noscript><em>after</em></td><td>next</td></tr></tbody></table>",
+            &[("caption", "applet"), ("cell", "applet")],
+        ),
+        (
+            "<b>before<noscript id='inner'><i>nested</i></noscript>after</b><i>next</i>",
+            &[("inner", "applet")],
+        ),
+        (
+            "<svg><noscript id='inner' data-mode='fallback'><title>nested</title><circle r='2'/></noscript><rect/></svg>",
+            &[("inner", "g")],
+        ),
+        (
+            "<math><noscript id='inner' mathvariant='normal'><mi>x</mi></noscript><mo>+</mo><mi>y</mi></math>",
+            &[("inner", "mrow")],
+        ),
+        (
+            "<svg><noscript id='svg-inner'><foreignObject><noscript id='html-inner'>nested</noscript></foreignObject></noscript><rect/></svg>",
+            &[("svg-inner", "g"), ("html-inner", "applet")],
+        ),
+        (
+            "<noscript id='inner'><noscript id='last'>nested</noscript></noscript><span>after</span>",
+            &[("inner", "applet")],
+        ),
+        (
+            "<noscript id='inner'><noscript id='middle'>nested</noscript>after inner</noscript><span>after wrapper</span>",
+            &[("inner", "applet"), ("middle", "applet")],
+        ),
+        (
+            "<div><noscript id='inner'>nested</noscript><!--mokly-normalize:0:end--></div>",
+            &[("inner", "applet")],
+        ),
+    ];
+    for (authored, wrappers) in cases {
+        let tree = parse_fallback(authored);
+        let mut expected = tree.clone();
+        for (id, name) in *wrappers {
+            wrap_noscript(&mut expected, id, name);
+        }
+        assert_fallback_tree(&tree, &expected);
     }
 }
 
@@ -98,18 +163,33 @@ fn assert_list_fallback(list: &str, outer: &str, inner: &str) {
     );
     let tree = parse_fallback(&fallback);
     let mut expected = tree.clone();
-    let mut pending: Vec<_> = expected.iter_mut().collect();
-    let nested = loop {
-        let Node::Element(element) = pending.pop().expect("nested HTML noscript") else {
-            continue;
-        };
-        if element.name == "noscript" && element.get("id") == Some("inner") {
-            break element;
-        }
-        pending.extend(&mut element.children);
-    };
-    nested.name = "applet".into();
+    wrap_noscript(&mut expected, "inner", "applet");
     assert_fallback_tree(&tree, &expected);
+}
+
+fn wrap_noscript(nodes: &mut [Node], id: &str, name: &str) {
+    let node = by_id_mut(nodes, id);
+    let inner = node.take_element().expect("nested element");
+    assert_eq!(inner.name, "noscript");
+    let Node::Element(wrapper) = node else {
+        unreachable!();
+    };
+    wrapper.name = name.into();
+    wrapper.namespace.clone_from(&inner.namespace);
+    wrapper.children.push(Node::Element(inner));
+}
+
+fn by_id_mut<'a>(nodes: &'a mut [Node], id: &str) -> &'a mut Node {
+    let mut pending: Vec<_> = nodes.iter_mut().collect();
+    while let Some(node) = pending.pop() {
+        if matches!(node, Node::Element(element) if element.get("id") == Some(id)) {
+            return node;
+        }
+        if let Some(children) = node.children_mut() {
+            pending.extend(children);
+        }
+    }
+    panic!("missing element with id {id}");
 }
 
 fn assert_fallback(authored: &str, expected: &str) {
@@ -117,20 +197,30 @@ fn assert_fallback(authored: &str, expected: &str) {
 }
 
 fn parse_fallback(fallback: &str) -> Vec<Node> {
-    let page = format!("<!doctype html><body><noscript>{fallback}</noscript><main>tail</main>");
+    let page =
+        format!("<!doctype html><html><head></head><body>{FALLBACK_START}{fallback}{FALLBACK_END}");
     parse::html(DeliveredHtml::document(&page))
 }
 
 fn assert_fallback_tree(tree: &[Node], expected: &[Node]) {
     for html in [
         serialize::html(tree),
-        serialize::document_with_options(tree, true, false).html,
+        serialize::document_with_options(tree, true, None).html,
     ] {
         let off = parse::html(DeliveredHtml::document(&html));
-        let on = with_scripting(&html);
-        assert_eq!(outside_fallback(&on), outside_fallback(&off), "{html}");
-        assert_eq!(outside_fallback(&off), ["noscript", "main"], "{html}");
         assert_eq!(off, expected, "{html}");
+        assert_scripting_on(&html, expected.to_vec());
         assert_eq!(serialize::html(&off), html);
     }
+}
+
+fn assert_scripting_on(html: &str, mut expected: Vec<Node>) {
+    let raw = html
+        .split_once(FALLBACK_START)
+        .and_then(|(_, rest)| rest.strip_suffix(FALLBACK_END))
+        .expect("serialized fallback ends before the tail");
+    assert!(!raw.to_ascii_lowercase().contains("</noscript"), "{html}");
+    let fallback = by_id_mut(&mut expected, "fallback");
+    *fallback.children_mut().unwrap() = vec![Node::Text(raw.into())];
+    assert_eq!(with_scripting(html), expected, "{html}");
 }

@@ -4,9 +4,10 @@ use std::collections::BTreeMap;
 use std::mem;
 use std::vec::IntoIter;
 
-use crate::normalization::{self, ATTRIBUTE, Repair};
+use crate::normalization::{self, ATTRIBUTE, NOSCRIPT_WRAPPER_MARK, Repair};
 use crate::tree::Node;
 
+/// Compare recorded parents and keep physical sibling boundaries for region markers.
 pub(crate) fn classify(nodes: &[Node], repair: &mut Repair) {
     let mut edges: BTreeMap<String, Vec<(bool, usize, usize, String)>> = BTreeMap::new();
     let mut pending = vec![(nodes, "document".to_owned(), 0)];
@@ -29,7 +30,11 @@ pub(crate) fn classify(nodes: &[Node], repair: &mut Repair) {
                 {
                     repair.moved.insert(owner.clone());
                 }
-                pending.push((&element.children, id.into(), next));
+                let child_parent = match id {
+                    NOSCRIPT_WRAPPER_MARK => parent_id.as_str(),
+                    _ => id,
+                };
+                pending.push((&element.children, child_parent.into(), next));
                 next += 1;
             }
         }

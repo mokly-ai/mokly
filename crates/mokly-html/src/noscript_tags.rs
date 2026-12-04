@@ -1,6 +1,8 @@
 //! Write nested noscript elements without closing the outer HTML fallback.
 
 use crate::foreign_content::Namespace;
+use crate::normalization::ATTRIBUTE;
+use crate::text_mode::{TextMode, Token};
 use crate::tree::{Element, Node, RegionKind, walk};
 
 /// How the serialized tag closes.
@@ -12,11 +14,13 @@ pub(crate) enum End {
     Omitted,
     /// Close a foreign element in its start tag.
     SelfClosing,
+    /// Write a wrapper whose end tag closes this element.
+    Wrapped(&'static str),
 }
 
 /// The name and end of a serialized element.
 pub(crate) struct Tag<'a> {
-    /// Name to write in the start and end tags.
+    /// Name of the element, including when a wrapper closes it.
     pub(crate) name: &'a str,
     /// How the parser closes this element.
     pub(crate) end: End,
@@ -31,13 +35,7 @@ impl<'a> Tag<'a> {
         }
     }
 
-    /// Keep the element when it can close without writing an inner noscript end tag.
-    /// HTML `applet` preserves the list-item boundary. The SVG replacement
-    /// `mokly-noscript` is an unknown SVG element. It draws and styles its
-    /// children as the authored SVG `noscript` does and makes the same resource
-    /// requests. Only selectors and scripts that name `noscript` miss the
-    /// replacement. MathML `mrow` lays out its children as an unknown MathML
-    /// element does.
+    /// Keep the nested noscript and choose how to close it without an inner end tag.
     pub(crate) fn nested(element: &'a Element, namespace: Namespace, following: Closers) -> Self {
         let name = element.name.as_str();
         if following.closes(namespace) {
@@ -52,11 +50,34 @@ impl<'a> Tag<'a> {
                 end: End::SelfClosing,
             };
         }
-        Self::paired(match namespace {
-            Namespace::Html => "applet",
-            Namespace::Svg => "mokly-noscript",
-            Namespace::Math => "mrow",
-        })
+        Self {
+            name,
+            end: End::Wrapped(match namespace {
+                Namespace::Html => "applet",
+                Namespace::Svg => "g",
+                Namespace::Math => "mrow",
+            }),
+        }
+    }
+
+    /// Open a wrapper and advance the parser context so its end can close descendants.
+    pub(crate) fn open_wrapper(
+        &self,
+        element: &Element,
+        mode: &mut TextMode,
+        output: &mut String,
+        mark: Option<&'static str>,
+    ) -> Option<(Tag<'static>, Token)> {
+        let End::Wrapped(name) = self.end else {
+            return None;
+        };
+        output.push('<');
+        output.push_str(name);
+        if let Some(mark) = mark {
+            output.push_str(&format!(" {ATTRIBUTE}=\"{mark}\""));
+        }
+        output.push('>');
+        Some((Tag::paired(name), mode.enter(element, name)))
     }
 }
 
@@ -104,7 +125,7 @@ impl Closers {
 
     /// Extend the sequence of enclosing end tags by one tag.
     pub(crate) fn before(self, tag: &Tag<'_>, namespace: Namespace, in_template: bool) -> Self {
-        if tag.end == End::Omitted {
+        if matches!(tag.end, End::Omitted | End::Wrapped(_)) {
             return self;
         }
         let name = tag.name;
