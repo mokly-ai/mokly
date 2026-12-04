@@ -47,5 +47,7 @@
   - `plans/follow-ups/current-row-fill-has-no-test.md`: weak link. The same stylesheet and spec; its fix does not depend on this item.
   - `plans/follow-ups/switcher-no-match-silent-to-screen-readers.md`: weak link. The same files; its fix does not depend on this item.
   - `plans/follow-ups/one-modifier-rule-for-links-and-keys.md`: weak link. It cites the same paragraph of `viewer-chrome.md`; its fix does not depend on this item.
+  - `plans/follow-ups/phone-switcher-tests-skip-search-ring.md`: the same function, `expectPhoneSwitcher`. Its B runs the search's ring check for the phone too, after the row checks, so it stays true under every answer here. If this answer lands first, its change can carry that check.
+  - `plans/follow-ups/switcher-options-in-tab-order.md`: the same Tab path, in the app. Every option there except D takes the app's options out of the Tab order, while the drawn rows stay links in the Tab order under the design call of 2026-12-04 that keeps the drawing's registered roles. So the desktop case of Tab to a row link stays here whatever that item chooses, and neither fix depends on the other.
 - **Recommendation:** A. It draws what the app draws when the focus enters or leaves its search, keeps the owner's words, and removes the desktop drawing's second focus mark.
 - **Action:** ask the user, because the owner asked on 2026-12-04 to decide any gap that his answer on the search's focus mark leaves, and this is one.

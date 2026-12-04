@@ -41,5 +41,6 @@
   - `plans/follow-ups/key-strip-shows-on-wide-touch-screens.md`: the same cause on the same screens. Its option C is the input hook of option C here, so one branch can apply both.
   - `plans/follow-ups/viewer-more-menu-targets-below-required-size.md`: the same cause, a width test that stands in for touch. The hook of option C can serve it too, but neither fix depends on the other.
   - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: the same cause. The width test that this item changes also decides which switcher drawing marks a row, so the drawings follow this item's answer.
+  - `plans/follow-ups/switcher-docs-promise-desktop-tabs.md`: its D cuts the search entry of `packages/app/README.md:272` to an entry point, so the README update of A and C here then has no rule sentence to change.
 - **Recommendation:** C. It keeps the desktop focus for a reader with a pointer, opens a touch screen without the keyboard, and gives the key strip and More's rows the same answer.
 - **Action:** ask the user, because options A and C change the requirement of `docs/protocol/cloud/viewer-chrome.md:191-192` that the desktop search takes the focus once it can be searched, and no recorded decision of the product owner covers that change.

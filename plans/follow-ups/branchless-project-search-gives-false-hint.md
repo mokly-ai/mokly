@@ -32,5 +32,6 @@
   - `plans/follow-ups/reference-search-stops-at-the-cap.md`: its option B rewrites the same no-row branch, `switcher.tsx:202-223`, for a search through the API. A here then needs a fact about the project, that it has no reference, which does not depend on the query.
   - `plans/follow-ups/switcher-truncated-list-lacks-mockup.md`: a weak link. It draws the capped no-match card of the same branch, which this item names as its previous example. It touches the same code, and its fix does not depend on this item.
   - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: its option C rewords the owner's focus-mark answer of 2026-12-04 that this item copies; if the owner chooses that option, update this item's copy.
+  - `plans/follow-ups/phone-switcher-tests-skip-search-ring.md`: options that conflict. Its option B checks the No branches drawing as an enabled search that draws no ring, while B here keeps that search disabled. If this item takes its B, that step becomes a disabled-field check.
 - **Recommendation:** A. It shows the state that the protocol already gives a project with no branches, and it changes nothing else.
 - **Action:** fix after merge, apply A, because the switcher keys change did not touch the empty states, and A keeps the focus mark that Cal chose on 2026-12-04.

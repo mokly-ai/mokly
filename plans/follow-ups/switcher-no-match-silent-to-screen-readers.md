@@ -36,5 +36,6 @@
   - `plans/follow-ups/switcher-truncated-list-lacks-mockup.md`: it draws the capped no-match card of `switcher.tsx:207-216`, which this item announces. Its new drawing must follow the announcement that this item chooses, for example the status role that option A gives the catalogue's `StateMessage`.
   - `plans/follow-ups/reference-search-stops-at-the-cap.md`: its option B moves the search to the API and adds the loading and empty states that an API search needs. That changes when the no-match message shows, so it changes what B here announces, and when.
   - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: a weak link. It changes the same switcher drawing and its checks. It touches the same files, and its fix does not depend on this item.
+  - `plans/follow-ups/phone-switcher-tests-skip-search-ring.md`: a weak link. Its option A extends the same no-match heading check, `viewer-panels.spec.ts:67`. It touches the same code, and its fix does not depend on this item.
 - **Recommendation:** B. A region that exists before its text changes is read reliably, and it leaves the shared state rule as it is. C best protects later searchable panels.
 - **Action:** ask the user, because an announcement in the switcher is new behaviour that no requirement covers.

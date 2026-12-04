@@ -35,5 +35,6 @@
   - `plans/follow-ups/settings-dialog-ignores-escape-before-it-takes-keys.md`: the same `@firna/ui` release. Its option C changes `WebModalFrame` in the library, so one release can carry both changes.
   - `plans/follow-ups/firna-dropdown-keys-ignore-modifiers.md`: the same library and the same kind of missing key check. One release can carry both changes.
   - `plans/follow-ups/viewer-more-menu-targets-below-required-size.md`, `plans/follow-ups/menu-rows-take-no-link.md`, `plans/follow-ups/modal-backdrop-misses-canvas-scrim.md` and `plans/follow-ups/firna-neutral-hover-uses-muted-surface.md` also wait for a `@firna/ui` release. One move of the four pins can serve all of them.
+  - `plans/follow-ups/switcher-options-in-tab-order.md` and `plans/follow-ups/more-sheet-tab-leaves-dialog.md`: their recommended fix changes the Tab trap of the same `WebModalFrame` in a `@firna/ui` 5.x release, with the same move of the four pins. One release can carry both changes.
 - **Recommendation:** B. It fixes the cause where it lives, for every overlay. A is a stopgap for the app while the release waits.
 - **Action:** ask the user, because B ships only in 5.x, and moving the four pins from 4.0.0 changes a decision in force at `shared-controls.md:10`.

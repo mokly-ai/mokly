@@ -31,6 +31,7 @@
   - `plans/follow-ups/app-list-reads-drop-later-pages.md`, same class. It holds the other app list reads that stop at their first page.
   - `plans/follow-ups/switcher-no-match-silent-to-screen-readers.md` announces the no-match message. The loading and empty states that B adds change when that message shows, so they change what that item announces, and when.
   - `plans/follow-ups/branchless-project-search-gives-false-hint.md` changes the same no-row branch, `switcher.tsx:202-223`. Its option A decides the no-branches state from the project, so B must keep a fact about the project, that it has no reference, which does not depend on the query.
+  - `plans/follow-ups/paged-lists-repeat-moved-rows.md`: the same two reads. A row that moves across the cursor repeats in the joined list, and its D keeps one row for each key in `followPages`. A search through the API still pages, so that rule still applies after B.
 - **Recommendation:** B. A server search reaches every reference.
 - **Action:** ask the user, because condition 3 holds: B is Large.
 
