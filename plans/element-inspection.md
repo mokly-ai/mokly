@@ -3809,7 +3809,7 @@ Evidence: `.context/element-inspection/milestone-26/ledger.md`, `reports/`,
 
 ## Milestone 27: Documentation of the answers of 2026-12-04
 
-Depends on: 26
+Depends on: none
 
 Write the requirements of Cal's answers of 2026-12-04 that the frame, the
 shell, and the viewer build. Each changed page whose behaviour is not built
@@ -3817,6 +3817,12 @@ yet starts with a status line, or widens its status line. The line links the
 milestone that builds each part. Milestone 25 writes the pages of the map
 format and of the alignment with its code. Milestone 28 writes the paths page
 with its code.
+
+Under Cal's answer B to item 113, a page states a recorded change of a
+requirement at once. So this milestone does not wait for the mockups of
+Milestone 26. Its TODOs for items 123 and 127 state the rules of the answers.
+Its last content TODO takes the places, the copy, and the saved states of the
+Milestone 26 mockups after Milestone 26 merges.
 
 - [ ] Apply option D of item 121,
       `plans/follow-ups/usage-update-order-breaks-on-replacement.md`. In
@@ -3852,20 +3858,16 @@ with its code.
         redline.
 - [ ] Apply option A of item 127,
       `plans/follow-ups/inspect-first-click-before-map.md`. State the pending
-      state of element details, with the copy of Milestone 26. Component
-      clicks work at once. The Layers head and the Selection section show that
-      element details are loading until the frame's runtime check passes. The
-      status lines link Milestones 18, 19, and 21. The pages:
+      state of element details. Component clicks work at once. The Layers head
+      and the Selection section show that element details are loading until
+      the frame's runtime check passes. The status lines link Milestones 18,
+      19, and 21. The pages:
   - [ ] `docs/protocol/mokly-viewer-element-selection.md`, section "Maps".
         Its decision of 2026-12-03 then no longer promises that the first
         click outside every component selects its element.
   - [ ] `docs/protocol/mokly-viewer-layers.md`, section "Head", and
         `docs/protocol/mokly-component-inspector-design.md`, section
         "Selection".
-  - [ ] The pages that list the Canvas artboards, such as
-        `docs/protocol/mokly-shell-canvas-inventory.md`. They list the new
-        saved states of Milestone 26, and so does the artboard table of the
-        inspector design.
 - [ ] Apply option B of item 128,
       `plans/follow-ups/modified-click-explicit-target.md`. In
       `docs/protocol/mokly-navigation.md`, section "Enhanced Navigation And
@@ -3895,10 +3897,10 @@ with its code.
       Frame", against it. The status lines link Milestone 18.
 - [ ] Apply option C of item 123,
       `plans/follow-ups/nested-highlight-tags-overlap.md`. State the places of
-      the labels and the tags, as the mockups of Milestone 26 draw them. The
-      selection's name tag takes the place of the selected instance's label.
-      At every depth, a label moves below its box when the box above it would
-      hide the label. The status lines link Milestone 19. The pages:
+      the labels and the tags, as Cal's answer gives them. The selection's
+      name tag takes the place of the selected instance's label. At every
+      depth, a label moves below its box when the box above it would hide the
+      label. The status lines link Milestone 19. The pages:
   - [ ] `docs/protocol/mokly-component-explorer.md`, section "Highlight
         Components", whose sentence on the places at the nested depth
         changes.
@@ -3928,6 +3930,15 @@ with its code.
         "Reads".
   - [ ] `docs/protocol/mokly-element-map-routes.md` states the same delivery.
         The status lines of both pages link Milestone 7.
+- [ ] After Milestone 26 merges into `calummoore/json-data-views-mm0d`, merge
+      that branch. Then bring the pages of items 123 and 127 in line with its
+      mockups and its design calls.
+  - [ ] The places of the labels and the tags, and the copy of the pending
+        state of element details.
+  - [ ] The pages that list the Canvas artboards, such as
+        `docs/protocol/mokly-shell-canvas-inventory.md`, and the artboard
+        table of the inspector design. They list the new saved states of
+        Milestone 26.
 - [ ] Keep each changed protocol page under the 250-line cap, and split a page
       that passes it. Keep each heading that another page or a README links.
 - [ ] Update the follow-up items that name a changed protocol section, as the
