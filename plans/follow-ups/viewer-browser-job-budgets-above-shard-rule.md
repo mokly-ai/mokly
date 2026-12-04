@@ -2,9 +2,9 @@
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-04, from pull request #700, branch `calummoore/ci-speed-viewer-shard-total-6u3x`, item 5 of its final report. On 2026-12-04 the user chose option B, and pull request #700 applied it.
+- **Added:** 2026-12-04, from pull request #700, branch `calummoore/ci-speed-viewer-shard-total-6u3x`, item 5 of its final report. On 2026-12-04 the parent workspace "optimize ci workflow", which gave pull request #700 its task, applied option B as a design call. The user has not answered this item.
 - **Location:** `scripts/verification/ci-budgets.json:12-13`, where option B applied, and the `shardGroups` field of the same file. Option D changes `scripts/verification/ci-timing-shards.mjs`, its type `ShardGroup` at `scripts/verification/ci-timing-shards.d.mts:3-16`, `tests/verification_ci_timing_shards.test.ts`, `scripts/verification/README.md:162-163`, and the sections Shard Balance and Warnings And The Failing Mode of `docs/protocol/ci-duration-budgets.md`.
-- **Reason:** Option D adds a field and a warning that `docs/protocol/ci-duration-budgets.md` must require, and the user decides each new requirement. The user kept D open on 2026-12-04.
+- **Reason:** Option D adds a field and a warning that `docs/protocol/ci-duration-budgets.md` must require, and the user decides each new requirement. The parent workspace kept D open on 2026-12-04.
 
 - **Terms:**
   - **CI timing report:** the `CI timing` job of `.github/workflows/ci.yml`, which compares the run time of each CI job with its budget and warns above it.
@@ -13,9 +13,10 @@
   - **Shard group:** an entry of the `shardGroups` field of the budget file. It names the CI jobs of one split suite and gives their spread budget.
   - **Spread warning:** the shard balance warning of the report. It names the slowest and the fastest passed shard of a group when they differ by more than the spread budget.
 - **Background:**
-  - On 2026-12-04 the user chose option B. Pull request #700 set the `Viewer *` and `Browser *` job budgets from 10 to 9 minutes and changed nothing else in the budget file.
-  - The user's reasons, in the user's words: "the budgets only warn, no protocol doc states their values, and B lines the warning up with the 7-minute rule in force while it keeps more than 80 s of margin for runner speed". The smallest measured margin was 80 s.
-  - The user kept the wider fix, option D, open for after the merge.
+  - On 2026-12-04 the parent workspace applied option B as a design call under the decision test, because the budgets only warn and no protocol doc states their values. Pull request #700 set the `Viewer *` and `Browser *` job budgets from 10 to 9 minutes and changed nothing else in the budget file.
+  - The reason of the parent workspace for B, in its words: "the budgets only warn, no protocol doc states their values, and B lines the warning up with the 7-minute rule in force while it keeps more than 80 s of margin for runner speed". The smallest margin of the three 5-shard runs before the change was 80 s.
+  - In run 47249498999, the first run with the 9-minute budgets, the slowest Viewer job took 7m 43s and the slowest Browser job took 8m 03s. They stayed 77 s and 57 s under the budgets, and neither warned.
+  - The parent workspace kept the wider fix, option D, open for after the merge. The user has not answered this item.
   - The budget file is in `warn` mode. A job above its budget adds one warning annotation, as `docs/protocol/ci-duration-budgets.md` says.
   - In `fail` mode, a job above its budget fails only the `CI timing` check. That job has `continue-on-error: true` at `.github/workflows/ci.yml:1114`, and the run stays green, as `docs/protocol/ci-duration-budgets.md:189-192` says.
   - A job warns only when its run time is above its budget, at `scripts/verification/ci-timing-budgets.mjs:79`. The `minutes` field accepts fractions, at lines 98-102.
@@ -34,9 +35,9 @@
 - **Impact if no action:** A drift from 7 to 9 minutes adds no job budget warning. A reader must know the shard rule to act on a budget warning or on a spread warning.
 - **Root question:** How does CI show that a Viewer or Browser job no longer meets the 7-minute rule?
 - **Options:**
-  - **A.** Keep both budgets at 10 minutes. A job between 7 and 10 minutes adds no job budget warning. Effort: Small. Not chosen: the user chose B on 2026-12-04.
-  - **B.** Lower the `Viewer *` and `Browser *` budgets to 9 minutes. Each of the three #693 runs would have warned. The slowest Viewer job of each 5-shard run was 80 s to 129 s under 9 minutes, and the slowest Browser job of each run was 105 s or more under it. Effort: Small. Applied by pull request #700 on 2026-12-04, by the user's decision.
-  - **C.** Lower the `Viewer *` and `Browser *` budgets to 8 minutes. The #693 runs would have warned for 7 of their 9 Viewer jobs. The slowest Viewer job of each 5-shard run was only 20 s to 69 s under 8 minutes, so a slow runner can go above it. Effort: Small. Not chosen: the user chose B on 2026-12-04.
+  - **A.** Keep both budgets at 10 minutes. A job between 7 and 10 minutes adds no job budget warning. Effort: Small. Not chosen: the parent workspace applied B on 2026-12-04.
+  - **B.** Lower the `Viewer *` and `Browser *` budgets to 9 minutes. Each of the three #693 runs would have warned. Before the change, the slowest Viewer job of each 5-shard run was 80 s to 129 s under 9 minutes, and the slowest Browser job of each of the six runs was 105 s or more under it. Effort: Small. Applied by pull request #700 on 2026-12-04, as a design call of the parent workspace.
+  - **C.** Lower the `Viewer *` and `Browser *` budgets to 8 minutes. The #693 runs would have warned for 7 of their 9 Viewer jobs. Before the change, the slowest Viewer job of each 5-shard run was only 20 s to 69 s under 8 minutes, so a slow runner can go above it. Effort: Small. Not chosen: the parent workspace applied B on 2026-12-04.
   - **D.** Give the Viewer and Browser groups of `shardGroups` a time target, and make the CI timing report warn when the slowest passed shard of a group is above it. Effort: Medium. Open.
     - The warning says to raise the shard total. Like a spread warning, it stays a warning in `fail` mode.
     - The field holds the warning threshold, as the job budgets do today. The decision in `docs/protocol/ci-suite-evidence.md` keeps the 7-minute rule.
@@ -59,5 +60,5 @@
   - [actions-cache-budget-failing-mode.md](./actions-cache-budget-failing-mode.md): options that conflict. Its option B makes the cache check fail through `mode: fail`, which also makes every job budget fail the `CI timing` check. Option B here set the Viewer and Browser job budgets to 9 minutes, so that mode would also fail the check of a run whose Viewer or Browser job goes above 9 minutes on a slow runner. The warning of D stays a warning in that mode. Neither item waits for the other, but the later decision must weigh the earlier one.
   - [ci-timing-optional-field-parsers.md](./ci-timing-optional-field-parsers.md): the same code. Its option B changes how the report reads its optional fields, through `parseShardGroups` and the committed-file test, and D adds a field to that parser. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): the same code and the same page. It rewords the comment above `shardWarnings` at `scripts/verification/ci-timing-shards.mjs:74` and lines of `docs/protocol/ci-duration-budgets.md`, where D adds a warning. Neither item waits for the other.
-- **Recommendation:** D. It gives the report the target of the rule and a warning that says what to do, and B stays as the ceiling. F is a smaller step that names the action with no new target. The first recommendation was B, which the user chose and pull request #700 applied.
+- **Recommendation:** D. It gives the report the target of the rule and a warning that says what to do, and B stays as the ceiling. F is a smaller step that names the action with no new target. The first recommendation was B, which the parent workspace applied by pull request #700.
 - **Action:** ask the user, because option D adds a field and a warning that `docs/protocol/ci-duration-budgets.md` must require, and the user decides each new requirement.
