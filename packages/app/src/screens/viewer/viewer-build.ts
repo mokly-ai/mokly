@@ -48,9 +48,10 @@ export function useViewerBuild(
   projectId: string,
   entry: ViewerEntry,
   reload: () => void,
+  member: boolean,
 ): ViewerBuild {
   const buildId = entry.kind === "build" ? entry.buildId : undefined;
-  const { watch, retry, apply } = useBuildWatch(projectId, buildId);
+  const { watch, retry, apply } = useBuildWatch(projectId, buildId, member);
   const build = watch.status === "ready" ? watch.build : undefined;
   const route = entry.kind === "build" && entry.route;
   const aliasPublished =

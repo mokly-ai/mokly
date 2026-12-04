@@ -22,7 +22,7 @@
     `nextjs-vite` framework, beside which option A adds its test.
   - `packages/mokly/src/sidecar/README.md:1056-1062`, the entry of
     `storybook-vite-next-io.ts`, which describes the SWC adapter, and
-    `:1079-1085`, the entry of `storybook-vite-plugins.ts`, which describes
+    `:1088-1094`, the entry of `storybook-vite-plugins.ts`, which describes
     `storybookEnvPlugin`.
   - `docs/protocol/mokly-vite-adapter-storybook.md`, section "Storybook's
     Merged Setup", where option A adds its rule.

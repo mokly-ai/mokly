@@ -110,9 +110,17 @@
 - **Wider fix:** None. The getter already reads the same shown tab that the
   right panel draws, and B catches a later change that splits them.
 - **Previous examples:** None found.
-- **Related:** [tag-picker-ignores-frame-input.md](tag-picker-ignores-frame-input.md)
-  changes the same Escape handling in `use_canvas_selection.ts`. Its test can
-  share the workspace harness that this item adds.
+- **Related:**
+  - [tag-picker-ignores-frame-input.md](tag-picker-ignores-frame-input.md)
+    changes the same Escape handling in `use_canvas_selection.ts`. Its test
+    can share the workspace harness that this item adds.
+  - [evidence-cards-share-state-across-a-variant-set.md](evidence-cards-share-state-across-a-variant-set.md):
+    the same `workspace.tsx`, whose lines 96-97 decide which tab holds the
+    evidence, and a shared fix. Each option of that item needs a viewer test
+    that renders `ComponentWorkspace` on a variant set with loaded details.
+    Build one harness for both. `renderPublicationShell` at
+    `packages/viewer/tests/refresh_shell_fixture.tsx:84` takes the details
+    and renders the standalone shell, so the harness of B can start from it.
 - **Recommendation:** B. It is the only option that checks the workspace's own
   value without a margin of time.
 - **Action:** fix after merge, apply B, because it needs a new unit harness and

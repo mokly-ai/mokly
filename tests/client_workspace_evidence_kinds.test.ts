@@ -5,6 +5,11 @@ import type { RuleEvidence } from "../packages/model/dist/index.js";
 import type { WorkspaceData } from "../packages/viewer/dist/shell/workspace_data.js";
 
 import {
+  changedFileList,
+  evidenceCard,
+  examinedFiles,
+} from "./helpers/evidence_card_markup.js";
+import {
   entry,
   PAGE,
   record,
@@ -56,25 +61,30 @@ for (const kind of ["screen", "component"] as const) {
       ],
       ["static/excluded.css"],
     );
-    for (const sentence of [
-      copy.files,
-      copy.matched,
-      copy.unresolved,
-      copy.oneExcluded,
-    ])
-      assert.ok(
-        markup.includes(`<p class="mbk-reset">${sentence}</p>`),
-        sentence,
-      );
     assert.ok(
       markup.includes(
-        `<li class="mbk-reset">${SHARED}<p class="mbk-reset">${copy.matched}</p>`,
+        `<p class="mbk-reset">${copy.files}</p>` +
+          changedFileList(
+            evidenceCard(SHARED, {
+              open: false,
+              count: 1,
+              outcomes: [[copy.matched, [".action"]]],
+            }),
+            evidenceCard(TOKENS, {
+              open: false,
+              count: 1,
+              outcomes: [[copy.unresolved, [":root"]]],
+            }),
+          ),
       ),
+      markup,
     );
     assert.ok(
       markup.includes(
-        `<li class="mbk-reset">${TOKENS}<p class="mbk-reset">${copy.unresolved}</p>`,
+        `<p class="mbk-reset">${copy.oneExcluded}</p>` +
+          examinedFiles("static/excluded.css"),
       ),
+      markup,
     );
     if (kind === "component") assert.doesNotMatch(markup, /\bscreen\b/i);
   });
@@ -85,19 +95,20 @@ for (const kind of ["screen", "component"] as const) {
       entryRules(kind, SHARED, "unresolved", []),
       ["static/excluded-a.css", "static/excluded-b.css"],
     );
-    for (const sentence of [
-      copy.files,
-      copy.unresolvedWithoutSelectors,
-      copy.severalExcluded,
-    ])
-      assert.ok(
-        markup.includes(`<p class="mbk-reset">${sentence}</p>`),
-        sentence,
-      );
     assert.ok(
       markup.includes(
-        `<p class="mbk-reset">${copy.unresolvedWithoutSelectors}</p></li></ul><p class="mbk-reset">${copy.severalExcluded}</p>`,
+        `<p class="mbk-reset">${copy.files}</p>` +
+          changedFileList(
+            evidenceCard(SHARED, {
+              open: true,
+              count: 0,
+              outcomes: [[copy.unresolvedWithoutSelectors, []]],
+            }),
+          ) +
+          `<p class="mbk-reset">${copy.severalExcluded}</p>` +
+          examinedFiles("static/excluded-a.css", "static/excluded-b.css"),
       ),
+      markup,
     );
     if (kind === "component") assert.doesNotMatch(markup, /\bscreen\b/i);
   });
@@ -109,8 +120,13 @@ for (const kind of ["screen", "component"] as const) {
     );
     assert.ok(
       markup.includes(
-        `<p class="mbk-reset">${copy.matchedWithoutSelectors}</p>`,
+        evidenceCard(SHARED, {
+          open: true,
+          count: 0,
+          outcomes: [[copy.matchedWithoutSelectors, []]],
+        }),
       ),
+      markup,
     );
     if (kind === "component") assert.doesNotMatch(markup, /\bscreen\b/i);
   });

@@ -5,17 +5,18 @@
 - **Added:** 2026-11-28, from review round 1 of the branch
   `calummoore/storybook-track-e-storybook-folders-87sk`, the wider fix E of
   finding 202, which also covers a new problem of its finding check.
-- **Location:** `crates/mokly-render/src/bundle_style_roots.rs:51`, where
+- **Location:** `crates/mokly-render/src/bundle_style_roots.rs:52`, where
   `prepare_roots` drops the renderer's and the preview's files from a later
-  root. `crates/mokly-render/src/bundle_style_roots.rs:78`, where
+  root. `crates/mokly-render/src/bundle_style_roots.rs:79`, where
   `stylesheet_closure` builds the drop set from the recorded inputs of a
-  bundle. `crates/mokly-css/src/compiler_assets.rs:58`, where the compiler
-  records the link name and the real path of a stylesheet.
+  bundle. `crates/mokly-css/src/compiler.rs:245`, where the compiler records
+  the link name of a stylesheet, and `crates/mokly-css/src/compiler_assets.rs:58`,
+  where `alias` records its real path.
   `crates/mokly-css/src/resolver.rs:200`, where the CSS resolver names a
   nested `@import` by its link path.
-- **Reason:** The fix changes the renderer pruning that is already on the
-  primary branch and the shared stylesheet bundle record, outside the diff of
-  the branch that found it.
+- **Reason:** The fix changes the renderer pruning that is already on `main`
+  and the shared stylesheet bundle record, outside the diff of the branch that
+  found it.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -42,6 +43,9 @@
     bundle delivered, and the names that Mokly keeps for watching, caching,
     and source protection. For a stylesheet read through a link, the
     compiler records the link name and the real path.
+  - The physical identity of a file comes from `SourceTree::project`: its
+    node holds an `identity`, the real path. `alias` reads it this way, at
+    `crates/mokly-css/src/compiler_assets.rs:46-52`.
   - On 2026-11-28 a review found that a CSS Module could lose its selectors
     this way. A preview's CSS reached `node_modules/pkg/theme.module.css`
     through a link, and a story imported `packages/pkg/theme.module.css`
@@ -57,11 +61,14 @@
     link path in a stories file's `@import`. The drop set then misses that
     name, so the story bundle keeps the import.
   - The renderer has the same second case. It was already on the primary
-    branch before that review.
+    branch before that review. The primary branch,
+    `calummoore/mokly-storybook-integration`, merged into `main` as #664
+    (`e7631becf`) on 2026-12-03.
 - **Problem:** The drop rule reads watch and protection names, not the files
   that each bundle delivered under each name. A linked plain stylesheet that
   a story reaches under its other name then comes back after the preview's
   later rules.
+- **Screenshot:** None, because nobody has reproduced the case in a run.
 - **Impact if no action:** A story can show a repeated stylesheet that
   overrides the rules of its preview, so the story differs from Storybook
   with no error.
@@ -93,14 +100,31 @@
     builds.
 - **Wider fix:** A. One record of what each bundle delivered serves every drop,
   under every name and on both compile paths.
-- **Previous examples:** None found.
+- **Previous examples:**
+  - The CSS Module case of 2026-11-28 that **Background** gives. The branch
+    that found it fixed that case.
+  - [vite-renderer-pruning-css-modules.md](./vite-renderer-pruning-css-modules.md)
+    records the same class under the Vite adapter: a drop set built from the
+    names that the renderer's bundle reports, not from the CSS that it
+    delivered.
 - **Related:**
-  - `plans/follow-ups/cold-stylesheet-batch-after-prerequisites.md`:
-    the same code. Its batches carry the drop sets of the earlier roots, so
-    under A they must carry the delivery record.
   - [shared-preview-css-per-folder.md](./shared-preview-css-per-folder.md): the
     same preview drop sets in `prepare_roots`. That item delivers a separate
     preview sheet for each folder that shares a preview file.
+  - [vite-renderer-pruning-css-modules.md](./vite-renderer-pruning-css-modules.md):
+    the same cause, and the fixes overlap. `stylesheet_closure` builds each
+    drop set from the names that a bundle recorded, and under the Vite adapter
+    it adds the reported dependencies, at
+    `crates/mokly-render/src/bundle_style_roots.rs:89-91`. Its option B keeps
+    nested dependencies watched but out of the pruning, as A here keeps the
+    watch names out of the drop set. A change for either item must keep the
+    rule of the other.
+  - [closure-root-compiles-twice-in-batch.md](./closure-root-compiles-twice-in-batch.md):
+    a weak link, the same closure path. `stylesheet_closure` builds the drop
+    set from the bundle that `closure_bundle` returns, and that item lets the
+    class-map batch commit the same compilation instead of compiling the root
+    again. A here adds a delivery record to that bundle. Neither item waits
+    for the other.
 - **Recommendation:** A. It separates delivery from watching, so each drop
   matches the CSS that the earlier root emitted.
 - **Action:** fix after merge, apply A, because it changes the renderer pruning

@@ -57,6 +57,11 @@ impl Operation {
         )
     }
 
+    /// A project WebSocket upgrade handled outside JSON dispatch.
+    pub(crate) fn live(self) -> bool {
+        self == Self::OpenLiveChannel
+    }
+
     pub(crate) fn anonymous_read(self) -> bool {
         matches!(
             self,
@@ -83,6 +88,7 @@ impl Operation {
                 self,
                 Self::GetHealth
                     | Self::GetConfiguration
+                    | Self::OpenLiveChannel
                     | Self::UploadPublication
                     | Self::UploadPublicationBlob
                     | Self::CompletePublicationUpload

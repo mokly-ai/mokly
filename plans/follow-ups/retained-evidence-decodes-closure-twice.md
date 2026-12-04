@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Performance.
 - **Terms:**
-  - **Kept view:** a view that a comparison capture keeps within its 256 MiB bound. Since commit `f76884cf6` it holds its closure as `PackedClosure`, one zlib buffer of postcard records in `crates/mokly-graph/src/packed_closure.rs`.
+  - **Kept view:** a view that a comparison capture keeps within its 256 MiB bound. Since commit `406de1f5f` it holds its closure as `PackedClosure`, one zlib buffer of postcard records in `crates/mokly-graph/src/packed_closure.rs`.
   - **Closure:** the authored files, reference edges, evidence, and references of one view, `Closure` in `crates/mokly-graph/src/closure.rs`.
   - **Codec identity:** the 32-byte hash of a document's bytes, annotated tree, and retained metadata. The capture computes it for each kept base view with `EncodedView::encode_identified`. Comparison preparation computes it for the head document with `EncodedView::comparison_identity`.
   - **Retained evidence:** `RetainedDocumentEvidence`, the codec identity and the closure of one kept view, which a generation gives without a source read.
@@ -17,7 +17,7 @@
   - For a paired view whose route did not move, comparison preparation first asks the base for its retained evidence. It reads the head document and compares the two codec identities.
   - Equal identities take the equal-document path, which uses the closure of the evidence.
   - Different identities drop that evidence and ask `retained_comparison_input`, which restores the base document and decodes the same closure again.
-  - Commit `9fb9ad1f9` (#355) put the closure in the evidence when the capture kept a plain closure, so the second read was a clone. Since `f76884cf6` each read inflates and parses the packed closure.
+  - Commit `9fb9ad1f9` (#355) put the closure in the evidence when the capture kept a plain closure, so the second read was a clone. Since `406de1f5f` each read inflates and parses the packed closure.
   - `RecordingGeneration::retained_document_evidence` in `reuse_generation.rs:50-57` records a `Document` read and a `Closure` read for each evidence.
   - On Conductive pull request #709 no view changed, so this path never ran there. A packed closure of a Conductive view is about 0.5 KB compressed.
 - **Problem:** A changed pair decodes its base closure at `capture_generation.rs:83` for the evidence, drops it, and decodes it again at `:142` for the retained input.

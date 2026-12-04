@@ -9,7 +9,7 @@
   chose the start, approved a stored layout, and then parked the store.
 - **Location:** `crates/mokly-render/src/stylesheet_store.rs:51`
   (`StylesheetCache::default`),
-  `crates/mokly-render/src/stylesheet_cache.rs:76`
+  `crates/mokly-render/src/stylesheet_cache.rs:81`
   (`CachedStylesheets::lookup`),
   `crates/mokly-render/src/stylesheet_record.rs:34` (`Record`) and line 21
   (`ContextEvidence`),
@@ -150,6 +150,10 @@
     it adds one row to the core span table of `docs/protocol/mokly-timings.md`.
     The page has four lines left before its cap, so the two items share that
     room.
+  - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md):
+    the same store and record files. Its option F makes the records compact,
+    and a stored record format must follow it. Neither item waits for the
+    other.
 - **Recommendation:** B, before any store code. Only a proven boundary can
   admit a PostCSS record, and the study is the smallest step that shows
   whether one exists.

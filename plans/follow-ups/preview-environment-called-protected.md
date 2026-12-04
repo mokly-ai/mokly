@@ -17,7 +17,8 @@
   - **A.** Keep the environment without rules. Change the runbook sentence to name the environment and to point at the workflow guards in `docs/protocol/ci-workflow-cloud.md`. Effort: Small.
   - **B.** Add a deployment branch policy or required reviewers to `preview` in both the settings and the cutover runbook. A reviewer rule holds every preview release until a person approves it. Effort: Small.
 - **Left out:** Removing the environment. The release job reads its environment values, so it must stay.
-- **Wider fix:** None. This is one sentence.
+- **Wider fix:** None in this item, because it fixes one sentence. `plans/follow-ups/runbooks-state-manual-settings-as-live.md` proposes a writing rule for the class.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/runbooks-state-manual-settings-as-live.md`: a proposed writing rule for this class, which waits for the user. This item fixes only the sentence at `docs/ops/deploy.md:170-171`.
 - **Recommendation:** A. The workflow guards already keep fork events away from the credentials, and a reviewer rule would slow every preview.
 - **Action:** ask the user, because the user decides which side of a runbook and setting mismatch is right.

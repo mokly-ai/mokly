@@ -17,6 +17,14 @@ import { configuredStylesheets as sheets } from "../helpers/comparison_evidence_
 import { repositoryRoot } from "../helpers/fixture.js";
 
 import {
+  evidenceSpacing,
+  expectEvidenceFiles,
+  expectExcludedFiles,
+  openStylesheetCards,
+  readEvidenceCards,
+  type EvidenceFile,
+} from "./comparison_evidence_cards.js";
+import {
   BASE,
   COMPONENT_FILES_LEAD,
   COMPONENT_LEAD,
@@ -30,12 +38,10 @@ import {
   UNRESOLVED_LEAD,
   VARIANT_SHARED_IMPACT,
   VARIANT_TERMINAL,
-  evidenceFiles,
-  evidenceSpacing,
+  expectExcludedOnly,
   expectNoStatusWords,
   openChangesEvidence,
   openEvidence,
-  type EvidenceFile,
 } from "./comparison_evidence_page.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
@@ -98,9 +104,10 @@ test.describe("desktop component and screen evidence", () => {
     await expect(
       evidence.getByText(COMPONENT_FILES_LEAD, { exact: true }),
     ).toBeVisible();
-    await expect
-      .poll(() => evidenceFiles(evidence))
-      .toEqual([[sheets.theme, [[COMPONENT_LEAD, [".accent"]]]]]);
+    await openStylesheetCards(evidence, 1);
+    await expectEvidenceFiles(evidence, [
+      [sheets.theme, [[COMPONENT_LEAD, [".accent"]]]],
+    ]);
     await expect(
       evidence.getByRole("link", { name: "Card", exact: true }),
     ).toHaveAttribute("href", `/view/${comparisonPaths.component}/`);
@@ -127,7 +134,8 @@ test.describe("desktop component and screen evidence", () => {
       await expect(
         evidence.getByText(COMPONENT_FILES_LEAD, { exact: true }),
       ).toBeVisible();
-      await expect.poll(() => evidenceFiles(evidence)).toEqual(CARD_FILES);
+      await openStylesheetCards(evidence, 2);
+      await expectEvidenceFiles(evidence, CARD_FILES);
       await expect(evidence).not.toContainText(VARIANT_TERMINAL);
     }
   });
@@ -137,25 +145,22 @@ test.describe("desktop component and screen evidence", () => {
   }) => {
     await page.goto(`/view/${comparisonPaths.changed}/`);
     const evidence = await openChangesEvidence(page);
-    await expect
-      .poll(() => evidenceFiles(evidence))
-      .toEqual([
-        [sheets.changed, [[UNRESOLVED_LEAD, [":root"]]]],
-        [sheets.theme, [[OUTSIDE_LEAD, [".accent"]]]],
-      ]);
+    await openStylesheetCards(evidence, 2);
+    await expectEvidenceFiles(evidence, [
+      [sheets.changed, [[UNRESOLVED_LEAD, [":root"]]]],
+      [sheets.theme, [[OUTSIDE_LEAD, [".accent"]]]],
+    ]);
     const served = await evidenceSpacing(evidence);
     await page.goto(designUrl("design/canvas/evidence/styles/unresolved"));
     const card = page.locator(".cv-evidence [data-workspace-evidence]");
     await expect(card.getByText(FILES_LEAD, { exact: true })).toBeVisible();
-    const approved = await evidenceFiles(card);
+    const designCards = await openStylesheetCards(card, 1);
+    const approved = await readEvidenceCards(designCards);
     expect(approved.map(([, outcomes]) => outcomes[0]?.[0])).toEqual([
       UNRESOLVED_LEAD,
     ]);
     const spacing = await evidenceSpacing(card);
-    expect([spacing.sentence, spacing.styles]).toEqual([
-      served.sentence,
-      served.styles,
-    ]);
+    expect(spacing.cards).toEqual(served.cards);
   });
 
   test("an excluded-only screen shows the mockup's Details card and no comparison", async ({
@@ -169,9 +174,8 @@ test.describe("desktop component and screen evidence", () => {
     const evidence = await openEvidence(page);
     await expect(evidence.locator("h3")).toHaveText(["Comparison details"]);
     await expect(evidence.locator("p")).toHaveText([BASE, ...sentences]);
-    // The paragraphs come from the entry detail; then the list stays empty.
-    await expect(evidence.locator(".mbk-evidence-files")).toHaveCount(0);
-    await expect(evidence.locator("li")).toHaveText([sheets.theme]);
+    await expectExcludedOnly(evidence, [BASE, ...sentences], [sheets.theme]);
+    await expect(evidence.locator("li")).toHaveCount(1);
     await expectNoStatusWords(evidence);
     // The canvas keeps the current frames, and no frame compares.
     await expect(page.locator(viewportFrame("mobile"))).toBeVisible();
@@ -188,6 +192,7 @@ test.describe("desktop component and screen evidence", () => {
     await page.goto(designUrl("design/canvas/evidence/unchanged"));
     const card = page.locator(".cv-evidence [data-workspace-evidence]");
     await expect(card.locator("p")).toHaveText([DESIGN_BASE, ...sentences]);
+    await expectExcludedFiles(card, ["generated/excluded.css"]);
     await expect(card.locator("li")).toHaveCount(1);
   });
 });

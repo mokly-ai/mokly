@@ -144,6 +144,11 @@
     keeps, and only that `describe` runs the `beforeAll` setup. B and D here
     add a `prepareOnly` flag to the same request. When both are built, make
     one change of the `Describe` request.
+  - `plans/follow-ups/storybook-merge-small-costs.md`: a weak link, the same
+    code. Its option A changes `decode` in `crates/mokly-sidecar/src/wire.rs`,
+    which `Response::decode_result` calls for each successful reply of a
+    `Describe`, and options B to E here change how `decode_result` treats
+    that reply. Neither item waits for the other.
 - **Recommendation:** A. Each other option drops a failure check or changes
   the contract, and the measured gain is about 3 ms per warm edit. Measure
   again when the reply grows.

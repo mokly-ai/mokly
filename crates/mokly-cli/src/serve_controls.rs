@@ -13,6 +13,8 @@ use crossterm::terminal;
 use mokly_cli::output::{Mode, Style, bounded};
 use mokly_cli::redaction::Redactor;
 use mokly_cli::serve_output;
+#[cfg(target_os = "linux")]
+use mokly_platform::huge_pages;
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 
@@ -39,6 +41,8 @@ pub(super) fn open(url: &str, style: &Style, redactor: &Redactor, terminal: &dyn
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    #[cfg(target_os = "linux")]
+    huge_pages::keep_host_setting(&mut command);
     match command.spawn() {
         Ok(mut child) => {
             std::thread::spawn(move || {
