@@ -597,6 +597,19 @@ where it says so.
   The server is the top-level command `mokly mcp`. The runner's own MCP
   helper is the hidden argument under `connect`, so the two names never
   clash. My call of 2026-12-04.
+- **A fixed address for serve.** `connect` opens one loopback address of its
+  own when it starts and forwards each request on it to the current serve.
+  `MOKLY_SERVE_ORIGIN` names that address for the whole life of the command,
+  and it answers 503 while serve is not ready. My call of 2026-12-04, from
+  item 290 of Milestone 6. Reason: a turn that starts before serve is ready,
+  or that runs across a serve restart, would otherwise hold no address or a
+  dead one.
+- **Secret runs and backend tools.** The runner always offers its
+  `run_with_secrets` tool, and no setting removes it. So in v1 the host
+  denies each secret request and offers no backend tools. My call of
+  2026-12-04, from item 291 of Milestone 6. The agents panel builds that host
+  rule. A runner setting that removes the tool is a follow-up item of
+  agent-runner.
 - **The agent programs.** `connect` finds `claude` on its `PATH` and gives
   its path to the runner. The runner offers it only at its exact pin, and the
   session template installs that version (D5). `connect` logs one line for
