@@ -148,11 +148,12 @@ run `npm run build` and `cargo xtask mokly-fixtures`, review the fixture
 metadata and content changes as compatibility input, update this crate and
 the docs where the contract requires it, and run `cargo xtask check` before
 committing. The `cloud-fixtures` suite fails while the committed fixtures
-differ from the workspace build. A bump of the fixture packer `tar` also
+differ from the workspace CLI build. A bump of the fixture packer `tar` also
 updates the toolchain-pins table and reviews the archive header differences.
-A viewer-only change does not regenerate producer fixtures unless its
-contract also requires a producer change. Never regenerate merely to suppress
-a failing decoder.
+The exports carry a frozen viewer client, so a change that touches only the
+viewer client leaves the fixtures unchanged. The [fixture guide](./fixtures/README.md#frozen-viewer-client)
+says when to refresh that client. Never regenerate merely to suppress a
+failing decoder.
 
 ### Key Code
 
@@ -170,7 +171,7 @@ a failing decoder.
 - [limits.rs](./src/limits.rs) — `Quotas` and `Limits::lowered`, the clamped receiver quotas.
 - [error.rs](./src/error.rs) — `Error`, `Rejection`, `Limit` and `ArtifactKind`, the typed rejections and their HTTP statuses.
 - [tests/dogfood.rs](./tests/dogfood.rs), [tests/compatibility](./tests/compatibility) and [tests/memory.rs](./tests/memory.rs) — the frozen-fixture, moves, index corpus and allocation tests.
-- [xtask/scripts/mokly-fixtures.mjs](../../xtask/scripts/mokly-fixtures.mjs) — the fixture generator, the CLI failure probes and the Node side of the index Changes-count corpus check, run by `cargo xtask mokly-fixtures`.
+- [xtask/scripts/mokly-fixtures.mjs](../../xtask/scripts/mokly-fixtures.mjs) — the fixture generator, the CLI failure probes and the Node side of the index Changes-count corpus check, run by `cargo xtask mokly-fixtures`. [mokly-fixture-viewer.mjs](../../xtask/scripts/mokly-fixture-viewer.mjs) unpacks and refreshes the frozen viewer client.
 
 ### Related Docs
 

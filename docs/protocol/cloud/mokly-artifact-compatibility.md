@@ -214,13 +214,17 @@ They do not validate content. The receiver checks the content, as
 
 ## Fixture Ownership
 
-The contract fixtures are committed golden files beside their consumer, not
-disposable generated output. The [fixture procedure](./mokly-fixture-regeneration.md)
-defines their regeneration, check mode, the frozen sources, the fixed
-commits, the artifacts, the archive order, the index Changes-count corpus and
-the [CLI-code fixture](./mokly-fixture-regeneration.md#cli-failure-codes).
-Preserve real producer bytes; never normalize drift to conceal a decoder
-mismatch.
+The contract fixtures are committed golden files beside their consumer.
+`cargo xtask mokly-fixtures` uses the workspace CLI and a frozen viewer client.
+`--check` fails on byte or filename drift. The `cloud-fixtures` suite always
+runs this check. Both modes leave the product catalogue untouched and publish
+nothing. Preserve producer bytes. Never hide a decoder mismatch by normalizing drift.
+
+The [fixture procedure](./mokly-fixture-regeneration.md) defines regeneration,
+the frozen sources, fixed commits, artifacts, archive order and the
+[CLI-code fixture](./mokly-fixture-regeneration.md#cli-failure-codes). Check mode
+runs the authored Changes-count corpus through the Rust reader and the viewer's
+public `readCatalogueIndex`. See [Publication index](./publication-review.md#reader-conformance-and-cloud-checks).
 
 ## Mokly Changes
 

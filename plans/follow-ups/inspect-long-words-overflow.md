@@ -27,8 +27,6 @@
   - `docs/mockups/src/screens/product/viewer/published-inspect.tsx`, a cloud
     mockup that draws the package Inspect panel.
   - `packages/ui/README.md:213-214`, the paragraph of `InspectPanel`.
-  - `crates/mkc-mokly-contract/fixtures/dogfood.tar.gz`, the contract fixture
-    whose `mokly-viewer/shell.css` holds the Inspect rules.
   - `tests/browser/storybook_links.spec.ts` and
     `tests/browser/storybook_links_fixture.ts`, the browser test of the Story
     row and its built catalogue.
@@ -100,9 +98,11 @@
     imports `inspect-panel.css` at `packages/ui/src/styles.css:18`.
   - The design mockups under `examples/basic` draw their own Inspect parts,
     and they do not load `inspect-panel.css`.
-  - The contract fixture holds the built viewer. `cargo xtask mokly-fixtures`
-    regenerates it, and the drift check of the gate fails until its output is
-    committed.
+  - The cloud contract fixtures under `crates/mkc-mokly-contract/fixtures/`
+    carry a frozen copy of the browser build of `@mokly/viewer`, in
+    `viewer-client.tar.gz`. So a change of the viewer markup or styles, as in
+    each option of this item, leaves them unchanged, and
+    `cargo xtask mokly-fixtures` needs no run.
 - **Problem:** A word that is wider than its column runs past the panel edge in
   three places. They are the value of a Details row, such as the Story row,
   the title, and the label of a variant row. The title and the label are flex
@@ -142,8 +142,8 @@
       on a variant. At the width of the panel, check that the scroll body has
       no sideways scroll. Check that the Story value and the variant row stay
       inside the panel.
-    - Run `cargo xtask mokly-fixtures`, and commit its output. Run the cloud
-      mockup check of `docs/mockups/README.md`, `npm run mockups:check`.
+    - Run the cloud mockup check of `docs/mockups/README.md`,
+      `npm run mockups:check`.
     - Cost: a flex item of Inspect can now shrink below its longest word.
       Compare each section of Inspect before and after the change at the
       narrow panel width, in the viewer and in the cloud mockup.
@@ -173,8 +173,8 @@
     of D uses it. That item changes the cleanup of the fixture, and D adds
     sources to it. They do not conflict.
   - `plans/follow-ups/hidden-labels-copy-clipping-rule.md`: the same README,
-    `packages/ui/README.md`, and the same contract fixture. Each item edits
-    another paragraph and another rule, so they do not conflict.
+    `packages/ui/README.md`. Each item edits another paragraph and another
+    rule, so they do not conflict.
 - **Recommendation:** D. One inherited default keeps every name and value of
   Inspect inside the panel, and the path chips keep their rule.
 - **Action:** fix after merge, apply D, because the overflow needs one long
