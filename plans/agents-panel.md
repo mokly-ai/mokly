@@ -1361,6 +1361,46 @@ My calls of 2026-12-04:
 - The message text rule of decision 158 B applies to every message: blank
   text is refused, and the shared 16 KiB body limit is the only size rule.
 
+**Calls from the docs of Milestone 30**
+
+My calls of 2026-12-04, from the questions of the docs implementor:
+
+- The New branch dialog shows the name before Create, as the approved draft
+  does. The app reads a proposed free name from the API when the dialog
+  opens, and the start takes that name back. The API keeps it when it still
+  has the form of the branch name rule and is free, and else makes a new one.
+  Milestone 35 adds the proposal and the field. Until then, the start makes
+  the name. Reason: the name rule and the city list stay in the API.
+- A member whose GitHub account is linked but whose token Mokly does not
+  hold, or can no longer refresh, sees the + and the Agent tab. The Agent tab
+  and the dialog then ask the member to sign in with GitHub again. Reason:
+  members who signed in before Milestone 32 must find the way back.
+- The branch selector lists every agent branch of the project, also one that
+  is not on GitHub yet. Reason: other members read its sessions there.
+- A start branch that no longer exists fails the clone step of the start,
+  and the log says so. The API adds no refusal for it. Reason: the Start from
+  list offers only branches that exist, so the case is rare.
+- Open pull request opens a pull request that is ready for review. Its title
+  is the title of the branch's first session. The branch line links to any
+  open pull request of the agent branch, also one that Claude opens with
+  `gh`.
+- A lost sandbox of a branch that was never pushed starts again from the
+  newest commit of its start branch. While a sandbox is lost, the pill says
+  Paused. While a sandbox resumes or starts again, it says Starting until
+  serve is ready.
+- A private project on Free shows no +. Its Agent tab shows the Team card of
+  decision 16 B.
+- On a phone, the + stays joined to the branch selector in the compact bar.
+- When the shown branch is the default branch, Start from shows one row for
+  it, with "Default" and the check.
+- A reviewer's Agent tab on a branch that Mokly did not make shows an empty
+  state, with no composer.
+- The composer stays ready while the sandbox starts. A message sent then is
+  stored and joins the first turn when the runner is ready. Reason: the
+  approved draft of the start shows a ready composer, and the stored events
+  already reach the runner later.
+- Milestone 5 sends an `agent-branch` notice when an agent branch changes.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -1670,6 +1710,8 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36
 - [ ] Show the + and the Agent tab only to a reader with a connected GitHub
       account, on a project that Mokly can push to (decision 152 A).
 - [ ] Add the pill's Starting, Live and Paused states.
+- [ ] Show the sign-in notice to a member whose token Mokly cannot use, as
+      the calls from the docs of Milestone 30 say.
 - [ ] Add the credit notices.
 - [ ] Give the agents panel drawings in
       `docs/mockups/src/_tests_/owners/agent-panel.ts` the app's files in
@@ -2016,6 +2058,10 @@ Conductive's `docs/protocol/github-tokens.md` says.
       reason catalogue and `agent-sessions.md` in one change.
 - [ ] Serve the branch list of the New branch dialog's Start from, as the
       design says.
+- [ ] Request Contents write in the App registration, and change the
+      registration table of `docs/ops/github-app-smoke.md` to it (item 47 A).
+- [ ] Tell the app whether Mokly holds a usable token of the member, for
+      the sign-in notice of the calls from the docs of Milestone 30.
 - [ ] Test the route against Postgres: a running turn, an ended turn, an
       unknown turn, and a member whose token was revoked.
 
@@ -2057,6 +2103,8 @@ Decision 175 C and my calls of decision 180.
       show it again from the session history.
 - [ ] Name each session from its first message with a small model, and store
       the title.
+- [ ] Propose a free branch name for the New branch dialog, and let the
+      start take it back, as the calls from the docs of Milestone 30 say.
 - [ ] Test both routes against Postgres.
 
 ## Milestone 36: A wider right panel for the host tab
