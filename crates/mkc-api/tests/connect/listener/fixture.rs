@@ -1,7 +1,6 @@
 //! Test-only upgrade route, machine probes and real database state waits.
 
 use std::future::Future;
-use std::io;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -48,13 +47,14 @@ use crate::fixture::{Harness, PEER, body, now};
 pub(super) const REPLICA: Uuid = Uuid::from_u128(100);
 pub(super) const OTHER_REPLICA: Uuid = Uuid::from_u128(101);
 pub(super) const LINK_PATH: &str = "/v1/connect/link";
-const GUARD: Duration = Duration::from_secs(10);
+/// Guard for listener integration test waits.
+pub(super) const GUARD: Duration = Duration::from_secs(10);
 
 pub(super) struct Server {
     address: SocketAddr,
     pub(super) listener: Arc<dyn LinkListener>,
     pub(super) internal_address: SocketAddr,
-    pub(super) internal: AbortOnDropHandle<io::Result<()>>,
+    pub(super) internal: AbortOnDropHandle<()>,
     _serving: AbortOnDropHandle<()>,
 }
 

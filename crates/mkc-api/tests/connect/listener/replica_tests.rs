@@ -106,7 +106,7 @@ async fn screen_traffic_follows_the_machine_to_another_replica_after_restart() {
             .map(|row| (row.link_id, row.online, row.replica_id)),
         Some((LINK, false, None))
     );
-    guarded(first.internal).await.unwrap().unwrap();
+    guarded(first.internal).await.unwrap();
 
     let mut peer = second.connect(&grant, board("topic/second")).await;
     wait_link(

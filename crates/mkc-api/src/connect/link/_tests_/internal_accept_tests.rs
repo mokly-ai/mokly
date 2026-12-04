@@ -7,7 +7,6 @@ use std::io;
 use std::pin::pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::task::Poll;
 use std::time::Duration;
 
 use futures_util::poll;
@@ -51,7 +50,7 @@ async fn internal_listener_keeps_accepting_and_stops_during_the_accept_wait() {
     let socket_task = listener.tasks.token();
     let mut shutdown = pin!(listener.shut_down());
     assert!(poll!(shutdown.as_mut()).is_pending());
-    assert!(matches!(poll!(serving.as_mut()), Poll::Ready(Ok(()))));
+    assert!(poll!(serving.as_mut()).is_ready());
     assert_eq!(attempts.load(Ordering::Relaxed), 2);
     drop(socket_task);
     shutdown.await;

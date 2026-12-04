@@ -174,12 +174,17 @@ requires. A target with no origin-form path gives
 reads the replica that the link record names and the internal address in the
 row of that replica, and it sends the request there once. It gives
 `ScreenError::Offline` when no online, current link of a running sandbox has
-that ID, `NotHeld` when the named replica holds no socket of the link, and
-`Unreachable` when the named replica has no address or does not answer.
-A socket that closes during the request gives `Closed`, and a failed store
-read or a failed send on the socket gives `Failed`. `screen` never retries, so
-its caller decides whether to send a request again. No production code calls
-`screen` yet.
+that ID, and `NotHeld` when the named replica holds no socket of the link. It
+gives `Unreachable` when the named replica has no address, refuses the
+connection, or drops it before the answer starts.
+
+`HyperReplicaScreenClient` also gives `Unreachable` when the connection to the
+replica takes more than 5 seconds. It sets no limit on the answer, so a
+replica that accepts the connection and never answers keeps the request
+waiting. The caller must set its own time limit. A socket that closes during
+the request gives `Closed`, and a failed store read or a failed send on the
+socket gives `Failed`. `screen` never retries, so its caller decides whether
+to send a request again. No production code calls `screen` yet.
 
 `bind_internal` binds the internal address, which the application takes from
 `MKC_CONNECT_INTERNAL_ADDRESS`, and keeps the bound address with its real
@@ -199,11 +204,16 @@ the error, and the route accepts again after one second.
 `MKC_CONNECT_LINKS_PER_PROCESS` caps the sockets of one process, with the
 default 14. After the token lookup, `upgrade` admits a socket in one step
 under the registry lock: it counts the socket and takes a shutdown-wait token
-before the 101. A socket counts until its task ends. So while a new socket of
-a link replaces an earlier socket on the same replica, both count until the
-earlier socket closes. At the cap, `upgrade` gives `UpgradeError::Unavailable`,
-the 503 `unavailable` of the
+before the 101. At the cap, `upgrade` gives `UpgradeError::Unavailable`, the
+503 `unavailable` of the
 [upgrade table](../../docs/protocol/cloud/connected-machines.md#link-upgrade).
+
+A socket counts until its task ends. The task ends only after the cleanup of
+the closed socket: the release of its claim and the goodbye save. Both writes
+retry after a delay that grows from 1 second to 30 seconds, until Postgres
+answers or the listener stops. When a new socket of a link replaces an earlier
+socket on the same replica, both count until the task of the earlier socket
+ends.
 
 The optional GitHub integration adds PKCE sign-in, installation linking and
 listing, repository listing and signed webhook acceptance; the durable

@@ -221,9 +221,10 @@ says.
 
 ## Limits
 
-Each API process has a cap on its links, as a deployment setting. The default
-cap is 14. A socket counts toward the cap from its upgrade until it closes. A
-replica at its cap refuses an upgrade with 503 `unavailable`, and
+Each API process has a cap on its link sockets, as a deployment setting. The
+default cap is 14. A socket counts toward the cap from its upgrade until the
+replica finishes with the closed socket, which includes the release of its
+claim. A replica at its cap refuses an upgrade with 503 `unavailable`, and
 `mokly connect` retries after its delay.
 
 The default of the cap comes from a measurement of the memory of one busy

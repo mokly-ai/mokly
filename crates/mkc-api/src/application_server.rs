@@ -94,10 +94,8 @@ impl ApiApplication {
             tokio::try_join!(
                 async { server.into_future().await.context("serve API") },
                 async {
-                    internal
-                        .serve
-                        .await
-                        .context("serve connect internal listener")
+                    internal.serve.await;
+                    Ok(())
                 },
             )?;
             Ok(())
