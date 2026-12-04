@@ -78,13 +78,17 @@ send("system", subtype="init")
 
 config = Path(sys.argv[sys.argv.index("--mcp-config") + 1])
 servers = json.loads(config.read_text())["mcpServers"]
-record = {"environment": sorted(os.environ), "mokly": servers.get("mokly")}
+helper = servers["agent-runner"]
+record = {
+    "environment": sorted(os.environ),
+    "mokly": servers.get("mokly"),
+    "mcp_helper": {"command": helper["command"], "args": helper["args"]},
+}
 if @EXERCISE_HELPERS@:
-    helper = servers["agent-runner"]
-    record["mcp_helper"] = {"command": helper["command"], "args": helper["args"]}
     record["tools"] = fetch_tools(helper)
     record["git"] = fill_git_credential()
 Path(".claude-launch.json").write_text(json.dumps(record))
 
-send("result", subtype="success", user_message_uuid=prompt["uuid"])
+if not @HOLD_TURN@:
+    send("result", subtype="success", user_message_uuid=prompt["uuid"])
 sys.stdin.read()

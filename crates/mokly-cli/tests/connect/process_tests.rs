@@ -5,7 +5,7 @@ use std::fs;
 #[cfg(target_os = "linux")]
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Command, ExitStatus, Stdio};
 use std::sync::Arc;
 
 use futures_util::StreamExt;
@@ -21,9 +21,10 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 use tokio::process::{ChildStderr, ChildStdout};
 
 use super::checkout_tests::{commit, git, init};
-use super::claude;
+use super::claude::{self, ClaudeMode};
 use super::host::{CODE, ExchangeReply, TestHost, UpgradeReply};
 use super::http::{full, guarded};
+use super::process_path::child_path;
 use super::process_runner::exercise_helpers;
 use super::run_tests::next_serve;
 
@@ -33,19 +34,8 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
         let checkout = TempDir::new().unwrap();
         let state = TempDir::new().unwrap();
         let stub_bin = state.path().join("bin");
-        claude::install(&stub_bin, true);
-        fixture(checkout.path());
-        init(checkout.path());
-        commit(checkout.path());
-        git(
-            checkout.path(),
-            &[
-                "remote",
-                "add",
-                "origin",
-                "https://git.example/team/site.git",
-            ],
-        );
+        claude::install(&stub_bin, ClaudeMode::Helpers);
+        checkout_with_viewer(checkout.path());
         let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
         let (child, stdout, stderr) = start(
             checkout.path(),
@@ -121,13 +111,7 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
 
         exercise_helpers(link.link.as_ref(), checkout.path()).await;
 
-        assert!(
-            Command::new("kill")
-                .args(["-TERM", &child.0.id().to_string()])
-                .status()
-                .unwrap()
-                .success()
-        );
+        child.terminate();
         while status.next().await.expect("status ended before goodbye") != StatusLine::Goodbye {}
         assert_eq!(
             link.ended.await,
@@ -137,11 +121,7 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
             })
         );
         assert_eq!(status.next().await, None);
-        let process = child.0.clone();
-        let exit = tokio::task::spawn_blocking(move || process.wait())
-            .await
-            .unwrap()
-            .unwrap();
+        let exit = child.wait().await;
         let stderr = errors.await.unwrap();
         assert_eq!(exit.code(), Some(0), "{stderr}");
         while let Some(line) = stdout.next_line().await.unwrap() {
@@ -160,13 +140,36 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
 
 pub(super) struct Owned(pub(super) Arc<ProcessTree>);
 
+impl Owned {
+    /// Send a real termination signal to the Connect process.
+    pub(super) fn terminate(&self) {
+        assert!(
+            Command::new("kill")
+                .args(["-TERM", &self.0.id().to_string()])
+                .status()
+                .unwrap()
+                .success()
+        );
+    }
+
+    /// Wait for the Connect process to exit.
+    pub(super) async fn wait(&self) -> ExitStatus {
+        let process = self.0.clone();
+        tokio::task::spawn_blocking(move || process.wait())
+            .await
+            .unwrap()
+            .unwrap()
+    }
+}
+
 impl Drop for Owned {
     fn drop(&mut self) {
         let _ = self.0.kill();
     }
 }
 
-fn fixture(root: &Path) {
+/// Create an initialized repository that the bundled CLI can serve.
+pub(super) fn checkout_with_viewer(root: &Path) {
     write(root, "mokly.config.json", "{}");
     write(
         root,
@@ -188,6 +191,17 @@ fn fixture(root: &Path) {
     ] {
         write(root, path, "");
     }
+    init(root);
+    commit(root);
+    git(
+        root,
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://git.example/team/site.git",
+        ],
+    );
 }
 
 fn write(root: &Path, name: &str, contents: &str) {
@@ -204,12 +218,7 @@ pub(super) fn start(
     output: &str,
     stub_bin: Option<&Path>,
 ) -> (Owned, ChildStdout, ChildStderr) {
-    let path = env::join_paths(
-        stub_bin
-            .into_iter()
-            .chain([Path::new("/usr/bin"), Path::new("/bin")]),
-    )
-    .unwrap();
+    let test_path = env::var_os("PATH").unwrap_or_default();
     let mut command = Command::new(env!("CARGO_BIN_EXE_mokly"));
     command
         .env_clear()
@@ -218,7 +227,7 @@ pub(super) fn start(
         .env("MOKLY_OUTPUT", output)
         .env("MOKLY_CONNECT_CODE", CODE)
         .env("MOKLY_ENDPOINT", endpoint)
-        .env("PATH", path)
+        .env("PATH", child_path(home, stub_bin, &test_path))
         .env("LC_ALL", "C")
         .env("TZ", "UTC")
         .env("HOME", home)

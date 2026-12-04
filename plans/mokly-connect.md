@@ -581,10 +581,15 @@ where it says so.
   delay from 1 second up to 30 seconds. The status channel gives the current
   serve state. Needed by agents-panel Milestone 12.
 - **The embedded runner.** The runner roots hold the checkout root only. Its
-  state file is in the user's state folder under the checkout identity.
-  Self-update, ports, skills, the context folder, secret runs and backend
-  tools stay off. Reason: `connect` knows the port of serve, and a source
-  edit needs none of the rest.
+  state file is in a private folder of the run, which `connect` deletes at
+  exit, and it stays across the runner's restarts inside the run. Changed
+  on 2026-12-04 from item 294 of Milestone 6: the state lived in the user's
+  state folder under the checkout identity, but a restarted `connect` needs
+  a new code and so starts a new grant, and state that outlives its run
+  could reach a later host. Self-update, ports, skills and the context
+  folder stay off, and the host decides on secret runs and backend tools
+  (item 291). Reason: `connect` knows the port of serve, and a source edit
+  needs none of the rest.
 - **The Mokly MCP server.** `connect` registers the Mokly MCP server of
   decision 176 A with its embedded runner, through the runner's MCP settings,
   so every agent process of the sandbox gets it, and `mkc-api` sends no

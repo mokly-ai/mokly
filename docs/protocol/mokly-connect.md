@@ -163,6 +163,7 @@ In plain mode, each warning is `! {message}`:
 ! Connect could not start the local serve origin: <reason>.
 ! Connect could not register the Mokly MCP server: <reason>.
 ! Connect could not prepare the agent runner files: <reason>.
+! Connect could not prepare the agent runner filter: <reason>.
 ```
 
 The `could not start` warning comes each time the command cannot start serve.
@@ -173,13 +174,14 @@ warning comes when the command cannot end serve or a process that checks the
 CLI of the checkout. The `could not be read` warning comes when the command
 cannot read the stderr of serve. The `machine ID` warning comes as
 [Checkout](#checkout) says. The `agent runner stopped` warning comes each time
-the runner stops before the command ends. Its `<reason>` is the error of the
-runner, and its `<seconds>` is the delay before the runner starts again. The
-`local serve origin`, `MCP server` and `runner files` warnings come when the
-command cannot open its origin, register the server, or prepare the files of
-the runner, as [Mokly Connect Agents](./mokly-connect-agents.md) says. In the
-other warnings, `<reason>` is the error of the operating system, or a fixed
-cause in the `MCP server` warning when the binary path is not UTF-8. The
+the runner stops before the command ends. Its `<seconds>` is the delay before
+the runner starts again. The `local serve origin`, `MCP server`, `runner files`
+and `runner filter` warnings come when the command cannot open its origin,
+register the server, or prepare the files or the output filter of the runner,
+as [Mokly Connect Agents](./mokly-connect-agents.md) says. In the `agent runner
+stopped` and `runner filter` warnings, `<reason>` is the error of the runner.
+In the other warnings, it is the error of the operating system, or a short
+fixed cause in the `MCP server` warning. The
 command redacts the code and the link token in each warning, and escapes
 control characters. Decision: each failure that the command recovers from
 prints its cause, because the host sees only a `stopped` line.

@@ -26,7 +26,7 @@ use mokly_link::wire::exchange::{ConnectCode, ExchangeEndpoint, Platform};
 use mokly_link::wire::status::ServeSource;
 use mokly_link::wire::{Branch, CliVersion};
 use mokly_model::output::repository::Repository;
-use runner_core::{Connector, Error, HelperCommands, Settings, Shutdown};
+use runner_core::{Connector, Error, HelperCommands, OutputFilter, Settings, Shutdown};
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::task::AbortOnDropHandle;
 
@@ -62,7 +62,7 @@ pub(super) fn prepared(endpoint: &str) -> Prepared {
             source: ServeSource::Bundled,
         },
         checkout_id: checkout_id.into(),
-        runner: Some(RunnerInputs::new(None, checkout_id, None).unwrap()),
+        runner: Some(RunnerInputs::new(None).unwrap()),
     }
 }
 
@@ -250,6 +250,7 @@ impl EmbeddedRunner for IdleRunner {
         _: Settings,
         _: Arc<dyn Connector>,
         _: HelperCommands,
+        _: Arc<OutputFilter>,
         shutdown: Shutdown,
     ) -> Result<(), Error> {
         shutdown.await;

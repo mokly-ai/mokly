@@ -1,6 +1,9 @@
 //! Talk to the embedded runner through a test host's runner channel.
 
-use std::sync::Arc;
+use std::io;
+use std::pin::Pin;
+use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll};
 
 use async_trait::async_trait;
 use mokly_link::channel::RunnerChannel;
@@ -15,6 +18,7 @@ use runner_core::protocol::wire::Count;
 use runner_receiver::{Acceptance, MemoryStore, Receiver, WelcomeOptions};
 use runner_transport::{Transport, stdio};
 use serde_json::json;
+use tokio::io::{AsyncWrite, AsyncWriteExt};
 
 pub(super) const TURN_TOKEN: &str = "fixture-turn-token";
 
@@ -22,6 +26,43 @@ pub(super) const TURN_TOKEN: &str = "fixture-turn-token";
 pub(super) async fn open(link: &dyn HostLink) -> Box<dyn Transport> {
     let RunnerChannel { reader, writer } = link.open_runner().await.unwrap();
     stdio::attach(reader, writer)
+}
+
+/// Open a runner channel with an independent handle to end its request body.
+pub(super) async fn open_with_request(link: &dyn HostLink) -> (Box<dyn Transport>, RequestWriter) {
+    let RunnerChannel { reader, writer } = link.open_runner().await.unwrap();
+    let writer = RequestWriter(Arc::new(Mutex::new(writer)));
+    (stdio::attach(reader, writer.clone()), writer)
+}
+
+/// Keep the request writer accessible while stdio owns the reader.
+#[derive(Clone)]
+pub(super) struct RequestWriter(Arc<Mutex<Box<dyn AsyncWrite + Send + Unpin>>>);
+
+impl RequestWriter {
+    /// End the request and drain the response before the host reopens the channel.
+    pub(super) async fn close(mut self, transport: &dyn Transport) {
+        self.shutdown().await.unwrap();
+        while transport.receive().await.unwrap().is_some() {}
+    }
+}
+
+impl AsyncWrite for RequestWriter {
+    fn poll_write(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        bytes: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        Pin::new(&mut *self.0.lock().unwrap()).poll_write(cx, bytes)
+    }
+
+    fn poll_flush(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut *self.0.lock().unwrap()).poll_flush(cx)
+    }
+
+    fn poll_shutdown(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut *self.0.lock().unwrap()).poll_shutdown(cx)
+    }
 }
 
 struct Allow;
@@ -119,6 +160,21 @@ pub(super) async fn turn_end(transport: &dyn Transport) -> (TurnContext, TurnEnd
     }
 }
 
+/// Read the terminal event, or return none if the channel ends first.
+pub(super) async fn turn_outcome(transport: &dyn Transport) -> Option<BuiltinEvent> {
+    while let Some(frame) = transport.receive().await.unwrap() {
+        if let Message::Event(EventEnvelope {
+            event:
+                Event::Builtin(event @ (BuiltinEvent::TurnCompleted(_) | BuiltinEvent::TurnFailed(_))),
+            ..
+        }) = frame.decode().unwrap()
+        {
+            return Some(event);
+        }
+    }
+    None
+}
+
 /// Read the result of a completed turn or surface a failed turn in the test.
 pub(super) fn completed(event: &Event) -> Option<(TurnContext, TurnEndState)> {
     match event {
@@ -129,11 +185,10 @@ pub(super) fn completed(event: &Event) -> Option<(TurnContext, TurnEndState)> {
 }
 
 async fn message(transport: &dyn Transport) -> Message {
-    transport
-        .receive()
-        .await
-        .unwrap()
-        .expect("expected a message")
-        .decode()
-        .unwrap()
+    let frame = transport.receive().await.unwrap();
+    assert!(
+        frame.is_some(),
+        "runner channel closed before the next message"
+    );
+    frame.unwrap().decode().unwrap()
 }

@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use runner_cli::Composition;
-use runner_core::{Connector, Error, HelperCommands, Runner, Settings, Shutdown};
+use runner_core::{Connector, Error, HelperCommands, OutputFilter, Runner, Settings, Shutdown};
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
@@ -14,7 +14,7 @@ use crate::connect::backoff::{Backoff, Pause};
 use crate::connect::lines::Reporter;
 use crate::connect::run::Prepared;
 
-use super::helpers::helper_commands;
+use super::helpers::{helper_commands, launch_path};
 use super::mcp::McpFile;
 use super::settings::{RunnerInputs, settings};
 
@@ -29,6 +29,7 @@ pub trait EmbeddedRunner: Send + Sync {
         settings: Settings,
         connector: Arc<dyn Connector>,
         helpers: HelperCommands,
+        filter: Arc<OutputFilter>,
         shutdown: Shutdown,
     ) -> Result<(), Error>;
 }
@@ -43,9 +44,10 @@ impl EmbeddedRunner for ComposedRunner {
         settings: Settings,
         connector: Arc<dyn Connector>,
         helpers: HelperCommands,
+        filter: Arc<OutputFilter>,
         shutdown: Shutdown,
     ) -> Result<(), Error> {
-        Box::new(Composition::new(settings, connector, helpers))
+        Box::new(Composition::new(settings, connector, helpers).with_filter(filter))
             .run(shutdown)
             .await
     }
@@ -55,6 +57,8 @@ impl EmbeddedRunner for ComposedRunner {
 pub(in crate::connect) struct RunnerSupervisor<'a> {
     /// Runner implementation to start on each attempt.
     pub(in crate::connect) runner: &'a dyn EmbeddedRunner,
+    /// Mask the link token on every runner start.
+    pub(in crate::connect) filter: &'a Arc<OutputFilter>,
     /// Write the MCP entry before the first attempt.
     pub(in crate::connect) mcp: &'a dyn McpFile,
     /// Wait after a runner returns before shutdown.
@@ -73,8 +77,8 @@ impl RunnerSupervisor<'_> {
         connector: Arc<dyn Connector>,
         stop: &CancellationToken,
     ) {
-        let executable = &prepared.bundled.executable;
-        let registered = match self.mcp.write(&inputs.mcp_file, executable, origin) {
+        let executable = launch_path(&prepared.bundled.executable);
+        let registered = match self.mcp.write(&inputs.mcp_file, &executable, origin) {
             Ok(()) => true,
             Err(error) => {
                 self.reporter.warning(&format!(
@@ -84,7 +88,7 @@ impl RunnerSupervisor<'_> {
                 false
             }
         };
-        let helpers = helper_commands(executable.clone());
+        let helpers = helper_commands(executable);
         let mut backoff = Backoff::default();
         while !stop.is_cancelled() {
             let start = Instant::now();
@@ -95,6 +99,7 @@ impl RunnerSupervisor<'_> {
                             settings,
                             connector.clone(),
                             helpers.clone(),
+                            self.filter.clone(),
                             Box::pin(stop.clone().cancelled_owned()),
                         )
                         .await

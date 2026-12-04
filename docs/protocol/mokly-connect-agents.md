@@ -13,9 +13,13 @@ each failure on this page.
 The `mokly` binary holds the
 [agent runner](https://github.com/Firna-AI/agent-runner). The command runs it
 over the [runner channel](./mokly-connect-link.md#runner-channel) of the link.
-The only root of the runner is the work tree root. Its state lives in the
-[state folder](./mokly-connect.md#checkout) under `checkoutId`. When the
-machine ID is run-only, the state lives in a private folder of the run.
+The only root of the runner is the work tree root. Its state lives in a
+private folder of the run, which the command deletes when it exits. The state
+stays across restarts of the runner inside the run. Decision: run-only state,
+because one run holds exactly one grant, and a later run, perhaps for another
+host, must not read the agent output of an earlier run. State in the
+[state folder](./mokly-connect.md#checkout) under `checkoutId` was rejected
+for that reason.
 
 Self-update, ports, skills and the context folder stay off. Decision: these
 features stay off, because the command already knows the port of serve, and a
@@ -25,8 +29,8 @@ backend tools, because the runner always offers its `run_with_secrets` tool.
 When the runner stops before the command ends, the command starts it again
 after a delay. The first delay is 1 second. Each stop doubles it, up to 30
 seconds. The delay goes back to 1 second after a run of 60 seconds. When the
-command cannot prepare the files of the runner, it starts no runner. The link
-and serve keep working.
+command cannot prepare the files or the output filter of the runner, it starts
+no runner. The link and serve keep working.
 
 ## Agent Programs
 

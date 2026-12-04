@@ -5,7 +5,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use mokly_link::wire::CliVersion;
+use mokly_link::wire::exchange::LinkToken;
 use mokly_link::wire::status::ServeSource;
+use runner_core::OutputFilter;
+use runner_core::protocol::sensitive::SensitiveString;
 
 use crate::output::{Style, warning_line};
 use crate::redaction::Redactor;
@@ -56,6 +59,45 @@ impl Reporter {
     pub(super) fn serve_stderr(&self, line: &str) {
         self.output
             .stderr(&format!("{}\n", self.redactor.safe(line)));
+    }
+}
+
+/// Protect terminal output and saved runner data for the accepted link.
+pub(super) struct LinkOutput {
+    /// Reporter with both Connect credentials.
+    pub(super) reporter: Arc<Reporter>,
+    /// Filter the runner must use before it saves or sends data.
+    pub(super) runner_filter: Option<Arc<OutputFilter>>,
+}
+
+impl LinkOutput {
+    /// Share the accepted link token with both output paths before they start.
+    pub(super) fn new(
+        output: Arc<dyn Output>,
+        style: Style,
+        redactor: Redactor,
+        link_token: &LinkToken,
+    ) -> Self {
+        let token = link_token.expose();
+        let reporter = Arc::new(Reporter::new(
+            output,
+            style,
+            redactor.with_secret(Some(token)),
+        ));
+        let filter = OutputFilter::default();
+        let runner_filter = match filter.register_token(&SensitiveString::new(token)) {
+            Ok(()) => Some(Arc::new(filter)),
+            Err(error) => {
+                reporter.warning(&format!(
+                    "Connect could not prepare the agent runner filter: {error}."
+                ));
+                None
+            }
+        };
+        Self {
+            reporter,
+            runner_filter,
+        }
     }
 }
 

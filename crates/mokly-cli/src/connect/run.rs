@@ -16,7 +16,7 @@ use super::backoff::{Backoff, Jitter, Pause, Retry};
 use super::branch;
 use super::checkout::{BranchValue, Checkout, CheckoutReader};
 use super::exchange::{AttemptError, Exchange, ExchangeFailure};
-use super::lines::{Lines, Output, Reporter};
+use super::lines::{Lines, LinkOutput, Output};
 use super::link::Link;
 use super::origin::{Forwarding, OriginBinder};
 use super::runner::channel::{ChannelSlot, LinkConnector};
@@ -157,13 +157,14 @@ impl Services<'_> {
                 }
             }
         };
-        let reporter = Arc::new(Reporter::new(
+        let output = LinkOutput::new(
             output.clone(),
             lines.style.clone(),
-            redactor.with_secret(Some(answer.target.link_token().expose())),
-        ));
-        self.warnings.replace(reporter.clone());
-        self.connected(prepared, &answer, &reporter, stop, backoff, &forwarding)
+            redactor,
+            answer.target.link_token(),
+        );
+        self.warnings.replace(output.reporter.clone());
+        self.connected(prepared, &answer, &output, stop, backoff, &forwarding)
             .await;
         0
     }
@@ -207,12 +208,13 @@ impl Services<'_> {
         &self,
         prepared: &Prepared,
         answer: &AcceptedExchange,
-        reporter: &Arc<Reporter>,
+        output: &LinkOutput,
         stop: &Stop,
         backoff: Backoff,
         forwarding: &Forwarding,
     ) {
         let checkout = &prepared.checkout;
+        let reporter = &output.reporter;
         let board = StatusBoard::new(ServeState::Starting, checkout.branch.wire());
         let lines = reporter.lines();
         let session_stop = CancellationToken::new();
@@ -252,7 +254,7 @@ impl Services<'_> {
             &session_stop,
         );
         let runner = async {
-            if let Some(inputs) = &prepared.runner {
+            if let (Some(inputs), Some(filter)) = (&prepared.runner, &output.runner_filter) {
                 let connector = Arc::new(LinkConnector {
                     channels,
                     reporter: reporter.clone(),
@@ -260,6 +262,7 @@ impl Services<'_> {
                 });
                 let runner = RunnerSupervisor {
                     runner: self.runner,
+                    filter,
                     mcp: self.mcp,
                     pause: self.runner_pause,
                     reporter,

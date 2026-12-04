@@ -1,8 +1,19 @@
 //! Share the argument lists used to start and dispatch the runner helpers.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+#[cfg(target_os = "linux")]
+use std::process;
 
 use runner_core::HelperCommands;
+
+/// Find one executable path for the MCP file and both runner helpers.
+pub(super) fn launch_path(executable: &Path) -> PathBuf {
+    #[cfg(target_os = "linux")]
+    if executable.to_str().is_none() {
+        return PathBuf::from(format!("/proc/{}/exe", process::id()));
+    }
+    executable.to_owned()
+}
 
 /// Commands registered with the runner and understood by the Mokly binary.
 pub fn helper_commands(program: PathBuf) -> HelperCommands {

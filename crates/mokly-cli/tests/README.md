@@ -82,10 +82,12 @@ home. It sends one screen request through the link to the bundled serve.
 The stub of that turn calls both helpers of the real binary. It also records
 the fixed origin from the `mokly` server entry. The test checks that serve
 answers on that origin, and that serve refuses a `Host` that is not a loopback
-name. The test then stops the binary with `SIGTERM`. The process tests set
-`PATH` themselves: the stub folder, when the test has one, then `/usr/bin` and
-`/bin`. So the runner finds the stub program, and no `claude` that the
-developer installed in another folder.
+name. The test then stops the binary with `SIGTERM`. The process tests start
+the child's `PATH` with a private folder that links to the test's `git`.
+When a test uses the Claude stub, that folder also links to the interpreter
+that `python3` reports through `sys.executable`. The stub folder comes next.
+The rest of the child path includes the absolute folders from the test's
+`PATH` that have no `claude`.
 [`connect/stderr_tests.rs`](./connect/stderr_tests.rs) runs the real binary
 with a shell script as the checkout's CLI. The script writes the code and the
 link token on serve's stderr, also in the last line before an exit and during

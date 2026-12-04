@@ -204,21 +204,20 @@ fn prepare(
             return None;
         }
     };
-    let folder = StateFolder {
+    let ids: &dyn MachineIds = &StateFolder {
         path: state::location(
             platform,
             env::var_os("XDG_STATE_HOME").as_deref().map(Path::new),
             env::var_os("HOME").as_deref().map(Path::new),
         ),
     };
-    let ids: &dyn MachineIds = &folder;
-    let (machine_id, persistent) = match ids.load() {
-        Ok(id) => (id, folder.path.as_deref()),
+    let machine_id = match ids.load() {
+        Ok(id) => id,
         Err(_) => {
             let detail = redactor
                 .safe("Connect could not use the machine ID file. This run uses a temporary ID.");
             output.stderr(&warning_line(style, &detail, false));
-            (state::random_id(), None)
+            state::random_id()
         }
     };
     let checkout_id = state::checkout_id(&machine_id, &checkout.root, &checkout.config_path);
@@ -236,7 +235,7 @@ fn prepare(
         source: ServeSource::Bundled,
     };
     let lookup: &dyn ClaudeLookup = &PathClaude;
-    let runner = match RunnerInputs::new(persistent, &checkout_id, lookup.find()) {
+    let runner = match RunnerInputs::new(lookup.find()) {
         Ok(inputs) => Some(inputs),
         Err(error) => {
             let detail = redactor.safe(&format!(

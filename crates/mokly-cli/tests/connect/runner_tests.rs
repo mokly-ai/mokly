@@ -1,10 +1,5 @@
 //! Exercise real runner offers, turns, replay, and MCP registration over the link.
 
-use std::fs;
-use std::path::PathBuf;
-use std::sync::Arc;
-
-use mokly_cli::connect::runner::supervisor::ComposedRunner;
 use mokly_link::host::HostClose;
 use mokly_link::wire::status::ServeState;
 use runner_agents::CLAUDE_VERSION;
@@ -14,25 +9,21 @@ use runner_core::protocol::turn_events::TurnEndState;
 use runner_core::protocol::turns::Agent;
 use runner_core::protocol::wire::Count;
 use serde_json::json;
-use tempfile::TempDir;
 
-use super::claude;
-use super::doubles::{Running, prepared};
-use super::host::{ExchangeReply, TestHost, UpgradeReply};
+use super::claude::{self, ClaudeMode};
+use super::host::UpgradeReply;
 use super::http::guarded;
 use super::run_tests::next_serve;
 use super::runner_backend::{
-    accept, completed, hello, numbered, open, ready, turn, turn_end, welcome,
+    accept, completed, hello, numbered, open, open_with_request, ready, turn, turn_end, welcome,
 };
-use super::serve_double::Started;
-
-const UNUSED_GATEWAY: &str = "http://127.0.0.1:9/v1/model/claude";
+use super::runner_fixture::{Fixture, UNUSED_GATEWAY, agent_lines, finish, host, offered};
 
 #[tokio::test]
 async fn connect_runner_hello_reaches_the_receiver_with_checkout_and_claude() {
     guarded(async {
         let mut host = host(vec![UpgradeReply::Open]).await;
-        let fixture = Fixture::start(&host.endpoint, true);
+        let fixture = Fixture::start(&host.endpoint, Some(ClaudeMode::Complete));
         let mut run = fixture.run;
         let serve = run.starts.recv().await.unwrap();
         let link = host.opened.recv().await.unwrap();
@@ -66,7 +57,7 @@ async fn connect_runner_hello_reaches_the_receiver_with_checkout_and_claude() {
 async fn connect_runner_completes_two_threads_on_one_channel() {
     guarded(async {
         let mut host = host(vec![UpgradeReply::Open]).await;
-        let fixture = Fixture::start(&host.endpoint, true);
+        let fixture = Fixture::start(&host.endpoint, Some(ClaudeMode::Complete));
         let mut run = fixture.run;
         let serve = run.starts.recv().await.unwrap();
         let link = host.opened.recv().await.unwrap();
@@ -110,11 +101,11 @@ async fn connect_runner_completes_two_threads_on_one_channel() {
 async fn connect_runner_replays_unconfirmed_events_after_socket_reconnect() {
     guarded(async {
         let mut host = host(vec![UpgradeReply::Open, UpgradeReply::Open]).await;
-        let fixture = Fixture::start(&host.endpoint, true);
+        let fixture = Fixture::start(&host.endpoint, Some(ClaudeMode::Complete));
         let mut run = fixture.run;
         let serve = run.starts.recv().await.unwrap();
         let first = host.opened.recv().await.unwrap();
-        let transport = open(first.link.as_ref()).await;
+        let (transport, request) = open_with_request(first.link.as_ref()).await;
         let first_hello = hello(transport.as_ref()).await;
         welcome(transport.as_ref(), &first_hello, Count::ZERO).await;
         let mut unconfirmed = vec![numbered(transport.as_ref()).await];
@@ -133,6 +124,18 @@ async fn connect_runner_replays_unconfirmed_events_after_socket_reconnect() {
             }
         }
         assert_eq!(unconfirmed[0].header.event_number.get(), 1);
+        request.close(transport.as_ref()).await;
+
+        let reopened = open(first.link.as_ref()).await;
+        let reopened_hello = hello(reopened.as_ref()).await;
+        assert_eq!(reopened_hello.stream_id, first_hello.stream_id);
+        assert_eq!(
+            reopened_hello.process_start_id,
+            first_hello.process_start_id
+        );
+        welcome(reopened.as_ref(), &reopened_hello, Count::ZERO).await;
+        assert_eq!(numbered(reopened.as_ref()).await, unconfirmed[0]);
+
         first.link.close(HostClose::ShuttingDown);
         let second = host.opened.recv().await.unwrap();
         let transport = open(second.link.as_ref()).await;
@@ -153,7 +156,7 @@ async fn connect_runner_replays_unconfirmed_events_after_socket_reconnect() {
 async fn connect_runner_uses_the_same_mcp_origin_before_ready_and_after_restart() {
     guarded(async {
         let mut host = host(vec![UpgradeReply::Open]).await;
-        let fixture = Fixture::start(&host.endpoint, true);
+        let fixture = Fixture::start(&host.endpoint, Some(ClaudeMode::Complete));
         let mut run = fixture.run;
         let serve = run.starts.recv().await.unwrap();
         let link = host.opened.recv().await.unwrap();
@@ -173,7 +176,7 @@ async fn connect_runner_uses_the_same_mcp_origin_before_ready_and_after_restart(
             .await
             .unwrap();
         assert_eq!(turn_end(transport.as_ref()).await.1, TurnEndState::Finished);
-        let checkout = fixture.root.path().join("checkout");
+        let checkout = fixture.checkout;
         let before = claude::record(&checkout)["mokly"].clone();
         assert_eq!(before["command"], json!(fixture.executable));
         assert_eq!(before["args"], json!(["mcp"]));
@@ -224,7 +227,7 @@ async fn connect_runner_uses_the_same_mcp_origin_before_ready_and_after_restart(
 async fn connect_runner_reports_claude_not_offered_when_missing() {
     guarded(async {
         let mut host = host(vec![UpgradeReply::Open]).await;
-        let fixture = Fixture::start(&host.endpoint, false);
+        let fixture = Fixture::start(&host.endpoint, None);
         let mut run = fixture.run;
         let serve = run.starts.recv().await.unwrap();
         let link = host.opened.recv().await.unwrap();
@@ -239,54 +242,4 @@ async fn connect_runner_reports_claude_not_offered_when_missing() {
         finish(run, serve).await;
     })
     .await;
-}
-
-struct Fixture {
-    run: Running,
-    root: TempDir,
-    checkout_id: String,
-    executable: PathBuf,
-}
-
-impl Fixture {
-    fn start(endpoint: &str, with_claude: bool) -> Self {
-        let root = TempDir::new().unwrap();
-        let checkout = root.path().join("checkout");
-        fs::create_dir(&checkout).unwrap();
-        let mut prepared = prepared(endpoint);
-        prepared.checkout.root = checkout.clone();
-        prepared.checkout.config = checkout.join("mokly.config.json");
-        prepared.runner.as_mut().unwrap().claude =
-            with_claude.then(|| claude::install(&root.path().join("bin"), false));
-        let checkout_id = prepared.checkout_id.clone();
-        let executable = prepared.bundled.executable.clone();
-        Self {
-            run: Running::start_with_runner(prepared, Arc::new(ComposedRunner)),
-            root,
-            checkout_id,
-            executable,
-        }
-    }
-}
-
-async fn host(upgrades: Vec<UpgradeReply>) -> TestHost {
-    TestHost::start(vec![ExchangeReply::Accept], upgrades).await
-}
-
-async fn finish(mut run: Running, serve: Started) {
-    run.stop.request();
-    serve.finish().await;
-    assert_eq!((&mut run.task).await.unwrap(), 0);
-}
-
-fn agent_lines(run: &Running) -> Vec<String> {
-    run.output
-        .lines(false)
-        .into_iter()
-        .filter(|line| line.starts_with("Mokly connect agent "))
-        .collect()
-}
-
-fn offered() -> String {
-    format!("Mokly connect agent claude {CLAUDE_VERSION}: offered\n")
 }

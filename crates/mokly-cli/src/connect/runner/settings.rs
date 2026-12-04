@@ -4,7 +4,7 @@ use std::env;
 use std::fs::Permissions;
 use std::io;
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use runner_core::protocol::ids::{RootId, RunnerId};
 use runner_core::{
@@ -47,23 +47,15 @@ pub struct RunnerInputs {
 }
 
 impl RunnerInputs {
-    /// Use persistent state only when the machine identifier was persisted.
-    pub fn new(
-        state_folder: Option<&Path>,
-        checkout_id: &str,
-        claude: Option<PathBuf>,
-    ) -> io::Result<Self> {
+    /// Own the private runner state and MCP file for one Connect invocation.
+    pub fn new(claude: Option<PathBuf>) -> io::Result<Self> {
         let run_folder = Builder::new()
             .prefix("mokly-connect-")
             .permissions(Permissions::from_mode(0o700))
             .tempdir()?;
-        let state_file = match state_folder {
-            Some(folder) => folder.join("runner").join(checkout_id).join("state.json"),
-            None => run_folder.path().join("runner-state.json"),
-        };
         Ok(Self {
             claude,
-            state_file,
+            state_file: run_folder.path().join("runner-state.json"),
             mcp_file: run_folder.path().join("mcp.json"),
             _run_folder: run_folder,
         })

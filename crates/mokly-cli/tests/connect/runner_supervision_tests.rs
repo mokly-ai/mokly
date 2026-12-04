@@ -11,7 +11,7 @@ use http::{Request, StatusCode};
 use mokly_cli::connect::runner::supervisor::EmbeddedRunner;
 use mokly_link::socket::{Close, CloseCode, LinkEnd};
 use mokly_link::wire::status::{ServeState, StatusLine};
-use runner_core::{Connector, Error, HelperCommands, Settings, Shutdown};
+use runner_core::{Connector, Error, HelperCommands, OutputFilter, Settings, Shutdown};
 use tokio::sync::{mpsc, oneshot};
 
 use super::doubles::{Running, prepared};
@@ -101,6 +101,7 @@ impl EmbeddedRunner for FailOnce {
         _: Settings,
         _: Arc<dyn Connector>,
         _: HelperCommands,
+        _: Arc<OutputFilter>,
         shutdown: Shutdown,
     ) -> Result<(), Error> {
         self.started.send(()).unwrap();
@@ -121,6 +122,7 @@ impl EmbeddedRunner for HoldStop {
         _: Settings,
         _: Arc<dyn Connector>,
         _: HelperCommands,
+        _: Arc<OutputFilter>,
         shutdown: Shutdown,
     ) -> Result<(), Error> {
         shutdown.await;

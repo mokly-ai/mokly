@@ -8,6 +8,7 @@ use hyper::body::Incoming;
 use hyper::service::service_fn;
 use mokly_link::host::HostLink;
 use runner_core::protocol::turn_events::TurnEndState;
+use runner_core::protocol::turns::Agent;
 use runner_core::protocol::wire::Count;
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
@@ -48,12 +49,15 @@ pub(super) async fn exercise_helpers(link: &dyn HostLink, checkout: &Path) {
     .await;
     let base = format!("http://{}", gateway.address);
     let transport = open(link).await;
-    welcome(
-        transport.as_ref(),
-        &hello(transport.as_ref()).await,
-        Count::ZERO,
-    )
-    .await;
+    let hello = hello(transport.as_ref()).await;
+    assert!(
+        hello
+            .agents
+            .iter()
+            .any(|offer| offer.agent == Agent::Claude),
+        "the child PATH must let Claude start"
+    );
+    welcome(transport.as_ref(), &hello, Count::ZERO).await;
     ready(transport.as_ref()).await;
     transport
         .send(&turn(

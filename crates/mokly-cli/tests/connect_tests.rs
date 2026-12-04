@@ -17,14 +17,24 @@ mod host;
 mod http;
 #[path = "connect/origin_tests.rs"]
 mod origin_tests;
+#[path = "connect/process_path.rs"]
+mod process_path;
 #[path = "connect/process_runner.rs"]
 mod process_runner;
+#[path = "connect/process_state_tests.rs"]
+mod process_state_tests;
 #[path = "connect/process_tests.rs"]
 mod process_tests;
 #[path = "connect/run_tests.rs"]
 mod run_tests;
 #[path = "connect/runner_backend.rs"]
 mod runner_backend;
+#[path = "connect/runner_config_tests.rs"]
+mod runner_config_tests;
+#[path = "connect/runner_fixture.rs"]
+mod runner_fixture;
+#[path = "connect/runner_shutdown_tests.rs"]
+mod runner_shutdown_tests;
 #[path = "connect/runner_supervision_tests.rs"]
 mod runner_supervision_tests;
 #[path = "connect/runner_tests.rs"]
