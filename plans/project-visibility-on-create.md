@@ -458,8 +458,8 @@ Depends on: 1, 2, 3
 Depends on: every other milestone
 
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Commit with Conventional Commits and push the branch.
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
@@ -471,3 +471,9 @@ Depends on: every other milestone
       and the follow-up items that the change adds.
 - The review findings are in
   `.context/reviews/calummoore/public-private-choice-95pl/findings.md`.
+- The gate on `fc86bccfa` passed every suite that this machine can run. The
+  `cloud-terraform`, `cloud-helm` and `cloud-toolchain-pins` suites, and two
+  Helm tests of `cloud-infrastructure`, need Terraform and Helm, which this
+  machine lacks. CI runs them on the pull request. The logs are in
+  `.context/project-visibility-on-create/`.
+- The pull request waits for decision 4.
