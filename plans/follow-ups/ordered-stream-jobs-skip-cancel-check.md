@@ -136,13 +136,11 @@
     with the cancel skip and the stop skip in its own task. C here moves
     those skips into the scheduler, and removes them from that task too.
     Neither item waits for the other.
-  - `plans/follow-ups/stream-forwarders-untested.md`: both change
-    `RenderWorkers::comparison_stream` and `comparison_tasks` and their
-    wrapper forwards.
-  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its
-    option B removes the default bodies of the same scheduler methods. Until
-    then, a wrapper above `CancellableWorkers` that drops a forward runs the
-    jobs serially and skips the check that C adds.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: both
+    change `RenderWorkers::comparison_stream` and `comparison_tasks` and their
+    wrapper forwards. Its option B removes the default bodies of these
+    scheduler methods. Until then, a wrapper above `CancellableWorkers` that
+    drops a forward runs the jobs serially and skips the check that C adds.
   - `plans/follow-ups/indexed-results-helper.md`: its helper would own the
     projection's failure skip, and it leaves the cancel skip to C. Until C
     lands, the helper runs the caller's check before each job, and C removes

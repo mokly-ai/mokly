@@ -1,11 +1,15 @@
 # Stabilize the Vite native child rebuild test
 
-- **Severity:** Medium. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-27, from the CI of pull request #605, a plan-only change
   that could not cause the failure.
 - **Location:** `crates/mokly-cli/tests/serve_js/watch_tests.rs:106`, the test
-  `vite_rebuild_evaluates_an_edited_native_child_behind_an_unchanged_entry`.
+  `vite_rebuild_evaluates_an_edited_native_child_behind_an_unchanged_entry`,
+  with its wait at line 102, which calls `ready` at
+  `crates/mokly-cli/tests/serve_js/support.rs:184`.
+- **Reason:** Each branch that met the failure left the test and the Serve
+  watch of native children unchanged, so the fix lies outside its scope.
 
 - **Source:** Implementation.
 - **Category:** Test.
@@ -41,6 +45,14 @@
     `1a86f5182`. The test and native-child watch code match the Storybook
     parent `3e77c1a47`. The isolated rerun and the repository suite rerun
     passed.
+  - On 2026-12-04 the test failed once in the macOS native job of
+    [CI run 47385451091](https://github.com/mokly-ai/mokly/actions/runs/47385451091),
+    [job 145224543453](https://github.com/mokly-ai/mokly/actions/runs/47385451091/job/145224543453),
+    at commit `4aadc5d2c` of pull request #720. It gave the same panic at
+    `watch_tests.rs:106:5`, with `>Before</h1>` in the document. It was the
+    only failed test of the job. Nobody reran the job. The commit changes
+    neither the test nor the Serve watch of native children. At commit
+    `49416ef48`, line 106 holds the same assertion.
   - Suspected source: the wait accepts the first new revision that holds any
     `</h1>`. A revision that starts before the edit reaches the native child
     can render the old label. Nobody confirmed it.
@@ -61,10 +73,16 @@
 - **Wider fix:** None. The `testing` skill already requires an explicit
   readiness signal.
 - **Previous examples:** `plans/follow-ups/flaky-postcss-context-release.md`.
+- **Related:**
+  - `plans/follow-ups/installed-module-watch-paths.md`: the same test. That
+    item keeps it as the regression of the worker replacement for a changed
+    native dependency, and each of its fixes must keep the assertion that the
+    edited child renders `After`. A here keeps that assertion too. Neither
+    item waits for the other.
 - **Recommendation:** A. The wait condition matches the old document too, so
   a readiness fix is likely, and the reproduction confirms the source first.
-- **Action:** fix after merge, apply A, because the failure is outside the
-  scope of #605 and it passed on rerun.
+- **Action:** fix after merge, apply A, because each branch that met the
+  failure left the test and the Serve watch of native children unchanged.
 - **Work:**
   - Repeat the test on macOS or Linux until it fails, and record the pass counts under
     `.context/`.

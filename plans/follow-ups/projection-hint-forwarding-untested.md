@@ -27,10 +27,9 @@
 - **Previous examples:** None found before this item. `plans/follow-ups/api-worker-pause-wiring-untested.md`, of the same day, records the same class in Mokly Cloud: wiring that a change can remove while every test still passes.
 - **Related:**
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: the same file, `cancelled_work.rs`, and the same class, a wrapper duty that fails with no sign.
-  - `plans/follow-ups/stream-forwarders-untested.md`: the same class of untested forwarder.
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: the same
-    class, and the same kind of fix, a default body removed from an internal
-    trait.
+    class of untested forwarder, and the same kind of fix, a default body
+    removed from an internal trait.
   - `plans/follow-ups/windows-base-names-bypass-the-walk.md`: the same
     class, a `SourceTree` method that each wrapper must forward to `GitTree`,
     in the same files. On 2026-12-04, the branch

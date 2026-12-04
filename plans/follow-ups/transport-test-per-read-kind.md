@@ -2,9 +2,9 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-02, from round 2 of the review of the branch `calummoore/element-inspection-host-transport-m10-cin5`, the blocked wider fix E of finding 10.
+- **Added:** 2026-12-02, from round 2 of the review of the branch `calummoore/element-inspection-host-transport-m10-cin5`, the blocked wider fix E of finding 10. Updated on 2026-12-04 on the branch `calummoore/json-data-views-mm0d`, after a call on the compile-time checks of internal code.
 - **Location:** `packages/app/src/_tests_/viewer/viewer-transport.test.ts`, the tests "a private viewer read that succeeds sends the cookie and needs no renewal", "a private viewer read renews after 401 and returns the repeated response", "a second 401 ends a private viewer read after one renewal", "a refused viewer renewal fails the read without fetching again", and "an aborted viewer read makes no second request after a shared renewal". `packages/viewer/src/host/types.ts:130-134`, the `ViewerRead` type.
-- **Reason:** The fix adds a test for a whole class of defect and a new typecheck failure, which only the user may approve.
+- **Reason:** The fix adds a test for a whole class of defect, which only the user may approve.
 - **Category:** Test.
 
 - **Terms:**
@@ -17,12 +17,13 @@
   - Mokly Cloud's transport is `viewerTransport` at `packages/app/src/viewer/catalogue-source.web.ts:200-210`. It ignores the read kind and the path, sends the cookie, and renews once after a 401.
   - Since 2026-12-02, `viewer-transport.test.ts` runs the success case and the renewal case for a comparison read and for a previous-version read, at lines 55-93. The second-401 case, the refused-renewal case, and the aborted case use only the comparison read. Each kind gets its cases by hand.
   - Milestone 7 of `plans/element-inspection.md` adds reads of kind `"element-map"`, at `mokly-viewer/elements/{document key}.json` (`docs/protocol/mokly-element-map-routes.md:8`). No case covers that kind yet.
+  - On 2026-12-04 the orchestrator of the element inspection work decided that each compile-time check of internal code that no product input can reach is a contract of the code. It is not a build error, rejection, gate, or stricter validation of the product. The call covers required trait methods, exhaustive destructures, exhaustive matches, and derived traits. This item uses it for a typecheck that a test table names each read kind. A lint and a test for the class still need the user. Reason: the compiler enforces such a check on internal code, and no input of a Mokly user meets it.
 - **Problem:** A new read kind gets no transport case unless someone adds one. A later transport change that treats that kind differently passes every test.
 - **Impact if no action:** A future read kind, such as the element maps, can lose the catalogue cookie in Mokly Cloud while every test passes.
 - **Root question:** How does Mokly Cloud prove that every read kind carries the catalogue cookie?
 - **Options:**
   - **A.** Add each kind's cases by hand when that kind's reads arrive. Cost: it depends on each later change remembering the cases. Effort: Small.
-  - **B.** Give the cases one entry for each read kind, in a table typed `satisfies Record<ViewerRead["kind"], URL>`. Run all five cases for each entry. A new kind then fails the typecheck until the table has its entry. The `cloud-typecheck` suite of `cargo xtask check` runs `npm run cloud:typecheck`, which includes `packages/app`, and the test runner `tsx` does not typecheck. Cost: a test for the class and a new build error. Effort: Small.
+  - **B.** Give the cases one entry for each read kind, in a table typed `satisfies Record<ViewerRead["kind"], URL>`. Run all five cases for each entry. A new kind then fails the typecheck until the table has its entry. The `cloud-typecheck` suite of `cargo xtask check` runs `npm run cloud:typecheck`, which includes `packages/app`, and the test runner `tsx` does not typecheck. Under the call of 2026-12-04 in the Background, that typecheck is a contract of the code, not a new build error. Cost: a test for the class, which still needs the user. Effort: Small.
   - **C.** Add one contract suite that opens each authenticated read path through the real Cloud host in a browser, as each path arrives. Cost: a browser test for the class, and a publication with each kind of entry. Effort: Medium.
 - **Left out:**
   - A structural fix in the transport, such as a type that hides the kind, cannot stop a later change from filtering by path.
@@ -34,4 +35,4 @@
   - `plans/follow-ups/host-hover-names-no-element-outside-inspect.md`, same read kind: Cal chose option C there on 2026-12-04, so the viewer reads the map of each shown frame while a host listens to hover or click. These reads have the kind `element-map`, and they go through the host transport when the host gives one. Neither answer depends on the other.
   - `plans/follow-ups/control-preview-map-has-no-address.md`, same read kind: Cal chose option E there, with the path of its option A, on 2026-12-04, which adds a read of a control preview's map, a read of the kind `element-map`. Only the standalone shell that Serve delivers builds controls, so no host transport carries that read, and neither answer depends on the other.
 - **Recommendation:** B. It costs little, and it covers the element map reads before they exist.
-- **Action:** ask the user, because B adds a test for a whole class of defect and a new typecheck failure. The `decisions-and-findings` skill of the shared skills repository blocks both until the user approves them (`references/outcomes.md`, section "Blocked options").
+- **Action:** ask the user, because B adds a test for a whole class of defect. The `decisions-and-findings` skill of the shared skills repository blocks such a test until the user approves it (`references/outcomes.md`, section "Blocked options").
