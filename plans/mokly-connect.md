@@ -465,7 +465,8 @@ Each item is my call of 2026-12-02.
   cloud may depend on Mokly, so both sides share one implementation, as the
   sidecar and the backend share the turn token format.
 - **Limits.** The machine allows 100 concurrent streams. Each stream window
-  and the connection window are 1 MiB. A header list holds at most 64 KiB.
+  is 1 MiB, and the connection window is 16 MiB (changed on 2026-12-04, see
+  "Wire details of the docs"). A header list holds at most 64 KiB.
   The runner channel keeps the runner limit of 8 MiB for each message. A
   slow reader then slows only its own stream.
 - **Versions.** The exchange carries the link protocol version. A host
@@ -806,7 +807,8 @@ Depends on: 8
 - [ ] Add the cap for each process of decision 19 E as a deployment setting.
       A replica at its cap refuses the upgrade with 503 `unavailable`. Set
       its default from a measurement of the memory of one busy link, an
-      8 MiB runner message and the 1 MiB windows included, against the memory
+      8 MiB runner message, the 1 MiB stream windows and the 16 MiB connection
+      windows included, against the memory
       limit of the API container. Save the measurement under
       `.context/mokly-connect/`.
 - [ ] Test a replica restart: the link comes back on another replica, its

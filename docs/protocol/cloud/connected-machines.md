@@ -164,7 +164,7 @@ path stays in use.
 Each API process has a cap on its links, as a deployment setting. A replica
 at its cap refuses an upgrade with 503 `unavailable`, and `mokly connect`
 retries after its delay. The default of the cap comes from a measurement of
-the memory of one busy link, its 1 MiB windows and one runner message of the
+the memory of one busy link, its 1 MiB stream windows and 16 MiB connection windows and one runner message of the
 largest size included, against the memory limit of the API container.
 
 Decision: a cap for each process and the exchange rate window. No cap for
