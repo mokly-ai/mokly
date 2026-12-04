@@ -57,5 +57,9 @@ mod select_tests;
 mod serve_double;
 #[path = "connect/shutdown_tests.rs"]
 mod shutdown_tests;
+#[path = "connect/signal_fixture.rs"]
+mod signal_fixture;
+#[path = "connect/signal_tests.rs"]
+mod signal_tests;
 #[path = "connect/stderr_tests.rs"]
 mod stderr_tests;

@@ -42,6 +42,7 @@ use {
     mokly_link::wire::exchange::Platform,
     mokly_link::wire::status::ServeSource,
     mokly_platform::processes::{ProcessGroups, SystemProcessGroups},
+    mokly_sidecar::process_clock::SystemClock,
     tracing_subscriber::{Registry, layer::SubscriberExt},
 };
 
@@ -138,7 +139,7 @@ pub(super) fn run(
     };
     let lifecycle: &dyn Lifecycle = &CommandLifecycle {
         command: &command,
-        signals: &SystemSignals,
+        signals: &SystemSignals::new(Arc::new(SystemClock::new())),
         warnings,
     };
     ExitCode::from(lifecycle.run(prepared, style, redactor, output))

@@ -2,11 +2,9 @@
 
 use std::fs;
 use std::future::ready;
-use std::path::Path;
 use std::sync::Arc;
 
 use futures_util::StreamExt;
-use mokly_cli::connect::run::Prepared;
 use mokly_link::socket::{LinkEnd, Lost};
 use mokly_link::wire::status::{ServeState, StatusLine};
 use tokio::sync::{mpsc, oneshot};
@@ -15,8 +13,9 @@ use tokio_util::sync::CancellationToken;
 use super::doubles::{IdleRunner, prepared};
 use super::host::{ExchangeReply, TestHost, UpgradeReply};
 use super::http::guarded;
-use super::lifecycle_fixture::{AgentDrop, HeldRunner, RunningLifecycle};
+use super::lifecycle_fixture::{AgentDrop, HeldRunner, RunningLifecycle, run_folder};
 use super::run_tests::next_serve;
+use super::signal_fixture::ControlledSignals;
 
 #[tokio::test]
 async fn connect_second_signal_ends_while_the_stop_is_held_and_drops_each_agent() {
@@ -36,14 +35,15 @@ async fn connect_second_signal_ends_while_the_stop_is_held_and_drops_each_agent(
             still_stopping: still_stopping.clone(),
             agent_drop: agent_drop.clone(),
         });
-        let mut run = RunningLifecycle::start(inputs, runner, second_delivered, agent_drop);
+        let (source, signals, _deliveries) = ControlledSignals::channel(second_delivered);
+        let mut run = RunningLifecycle::start(inputs, runner, Box::new(source), agent_drop);
         let _serve = run.starts.recv().await.unwrap();
         let link = host.opened.recv().await.unwrap();
         let mut status = link.link.open_status().await.unwrap();
         assert_eq!(next_serve(&mut status).await, ServeState::Starting);
         assert_eq!(agent_started.recv().await, Some(()));
 
-        run.signals.send(()).unwrap();
+        signals.send(0).unwrap();
         // Keep the status stream open through socket shutdown to avoid a host stream reset.
         let goodbye = (&mut status)
             .filter(|line| ready(*line == StatusLine::Goodbye))
@@ -56,7 +56,7 @@ async fn connect_second_signal_ends_while_the_stop_is_held_and_drops_each_agent(
             Err(oneshot::error::TryRecvError::Empty)
         );
 
-        run.signals.send(()).unwrap();
+        signals.send(1_000).unwrap();
         let finished = tokio::select! {
             result = &mut run.finished => Some(result.unwrap()),
             _ = still_stopping.cancelled() => None,
@@ -92,10 +92,11 @@ async fn connect_warns_with_the_cause_when_it_cannot_delete_the_run_folder() {
         fs::remove_dir(&run_folder).unwrap();
         fs::write(&run_folder, "").unwrap();
 
+        let (source, _signals, _deliveries) = ControlledSignals::channel(CancellationToken::new());
         let mut run = RunningLifecycle::start(
             inputs,
             Arc::new(IdleRunner),
-            CancellationToken::new(),
+            Box::new(source),
             Arc::new(AgentDrop::default()),
         );
         let finished = (&mut run.finished).await.unwrap();
@@ -119,8 +120,4 @@ async fn connect_warns_with_the_cause_when_it_cannot_delete_the_run_folder() {
         );
     })
     .await;
-}
-
-fn run_folder(inputs: &Prepared) -> &Path {
-    inputs.runner.as_ref().unwrap().state_file.parent().unwrap()
 }

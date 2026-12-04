@@ -3,6 +3,7 @@
 use std::future;
 
 use futures_util::StreamExt;
+use mokly_cli::connect::stop::SIGNAL_COPY_WINDOW;
 use mokly_link::wire::status::StatusLine;
 use runner_core::protocol::events::{BuiltinEvent, Event};
 use runner_core::protocol::wire::Count;
@@ -10,7 +11,7 @@ use rustix::process::Signal;
 use tempfile::TempDir;
 use tokio::io::AsyncReadExt;
 use tokio::net::TcpListener;
-use tokio::time::timeout;
+use tokio::time::{sleep, timeout};
 
 use super::claude::{self, ClaudeMode};
 use super::host::{ExchangeReply, TestHost, UpgradeReply};
@@ -71,6 +72,8 @@ async fn connect_sighup_then_sigint_kills_the_active_agent_and_removes_the_run_f
             Some(StatusLine::Goodbye),
             "status ended before goodbye"
         );
+        // The binary uses a real clock. Let the first signal's copy window end.
+        sleep(SIGNAL_COPY_WINDOW).await;
         child.signal(Signal::INT);
         assert_eq!(child.wait().await.code(), Some(0));
         (child, monitor, run_folder)

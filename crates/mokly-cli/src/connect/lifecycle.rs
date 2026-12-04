@@ -1,5 +1,8 @@
 //! Own the runtime, terminal signals, and final cleanup of a Connect run.
 //!
+//! The signal source starts before the runtime and stays registered through
+//! run folder cleanup. It can collect signals while the command thread blocks.
+//!
 //! After the command returns, the lifecycle gives the runtime up to one
 //! second to drop its tasks. Dropping a runner agent task ends its process
 //! group. The lifecycle deletes the run folder after this wait.
@@ -16,7 +19,7 @@ use crate::redaction::Redactor;
 
 use super::lines::Output;
 use super::run::{ConnectRun, Prepared};
-use super::signals::SignalSource;
+use super::signals::{SignalSource, StopSignals};
 use super::stop::Stop;
 use super::warnings::WarningSink;
 
@@ -50,20 +53,13 @@ impl Lifecycle for CommandLifecycle<'_> {
         redactor: &Redactor,
         output: Arc<dyn Output>,
     ) -> u8 {
-        let status = match Builder::new_multi_thread()
-            .worker_threads(2)
-            .enable_all()
-            .build()
-        {
-            Ok(runtime) => {
-                let status = runtime.block_on(self.run_command(&prepared, style, redactor, output));
-                runtime.shutdown_timeout(Duration::from_secs(1));
-                status
-            }
+        let mut signals = self.signals.open();
+        let status = match signals.as_mut() {
+            Ok(signals) => self.run_command(&prepared, style, redactor, output, signals.as_mut()),
             Err(_) => {
                 output.stderr(&style.error(
                     Code::ServerFailed,
-                    "The Connect runtime could not start.",
+                    "Connect could not handle terminal signals.",
                     redactor,
                 ));
                 1
@@ -81,27 +77,36 @@ impl Lifecycle for CommandLifecycle<'_> {
 }
 
 impl CommandLifecycle<'_> {
-    async fn run_command(
+    fn run_command(
         &self,
         prepared: &Prepared,
         style: &Style,
         redactor: &Redactor,
         output: Arc<dyn Output>,
+        signals: &mut dyn StopSignals,
     ) -> u8 {
-        let Ok(mut signals) = self.signals.open() else {
+        let Ok(runtime) = Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()
+        else {
             output.stderr(&style.error(
                 Code::ServerFailed,
-                "Connect could not handle terminal signals.",
+                "The Connect runtime could not start.",
                 redactor,
             ));
             return 1;
         };
-        let stop = Stop::default();
-        let mut command = pin!(self.command.run(prepared, style, redactor, output, &stop));
-        tokio::select! {
-            biased;
-            _ = stop.follow(signals.as_mut()) => command.await,
-            status = &mut command => status,
-        }
+        let status = runtime.block_on(async {
+            let stop = Stop::default();
+            let mut command = pin!(self.command.run(prepared, style, redactor, output, &stop));
+            tokio::select! {
+                biased;
+                _ = stop.follow(signals) => command.await,
+                status = &mut command => status,
+            }
+        });
+        runtime.shutdown_timeout(Duration::from_secs(1));
+        status
     }
 }

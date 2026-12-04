@@ -702,16 +702,24 @@ changed.
   connect values, and its `take_connect_endpoint` removes `MOKLY_CONNECT_CODE`
   and `MOKLY_ENDPOINT` from the process environment before any thread starts.
 - [`src/connect/lifecycle.rs`](./src/connect/lifecycle.rs) defines `Lifecycle`
-  and `CommandLifecycle`. `CommandLifecycle` builds the runtime with 2 worker
-  threads, opens the stop signals inside it, and runs the command with them.
-  After the command returns, it gives the runtime up to one second to drop
-  every task, which ends each agent process of the runner. It then deletes the
-  run folder, and it writes the cause of a failed deletion through the current
-  redacting reporter of `WarningSink`.
+  and `CommandLifecycle`. `CommandLifecycle::run` opens the stop signals before
+  it builds the runtime with 2 worker threads, and it runs the command in that
+  runtime with those signals. After the command returns, it gives the runtime
+  up to one second to drop its tasks. Each agent task that the runtime drops
+  ends its agent process group. When the runtime does not drop an agent task
+  in that second, the agent process group of that task can keep running after
+  `connect` exits. Then `run` deletes the run folder, and it writes the cause
+  of a failed deletion through the current redacting reporter of
+  `WarningSink`. It keeps the stop signals open until after the deletion.
 - [`src/connect/signals.rs`](./src/connect/signals.rs) defines `StopSignals`,
-  the source of stop signals for one run, `SignalSource`, which opens that
-  source inside the runtime, and `SystemSignals`, the Unix source of `SIGINT`,
-  `SIGTERM`, and `SIGHUP`. A test passes its own `SignalSource`.
+  the stop signals of one run, and `SignalSource`, which opens them.
+  `StopSignals::next` returns the time of the next delivery in milliseconds,
+  or `None` when the source ends. `SystemSignals` is the Unix source, and its
+  `new` takes a monotonic `Clock`. Its `open` registers `SIGINT`, `SIGTERM`,
+  and `SIGHUP` with `signal-hook` and reads them on its own thread. That
+  thread stamps each delivery with the time of the clock and queues it. The
+  queue keeps each delivery and its time while the thread that runs the
+  command is busy. A test passes its own `SignalSource` or its own `Clock`.
 - [`src/connect/run.rs`](./src/connect/run.rs) defines `Prepared`, the checked
   inputs, `Services`, the injected boundaries, and `ConnectRun`, which
   `Services` implements. `Services` opens the fixed origin and exchanges the
@@ -789,7 +797,9 @@ changed.
   serve and runner supervisors, the warning layer, and each child process write
   their warnings and serve's stderr through it.
   [`src/connect/stop.rs`](./src/connect/stop.rs) defines `Stop`. Its `follow`
-  turns the first stop signal into a stop request and the second into a forced
+  turns the first stop signal into a stop request. A signal that arrives less
+  than `SIGNAL_COPY_WINDOW` (one second) after the first is a copy of it, and
+  `follow` ignores it. The first signal at or after that window forces the
   stop. [`src/connect/platform.rs`](./src/connect/platform.rs) maps the
   operating system to the exchange platform.
 

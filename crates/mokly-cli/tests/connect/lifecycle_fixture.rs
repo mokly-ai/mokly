@@ -1,8 +1,7 @@
-//! Run the Connect lifecycle on its own thread with controlled signals.
+//! Run the Connect lifecycle on its own thread with injected services.
 
 use std::future::pending;
-use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
@@ -17,7 +16,7 @@ use mokly_cli::connect::origin::LoopbackOrigin;
 use mokly_cli::connect::run::{Prepared, Services};
 use mokly_cli::connect::runner::mcp::SystemMcpFile;
 use mokly_cli::connect::runner::supervisor::EmbeddedRunner;
-use mokly_cli::connect::signals::{SignalSource, StopSignals};
+use mokly_cli::connect::signals::SignalSource;
 use mokly_cli::connect::warnings::WarningSink;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
@@ -99,33 +98,9 @@ impl EmbeddedRunner for HeldRunner {
     }
 }
 
-struct ControlledSignals(Mutex<Option<ChannelSignals>>);
-
-impl SignalSource for ControlledSignals {
-    fn open(&self) -> io::Result<Box<dyn StopSignals>> {
-        match self.0.lock().unwrap().take() {
-            Some(signals) => Ok(Box::new(signals)),
-            None => Err(io::Error::other("The test signal source is already open.")),
-        }
-    }
-}
-
-struct ChannelSignals {
-    receive: mpsc::UnboundedReceiver<()>,
-    saw_first: bool,
-    second_delivered: CancellationToken,
-}
-
-#[async_trait]
-impl StopSignals for ChannelSignals {
-    async fn next(&mut self) -> bool {
-        let received = self.receive.recv().await.is_some();
-        if received && self.saw_first {
-            self.second_delivered.cancel();
-        }
-        self.saw_first |= received;
-        received
-    }
+/// Find the run folder owned by the prepared runner.
+pub(super) fn run_folder(inputs: &Prepared) -> &Path {
+    inputs.runner.as_ref().unwrap().state_file.parent().unwrap()
 }
 
 /// The command result and the agent drop observed at the time it returned.
@@ -141,8 +116,6 @@ pub(super) struct Finished {
 
 /// Controls and observations for a lifecycle running on a test thread.
 pub(super) struct RunningLifecycle {
-    /// Deliver stop signals to the command.
-    pub(super) signals: mpsc::UnboundedSender<()>,
     /// Observe serve starts and control its stop.
     pub(super) starts: mpsc::UnboundedReceiver<Started>,
     /// Read the command's output.
@@ -158,15 +131,9 @@ impl RunningLifecycle {
     pub(super) fn start(
         prepared: Prepared,
         runner: Arc<dyn EmbeddedRunner>,
-        second_delivered: CancellationToken,
+        source: Box<dyn SignalSource>,
         agent_drop: Arc<AgentDrop>,
     ) -> Self {
-        let (signals, receive) = mpsc::unbounded_channel();
-        let source = ControlledSignals(Mutex::new(Some(ChannelSignals {
-            receive,
-            saw_first: false,
-            second_delivered,
-        })));
         let (launcher, starts) = mpsc::unbounded_channel();
         let (report, finished) = oneshot::channel();
         let output = Arc::new(Recorded::default());
@@ -204,7 +171,7 @@ impl RunningLifecycle {
             };
             let lifecycle: &dyn Lifecycle = &CommandLifecycle {
                 command: &command,
-                signals: &source,
+                signals: source.as_ref(),
                 warnings,
             };
             let status = lifecycle.run(prepared, &style, &redactor, recorded);
@@ -217,7 +184,6 @@ impl RunningLifecycle {
             });
         });
         Self {
-            signals,
             starts,
             output,
             finished,
