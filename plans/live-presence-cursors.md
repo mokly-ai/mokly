@@ -1,6 +1,6 @@
 # Live presence and cursors
 
-Status: Active. Not started. Milestones 1 to 5 do not need the foundation and can start at once. Milestones 6 to 8 wait for the merge of the live channel foundation, whose contract is [Live channel](../docs/protocol/cloud/live-channel.md). No branch or pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says.
+Status: Active. In progress on the branch `calummoore/live-presence-cursors-implementation-degj`. No pull request yet. The live channel foundation merged into `main` as #704, so no milestone waits for it. Its contract is [Live channel](../docs/protocol/cloud/live-channel.md). The pull request that completes the work deletes this plan, as the `plans` skill says.
 
 The viewer shows nobody else who looks at the same project. The Canvas
 redesign of the site draws avatars in the viewer bar, readers on catalogue
@@ -92,6 +92,20 @@ My calls, 2026-11-24:
 - **Selections use the existing selection box.** The viewer draws each remote
   selection with the `CanvasSelection` part of `packages/ui`.
 
+My calls, 2026-12-04:
+
+- **`canvas-pointer` starts frame wire version 6.** This replaces the
+  version clause of "Frames forward the pointer". Version 5 shipped in the
+  v0.25.1 release with `canvas-scroll` and `canvas-press`, so a new event
+  starts version 6. Version 5 raised the subscription cap from ten to 12
+  names. Version 6 raises it by one for each event name that it adds: the
+  pointer, and the scroll report when the scroll report is its own event.
+  A version 6 adapter keeps a version 5 and a version 4 session for pages
+  that a released Mokly built. Those sessions send no pointer, so the
+  reader sees no cursor of that frame and presence still shows.
+- **Milestones 6 to 8 do not wait.** The foundation merged as #704 on
+  2026-12-04, so Milestone 6 depends on Milestone 2 only.
+
 Contract owners:
 
 - A new protocol doc, `docs/protocol/cloud/live-presence.md`.
@@ -142,8 +156,8 @@ Depends on: 2
 - [ ] Forward `canvas-pointer` from the probe and the same-origin adapter in
       `packages/frame`, within the probe's 11,264-byte budget, in the
       document coordinates, and add the scroll report.
-- [ ] Raise the subscription cap of ten event names in the probe, in the
-      host check and in the wire doc.
+- [ ] Raise the subscription cap of 12 event names in the probe, in the
+      host check and in the wire doc, as wire version 6.
 
 ## Milestone 4: Viewer API
 
@@ -167,7 +181,7 @@ Depends on: 1, 4
 
 ## Milestone 6: Presence in the hub
 
-Depends on: 2, and the merge of live-channel-foundation
+Depends on: 2
 
 - [ ] Add the participant kind, presence, the heartbeat, the expiry and the
       sync request to `mkc-live`.
