@@ -169,7 +169,9 @@ Report: `.context/comparison-evidence-file-cards/reports/m3-non-ui-implementor.m
 
 Depends on: 1, 2, 3
 
-- [ ] Regenerate the cloud contract fixtures with `cargo xtask mokly-fixtures`.
+- [ ] Check the cloud contract fixtures for drift with the `cloud-fixtures`
+      suite. Since #699 the fixtures embed a frozen viewer client, so this
+      viewer change needs no regeneration.
 - [ ] Check the Details panel in a browser in light and dark at 320px. Save
       the screenshots under `.context/comparison-evidence-file-cards/`.
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
