@@ -12,7 +12,7 @@
     `sheet` prop of `CanvasShell`, `:159`, where only a mobile render is
     compact, and `:189-208`, where a phone render draws the catalogue or the
     right panel only for the named sheet.
-  - `examples/basic/specs/design/canvas/parts/set_stage.tsx:60`, the optional
+  - `examples/basic/specs/design/canvas/parts/set_stage.tsx:63`, the optional
     `sheet` prop of `VariantSetArtboard`.
   - The wrappers with an optional sheet of their own:
     `examples/basic/specs/design/canvas/outcomes/parts/removed_artboard.tsx:28`,
@@ -67,7 +67,7 @@
     2026-12-04, after the merge of Milestone 26. That merge added the use at
     `layers/parts/loading.tsx:27`, which passes `sheet="panel"`.
   - Twelve of these uses pass no `sheet`: eleven outside the stories folder,
-    and the failed story comparison at `stories/failed.tsx:81`.
+    and the failed story comparison at `stories/failed.tsx:84`.
   - Eight more pass `undefined` on one branch of a condition, as in
     `sheet={mode === "current" ? "panel" : undefined}`: the `CanvasShell`
     uses at `flows/tour.tsx:105`, `layers/default.tsx:39`,
@@ -205,17 +205,22 @@
   check can read the explicit sheet. Neither answer depends on the other.
   [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
   the same props. Cal chose its option C on 2026-12-04, and Milestone 30 of
-  `plans/element-inspection.md` redraws the phone artboards that draw a
-  selection under an open sheet, such as those that set `sheet` at
-  `stories/parts/artboard.tsx:51` and `browse/variant.tsx:32`. The redraw
-  can change their Phone sheet column, which E here checks. Neither answer
-  depends on the other.
+  `plans/element-inspection.md` redrew the phone artboards that drew a
+  selection under an open sheet. The redraw removed the `expanded` prop of
+  eight states and kept their `sheet` prop, so no value that E here checks
+  changed. Their Phone sheet changed from "Inspect, expanded" to
+  "Inspect": seven rows in `docs/protocol/mokly-shell-canvas-inventory.md`
+  and one in `docs/protocol/mokly-component-design-inventory.md`. The
+  panned artboard of `browse/variant.tsx:33` sets its `sheet`. The failed
+  story states set theirs at `stories/parts/artboard.tsx:55`, and they
+  wait for `selection-taller-than-sheet-strip.md`. Neither answer depends
+  on the other.
   [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
   the same artboard. That item asks which part of a selection taller than
   the strip above the compact sheet the pan shows, and Milestone 30 of
   `plans/element-inspection.md` redraws `design/canvas/stories/failed`
   under its answer. That artboard sets `sheet` at
-  `stories/parts/artboard.tsx:51`. Neither answer depends on the other.
+  `stories/parts/artboard.tsx:55`. Neither answer depends on the other.
 - **Recommendation:** E. Each artboard then states its phone sheet in the
   code, so a dropped panel shows in the typecheck and in review. F best
   serves a reader of a narrow desktop document, but it needs the user's

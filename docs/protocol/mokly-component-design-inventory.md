@@ -26,7 +26,7 @@ order.
 | `design/canvas/components/compare/side-by-side`          | Component explorer (variant) | Default · Light's two versions side by side, a chip for each frame       | Changes | None              |
 | `design/canvas/components/compare/difference`            | Component explorer (variant) | Difference on every frame of the set                                     | Changes | None              |
 | `design/canvas/components/compare/props`                 | Component explorer (variant) | Inspect while Overlay stays chosen: current frames, editable Props       | Inspect | Inspect           |
-| `design/canvas/components/usage`                         | Component explorer           | Default in Current: Used by and the affected screens                     | Inspect | Inspect, expanded |
+| `design/canvas/components/usage`                         | Component explorer           | Default in Current: Used by and the affected screens                     | Inspect | Inspect           |
 | `design/canvas/components/usage/loading`                 | Component explorer (variant) | The parent's detail loads: the stage, Props and Usage wait               | Inspect | Inspect           |
 | `design/canvas/components/usage/failed`                  | Component explorer (variant) | The parent's detail failed: the stage, Props and Usage say so            | Inspect | Inspect           |
 | `design/canvas/components/usage/browse`                  | Component explorer (variant) | Default's frame selected: Variants checks it, with the changed marks     | Browse  | Browse            |

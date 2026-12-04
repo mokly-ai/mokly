@@ -70,18 +70,18 @@ compact height unless the column says expanded.
 | `design/canvas/layers/default/loading`                       | Layers (variant)             | Nothing selected while element details load: component rows alone      | Inspect | Inspect           |
 | `design/canvas/layers/default/loading-selected`              | Layers (variant)             | The View details Action selected while element details load            | Inspect | Inspect           |
 | `design/canvas/layers/element`                               | Layers                       | The View details Action's link selected, its path open in the tree     | Inspect | None              |
-| `design/canvas/layers/element/hover`                         | Layers (variant)             | The navigation's row under the pointer, its outline on the canvas      | Inspect | Inspect, expanded |
+| `design/canvas/layers/element/hover`                         | Layers (variant)             | The navigation's row under the pointer, its outline on the canvas      | Inspect | Inspect           |
 | `design/canvas/layers/slot`                                  | Layers                       | Welcome's paragraph in the Toolbar's slot: `children · from Welcome`   | Inspect | None              |
-| `design/canvas/layers/components`                            | Layers                       | No element details: component rows alone, as the usage ranges nest     | Inspect | Inspect, expanded |
+| `design/canvas/layers/components`                            | Layers                       | No element details: component rows alone, as the usage ranges nest     | Inspect | Inspect           |
 | `design/canvas/layers/sheet`                                 | Layers                       | The Toolbar's second Action selected, and the separator dragged down   | Inspect | Inspect           |
 | `design/canvas/elements/selected`                            | Element selection            | The first Action's button selected in Welcome's Toolbar                | Inspect | None              |
-| `design/canvas/elements/hover`                               | Element selection            | The first Action selected, and its button outlined for the next click  | Inspect | Inspect, expanded |
-| `design/canvas/elements/hover/nested`                        | Element selection (variant)  | The Toolbar selected, and its first Action outlined for the next click | Inspect | Inspect, expanded |
+| `design/canvas/elements/hover`                               | Element selection            | The first Action selected, and its button outlined for the next click  | Inspect | Inspect           |
+| `design/canvas/elements/hover/nested`                        | Element selection (variant)  | The Toolbar selected, and its first Action outlined for the next click | Inspect | Inspect           |
 | `design/canvas/elements/outside`                             | Element selection            | Welcome's heading, selected by a first click                           | Inspect | None              |
 | `design/canvas/elements/outside/invoice`                     | Element selection (variant)  | Invoice's pay button, in a screen without components                   | Inspect | None              |
-| `design/canvas/elements/path`                                | Element selection            | The Toolbar's top element, selected from its row in the Layers tree    | Inspect | Inspect, expanded |
-| `design/canvas/elements/path/actions`                        | Element selection (variant)  | One step down: the Toolbar's row of Actions                            | Inspect | Inspect, expanded |
-| `design/canvas/elements/unavailable`                         | Element selection            | No element details; the Toolbar stays selected                         | Inspect | Inspect, expanded |
+| `design/canvas/elements/path`                                | Element selection            | The Toolbar's top element, selected from its row in the Layers tree    | Inspect | Inspect           |
+| `design/canvas/elements/path/actions`                        | Element selection (variant)  | One step down: the Toolbar's row of Actions                            | Inspect | Inspect           |
+| `design/canvas/elements/unavailable`                         | Element selection            | No element details; the Toolbar stays selected                         | Inspect | Inspect           |
 | `design/canvas/changes/current`                              | Changes                      | Welcome's Changes tab in Current                                       | Changes | Changes           |
 | `design/canvas/changes/side-by-side`                         | Changes                      | Side by side on Desktop · Light                                        | Changes | None              |
 | `design/canvas/changes/overlay`                              | Changes                      | Overlay on every frame                                                 | Changes | None              |

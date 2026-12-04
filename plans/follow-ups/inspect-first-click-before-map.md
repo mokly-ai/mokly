@@ -170,10 +170,11 @@
       line stands below the Action's head. Both phone states open the
       Inspect sheet at its compact height. In `loading-selected` at
       390 × 844, the sheet starts at y 335 and the Action with its tags
-      ends at y 273. The test "mobile: a loading state opens the Inspect sheet below the
-      selected Action and its tags" checks that the selection and tags
-      end above the sheet in
-      `tests/browser/design_canvas_cases.ts:128-147`. The Layers page has
+      ends at y 273. Since Milestone 30 of `plans/element-inspection.md`,
+      the sheet pan case of `tests/browser/design_sheet_pan_cases.ts`
+      checks that the selection and its tags end 8px or more above the
+      sheet. Its table holds `loading-selected` at
+      `tests/browser/design_sheet_pan_states.ts:94-97`. The Layers page has
       five screens, the cap of the `mockups` skill: `default`, `element`,
       `slot`, `components`, and `sheet`. The default screen already holds
       the other states of Inspect on Welcome.
@@ -231,7 +232,8 @@
   - [text-only-copies-lack-a-target.md](./text-only-copies-lack-a-target.md): the same click rule. The orchestrator of `plans/element-inspection.md` chose its option D on 2026-12-04, which gives the first copy to a click that carries no element, such as a click before the runtime check passes (`docs/protocol/mokly-viewer-instance-copies.md`, section "Chosen Copy"). That is the pending component click of A here, so an instance with copies gives that click its first copy. Neither answer depends on the other.
   - [control-preview-map-has-no-address.md](./control-preview-map-has-no-address.md): the same loading line. Cal chose E there, with the path of its option A, on 2026-12-04, so each prop edit of a control preview gives a new render with a new map path, and the loading line of A here shows after each edit. Neither answer depends on the other.
   - [second-click-on-instance-text-leaves-it.md](./second-click-on-instance-text-leaves-it.md): the same rule, the section "Clicks" of `docs/protocol/mokly-viewer-element-selection.md`. A here wrote its bullet on a click outside every component before the runtime check passes. Cal chose A there on 2026-12-04, which changed its first bullet: a click selects the element under the pointer only when the component that decides the click holds that element. Neither answer depends on the other.
-  - [phone-selection-under-open-sheet.md](./phone-selection-under-open-sheet.md): the same test. The browser case of `design/canvas/layers/default/loading-selected` at `tests/browser/design_canvas_cases.ts:128-147`, which the Background here cites, keeps that selection and its tags above the compact sheet. Cal chose C there on 2026-12-04, which requires that for each selection on a phone. Neither answer depends on the other.
+  - [phone-selection-under-open-sheet.md](./phone-selection-under-open-sheet.md): the same test. The browser case of `design/canvas/layers/default/loading-selected`, a row of the sheet pan case in `tests/browser/design_sheet_pan_cases.ts`, which the Background here cites, keeps that selection and its tags 8px or more above the compact sheet. Cal chose C there on 2026-12-04, which requires that for each selection on a phone. Neither answer depends on the other.
+  - [design-catalogue-rule-checks.md](./design-catalogue-rule-checks.md): the same states and checks. Its `LOADING_COPIES` table in `tests/helpers/design_layers.ts` checks the marked row of the two loading states of this item, and it cites the same row of `loading-selected` at `tests/browser/design_sheet_pan_states.ts:94-97`. Its option B, a check of the Layers mark over every Inspect copy, also covers these pending states. It waits for Cal, and neither answer depends on the other.
   - [page-change-outside-inspect-skips-check.md](./page-change-outside-inspect-skips-check.md): the same section "Maps" and the same loading line. That item asks when the viewer checks a page that changed while no check was due, such as in the Browse tab. The pending state of A here starts only at the first show in Inspect and at a later read of the map, so a check that its options add shows no loading line. It waits for Cal.
 - **Recommendation:** A, which Cal chose on 2026-12-04. Component clicks need no map and keep working, and the reader sees why an element click waits. D was the fallback that needs no new copy. E best protects the codebase, but it changes the version 6 click event.
 - **Action:** fix now, apply A, because Cal chose A on 2026-12-04 and

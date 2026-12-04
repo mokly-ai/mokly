@@ -3,8 +3,8 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: two problems outside the scope that the orchestrator of Milestone 17 of `plans/element-inspection.md` listed after the review of pull request #697. One mockup change fixes both.
-- **Location:** `examples/basic/specs/design/canvas/search/tags.tsx:46` and line 70, with `examples/basic/specs/design/canvas/search/parts/artboard.tsx:40-46`. `examples/basic/specs/design/canvas/stories/parts/navigation.ts:14-15` and `examples/basic/specs/design/canvas/stories/parts/artboard.tsx:14-16`, with `examples/basic/specs/design/canvas/stories/parts/browse.tsx:33-63`.
-- **Reason:** No milestone of `plans/element-inspection.md` changes these mockup files, and the fix needs the mockup check of a build.
+- **Location:** `examples/basic/specs/design/canvas/search/tags.tsx:46` and line 70, with `examples/basic/specs/design/canvas/search/parts/artboard.tsx:40-46`. `examples/basic/specs/design/canvas/stories/parts/navigation.ts:14-15` and `examples/basic/specs/design/canvas/stories/parts/artboard.tsx:15-17`, with `examples/basic/specs/design/canvas/stories/parts/browse.tsx:33-63`.
+- **Reason:** No milestone of `plans/element-inspection.md` changes these texts, and the fix needs the mockup check of a build.
 
 - **Source:** Review.
 - **Category:** Mockup.
@@ -15,7 +15,7 @@
   - The design catalogue under `examples/basic/specs/design` draws the product screens. Since the mockups of 2026-12-03, the right panel has the tabs Browse, Inspect, and Changes. The head with its Tags chips sits in the Browse tab.
   - The tag search artboards of `design/canvas/search/tags` draw Welcome on the Browse tab (`search/parts/artboard.tsx:40-46`).
   - The description of the Forms filter state says: "Welcome with tag:forms and the picker closed: the catalogue keeps Welcome, Details, and the Action, and Inspect's forms chip reads active." (`tags.tsx:46`). The screen's rationale says that "the picker, Inspect's chips, the query, and the catalogue describe one state" (line 70). The design catalogue shows both texts.
-  - The story artboards of `design/canvas/stories` draw the head of the Menu's Browse tab with `StoryHead`. Two comments say that the head of each story state holds the Story and Storybook rows (`stories/parts/navigation.ts:14-15` and `stories/parts/artboard.tsx:14-16`).
+  - The story artboards of `design/canvas/stories` draw the head of the Menu's Browse tab with `StoryHead`. Two comments say that the head of each story state holds the Story and Storybook rows (`stories/parts/navigation.ts:14-15` and `stories/parts/artboard.tsx:15-17`).
   - `StoryHead` leaves out the Storybook row of a story that the branch adds, because the published Storybook does not hold that story yet (`stories/parts/browse.tsx:33-63`). `docs/protocol/mokly-storybook-links.md`, section "Added And Removed Entries", requires this. `design/canvas/stories/storybook/added` draws that state.
 - **Problem:** The tag search texts name Inspect for the chips of the Browse tab. Two story comments promise a Storybook row that the state of an added story does not draw.
 - **Impact if no action:** A reader of the design catalogue looks for the forms chip in Inspect. An author who trusts the comments can add a Storybook row to the state of an added story, against the Storybook links contract.
@@ -34,5 +34,6 @@
 - **Previous examples:** Milestone 17 of `plans/element-inspection.md` corrected the statements of protocol pages about the Canvas artboards and their tabs that the mockups of 2026-12-03 made false (`plans/element-inspection.md`, the TODO of Milestone 17 that corrects the statements about the Canvas artboards).
 - **Related:**
   - [storybook-row-rule-single-source.md](./storybook-row-rule-single-source.md): the same Storybook row. Its option B moves the row and its rule into one package component, and the comments that A here rewords then describe that component's rule.
+  - [story-mockup-details-rows.md](./story-mockup-details-rows.md): the same `StoryHead` rows. That item asks which Details rows `StoryHead` draws in `examples/basic/specs/design/canvas/stories/parts/browse.tsx:40-63`, and the two comments that A here rewords describe the head of those rows. The comments must name the rows that its answer keeps. Neither answer depends on the other.
 - **Recommendation:** A. It makes the texts say what the drawings show.
 - **Action:** fix after merge, apply A, because the texts are outside the scope of the review that found them.

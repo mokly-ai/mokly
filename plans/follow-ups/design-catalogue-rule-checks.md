@@ -10,9 +10,11 @@
   (`selectedLayersRows`), `:180-202` (the `LOADING_COPIES` table), and
   `:212-234` (its loop); `tests/helpers/design_label_places.ts:172` (the
   active highlight) and `:183-184` (no phone sheet in the closed state);
-  `tests/browser/design_canvas_cases.ts:128-147`, the phone case of
-  `loading-selected`; and `tests/design_catalogue.test.ts`, which has 296
-  lines. The inputs of the rules, under `examples/basic/specs/design/canvas`:
+  `tests/browser/design_sheet_pan_cases.ts`, the phone case of the sheet
+  pan, with the row of `loading-selected` in
+  `tests/browser/design_sheet_pan_states.ts:94-97`; and
+  `tests/design_catalogue.test.ts`, which has 296 lines. The inputs of the
+  rules, under `examples/basic/specs/design/canvas`:
   `parts/layers.ts:131-132`, where `rowState` marks the selected row;
   `parts/inspect_screen.tsx:197` and `:211`, where one selection feeds the
   tree and the Selection section; `parts/shell.tsx:57-60` and `:171`, the
@@ -20,8 +22,8 @@
   `parts/navigation_states.ts:50-51`, the `close` field of a state's links.
   The sheets: `examples/basic/design-canvas-compact.css:12-20` and `:39-41`.
   The pages that option C asks more than:
-  `docs/protocol/mokly-shell-canvas-inventory.md:30-31`, its Phone sheet
-  column; `docs/protocol/mokly-component-design-inventory.md:29`; and
+  `docs/protocol/mokly-shell-canvas-inventory.md:27-31`, its Phone sheet
+  column, with the row of `design/canvas/inspect/sections` at `:62`; and
   `docs/protocol/mokly-shell-design-catalogue.md:172-180`.
 - **Reason:** Each option but A adds a test for a whole class of defect, and
   the user approves each such test.
@@ -54,8 +56,11 @@
       `loading-selected` it covered the selected View details Action. Both
       now open the sheet at its compact height, and a browser case at
       390 × 844 keeps the name tag, the box, and the size tag of
-      `design/canvas/layers/default/loading-selected` above the sheet
-      (`tests/browser/design_canvas_cases.ts:128-147`).
+      `design/canvas/layers/default/loading-selected` above the sheet. Since
+      Milestone 30 of `plans/element-inspection.md`, that state is a row of
+      the sheet pan case, `tests/browser/design_sheet_pan_cases.ts`, which
+      keeps its marks 8px or more above the sheet
+      (`tests/browser/design_sheet_pan_states.ts:94-97`).
     - The label checks read only
       `design/canvas/layers/default/highlight-nested`. With the highlight
       turned off in the four documents of `highlight-nested-closed`, every
@@ -89,7 +94,7 @@
     link.
   - In a build of commit `b54994f2a` at 390 × 844, 14 phone artboards
     besides `highlight-nested` drew selection marks under an open sheet, 10
-    of them with the sheet expanded. At commit `e82e9a1de`, nine still draw
+    of them with the sheet expanded. At commit `e82e9a1de`, nine still drew
     a selection under an expanded sheet:
     - five whose Close panel is a picture: `design/canvas/layers/components`,
       `design/canvas/elements/path`, `design/canvas/elements/path/actions`,
@@ -98,15 +103,42 @@
     - four with a Close panel link: `design/canvas/inspect/sections`,
       `design/canvas/elements/hover`, `design/canvas/elements/hover/nested`,
       and `design/canvas/layers/element/hover`.
-  - Under a compact sheet, `design/canvas/browse/variant`,
+  - At that commit, under a compact sheet, `design/canvas/browse/variant`,
     `design/canvas/stories/failed`, and `design/canvas/stories/failed/inspect`
-    cover part of a selected frame's size tag, and their Close panel is a
-    picture. So the first or the third phone rule fails on 12 artboards,
-    which C must exempt or redraw.
+    covered part of a selected frame's size tag, and their Close panel is a
+    picture. So the first or the third phone rule failed on 12 artboards.
+  - Milestone 30 of `plans/element-inspection.md` redrew these artboards on
+    2026-12-04, under Cal's answer C to
+    `plans/follow-ups/phone-selection-under-open-sheet.md`. Eight of the nine
+    now draw the compact sheet. Where the sheet would cover the marks of a
+    selection, the canvas pans them above it, also on `browse/variant`. In a
+    build of commit `64a8aa7c8` at 390 × 844, three phone artboards still
+    break a phone sheet rule, and C must exempt or redraw them:
+    - The first rule fails on `design/canvas/inspect/sections`. It keeps the
+      expanded sheet over its selected View details Action on purpose, as
+      the later state in which the reader expanded the sheet again to read
+      Usage. Its Close panel links to `design/canvas/inspect/selection`, so
+      it keeps the third rule.
+    - The third rule fails on `design/canvas/stories/failed` and
+      `design/canvas/stories/failed/inspect`. They still draw the compact
+      sheet over 17.4px of the selected frame's size tag, with Close panel as
+      a picture. Their redraw waits for Cal's answer to
+      `plans/follow-ups/selection-taller-than-sheet-strip.md`.
+  - To repeat these counts, run `npm run build`, then the strict build
+    `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
+    Then open the mobile documents of the states at 390 × 844, and compare
+    the marks of each selection with the top of the open sheet.
+  - The browser case `tests/browser/design_sheet_pan_cases.ts`, with its
+    table `tests/browser/design_sheet_pan_states.ts:45-113`, checks the
+    marks against the open panel sheet for each phone state that Milestone
+    30 of `plans/element-inspection.md` changed. It also checks the rest
+    place of `loading-selected`, `components/usage`, and
+    `layers/element/hover`, a shorter phone, and the rest place of the two
+    story states. It is a direct check of named states, not a check over
+    every artboard.
   - The pages describe these artboards as they are. The Phone sheet column
     of `docs/protocol/mokly-shell-canvas-inventory.md` says "Inspect,
-    expanded" for the expanded rows, and so does
-    `docs/protocol/mokly-component-design-inventory.md:29`. A control
+    expanded" for `design/canvas/inspect/sections`. A control
     without an artboard of its outcome is a picture of itself
     (`docs/protocol/mokly-component-inspector-mockups.md`, section
     "Navigation And Metadata", and
@@ -142,13 +174,14 @@
     `plans/follow-ups/phone-selection-under-open-sheet.md`. It also asks
     more than the design pages, which then change too. Effort: Medium.
   - **D.** B and C. Effort: Large.
-- **Left out:** A selection state in the shared row comparison, because it
-  still needs a row list for each state, and it grows
+- **Left out:** A selection state in the shared row comparison of the Layers
+  tree, at `tests/design_catalogue.test.ts:159-169` in the test that starts at
+  line 142, because it still needs a row list for each state, and it grows
   `tests/design_catalogue.test.ts` past its 300-line cap.
 - **Wider fix:** D, because it checks both kinds of rules over every
-  artboard. B can land first, and C waits for the redraw of Milestone 30 of
-  `plans/element-inspection.md` under Cal's answer of 2026-12-04 to the
-  phone item.
+  artboard. B can land first. C waits for the redraw of the two failed story
+  states in Milestone 30 of `plans/element-inspection.md`, which waits for
+  Cal's answer to `plans/follow-ups/selection-taller-than-sheet-strip.md`.
 - **Previous examples:** The first review round of the same pull request
   weighed two tests for the class too: a served-catalogue check of the label
   rules on every frame that draws labels, and one rule check for every
@@ -163,8 +196,21 @@
     those rules depend on the answer there. Cal chose option C there on
     2026-12-04: on a phone, a selection in an expanded sheet lowers the sheet
     to its compact height, and the canvas pans the selection above the
-    sheet. Milestone 30 of `plans/element-inspection.md` redraws the phone
-    artboards under that answer, so C here waits for that redraw.
+    sheet. Milestone 30 of `plans/element-inspection.md` redrew the phone
+    artboards under that answer on 2026-12-04, apart from the two failed
+    story states, so C here waits for their redraw.
+  - [inspect-first-click-before-map.md](inspect-first-click-before-map.md):
+    the same states and checks. It covers the two loading states that the
+    `LOADING_COPIES` table checks, and it cites the same row of
+    `loading-selected` at `tests/browser/design_sheet_pan_states.ts:94-97`
+    and the same parts, `canvas/parts/layers.ts` and
+    `canvas/parts/inspect_screen.tsx`. A check over every Inspect copy here
+    also covers its pending states. Neither answer depends on the other.
+  - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): the
+    same checks. The label check of `tests/helpers/design_label_places.ts`
+    checks the two nested states of that item,
+    `design/canvas/layers/default/highlight-nested` and its closed state.
+    Neither answer depends on the other.
   - [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md):
     the same links. It records Close panel links that opened the wrong state
     as defects of its class, and its option A is a test for the class over
@@ -188,7 +234,7 @@
     every desktop view for the dock controls and the selection pill, and it
     also waits for the user's approval of a new check.
   - [ui-state-mockup-coverage.md](ui-state-mockup-coverage.md): the same
-    test file. Its options add a check over the whole catalogue in
+    test file. Its option B adds a check over the whole catalogue in
     `tests/design_catalogue.test.ts`, which has 296 lines of its 300-line
     cap, so a new check of either item goes into a helper or a new file.
   - [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
@@ -199,8 +245,9 @@
     ones among them. Both items wait for Cal.
 - **Recommendation:** B, because it is cheap, it needs no exemption, since a
   selected frame already marks no row under the rule, and it catches a
-  regression that no other output shows. C waits for the redraw of
-  Milestone 30 of `plans/element-inspection.md` under Cal's answer of
-  2026-12-04 to the phone item.
+  regression that no other output shows. C waits for the redraw of the two
+  failed story states, which Milestone 30 of `plans/element-inspection.md`
+  draws under the answer to
+  `plans/follow-ups/selection-taller-than-sheet-strip.md`.
 - **Action:** ask the user, because B, C, and D each add a test for a whole
   class of defect, and the user approves each such test.

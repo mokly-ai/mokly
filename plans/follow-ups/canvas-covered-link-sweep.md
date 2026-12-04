@@ -6,7 +6,7 @@
   `calummoore/element-inspection-mockups-m16-a9kk`, review round 2, finding 18. This item is the blocked wider fix of that finding.
 - **Location:** `tests/browser/component_design_cases.ts:60-75`, the Canvas
   sweep that opens every Canvas artboard by folder, and
-  `tests/browser/design_portable_cases.ts:48`, the portable link journey.
+  `tests/browser/design_portable_cases.ts:50`, the portable link journey.
 - **Reason:** The wider fix adds a test for a whole class of defect, and the
   user approves each such test.
 
@@ -53,9 +53,21 @@
 - **Wider fix:** B. It covers every live page link of every Browse artboard
   in the sweep that already opens each artboard.
 - **Previous examples:** None found.
-- **Related:** [row-link-press-sweep.md](row-link-press-sweep.md): the same
-  kind of sweep, with `document.elementFromPoint`, for the row links of the
-  cloud drawings. One answer can settle both.
+- **Related:**
+  - [row-link-press-sweep.md](row-link-press-sweep.md): the same kind of
+    sweep, with `document.elementFromPoint`, for the row links of the cloud
+    drawings. One answer can settle both.
+  - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
+    same kind of fix. That item asks which rules of the design mockups get
+    one check over every artboard, and B here is such a check for the live
+    page links of Browse. Both wait for the user's approval of a test for
+    the class, and neither answer depends on the other.
+  - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): the
+    same label places. B here checks each visible page link that no
+    highlight label covers, and the label places of Cal's answer C of
+    2026-12-04 there decide which links stay uncovered. Both items rest on
+    the design call of 2026-12-03 that a highlight label takes the clicks
+    over its own area.
 - **Recommendation:** B. A sweep in the existing loop checks each link at its
   own place, so a new overlay cannot take a link's clicks without notice.
 - **Action:** ask the user, because B adds a test for a whole class of

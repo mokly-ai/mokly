@@ -145,8 +145,8 @@
     The chips of the Action and the Toolbar open
     `design/canvas/stage/component-set` and
     `design/canvas/stage/component-set/toolbar`, although both sets have
-    Inspect artboards (`canvas/parts/instance_records.ts:56`, `:68`, `:100`,
-    and `:112`, and `canvas/parts/instances.ts:132`).
+    Inspect artboards (`canvas/parts/instance_records.ts:57`, `:69`, `:101`,
+    and `:113`, and `canvas/parts/instances.ts:137`).
   - Two zoom links leave their state too, as the navigation controls allow
     (`docs/protocol/mokly-design-links-navigation.md:32-33`). Zoom in on
     `design/canvas/inspect/props` opens `design/canvas/stage/zoomed`, which
@@ -251,6 +251,18 @@
     regions and the focus of `welcomeNestedHighlight` into the record, and
     that item asks where the labels and tags stand. The label places stay
     in the drawing part, so the two changes do not meet.
+  - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
+    the same links. The Close panel, pill, and dock links of
+    `design/canvas/layers/default/highlight-nested` and of its closed state
+    are written by hand at
+    `examples/basic/specs/design/canvas/layers/parts/navigation.ts:49-64`,
+    and C here moves them into the record. Cal chose option C there on
+    2026-12-04, and those links stay, so neither answer depends on the other.
+  - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
+    same links. Its option C checks each Close panel link of the phone
+    sheets over every artboard, and A here is a test for the class over the
+    Canvas links. Both wait for the user's approval of a test for the class,
+    and neither answer depends on the other.
 - **Recommendation:** E. It extends the record that fixed the variant sets to
   every link and to the highlight, and it makes each fallback a visible
   choice.
