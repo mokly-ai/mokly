@@ -3,34 +3,37 @@
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), a problem outside the scope that the finding check of review finding 7 found.
-- **Location:** the no-match `StateMessage` of `SwitcherPanel` at `packages/app/src/viewer/panels/switcher.tsx:204`, `StateMessage` at `packages/app/src/components/page-parts.tsx:199`, whose `role` at line 214 is `"alert"` for an error only, the state rule at `docs/protocol/cloud/web-app.md:160-161`, the catalogue's drawing of the state at `docs/mockups/src/screens/product/viewer/switcher-screen.tsx:180` with its own `StateMessage` at `docs/mockups/src/screens/product/page-parts.tsx:131`, and the tests at `docs/mockups/src/_tests_/viewer-panels.spec.ts:134` and `packages/app/src/_tests_/viewer/switcher.spec.ts:177-185`.
+- **Location:** the no-match `StateMessage` of `SwitcherPanel` at `packages/app/src/viewer/panels/switcher.tsx:212`, `StateMessage` at `packages/app/src/components/page-parts.tsx:199`, whose `role` at line 214 is `"alert"` for an error only, the state rule at `docs/protocol/cloud/web-app.md:160-161`, the catalogue's drawing of the state at `docs/mockups/src/screens/product/viewer/switcher-screen.tsx:150` with its own `StateMessage` at `docs/mockups/src/screens/product/page-parts.tsx:131`, and the tests at `docs/mockups/src/_tests_/viewer-panels.spec.ts:67`, `packages/app/src/_tests_/viewer/switcher.spec.ts:208-218` and `packages/app/src/_tests_/viewer/switcher-keys.spec.ts:163-173`.
 - **Reason:** The no-match message is on `origin/main`, outside the switcher keys change, and an announcement there is new behaviour that no requirement covers.
 
 - **Terms:**
   - **Switcher:** the viewer panel that lists a project's branches and pull requests below a search field.
   - **Status region:** an element with `role="status"`, whose text a screen reader reads politely when it changes, without a move of the focus.
 - **Background:**
-  - When the query matches no row, `SwitcherPanel` replaces the lists with a `StateMessage` titled "No branch or pull request matches". Its line says "Clear the search to see every branch and pull request.", or the cap sentence when the read stopped at its cap.
+  - When the query matches no row, `SwitcherPanel` shows a `StateMessage` titled "No branch or pull request matches" in place of the listbox of the rows. Its line says "Clear the search to see every branch and pull request.", or the cap sentence when the read stopped at its cap.
   - The focus stays in the search, and the field's `aria-expanded` turns false, because the combobox lists no row.
   - `StateMessage` gives `role="alert"` only to an error section. A non-error state has no role, so nothing announces it.
   - The Accessibility section of `web-app.md` says: "A non-error state keeps its optional title and message but never takes an announcement." There, an announcement is the screen-reader-only text of an error section.
   - The same section says that the app and the catalogue share this rule and the state component that encodes it. So a change of the rule reaches both `StateMessage` components.
-  - The catalogue draws the same state at `switcher-screen.tsx:180`, and `viewer-panels.spec.ts:134` checks its heading.
-  - The only browser test of a no-match card in the app is the capped one, at `switcher.spec.ts:177-185`.
+  - The catalogue draws the same state at `switcher-screen.tsx:150`, and `viewer-panels.spec.ts:67` checks its heading.
+  - Two browser tests reach a no-match card in the app. The capped one, at `switcher.spec.ts:208-218`, checks the card's text. The key strip's step, at `switcher-keys.spec.ts:163-173`, checks the card's title, the search's focus and ring, and the strip. Neither checks an announcement.
   - WCAG 2.2 success criterion 4.1.3, Status Messages, gives a search's result message as an example of a status message.
   - Firna's searchable `DropdownSelector` announces "No matching options" or its match count through Firna's `announce` helper. The app cannot import that helper, because Firna exports it only from the package root, which `shared-control-rendering.md` reserves for the stylesheet.
   - Screen readers often skip a live region that the page adds together with its text. A region that exists before its text changes is read reliably.
-  - An open decision of the switcher keys work asks how a screen reader user hears the row that Enter will open. One of its options announces the active row in a status region, which could be the same region.
+  - On 2026-12-04 Cal chose how a screen reader user hears the row that Enter will open: the rows are the options of a listbox, and the search names the active option as its active descendant, so a screen reader announces each move. The Chrome And Publication Identity section of `docs/protocol/cloud/viewer-chrome.md` states it. No status region announces the active row, and with no row listed there is no option to announce. So the no-match message still needs an announcement of its own.
 - **Problem:** A screen reader user who types a query that matches nothing hears no message. This is read from the code. Nobody has checked it with a screen reader.
 - **Impact if no action:** The reader does not learn that the search found nothing, and keeps typing or presses Enter with no result.
 - **Root question:** How does a screen reader user who types in the switcher's search learn that no branch or pull request matches?
 - **Options:**
   - **A.** Let `StateMessage` take a polite status role, and give it to the no-match state. Add the exception to the state rule at `web-app.md:160-161`, and change the catalogue's `StateMessage` with the app's. The section mounts with its text, so some screen readers can miss it. Effort: Small.
-  - **B.** Keep one visually hidden status region in the switcher, mounted with the panel. Write "No branch or pull request matches" into it when the last match goes, and clear it when a row comes back. It can also count the matches as the query changes, as Firna's selector does. Effort: Small.
-  - **C.** Build one component for a search over a list of links: the field, the results and their announcements. The switcher and the planned command palette use it. Effort: Medium.
+  - **B.** Keep one visually hidden status region in the switcher, mounted with the panel, with the `fo-sr-only` class that `panel.tsx:194` and `page-parts.tsx:225` use. Write "No branch or pull request matches" into it when the last match goes, and clear it when a row comes back. It can also count the matches as the query changes, as Firna's selector does. Effort: Small.
+  - **C.** Build one component for a search over a list of links: the field, the results and their announcements. The switcher uses it. Cal's brief for the switcher keys, of 2026-12-03, says that a later command palette will reuse the key footer and the active-row logic, so that palette can use it too. No plan or item plans the palette yet. Effort: Medium.
 - **Left out:** Moving the focus to the message stops the typing. An `aria-describedby` on the field is read only when the focus arrives.
 - **Wider fix:** C. One component then owns the results and what is announced about them.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/branchless-project-search-gives-false-hint.md`: the same code, the no-row branch of `SwitcherPanel` at `switcher.tsx:196-211`. Its option A changes when the no-match message shows, so it changes when B here writes the region.
+- **Related:**
+  - `plans/follow-ups/branchless-project-search-gives-false-hint.md`: the same code, the no-row branch of `SwitcherPanel` at `switcher.tsx:204-219`. Its option A changes when the no-match message shows, so it changes when B here writes the region.
+  - `plans/follow-ups/switcher-truncated-list-lacks-mockup.md`: it draws the capped no-match card of `switcher.tsx:207-216`, which this item announces. Its new drawing must follow the announcement that this item chooses, for example the status role that option A gives the catalogue's `StateMessage`.
+  - `plans/follow-ups/reference-search-stops-at-the-cap.md`: its option B moves the search to the API and adds the loading and empty states that an API search needs. That changes when the no-match message shows, so it changes what B here announces, and when.
 - **Recommendation:** B. A region that exists before its text changes is read reliably, and it leaves the shared state rule as it is. C best protects later searchable panels.
 - **Action:** ask the user, because an announcement in the switcher is new behaviour that no requirement covers.

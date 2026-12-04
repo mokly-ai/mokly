@@ -37,7 +37,7 @@
     - At line 174, in the same paragraph, 98 columns: "in the switcher and the projects panel, and `Selected` on Share's chosen screen. History's current".
     - At line 204, in the **Build card** paragraph, 141 columns: "reversed column opens on the newest line and scrolls back from it. Command and result lines are muted, other output takes the ink, long lines".
   - Its other 28 long lines have 81 to 84 columns, 26 of them in the **Viewer top bar** paragraph.
-  - `docs/protocol/cloud/viewer-chrome.md` fits when wrapped. Its long lines are the slot table in the Slot Inventory section, which no wrap changes, and six prose lines of 81 to 90 columns.
+  - `docs/protocol/cloud/viewer-chrome.md` fits when wrapped. Its long lines are the slot table in the Slot Inventory section, which no wrap changes, and five prose lines of 81 to 87 columns.
 - **Problem:** These 15 pages stay within the 250-line cap only because some prose lines pass 80 columns. Wrapped like the rest of the protocol, they have 251 to 270 lines.
 - **Impact if no action:** The cap stops limiting what a reader or an agent must read on these pages. A change that rewraps a long line in one of them fails the length audit, so the next edit there must also cut the page.
 - **Root question:** How does each protocol page fit its 250-line cap with its prose wrapped at 80 columns?

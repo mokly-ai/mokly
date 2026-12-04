@@ -37,5 +37,6 @@
   - `plans/follow-ups/escape-closes-overlays-during-composition.md`: the same library and the same kind of missing key check. One release can carry both changes.
   - `plans/follow-ups/viewer-more-menu-targets-below-required-size.md`: the same Workspace selector in `connect-screen.tsx` and the same Firna dropdown rows. Its recommended F also needs a Firna release and a pin move, so one release can carry both changes.
   - `plans/follow-ups/settings-dialog-ignores-escape-before-it-takes-keys.md`, `plans/follow-ups/menu-rows-take-no-link.md`, `plans/follow-ups/modal-backdrop-misses-canvas-scrim.md` and `plans/follow-ups/firna-neutral-hover-uses-muted-surface.md` also wait for a `@firna/ui` release. One move of the four pins can serve all of them.
+  - `plans/follow-ups/one-modifier-rule-for-links-and-keys.md`: a weak link. Its option A rewrites `rowKeyAction`, which this item names as the earlier fix of its class. It touches the same code, and its fix does not depend on this item.
 - **Recommendation:** B. It fixes the rule where it lives, for every list.
 - **Action:** ask the user, because B ships only in 5.x, and moving the four pins from 4.0.0 changes a decision in force at `shared-controls.md:10`.
