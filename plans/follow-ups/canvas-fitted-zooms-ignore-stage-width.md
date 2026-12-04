@@ -25,7 +25,7 @@
     `CanvasShell` prints its own `zoom` in the zoom pill.
   - `examples/basic/design-canvas-shell.css:42-51` and `:140-158`, the stage
     between the panels.
-  - `docs/protocol/mokly-shell-canvas-stage.md:121-139`, the section "Pan,
+  - `docs/protocol/mokly-shell-canvas-stage.md:121-158`, the section "Pan,
     Zoom And Fit".
 - **Reason:** The fix reaches the shared stage and every fitted artboard of
   the Canvas family, not only the Storybook mockups that the branch draws.

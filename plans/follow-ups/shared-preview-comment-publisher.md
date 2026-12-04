@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Preview comment:** the bot comment that shows the state and the links of the preview of a pull request. `docs/ops/preview.md:35` asks for one such comment.
+  - **Preview comment:** the bot comment that shows the state and the links of the preview of a pull request. `docs/ops/preview.md:43` asks for one such comment.
   - **Upsert rule:** list the comments, update the first bot comment with the marker, or create one.
 - **Background:**
   - Six `actions/github-script` steps each hold their own copy of the upsert rule, with slightly different matches: four match `comment.user?.type === 'Bot'` and a body that contains the marker, two match `github-actions[bot]` and a body that starts with it.

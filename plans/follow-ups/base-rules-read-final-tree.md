@@ -10,7 +10,7 @@
   `crates/mokly-html/src/links.rs:43` and `:61-66` (`rewrite`),
   `crates/mokly-graph/src/asset_base.rs:22-40` (`first_base_href`), `validate`
   in `crates/mokly-graph/src/rendering.rs`, and
-  `docs/protocol/mokly-navigation.md:74-79`, section "Logical Catalogue Links".
+  `docs/protocol/mokly-navigation.md:76-81`, section "Logical Catalogue Links".
 - **Reason:** The recommended fix relaxes a rejection that `origin/main` has
   had since commit `d935e6a66`, which needs the user's approval.
 

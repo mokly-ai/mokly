@@ -17,7 +17,7 @@
     click on a frame selects nothing, and the canvas draws no selection": the
     only test of a click in Changes.
   - `tests/helpers/comparison_catalogue.ts:24-27` and `:74-80`: the Tag set.
-  - `docs/protocol/mokly-viewer-selection-canvas.md:97-103`, section "Clicks By Tab": the click rule.
+  - `docs/protocol/mokly-viewer-selection-canvas.md:113-119`, section "Clicks By Tab": the click rule.
 - **Reason:** The click rule holds today, and its guard test needs a new unit
   harness that renders the whole workspace.
 

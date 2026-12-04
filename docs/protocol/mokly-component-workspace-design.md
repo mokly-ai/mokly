@@ -1,6 +1,6 @@
 # Component Workspace Design
 
-Status: The Browse tab and the Layers tree are not built yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with the Frames filter and the comparison evidence of an entry without Changes. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree, which shows the components that a component renders.
+Status: The Browse tab, the Layers tree, and the label that moves below its box are not built yet, and a clamp still holds a label at the top edge of its layer. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with the Frames filter and the comparison evidence of an entry without Changes. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree, which shows the components that a component renders, and the label that moves below its box, and it removes the clamp.
 
 ## Frames Filter And Highlighting
 
@@ -32,9 +32,62 @@ Each artboard draws the toggle in the state that the shell shows for its view.
 Decision: the shell's state, not a disabled toggle where an artboard gives no
 state or a header without the toggle, because the mockups show what the shell
 draws.
+
 Highlight labels are separate rounded chips with a small gap above an intact
-rounded outline. The chip must not overlap the outline's corner or obscure the
-component; apply the same treatment to outer and nested regions.
+rounded outline. A label is 19px high. Its place is 22px above the top edge of
+its instance's first box, at that box's left edge, with the label's height and
+width, so the place ends 3px above the box. The chip must not overlap the
+outline's corner or obscure the component. No clamp holds a label at the top
+edge of the layer that draws it, so a label whose place lies beyond that edge
+leaves the view with its box.
+
+Decision by Cal on 2026-12-04: no clamp holds a label at the top edge, because
+a held label would cover its own component, which the chip rule forbids, and
+the label rule then needs no exception. A clamp was rejected for that reason,
+and so was a label that moves below its box at that edge, because labels would
+then move while the reader pans.
+
+A label moves below its instance when its place above overlaps a box of
+another highlighted instance in the same frame. The moved label stands 3px
+below the smallest rectangle that holds the boxes of its instance, at that
+rectangle's left edge. Only the boxes of the other highlighted instances of the
+same frame count: the dimmed page, the frame's edges, and the selection's tags
+never move a label. A moved label stays below also where a box below would
+hide it. The test uses the sizes that the canvas draws: the label at its own
+size, which stays the same at every zoom, against the boxes at the canvas's
+zoom. So a label that moves below at one zoom can stand above its box at a
+higher zoom. The static mockups draw each frame at one zoom and scale a label
+with its frame, so they place it in page pixels.
+
+An instance with [copies](./mokly-viewer-instance-copies.md#chosen-copy)
+has one label, at the copy whose box places it: the first copy that shows a
+box, which can be a later copy. Its place above and its place below use the
+boxes of that copy. These rules hold for every label at every depth, at outer
+and nested regions alike. The
+[canvas selection](./mokly-viewer-selection-presentation.md#selected-instance)
+says when a label gives way to the name tag of a selection.
+
+Decision by Cal on 2026-12-04: the name tag takes the place of the selected
+instance's label, and a label moves below its box when the box above it would
+hide the label, because these rules place every stacked label, not only the
+selected instance's. Fixed places for every label and tag were rejected,
+because a tag or a label could then cover a label or a stacked neighbour. The
+name tag rule alone was rejected, because the label of a stacked neighbour
+would still cover the selected instance.
+
+Decision of the element inspection orchestrator on 2026-12-04: a label moves
+below only when its place above overlaps a box of another highlighted instance
+of the same frame, and it stays there also where a box below hides it, because
+Cal's rule names one move, and with boxes above and below, either place covers
+a neighbour. The test and the gap make the rule exact enough to draw and to
+state: below the rectangle of its boxes, a moved label covers none of them, and
+its 3px gap mirrors the gap above.
+
+Decision of the element inspection orchestrator on 2026-12-04: the test uses
+the sizes that the canvas draws, because the rule exists to stop an overlap
+that the reader sees, and only the drawn sizes show it. A label of 19 page
+pixels at every zoom was rejected, because a drawn label could then cover a
+neighbour at a low zoom.
 
 ## Fixed Shell, Divider And Panel Sheet
 
@@ -73,7 +126,8 @@ nested Actions, and its Inspect has no Components section and no Nested
 components section. A leaf component, such as Action, renders no registered
 component, so its tree lists elements alone. On a screen page and on a
 component page, the [head of the Layers tree](./mokly-viewer-layers.md#head)
-holds the count line and the explicit waiting, empty, and unavailable states.
+holds the count line and the explicit waiting, empty, loading, and unavailable
+states.
 
 ## Comparison Availability
 

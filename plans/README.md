@@ -8,6 +8,9 @@ under [follow-ups](./follow-ups/).
 
 ## Active Plans
 
+- [Commit-ordered branch catalogue](./commit-ordered-catalogue.md) — make the
+  catalogue that a branch or a pull request opens follow commit order, not
+  upload order. Every design decision of the plan waits for the user.
 - [Element inspection](./element-inspection.md) — write an element map for
   each view, so that the viewer and its hosts can select, inspect, and mark
   any element of a screen, not only its component instances.

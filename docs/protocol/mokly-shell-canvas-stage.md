@@ -1,6 +1,6 @@
 # Shell Canvas Stage
 
-Status: The Browse tab, the Layers tree, and the element selection are not built yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with the Frames filter, where Variants, a frame's label, and a highlight label make a frame active. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers rows that make their frame active. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element selection and keeps the frame active after an Escape that steps up the selection. [Milestone 21](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds the step from a nested component to the component that holds it.
+Status: The Browse tab, the Layers tree, and the element selection are not built yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with the Frames filter, where Variants, a frame's label, and a highlight label make a frame active. It also keeps a frame's page from input in Inspect until the frame applies its Inspect state, and it adds the rules for the wheel, a pinch, a press, and a click over that frame meanwhile. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers rows that make their frame active. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element selection and keeps the frame active after an Escape that steps up the selection. [Milestone 21](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds the step from a nested component to the component that holds it.
 
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the canvas below the top bar: the panels that float over it, the selected
@@ -129,7 +129,9 @@ meaning, the preview scheme.
 - Over the [active frame](#active-frame), the wheel and a swipe scroll that
   frame's document. They do not pan the canvas, also at either end of the
   document. Over any other frame, the wheel pans the canvas, as it does over
-  the empty canvas, and a touch swipe scrolls the frame's document.
+  the empty canvas, and a touch swipe scrolls the frame's document. These rules
+  hold over a frame whose page takes input, and [Active Frame](#active-frame)
+  gives the input over a frame whose page takes none.
 - ⌘ or Ctrl with the wheel, a trackpad pinch, and a two-finger pinch on a touch
   screen zoom the canvas about the pointer or the pinch, over every frame.
 - The pill's Zoom in and Zoom out, and the keys `+` (or `=`) and `-`, step the
@@ -162,6 +164,20 @@ document with the wheel. Every frame still takes clicks, hover and keys. These
 rules hold in every tab of the
 [right panel](./mokly-component-inspector-design.md#right-panel): the Browse
 tab, Inspect, and Changes.
+
+While Inspect keeps a frame's page from input under the
+[canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab), that
+page takes no press, click, hover, key, wheel, swipe, or focus, also while its
+frame is active. Over that frame, the wheel pans the canvas and a pinch zooms
+it, as over an inactive frame. A swipe or a drag there moves nothing, because
+over a frame both act on its page. A press or a click there changes nothing:
+no frame becomes active, the active frame stays, and the selection stays.
+
+Decision of the element inspection orchestrator on 2026-12-04: the wheel and a
+pinch act over that frame as over an inactive frame, and a press or a click
+changes nothing, because its page takes no input, and a press or a click over
+it does not clear or move the selection. A press that also makes the frame
+active was rejected, and so was a canvas that takes no input over the frame.
 
 - A press in a frame's document makes that frame active. The press still
   reaches the frame, so one click on an inactive frame activates the frame

@@ -28,6 +28,6 @@
   - A longer test limit. It raises a time limit, which hides the slow step, and the `testing` skill forbids it without the user.
   - A retry in the runner configuration. A retry is not a fix under the `testing` skill.
 - **Wider fix:** None. The `deterministic-tests` reference of the `testing` skill already holds the rule for flaky tests.
-- **Previous examples:** `plans/follow-ups/chromium-screenshot-capture-flakes.md`: another browser flake whose source was unknown.
+- **Previous examples:** Another browser flake whose source was unknown. [#666](https://github.com/mokly-ai/mokly/pull/666) deleted the [Chromium screenshot capture follow-up](https://github.com/mokly-ai/mokly/blob/47090e6b79b4a1297c02dc977254498949920501/plans/follow-ups/chromium-screenshot-capture-flakes.md) on 2026-12-04.
 - **Recommendation:** A. The source is unknown, so the fix waits for a run that shows the slow step. B is the likely fix when one screen is slow.
 - **Action:** ask the user, because the failure did not repeat and its source is unknown, so no option is clearly best before a reproduction.

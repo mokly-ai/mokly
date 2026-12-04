@@ -1,17 +1,17 @@
 # A phone selection can hide under the sheet
 
 - **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Needs decision.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-04, from the review of pull request #713, branch
   `calummoore/element-inspection-mockups-m26-5o23`: the wider fix D of
   finding 1, with the problem outside the scope that the check of that
   finding found.
-- **Location:** `docs/protocol/mokly-shell-device-chrome.md:113`, the section
-  "Compact Layout"; `docs/protocol/mokly-viewer-selection-canvas.md:209-220`,
-  its section "Compact Layout", which says that the one frame draws the
-  selection as the wide layout does; and
-  `docs/protocol/mokly-viewer-layers.md:153-156`, the page scroll to a Layers
-  selection, which ignores the sheet. In the mockups:
+- **Location:** `docs/protocol/mokly-shell-device-chrome.md`, the section
+  "Compact Layout", which states option C;
+  `docs/protocol/mokly-viewer-selection-presentation.md:145-156`, its section
+  "Compact Layout", which says that the one frame draws the selection as the
+  wide layout does; and `docs/protocol/mokly-viewer-layers.md`, section
+  "Pointer And Keys", the page scroll to a Layers selection. In the mockups:
   `examples/basic/design-canvas-compact.css:12-20`, the sheet, `:39-41`, the
   expanded sheet, `:68-81`, the entry bar, and `:91-109`, the compact stage,
   which gives `data-cv-pan` no effect; and, under
@@ -25,12 +25,15 @@
   `elements/unavailable.tsx:23`, `components/usage.tsx:68`,
   `inspect/sections.tsx:34`, `elements/hover.tsx:50`, and
   `layers/element.tsx:50`. The shipped sheet:
-  `packages/ui/src/floating-panel/floating-panel.css:106-133`. The pages
+  `packages/ui/src/floating-panel/floating-panel.css:106-133`, with its
+  expanded state in `packages/viewer/src/shell/sheets.tsx:41` and `:52`,
+  which a selection in an expanded sheet lowers. The pages
   that list the expanded phone sheets:
   `docs/protocol/mokly-shell-canvas-inventory.md:30-31`, its Phone sheet
   column, and `docs/protocol/mokly-component-design-inventory.md:29`.
-- **Reason:** The fixes of options B and C add product behaviour at the
-  compact layout that no requirement covers, so the user decides.
+- **Reason:** The work waits for Milestone 30 of `plans/element-inspection.md`,
+  which draws option C, and for Milestones 18 and 19, which build it before
+  that plan's branch merges into `main`.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -58,14 +61,14 @@
   - In the compact layout, a sheet spans the shell's width and opens at its
     compact height. Its grabber expands it, and a strip of the canvas stays
     visible above the expanded sheet
-    (`docs/protocol/mokly-shell-device-chrome.md`, section "Compact Layout",
-    from line 113). Neither that section nor the section "Compact Layout" of
-    `docs/protocol/mokly-viewer-selection-canvas.md` moves the canvas for a
-    selection under a sheet.
+    (`docs/protocol/mokly-shell-device-chrome.md`, section "Compact Layout").
+    Before Cal's answer of 2026-12-04, neither that section nor the section
+    "Compact Layout" of `docs/protocol/mokly-viewer-selection-presentation.md`
+    moved the canvas for a selection under a sheet.
   - A press on a Layers row selects on the tree's frame. The frame becomes
     the active frame, its page scrolls to the selection, and the details
-    show it (`docs/protocol/mokly-viewer-layers.md:153-156`). The built
-    viewer has no Layers tree yet, and Milestone 19 of
+    show it (`docs/protocol/mokly-viewer-layers.md`, section "Pointer And
+    Keys"). The built viewer has no Layers tree yet, and Milestone 19 of
     `plans/element-inspection.md` builds it. The built viewer already
     scrolls a frame's page to an instance that the reader selects in
     Inspect's instance list
@@ -73,8 +76,8 @@
     `:152-156`).
   - On a phone, every frame is active, so a swipe over the shown frame
     scrolls its page. One finger pans the canvas only around the frames
-    (`docs/protocol/mokly-shell-device-chrome.md:145-147` and
-    `docs/protocol/mokly-shell-canvas-stage.md:126-132`).
+    (`docs/protocol/mokly-shell-device-chrome.md`, section "Compact Layout",
+    and `docs/protocol/mokly-shell-canvas-stage.md:126-132`).
   - The mockups draw the sheet over the lower 64% of the work area, below
     the 48px top bar (`examples/basic/design-canvas-compact.css:12-20`), and
     an expanded sheet over the lower 88% (`:39-41`). The entry bar, 52px
@@ -101,7 +104,7 @@
   - These y values are screen pixels of the mockups, where a label scales
     with the frame: at the phone's 72% zoom, a label is 13.6px high. The
     product keeps the labels and the tags at their size at every zoom
-    (`docs/protocol/mokly-viewer-selection-canvas.md:180-185`).
+    (`docs/protocol/mokly-viewer-selection-presentation.md:116-118`).
   - A design call of 2026-12-04 in `plans/element-inspection.md` answers
     this artboard with a second saved state:
     `design/canvas/layers/default/highlight-nested-closed` draws the same
@@ -133,9 +136,21 @@
     commit `e82e9a1de`, both open the sheet at its compact height. Its top
     then stands at y 335, and the selected View details Action with its
     tags, from y 198 to 273, stands above it.
-- **Problem:** No rule says what a phone shows when a selection lies under
-  the open Inspect sheet. A phone reader who selects from the Layers tree in
-  the open sheet can see nothing of the selection on the canvas.
+  - Milestone 30 of `plans/element-inspection.md` redraws the phone
+    artboards above under option C, and it updates this item for them.
+  - On 2026-12-04 the orchestrator of Milestone 27 of
+    `plans/element-inspection.md` made a call, which the plan records in its
+    section "Design calls of Milestone 27": the pan of C covers the open
+    panel sheet in the Browse tab and in Inspect, not the Inspect sheet only.
+    Reason: Cal's answer was relayed as "the open sheet", and C also changes
+    `design/canvas/browse/variant` of the Browse tab. The section "Compact
+    Layout" of `docs/protocol/mokly-shell-device-chrome.md` states it.
+- **Problem:** Before Cal's answer, no rule said what a phone shows when a
+  selection lies under the open Inspect sheet, and a phone reader who
+  selects from the Layers tree in the open sheet could see nothing of the
+  selection on the canvas. The section "Compact Layout" of
+  `docs/protocol/mokly-shell-device-chrome.md` now states option C. The
+  mockups do not draw it yet, and the shell does not build it yet.
 - **Screenshot:** The marked picture of the phone's
   `design/canvas/layers/default/highlight-nested` showed a box around the
   area below the second Action, which the open sheet covers.
@@ -203,24 +218,65 @@
   - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): the
     same artboard. Its option C puts the label `Action · secondary` below
     the second Action, where the open sheet covers it on a phone, and its
-    saved state with the sheet closed shows the label.
+    saved state with the sheet closed shows the label. Under C here, which
+    Cal chose on 2026-12-04, the canvas pans the selection, with that label,
+    above the open sheet.
   - [phone-frame-pick-keeps-old-panel.md](phone-frame-pick-keeps-old-panel.md):
     the same artboards. It lists `design/canvas/browse/variant` and
     `design/canvas/stories/failed` among the phone artboards with a frame
     selected under the open sheet. Its option A makes the selected frame
-    follow the frame picker, so the stage hook of B here must place the
-    selection of each picked frame.
+    follow the frame picker, so the stage hook that Milestone 30 of
+    `plans/element-inspection.md` draws for C here must place the selection
+    of each picked frame.
   - [layers-instance-copies-selection.md](layers-instance-copies-selection.md):
-    the same rule. B here adds its rule beside the page scroll of the
-    section "Pointer And Keys" of `docs/protocol/mokly-viewer-layers.md`.
-    Cal's option D there, of 2026-12-04, sets which copy of an instance
-    that scroll targets.
+    the same rule. Under C here, which Cal chose on 2026-12-04, a row press
+    in the open sheet also pans the canvas, as the section "Compact Layout"
+    of `docs/protocol/mokly-shell-device-chrome.md` says. Cal's option D
+    there, of 2026-12-04, sets which copy of an instance the page scroll of
+    the section "Pointer And Keys" of `docs/protocol/mokly-viewer-layers.md`
+    targets.
   - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): work
-    that waits for this answer. Its option C checks the phone sheet rules of
-    the mockups over every artboard, and those rules depend on the option
-    that the user chooses here.
-- **Recommendation:** C, because only C answers a row press in an expanded
-  sheet, where 44px of canvas cannot hold the 75px of an Action's marks. The
-  first recommendation was B, before C existed.
-- **Action:** ask the user, because the fixes of options B and C add product
-  behaviour at the compact layout that no requirement covers.
+    that waits for this item. Its option C checks the phone sheet rules of
+    the mockups over every artboard. Those rules follow C here, which Cal
+    chose on 2026-12-04, and the artboards that Milestone 30 of
+    `plans/element-inspection.md` redraws. That item stays open.
+  - [canvas-narrow-desktop-dock-links.md](canvas-narrow-desktop-dock-links.md):
+    the same links. The saved state
+    `design/canvas/layers/default/highlight-nested-closed` of this item
+    sends its pill and its dock to
+    `design/canvas/layers/default/highlight-nested`. That item asks what
+    the dock and the pill of a desktop render open below the shell's
+    breakpoint, and its option D draws them as pictures. Under C here,
+    which Cal chose on 2026-12-04, the closed state stays, so neither answer
+    depends on the other.
+  - [canvas-phone-sheet-explicit.md](canvas-phone-sheet-explicit.md): the
+    same props. That item changes the `sheet` prop that this item's
+    artboards set, such as at `stories/parts/artboard.tsx:51` and
+    `browse/variant.tsx:32` under `examples/basic/specs/design/canvas`. Its
+    option E checks each value against the Phone sheet column of the Canvas
+    inventory, which the redraw of C here can change. Neither answer depends
+    on the other.
+  - [inspect-first-click-before-map.md](inspect-first-click-before-map.md):
+    the same test. Its Background cites the browser case of
+    `design/canvas/layers/default/loading-selected` at
+    `tests/browser/design_canvas_cases.ts:128-147`, which keeps that
+    selection and its tags above the compact sheet, as C here requires for
+    each selection on a phone. Neither answer depends on the other.
+  - [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
+    a gap of C here, which waits for Cal. C asks for every mark of the
+    selection above the sheet, and no rule says which part of a selection
+    taller than the strip above the compact sheet stays in view, such as the
+    selected frame of `design/canvas/stories/failed`. Milestone 30 of
+    `plans/element-inspection.md` draws that artboard under its answer.
+- **Recommendation:** C, which Cal chose on 2026-12-04, because only C
+  answers a row press in an expanded sheet, where 44px of canvas cannot hold
+  the 75px of an Action's marks. The first recommendation was B, before C
+  existed.
+- **Action:** fix now, apply C, because Cal chose C on 2026-12-04, and so
+  approved the pan and the lowered sheet on a phone. Milestone 27 of
+  `plans/element-inspection.md` stated it in the section "Compact Layout" of
+  `docs/protocol/mokly-shell-device-chrome.md`, with a status line that
+  links the milestones that build it. Milestone 30 redraws the phone
+  artboards that draw a selection under an open sheet. Milestone 18 builds
+  the pan and the lowered sheet, and Milestone 19 adds the rows of the
+  Layers tree and deletes this item.
