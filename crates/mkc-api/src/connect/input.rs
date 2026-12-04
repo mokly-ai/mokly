@@ -44,11 +44,11 @@ pub(crate) struct ExchangeRequest {
     /// Identity of the checkout's remote repository.
     #[serde(deserialize_with = "object")]
     pub(super) repository: Repository,
-    /// Portable path from the repository root, at most 1024 UTF-8 bytes and 64 segments.
+    /// Portable path from the repository root, at most 1024 UTF-8 bytes.
     #[schema(
         min_length = 1,
         max_length = 1024,
-        pattern = r"^(?!(?:[^/]*/)*\.{1,2}(?:/|$))[^/\\:\x00-\x1F\x7F-\x9F]+(?:/[^/\\:\x00-\x1F\x7F-\x9F]+){0,63}$"
+        pattern = r"^(?!(?:[^/]*/)*\.{1,2}(?:/|$))[^/\\:\x00-\x1F\x7F-\x9F]+(?:/[^/\\:\x00-\x1F\x7F-\x9F]+)*$"
     )]
     pub(super) config_path: String,
     /// Current branch, at most 255 UTF-8 bytes, or null for a detached checkout.

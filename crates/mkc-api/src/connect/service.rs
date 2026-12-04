@@ -39,6 +39,9 @@ pub struct IssuedCode {
 #[unimock::unimock(api = ConnectApiMock)]
 pub trait ConnectApi: Send + Sync {
     /// Issue a code for a sandbox start. Production code does not call this yet.
+    ///
+    /// The exchange reads the sandbox end time only from its current link.
+    /// A code for a sandbox that ends before its first exchange works until it expires.
     fn create_code(&self, start: &SandboxStart) -> Result<IssuedCode>;
     /// Admit and exchange a valid machine request from the selected peer IP.
     fn exchange(&self, body: &[u8], peer: &str) -> Result<LinkGrant>;

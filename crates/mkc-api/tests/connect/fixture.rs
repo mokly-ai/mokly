@@ -177,7 +177,7 @@ impl Harness {
             .unwrap();
     }
 
-    fn connection(&self) -> PgConnection {
+    pub(super) fn connection(&self) -> PgConnection {
         PgConnection::establish(self.schema.scoped_url()).unwrap()
     }
 

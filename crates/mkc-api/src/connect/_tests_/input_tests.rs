@@ -137,11 +137,6 @@ fn exchange_body_matches_the_object_and_field_grammar() {
         ("long name", "/repository/name", json!("a".repeat(256))),
         ("empty path", "/configPath", json!("")),
         ("long path", "/configPath", json!("é".repeat(513))),
-        (
-            "too many path segments",
-            "/configPath",
-            json!(["x"; 65].join("/")),
-        ),
         ("control in path", "/configPath", json!("app/config\n")),
         ("backslash in path", "/configPath", json!("app\\config")),
         ("colon in path", "/configPath", json!("a:b/config")),
@@ -173,6 +168,11 @@ fn exchange_body_matches_the_object_and_field_grammar() {
         ),
         ("macOS platform", "/platform", json!("macos")),
         ("100-byte label", "/machineLabel", json!("é".repeat(50))),
+        (
+            "65-segment config path accepted",
+            "/configPath",
+            json!(["x"; 65].join("/")),
+        ),
         ("detached branch", "/branch", Value::Null),
         (
             "64-character head SHA",

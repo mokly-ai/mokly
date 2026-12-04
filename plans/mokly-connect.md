@@ -796,6 +796,13 @@ Depends on: 2
         decision 201 included. Waits for decision 201.
         Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
 
+My call of 2026-12-04, from review finding 237 of the branch: until the
+agents panel adds the sandbox record, the exchange treats a sandbox as ended
+when its current link has an end time. Reason: no other data records the end
+of a sandbox yet. Limit: the code of a sandbox that ends before its first
+exchange keeps working until it expires, at most 10 minutes. The record check
+of agents-panel Milestone 9 replaces this stand-in.
+
 Evidence of the branch: `.context/mokly-connect/m7/checks.md` in its
 workspace.
 

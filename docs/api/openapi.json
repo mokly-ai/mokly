@@ -6276,10 +6276,10 @@
           },
           "configPath": {
             "type": "string",
-            "description": "Portable path from the repository root, at most 1024 UTF-8 bytes and 64 segments.",
+            "description": "Portable path from the repository root, at most 1024 UTF-8 bytes.",
             "maxLength": 1024,
             "minLength": 1,
-            "pattern": "^(?!(?:[^/]*/)*\\.{1,2}(?:/|$))[^/\\\\:\\x00-\\x1F\\x7F-\\x9F]+(?:/[^/\\\\:\\x00-\\x1F\\x7F-\\x9F]+){0,63}$"
+            "pattern": "^(?!(?:[^/]*/)*\\.{1,2}(?:/|$))[^/\\\\:\\x00-\\x1F\\x7F-\\x9F]+(?:/[^/\\\\:\\x00-\\x1F\\x7F-\\x9F]+)*$"
           },
           "branch": {
             "type": [

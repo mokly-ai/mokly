@@ -10,3 +10,5 @@ mod exchange_tests;
 mod fixture;
 #[path = "connect/refusal_tests.rs"]
 mod refusal_tests;
+#[path = "connect/rollback_tests.rs"]
+mod rollback_tests;

@@ -98,9 +98,12 @@ runs the checks of
 [connected machines](../../docs/protocol/cloud/connected-machines.md#exchange)
 in their order, replaces the earlier link of the sandbox and returns a new
 link token, the link URL on the API origin, the app origin as the host origin
-and the app URL of the branch. An unaccepted link version and a refused code
-have no [REST reason](../../docs/protocol/cloud/rest-api.md#connect-routes)
-yet, so the OpenAPI document marks `exchangeConnectCode` deferred and the
+and the app URL of the branch. The exchange sees the end of a sandbox only
+through the end of the sandbox's current link, so the code of a sandbox that
+ends before its first exchange keeps working until it expires. An unaccepted
+link version and a refused code have no
+[REST reason](../../docs/protocol/cloud/rest-api.md#connect-routes) yet, so
+the OpenAPI document marks `exchangeConnectCode` deferred and the
 router answers it with 503 `operation-unavailable`. No route calls
 `exchange`, and no production code calls `create_code`, yet.
 
@@ -408,7 +411,7 @@ setting or test detection that selects the fake runner. The
 - [connect/service.rs](./src/connect/service.rs) — `ConnectApi` and `ConnectService`: `create_code` issues the code of one sandbox start, and `exchange` parses the body, takes admission from the persistent peer window in [admission.rs](./src/connect/admission.rs), checks the link version and runs the exchange transaction; its refusals are `connect::error::Error`, which `ApiError` does not map yet.
 - [connect/exchange.rs](./src/connect/exchange.rs) — the one transaction that locks and checks the code, checks the project and the branch of the checkout, replaces the earlier link of the sandbox, stores the new link and uses the code.
 - [connect/input.rs](./src/connect/input.rs), [connect/views.rs](./src/connect/views.rs) and [contract/connect.rs](./src/contract/connect.rs) — `ExchangeRequest`, the strict exchange body, `LinkGrant`, its answer, and the deferred `exchangeConnectCode` contract that takes its schemas from both.
-- [connect_tests.rs](./tests/connect_tests.rs), with its modules in [tests/connect/](./tests/connect/) — direct `ConnectService` exchanges against Postgres: the order of the refusals, the peer window, the exclusive expiry, one code sent by two exchanges at once and the replacement of the earlier link.
+- [connect_tests.rs](./tests/connect_tests.rs), with its modules in [tests/connect/](./tests/connect/) — direct `ConnectService` exchanges against Postgres: the order of the refusals, the peer window, the exclusive expiry, one code sent by two exchanges at once, the replacement of the earlier link, and the rollback of an exchange that fails after its first write.
 - [health.rs](./src/health.rs) — `DatabaseHealth`, the migration readiness read at startup and after a five-second cache expiry; concurrent callers share one refresh.
 - [error.rs](./src/error.rs) — `ApiError`, the one point that maps authentication, platform, store, upload, GitHub and build outcomes to the `rpc-error` envelope, with the delegated [github_error.rs](./src/github_error.rs), [upload_error.rs](./src/upload_error.rs) and [build_error.rs](./src/build_error.rs) reason catalogues; `UploadError::UnsupportedVersion` carries the fixed 426 message.
 - [error_data.rs](./src/error_data.rs) — the typed `data` of conflict and precondition refusals; [contract/reason_data.rs](./src/contract/reason_data.rs) pairs each type with the reasons that carry it, and [contract/error.rs](./src/contract/error.rs) documents the envelope as one closed variant per data type, keyed by `reason`.

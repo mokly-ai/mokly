@@ -50,7 +50,6 @@ fn repository_segment(value: &str) -> bool {
 
 pub(super) fn config_path(value: &str) -> bool {
     value.len() <= 1024
-        && value.split('/').count() <= 64
         && !value
             .chars()
             .any(|c| c.is_control() || matches!(c, '\\' | ':'))

@@ -1329,7 +1329,7 @@ export interface components {
             checkoutId: string;
             /** @description Identity of the checkout's remote repository. */
             repository: components["schemas"]["ConnectRepository"];
-            /** @description Portable path from the repository root, at most 1024 UTF-8 bytes and 64 segments. */
+            /** @description Portable path from the repository root, at most 1024 UTF-8 bytes. */
             configPath: string;
             /** @description Current branch, at most 255 UTF-8 bytes, or null for a detached checkout. */
             branch: string | null;
