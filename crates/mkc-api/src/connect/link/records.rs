@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
 use mkc_store_interface::connect_link::ServeState;
-use mkc_store_interface::connect_socket::{LinkCheck, SocketClaim, TokenLink};
+use mkc_store_interface::connect_socket::{FinalSocketStatus, LinkCheck, SocketClaim, TokenLink};
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use mkc_store_interface::store::{Callback, Queries, Store};
 use tokio::task::spawn_blocking;
@@ -21,7 +21,12 @@ pub(super) trait LinkRecords: Send + Sync {
         replica_id: Uuid,
         now: DateTime<Utc>,
     ) -> Result<Option<DateTime<Utc>>>;
-    fn release(&self, claim: SocketClaim, now: DateTime<Utc>) -> Result<bool>;
+    fn release(
+        &self,
+        claim: SocketClaim,
+        now: DateTime<Utc>,
+        status: &FinalSocketStatus,
+    ) -> Result<bool>;
     fn check(&self, link_id: Uuid) -> Result<Option<LinkCheck>>;
     fn record_serve(&self, claim: SocketClaim, serve: &ServeState) -> Result<bool>;
     fn record_branch(&self, claim: SocketClaim, branch: Option<&str>) -> Result<bool>;
@@ -53,8 +58,13 @@ impl LinkRecords for StoreLinkRecords {
         self.write(|queries| queries.claim_connect_socket(link_id, replica_id, now))
     }
 
-    fn release(&self, claim: SocketClaim, now: DateTime<Utc>) -> Result<bool> {
-        self.write(|queries| queries.release_connect_socket(claim, now))
+    fn release(
+        &self,
+        claim: SocketClaim,
+        now: DateTime<Utc>,
+        status: &FinalSocketStatus,
+    ) -> Result<bool> {
+        self.write(|queries| queries.release_connect_socket(claim, now, status))
     }
 
     fn check(&self, link_id: Uuid) -> Result<Option<LinkCheck>> {

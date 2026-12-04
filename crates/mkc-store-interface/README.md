@@ -67,7 +67,9 @@ claims a current link of a running sandbox for that replica. It returns the
 stored change time. That time and the replica are the version of the claim,
 which `SocketClaim` holds with the link ID. `release_connect_socket` and the
 serve and branch writes change the link only while that claim still matches,
-and each returns whether it did. The goodbye write takes the link ID alone,
+and each returns whether it did. The release also writes the unsaved values
+of its `FinalSocketStatus`, the last serve state and branch of the socket, in
+the same statement. The goodbye write takes the link ID alone,
 also after the release, and it keeps the first goodbye time. `ConnectReplicas`
 writes the heartbeat of a replica. It marks offline the online links of each
 replica whose heartbeat is at or before a cutoff. It also sets the end time on

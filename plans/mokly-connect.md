@@ -942,7 +942,11 @@ Depends on: 4, 7
         Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
   - [ ] Give the refused link token the reason of decision 201, connect the
         handler to the router, mark the operation implemented, and test the
-        answers of the route over HTTP. Waits for decision 201.
+        answers of the route over HTTP. In the same change, refuse a method
+        other than `GET` before the token lookup, and make the shutdown wait
+        cover the upgrades that are still in progress, because both become
+        reachable when the router calls the handler (review findings 266 and
+        263 of the branch). Waits for decision 201.
         Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
 - [x] Write the online state and the goodbye to the link row, write the
       heartbeat of each replica, and add the sweeper of the links of stale

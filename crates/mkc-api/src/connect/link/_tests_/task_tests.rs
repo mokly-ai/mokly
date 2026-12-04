@@ -13,6 +13,7 @@ use futures_util::stream;
 use http_body::Frame;
 use http_body_util::{BodyExt, StreamBody};
 use mkc_store_interface::connect_link::ServeState;
+use mkc_store_interface::connect_socket::FinalSocketStatus;
 use mkc_store_interface::error::Error;
 use mokly_link::host::{HostLinkMock, StatusLines};
 use mokly_link::socket::{LinkEnd, Lost};
@@ -48,7 +49,7 @@ async fn status_saves_while_the_first_runner_open_is_pending() {
                 Ok(true)
             })),
         LinkRecordsMock::release
-            .some_call(matching!(_, _))
+            .some_call(matching!(_, _, _))
             .returns(Ok(true)),
     ))
     .no_verify_in_drop();
@@ -123,9 +124,10 @@ async fn goodbye_retries_and_saves_after_the_socket_releases_its_claim() {
                 Ok(())
             })),
         LinkRecordsMock::release
-            .some_call(matching!(_, _))
-            .answers_arc(Arc::new(move |_, owned, _| {
+            .some_call(matching!(_, _, _))
+            .answers_arc(Arc::new(move |_, owned, _, status| {
                 assert_eq!(owned, claim());
+                assert_eq!(*status, FinalSocketStatus::default());
                 released.send(GoodbyeEvent::Released).unwrap();
                 Ok(true)
             })),
@@ -159,4 +161,56 @@ async fn goodbye_retries_and_saves_after_the_socket_releases_its_claim() {
         "the goodbye must survive a failed write and the release",
     );
     guarded(task).await.unwrap();
+}
+
+#[expect(clippy::panic, reason = "Simulate a failed status task")]
+#[tokio::test(start_paused = true)]
+async fn socket_releases_its_claim_when_the_status_task_panics() {
+    let (released, mut releases) = mpsc::unbounded_channel();
+    let records = Unimock::new((
+        LinkRecordsMock::claim
+            .some_call(matching!(&LINK, &REPLICA, _))
+            .returns(Ok(Some(now()))),
+        LinkRecordsMock::release
+            .each_call(matching!(_, _, _))
+            .answers_arc(Arc::new(move |_, claim, _, status| {
+                released.send((claim, status.clone())).unwrap();
+                Ok(true)
+            })),
+    ))
+    .no_verify_in_drop();
+    let failed = Arc::new(Notify::new());
+    let status_failed = failed.clone();
+    let link = Arc::new(Unimock::new(
+        HostLinkMock::open_status
+            .some_call(matching!())
+            .answers_arc(Arc::new(move |_| {
+                let failed = status_failed.clone();
+                Box::pin(async move {
+                    failed.notify_one();
+                    panic!("status task failed");
+                })
+            })),
+    ));
+    let state = Arc::new(state(records));
+    let (stop, ended) = oneshot::channel();
+    let connection = HostConnection {
+        link,
+        ended: Box::pin(async { ended.await.unwrap() }),
+    };
+    let task = AbortOnDropHandle::new(tokio::spawn(state.run_connection(held(), connection)));
+
+    guarded(failed.notified()).await;
+    stop.send(LinkEnd::Lost(Lost::Ended)).unwrap();
+    guarded(task).await.unwrap();
+
+    assert_eq!(
+        releases.try_recv().ok(),
+        Some((claim(), FinalSocketStatus::default())),
+        "the socket must release without status values after the status task fails",
+    );
+    assert_eq!(
+        releases.try_recv(),
+        Err(mpsc::error::TryRecvError::Disconnected)
+    );
 }

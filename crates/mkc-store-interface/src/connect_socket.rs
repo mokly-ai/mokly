@@ -48,6 +48,15 @@ pub struct SocketClaim {
     pub since: DateTime<Utc>,
 }
 
+/// Unsaved status values to write together with the socket release.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FinalSocketStatus {
+    /// Latest unsaved Serve state, if any.
+    pub serve: Option<ServeState>,
+    /// Latest unsaved checkout branch, if any. `Some(None)` clears the branch.
+    pub branch: Option<Option<String>>,
+}
+
 /// Queries for the socket of a connect link.
 #[unimock::unimock(api = ConnectSocketsMock)]
 pub trait ConnectSockets {
@@ -63,8 +72,14 @@ pub trait ConnectSockets {
         replica_id: Uuid,
         now: DateTime<Utc>,
     ) -> Result<Option<DateTime<Utc>>>;
-    /// Mark the link offline. Return false if the claim is no longer current.
-    fn release_connect_socket(&mut self, claim: SocketClaim, now: DateTime<Utc>) -> Result<bool>;
+    /// Mark the link offline and save any final status values in the same statement.
+    /// Return false if the claim is no longer current.
+    fn release_connect_socket(
+        &mut self,
+        claim: SocketClaim,
+        now: DateTime<Utc>,
+        status: &FinalSocketStatus,
+    ) -> Result<bool>;
     /// Store the serve state. Return false if the claim is no longer current.
     fn record_connect_serve(&mut self, claim: SocketClaim, serve: &ServeState) -> Result<bool>;
     /// Store the checkout branch. Return false if the claim is no longer current.

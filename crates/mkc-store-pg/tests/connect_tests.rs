@@ -12,6 +12,8 @@ use mkc_store_interface::store::Callback;
 mod fixture;
 #[path = "connect/listener_tests.rs"]
 mod listener_tests;
+#[path = "connect/release_tests.rs"]
+mod release_tests;
 
 use fixture::{FIRST_LINK, REPLICA, SANDBOX, SECOND_LINK, code, database, link, now, time};
 

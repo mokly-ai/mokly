@@ -13,10 +13,11 @@ use futures_util::stream;
 use http_body::Frame;
 use http_body_util::{BodyExt, StreamBody};
 use mkc_store_interface::connect_link::ServeState;
+use mkc_store_interface::connect_socket::FinalSocketStatus;
 use mkc_store_interface::error::Error;
-use mokly_link::host::HostLinkMock;
+use mokly_link::host::{HostClose, HostLinkMock};
 use mokly_link::wire::status::{self, StatusLine};
-use tokio::sync::mpsc;
+use tokio::sync::{Notify, mpsc};
 use tokio::time;
 use tokio_util::task::AbortOnDropHandle;
 use unimock::{MockFn, Unimock, matching};
@@ -37,6 +38,7 @@ enum Write {
     Serve(ServeState),
     Branch(Option<String>),
     Goodbye(DateTime<Utc>),
+    Release(FinalSocketStatus),
 }
 
 #[tokio::test(start_paused = true)]
@@ -45,6 +47,9 @@ async fn status_reopens_and_skips_only_successfully_written_duplicates() {
     let serve_writes = writes.clone();
     let branch_writes = writes.clone();
     let goodbye_writes = writes.clone();
+    let release_writes = writes.clone();
+    let goodbye_saved = Arc::new(Notify::new());
+    let saved = goodbye_saved.clone();
     let records = Unimock::new((
         LinkRecordsMock::record_serve
             .each_call(matching!(_, _))
@@ -72,7 +77,18 @@ async fn status_reopens_and_skips_only_successfully_written_duplicates() {
             .each_call(matching!(&LINK, _))
             .answers_arc(Arc::new(move |_, _, value| {
                 goodbye_writes.lock().unwrap().push(Write::Goodbye(value));
+                saved.notify_one();
                 Ok(())
+            })),
+        LinkRecordsMock::release
+            .some_call(matching!(_, _, _))
+            .answers_arc(Arc::new(move |_, owned, _, status| {
+                assert_eq!(owned, claim());
+                release_writes
+                    .lock()
+                    .unwrap()
+                    .push(Write::Release(status.clone()));
+                Ok(true)
             })),
     ))
     .no_verify_in_drop();
@@ -105,7 +121,14 @@ async fn status_reopens_and_skips_only_successfully_written_duplicates() {
             }),
     ));
     let state = state(records);
-    guarded(state.run_status(claim(), &link, CancellationToken::new())).await;
+    let ended = CancellationToken::new();
+    guarded(async {
+        tokio::join!(state.run_status(claim(), &link, ended.clone()), async {
+            goodbye_saved.notified().await;
+            ended.cancel();
+        });
+    })
+    .await;
     assert_eq!(
         *writes.lock().unwrap(),
         [
@@ -117,6 +140,7 @@ async fn status_reopens_and_skips_only_successfully_written_duplicates() {
             }),
             Write::Branch(None),
             Write::Goodbye(now()),
+            Write::Release(FinalSocketStatus::default()),
         ],
     );
 }
@@ -175,4 +199,70 @@ async fn serve_write_retries_without_a_second_machine_status_line() {
     );
     status.abort();
     assert!(guarded(status).await.unwrap_err().is_cancelled());
+}
+
+#[tokio::test(start_paused = true)]
+async fn lost_claim_skips_release_and_pending_branch_but_saves_goodbye() {
+    let (write, mut writes) = mpsc::unbounded_channel();
+    let branch_writes = write.clone();
+    let goodbye_writes = write.clone();
+    let records = Unimock::new((
+        LinkRecordsMock::record_serve
+            .some_call(matching!(_, _))
+            .answers(&|_, owned, serve| {
+                assert_eq!(owned, claim());
+                assert_eq!(*serve, ServeState::Starting);
+                Ok(false)
+            }),
+        LinkRecordsMock::record_branch
+            .each_call(matching!(_, _))
+            .answers_arc(Arc::new(move |_, _, branch| {
+                branch_writes
+                    .send(Write::Branch(branch.map(str::to_owned)))
+                    .unwrap();
+                Ok(false)
+            })),
+        LinkRecordsMock::record_goodbye
+            .some_call(matching!(&LINK, _))
+            .answers_arc(Arc::new(move |_, _, at| {
+                goodbye_writes.send(Write::Goodbye(at)).unwrap();
+                Ok(())
+            })),
+        LinkRecordsMock::release
+            .each_call(matching!(_, _, _))
+            .answers_arc(Arc::new(move |_, _, _, status| {
+                write.send(Write::Release(status.clone())).unwrap();
+                Ok(false)
+            })),
+    ))
+    .no_verify_in_drop();
+    let (close, mut closed) = mpsc::unbounded_channel();
+    let link = Unimock::new((
+        HostLinkMock::open_status
+            .some_call(matching!())
+            .answers(&|_| {
+                Box::pin(async {
+                    Ok(lines([
+                        StatusLine::Serve(status::ServeState::Starting),
+                        StatusLine::Branch(None),
+                        StatusLine::Goodbye,
+                    ]))
+                })
+            }),
+        HostLinkMock::close
+            .some_call(matching!(_))
+            .answers_arc(Arc::new(move |_, reason| close.send(reason).unwrap())),
+    ));
+    let state = state(records);
+    let ended = CancellationToken::new();
+    guarded(async {
+        tokio::join!(state.run_status(claim(), &link, ended.clone()), async {
+            assert_eq!(closed.recv().await, Some(HostClose::ShuttingDown));
+            ended.cancel();
+        });
+    })
+    .await;
+
+    assert_eq!(writes.try_recv(), Ok(Write::Goodbye(now())));
+    assert_eq!(writes.try_recv(), Err(mpsc::error::TryRecvError::Empty));
 }

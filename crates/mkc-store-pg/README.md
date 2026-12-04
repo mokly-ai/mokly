@@ -60,11 +60,13 @@ only from this predicate. The claim refreshes the replica heartbeat and
 claims the link row in one statement. Each claim stores a later change time
 than the row holds, also when the clock moves back. The release and the serve
 and branch writes share one condition: they change the row only when the
-replica and the claim time still match. The serve write replaces the four
-serve columns. The goodbye write takes the link ID alone, also after the
-release, and keeps the first goodbye time. A heartbeat never moves the stored
-heartbeat back. The
-sweep locks the stale heartbeat rows before it marks their links offline. The
+replica and the claim time still match. The release writes the final serve
+and branch values and the offline state in that one update. The serve write
+replaces the four serve columns. The goodbye write takes the link ID alone,
+also after the release, and keeps the first goodbye time. A heartbeat never
+moves the stored heartbeat back, and it creates the row of a replica again
+after the row was deleted. The sweep locks the stale heartbeat rows before it
+marks their links offline. The
 end step sets the end time on each link of an ended sandbox that has none yet.
 
 The publication modules enforce the conditional lifecycle transitions, the
@@ -228,7 +230,7 @@ and provider calls stay in the service.
 - [connect_code.rs](./src/connect_code.rs) and [connect_link.rs](./src/connect_link.rs) — the connect code insert, `SELECT FOR UPDATE` read and conditional one-use consumption, and the link insert, the replacement of the current link of a sandbox and the read of its state.
 - [connect_socket.rs](./src/connect_socket.rs), [connect_replica.rs](./src/connect_replica.rs) and [connect_sandbox.rs](./src/connect_sandbox.rs) — the token lookup, the check read, the claim that refreshes the heartbeat in the same statement, the versioned release and the status writes; the heartbeat upsert, the stale sweep and the end step; and `sandbox_ended`, the one SQL predicate for the end of a sandbox.
 - [connect_tests.rs](./tests/connect_tests.rs) — Postgres checks of the code row lock, one-use consumption before the exclusive deadline, the replacement of the current link and the mapping of each stored serve state.
-- [listener_tests.rs](./tests/connect/listener_tests.rs), a module of `connect_tests.rs` that shares its [fixture](./tests/connect/fixture.rs) — Postgres checks of the claim versions, the fenced release, the status writes, the lifecycle flags of the token lookup and the check, the heartbeat boundary of the sweep and the end step.
+- [listener_tests.rs](./tests/connect/listener_tests.rs), [release_tests.rs](./tests/connect/release_tests.rs) and [heartbeat_tests.rs](./tests/connect/heartbeat_tests.rs), modules of `connect_tests.rs` that share its [fixture](./tests/connect/fixture.rs) — Postgres checks of the claim versions, the fenced release and its final status values, the status writes, the lifecycle flags of the token lookup and the check, the heartbeat boundary of the sweep, the heartbeat that recreates a deleted replica row, and the end step.
 - [session.rs](./src/session.rs) — session rows and `touch`, one conditional UPDATE whose predicate rechecks staleness, run through `Store::autocommit`.
 - [auth_prune.rs](./src/auth_prune.rs), [magic_link_retention.sql](./src/magic_link_retention.sql), [desktop_grant_retention.sql](./src/desktop_grant_retention.sql), [session_retention.sql](./src/session_retention.sql) and [rate_limit_retention.sql](./src/rate_limit_retention.sql) — `configure_batch`, which sets the transaction-local `statement_timeout` of a `PruneBatch` and caps its row limit at 1,000, and the bounded authentication deletes that each remove at most that many eligible rows.
 - [organization.rs](./src/organization.rs) — organization rows and `claim_slug`, which claims the registry row before the write; a claim is current when it equals the stored slug, so no current flag exists. `seat_counts` is the one statement that counts distinct active users by their strongest role.

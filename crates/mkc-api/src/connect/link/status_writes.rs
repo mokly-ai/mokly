@@ -1,4 +1,4 @@
-//! Keep the latest pending status values and save them in receive order.
+//! Save status for one socket and include its last pending values in release.
 
 use std::collections::VecDeque;
 use std::mem::discriminant;
@@ -6,23 +6,23 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use chrono::{DateTime, Utc};
 use mkc_store_interface::connect_link::{ServeSource, ServeState};
-use mkc_store_interface::connect_socket::SocketClaim;
+use mkc_store_interface::connect_socket::{FinalSocketStatus, SocketClaim};
 use mkc_store_interface::error::Result;
 use mokly_link::host::{HostClose, HostLink};
 use mokly_link::wire::{Branch, status};
 use tokio::sync::Notify;
 use tokio::time;
+use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use super::State;
 use super::channels::Backoff;
 
-/// A received status value, with the receive time of a goodbye.
+/// A status value that can be saved only under the socket's claim.
 #[derive(Clone, PartialEq, Eq)]
 pub(super) enum Update {
     Serve(status::ServeState),
     Branch(Option<Branch>),
-    Goodbye(DateTime<Utc>),
 }
 
 /// A queue for one reader and one writer with at most one value of each type.
@@ -54,7 +54,7 @@ impl PendingStatus {
         self.changed.notify_one();
     }
 
-    pub(super) async fn next(&self) -> Option<Update> {
+    async fn next(&self) -> Option<Update> {
         loop {
             {
                 let queue = self.lock();
@@ -77,8 +77,9 @@ impl PendingStatus {
     }
 }
 
+/// The last successfully saved values of this socket.
 #[derive(Default)]
-struct SavedStatus {
+pub(super) struct SavedStatus {
     serve: Option<status::ServeState>,
     branch: Option<Option<Branch>>,
 }
@@ -88,7 +89,6 @@ impl SavedStatus {
         match update {
             Update::Serve(value) => self.serve.as_ref() == Some(value),
             Update::Branch(value) => self.branch.as_ref() == Some(value),
-            Update::Goodbye(_) => false,
         }
     }
 
@@ -96,8 +96,29 @@ impl SavedStatus {
         match update {
             Update::Serve(value) => self.serve = Some(value),
             Update::Branch(value) => self.branch = Some(value),
-            Update::Goodbye(_) => {}
         }
+    }
+
+    /// Collect any changed values left after the status stream ended.
+    pub(super) fn final_status(&self, pending: PendingStatus, link_id: Uuid) -> FinalSocketStatus {
+        let queue = pending
+            .queue
+            .into_inner()
+            .unwrap_or_else(PoisonError::into_inner);
+        let mut status = FinalSocketStatus::default();
+        for update in queue
+            .values
+            .into_iter()
+            .filter(|update| !self.contains(update))
+        {
+            match update {
+                Update::Serve(state) => status.serve = Some(serve_state(link_id, &state)),
+                Update::Branch(branch) => {
+                    status.branch = Some(branch.map(|branch| branch.as_str().to_owned()));
+                }
+            }
+        }
+        status
     }
 }
 
@@ -106,13 +127,21 @@ impl State {
         &self,
         claim: SocketClaim,
         link: &dyn HostLink,
+        ended: &CancellationToken,
         pending: &PendingStatus,
-    ) {
+    ) -> Option<SavedStatus> {
         let mut backoff = Backoff::new(self.timings);
         let mut saved = SavedStatus::default();
-        let mut owns_link = true;
-        while let Some(update) = pending.next().await {
-            if saved.contains(&update) || (!owns_link && !matches!(update, Update::Goodbye(_))) {
+        loop {
+            let next = tokio::select! {
+                biased;
+                () = ended.cancelled() => break,
+                next = pending.next() => next,
+            };
+            let Some(update) = next else {
+                break;
+            };
+            if saved.contains(&update) {
                 pending.remove(&update);
                 continue;
             }
@@ -123,21 +152,21 @@ impl State {
                     backoff.reset();
                 }
                 Ok(false) => {
-                    owns_link = false;
                     link.close(HostClose::ShuttingDown);
-                    pending.remove(&update);
-                    backoff.reset();
+                    return None;
                 }
                 Err(error) => {
                     tracing::warn!(link_id = %claim.link_id, ?error, "write connect link status");
                     tokio::select! {
                         biased;
-                        () = self.stopping.cancelled() => pending.remove(&update),
+                        () = ended.cancelled() => break,
+                        () = self.stopping.cancelled() => break,
                         () = time::sleep(backoff.next_delay()) => {}
                     }
                 }
             }
         }
+        Some(saved)
     }
 
     async fn save_update(&self, claim: SocketClaim, update: &Update) -> Result<bool> {
@@ -156,13 +185,25 @@ impl State {
                 })
                 .await
             }
-            Update::Goodbye(at) => {
-                let at = *at;
-                self.query("record goodbye", move |records| {
-                    records.record_goodbye(claim.link_id, at)
+        }
+    }
+
+    pub(super) async fn save_goodbye(&self, link_id: Uuid, at: DateTime<Utc>) {
+        let mut backoff = Backoff::new(self.timings);
+        loop {
+            match self
+                .query("record goodbye", move |records| {
+                    records.record_goodbye(link_id, at)
                 })
-                .await?;
-                Ok(true)
+                .await
+            {
+                Ok(()) => return,
+                Err(error) => tracing::warn!(%link_id, ?error, "write connect link goodbye"),
+            }
+            tokio::select! {
+                biased;
+                () = self.stopping.cancelled() => return,
+                () = time::sleep(backoff.next_delay()) => {}
             }
         }
     }

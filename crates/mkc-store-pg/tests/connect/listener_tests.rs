@@ -4,7 +4,7 @@ use chrono::{DateTime, Utc};
 use diesel::prelude::*;
 use mkc_db::schema::connect::{connect_links, connect_replicas};
 use mkc_store_interface::connect_link::{LinkState, ServeSource, ServeState};
-use mkc_store_interface::connect_socket::{LinkCheck, SocketClaim, TokenLink};
+use mkc_store_interface::connect_socket::{FinalSocketStatus, LinkCheck, SocketClaim, TokenLink};
 use uuid::Uuid;
 
 use crate::fixture::{
@@ -88,8 +88,10 @@ fn socket_queries_fence_claims_write_status_and_read_lifecycle_flags() {
         "a stale claim cannot change serve or branch",
     );
     let offline = time("2026-12-04T12:02:00Z");
-    assert!(!write(store, |q| q.release_connect_socket(old, offline)));
-    assert!(!write(store, |q| q.release_connect_socket(other_replica, offline)));
+    let status = FinalSocketStatus::default();
+    let release = |claim| write(store, |q| q.release_connect_socket(claim, offline, &status));
+    assert!(!release(old));
+    assert!(!release(other_replica));
     for state in [
         ServeState::Ready {
             source: ServeSource::Checkout,
@@ -122,7 +124,7 @@ fn socket_queries_fence_claims_write_status_and_read_lifecycle_flags() {
         Some("topic/next")
     );
     assert!(write(store, |q| q.record_connect_branch(claim, None)));
-    assert!(write(store, |q| q.release_connect_socket(claim, offline)));
+    assert!(release(claim));
     assert_eq!(
         read(store, |q| q.check_connect_link(FIRST_LINK)),
         Some(LinkCheck {

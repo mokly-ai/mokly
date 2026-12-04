@@ -126,8 +126,12 @@ change time of the row are the version of the claim. The socket saves the
 serve and branch lines of its status channel to the row only under its claim.
 A save that finds the claim gone closes the socket with 1001. The socket keeps
 the latest unsaved value of each type and retries a failed save until it
-saves or the listener stops. It saves the goodbye on the link alone, also
-after it released its claim. The runner channel and the status channel start
+saves or the listener stops. When the socket ends, its status task releases
+the claim in one statement that also writes the latest unsaved serve and
+branch values, so the link goes offline with the last values that the host
+received. It saves the goodbye on the link alone, also after the release. If
+the status task fails, the socket still releases its claim. The runner
+channel and the status channel start
 independently. The socket opens the runner channel only when the listener has
 a `RunnerHandler`. The production composition sets no handler yet. Every 30
 seconds, the socket runs

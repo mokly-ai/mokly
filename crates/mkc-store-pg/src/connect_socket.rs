@@ -6,7 +6,9 @@ use diesel::prelude::*;
 use diesel::sql_types::{self, Bool, Nullable, Timestamptz};
 use mkc_db::schema::connect::connect_links;
 use mkc_store_interface::connect_link::{ServeSource, ServeState};
-use mkc_store_interface::connect_socket::{ConnectSockets, LinkCheck, SocketClaim, TokenLink};
+use mkc_store_interface::connect_socket::{
+    ConnectSockets, FinalSocketStatus, LinkCheck, SocketClaim, TokenLink,
+};
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
 
@@ -36,6 +38,42 @@ fn claimed_link(claim: SocketClaim) -> ClaimedLink {
             .eq(claim.replica_id)
             .and(connect_links::online_changed_at.eq(claim.since)),
     )
+}
+
+#[derive(AsChangeset)]
+#[diesel(table_name = connect_links, treat_none_as_null = true)]
+struct ServeColumns<'a> {
+    serve_state: &'static str,
+    serve_source: Option<&'static str>,
+    serve_version: Option<&'a str>,
+    serve_retry_seconds: Option<i32>,
+}
+
+impl<'a> ServeColumns<'a> {
+    fn from_state(serve: &'a ServeState) -> Result<Self> {
+        let (state, source, version, retry) = match serve {
+            ServeState::Starting => ("starting", None, None, None),
+            ServeState::Ready { source, version } => {
+                let source = match source {
+                    ServeSource::Checkout => "checkout",
+                    ServeSource::Bundled => "bundled",
+                };
+                ("ready", Some(source), Some(version.as_str()), None)
+            }
+            ServeState::Stopped { retry_in_seconds } => (
+                "stopped",
+                None,
+                None,
+                Some(i32::try_from(*retry_in_seconds).context("encode serve retry seconds")?),
+            ),
+        };
+        Ok(Self {
+            serve_state: state,
+            serve_source: source,
+            serve_version: version,
+            serve_retry_seconds: retry,
+        })
+    }
 }
 
 impl ConnectSockets for PgQueries<'_> {
@@ -119,13 +157,29 @@ impl ConnectSockets for PgQueries<'_> {
         Ok(row.map(|row| row.online_changed_at))
     }
 
-    fn release_connect_socket(&mut self, claim: SocketClaim, now: DateTime<Utc>) -> Result<bool> {
+    fn release_connect_socket(
+        &mut self,
+        claim: SocketClaim,
+        now: DateTime<Utc>,
+        status: &FinalSocketStatus,
+    ) -> Result<bool> {
+        let serve = status
+            .serve
+            .as_ref()
+            .map(ServeColumns::from_state)
+            .transpose()?;
+        let branch = status
+            .branch
+            .as_ref()
+            .map(|value| connect_links::checkout_branch.eq(value.as_deref()));
         let changed = diesel::update(claimed_link(claim))
             .set((
                 connect_links::online.eq(false),
                 connect_links::replica_id.eq(None::<Uuid>),
                 connect_links::online_changed_at
                     .eq(greatest(now, connect_links::online_changed_at)),
+                serve,
+                branch,
             ))
             .execute(self.connection)
             .context("release connect socket")?;
@@ -133,29 +187,8 @@ impl ConnectSockets for PgQueries<'_> {
     }
 
     fn record_connect_serve(&mut self, claim: SocketClaim, serve: &ServeState) -> Result<bool> {
-        let (state, source, version, retry) = match serve {
-            ServeState::Starting => ("starting", None, None, None),
-            ServeState::Ready { source, version } => {
-                let source = match source {
-                    ServeSource::Checkout => "checkout",
-                    ServeSource::Bundled => "bundled",
-                };
-                ("ready", Some(source), Some(version.as_str()), None)
-            }
-            ServeState::Stopped { retry_in_seconds } => (
-                "stopped",
-                None,
-                None,
-                Some(i32::try_from(*retry_in_seconds).context("encode serve retry seconds")?),
-            ),
-        };
         let changed = diesel::update(claimed_link(claim))
-            .set((
-                connect_links::serve_state.eq(state),
-                connect_links::serve_source.eq(source),
-                connect_links::serve_version.eq(version),
-                connect_links::serve_retry_seconds.eq(retry),
-            ))
+            .set(ServeColumns::from_state(serve)?)
             .execute(self.connection)
             .context("store connect serve state")?;
         Ok(changed == 1)

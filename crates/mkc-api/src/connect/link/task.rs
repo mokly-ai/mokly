@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use hyper::upgrade::OnUpgrade;
 use hyper_util::rt::TokioIo;
-use mkc_store_interface::connect_socket::{SocketClaim, TokenLink};
+use mkc_store_interface::connect_socket::{FinalSocketStatus, SocketClaim, TokenLink};
 use mokly_link::host::{HostClose, HostConnection};
 use mokly_link::socket;
 use tokio::time;
@@ -57,9 +57,9 @@ impl State {
                 drop(runner);
                 status_ended.cancel();
                 self.registry.remove(&entry);
-                let ((), status_result) = tokio::join!(self.release(claim), status);
-                if let Err(error) = status_result {
+                if let Err(error) = status.await {
                     tracing::warn!(%link_id, ?error, "connect status task failed");
+                    self.release(claim, FinalSocketStatus::default()).await;
                 }
                 tracing::info!(%link_id, ?end, "connect link ended");
                 return;
@@ -134,25 +134,24 @@ impl State {
         (runner, status_ended, AbortOnDropHandle::new(status))
     }
 
-    async fn release(&self, claim: SocketClaim) {
+    pub(super) async fn release(&self, claim: SocketClaim, status: FinalSocketStatus) {
         let mut backoff = Backoff::new(self.timings);
         let link_id = claim.link_id;
         loop {
             let now = self.runtime.now();
+            let status = status.clone();
             match self
                 .query("release connect socket", move |records| {
-                    records.release(claim, now)
+                    records.release(claim, now, &status)
                 })
                 .await
             {
                 Ok(_) => return,
                 Err(error) => tracing::warn!(%link_id, ?error, "release connect socket failed"),
             }
-            if self.stopping.is_cancelled() {
-                return;
-            }
             tokio::select! {
-                () = self.stopping.cancelled() => {}
+                biased;
+                () = self.stopping.cancelled() => return,
                 () = time::sleep(backoff.next_delay()) => {}
             }
         }
@@ -162,3 +161,7 @@ impl State {
 #[cfg(test)]
 #[path = "_tests_/task_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "_tests_/task_release_tests.rs"]
+mod release_tests;
