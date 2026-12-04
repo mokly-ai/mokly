@@ -1,6 +1,7 @@
 //! Host listener for the connect sockets held by one API replica.
 
-use std::sync::Arc;
+use std::net::SocketAddr;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use axum::extract::Request;
@@ -18,10 +19,14 @@ mod channels;
 mod check;
 mod error;
 mod handshake;
+mod internal;
 mod maintenance;
 mod records;
 mod registry;
+mod replica_client;
 mod screen;
+mod screen_failure;
+mod screen_request;
 mod status;
 mod status_writes;
 mod task;
@@ -32,23 +37,34 @@ mod test_support;
 
 pub use error::{ScreenError, UpgradeError};
 pub use handshake::ConnectLinkListener;
+pub use internal::{InternalScreenBindError, InternalScreenServer};
+pub use replica_client::{HyperReplicaScreenClient, ReplicaScreenClient};
+pub use screen_request::{ScreenField, ScreenRequest, ScreenRequestError};
 
 use records::LinkRecords;
 use registry::Registry;
 
 /// The connect link listener of one API replica.
 pub trait LinkListener: Send + Sync {
+    /// Bind the internal HTTP listener and record its address before serving the API.
+    fn bind_internal(
+        &self,
+        address: SocketAddr,
+    ) -> BoxFuture<'_, Result<InternalScreenServer, InternalScreenBindError>>;
+
     /// Accept the link upgrade. A successful 101 starts the socket task.
     fn upgrade(&self, request: Request) -> BoxFuture<'_, Result<Response, UpgradeError>>;
 
-    /// Forward a screen request to a socket this replica holds.
+    /// Send a screen request to the replica that holds the link.
+    /// After `Ok`, a socket close or a dropped replica connection fails the response body with a
+    /// [`BodyError`](mokly_link::channel::BodyError).
     fn screen(
         &self,
         link_id: Uuid,
-        request: Request<LinkBody>,
+        request: ScreenRequest,
     ) -> BoxFuture<'_, Result<Response<LinkBody>, ScreenError>>;
 
-    /// Write the replica heartbeat and sweep links each heartbeat interval.
+    /// After binding, write the heartbeat and sweep links each heartbeat interval.
     fn maintain(&self) -> BoxFuture<'_, ()>;
 
     /// Close held sockets with 1001 and wait up to the shutdown deadline.
@@ -93,6 +109,15 @@ pub struct LinkTimings {
     pub shutdown: Duration,
 }
 
+/// Timing and admission settings for one link listener.
+#[derive(Clone, Copy, Debug)]
+pub struct LinkListenerOptions {
+    /// Heartbeat, socket check and shutdown intervals.
+    pub timings: LinkTimings,
+    /// Maximum number of admitted sockets in this process.
+    pub links_per_process: usize,
+}
+
 impl Default for LinkTimings {
     fn default() -> Self {
         Self {
@@ -110,10 +135,12 @@ struct State {
     records: Arc<dyn LinkRecords>,
     runtime: Arc<dyn Runtime>,
     replica_id: Uuid,
+    address: OnceLock<SocketAddr>,
     host: Arc<dyn Host>,
+    replica_client: Arc<dyn ReplicaScreenClient>,
     timings: LinkTimings,
     runner: Option<Arc<dyn RunnerHandler>>,
-    registry: Registry,
+    registry: Arc<Registry>,
     tasks: TaskTracker,
     stopping: CancellationToken,
 }

@@ -1,0 +1,56 @@
+# Connect port changes cut off old replicas
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from branch `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`, item 303.
+- **Location:** `infra/helm/mokly-cloud/templates/network-connect.yaml:17` and `:34`, `infra/helm/mokly-cloud/templates/workloads.yaml:26` and `:69`, `infra/helm/tests/network_contract.py:40-72` (`named_ports` and `allows`), `infra/helm/tests/connect_contract.py:7-17`, the five goldens under `infra/helm/tests/golden/`, and `infra/scripts/rollout.sh:45-48`.
+- **Reason:** A Rare product bug of Medium severity waits until after the merge, and its live proof needs a preview environment.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **NetworkPolicy:** a Kubernetes rule that permits traffic to or from selected pods.
+  - **Named port:** a container port with a name, such as `connect`, which a NetworkPolicy rule can use in place of a number.
+  - **GKE Dataplane V2:** the GKE network data plane, built on Cilium, which enforces the NetworkPolicies of the cluster `mkc-autopilot`.
+  - **Internal screen route:** the private HTTP/1.1 route of each API replica that other replicas send screen requests to, on `api.connectPort`, default 8090.
+- **Background:**
+  - Each API replica serves the internal screen route on `$(MKC_POD_IP)` and `api.connectPort`, and it writes that address to its replica row in Postgres. Other replicas read the address and send screen requests there.
+  - Two NetworkPolicies guard the port. `api-connect-ingress` admits API and catalogue pods to API pods on the number of `api.connectPort`, at `network-connect.yaml:17`. `api-connect-egress` lets API and catalogue pods reach API pods on the same number, at `network-connect.yaml:34`.
+  - Both policies are plain chart resources, so they change with each release and go back with `helm rollback`.
+  - In stable environments, the API Deployment rolls out with `maxUnavailable: 0, maxSurge: 1`, at `workloads.yaml:26`. So old and new API pods run side by side during a rollout, and old pods can still hold links.
+  - The API container already names the port `connect`, at `workloads.yaml:69`. The stable public Services already target the named port `http`, at `infra/helm/mokly-cloud/templates/services.yaml:25`, so each endpoint uses the port of its own pod.
+  - No environment overrides `api.connectPort` today. The chart check renders an overridden port, 18090, at `infra/helm/tests/check.py:150`, and checks the policies through `check_connect_workload` of `connect_contract.py:7-17`.
+  - The `allows` helper of `infra/helm/tests/network_contract.py:51-72` resolves a named port of an ingress rule through `named_ports` at `:40-48`. It reads the port from the Deployment of the receiving workload in the same documents. It compares the ports of egress rules as numbers only. Items 307 and 308 of the branch that found this problem added the named ingress ports on 2026-12-04.
+  - The chart check compares each render with its golden under `infra/helm/tests/golden/`: `main-preview.yaml`, `main-preview-builds-disabled.yaml`, `production.yaml`, `production-builds-disabled.yaml` and `preview-pr.yaml`. `python3 infra/helm/tests/check.py --update` writes them again, as `infra/README.md:118-120` says.
+  - All environments share the cluster `mkc-autopilot`. The upstream Cilium documentation says that Cilium resolves a port name in an egress rule across all pods that it knows. Cilium skips the rule when the name has two numbers. Nobody has tested this on GKE.
+  - Since 2026-12-04, the branch that found this problem names the port `http` in the public ingress rule of the stable policy and in the ingress rule for the preview controller of each PR preview workload. No official GKE statement says that Dataplane V2 enforces named ports in standard NetworkPolicy ingress rules, and upstream Cilium supports them. That branch merges into the plan branch `calummoore/agents-panel-mokly-connect-plan-o4ll`, and `.github/workflows/preview.yml:6-8` deploys PR previews only for pull requests into `main`. So the smoke check of the PR preview of the plan branch's pull request into `main` proves named ingress ports on the shared cluster, before any stable rollout. A named port in an egress rule stays unproven.
+  - `restore_release` at `infra/scripts/rollout.sh:45-48` runs `helm rollback`. The script calls it when the smoke check after a normal rollout fails, at `:106-110`. Line 91 adds `--rollback-on-failure` to each normal upgrade.
+  - The internal screen route answers 421 with the marker `not-held` for a link that its replica does not hold, at `crates/mkc-api/src/connect/link/screen_failure.rs:27`.
+- **Problem:** A change of `api.connectPort` replaces both policies with rules for the new number. Old pods still serve on the previous number and can still hold links. A rollback across a port change cuts off the newer pods in the same way.
+- **Impact if no action:** During the rollout, screen requests to the links of old pods fail until those links move. Readers can lose screen access during the rollout.
+- **Root question:** How can both versions of the API receive screen traffic during a port change?
+- **Options:**
+  - **A.** Allow both numbers during a port change, then remove the old number in a second rollout. This adds an operator step, and it does not cover a rollback. Effort: Small.
+  - **B.** Use the named `connect` port in both policies, and extend the chart check to the policy references with an overridden port. `allows` resolves named ports in ingress rules only, so B also teaches it the egress rules. Under Cilium, the named port in the egress rule can block every replica hop of the shared cluster while the name has two numbers. Effort: Small.
+  - **C.** Keep separate policies for each deployed revision, and retire them with its pods. This adds policy lifecycle work. Effort: Medium.
+  - **D.** Name the port `connect` in the ingress rule of `api-connect-ingress`, and drop the port list of `api-connect-egress`. The ingress rule of the receiving pod still limits the port. `allows` already resolves a named ingress port. Add a contract case for a pod of the previous revision with another number. Write the five goldens again with `python3 infra/helm/tests/check.py --update`, and inspect each diff. Then run one live proof in a PR preview with the commands below. Effort: Small.
+    - Get the credentials of the cluster: `gcloud container clusters get-credentials mkc-autopilot --region="$MKC_REGION" --project=mokly-508518 --dns-endpoint`, with `MKC_REGION` set to the region of the cluster, `us-central1` by default. `preview_select_cluster` at `infra/scripts/preview-common.sh:32-35` runs the same command.
+    - Set `ns` to the namespace of the preview, for example `ns=mkc-preview-pr-42` for pull request 42.
+    - Read the IP of an API pod: `api_ip=$(kubectl --namespace "$ns" get pod -l app.kubernetes.io/name=api -o jsonpath='{.items[0].status.podIP}')`.
+    - Set the probe, a request for an unknown link: `probe="exec 3<>/dev/tcp/$api_ip/8090; printf 'GET /links/00000000-0000-0000-0000-000000000000/screen/ HTTP/1.1\r\nHost: api\r\nConnection: close\r\n\r\n' >&3; head -n 1 <&3"`. The probe needs `bash`, `timeout` and `head`, which both images have, because they build on Debian bookworm slim, at `infra/docker/mkc-catalogue-server.Dockerfile:27` and `infra/docker/app.Dockerfile:28`.
+    - Send it from the catalogue pod: `kubectl --namespace "$ns" exec deploy/catalogue -c catalogue -- timeout 5 bash -c "$probe"`. It must print `HTTP/1.1 421 Misdirected Request`.
+    - Send it from the app pod, which no policy admits: `kubectl --namespace "$ns" exec deploy/app -c app -- timeout 5 bash -c "$probe"`. It must print nothing and exit with 124 after 5 seconds.
+  - **E.** Drop the port lists of both policies. It opens every API port to API and catalogue pods, the public listener and the health port of the Cloud SQL proxy included. Effort: Small.
+  - **F.** Read the live port with Helm `lookup`, and admit both numbers while they differ. `lookup` is empty under `helm template`, and a rollback still cuts off the newer pods. Effort: Medium.
+  - **G.** Make 8090 a chart constant and remove `api.connectPort`, so that the port never changes. It changes the options of the item on the startup collision. Effort: Small.
+- **Left out:**
+  - A longer connect timeout: the old port stays denied, so it fails the goal.
+  - A `Recreate` rollout for a port change: D is better on every point, because `Recreate` stops every API pod at once.
+  - An API change that moves a link when its holder does not answer: D is better on every point.
+  - A render check that refuses a changed port: it fails the goal.
+- **Wider fix:** D. The ingress rule follows the port of each pod, and no egress rule names a number, so a later port change cannot cut off a revision. B was the first wider fix.
+- **Previous examples:** From 2026-11-20 to 2026-12-04, the public ingress rule of the stable `mokly-cloud` NetworkPolicy named only the number of each public port, with the same effect for the public ports. The branch that found this problem replaced the numbers with the named port `http`, and `plans/follow-ups/public-port-change-drops-old-pods.md` records the part of that problem that remains.
+- **Related:**
+  - `plans/follow-ups/connect-port-can-stop-api-startup.md`: the same code, with options that conflict. Its option C can move the port, which breaks A here. B and D here name the `connect` port, which its options E and F remove or replace with a port range. E here works with every answer there. G here removes `api.connectPort`, so decide G together with that item.
+  - `plans/follow-ups/public-port-change-drops-old-pods.md`: the same class of problem for the public ports, where a rule with only the new number cuts off old pods. Its network policy part is fixed, because the public ingress rules name the port `http`, and its health check part remains. The named-port support of `allows`, which D here needs, is in place.
+- **Recommendation:** D. One pair of policies covers old and new pods through an update and a rollback, and no egress rule depends on how Cilium resolves a port name. B was the first recommendation.
+- **Action:** fix after merge, apply D, because a Rare product bug of Medium severity waits until after the merge, and its live proof needs a preview environment.

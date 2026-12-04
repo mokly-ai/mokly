@@ -1,6 +1,6 @@
 # Connected Machines
 
-Status: Not built yet. [Milestone 7](../../../plans/mokly-connect.md#milestone-7-codes-and-links-in-postgres) builds the codes, the link records and the exchange, [Milestone 8](../../../plans/mokly-connect.md#milestone-8-link-listener) builds the link upgrade, the online state and the link's own check, and [Milestone 9](../../../plans/mokly-connect.md#milestone-9-replicas-and-kubernetes) builds the replica routing, the Service and the link cap.
+Status: Not built yet. [Milestone 7](../../../plans/mokly-connect.md#milestone-7-codes-and-links-in-postgres) builds the codes, the link records and the exchange, and [Milestone 8](../../../plans/mokly-connect.md#milestone-8-link-listener) builds the link upgrade, the online state and the link's own check.
 
 Mokly Cloud is a host of the public [connect link](../mokly-connect-link.md).
 A branch sandbox is the E2B sandbox that holds the checkout of one branch for
@@ -87,11 +87,11 @@ in a Mokly sandbox. The agents panel checks the sender of each message.
 reads the link token from `Authorization: Bearer`. It reads no session and
 needs no CSRF token. The API checks an upgrade in the order below.
 
-| Check                                                                   | Refusal                    |
-| ----------------------------------------------------------------------- | -------------------------- |
-| The request asks for a WebSocket upgrade with a bearer token            | 400 `validation-failed`    |
-| The token names a current link, not replaced, whose sandbox record runs | 401, reason not chosen yet |
-| The replica holds fewer links than its cap                              | 503 `unavailable`          |
+| Check                                                                    | Refusal                    |
+| ------------------------------------------------------------------------ | -------------------------- |
+| The request asks for a WebSocket upgrade with a bearer token             | 400 `validation-failed`    |
+| The token names a current link, not replaced, whose sandbox record runs  | 401, reason not chosen yet |
+| The replica has a free slot of its cap, as [Limits](#limits) counts them | 503 `unavailable`          |
 
 A successful upgrade answers 101. A new socket of a link closes the earlier
 socket of that link.
@@ -180,9 +180,19 @@ The session host serves the screens of a branch sandbox to the readers of
 the app. Each replica serves an internal route for screen requests on a port
 that only pods reach. A network policy admits only the API and the catalogue
 server to that port. A replica or the session host sends each screen request
-to the replica that holds its link. A screen request carries no cookie and no
-credential header of a reader. Runner commands of other replicas reach the
-replica that holds the link through a Postgres notice.
+to the replica that holds its link. A screen request carries only these parts
+of the reader's request: the method, the path and query, the body without its
+trailers, and the request fields that serve reads. These fields are
+`Accept-Encoding`, `Content-Length`, `Content-Type`, `If-None-Match`, `Origin`
+and `X-Mokly-Render-Token`.
+
+Decision: an allow list of the fields that serve reads, not a list of removed
+fields, so that no other field of a reader, such as a cookie or a credential,
+reaches a sandbox. A list of removed fields was rejected, because a new
+credential field passes until someone adds it to the list.
+
+Runner commands of other replicas reach the replica that holds the link
+through a Postgres notice.
 
 ## Deployment
 
@@ -211,11 +221,19 @@ says.
 
 ## Limits
 
-Each API process has a cap on its links, as a deployment setting. A replica
-at its cap refuses an upgrade with 503 `unavailable`, and `mokly connect`
-retries after its delay. The default of the cap comes from a measurement of
-the memory of one busy link, its 1 MiB stream windows and 16 MiB connection windows and one runner message of the
-largest size included, against the memory limit of the API container.
+Each API process has a cap on its link sockets, as a deployment setting. The
+default cap is 14. Each link socket uses one slot of the cap. Its slot starts
+when its upgrade passes the cap check, before the 101. The slot ends when the
+replica has finished with the closed socket, which includes the release of
+its claim. A replica at its cap refuses an upgrade with 503 `unavailable`, and
+`mokly connect` retries after its delay. Decision: the slot starts at the cap
+check, before the 101, not when the socket opens, so that two upgrades for the
+last slot cannot both get the 101.
+
+The default of the cap comes from a measurement of the memory of one busy
+link against the memory limit of the API container. One busy link costs the
+API process about 36 MiB, with one runner message of the largest size in each
+direction, a full 16 MiB connection window and its 1 MiB stream windows.
 
 Decision: a cap for each process and the exchange rate window. No cap for
 each user account applies to branch sandboxes, because a workspace has at

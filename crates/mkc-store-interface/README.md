@@ -62,18 +62,22 @@ replaced and reads the current link as `LinkState`.
 its `TokenLink`.
 `check_connect_link` reads the `LinkCheck` of a link: its replica, its last
 online change, whether a newer exchange replaced it and whether it or its
-sandbox ended. `claim_connect_socket` refreshes the heartbeat of a replica and
-claims a current link of a running sandbox for that replica. It returns the
-stored change time. That time and the replica are the version of the claim,
-which `SocketClaim` holds with the link ID. `release_connect_socket` and the
-serve and branch writes change the link only while that claim still matches,
-and each returns whether it did. The release also writes the unsaved values
-of its `FinalSocketStatus`, the last serve state and branch of the socket, in
-the same statement. The goodbye write takes the link ID alone,
-also after the release, and it keeps the first goodbye time. `ConnectReplicas`
-writes the heartbeat of a replica. It marks offline the online links of each
-replica whose heartbeat is at or before a cutoff. It also sets the end time on
-the links whose sandbox ended.
+sandbox ended. `find_connect_screen_route` reads the `LinkRoute` of an online,
+current link of a running sandbox: the replica that holds it and the internal
+address of that replica. The address is optional, because an older replica
+row can have none. `claim_connect_socket` refreshes the heartbeat and the
+internal address of a replica and claims a current link of a running sandbox
+for that replica. It returns the stored change time. That time and the
+replica are the version of the claim, which `SocketClaim` holds with the link
+ID. `release_connect_socket` and the serve and branch writes change the link
+only while that claim still matches, and each returns whether it did. The
+release also writes the unsaved values of its `FinalSocketStatus`, the last
+serve state and branch of the socket, in the same statement. The goodbye
+write takes the link ID alone, also after the release, and it keeps the first
+goodbye time. `ConnectReplicas` writes the heartbeat and the internal address
+of a replica. It marks offline the online links of each replica whose
+heartbeat is at or before a cutoff. It also sets the end time on the links
+whose sandbox ended.
 
 The GitHub traits own installation and repository bindings, one-use OAuth
 flow hashes, stable user identities, current branch and pull request
@@ -233,7 +237,7 @@ service.
 - [session.rs](./src/session.rs) — the `Sessions` queries, including `touch`, the conditional activity update that runs through `Store::autocommit`.
 - [auth_prune.rs](./src/auth_prune.rs) — `PruneBatch`, the row limit and statement timeout that bound one authentication or connect delete; the store caps them at 1,000 rows and five seconds.
 - [connect_code.rs](./src/connect_code.rs) and [connect_link.rs](./src/connect_link.rs) — `ConnectCodes`, the insert, locking read and conditional consumption of one-use connect code digests, and `ConnectLinks`, the link insert, the replacement of the current link of a sandbox and the `LinkState` read with its typed `ServeState`.
-- [connect_socket.rs](./src/connect_socket.rs) and [connect_replica.rs](./src/connect_replica.rs) — `ConnectSockets`, the token lookup, the check read, the versioned claim and release and the status writes of the link listener, with the `TokenLink` and `LinkCheck` records, and `ConnectReplicas`, the replica heartbeat, the stale sweep and the end of the links of ended sandboxes.
+- [connect_socket.rs](./src/connect_socket.rs) and [connect_replica.rs](./src/connect_replica.rs) — `ConnectSockets`, the token lookup, the check read, the screen route read, the versioned claim and release and the status writes of the link listener, with the `TokenLink`, `LinkCheck` and `LinkRoute` records, and `ConnectReplicas`, the replica heartbeat with its internal address, the stale sweep and the end of the links of ended sandboxes.
 - [connect_retention.rs](./src/connect_retention.rs) — `ConnectRetention`, the `prune_connect_codes`, `prune_connect_links` and `prune_connect_replicas` deletes, each taking an explicit cutoff and a `PruneBatch` and returning its delete count.
 - [organization.rs](./src/organization.rs) — `Organizations` with `OrganizationLookup`, the slug-resolved read that reports a retired spelling, and `seat_counts`, the per-kind count of distinct billable users that the billing read and the seat worker share.
 - [project.rs](./src/project.rs), [member.rs](./src/member.rs), [grant.rs](./src/grant.rs) and [token.rs](./src/token.rs) — `Projects` with `ProjectLookup`, `Members`, `Grants` and `Tokens`, the project, membership, direct-grant and publishing-token records that the platform service in `mkc-api` owns.

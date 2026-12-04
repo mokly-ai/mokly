@@ -14,7 +14,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use super::super::records::LinkRecordsMock;
 use super::super::test_support::{LINK, PROJECT, REPLICA, SANDBOX};
-use super::{ConnectLinkListener, LinkListener, UpgradeError, accept_key};
+use super::{ConnectLinkListener, LinkListener, LinkListenerOptions, UpgradeError, accept_key};
 
 const KEY: &str = "dGhlIHNhbXBsZSBub25jZQ==";
 
@@ -36,7 +36,11 @@ fn listener(records: Unimock) -> ConnectLinkListener {
         Arc::new(Unimock::new(())),
         REPLICA,
         Arc::new(Unimock::new(())),
-        Default::default(),
+        Arc::new(Unimock::new(())),
+        LinkListenerOptions {
+            timings: Default::default(),
+            links_per_process: 2,
+        },
         None,
     )
 }

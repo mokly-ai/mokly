@@ -1,13 +1,15 @@
 //! Token reads, versioned socket ownership and status writes.
 
+use std::net::SocketAddr;
+
 use chrono::{DateTime, Utc};
-use diesel::dsl::{And, Eq, Filter, Find, sql};
+use diesel::dsl::{And, Eq, Filter, Find, not, sql};
 use diesel::prelude::*;
-use diesel::sql_types::{self, Bool, Nullable, Timestamptz};
-use mkc_db::schema::connect::connect_links;
+use diesel::sql_types::{self, Bool, Nullable, Text, Timestamptz};
+use mkc_db::schema::connect::{connect_links, connect_replicas};
 use mkc_store_interface::connect_link::{ServeSource, ServeState};
 use mkc_store_interface::connect_socket::{
-    ConnectSockets, FinalSocketStatus, LinkCheck, SocketClaim, TokenLink,
+    ConnectSockets, FinalSocketStatus, LinkCheck, LinkRoute, SocketClaim, TokenLink,
 };
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
@@ -129,11 +131,38 @@ impl ConnectSockets for PgQueries<'_> {
         ))
     }
 
+    fn find_connect_screen_route(&mut self, link_id: Uuid) -> Result<Option<LinkRoute>> {
+        let row = connect_links::table
+            .inner_join(connect_replicas::table)
+            .filter(connect_links::id.eq(link_id))
+            .filter(connect_links::online)
+            .filter(connect_links::replaced_at.is_null())
+            .filter(connect_links::ended_at.is_null())
+            .filter(not(sql::<Bool>(sandbox_ended())))
+            .select((connect_replicas::id, connect_replicas::address))
+            .first::<(Uuid, Option<String>)>(self.connection)
+            .optional()
+            .context("find connect screen route")?;
+        row.map(|(replica_id, address)| {
+            let address = address
+                .as_deref()
+                .map(str::parse)
+                .transpose()
+                .context("decode connect replica address")?;
+            Ok(LinkRoute {
+                replica_id,
+                address,
+            })
+        })
+        .transpose()
+    }
+
     /// Refresh the heartbeat and issue the claim in one autocommit statement.
     fn claim_connect_socket(
         &mut self,
         link_id: Uuid,
         replica_id: Uuid,
+        address: SocketAddr,
         now: DateTime<Utc>,
     ) -> Result<Option<DateTime<Utc>>> {
         let row = diesel::sql_query("WITH replica AS (")
@@ -143,13 +172,14 @@ impl ConnectSockets for PgQueries<'_> {
                   UPDATE connect_links SET online = true, replica_id = replica.id,
                     online_changed_at = GREATEST($2, online_changed_at + INTERVAL '1 microsecond')
                   FROM replica
-                  WHERE connect_links.id = $3 AND replaced_at IS NULL AND ended_at IS NULL
+                  WHERE connect_links.id = $4 AND replaced_at IS NULL AND ended_at IS NULL
                     AND NOT ",
             )
             .sql(sandbox_ended())
             .sql(" RETURNING online_changed_at")
             .bind::<sql_types::Uuid, _>(replica_id)
             .bind::<Timestamptz, _>(now)
+            .bind::<Text, _>(address.to_string())
             .bind::<sql_types::Uuid, _>(link_id)
             .get_result::<ClaimRow>(self.connection)
             .optional()

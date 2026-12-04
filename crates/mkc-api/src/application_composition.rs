@@ -25,7 +25,7 @@ use mokly_link::host::LinkHost;
 use crate::application::{ApiApplication, ConfiguredApplicationFactory};
 use crate::billing::service::{BillingService, BillingServiceConfig, DatabaseBillingService};
 use crate::builds::service::{BuildsApi, BuildsService};
-use crate::connect::link::{ConnectLinkListener, LinkTimings};
+use crate::connect::link::{ConnectLinkListener, HyperReplicaScreenClient, LinkListenerOptions};
 use crate::dispatch::ApiDispatcher;
 use crate::error::{ApiErrorResultExt, Result};
 use crate::github_composition::{GitHubComposer, GitHubComposition};
@@ -174,7 +174,11 @@ impl ConfiguredApplicationFactory {
             runtime.clone(),
             runtime.id(),
             Arc::new(LinkHost),
-            LinkTimings::default(),
+            Arc::new(HyperReplicaScreenClient::default()),
+            LinkListenerOptions {
+                timings: Default::default(),
+                links_per_process: settings.connect.links_per_process,
+            },
             None,
         ));
         let preview_seed = SystemSeedComposer.compose(

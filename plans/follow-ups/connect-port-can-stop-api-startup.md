@@ -1,0 +1,49 @@
+# The connect port can stop API startup
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from branch `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`, item 301.
+- **Location:** `infra/helm/mokly-cloud/values.schema.json:255`, `infra/helm/mokly-cloud/templates/_runtime.tpl:10-12`, `:19`, `:25` and `:36-42`, `infra/helm/mokly-cloud/templates/workloads.yaml:51-56`, `infra/helm/mokly-cloud/templates/_helpers.tpl:58` (`mkc.validate`), `infra/helm/tests/check.py:318-320`, `crates/mkc-api/src/application_server.rs:26` and `:48-52`, and `crates/mkc-api/src/connect/link/internal.rs:34-35`.
+- **Reason:** The recommended option adds a new Helm render rejection, and the always-on rules leave each new rejection to the user.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Internal screen route:** the private HTTP/1.1 route of each API replica that other replicas send screen requests to, on the pod IP and `api.connectPort`.
+  - **Cloud SQL proxy:** the `cloud-sql-proxy` sidecar of each API pod in Cloud SQL mode, from `mkc.proxy` in `_runtime.tpl`, which serves its health checks on `0.0.0.0:9090`.
+  - **Cloud SQL mode:** `database.mode: cloudsql`, which the stable environments `main-preview` and `production` use, while PR previews use `namespace`.
+  - **`mkc.validate`:** the chart helper at `infra/helm/mokly-cloud/templates/_helpers.tpl:58` that fails the render for a bad combination of values.
+  - **`endPort`:** a NetworkPolicy field that admits a range of ports, from `port` to `endPort`, in one rule.
+- **Background:**
+  - The API pod has two listeners. The public listener binds `0.0.0.0` on `api.port`, default 8080, through `MKC_BIND` at `_runtime.tpl:36-37`. The internal screen route binds `$(MKC_POD_IP)` on `api.connectPort`, default 8090, through `MKC_CONNECT_INTERNAL_ADDRESS` at `_runtime.tpl:41-42`.
+  - The API binds the public listener first, at `crates/mkc-api/src/application_server.rs:26`. It binds the internal screen route second, at `application_server.rs:48-52`.
+  - A failed bind of the internal screen route gives `InternalScreenBindError::Bind`, with the text `bind internal screen listener at {address}: {source}`, at `crates/mkc-api/src/connect/link/internal.rs:34-35`. The API adds the context `bind connect internal listener`, at `application_server.rs:52`, and stops.
+  - In Cloud SQL mode, the Cloud SQL proxy runs as a native sidecar: an init container with `restartPolicy: Always`, at `workloads.yaml:51-56` and `_runtime.tpl:10-12`. Kubernetes starts it before the API container.
+  - The proxy listens on `0.0.0.0:9090`, from `--http-port=9090` at `_runtime.tpl:19`, and its startup probe uses port 9090, at `:25`. Its container declares no port.
+  - The values schema checks `api.connectPort` only as an integer from 1024 to 65535, at `values.schema.json:255`. It has no rule for `api.port`, and JSON Schema draft 7 cannot compare two values.
+  - `infra/helm/tests/check.py:318-320` holds the render rejection cases of `api.connectPort`, all for its range.
+  - `mkc.validate` already fails the render of a PR preview whose public API port is not 8080, for the catalogue startup check, at `_helpers.tpl:74-76`.
+  - `docs/protocol/cloud/connected-machines.md`, section "Replicas", requires that each replica serves its internal route on a port that only pods reach.
+  - No environment overrides `api.connectPort` today.
+- **Problem:** The chart accepts `api.connectPort` equal to `api.port`, for example 8080 with the default public port. The first bind takes the port, and the second fails with `AddrInUse`, so the API stops at startup. In Cloud SQL mode, `api.connectPort: 9090` also passes the schema, and its bind meets the listener of the Cloud SQL proxy.
+- **Impact if no action:** New API pods cannot start, and they restart in a loop. A stable rollout stalls and rolls back, a PR preview loses its only API pod, and a first install has no working API.
+- **Root question:** How does the API pod get a connect port that no other listener of the pod holds?
+- **Options:**
+  - **A.** Name both settings, `MKC_BIND` and `MKC_CONNECT_INTERNAL_ADDRESS`, in the text of `InternalScreenBindError::Bind` at `internal.rs:34`, and document that their ports must differ. Operators still find the error only at startup. Effort: Small.
+  - **B.** Fail the Helm render when `api.connectPort` equals `api.port`, and add one rejection case for the pair to `infra/helm/tests/check.py`. Operators get the error before the rollout. It misses the proxy port 9090, and it adds a new render rejection. Effort: Small.
+  - **C.** Assign distinct ports from one chart helper, and treat the configured connect port as a preference. This changes how port overrides work, and the helper must know each listener of the pod. Effort: Medium.
+  - **D.** Fail the render in `mkc.validate` when `api.connectPort` equals `api.port`, and in Cloud SQL mode when it equals the proxy port 9090. Read 9090 from one helper, which the proxy template then uses for `--http-port` at `_runtime.tpl:19` and for its startup probe at `:25`. Add one rejection case for each port to `infra/helm/tests/check.py`. It adds a new render rejection. Effort: Small.
+  - **E.** Bind the internal screen route on `$(MKC_POD_IP):0`, so that the kernel picks a free port. Remove `api.connectPort` and the `connect` container port, and let both connect policies admit the ephemeral range 32768 to 60999 through `endPort`. It widens the policies, and nobody has shown that GKE Dataplane V2 enforces `endPort`. Effort: Medium.
+  - **F.** Let the API bind the first free port of a small chart range, and let both connect policies admit that range. It has the same `endPort` risk as E. Effort: Medium.
+- **Left out:**
+  - A warning alone: the pod still cannot bind both listeners.
+  - A fallback port after `AddrInUse` with the one-port policy: the policy blocks the fallback port.
+  - The internal screen route on the public listener: it breaks the requirement of a port that only pods reach.
+  - A rule in the values schema: JSON Schema draft 7 cannot compare two values.
+  - A cluster admission rule: it sees only the declared container ports, and the Cloud SQL proxy declares none.
+- **Wider fix:** E. A port that the kernel picks cannot collide with any listener of the pod. C was the first wider fix, but its helper must know each listener of the pod.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/connect-port-change-cuts-old-replicas.md`: the same code, with options that conflict. Its options B and D name the `connect` port, which E and F here remove or replace with a port range. Its option E works with every answer here. C here can move the port, so it needs the named-port fix there first. Its option G makes 8090 a chart constant and removes `api.connectPort`, so decide G together with this item.
+  - `plans/follow-ups/public-port-change-drops-old-pods.md`: the same values and the same helper. Its option B makes 8080 the only public port with a render rejection, which includes `api.port`. Option D here compares `api.connectPort` with `api.port` in `mkc.validate`, so one branch can add both rejections.
+- **Recommendation:** D. It stops the failed rollout for both colliding listeners, at the same effort as B. B was the first recommendation, but it misses the proxy port. E best protects the codebase, but it widens both policies.
+- **Action:** ask the user, because option D adds a new Helm render rejection, and the always-on rules leave each new rejection to the user.

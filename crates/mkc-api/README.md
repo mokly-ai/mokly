@@ -119,10 +119,13 @@ router answers it with 503 `operation-unavailable`. No route calls
 
 The public `connect::link` module holds `LinkListener`, the host listener of
 the connect sockets of one replica. `ConnectLinkListener::from_store` builds
-it over the store. The application factory composes one listener for each
-`Application`, with a new replica ID. `upgrade` checks the WebSocket upgrade
-headers and the bearer token, and it looks up the SHA-256 of the token. It
-then answers 101 and runs the host role of
+it over the store, with a `ReplicaScreenClient` for the screen requests to
+other replicas and the `LinkListenerOptions` that hold the timings and the
+link cap. The application factory composes one listener for each
+`Application`, with a new replica ID, `HyperReplicaScreenClient` and the cap
+of the `connect` settings. `upgrade` checks the WebSocket upgrade headers and
+the bearer token, and it looks up the SHA-256 of the token. It then admits
+the socket under the cap, answers 101 and runs the host role of
 [`mokly-link`](../mokly-link/README.md) on the upgraded connection. An unknown
 token, and the token of a replaced link or of an ended link or sandbox, get
 `UpgradeError::TokenRefused`. An open socket whose link a newer exchange
@@ -154,17 +157,77 @@ earlier socket with 1001. When a socket ends, it releases its claim. Its link
 then goes offline, unless a newer claim holds the row.
 
 `maintain` runs beside the worker loops. Every 30 seconds, it writes the
-heartbeat of the replica. It then marks offline the links of each replica
-with no heartbeat for 90 seconds, and it ends the links whose sandbox ended.
+heartbeat and the internal address of the replica. It then marks offline the
+links of each replica with no heartbeat for 90 seconds, and it ends the links
+whose sandbox ended.
 
-`screen` sends one screen request to a link that this replica holds. It
-removes the `Cookie`, `Authorization`, `X-CSRF-Token`, `Forwarded`,
-`X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Real-IP`,
-`Proxy-*` and `Host` headers and the connection-specific headers, but it
-keeps `TE: trailers` for the response. It forwards only the data of the
-request body, so no request trailer reaches the machine. A link that this
-replica does not hold gets `ScreenError::NotHeld`. No production code calls
-`screen` yet.
+`screen` sends one `ScreenRequest` to the serve of a link. `ScreenRequest::new`
+keeps the method, the path and query and the data of the body. It copies only
+the request fields that serve reads: `Accept-Encoding`, `Content-Length`,
+`Content-Type`, `If-None-Match`, `Origin` and `X-Mokly-Render-Token`. So no
+cookie, credential or request trailer of a reader reaches the machine, as
+[connected machines](../../docs/protocol/cloud/connected-machines.md#replicas)
+requires. A target with no origin-form path gives
+`ScreenRequestError::InvalidPath`.
+
+`screen` uses the socket of the link when this replica holds one. Else it
+reads the replica that the link record names and the internal address in the
+row of that replica, and it sends the request there once. `screen` never
+retries, so its caller decides whether to send a request again. No production
+code calls `screen` yet.
+
+`screen` gives a `ScreenError` only before the answer starts. Before it sends
+the request, it gives `ScreenError::Failed` when the store read fails, and
+`Offline` when no online, current link of a running sandbox has that ID. It
+gives `NotHeld` when the link record names this replica, but this replica
+holds no socket of the link. It gives `Unreachable` when the named replica has
+no address. On a socket that this replica holds, `Closed` means that the
+socket had already closed, so the request did not go out. A socket that
+closes while the request goes out or waits for its headers gives `Failed`.
+
+`HyperReplicaScreenClient` gives `Unreachable` when the named replica refuses
+the connection, takes more than 5 seconds to open it, or drops it before the
+answer starts. It sets no limit on the answer, so a replica that accepts the
+connection and never answers keeps the request waiting. The caller must set
+its own time limit. The internal route of the named replica marks its own
+failures. The client maps the marker `not-held` to `NotHeld`, `closed` to
+`Closed` and each other marker to `Failed`. It passes on an answer with no
+marker as the answer of the machine. So an error of the HTTP parser of the
+named replica, such as 431 for a request with very many field lines, reaches
+the caller as an answer, not as a `ScreenError`.
+
+After `screen` returns `Ok`, the caller reads the body of the answer as a
+stream. A socket that closes, or a connection to the named replica that
+drops, then fails the body with a `BodyError`, not with a `ScreenError`.
+
+`bind_internal` binds the internal address, which the application takes from
+`MKC_CONNECT_INTERNAL_ADDRESS`, and keeps the bound address with its real
+port. The listener writes that address to the row of its replica with each
+heartbeat and each claim. On that address, the replica
+serves the internal route `/links/{linkId}/screen{path}` with plain HTTP/1.1.
+The route answers only for a socket that its own replica holds, and it never
+sends a request on to another replica. Its own failures carry the response
+field `mokly-screen-error`: `invalid` with 400 for a bad target or method
+field, `not-held` with 421, `closed` with 503 and `failed` with 502. It removes
+that field from the answer of a machine, so a machine cannot fake a routing
+failure. `HyperReplicaScreenClient` sends a `CONNECT` request as `POST` with
+the field `mokly-screen-method: CONNECT`, and the route restores the method,
+so the machine still answers 405. A failed accept on the internal port logs
+the error, and the route accepts again after one second.
+
+`MKC_CONNECT_LINKS_PER_PROCESS` caps the sockets of one process, with the
+default 14. After the token lookup, `upgrade` admits a socket in one step
+under the registry lock: it counts the socket and takes a shutdown-wait token
+before the 101. At the cap, `upgrade` gives `UpgradeError::Unavailable`, the
+503 `unavailable` of the
+[upgrade table](../../docs/protocol/cloud/connected-machines.md#link-upgrade).
+
+A socket counts until its task ends. The task ends only after the cleanup of
+the closed socket: the release of its claim and the goodbye save. Both writes
+retry after a delay that grows from 1 second to 30 seconds, until Postgres
+answers or the listener stops. When a new socket of a link replaces an earlier
+socket on the same replica, both count until the task of the earlier socket
+ends.
 
 The optional GitHub integration adds PKCE sign-in, installation linking and
 listing, repository listing and signed webhook acceptance; the durable
@@ -217,9 +280,10 @@ Another replica can resume publish in the same attempt. The API logs a warning
 if the hand-off reaches its time limit.
 See [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover).
 Beside the build hand-off, the connect link listener closes each of its
-sockets with 1001. A socket that opens after the stop also closes with 1001
-at once. The listener waits up to 10 seconds for its sockets to end, and it
-logs a warning if that time ends first.
+sockets with 1001, and it stops the internal route with its open requests. A
+socket that opens after the stop also closes with 1001 at once. The listener
+waits up to 10 seconds for its admitted sockets to end, also for a socket
+whose 101 is not written yet, and it logs a warning if that time ends first.
 
 Signed default-branch pushes and eligible PR actions schedule in the same
 transaction as their stored observations. Webhook, request and setup triggers
@@ -267,6 +331,10 @@ port 0 and write the bound address into the `api_origin` setting. No other
 socket can then take the port before the API serves. `Application::serve_on_until`
 accepts a shutdown future from the caller. All three entry points serve the same
 routes, run the same workers and close live sockets during graceful shutdown.
+Before they serve, all three also bind the internal screen listener of the
+connect link at `MKC_CONNECT_INTERNAL_ADDRESS`, and a failed bind stops the
+start with an error. The default `127.0.0.1:0` takes a free loopback port, so
+an embedding caller and a test need no setting.
 
 ## Quick Start
 
@@ -338,7 +406,7 @@ defaults:
 - `MKC_CATALOGUE_ORIGIN`, `MKC_CATALOGUE_SIGNING_KEY`, `MKC_FILE_STORE=local` and `MKC_FILE_STORE_ROOT`; the two launch scripts share the key in `.context/catalogue-signing-key` and the blob root in `.context/blobs`. Reset that directory and the development database together, because durability markers in one refer to objects in the other.
 - `MKC_PREVIEW_SIGN_IN_EMAIL`, `MKC_PREVIEW_SIGN_IN_PLAN=team` and `MKC_PREVIEW_SIGN_IN_VERIFIER`, which the script derives from its local preview password in `.context/preview-password`.
 - `MKC_DESKTOP_CLIENT=true`, which admits the desktop shell's `mokly-app://desktop` origin.
-- Optional: the six `MKC_GITHUB_*` settings for the GitHub App, with `MKC_GITHUB_API_ORIGIN` and `MKC_GITHUB_WEB_ORIGIN` together pointing it at [`mkc-github-double`](../mkc-github-double/README.md) in development, `MKC_BILLING=stripe` with the Stripe secrets for billing, and the cloud build group in [runner configuration](../../docs/protocol/cloud/cloud-build-runner.md#configuration).
+- Optional: the six `MKC_GITHUB_*` settings for the GitHub App, with `MKC_GITHUB_API_ORIGIN` and `MKC_GITHUB_WEB_ORIGIN` together pointing it at [`mkc-github-double`](../mkc-github-double/README.md) in development, `MKC_BILLING=stripe` with the Stripe secrets for billing, the cloud build group in [runner configuration](../../docs/protocol/cloud/cloud-build-runner.md#configuration), and `MKC_CONNECT_INTERNAL_ADDRESS` (default `127.0.0.1:0`) and `MKC_CONNECT_LINKS_PER_PROCESS` (default 14) for the connect link.
 
 [Environments](../../docs/ops/environment.md) owns the complete inventory with
 each setting's deployment, default and limit. All HTTP requests use `/v1`;
@@ -459,8 +527,8 @@ setting or test detection that selects the fake runner. The
 - [preview_seed/identity.rs](./src/preview_seed/identity.rs), [preview_seed/upload.rs](./src/preview_seed/upload.rs) and [preview_seed/retry.rs](./src/preview_seed/retry.rs) — sample identity actions, captured ingestion and the injected storage retry budget.
 - [publishing_storage.rs](./src/publishing_storage.rs) — shared local and GCS composition for immutable content and replaceable seed objects.
 - [application.rs](./src/application.rs) defines `ApplicationFactory`, `SystemApplicationFactory` and `ConfiguredApplicationFactory`. The configured factory accepts GitHub, billing and build provider factories, a live relay and clock, and `WorkerIntervals` for embedded use.
-- [application_composition.rs](./src/application_composition.rs) runs migrations, connects the store, selects the mailer, and composes the services and workers. It creates one connect link listener with a new replica ID for each application.
-- [application_server.rs](./src/application_server.rs) serves the router and runs the workers and the connect link listener's `maintain` loop. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. Shutdown closes the live sockets and runs the connect link listener's `shut_down` beside the build hand-off.
+- [application_composition.rs](./src/application_composition.rs) runs migrations, connects the store, selects the mailer, and composes the services and workers. It creates one connect link listener for each application, with a new replica ID, `HyperReplicaScreenClient` and the link cap of the settings.
+- [application_server.rs](./src/application_server.rs) binds the connect internal listener, then serves it beside the router and runs the workers and the connect link listener's `maintain` loop. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. Shutdown closes the live sockets and runs the connect link listener's `shut_down` beside the build hand-off.
 - [application_shutdown.rs](./src/application_shutdown.rs) handles SIGTERM and Ctrl-C.
 - [contract/document.rs](./src/contract/document.rs) — `ApiDoc` merges the area contracts, schema adapters, security schemes and deferred types.
 - [contract/parameters.rs](./src/contract/parameters.rs) — shared header and pagination parameters for the operation stubs.
@@ -491,13 +559,16 @@ setting or test detection that selects the fake runner. The
 - [connect/exchange.rs](./src/connect/exchange.rs) — the one transaction that locks and checks the code, checks the project and the branch of the checkout, replaces the earlier link of the sandbox, stores the new link and uses the code.
 - [connect/input.rs](./src/connect/input.rs), [connect/views.rs](./src/connect/views.rs) and [contract/connect.rs](./src/contract/connect.rs) — `ExchangeRequest`, the strict exchange body, `LinkGrant`, its answer, and the deferred `exchangeConnectCode` contract that takes its schemas from both.
 - [connect_tests.rs](./tests/connect_tests.rs), with its modules in [tests/connect/](./tests/connect/) — direct `ConnectService` exchanges against Postgres: the order of the refusals, the peer window, the exclusive expiry, one code sent by two exchanges at once, the replacement of the earlier link, and the rollback of an exchange that fails after its first write.
-- [connect/link/mod.rs](./src/connect/link/mod.rs) and [connect/link/handshake.rs](./src/connect/link/handshake.rs) — `LinkListener` with `RunnerHandler`, `HeldLink` and `LinkTimings`, and `ConnectLinkListener`: `from_store` builds the listener, and `upgrade` checks the request, looks up the token, answers 101 and starts the socket task; [connect/link/error.rs](./src/connect/link/error.rs) holds `UpgradeError` and `ScreenError`.
-- [connect/link/task.rs](./src/connect/link/task.rs), [connect/link/registry.rs](./src/connect/link/registry.rs) and [connect/link/check.rs](./src/connect/link/check.rs) — the socket task, which wraps the upgraded connection with `mokly_link::socket::server` and runs it from the host connection to the release of its claim, the local registry that closes the earlier socket of a link, and the periodic check that chooses the close code.
+- [connect/link/mod.rs](./src/connect/link/mod.rs) and [connect/link/handshake.rs](./src/connect/link/handshake.rs) — `LinkListener` with `RunnerHandler`, `HeldLink`, `LinkTimings` and `LinkListenerOptions`, and `ConnectLinkListener`: `from_store` builds the listener, `bind_internal` binds the internal route, and `upgrade` checks the request, looks up the token, admits the socket under the cap, answers 101 and starts the socket task; [connect/link/error.rs](./src/connect/link/error.rs) holds `UpgradeError` and `ScreenError`.
+- [connect/link/task.rs](./src/connect/link/task.rs), [connect/link/registry.rs](./src/connect/link/registry.rs) and [connect/link/check.rs](./src/connect/link/check.rs) — the socket task, which wraps the upgraded connection with `mokly_link::socket::server`, runs it from the host connection to the release of its claim and keeps its admission until it ends, the local registry that admits sockets under the cap and closes the earlier socket of a link, and the periodic check that chooses the close code.
 - [connect/link/status.rs](./src/connect/link/status.rs), [connect/link/status_writes.rs](./src/connect/link/status_writes.rs) and [connect/link/channels.rs](./src/connect/link/channels.rs) — the status channel that receives the status lines, the writer that keeps the latest unsaved value of each type and saves it under the socket's claim with retries, and the runner channel, with the backoff that both channels use before they open again.
-- [connect/link/maintenance.rs](./src/connect/link/maintenance.rs) — `maintain`, the heartbeat, stale sweep and end step every 30 seconds, and `shut_down`, the bounded close of every socket.
-- [connect/link/screen.rs](./src/connect/link/screen.rs) — `screen`, which removes the reader and connection headers and sends the request on a held link.
-- [connect/link/records.rs](./src/connect/link/records.rs) — `LinkRecords` and `StoreLinkRecords`, the blocking store boundary of the listener: each read runs through `Store::read` and each write through `Store::autocommit`, on the blocking pool.
-- [tests/connect/listener/](./tests/connect/listener/) — the Postgres test, a module of `connect_tests.rs`, that runs the host and machine roles of `mokly-link` over loopback through a test-only upgrade route: screen streaming and header removal, the status and runner channels, claims across sockets and replicas, shutdown, and the close of a link that a newer exchange replaced, whose sandbox ended or whose project was deleted.
+- [connect/link/maintenance.rs](./src/connect/link/maintenance.rs) — `maintain`, the heartbeat with the internal address, the stale sweep and the end step every 30 seconds, and `shut_down`, which stops the internal route and closes every socket within a time bound.
+- [connect/link/screen_request.rs](./src/connect/link/screen_request.rs) — `ScreenRequest` and `ScreenField`, the typed screen request that holds only the method, the origin-form path and query, the allowed request fields and the data of the body.
+- [connect/link/screen.rs](./src/connect/link/screen.rs) — `screen`, which sends a screen request on the socket that this replica holds, or else to the internal route of the replica that the link record names.
+- [connect/link/internal.rs](./src/connect/link/internal.rs) and [connect/link/screen_failure.rs](./src/connect/link/screen_failure.rs) — `InternalScreenServer` and `InternalScreenBindError`, the HTTP/1.1 internal route on the bound address with its accept loop, and `ScreenFailure`, the `mokly-screen-error` markers of that route.
+- [connect/link/replica_client.rs](./src/connect/link/replica_client.rs) — `ReplicaScreenClient` and `HyperReplicaScreenClient`, the pooled HTTP/1.1 sender to the internal route of another replica, which sends `CONNECT` as `POST` with `mokly-screen-method` and maps the markers to `ScreenError`.
+- [connect/link/records.rs](./src/connect/link/records.rs) — `LinkRecords` and `StoreLinkRecords`, the blocking store boundary of the listener, the screen route read included: each read runs through `Store::read` and each write through `Store::autocommit`, on the blocking pool.
+- [tests/connect/listener/](./tests/connect/listener/) — the Postgres test, a module of `connect_tests.rs`, that runs the host and machine roles of `mokly-link` over loopback through a test-only upgrade route: screen streaming and the field allow list, the status and runner channels, claims across sockets and replicas, the cap, screen requests through another replica after a restart, the 405 of the machine to `CONNECT` through either replica, a failed internal bind, shutdown, and the close of a link that a newer exchange replaced, whose sandbox ended or whose project was deleted.
 - [health.rs](./src/health.rs) — `DatabaseHealth`, the migration readiness read at startup and after a five-second cache expiry; concurrent callers share one refresh.
 - [error.rs](./src/error.rs) — `ApiError`, the one point that maps authentication, platform, store, upload, GitHub and build outcomes to the `rpc-error` envelope, with the delegated [github_error.rs](./src/github_error.rs), [upload_error.rs](./src/upload_error.rs) and [build_error.rs](./src/build_error.rs) reason catalogues; `UploadError::UnsupportedVersion` carries the fixed 426 message.
 - [error_data.rs](./src/error_data.rs) — the typed `data` of conflict and precondition refusals; [contract/reason_data.rs](./src/contract/reason_data.rs) pairs each type with the reasons that carry it, and [contract/error.rs](./src/contract/error.rs) documents the envelope as one closed variant per data type, keyed by `reason`.

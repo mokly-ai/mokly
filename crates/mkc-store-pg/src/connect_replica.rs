@@ -1,9 +1,11 @@
 //! Replica heartbeats and bulk updates for stale replicas and ended sandboxes.
 
+use std::net::SocketAddr;
+
 use chrono::{DateTime, Utc};
 use diesel::dsl::sql;
 use diesel::prelude::*;
-use diesel::sql_types::{self, Bool, Timestamptz};
+use diesel::sql_types::{self, Bool, Text, Timestamptz};
 use mkc_db::schema::connect::{connect_links, connect_replicas};
 use mkc_store_interface::connect_replica::ConnectReplicas;
 use mkc_store_interface::error::{ErrorResultExt, Result};
@@ -13,15 +15,23 @@ use crate::connect_sandbox::sandbox_ended;
 use crate::connect_socket::greatest;
 use crate::queries::PgQueries;
 
-pub(crate) const HEARTBEAT_UPSERT: &str = "INSERT INTO connect_replicas (id, heartbeat_at)
-    VALUES ($1, $2) ON CONFLICT (id) DO UPDATE
-    SET heartbeat_at = GREATEST(connect_replicas.heartbeat_at, EXCLUDED.heartbeat_at)";
+/// Insert or refresh a replica row, including the address used for screen requests.
+pub(crate) const HEARTBEAT_UPSERT: &str = "INSERT INTO connect_replicas (id, heartbeat_at, address)
+    VALUES ($1, $2, $3) ON CONFLICT (id) DO UPDATE
+    SET heartbeat_at = GREATEST(connect_replicas.heartbeat_at, EXCLUDED.heartbeat_at),
+        address = EXCLUDED.address";
 
 impl ConnectReplicas for PgQueries<'_> {
-    fn heartbeat_connect_replica(&mut self, replica_id: Uuid, now: DateTime<Utc>) -> Result<()> {
+    fn heartbeat_connect_replica(
+        &mut self,
+        replica_id: Uuid,
+        address: SocketAddr,
+        now: DateTime<Utc>,
+    ) -> Result<()> {
         diesel::sql_query(HEARTBEAT_UPSERT)
             .bind::<sql_types::Uuid, _>(replica_id)
             .bind::<Timestamptz, _>(now)
+            .bind::<Text, _>(address.to_string())
             .execute(self.connection)
             .context("write connect replica heartbeat")?;
         Ok(())

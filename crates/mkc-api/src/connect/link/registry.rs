@@ -5,9 +5,11 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use mokly_link::host::{HostClose, HostLink};
 use tokio::sync;
+use tokio_util::task::TaskTracker;
+use tokio_util::task::task_tracker::TaskTrackerToken;
 use uuid::Uuid;
 
-use super::HeldLink;
+use super::{HeldLink, UpgradeError};
 
 #[derive(Clone)]
 pub(super) struct Entry {
@@ -18,17 +20,54 @@ pub(super) struct Entry {
     pub(super) claim_gate: Arc<sync::Mutex<()>>,
 }
 
-#[derive(Default)]
-pub(super) struct Registry(Mutex<RegistryState>);
+/// Socket ownership and admission for one replica.
+pub(super) struct Registry {
+    state: Mutex<RegistryState>,
+    capacity: usize,
+}
 
 #[derive(Default)]
 struct RegistryState {
     entries: HashMap<Uuid, Entry>,
     generation: u64,
     shutting_down: bool,
+    admitted: usize,
+}
+
+/// A slot and its shutdown token. The socket task owns both until it ends.
+pub(super) struct Admission {
+    registry: Arc<Registry>,
+    _token: TaskTrackerToken,
+}
+
+impl Drop for Admission {
+    fn drop(&mut self) {
+        self.registry.lock().admitted -= 1;
+    }
 }
 
 impl Registry {
+    /// Create an empty registry with a fixed socket capacity.
+    pub(super) fn new(capacity: usize) -> Self {
+        Self {
+            state: Mutex::new(RegistryState::default()),
+            capacity,
+        }
+    }
+
+    /// Count the socket and take its shutdown token before returning the 101.
+    pub(super) fn admit(self: &Arc<Self>, tasks: &TaskTracker) -> Result<Admission, UpgradeError> {
+        let mut state = self.lock();
+        if state.admitted == self.capacity {
+            return Err(UpgradeError::Unavailable);
+        }
+        state.admitted += 1;
+        Ok(Admission {
+            registry: self.clone(),
+            _token: tasks.token(),
+        })
+    }
+
     pub(super) fn insert(&self, held: HeldLink, link: Arc<dyn HostLink>) -> Option<Entry> {
         let (entry, previous) = {
             let mut state = self.lock();
@@ -86,7 +125,7 @@ impl Registry {
     }
 
     fn lock(&self) -> MutexGuard<'_, RegistryState> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 

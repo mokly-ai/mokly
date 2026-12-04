@@ -1413,30 +1413,141 @@ workspace.
 
 Depends on: 8
 
-- [ ] Serve the internal screen route on a port that only pods reach, and
+- [x] Serve the internal screen route on a port that only pods reach, and
       send each screen request to the replica that holds its link. Needed by
       agents-panel Milestone 12.
-- [ ] Add the connect Service, its `BackendConfig`, the NetworkPolicy, and
+      Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
+- [x] Add the connect Service, its `BackendConfig`, the NetworkPolicy, and
       the preview Ingress under `infra/`.
-- [ ] Add the cap for each process of decision 19 E as a deployment setting.
+      Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
+- [x] Add the cap for each process of decision 19 E as a deployment setting.
       A replica at its cap refuses the upgrade with 503 `unavailable`. Set
       its default from a measurement of the memory of one busy link, an
       8 MiB runner message, the 1 MiB stream windows and the 16 MiB connection
       windows included, against the memory
       limit of the API container. Save the measurement under
       `.context/mokly-connect/`.
-- [ ] Forward only an allow list of the request fields that serve reads,
+      Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
+- [x] Forward only an allow list of the request fields that serve reads,
       through a typed screen request that the internal route builds and that
       can hold only those fields. Derive the list from the reads of
       `crates/mokly-server`, and state the rule in the screen sentence of
       `docs/protocol/cloud/connected-machines.md`. My call of 2026-12-04,
       from item 274 of the Milestone 8 review (B with C).
+      Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
 - [ ] Build the cap as one admission step under the link registry lock that
       takes a shutdown-wait token before the 101, so that two upgrades at the
       cap cannot both get in. Whether a stopping replica also refuses waits
       for decision 203.
-- [ ] Test a replica restart: the link comes back on another replica, its
+      Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
+  - [x] Build the admission step under the link registry lock: it counts the
+        socket and takes its shutdown-wait token before the 101.
+        Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
+  - [ ] Refuse an upgrade on a stopping replica in the same step, if decision
+        203 chooses a refusal. Its row in the upgrade table refers to the count
+        of the "Limits" section, not to the links that a replica holds.
+        Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
+- [x] Test a replica restart: the link comes back on another replica, its
       state goes offline and online, and screen requests reach it.
+      Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
+
+My calls of 2026-12-04, made while Milestone 9 built the routing and the cap:
+
+- Each replica writes the address of its internal route in its replica record
+  with each heartbeat and each claim. A sender reads the replica that the
+  link record names, and the address of that replica. Reason: only the
+  database names the replica that holds a link, and a pod address changes at
+  each restart. The column comes in a new migration, because the Milestone 7
+  workspace owns the connect migration.
+- The internal route is plain HTTP/1.1 on the pod IP at port 8090, on
+  `/links/{linkId}/screen{path}`. It answers only for a socket that its own
+  replica holds, and it never sends a request on to another replica. Its own
+  failures carry the response field `mokly-screen-error`, which it removes
+  from the answer of a machine. Reason: a request cannot loop, and a machine
+  cannot fake a routing failure. The route uses HTTP/1.1 and not HTTP/2.
+  Reason: each screen stream then has its own connection, so a stalled event
+  stream holds no window of another stream.
+- The hop between replicas carries a `CONNECT` request as `POST` with the
+  private field `mokly-screen-method: CONNECT`, and the receiver restores the
+  method. Reason: an HTTP/1.1 client sends `CONNECT` with only the replica
+  address as its target, so the receiver cannot see the link or the path.
+  The machine still answers 405, so the host adds no refusal. The plan
+  orchestrator confirmed this call on 2026-12-04.
+- The allow list holds `Accept-Encoding`, `Content-Length`, `Content-Type`,
+  `If-None-Match`, `Origin` and `X-Mokly-Render-Token`, the reads of
+  `crates/mokly-server`. Serve also reads `Host`, but the machine sets
+  `Host`. The list leaves out `Accept`, `Range`, `If-Modified-Since`,
+  `If-Range`, `Last-Event-ID` and the CORS preflight fields, because serve
+  reads none of them today. The method passes unchanged, so the list adds no
+  refusal.
+- A socket counts toward the cap from its admission, before the 101, until
+  its task ends. The task ends after the socket closes and after its cleanup:
+  the release of its claim and the goodbye save. So while a new socket of a
+  link replaces an earlier socket on the same replica, both count until the
+  task of the earlier socket ends. Reason: one count under the registry lock,
+  so that no path lets the count pass the cap.
+- The default cap is 14. One busy link costs the API process 35.85 MiB, with
+  one 8 MiB runner message held in each direction, the 16 MiB receive window
+  full of unread screen data, and the 1 MiB stream windows. The links of a
+  process may use half of the memory that the 1,536 MiB container limit
+  leaves above the 512 MiB upload budget. That half is 512 MiB, so the
+  default is floor(512 / 35.85), which is 14. Reason: the other half stays
+  for the rest of the API. The API memory estimate of
+  `docs/ops/environment.md` leaves less room than this rule assumes, so the
+  rule and the default wait for the user, as the follow-up item
+  `plans/follow-ups/connect-link-cap-memory-room.md` asks.
+- `MKC_CONNECT_INTERNAL_ADDRESS` defaults to `127.0.0.1:0`, and Helm sets
+  `$(MKC_POD_IP):8090`. Reason: local servers and tests then need no setting.
+- The two connect NetworkPolicies are plain chart resources in both modes,
+  not Helm hooks. Reason: no hook pod uses the connect port, so no install
+  order needs them first, and a namespace render forbids hooks. A policy that
+  selects a pod isolates that pod. So `api-connect-ingress` isolates the
+  ingress of the API pods, and `api-connect-egress` isolates the egress of
+  the API and catalogue pods. These pods need the rules of the stable policy
+  for every other flow, as the next call says. Review round 2 of Milestone 9
+  corrected this call on 2026-12-04. Its first reason said that the two
+  policies only add allowed flows.
+- My call of 2026-12-04, from items 307 and 308 of review round 2 of
+  Milestone 9 (307 G, 308 D), on the NetworkPolicies of the chart:
+  - The public ingress rule of the stable policy names the port `http`, not
+    the numbers of the public ports. Reason: the rule selects every pod, so
+    each public port number was open on every pod. An app port of 8090 then
+    admitted the Google load balancer ranges to the internal route of the
+    API pods, which also listens on 8090. With the name, each pod admits
+    those ranges only on its own `http` container port. In PR previews, the
+    controller ingress rule of each workload also names `http`. Egress rules
+    keep port numbers. A web search found no official GKE statement that
+    standard NetworkPolicy ingress rules with named ports work on Dataplane
+    V2, and upstream Cilium supports them. So the PR preview smoke check of
+    this plan's pull request into `main` proves named ingress ports on the
+    shared cluster before any stable rollout.
+  - In Cloud SQL mode, one helper renders the spec of the stable policy, and
+    the chart renders that spec twice: as the pre-install and pre-upgrade
+    hook `mokly-cloud`, so that the migration Job of a first install runs
+    under it, and as the ordinary NetworkPolicy `mokly-cloud-serving`, with
+    no hook annotations. Reason: on each stable
+    upgrade, Helm deletes the hook and creates it again
+    (`before-hook-creation`). In that gap, the connect policies alone
+    selected the API and catalogue pods. So the API pods lost public
+    ingress, and the API and catalogue pods lost DNS, metadata, Cloud SQL
+    and HTTPS, until the hook existed again, and for good if its create
+    failed. The ordinary copy keeps the rules during the gap, and a
+    `helm rollback` restores it, unlike the hook. The connect rules in the
+    hook, in place of the ordinary copy, were rejected. Then no policy would
+    isolate the API pods during a gap or after a failed create, so the
+    unauthenticated internal route would be open to every pod of the shared
+    cluster. A contract case checks each stable render with every hook
+    document removed.
+- `screen` never retries. It reports `Offline`, `NotHeld`, `Unreachable`,
+  `Closed` or `Failed`, and the caller decides. Reason: only the caller, the
+  session host of the agents panel, knows whether a request is safe to send
+  again.
+- A failed accept on the internal port logs the error and accepts again after
+  one second, and the stop of the listener ends the wait. Reason: one
+  transient accept error, such as a full file table, must not stop the API.
+
+Evidence of the branch: `.context/mokly-connect/m9/` in its workspace, with
+the measurement in `.context/mokly-connect/m9/link-memory/report.md`.
 
 ## Milestone 10: Link notices
 

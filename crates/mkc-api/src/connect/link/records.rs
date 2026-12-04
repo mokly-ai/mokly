@@ -1,10 +1,13 @@
 //! Store boundary for blocking connect link queries.
 
+use std::net::SocketAddr;
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
 use mkc_store_interface::connect_link::ServeState;
-use mkc_store_interface::connect_socket::{FinalSocketStatus, LinkCheck, SocketClaim, TokenLink};
+use mkc_store_interface::connect_socket::{
+    FinalSocketStatus, LinkCheck, LinkRoute, SocketClaim, TokenLink,
+};
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use mkc_store_interface::store::{Callback, Queries, Store};
 use tokio::task::spawn_blocking;
@@ -19,6 +22,7 @@ pub(super) trait LinkRecords: Send + Sync {
         &self,
         link_id: Uuid,
         replica_id: Uuid,
+        address: SocketAddr,
         now: DateTime<Utc>,
     ) -> Result<Option<DateTime<Utc>>>;
     fn release(
@@ -28,10 +32,12 @@ pub(super) trait LinkRecords: Send + Sync {
         status: &FinalSocketStatus,
     ) -> Result<bool>;
     fn check(&self, link_id: Uuid) -> Result<Option<LinkCheck>>;
+    /// Find the stored owner and internal address of an online link.
+    fn route(&self, link_id: Uuid) -> Result<Option<LinkRoute>>;
     fn record_serve(&self, claim: SocketClaim, serve: &ServeState) -> Result<bool>;
     fn record_branch(&self, claim: SocketClaim, branch: Option<&str>) -> Result<bool>;
     fn record_goodbye(&self, link_id: Uuid, now: DateTime<Utc>) -> Result<()>;
-    fn heartbeat(&self, replica_id: Uuid, now: DateTime<Utc>) -> Result<()>;
+    fn heartbeat(&self, replica_id: Uuid, address: SocketAddr, now: DateTime<Utc>) -> Result<()>;
     fn sweep_stale(
         &self,
         stale_at_or_before: DateTime<Utc>,
@@ -53,9 +59,10 @@ impl LinkRecords for StoreLinkRecords {
         &self,
         link_id: Uuid,
         replica_id: Uuid,
+        address: SocketAddr,
         now: DateTime<Utc>,
     ) -> Result<Option<DateTime<Utc>>> {
-        self.write(|queries| queries.claim_connect_socket(link_id, replica_id, now))
+        self.write(|queries| queries.claim_connect_socket(link_id, replica_id, address, now))
     }
 
     fn release(
@@ -71,6 +78,10 @@ impl LinkRecords for StoreLinkRecords {
         self.read(|queries| queries.check_connect_link(link_id))
     }
 
+    fn route(&self, link_id: Uuid) -> Result<Option<LinkRoute>> {
+        self.read(|queries| queries.find_connect_screen_route(link_id))
+    }
+
     fn record_serve(&self, claim: SocketClaim, serve: &ServeState) -> Result<bool> {
         self.write(|queries| queries.record_connect_serve(claim, serve))
     }
@@ -83,8 +94,8 @@ impl LinkRecords for StoreLinkRecords {
         self.write(|queries| queries.record_connect_goodbye(link_id, now))
     }
 
-    fn heartbeat(&self, replica_id: Uuid, now: DateTime<Utc>) -> Result<()> {
-        self.write(|queries| queries.heartbeat_connect_replica(replica_id, now))
+    fn heartbeat(&self, replica_id: Uuid, address: SocketAddr, now: DateTime<Utc>) -> Result<()> {
+        self.write(|queries| queries.heartbeat_connect_replica(replica_id, address, now))
     }
 
     fn sweep_stale(

@@ -9,7 +9,7 @@ use futures_util::future::BoxFuture;
 use futures_util::{StreamExt, stream};
 use http_body::Frame;
 use http_body_util::{BodyExt, Empty, StreamBody};
-use mkc_api::connect::link::{HeldLink, RunnerHandler, ScreenError};
+use mkc_api::connect::link::{HeldLink, RunnerHandler, ScreenError, ScreenRequest};
 use mkc_store_interface::connect_link::{ServeSource, ServeState};
 use mokly_link::channel::RunnerChannel;
 use mokly_link::machine::StatusBoard;
@@ -55,10 +55,10 @@ pub(super) async fn check_traffic(database: &Harness) {
         })
     );
     let empty = || Empty::new().map_err(|never| match never {}).boxed_unsync();
-    let unknown = Request::new(empty());
+    let unknown = ScreenRequest::new(Request::new(empty())).unwrap();
     assert!(matches!(
         guarded(server.listener.screen(Uuid::nil(), unknown)).await,
-        Err(ScreenError::NotHeld)
+        Err(ScreenError::Offline)
     ));
     let (upload, chunks) = mpsc::unbounded_channel();
     let body = stream::unfold(chunks, |mut chunks| async {
@@ -81,17 +81,24 @@ pub(super) async fn check_traffic(database: &Harness) {
         .header("upgrade", "websocket")
         .header("te", "deflate")
         .header("x-screen-option", "test")
+        .header("content-type", "application/json")
+        .header("if-none-match", "\"cached\"")
         .body(StreamBody::new(body).boxed_unsync())
         .unwrap();
     upload.send(Bytes::from_static(b"first")).unwrap();
-    let response = guarded(server.listener.screen(LINK, request))
-        .await
-        .unwrap();
+    let response = guarded(
+        server
+            .listener
+            .screen(LINK, ScreenRequest::new(request).unwrap()),
+    )
+    .await
+    .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     let seen = guarded(peer.screen.recv()).await.unwrap();
     assert_eq!(seen.method, Method::POST);
     assert_eq!(seen.uri, "http://serve/screen?mode=small");
-    assert_eq!(seen.headers["x-screen-option"], "test");
+    assert_eq!(seen.headers["content-type"], "application/json");
+    assert_eq!(seen.headers["if-none-match"], "\"cached\"");
     let forwarded: Vec<_> = [
         "cookie",
         "authorization",
@@ -105,6 +112,7 @@ pub(super) async fn check_traffic(database: &Harness) {
         "transfer-encoding",
         "upgrade",
         "te",
+        "x-screen-option",
     ]
     .into_iter()
     .filter(|name| seen.headers.contains_key(*name))
@@ -131,15 +139,16 @@ pub(super) async fn check_traffic(database: &Harness) {
         .header("te", "Trailers")
         .body(empty())
         .unwrap();
-    let response = guarded(server.listener.screen(LINK, trailers))
-        .await
-        .unwrap();
+    let response = guarded(
+        server
+            .listener
+            .screen(LINK, ScreenRequest::new(trailers).unwrap()),
+    )
+    .await
+    .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     let seen = guarded(peer.screen.recv()).await.unwrap();
-    assert_eq!(
-        seen.headers.get("te").and_then(|value| value.to_str().ok()),
-        Some("trailers")
-    );
+    assert_eq!(seen.headers.get("te"), None);
     assert_eq!(seen.headers.get("connection"), None);
 
     peer.closer.close();

@@ -39,12 +39,14 @@ spec:
       http:
         paths:
           {{- if and (eq $name "api") (eq $.Values.database.mode "cloudsql") }}
-          - path: /v1/live/*
+          {{- range $route := list "live" "connect" }}
+          - path: /v1/{{ $route }}/*
             pathType: ImplementationSpecific
             backend:
               service:
-                name: api-live
+                name: api-{{ $route }}
                 port: { name: http }
+          {{- end }}
           {{- end }}
           - path: {{ ternary "/" "/*" (eq $.Values.database.mode "namespace") }}
             pathType: {{ ternary "Prefix" "ImplementationSpecific" (eq $.Values.database.mode "namespace") }}
@@ -55,25 +57,27 @@ spec:
     {{- end }}
     {{- end }}
 {{- if and (eq .Values.database.mode "namespace") .Values.api.enabled }}
+{{- range $route := list "live" "connect" }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: mokly-cloud-live
+  name: mokly-cloud-{{ $route }}
   annotations:
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
 spec:
   ingressClassName: mkc-preview
   rules:
-    - host: {{ include "mkc.host" (dict "root" . "kind" "api") | quote }}
+    - host: {{ include "mkc.host" (dict "root" $ "kind" "api") | quote }}
       http:
         paths:
-          - path: /v1/live/
+          - path: /v1/{{ $route }}/
             pathType: Prefix
             backend:
               service:
                 name: api
                 port: { name: http }
+{{- end }}
 {{- end }}
 {{- end }}

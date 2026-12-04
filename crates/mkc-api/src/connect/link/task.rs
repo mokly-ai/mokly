@@ -6,24 +6,44 @@ use hyper::upgrade::OnUpgrade;
 use hyper_util::rt::TokioIo;
 use mkc_store_interface::connect_socket::{FinalSocketStatus, SocketClaim, TokenLink};
 use mokly_link::host::{HostClose, HostConnection};
-use mokly_link::socket;
+use mokly_link::socket::{self, LinkEnd};
 use tokio::time;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::AbortOnDropHandle;
 
 use super::channels::{Backoff, run_runner};
 use super::check::verdict;
-use super::registry::Entry;
+use super::registry::{Admission, Entry};
 use super::{HeldLink, State};
 
 impl State {
-    pub(super) async fn run_socket(self: Arc<Self>, upgrade: OnUpgrade, row: TokenLink) {
+    pub(super) async fn run_socket(
+        self: Arc<Self>,
+        upgrade: OnUpgrade,
+        row: TokenLink,
+        admission: Admission,
+    ) {
+        let link_id = row.link_id;
+        let end = {
+            let _admission = admission;
+            self.upgraded_connection(upgrade, row).await
+        };
+        if let Some(end) = end {
+            tracing::info!(name: "connect link ended", %link_id, ?end, "connect link ended");
+        }
+    }
+
+    async fn upgraded_connection(
+        self: Arc<Self>,
+        upgrade: OnUpgrade,
+        row: TokenLink,
+    ) -> Option<LinkEnd> {
         let link_id = row.link_id;
         let upgraded = match upgrade.await {
             Ok(upgraded) => upgraded,
             Err(error) => {
                 tracing::warn!(%link_id, %error, "connect HTTP upgrade failed");
-                return;
+                return None;
             }
         };
         let connection = match self
@@ -34,7 +54,7 @@ impl State {
             Ok(connection) => connection,
             Err(error) => {
                 tracing::warn!(%link_id, %error, "connect host setup failed");
-                return;
+                return None;
             }
         };
         let held = HeldLink {
@@ -43,10 +63,14 @@ impl State {
             project_id: row.project_id,
             branch: row.branch,
         };
-        self.run_connection(held, connection).await;
+        Some(self.run_connection(held, connection).await)
     }
 
-    async fn run_connection(self: Arc<Self>, held: HeldLink, connection: HostConnection) {
+    async fn run_connection(
+        self: Arc<Self>,
+        held: HeldLink,
+        connection: HostConnection,
+    ) -> LinkEnd {
         let HostConnection { link, ended } = connection;
         let link_id = held.link_id;
         if let Some(entry) = self.registry.insert(held, link.clone()) {
@@ -61,15 +85,13 @@ impl State {
                     tracing::warn!(%link_id, ?error, "connect status task failed");
                     self.release(claim, FinalSocketStatus::default()).await;
                 }
-                tracing::info!(%link_id, ?end, "connect link ended");
-                return;
+                return end;
             }
             self.registry.remove(&entry);
         } else {
             link.close(HostClose::ShuttingDown);
         }
-        let end = ended.await;
-        tracing::info!(%link_id, ?end, "connect link ended");
+        ended.await
     }
 
     async fn claim(&self, entry: &Entry) -> Option<SocketClaim> {
@@ -80,10 +102,15 @@ impl State {
         }
         let link_id = entry.held.link_id;
         let replica_id = self.replica_id;
+        let Some(&address) = self.address.get() else {
+            tracing::error!(%replica_id, "connect internal listener has no bound address");
+            entry.link.close(HostClose::ShuttingDown);
+            return None;
+        };
         let now = self.runtime.now();
         match self
             .query("claim connect socket", move |records| {
-                records.claim(link_id, replica_id, now)
+                records.claim(link_id, replica_id, address, now)
             })
             .await
         {

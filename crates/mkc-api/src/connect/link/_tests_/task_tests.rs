@@ -24,7 +24,7 @@ use tokio_util::task::AbortOnDropHandle;
 use unimock::{MockFn, Unimock, matching};
 
 use super::super::records::LinkRecordsMock;
-use super::super::test_support::{LINK, REPLICA, claim, guarded, held, now, state};
+use super::super::test_support::{LINK, REPLICA, address, claim, guarded, held, now, state};
 use super::HostConnection;
 
 const GUARD: Duration = Duration::from_secs(10);
@@ -39,7 +39,7 @@ async fn status_saves_while_the_first_runner_open_is_pending() {
     let (saved, mut writes) = mpsc::unbounded_channel();
     let records = Unimock::new((
         LinkRecordsMock::claim
-            .some_call(matching!(&LINK, &REPLICA, _))
+            .some_call(matching!((&LINK, &REPLICA, actual, _) if *actual == address()))
             .returns(Ok(Some(now()))),
         LinkRecordsMock::record_serve
             .some_call(matching!(_, _))
@@ -111,7 +111,7 @@ async fn goodbye_retries_and_saves_after_the_socket_releases_its_claim() {
     let attempts = AtomicUsize::new(0);
     let records = Unimock::new((
         LinkRecordsMock::claim
-            .some_call(matching!(&LINK, &REPLICA, _))
+            .some_call(matching!((&LINK, &REPLICA, actual, _) if *actual == address()))
             .returns(Ok(Some(now()))),
         LinkRecordsMock::record_goodbye
             .each_call(matching!(&LINK, _))
@@ -169,7 +169,7 @@ async fn socket_releases_its_claim_when_the_status_task_panics() {
     let (released, mut releases) = mpsc::unbounded_channel();
     let records = Unimock::new((
         LinkRecordsMock::claim
-            .some_call(matching!(&LINK, &REPLICA, _))
+            .some_call(matching!((&LINK, &REPLICA, actual, _) if *actual == address()))
             .returns(Ok(Some(now()))),
         LinkRecordsMock::release
             .each_call(matching!(_, _, _))
