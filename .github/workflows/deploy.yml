@@ -478,8 +478,18 @@ jobs:
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
         with:
           toolchain: 1.98.1
-      - name: Set up Rust
-        run: rustup toolchain install
+      # The cache key hashes every installed toolchain. The runner image's
+      # channel toolchain, such as stable, changes with the image. Remove
+      # channel toolchains to keep only the exact release pin.
+      - &stripe-rust-setup
+        name: Set up Rust
+        run: |
+          rustup toolchain install
+          for toolchain in $(rustup toolchain list --quiet | tr -d '\r'); do
+            case "$toolchain" in
+              stable-* | beta-* | nightly-*) rustup toolchain uninstall "$toolchain" ;;
+            esac
+          done
       - name: Restore Rust dependencies
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
@@ -816,8 +826,7 @@ jobs:
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
         with:
           toolchain: 1.98.1
-      - name: Set up Rust
-        run: rustup toolchain install
+      - *stripe-rust-setup
       - name: Restore Rust dependencies
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:

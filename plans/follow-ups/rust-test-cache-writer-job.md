@@ -15,7 +15,7 @@
   - **A.** Keep the rule, and add a note to the partition code that names the cache. Effort: Small.
   - **B.** On `main` and an exact cache miss only, let the first test shard build every test target with `cargo test --no-run` before the cache saves. Effort: Small.
   - **C.** Add a `main`-only job for each host that builds every test target and saves the entry. The test and lint shards only restore it. Effort: Medium.
-- **Left out:** A saved entry for each test shard. The repository cache is already at its 10 GB limit.
+- **Left out:** A saved entry for each test shard. The 2026-12-03 estimate puts the live set at about 5 GB and a Rust replacement set at about 3.3 GB. More entries add to both sets under the 10 GB limit.
 - **Wider fix:** C. The entry comes from the complete build and does not depend on the assignment.
 - **Related:**
   - [testbox-trusted-rust-cache.md](./testbox-trusted-rust-cache.md): the same code, the `mokly-tests` cache key. Testboxes restore that key from Blacksmith's store, not from the GitHub store that this job fills.

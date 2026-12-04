@@ -1,0 +1,31 @@
+# Rust cache key skips the root manifest
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-03, from the branch `calummoore/ci-speed-cache-budget-cbic`, the check of review finding 5.
+- **Location:** The `Restore Rust build cache` and `Restore Rust dependencies` steps of `.github/workflows/ci.yml` and the Stripe `Restore Rust dependencies` steps of `.github/workflows/deploy.yml`. The sentence "Each key covers the runner platform, the pinned toolchain, the Cargo environment, the lockfile, and the workspace manifests." in the "Rust Build Cache" section of `docs/protocol/ci-verification-security.md`.
+- **Reason:** The gap was already on `origin/main`, and the branch that found it changed only the toolchain part of the key.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Rust build cache:** The saved Cargo registry and dependency builds that CI can restore for a later job.
+  - **Virtual root manifest:** The root `Cargo.toml` that defines the workspace and shared settings. Each workspace member has its own manifest.
+  - **Restore prefix:** The part of the key that lets the cache action restore an older entry when the full key has no match.
+- **Background:**
+  - `Swatinem/rust-cache` v2.9.3 builds the key from the runner platform, toolchain versions, and Cargo environment variables. It also hashes the external entries of `Cargo.lock`, parsed member manifests, `.cargo/config.toml`, and `rust-toolchain.toml`.
+  - The action blanks path-dependency versions in the parsed member manifests. It omits the virtual root `Cargo.toml`.
+  - On an exact hit, the action logs `Cache up-to-date.` and skips the save.
+- **Problem:** An edit to the root `Cargo.toml` alone keeps the key, as when commit `429d04c4d` changed its `[profile.dev.package.*]` lines. The entry holds builds from the old profile until the key changes, so each job rebuilds the affected dependencies. The protocol says that the key covers "the workspace manifests".
+- **Impact if no action:** After a root-only profile or settings edit, jobs rebuild affected dependencies on every run. A lockfile or member manifest change can refresh the entry.
+- **Root question:** How does the Rust cache key change when an edit to the root manifest changes the dependency builds?
+- **Options:**
+  - **A.** Add `${{ hashFiles('Cargo.toml') }}` to the `prefix-key` input of every rust-cache step in CI, deploy, and Testbox. The Testbox workflow must change so its reader options match CI. A root edit changes the restore prefix. Every job builds cold once because the older entry has a different prefix. Effort: Small.
+  - **B.** Keep the key and narrow the protocol sentence to workspace member manifests. The document then matches the action. Effort: Small.
+  - **C.** Move the profile settings that affect dependency builds to `.cargo/config.toml`, which the key hashes. This changes where the build settings live. Effort: Medium.
+- **Left out:** A manual cache bump for each root edit depends on someone remembering to do it.
+- **Wider fix:** A. A root manifest edit then changes the key in every workflow.
+- **Previous examples:** None found.
+- **Related:** [Replaced cache entries can evict live entries](./actions-cache-replaced-entry-cleanup.md), the same cache key.
+- **Recommendation:** B. Root-only edits were rare in the last month, and A makes every job build cold once after each root edit.
+- **Action:** fix after merge, apply B, because the gap predates the branch and the protocol update is the smallest correct fix.
