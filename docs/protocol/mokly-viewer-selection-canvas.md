@@ -1,6 +1,6 @@
 # Canvas Selection
 
-Status: The right panel has no Browse tab, and the canvas selects no element yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab and the canvas rules of each tab, and it turns the frame's Inspect state on and off with the tab. [Milestone 20](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds the frame's Inspect state. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element clicks, Escape on an element, and the hover outline, [Milestone 21](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds Escape from a nested component, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree.
+Status: The right panel has no Browse tab, and the canvas selects no element and no copy yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab and the canvas rules of each tab, and it turns the frame's Inspect state on and off with the tab. It also keeps a frame's page from input in Inspect until the frame applies that state. [Milestone 20](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds the frame's Inspect state. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element clicks, Escape on an element, and the hover outline, [Milestone 21](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds Escape from a nested component and the chosen copy, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree.
 
 This continues the [selection contract](./mokly-viewer-selection.md). The
 [canvas stage](./mokly-shell-canvas-stage.md) defines the canvas and its zoom,
@@ -94,6 +94,22 @@ In Inspect, the canvas selects:
   rules, and on a selected frame it clears the selection.
 - A click on the empty canvas clears the selection and ends the active frame.
 
+In Inspect, the viewer keeps a frame's page from taking input until the
+frame's mount is ready and the newest `inspect` call of that mount has applied
+the Inspect state. A mount without the optional `inspect` method takes input
+when it is ready. So in Inspect, while a frame loads, also for a replacement,
+the reader cannot scroll its page or move focus into it.
+
+Decision by Cal on 2026-12-04: the viewer waits for the state that the frame
+applied, because only this protects every frame during a first load, a
+replacement, and the handshake of a page on a separate origin, with no frame
+or wire change. These options were rejected: a frame that stops page actions
+through a replacement, because no input tells a new mount that Inspect is
+still selected; a first state that the mount and the handshake carry; a new
+mount that starts with the state of the mount that it replaces; and a
+replacement that loads in a second, hidden frame element, which holds two
+documents in each handoff.
+
 In Changes, a click on a frame or on a frame's label selects nothing, hover
 draws no outline, and the canvas draws no selection. The frames keep the
 compare mode, and a drag on the Swipe divider moves it under the
@@ -116,8 +132,7 @@ In every tab:
   [active frame](./mokly-shell-canvas-stage.md#active-frame), the one frame
   that the wheel scrolls.
 - The wheel, a swipe, a pinch, pan, zoom, and Fit keep the rules of the
-  [canvas stage](./mokly-shell-canvas-stage.md#pan-zoom-and-fit): the active
-  frame scrolls its page, and elsewhere the wheel pans the canvas.
+  [canvas stage](./mokly-shell-canvas-stage.md#pan-zoom-and-fit).
 - A modified or a middle click on a marked link selects nothing, and the
   [navigation contract](./mokly-navigation.md#enhanced-navigation-and-safe-degradation)
   sets where its destination opens. This rule does not apply when a host pick
@@ -140,90 +155,69 @@ selecting gesture uses a modifier.
 
 ## Selected Instance
 
-A selected instance belongs to the frame where the reader selected it. Its box
-is the instance's border box from the
-[box model](./mokly-frame-adapter.md#box-model). An instance without a box
-model uses the smallest rectangle that holds its boxes in that frame. The
-canvas draws a signal outline around that box, with eight square handles at
-its corners and at the middle of its sides. A tag above the top-left corner
-names the instance's component, and a tag below the middle gives the box's
-size. When the instance has a box model and a left padding, a redline measures
-that padding from the inside of the border to the content, with the value in a
-tag outside the box. The redline hides while the padding is too narrow on
-screen to read. The handles and the tags keep their size at every zoom, and
-the redline's length follows the frame's scale. The tags hide at a small zoom,
-as [tags at a small zoom](#tags-at-a-small-zoom) says.
+The
+[canvas selection presentation](./mokly-viewer-selection-presentation.md#selected-instance)
+defines the box, the outline, and the tags of a selected instance, and when
+that selection clears.
 
-The outline follows the instance's geometry as a highlight does, and the
-viewer measures the box model again after each `geometry` event. A frame
-replacement clears the selection, as the
-[selection contract](./mokly-viewer-selection.md#selection-events-and-imperative-use)
-says for inspection. A selected instance that leaves its frame's ready usage is
-cleared too.
+## Instance Copies
 
-A Used by link that names an instance opens its screen in Inspect, with that
-instance selected on the frame of the link's recorded viewport and scheme,
-under the
-[explorer contract](./mokly-component-explorer.md#components-in-the-screen-inspector).
+A slot can render one instance in several places with one instance key, under
+the [usage records](./mokly-component-usage-records.md#ownership-and-ordering).
+Each place is a copy: one rendered region of the instance, with its own range.
+The selection of such an instance keeps the instance key, and it keeps the
+chosen copy beside the key:
 
-## Selected Frame
+- A row of the [Layers tree](./mokly-viewer-layers.md#rows) gives its copy,
+  and a [highlight label](./mokly-component-explorer.md#highlight-components)
+  gives the copy at whose box the label stands.
+- A click on the canvas gives the copy that holds the clicked element, and an
+  Escape from an element gives the copy that holds the element.
+- A route and a host call take the first copy on the page. So do a row and a
+  click in a frame without
+  [element details](./mokly-viewer-layers.md#frames-without-element-details).
+- Before the frame's [runtime check](./mokly-frame-elements.md#runtime-check)
+  passes, a component click carries no element, so it takes the first copy
+  too, and so does a row.
 
-A selected frame draws a signal outline around the frame, with a handle at
-each corner and the frame's size in a tag below its middle. The frame's
-[label](./mokly-shell-device-chrome.md#canvas-frames) names it, so the
-selection has no name tag and no redline. The variant set's Props then edits
-the variant of that frame, under the
-[inspector design](./mokly-component-inspector-design.md#inspect).
+The marked row and the opened path of the Layers tree, the outlines on the
+canvas, the scroll of the frame's page, and
+[Escape](./mokly-viewer-element-selection.md#escape-and-hover) use the chosen
+copy. Props, Used by, and the host events keep the instance key, and they name
+no copy.
 
-## Tags At A Small Zoom
+Decision by Cal on 2026-12-04: the selection keeps the chosen copy beside the
+key, because the scroll, the marked row, the outlines, and Escape then follow
+one rule, with data that the viewer already loads. These options were
+rejected: a mark on every row of the key, with a scroll to the first copy; a
+row that gives only the scroll target; copy identity in the frame events; and
+a range id for the frame's `scrollTo` in wire version 6.
 
-The tags on a frame keep their size at every zoom: the selection's name tag,
-its size tag and its padding redline with the value, and the
-[highlight labels](./mokly-component-workspace-design.md#frames-filter-and-highlighting) of
-Highlight components. While the canvas draws its frames at less than 60% of
-their size, in whole percent as the zoom pill reads it, it hides these tags,
-and a zoom to 60% or more shows them again.
-The outlines, the handles and the highlight's cutouts stay, and Inspect's
-Selection section still names the selection. The
-[compact layout](./mokly-shell-device-chrome.md#compact-layout) follows the
-same rule.
+Decision of the element inspection orchestrator on 2026-12-04: before the
+check passes, a row takes the first copy, as a component click does, because
+the frame can scroll to a later copy only through an element request, and it
+can make none before the check passes. A row that keeps its own copy and
+scrolls after the check passes was rejected, and so was a tree with no row for
+a later copy while element details load.
 
-Decision: one zoom threshold for every tag on a frame. Below 60%, a tag covers
-more of a frame than the part that it names, so it hides the content that the
-reader inspects. A rule for each tag that compares the tag with its box would
-show some tags of one frame and hide others. Tags outside the frames would
-stand far from the boxes that they name, and tags that scale with the zoom
-would be too small to read.
+Decision of the element inspection orchestrator on 2026-12-04: a highlight
+label gives the copy at whose box it stands, because the selection keeps the
+copy where the reader clicked, as a row and a canvas click do, and the rule
+still holds if the highlight draws a label for each copy. Always the first
+copy, as for a route, was rejected.
 
 ## Sizes
 
-The selection and Inspect show each length in CSS pixels, rounded to a whole
-pixel: the size of the selection's box, the padding of each side, and the
-content size that the [box model rules](./mokly-frame-adapter.md#box-model)
-derive. The viewer reads the box model through the frame adapter's `boxModel`,
-so a custom adapter without that method shows the size alone. The box model
-stays inside the viewer: no public selection field or event carries it.
-Decision: the sizes are not a field of the public instance events, because the
-package draws Inspect and the selection itself.
-
-## Compact Layout
-
-The pill above the dock of the
-[compact layout](./mokly-shell-device-chrome.md#compact-layout) names the
-selected instance: its component, its first prop, and its left padding when it
-has a box model. The pill shows in Inspect only. The one frame draws the
-selection as the wide layout does. The selection's scheme names that frame:
-choosing a variant in the Browse tab selects its row's frame of that scheme,
-and a variant set's selected frame moves to its row's frame of the scheme that
-the selection names, such as after an Appearance change. A row without a frame
-of that scheme keeps its Light frame. A Used by link's instance is selected on
-that frame too.
+The [canvas selection presentation](./mokly-viewer-selection-presentation.md#sizes)
+defines the sizes that the selection and Inspect show.
 
 ## Related Docs
 
 - [Viewer selection, events and shell state](./mokly-viewer-selection.md)
+- [Canvas selection presentation](./mokly-viewer-selection-presentation.md)
 - [Element selection](./mokly-viewer-element-selection.md)
 - [Layers tree](./mokly-viewer-layers.md)
+- [Component usage records](./mokly-component-usage-records.md)
 - [Component inspector design](./mokly-component-inspector-design.md)
 - [Viewer frame adapter](./mokly-frame-adapter.md)
 - [Viewer markers and multi-instance highlights](./mokly-viewer-markers.md)

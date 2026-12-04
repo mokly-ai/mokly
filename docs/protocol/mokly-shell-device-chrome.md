@@ -1,6 +1,6 @@
 # Shell Canvas Frames, Preview Scheme And Compact Layout
 
-Status: The dock and the panel sheet have no Browse tab, the pill and the frame's label show no element selection, and the Inspect sheet holds no Layers tree yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab and the rules of each tab, [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the pill and the label of an element selection, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree to the Inspect sheet.
+Status: The dock and the panel sheet have no Browse tab, the pill and the frame's label show no element selection, and the Inspect sheet holds no Layers tree yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab and the rules of each tab, with the hold on a loading frame's input in Inspect, [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the pill and the label of an element selection, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree to the Inspect sheet.
 
 ## Canvas Frames
 
@@ -144,7 +144,9 @@ frame at a time:
   refits the shown frame to the canvas.
 - Every frame is [active](./mokly-shell-canvas-stage.md#active-frame) in every
   tab, so the wheel and a swipe scroll the shown frame's document without a
-  tap first.
+  tap first. In Inspect, a frame's page takes no input until the frame applies
+  its Inspect state, under the
+  [clicks by tab](./mokly-viewer-selection-canvas.md#clicks-by-tab).
 - The dock floats at the bottom centre of the canvas: a group named
   `Canvas controls` with 44px targets. It holds Catalogue, which opens the
   catalogue sheet; the right panel's selected tab, Browse, Inspect, or

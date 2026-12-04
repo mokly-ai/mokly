@@ -1,14 +1,14 @@
 # Element Selection
 
-Status: Not built yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds the map reads, the element selection, and the host features, and [Milestone 21](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds the holding component and Escape from a nested component. [Milestone 18](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the highlight rule of the Browse tab, [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) shows the selection on the canvas and in Inspect, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the Layers tree.
+Status: Not built yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds the map reads and the element selection, and [Milestone 21](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds the holding component, Escape from a nested component, the chosen copy that Escape uses, and the pending state of element details in the Layers model. [Milestone 18](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the line below the Selection head that says that element details are loading, [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) shows the selection on the canvas and in Inspect, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the Layers tree, with the same line in its head.
 
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md)
 and the [selection contract](./mokly-viewer-selection.md). It defines how a
 reader selects a plain element of a frame in Inspect, such as a heading or a
-button, and the element features of a host. The
-[element map](./mokly-element-map.md) gives each element its number and its
-details, and the [frame elements contract](./mokly-frame-elements.md) gives
-the element under the pointer.
+button. The [element map](./mokly-element-map.md) gives each element its
+number and its details, and the
+[frame elements contract](./mokly-frame-elements.md) gives the element under
+the pointer.
 
 ## Terms
 
@@ -42,7 +42,8 @@ decides each click that selects:
   selected component, or the holding component of the selected element.
 - Otherwise the click selects that component.
 - A click outside every instance region selects the element under the pointer
-  at once, with or without a selection.
+  at once, with or without a selection. Before the frame's runtime check
+  passes, such a click selects nothing, as [Maps](#maps) says.
 
 So the first click on a frame selects the innermost component instance under
 the pointer. The
@@ -88,6 +89,10 @@ Escape steps up one level:
   needs no map.
 - On an outermost component, it clears the selection.
 
+On a selected instance with copies, Escape steps up from the
+[chosen copy](./mokly-viewer-selection-canvas.md#instance-copies). From a
+nested component, it selects the component that holds the chosen copy.
+
 Decision of the element inspection orchestrator on 2026-12-01: an element
 step follows the element path that the Layers tree shows, and the chip stays
 the quick way to the holding component. Decision by Cal on 2026-12-03: from a
@@ -107,7 +112,7 @@ advance whether a click selects a component or an element.
 ## Selected Element
 
 An element selection draws the visuals of a
-[selected instance](./mokly-viewer-selection-canvas.md#selected-instance): the
+[selected instance](./mokly-viewer-selection-presentation.md#selected-instance): the
 signal outline with eight handles, the name tag, the size tag, and the padding
 redline. Its box is the element's border box from its box model, or the
 smallest rectangle that holds its boxes when it has no box model. The name tag
@@ -150,93 +155,46 @@ paragraph in the Toolbar's slot.
 The viewer reads the [element map](./mokly-element-map.md#reads) of a frame's
 document key, and runs the
 [runtime check](./mokly-frame-elements.md#runtime-check) of that frame, when
-the frame first shows in Inspect, before the first element click. In another
-tab, it does both on the frame's first element interaction: an element pick,
-an element marker, an element highlight, or a scroll to an element. It keeps
-the map for the document key, and it runs the runtime check of each frame
-before any other element request of that frame.
+the frame first shows in Inspect. In another tab, it does both on the frame's
+first element interaction: an element pick, an element marker, an element
+highlight, or a scroll to an element. It keeps the map for the document key,
+and it runs the runtime check of each frame before any other element request
+of that frame.
+
+The read and the check take time. Component clicks work at once. A click
+selects an element only after the frame's runtime check passes. Before that, a
+click that would select an element, such as a click outside every component,
+selects nothing, and the selection stays. While the frame's element details
+load, the head of the [Layers tree](./mokly-viewer-layers.md#head) and
+the [Selection](./mokly-component-inspector-design.md#selection) section show
+a line that says that element details are loading.
 
 Decision by Cal on 2026-12-03: a frame names an element only after a runtime
 check passes, so the viewer reads the map and runs the check when the frame
-first shows in Inspect. The first click outside every component then still
-selects its element.
+first shows in Inspect.
+
+Decision by Cal on 2026-12-04: component clicks work at once, and Inspect
+shows that element details are loading, because component clicks need no map,
+and the reader sees why a click outside every component selects nothing yet.
+The rejected options blocked every selection until the check settles, kept an
+early click in the frame and resolved it after the check, let such a click
+select nothing with no reason for the reader, added a flag to the version 6
+click event for an element that the frame cannot name yet, or put the map's
+count and tag checksum in the published page.
 
 ## Host Features
 
-A host gets element events, an element pick, element markers, element
-highlights, and scroll to an element. They follow the contracts of the
-instance features. An `ElementRef` names one element, as the
-[element references contract](./mokly-element-references.md#element-reference)
-defines, and the [viewer API](./mokly-viewer-api.md) gives the types. Decision:
-the host features come with the selection, because a host could otherwise add
-them only with a later release and a new build of each catalogue.
-
-The host features keep their rules in the Browse tab, in Inspect, and in
-Changes, except a host's instance highlight in the Browse tab. In the Browse
-tab, every highlight only draws its masks and its labels: a host's instance
-highlight, an element highlight, and Highlight components. The frames then
-stay in [mode `off`](./mokly-frame-adapter.md#public-interface), so links
-follow, and hover and click report any component, under the
-[highlight rule](./mokly-viewer-selection.md#selection-events-and-imperative-use)
-of the selection contract, which records this decision. Element markers show
-in the Browse tab too, so a host's markers stay on the page while the reader
-browses.
-
-`onInstanceHover` and `onInstanceClick` carry `element` beside `instance`: the
-reference of the element under the pointer. `element` is null when no element
-is under the pointer, when the frame's map is not loaded, and when its runtime
-check failed. The events keep the rules of the
-[selection contract](./mokly-viewer-selection.md#selection-events-and-imperative-use),
-so a click event still has an instance. A host gets an element outside every
-component through the element pick.
-
-`startPick("element")` starts a pick of an element on an inspectable Current
-view, and reads the map of each Current frame. While it is active, the hover
-outline shows the element under the pointer. The first accepted click on an
-element emits `onInstanceClick` when an instance is under the pointer, ends
-the pick, and emits `onPickEnd({ reason: "selected", element })`. The click's
-default action does not run, so a link in the page does not navigate. The
-other rules of the instance pick apply: activation, `onPickStart`, Escape,
-cancellation, and the end reasons. Concurrent calls with the same target share
-one activation. A call with the other target cancels the pending or active
-pick, as `cancelPick` does, before it starts. A frame without element details
-offers no element to pick.
-
-A [marker](./mokly-viewer-markers.md) can name an element. An element marker
-matches its reference against the effective mounted view as an instance
-marker does. It also needs a frame whose document key equals the
-reference's, the map of that key, a passed runtime check, and an element
-number below the map's count. Its state
-is `visible` when at least one box of the element stays visible after
-clipping, `hidden` when no box stays visible, and `unavailable` otherwise. Its
-container covers the union of the element's visible boxes.
-
-`highlightElements(elements)` highlights the exact union of the referenced
-elements, with the atomic rule of `highlightInstances`. A highlight label
-gives the element's name. One highlight shows at a time: a call of either
-method replaces the highlight of the other, and an empty list clears every
-highlight. An element highlight draws masks and labels only, and it does not
-change which instance or element hover and click report.
-`scrollToElement(element)` scrolls the element into view, as
-`scrollToInstance` scrolls an instance.
-
-`highlightElements` and `scrollToElement` reject with the frame adapter's
-error codes and change nothing. A reference that matches no mounted Current
-frame of its document key, or whose number is at or above the map's count,
-rejects with `missing-instance`. A map that is not available rejects with
-`unavailable`, and a failed runtime check rejects with `invalid-boundary`.
-Element highlights, element markers, and an element pick follow the lifecycle
-of their instance forms. A failed runtime check ends an active element pick
-once with `reason: "evidence"`.
-
-The standalone shell of Serve and of the static build has no host, so it
-shows no host markers and runs no alignment of references.
+The [element host features](./mokly-viewer-element-host-features.md) define
+the element events, the element pick, element markers, element highlights,
+and scroll to an element that a host gets.
 
 ## Related Docs
 
 - [Canvas selection](./mokly-viewer-selection-canvas.md)
 - [Viewer selection, events and shell state](./mokly-viewer-selection.md)
 - [Viewer markers and multi-instance highlights](./mokly-viewer-markers.md)
+- [Element host features](./mokly-viewer-element-host-features.md)
+- [Layers tree](./mokly-viewer-layers.md)
 - [Element map](./mokly-element-map.md)
 - [Frame elements](./mokly-frame-elements.md)
 - [Element references](./mokly-element-references.md)

@@ -1,6 +1,6 @@
 # Layers Tree
 
-Status: Not built yet. [Milestone 21 of the element inspection plan](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) builds the tree's rows and their rules, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the tree at the top of Inspect.
+Status: Not built yet. [Milestone 21 of the element inspection plan](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) builds the tree's rows and their rules, with the chosen copy of an instance and the pending state of element details. [Milestone 25](../../plans/element-inspection.md#milestone-25-rust-core-answers-of-2026-12-04) adds to the element map the place of each region that holds no element, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the tree at the top of Inspect, with the line in its head that says that element details are loading.
 
 This continues the [inspector design](./mokly-component-inspector-design.md#inspect)
 and the [element selection contract](./mokly-viewer-element-selection.md). The
@@ -82,11 +82,20 @@ in this order:
      rows.
    - Otherwise, the count line of the frame's view, such as
      `12 instances · 5 components`.
-2. The element-details line, `Element details aren’t available for this frame.`,
-   while the usage is ready and the frame has no
-   [element details](#frames-without-element-details). The same line stands
-   below the head of the
-   [Selection](./mokly-component-inspector-design.md#selection) section.
+2. While the usage is ready, the element-details line, which is one of these:
+   - While the frame's element details load: a line that says that element
+     details are loading.
+   - While the frame has no [element details](#frames-without-element-details):
+     `Element details aren’t available for this frame.`
+
+A frame with element details shows no element-details line. The loading line
+shows from the frame's first show in Inspect, under the
+[map rules](./mokly-viewer-element-selection.md#maps). It ends when the frame
+has element details, or has none for a reason that
+[Frames Without Element Details](#frames-without-element-details) lists. A
+later [read of the map](./mokly-element-map.md#reads) shows it again. The
+[Selection](./mokly-component-inspector-design.md#selection) section shows the
+same lines below its head.
 
 ## Rows
 
@@ -112,15 +121,28 @@ tree has three kinds of row:
 
 The rows nest as the elements nest on the page. So slot content sits under its
 [holding component](./mokly-viewer-element-selection.md#terms), below its slot
-row. A component instance whose region holds no element has a component row
-with no children. That row stands at the place of its region on the page,
-among its siblings in page order. No row shows the page's text.
+row. An instance that renders in several places has a component region for
+each [copy](./mokly-viewer-selection-canvas.md#instance-copies), so each copy
+has its own component row. No row shows the page's text.
+
+An instance region or a slot region can hold no element: an instance that
+renders nothing, or a slot that holds only text. Its row, a component row or a
+slot row, has no children. The row stands at the place that the
+[element map](./mokly-element-map.md#format) records for the region: its
+parent element, and its position among the children of that parent. A region
+whose own content is only nested regions with elements needs no record,
+because its row stands above its first element.
 
 Decision of the element inspection orchestrator on 2026-12-02: no row shows
 text, because the map holds no text, and no text leaves the frame. Decision of
 the element inspection orchestrator on 2026-12-03: a component instance with
 no element keeps a row, so that every instance that the count line counts has
-a row. No click on the canvas can select such an instance.
+a row. No click on the canvas can select such an instance. Decision by Cal on
+2026-12-04: the map records the place of each region that holds no element,
+because the tree then places its row exactly from build data. A row after the
+element rows of its enclosing region was rejected, because it can stand away
+from its true place on the page. A position that each frame adapter reports
+was rejected, because it adds a reply to the cross-origin wire.
 
 ## Open Rows
 
@@ -131,7 +153,9 @@ closed, and every component row stays closed. When the reader opens a
 component row, the rows inside it follow the same rule.
 
 A selection opens each row on its path and its own row, whatever its kind. It
-marks its row and scrolls the row into view in the tree's scroll region. So a
+marks its row and scrolls the row into view in the tree's scroll region. On an
+instance with copies, that path and that row are those of the
+[chosen copy](./mokly-viewer-selection-canvas.md#instance-copies). So a
 selected component shows its top elements, and a selected element shows its
 children. Every other row stays as the reader left it.
 
@@ -153,9 +177,13 @@ because the open rows belong to the frame that the reader opened them in.
 A press on a component row or an element row selects its component or element
 on the tree's frame. The frame becomes the
 [active frame](./mokly-shell-canvas-stage.md#active-frame), its page scrolls
-to the selection, and the details below the tree show it. A slot row selects
-nothing, because a selection holds a frame, an instance, or an element. A
-press on a slot row opens or closes it, as a press on a
+to the selection, and the details below the tree show it. A component row
+gives the selection its own copy as the chosen copy, so the page scrolls to
+that copy. Before the frame's runtime check passes, and on a frame without
+element details, it gives the first copy, as
+[Instance Copies](./mokly-viewer-selection-canvas.md#instance-copies) says. A
+slot row selects nothing, because a selection holds a frame, an instance, or
+an element. A press on a slot row opens or closes it, as a press on a
 [folder row](./mokly-folders.md#rows-and-clicks) of the catalogue tree does.
 
 A row under the pointer takes a hover fill. On a component row or an element
@@ -165,11 +193,10 @@ layer on the page. A slot row has no component or element, so the pointer on
 it draws no outline on the canvas.
 
 The tree is a tree widget with one tab stop. Up and Down move between the
-rows, Right opens a row, Left closes it or moves to its parent, and Enter
-selects. Enter on a slot row opens or closes it, as a press does. Decision of
-the element inspection orchestrator on 2026-12-02: one tab stop for the tree,
-not one for each row, because a view of the example catalogue holds a median
-of 261 elements.
+rows, Right opens a row, Left closes it or moves to its parent, and Enter does
+what a press on the row does. Decision of the element inspection orchestrator
+on 2026-12-02: one tab stop for the tree, not one for each row, because a view
+of the example catalogue holds a median of 261 elements.
 
 ## Indent And Width
 
@@ -206,8 +233,8 @@ can point at the wrong elements.
 
 ## Mockups
 
-The [inspector design](./mokly-component-inspector-design.md#design-mockups)
-lists the artboards of the Layers pages. The
+The [inspector mockups](./mokly-component-inspector-mockups.md#artboards) list
+the artboards of the Layers pages. The
 [Canvas design inventory](./mokly-shell-canvas-inventory.md) lists every
 artboard.
 

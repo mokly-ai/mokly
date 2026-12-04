@@ -40,8 +40,10 @@ Contract owners:
 - A new page, `docs/protocol/mokly-frame-elements.md`: the element methods of
   the frame adapter and their rules.
 - A new page, `docs/protocol/mokly-viewer-element-selection.md`: element
-  selection on the canvas, the element events, the element pick, element
-  markers, element highlight, and scroll to an element.
+  selection on the canvas. It continues in
+  `docs/protocol/mokly-viewer-element-host-features.md`, which holds the host
+  features: the element events, the element pick, element markers, element
+  highlight, and scroll to an element.
 - A new page, `docs/protocol/mokly-element-references.md`: the element
   reference, the alignment of two maps, and its results.
 - The [viewer API](../docs/protocol/mokly-viewer-api.md) and the
@@ -1227,9 +1229,9 @@ the five questions that the answers left open with design calls on
 | ------------------------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------- |
 | A click or a tap in a frame          | Acts on the page. A link follows. Nothing is selected.            | Selects under decisions 2 and 7. An unmodified click runs no default action. | As today.        |
 | Enter or Space on a focused control  | Acts on the page.                                                 | Selects, as a click does.                                                    | As today.        |
-| A modified or middle click on a link | Opens the destination in a new tab.                               | Opens the destination in a new tab.                                          | As today.        |
+| A modified or middle click on a link | Opens the destination in a new tab, whatever its target.          | Opens the destination in a new tab, whatever its target.                     | As today.        |
 | Hover                                | No outline.                                                       | A 1px outline shows what the next click selects.                             | No outline.      |
-| Wheel, swipe, pinch, pan, zoom, Fit  | As today: the active frame scrolls, and elsewhere the wheel pans. | As today, under decision 19's A.                                             | As today.        |
+| Wheel, swipe, pinch, pan, zoom, Fit  | As today: the active frame scrolls, and elsewhere the wheel pans. | As today, under decision 19's A, once the page takes input (item 129's B).   | As today.        |
 | A frame's label on a variant set     | Selects the frame.                                                | Selects the frame.                                                           | Selects nothing. |
 | Escape                               | Ends a highlight or a pick, then clears a selected frame.         | Ends a highlight or a pick, then steps up under decisions 2 and 17.          | As today.        |
 | A click on the empty canvas          | Clears a selected frame and ends the active frame.                | Clears the selection and ends the active frame, as today.                    | As today.        |
@@ -1242,9 +1244,11 @@ the five questions that the answers left open with design calls on
   click without a pointer position already reports its target. Under decision
   20's A, the Inspect state stops these actions. A mount without it keeps them.
 - Design call (2026-12-02): in every mode, a modified or a middle click on a
-  marked link opens its destination in a new tab. It selects nothing. Reason:
-  the navigation contract requires it, the canvas stays as it is, and no
-  selecting gesture uses a modifier.
+  marked link opens its destination in a new tab, whatever target the link
+  names, also `_top` or `_parent`. It selects nothing. Reason: Cal's
+  answer B of 2026-12-04 to
+  `plans/follow-ups/modified-click-explicit-target.md` requires it, the canvas
+  stays as it is, and no selecting gesture uses a modifier.
 - Decision 19's A keeps today's rules for the wheel, a swipe, and the active
   frame in every mode, as the table says.
 - Design call (2026-12-02): Browse selects no component and no element. It
@@ -1540,7 +1544,8 @@ the five questions that the answers left open with design calls on
   wire version 6 with the element messages, before the merge into `main`,
   under Cal's answer A of 2026-12-03 to review finding 102.
 - The calls above still hold in the Inspect state. A modified or a middle
-  click on a marked link opens a new tab, and Escape steps up the selection.
+  click on a marked link opens a new tab, whatever its target, and Escape
+  steps up the selection.
 - Design call (2026-12-03): an Escape that steps up the selection keeps its
   frame active, as an Escape that ends Highlight components or a pick keeps
   it today (`docs/protocol/mokly-shell-canvas-stage.md`, section "Active
@@ -1586,7 +1591,10 @@ the five questions that the answers left open with design calls on
   sheet too. The sheet has no separator. Its tree takes up to two fifths of
   the sheet's body, and less while its open rows need less.
 - Under decision 19's A, every frame of the compact layout stays active, so
-  a swipe scrolls the page in both modes.
+  a swipe scrolls the page in both modes once the page takes input. Under
+  Cal's answer B of 2026-12-04 to item 129,
+  `plans/follow-ups/inspect-protection-during-replacement.md`, a frame's page
+  in Inspect takes no input until the frame applies its Inspect state.
 
 ### Public API
 
@@ -2006,6 +2014,95 @@ answers of 2026-12-04 leave open.
   settles the outline, and the redline of a rare copy does not justify a new
   frame message. Milestone 27 states the rule, and Milestone 21 builds it.
 
+### Design calls of Milestone 27
+
+The orchestrator of this plan made the first three calls on 2026-12-04, and
+the protocol pages state them. Each settles a detail that Cal's answers of
+2026-12-04 leave open. The briefs and the reports of the docs implementors are
+in `.context/element-inspection/m27/`.
+
+- Over a frame whose page the viewer keeps from input in Inspect, the wheel
+  pans the canvas and a pinch zooms it, as over an inactive frame. A press or
+  a click there changes nothing. This hold is Cal's answer B of 2026-12-04 to
+  `plans/follow-ups/inspect-protection-during-replacement.md`. Reason: the
+  page takes no input during the hold, so the rules of an inactive frame
+  apply, and a load never clears or moves the selection. Rejected: a press
+  that also makes the frame active, and a canvas that takes no input over the
+  frame. The section "Active Frame" of
+  `docs/protocol/mokly-shell-canvas-stage.md` states the rule, and
+  Milestone 18 builds it with the hold.
+- Before the frame's runtime check passes, a row of the Layers tree gives the
+  first copy of an instance, as a component click in that state does. The
+  chosen copy is Cal's answer D of 2026-12-04 to
+  `plans/follow-ups/layers-instance-copies-selection.md`. Reason: before the
+  check passes, a frame can scroll to a later copy only through an element
+  request, and it can make none. Rejected: the row's own copy with a scroll
+  that waits for the check, and no row for a later copy while element details
+  load. The section "Instance Copies" of
+  `docs/protocol/mokly-viewer-selection-canvas.md` states the rule, the
+  section "Pointer And Keys" of `docs/protocol/mokly-viewer-layers.md` links
+  it, and Milestone 21 builds it.
+- A selection through a highlight label keeps the copy at whose box the label
+  stands. Today the highlight draws one label for each instance key, at the
+  first copy, so the label gives the first copy today. Reason: the selection
+  keeps the copy where the reader clicked, as a row and a canvas click do, and
+  the rule still holds if the highlight draws one label for each copy.
+  Rejected: always the first copy, as a route does. The section "Instance
+  Copies" of `docs/protocol/mokly-viewer-selection-canvas.md` states the rule,
+  and Milestone 21 builds it.
+
+The orchestrator of Milestone 27 made the next six calls on 2026-12-04, and
+the orchestrator of this plan accepted them on the same day. Each states a
+consequence of a recorded rule. The protocol pages state the first five.
+
+- Before the frame's runtime check passes, a click that would select an
+  element selects nothing, and the selection stays, as on a frame without
+  element details. The rule follows Cal's answer A of 2026-12-04 to
+  `plans/follow-ups/inspect-first-click-before-map.md`. Reason: the frame
+  names no element before a passed check.
+- A row and a click on a frame without element details take the first copy.
+  Reason: Cal's answer D of 2026-12-04 to
+  `plans/follow-ups/layers-instance-copies-selection.md` gives the first copy
+  to "a frame without element details", and such a frame cannot scroll to a
+  later copy.
+- An Escape from an element gives the copy that holds the element. Reason: a
+  canvas click gives the copy that holds the clicked element, and Escape uses
+  the same relation.
+- The hold of Cal's answer B of 2026-12-04 to
+  `plans/follow-ups/inspect-protection-during-replacement.md` applies to each
+  mount, so it starts again at each replacement. Reason: the hold waits for
+  the newest `inspect` call of the frame's mount, and a replacement gets a new
+  mount.
+- The decision of Cal's answer C of 2026-12-04 to
+  `plans/follow-ups/nested-highlight-tags-overlap.md` stands once, in the
+  label rule of `docs/protocol/mokly-component-workspace-design.md`. That rule
+  also takes the 22px place of a label from the explorer contract. Reason:
+  each fact lives in one place, and the explorer contract links the label
+  rule.
+- A row hover on a frame without element details outlines what a press of the
+  row selects, the first copy, as a hover on the frame does. The pages add no
+  words for it. Reason: a hover shows what the next click selects.
+
+The orchestrator of Milestone 27 made one more call on 2026-12-04, under the
+reason of the first call above. A swipe or a drag over a frame whose page the
+hold keeps from input moves nothing. Reason: over a frame, both act on its
+page, and that page takes no input during the hold. The section "Active
+Frame" of `docs/protocol/mokly-shell-canvas-stage.md` states it.
+
+Four pages split off for the 250-line cap. Each page that they continue keeps
+each heading that another file links, with a pointer to the new page.
+
+- `docs/protocol/mokly-component-control-requests.md` took the section
+  "Request And Lifecycle Rules" of `docs/protocol/mokly-component-controls.md`.
+- `docs/protocol/mokly-viewer-element-host-features.md` took the section "Host
+  Features" of `docs/protocol/mokly-viewer-element-selection.md`.
+- `docs/protocol/mokly-component-inspector-mockups.md` took the section
+  "Navigation And Metadata" and the artboard list of the section "Design
+  Mockups" of `docs/protocol/mokly-component-inspector-design.md`.
+- `docs/protocol/mokly-viewer-selection-presentation.md` took the sections
+  "Selected Instance", "Selected Frame", "Tags At A Small Zoom", "Sizes", and
+  "Compact Layout" of `docs/protocol/mokly-viewer-selection-canvas.md`.
+
 ### Size and cost
 
 - On 2026-11-30, the example catalogue had 710 screen and component views,
@@ -2404,10 +2501,15 @@ render map in the pages, so this milestone narrows their status lines.
       Serve, remove `elements` from the control render response, and read the
       map from the bundle under the load rule above. Under Cal's answer B of
       2026-12-04 to `plans/follow-ups/protocol-pages-lag-recorded-calls.md`,
-      Milestone 27 states this delivery in two pages. They are the controls
-      contract and the routes page `docs/protocol/mokly-element-map-routes.md`.
-      Each page gets a status line that links this milestone. Remove those
-      parts of the status lines.
+      Milestone 27 states this delivery in three pages. They are the controls
+      contract, the routes page `docs/protocol/mokly-element-map-routes.md`,
+      and the new page `docs/protocol/mokly-component-control-requests.md`,
+      whose memory budget counts the map file. Each page has a status line
+      that links this milestone. Remove those parts of the status lines. The
+      sentence "A successful control render carries the map of its temporary
+      document with the usage." of `crates/mokly-server/README.md`, section
+      "What This Crate Does", still describes the map in the response. Change
+      it with the code.
 - [ ] Add viewer tests for the loader, the reducer, and the host features.
 
 ## Milestone 8: Element selection UI
@@ -3176,11 +3278,13 @@ draw and state them first.
       meanwhile. Milestone 19 shows the same state in the Layers head.
 - [ ] Apply option B of item 128,
       `plans/follow-ups/modified-click-explicit-target.md`. A modified or a
-      middle click on a marked link opens the canonical URL in a new tab. This
-      holds also for a link with an explicit `_top` or `_parent` target.
-      Change the condition of `routeNavigation` in
-      `packages/viewer/src/shell/frame_event_router.tsx`. The browser step of
-      the last TODO checks it. Delete the item, and fix the links to it.
+      middle click on a marked link opens the canonical URL in a new tab,
+      whatever target the link requests. This holds for every explicit
+      target: `_top`, `_parent`, and a named target. Today a modified click
+      on a named link opens the named context. Change the condition of
+      `routeNavigation` in `packages/viewer/src/shell/frame_event_router.tsx`.
+      The browser step of the last TODO checks it. Delete the item, and fix
+      the links to it.
 - [ ] Apply the rules of each mode to the canvas selection of Milestone 7, as
       the table of the design section "Browse and Inspect" gives them. Keep
       today's scroll rules in every mode, under decision 19's A. Apply the
@@ -3205,8 +3309,10 @@ draw and state them first.
       selects in Inspect, and a modified or a middle click on a marked link
       opens a new tab in both modes. Under Cal's answer B of 2026-12-04 to
       item 128, one step of `tests/browser/browse_navigation_security.spec.ts`
-      also clicks two links with a modifier. They are the `_top` and the
-      `_parent` links of `tests/browser/navigation_fixture.ts`.
+      also clicks three links with a modifier. They are the `_top` and the
+      `_parent` links of `tests/browser/navigation_fixture.ts`, and its named
+      link `#named-link`, with `target="DetailsFrame"`, at
+      `tests/browser/navigation_fixture.ts:30`.
 
 ## Milestone 19: The Layers tree
 
@@ -3603,7 +3709,7 @@ Milestone 26. Its TODOs for items 123 and 127 state the rules of the answers.
 Its last content TODO takes the places, the copy, and the saved states of the
 Milestone 26 mockups after Milestone 26 merges.
 
-- [ ] Apply option D of item 121,
+- [x] Apply option D of item 121,
       `plans/follow-ups/usage-update-order-breaks-on-replacement.md`. In
       `docs/protocol/mokly-frame-adapter-cross-origin.md`, section "State
       Channel", state that a usage update sends its stop, its highlight, and
@@ -3611,43 +3717,82 @@ Milestone 26 mockups after Milestone 26 merges.
       waits for a pick request. A newer call that replaces one of them takes
       over its place, as an exception to the call order of the slots. The
       status line links Milestone 20.
-- [ ] Apply option B of item 124,
+      Branch: `calummoore/element-inspection-docs-m27-66bx`.
+- [x] Apply option B of item 124,
       `plans/follow-ups/inspect-state-propagation-undecided.md`. In
       `docs/protocol/mokly-frame-inspect-state.md`, section "Presses And
       Clicks", state that the frame also stops the propagation of each press
       and click that the Inspect state stops. The status line links
       Milestone 20.
-- [ ] Apply option D of item 126,
+      Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] Lines that the checks found under the same answer: the press rule of
+        `docs/protocol/mokly-frame-canvas-input.md`, section "Scroll And
+        Press", and the summary of `docs/protocol/mokly-frame-adapter.md`,
+        section "Inspect State", name the propagation too.
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+- [x] Apply option D of item 126,
       `plans/follow-ups/layers-instance-copies-selection.md`. State that the
       selection keeps the chosen copy beside the instance key. The pages are
       `docs/protocol/mokly-viewer-layers.md`, sections "Rows" and "Pointer And
       Keys", and `docs/protocol/mokly-viewer-selection-canvas.md`. The status
       lines link Milestone 21. The rules:
-  - [ ] A row gives its copy, and a canvas click gives the copy that holds the
+      Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] A row gives its copy, and a canvas click gives the copy that holds the
         clicked element. A route, a host call, and a frame without element
         details take the first copy. A component click before the frame's
         runtime check passes carries no element, so it takes the first copy
         too.
-  - [ ] The marked row, the opened path, the outlines, the scroll, and Escape
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] The marked row, the opened path, the outlines, the scroll, and Escape
         use the chosen copy. Props, Used by, and the host events keep the key.
-  - [ ] Apply the design call of 2026-12-04 in "Design calls of 2026-12-04".
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] Apply the design call of 2026-12-04 in "Design calls of 2026-12-04".
         The section "Selected Instance" of the canvas selection page states
         the box of a selected copy. The outline and the size tag use the boxes
         of the chosen copy's range, and a selected copy shows no padding
         redline.
-- [ ] Apply option A of item 127,
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] Lines that the checks found under the same answer: the rule lives in
+        the new section "Instance Copies" of the canvas selection page. The
+        section "Open Rows" of the Layers page opens the path and marks the
+        row of the chosen copy, and the section "Escape And Hover" of
+        `docs/protocol/mokly-viewer-element-selection.md` steps up from the
+        chosen copy.
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] Apply the design calls of 2026-12-04 in "Design calls of Milestone
+        27". Before the runtime check passes, a row gives the first copy. A
+        selection through a highlight label keeps the copy at whose box the
+        label stands. The section "Instance Copies" states both, and the
+        Layers page links it.
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+- [x] Apply option A of item 127,
       `plans/follow-ups/inspect-first-click-before-map.md`. State the pending
       state of element details. Component clicks work at once. The Layers head
       and the Selection section show that element details are loading until
       the frame's runtime check passes. The status lines link Milestones 18,
       19, and 21. The pages:
-  - [ ] `docs/protocol/mokly-viewer-element-selection.md`, section "Maps".
+      Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] `docs/protocol/mokly-viewer-element-selection.md`, section "Maps".
         Its decision of 2026-12-03 then no longer promises that the first
         click outside every component selects its element.
-  - [ ] `docs/protocol/mokly-viewer-layers.md`, section "Head", and
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] `docs/protocol/mokly-viewer-layers.md`, section "Head", and
         `docs/protocol/mokly-component-inspector-design.md`, section
         "Selection".
-- [ ] Apply option B of item 128,
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] The end of the line follows the design call of the Milestone 26
+        orchestrator of 2026-12-04, which the orchestrator of this plan
+        accepted. The line ends when the frame has element details, or has
+        none for any listed reason, and a later read shows it again.
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] Lines that the checks found under the same answer: the section
+        "Clicks" of the element selection page, the `element` of hover and
+        click events, which is null before the runtime check passes, in
+        `docs/protocol/mokly-viewer-element-host-features.md`, section
+        "Events", and the status line of the inspector design, which names
+        the line of a frame without element details under Milestone 8.
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+- [x] Apply option B of item 128,
       `plans/follow-ups/modified-click-explicit-target.md`. In
       `docs/protocol/mokly-navigation.md`, section "Enhanced Navigation And
       Safe Degradation", state the rule. A modified or a middle click on a
@@ -3655,7 +3800,8 @@ Milestone 26 mockups after Milestone 26 merges.
       link with an explicit `_top` or `_parent` target. Give the page a status
       line that links Milestone 18. Keep the section "Forwarded Activations"
       of `docs/protocol/mokly-frame-link-navigation.md` as it is.
-  - [ ] Correct the plan passages that repeat the design call of 2026-12-02
+      Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] Correct the plan passages that repeat the design call of 2026-12-02
         in "The canvas in each mode". They are the Browse cell and the Inspect
         cell of the row of a modified or middle click in its table. They also
         include the bullet "The calls above still hold in the Inspect state"
@@ -3663,7 +3809,8 @@ Milestone 26 mockups after Milestone 26 merges.
         link with an explicit `_top` or `_parent` target. The reason of the
         call names Cal's answer B of 2026-12-04. The fourth passage, the last
         TODO of Milestone 18, names the rule since 2026-12-04.
-- [ ] Apply option B of item 129,
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+- [x] Apply option B of item 129,
       `plans/follow-ups/inspect-protection-during-replacement.md`. In
       `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By
       Tab", state the rule. The viewer keeps a frame's page from taking input
@@ -3674,20 +3821,41 @@ Milestone 26 mockups after Milestone 26 merges.
       `docs/protocol/mokly-frame-inspect-state.md`. Check the wheel and focus
       rules of `docs/protocol/mokly-shell-canvas-stage.md`, section "Active
       Frame", against it. The status lines link Milestone 18.
-- [ ] Apply option C of item 123,
+      Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] Lines that the checks found under the same answer: the wheel rule of
+        `docs/protocol/mokly-shell-canvas-stage.md`, section "Pan, Zoom And
+        Fit", the wheel bullet of "Clicks By Tab", and the active frames of
+        `docs/protocol/mokly-shell-device-chrome.md`, section "Compact
+        Layout".
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] Apply the design call of 2026-12-04 in "Design calls of Milestone
+        27". Over a frame whose page the hold keeps from input, the wheel
+        pans and a pinch zooms, as over an inactive frame, and a press or a
+        click changes nothing. The canvas stage page states it.
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+- [x] Apply option C of item 123,
       `plans/follow-ups/nested-highlight-tags-overlap.md`. State the places of
       the labels and the tags, as Cal's answer gives them. The selection's
       name tag takes the place of the selected instance's label. At every
       depth, a label moves below its box when the box above it would hide the
       label. The status lines link Milestone 19. The pages:
-  - [ ] `docs/protocol/mokly-component-explorer.md`, section "Highlight
+      Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] `docs/protocol/mokly-component-explorer.md`, section "Highlight
         Components", whose sentence on the places at the nested depth
         changes.
-  - [ ] The label rule of `docs/protocol/mokly-component-workspace-design.md`,
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] The label rule of `docs/protocol/mokly-component-workspace-design.md`,
         section "Frames Filter And Highlighting", and the tags of
         `docs/protocol/mokly-viewer-selection-canvas.md`, section "Selected
         Instance".
-- [ ] Apply option B of item 125,
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] The name tag and the size tag keep their places, under the design
+        call of the Milestone 26 orchestrator of 2026-12-04, which the
+        orchestrator of this plan accepted. Cal's decision stands once, in
+        the label rule, which also takes the 22px place of a label from the
+        explorer.
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+- [x] Apply option B of item 125,
       `plans/follow-ups/layers-region-without-elements.md`. In
       `docs/protocol/mokly-viewer-layers.md`, section "Rows", state the place
       of the row of a region that holds no element. Such a region is an
@@ -3696,19 +3864,28 @@ Milestone 26 mockups after Milestone 26 merges.
       element and its position among the children of that parent. The status
       line links Milestone 21. While Milestone 25 is open, the line also links
       Milestone 25, which adds that record to the map page.
-- [ ] Apply option B of item 113,
+      Branch: `calummoore/element-inspection-docs-m27-66bx`.
+- [x] Apply option B of item 113,
       `plans/follow-ups/protocol-pages-lag-recorded-calls.md`, to this plan's
       own recorded call. State the control render map of the design call on
       review item 80 of the core maps branch. The section "Design calls of the
       core maps review" records that call. The item stays until the two pull
       requests of its rule merge.
-  - [ ] In `docs/protocol/mokly-component-controls.md`, section "Rendering
+      Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] In `docs/protocol/mokly-component-controls.md`, section "Rendering
         Boundary", the render keeps its element map as a file of its preview
         bundle, and its response carries no map. The viewer reads that file
         under the load rule of `docs/protocol/mokly-element-map.md`, section
         "Reads".
-  - [ ] `docs/protocol/mokly-element-map-routes.md` states the same delivery.
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] `docs/protocol/mokly-element-map-routes.md` states the same delivery.
         The status lines of both pages link Milestone 7.
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] Lines that the checks found under the same call: the memory budget of
+        "Request And Lifecycle Rules" counts the map file. That section moved
+        to `docs/protocol/mokly-component-control-requests.md` for the
+        250-line cap, and the status line of that page links Milestone 7 too.
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
 - [ ] After Milestone 26 merges into `calummoore/json-data-views-mm0d`, merge
       that branch. Then bring the pages of items 123 and 127 in line with its
       mockups and its design calls.
@@ -3716,12 +3893,27 @@ Milestone 26 mockups after Milestone 26 merges.
         state of element details.
   - [ ] The pages that list the Canvas artboards, such as
         `docs/protocol/mokly-shell-canvas-inventory.md`, and the artboard
-        table of the inspector design. They list the new saved states of
-        Milestone 26.
-- [ ] Keep each changed protocol page under the 250-line cap, and split a page
+        table of the inspector, now in
+        `docs/protocol/mokly-component-inspector-mockups.md`, section
+        "Artboards". They list the new saved states of Milestone 26.
+- [x] Keep each changed protocol page under the 250-line cap, and split a page
       that passes it. Keep each heading that another page or a README links.
-- [ ] Update the follow-up items that name a changed protocol section, as the
+      Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] Four pages split off and joined `docs/protocol/README.md`:
+        `docs/protocol/mokly-component-control-requests.md`,
+        `docs/protocol/mokly-viewer-element-host-features.md`,
+        `docs/protocol/mokly-component-inspector-mockups.md`, and
+        `docs/protocol/mokly-viewer-selection-presentation.md`. Each page that
+        they continue keeps each heading that another file links, with a
+        pointer to the new page.
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+- [x] Update the follow-up items that name a changed protocol section, as the
       `plans` skill says.
+      Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] 25 items match the changed sections. A fresh check of 2026-12-04
+        found 15 problems in 9 of them, and each is fixed. The reports are in
+        `.context/element-inspection/m27/reports/`.
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
 
 ## Milestone 25: Rust core answers of 2026-12-04
 

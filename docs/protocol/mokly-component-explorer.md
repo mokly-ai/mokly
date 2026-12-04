@@ -1,6 +1,6 @@
 # Component Pages And Screen Inspection
 
-Status: The Browse tab and the Layers tree are not built yet. Until [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with its highlight and label rules, Variants and the Frames filter with Highlight components sit in Inspect. Until [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree and the highlight's nested focus, Inspect lists the instances in its Components section.
+Status: The Browse tab and the Layers tree are not built yet. Until [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with its highlight and label rules, Variants and the Frames filter with Highlight components sit in Inspect. Until [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree, the highlight's nested focus, and the places of the labels and the name tag, Inspect lists the instances in its Components section.
 
 ## Catalogue And Component Pages
 
@@ -136,7 +136,7 @@ appearance. Outlines and labels identify visible regions. The
 [inspection boundary](./mokly-component-inspection-boundary.md) fixes how the
 shell draws the masks, where their bounds come from, and which frames it
 inspects. Below 60% zoom the labels hide, under
-[tags at a small zoom](./mokly-viewer-selection-canvas.md#tags-at-a-small-zoom),
+[tags at a small zoom](./mokly-viewer-selection-presentation.md#tags-at-a-small-zoom),
 so a fitted canvas can offer no label.
 
 Initially highlight outermost visible component boundaries. The Browse tab
@@ -154,11 +154,12 @@ focus the highlight.
 
 At the nested depth, the highlight draws the component that it focuses on and
 its siblings, the other components that the same component holds, with their
-labels, and the rest dims again. Each label stands 22px above its box, and the
-selection's tags stand where the
-[canvas selection](./mokly-viewer-selection-canvas.md#selected-instance) puts
-them, so a tag can cover a label. Sibling or repeated instances stay
-independently selectable through outlines and the Layers tree.
+labels, and the rest dims again. Each label stands where the
+[label rule](./mokly-component-workspace-design.md#frames-filter-and-highlighting)
+puts it, and the selection's tags stand where the
+[canvas selection](./mokly-viewer-selection-presentation.md#selected-instance) puts
+them. Sibling or repeated instances stay independently selectable through
+outlines and the Layers tree.
 
 Decision of the element inspection orchestrator on 2026-12-03: only a selection
 focuses the highlight, and the opening of a Layers row does not. The focus

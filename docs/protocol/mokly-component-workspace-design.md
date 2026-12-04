@@ -1,6 +1,6 @@
 # Component Workspace Design
 
-Status: The Browse tab and the Layers tree are not built yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with the Frames filter and the comparison evidence of an entry without Changes. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree, which shows the components that a component renders.
+Status: The Browse tab, the Layers tree, and the label that moves below its box are not built yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with the Frames filter and the comparison evidence of an entry without Changes. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree, which shows the components that a component renders, and the label that moves below its box.
 
 ## Frames Filter And Highlighting
 
@@ -32,9 +32,22 @@ Each artboard draws the toggle in the state that the shell shows for its view.
 Decision: the shell's state, not a disabled toggle where an artboard gives no
 state or a header without the toggle, because the mockups show what the shell
 draws.
+
 Highlight labels are separate rounded chips with a small gap above an intact
-rounded outline. The chip must not overlap the outline's corner or obscure the
-component; apply the same treatment to outer and nested regions.
+rounded outline: a label stands 22px above the top of its box. A label moves
+below its box when the box above it would hide the label. The chip must not
+overlap the outline's corner or obscure the component. These rules hold for
+every label at every depth, at outer and nested regions alike. The
+[canvas selection](./mokly-viewer-selection-presentation.md#selected-instance) gives
+the place of the selected instance's label to the selection's name tag.
+
+Decision by Cal on 2026-12-04: the name tag takes the place of the selected
+instance's label, and a label moves below its box when the box above it would
+hide the label, because these rules place every stacked label, not only the
+selected instance's. Fixed places for every label and tag were rejected,
+because a tag or a label could then cover a label or a stacked neighbour. The
+name tag rule alone was rejected, because the label of a stacked neighbour
+would still cover the selected instance.
 
 ## Fixed Shell, Divider And Panel Sheet
 

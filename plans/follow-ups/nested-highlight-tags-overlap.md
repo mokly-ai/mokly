@@ -16,13 +16,14 @@
   `examples/basic/design-library/canvas/selection.css:69-95` with
   `examples/basic/specs/design/library/canvas/selection.view.tsx`, the same
   tags in the mockups;
-  `docs/protocol/mokly-component-explorer.md:142-161`;
-  `docs/protocol/mokly-component-workspace-design.md:35-37`; and
-  `docs/protocol/mokly-viewer-selection-canvas.md:147-150` (section "Selected
-  Instance").
+  `docs/protocol/mokly-component-explorer.md:142-162`;
+  `docs/protocol/mokly-component-workspace-design.md:36-50`; and
+  `docs/protocol/mokly-viewer-selection-presentation.md:19-20` and lines 39-43
+  (section "Selected Instance").
 - **Reason:** The work waits for Milestones 26, 27, and 19 of
-  `plans/element-inspection.md`, which apply option C before that plan's
-  branch merges into `main`.
+  `plans/element-inspection.md`, which draw, state, and build option C
+  before that plan's branch merges into `main`. Milestone 27 stated the rule,
+  and it still takes the places of the Milestone 26 mockups into the pages.
 
 - **Source:** Implementation.
 - **Category:** Mockup.
@@ -54,7 +55,7 @@
   - The selection draws its 20px name tag with its bottom 6px above the
     selected box, and its size tag 8px below the box
     (`packages/ui/src/canvas-selection/canvas-selection.css:85-111`;
-    `docs/protocol/mokly-viewer-selection-canvas.md:147-150`). The mockups
+    `docs/protocol/mokly-viewer-selection-presentation.md:19-20`). The mockups
     draw the same tags with their own selection part: `.cv-sel-name` and
     `.cv-sel-size` in `examples/basic/design-library/canvas/selection.css:69-95`,
     from `examples/basic/specs/design/library/canvas/selection.view.tsx`.
@@ -66,19 +67,35 @@
   - The workspace design says that a label is a separate chip with a small
     gap above an intact outline, and that the chip must not overlap the
     outline's corner or obscure the component, at outer and nested regions
-    alike (`docs/protocol/mokly-component-workspace-design.md:35-37`). It
-    says nothing of a chip that covers another chip or another instance.
+    alike (`docs/protocol/mokly-component-workspace-design.md:36-42`). It
+    now also states the places of option C: "a label stands 22px above the
+    top of its box. A label moves below its box when the box above it would
+    hide the label." These rules hold for every label at every depth, and
+    the canvas selection gives the place of the selected instance's label to
+    the selection's name tag. Cal's decision of 2026-12-04 stands at lines
+    44-50.
   - A design call of 2026-12-03 kept today's places at the nested depth:
     each label stands 22px above its box, and the selection's tags draw as
     today. Reason: the highlight keeps today's rules in Inspect, under a
     design call of 2026-12-02, and a placement rule adds canvas behaviour
     that no requirement covers. Cal's answer C of 2026-12-04 replaced that
     call in `plans/element-inspection.md`, design section "Highlight
-    components". The explorer contract still states these places at
-    `docs/protocol/mokly-component-explorer.md:157-160`: "Each label stands
-    22px above its box, and the selection's tags stand where the canvas
-    selection puts them, so a tag can cover a label." B and C change that
-    sentence too.
+    components". The explorer contract now says at
+    `docs/protocol/mokly-component-explorer.md:157-161`: "Each label stands
+    where the label rule puts it, and the selection's tags stand where the
+    canvas selection puts them." The label rule is that of the workspace
+    design above. A design call of 2026-12-04 of the orchestrator of
+    Milestone 27, which the orchestrator of the plan accepted, keeps Cal's
+    decision and the 22px place once, in that label rule. Reason: each fact
+    lives in one place, and the explorer contract links the label rule.
+  - The section "Selected Instance" of
+    `docs/protocol/mokly-viewer-selection-presentation.md` adds: "When the
+    selected instance has a highlight label, the name tag takes the place of
+    that label, so the two never cover each other. The name tag and the size
+    tag keep their places, and the label gives way to the name tag." (lines
+    39-43). That the two tags keep their places is a design call of
+    2026-12-04 of the orchestrator of Milestone 26, which the orchestrator of
+    the plan accepted.
 - **Problem:** On the phone render of
   `design/canvas/layers/default/highlight-nested`, the name tag covers the
   label `Action · primary`, the label `Action · secondary` covers the lower
@@ -133,10 +150,10 @@
     apply that item first, or change both parts.
   - [instance-copies-share-one-outline.md](instance-copies-share-one-outline.md):
     the same section "Selected Instance" of
-    `docs/protocol/mokly-viewer-selection-canvas.md`. That item sets the box,
-    and with it the size tag, of a selected copy. This item sets where the
-    name tag and the labels stand. Milestone 27 of
-    `plans/element-inspection.md` states both in that section. Neither answer
+    `docs/protocol/mokly-viewer-selection-presentation.md`. That item sets the
+    box, and with it the size tag, of a selected copy. This item sets where
+    the name tag and the labels stand. Milestone 27 of
+    `plans/element-inspection.md` stated both in that section. Neither answer
     depends on the other.
 - **Recommendation:** C, which Cal chose on 2026-12-04, not the recommended
   A. It places every stacked label, not only the selected instance's. The
@@ -145,6 +162,11 @@
 - **Action:** fix now, apply C, because Cal chose C on 2026-12-04,
   and so approved the placement rule for every label at every depth. In
   `plans/element-inspection.md`, Milestone 26 draws it on the highlight
-  artboards. Milestone 27 states it in the explorer contract, the workspace
-  design, and the canvas selection page. Milestone 19 builds it in
-  the viewer and deletes this item.
+  artboards. Milestone 27 stated it in the section "Highlight Components" of
+  `docs/protocol/mokly-component-explorer.md`, the section "Frames Filter And
+  Highlighting" of `docs/protocol/mokly-component-workspace-design.md`, and
+  the section "Selected Instance" of
+  `docs/protocol/mokly-viewer-selection-presentation.md`, with status lines
+  that link Milestone 19. After Milestone 26 merges, Milestone 27 brings these
+  pages in line with its mockups. Milestone 19 builds it in the viewer and
+  deletes this item.

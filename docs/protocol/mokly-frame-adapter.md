@@ -216,8 +216,8 @@ defines `CanvasInputEvent`, both choices, and the subscription.
 ## Inspect State
 
 The optional `inspect(on)` turns the frame's Inspect state on and off. While
-the state is on, the frame stops the default action of each unmodified
-primary press and click, and it still reports the click. The
+the state is on, the frame stops the default action and the propagation of
+each unmodified primary press and click, and it still reports the click. The
 [frame Inspect state contract](./mokly-frame-inspect-state.md) defines it.
 
 ## Same-Origin Documents

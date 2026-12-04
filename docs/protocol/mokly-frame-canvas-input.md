@@ -110,15 +110,16 @@ one scroll report per animation frame and at most 60 per second.
 
 `canvas-press` reports each `pointerdown` in the document of the primary
 button, or of any touch or pen contact. The frame hears it before the
-document does and sends it immediately. The report changes neither the
+document does and sends it immediately. Sending the report changes neither the
 press's default action nor its propagation. The frame sends no press while
 the subscription does not name `canvas-press`.
 
 While the [Inspect state](./mokly-frame-inspect-state.md#presses-and-clicks)
-is on, the frame stops the default action of each unmodified primary press.
-The press still reaches the canvas as `canvas-press` where the subscription
-names it. While the state is off, and on a mount without `inspect`, the press
-keeps its default action.
+is on, the frame stops the default action and the propagation of each
+unmodified primary press. The press still reaches the canvas as
+`canvas-press` where the subscription names it. While the state is off, and
+on a mount without `inspect`, the press keeps its default action and its
+propagation.
 
 ## Keys
 

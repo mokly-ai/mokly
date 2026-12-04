@@ -1,6 +1,6 @@
 # Frame Inspect State
 
-Status: Not built yet. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds the Inspect state to both built-in adapters and to the frame probe.
+Status: Not built yet. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds the Inspect state to both built-in adapters and to the frame probe. [Milestone 18](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the viewer rule that keeps a frame's page from taking input in Inspect until the frame's newest `inspect` call has applied the state.
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md#inspect-state).
 It defines the Inspect state of a mounted frame. The state lets the viewer
@@ -16,7 +16,8 @@ The state needs no instance usage and no passed runtime check. A usage update
 keeps the state. Escape does not end the state.
 
 The [clicks by tab](./mokly-viewer-selection-canvas.md#clicks-by-tab) say in
-which tab the viewer turns the state on.
+which tab the viewer turns the state on. They also say what keeps a frame's
+page from taking input in Inspect before the state applies.
 
 ## Presses And Clicks
 
@@ -33,6 +34,18 @@ So a press does not focus a text field, open a `select`, or drag a range. A
 click does not follow a link, and it does not toggle a checkbox or a
 disclosure. The stop holds for each target, also where no instance and no
 element is under the pointer. It holds whatever the subscription names.
+
+The frame also stops the propagation of each press and click that the state
+stops, so the document's own press and click listeners do not hear it. The
+frame does not stop the propagation of any other event of the gesture, such as
+`pointerup` or `dblclick`.
+
+Decision by Cal on 2026-12-04: the frame also stops the propagation, because a
+page script, such as a toggle or a drag, would otherwise act on the page while
+the click selects. Keeping the propagation was rejected for that reason.
+Stopping the other events of the gesture too was rejected, because most
+toggles and drags of a page act on a press or a click, and each other event
+adds probe bytes.
 
 The state changes no rule of the `hover` and `click` events. The frame still
 reports a stopped click as a `click` event where those rules report it. A

@@ -1,6 +1,6 @@
 # Component Inspector Design
 
-Status: The shell has no Browse tab and no Layers tree yet, and it shows no element in Selection. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab, the split of the panel between the Browse tab and Inspect, and the tab of a page load. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the Layers tree at the top of Inspect and removes the Components section. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) shows an element in Selection, with its chip and the empty hint.
+Status: The shell has no Browse tab and no Layers tree yet, and it shows no element in Selection. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab, the split of the panel between the Browse tab and Inspect, the tab of a page load, and the line below the Selection head that says that element details are loading. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the Layers tree at the top of Inspect and removes the Components section. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) shows an element in Selection, with its chip and the empty hint, and the line of a frame without element details.
 
 ## Right Panel
 
@@ -151,9 +151,11 @@ states. The instance's size, its box model, and its component's source file
 follow. The box model draws the padding of each side around the content size,
 as one image whose accessible name gives the same numbers in words. An
 instance without a box model shows its size alone. The
-[canvas selection](./mokly-viewer-selection-canvas.md#sizes) contract defines
-the sizes. On a frame whose element details are not available, a line below
-the head reads `Element details aren’t available for this frame.`
+[canvas selection presentation](./mokly-viewer-selection-presentation.md#sizes)
+defines the sizes. On a frame whose element details are not available, a line below
+the head reads `Element details aren’t available for this frame.` While the
+frame's [element details load](./mokly-viewer-layers.md#head), a line in its
+place says that element details are loading.
 
 With an element selected, the section's head holds a chip with the element's
 [holding component](./mokly-viewer-element-selection.md#terms), or with the
@@ -192,56 +194,8 @@ change and no comparison to show there. Evidence availability,
 comparison-mode eligibility, and the tab and the section that a state opens
 are independent authored states.
 
-## Navigation And Metadata
-
-Artboards contain no navigation footer for browsing mockup states. The Design
-catalogue hierarchy links every owning page and its child galleries.
-Saved-variant, usage, component, and instance links stay inside the depicted
-product where they belong. Canvas links stay inside the Canvas family: a
-control opens the Canvas artboard that shows its outcome, and a control without
-one is a picture of itself. Every `aria-current="page"` link must point to the
-rendered artboard's path, even when multiple states share a component/screen
-title. Selection within a component or tree can use non-page current-item
-semantics.
-
-Display labels never identify the current destination or synthesize a
-filename. Each depicted component shows the same display name, id, source
-path, and description in the head of the Browse tab and in its source
-references. The mockups' tabs, folded sections, toggles and sheets need no
-script, so they work in sandboxed Browse frames and directly from disk. Each
-artboard declares its tab, its unfolded sections and the section that the
-panel opens scrolled to.
-
 ## Design Mockups
 
-The `design/canvas/**` family depicts the right panel in both viewports. Each
-entry's files derive from its path under the
-[artifact path contract](./mokly-artifact-paths.md):
-
-| Entry                                | State                                                                                                                                                                                                                                              |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `design/canvas/inspect/unchanged`    | An unmodified, light-only screen on the Browse tab, with no Changes tab                                                                                                                                                                            |
-| `design/canvas/inspect/selection`    | An instance selected on Mobile · Light, with its row marked in the Layers tree; saved states select the Toolbar and its Actions                                                                                                                    |
-| `design/canvas/inspect/sections`     | Usage unfolded below the selection and the Layers tree                                                                                                                                                                                             |
-| `design/canvas/inspect/props`        | Props unfolded below the Layers tree                                                                                                                                                                                                               |
-| `design/canvas/inspect/frames`       | The Frames filter of the Browse tab with Dark off and Highlight components on                                                                                                                                                                      |
-| `design/canvas/elements/selected`    | The first Action's button selected by a click inside that selected Action, with its path open in the Layers tree                                                                                                                                   |
-| `design/canvas/elements/hover`       | The hover outline of the element that the next click selects; a saved state outlines a nested Action                                                                                                                                               |
-| `design/canvas/elements/outside`     | An element outside every component; a saved state selects Invoice's pay button                                                                                                                                                                     |
-| `design/canvas/elements/path`        | The Toolbar's top element selected from its Layers row; a saved state selects the row one step down                                                                                                                                                |
-| `design/canvas/elements/unavailable` | A frame without element details, where component inspection stays and the Layers tree shows component rows only                                                                                                                                    |
-| `design/canvas/stage/component-set`  | A variant set on the Browse tab; saved states choose a variant, show the set on Inspect, and select the Toolbar's Actions on Inspect; on the Browse tab, a selection made in Inspect stays, which the canvas does not draw                         |
-| `design/canvas/outcomes/added`       | Details, an added screen, on the Browse tab; saved states show Changes, Details on Inspect with nothing selected and no phone sheet (`inspect`), the same state with the Inspect sheet open (`inspect-sheet`), and its instances selected          |
-| `design/canvas/browse/link`          | Welcome on the Browse tab with the pointer on a link: no outline, and a click follows the link                                                                                                                                                     |
-| `design/canvas/browse/highlight`     | Highlight components on in the Browse tab: the masks and the labels draw, and the links still follow                                                                                                                                               |
-| `design/canvas/browse/variant`       | The Toolbar's variant set on the Browse tab, with Default chosen in Variants                                                                                                                                                                       |
-| `design/canvas/browse/page`          | An unchanged page, which has no Inspect tab, so its panel shows the Browse tab alone                                                                                                                                                               |
-| `design/canvas/browse/selection`     | Welcome on the Browse tab while a selection made in Inspect stays, which the canvas does not draw                                                                                                                                                  |
-| `design/canvas/layers/default`       | Inspect with nothing selected and the Layers tree at its default depth; saved states close the phone sheet (`closed`), turn Highlight components on (`highlight`), and select a nested Action at the highlight's nested depth (`highlight-nested`) |
-| `design/canvas/layers/element`       | An element selected, with its path and its own row open in the Layers tree; a saved state shows a row hover and its canvas outline (`hover`)                                                                                                       |
-| `design/canvas/layers/slot`          | Slot content selected: the chip and the pill name the Toolbar, and the slot row names Welcome as the writer                                                                                                                                        |
-| `design/canvas/layers/components`    | A frame without element details, with component rows only, nested as the usage ranges nest on the page                                                                                                                                             |
-| `design/canvas/layers/sheet`         | Inspect split at a dragged separator; on a phone, the Inspect sheet holds the tree above the details, with no separator                                                                                                                            |
-
-The [comparison pane designs](./mokly-comparison-pane-designs.md) list the
-artboards of the Changes tab.
+The [component inspector mockups](./mokly-component-inspector-mockups.md)
+give the links and the labels of the artboards that depict the right panel,
+and they list those artboards.
