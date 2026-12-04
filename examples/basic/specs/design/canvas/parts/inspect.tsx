@@ -10,6 +10,7 @@ import {
 } from "../../library/inspector/frames-filter.js";
 import { MetaRow } from "../../parts/metadata_row.js";
 
+import { ElementDetailsNote } from "./element_details.js";
 import type { CanvasEntry } from "./entries.js";
 
 /**
@@ -222,10 +223,21 @@ export function InspectFrames({
   );
 }
 
-/** Inspect's Selection section while nothing on the canvas is selected. */
-export function InspectSelection() {
+/**
+ * Inspect's Selection section while nothing on the canvas is selected: the
+ * hint, and, while the frame's element details load, the line that says so
+ * directly below the section's head, above the hint, where the line stands
+ * in every state of the section.
+ */
+export function InspectSelection({
+  loading = false,
+}: {
+  /** The frame's element details are still loading. */
+  loading?: boolean | undefined;
+}) {
   return (
     <InspectSection title="Selection">
+      {loading ? <ElementDetailsNote status="loading" /> : null}
       <p className="cv-hint">Click an element on a frame to inspect it.</p>
     </InspectSection>
   );

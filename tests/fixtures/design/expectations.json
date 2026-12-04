@@ -54,6 +54,7 @@
       "element",
       "slot",
       "hover",
+      "loading",
       "components",
       "waiting",
       "unavailable",

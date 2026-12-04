@@ -4,7 +4,6 @@ import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { WelcomeElementStage } from "../elements/parts/stage.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
 import { WELCOME_INSTANCES } from "../parts/instance_records.js";
-import { StageSelection } from "../parts/selection.js";
 
 import { LAYERS_PAGES as L } from "./parts/destinations.js";
 import { layersMetadata } from "./parts/metadata.js";
@@ -27,7 +26,6 @@ function Sheet({ viewport }: { viewport: ArtboardViewport }) {
   return (
     <WelcomeElementStage
       design={L.layersSheet}
-      overlay={<StageSelection instance={WELCOME_INSTANCES.secondary} />}
       panel={
         <WelcomeInspect
           design={L.layersSheet}
@@ -36,6 +34,7 @@ function Sheet({ viewport }: { viewport: ArtboardViewport }) {
           share={DRAGGED}
         />
       }
+      selection={WELCOME_INSTANCES.secondary}
       sheet="panel"
       viewport={viewport}
     />

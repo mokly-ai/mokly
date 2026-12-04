@@ -1,7 +1,7 @@
 /* The Canvas viewer's Inspect parts of a selected element, which
    `design-canvas-sections.css` imports before its own rules: the line that
-   names the owner of an element's source, and the line that says a frame
-   gives no element details. */
+   names the owner of an element's source, and the line that says a frame's
+   element details load or are not available. */
 
 /* An element's source line names its owning component before the line where
    that component is used, in the panel's own face. */

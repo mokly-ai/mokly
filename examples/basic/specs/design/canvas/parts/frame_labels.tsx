@@ -46,14 +46,17 @@ function labelTargets(
 
 /**
  * A stage frame's content with the artboards that its highlight labels
- * open, from the instance records of the shown entry. An entry without
- * records, such as a use case, keeps its labels as pictures.
+ * open, from the instance records of the shown entry, and the instance whose
+ * selection the frame draws, whose label the selection's name tag replaces.
+ * An entry without records, such as a use case, keeps its labels as
+ * pictures.
  */
 export function FrameLabels({
   children,
   entry,
   frame,
   frames,
+  selected,
 }: {
   children: ReactNode;
   entry: CanvasEntry;
@@ -61,9 +64,14 @@ export function FrameLabels({
   frame: CanvasFrameSpec;
   /** The stage's frames, whose rows tell the examples apart. */
   frames: readonly CanvasFrameSpec[];
+  /** The instance whose selection this frame draws, if any. */
+  selected?: CanvasInstance | undefined;
 }) {
   return (
-    <FrameLabelsScope targets={labelTargets(entry, frame, frames)}>
+    <FrameLabelsScope
+      selected={selected === undefined ? undefined : instanceLabel(selected)}
+      targets={labelTargets(entry, frame, frames)}
+    >
       {children}
     </FrameLabelsScope>
   );

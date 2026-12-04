@@ -133,9 +133,9 @@ function rowState(node: LayerNode, view: LayersView) {
  * component that the reader opens, the rows follow the same rule. A
  * selection opens each row on its path and its own row, whatever its kind,
  * so the selected row shows what it holds, and a hovered row keeps its path
- * open. With component rows only, as a frame without element details lists
- * them, each component stands under the component that holds it on the
- * page, as the usage ranges nest.
+ * open. With component rows only, as a frame lists them while its element
+ * details load or where it gives none, each component stands under the
+ * component that holds it on the page, as the usage ranges nest.
  */
 function layerRows(
   nodes: readonly LayerNode[],
@@ -200,9 +200,9 @@ export type LayersStatus = LayersTreeState["status"];
 /**
  * The tree of one frame, as the Layers part takes it: waiting or
  * unavailable with nothing to list, or the frame's rows with the counts of
- * the same nodes. A frame without element details lists its component rows
- * alone, so no tree shows that status above element rows, and no rows go
- * without their counts.
+ * the same nodes. A frame whose element details load, or that gives none,
+ * lists its component rows alone, so no tree shows either status above
+ * element rows, and no rows go without their counts.
  */
 export function frameLayers(
   nodes: readonly LayerNode[],
@@ -213,6 +213,6 @@ export function frameLayers(
   return {
     status,
     ...layerCounts(nodes),
-    rows: layerRows(nodes, view, status === "components"),
+    rows: layerRows(nodes, view, status !== "elements"),
   };
 }

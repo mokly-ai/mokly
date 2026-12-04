@@ -365,6 +365,18 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/layers/default/loading",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/layers/default"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/layers/default/loading-selected",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/layers/default"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/layers/element",
     "colorSchemes": ["light", "dark"]
   },
@@ -1273,6 +1285,12 @@
   {
     "kind": "component",
     "path": "design/library/inspector/layers-tree/hover",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/inspector/layers-tree"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/inspector/layers-tree/loading",
     "colorSchemes": ["light"],
     "variantOf": "design/library/inspector/layers-tree"
   },
