@@ -62,5 +62,5 @@ CREATE INDEX connect_links_project_idx ON connect_links (project_id);
 CREATE INDEX connect_links_replica_idx ON connect_links (replica_id) WHERE replica_id IS NOT NULL;
 
 CREATE INDEX connect_codes_expiry_idx ON connect_codes (expires_at);
-CREATE INDEX connect_links_replaced_idx ON connect_links (replaced_at) WHERE replaced_at IS NOT NULL;
-CREATE INDEX connect_links_ended_idx ON connect_links (ended_at) WHERE ended_at IS NOT NULL;
+CREATE INDEX connect_links_retention_idx ON connect_links ((LEAST(replaced_at, ended_at)), id)
+    WHERE LEAST(replaced_at, ended_at) IS NOT NULL;

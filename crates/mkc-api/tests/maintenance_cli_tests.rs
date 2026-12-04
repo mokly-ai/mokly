@@ -4,10 +4,14 @@
 
 use std::process::Command;
 
+use chrono::{Duration, Utc};
+use diesel::prelude::*;
 use mkc_db::migration::{DieselMigrations, MigrationRunner};
+use mkc_db::schema::connect::connect_replicas;
 use mkc_test_pg::scratch_schema::ScratchSchema;
 use serde_json::Value;
 use tempfile::TempDir;
+use uuid::Uuid;
 
 #[test]
 fn cleanup_commands_run_without_github_or_serving_configuration() {
@@ -66,4 +70,64 @@ fn cleanup_commands_run_without_github_or_serving_configuration() {
         }
         assert_eq!(report["fields"].get("expired"), None);
     }
+}
+
+#[test]
+fn prune_keeps_connect_records_for_the_link_retention_window() {
+    let Some(schema) = ScratchSchema::create("connect_prune_window") else {
+        return;
+    };
+    DieselMigrations.migrate(schema.scoped_url()).unwrap();
+    let mut connection = PgConnection::establish(schema.scoped_url()).unwrap();
+    let now = Utc::now();
+    let expired = Uuid::from_u128(1);
+    let retained = Uuid::from_u128(2);
+    diesel::insert_into(connect_replicas::table)
+        .values([
+            (
+                connect_replicas::id.eq(expired),
+                connect_replicas::heartbeat_at.eq(now - Duration::hours(2)),
+            ),
+            (
+                connect_replicas::id.eq(retained),
+                connect_replicas::heartbeat_at.eq(now - Duration::minutes(30)),
+            ),
+        ])
+        .execute(&mut connection)
+        .unwrap();
+
+    let output = Command::new("timeout")
+        .args(["30", env!("CARGO_BIN_EXE_mkc-api"), "prune"])
+        .env_clear()
+        .env("MKC_DATABASE_URL", schema.scoped_url())
+        .env("MKC_AUTH_LINK_RETENTION_SECONDS", "3600")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let remaining = connect_replicas::table
+        .select(connect_replicas::id)
+        .order(connect_replicas::id)
+        .load::<Uuid>(&mut connection)
+        .unwrap();
+    assert_eq!(
+        remaining,
+        [retained],
+        "only the recent replica should remain"
+    );
+
+    let report = String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).unwrap())
+        .find(|event| event["fields"]["message"] == "connect records pruned")
+        .expect("prune emitted no connect report");
+    assert_eq!(report["fields"]["replicas"], 1);
+    assert_eq!(report["fields"]["codes"], 0);
+    assert_eq!(report["fields"]["links"], 0);
 }

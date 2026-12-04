@@ -71,9 +71,10 @@ limits and return bounded delete counts; services own those windows. Each auth
 and connect cleanup delete also sets a transaction-local `statement_timeout`
 from its `PruneBatch`, so a slow delete or a lock wait fails with
 `Error::Internal` instead of running on. Each connect delete removes the
-oldest eligible rows first. The predicates of the code and link deletes match
-the code-expiry index and the partial replacement and end indexes of links,
-and the replica delete skips a replica that a link names. GitHub cleanup uses
+oldest eligible rows first. The code delete matches the code-expiry index, the
+link delete matches the partial index ordered by the earlier of the replacement
+and end times and then by link ID, and the replica delete skips a replica that
+a link names. GitHub cleanup uses
 the flow-expiry index and a terminal-delivery partial index and never deletes
 pending or processing deliveries.
 
