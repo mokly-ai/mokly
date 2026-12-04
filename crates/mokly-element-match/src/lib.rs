@@ -14,7 +14,9 @@ mod scoring;
 mod strings;
 mod work;
 
-pub use mokly_model::element_map::{CheckedElementMap, read};
+#[doc(hidden)]
+pub use mokly_model::element_map::LookupMemoryStats;
+pub use mokly_model::element_map::{CheckedElementMap, LOOKUP_MEMORY_BUDGET, LookupBudget, read};
 pub use mokly_model::readers::ReadError;
 
 pub use alignment::{ElementMatch, align};
@@ -32,6 +34,9 @@ mod crossing_run_tests;
 #[cfg(test)]
 #[path = "_tests_/fixtures.rs"]
 mod fixtures;
+#[cfg(all(test, target_pointer_width = "64"))]
+#[path = "_tests_/memory_layout_tests.rs"]
+mod memory_layout_tests;
 #[cfg(test)]
 #[path = "_tests_/region_tests.rs"]
 mod region_tests;

@@ -3,8 +3,8 @@
 use mokly_model::element_map::ElementRegionKind::{Instance, Root, Slot};
 use mokly_model::element_map::{ElementPlace, ElementRegion};
 
-use crate::fixtures::{map_with_regions, row};
-use crate::{ElementMatch, align};
+use crate::ElementMatch;
+use crate::fixtures::{align, map_with_regions, row};
 
 #[test]
 fn absent_owner_is_missing_and_empty_paired_owner_is_changed() {

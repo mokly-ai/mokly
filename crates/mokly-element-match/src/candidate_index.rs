@@ -2,6 +2,8 @@
 
 use std::iter;
 
+use mokly_model::element_map_memory::BudgetVec;
+
 use crate::rows::Row;
 use crate::strings::StringId;
 use crate::work::{AlignError, Work};
@@ -63,7 +65,7 @@ fn key(row: &Row, subset: usize) -> CandidateKey {
 /// namespace, and the values of the selected facts.
 pub(super) struct CandidateIndex<'rows> {
     pub(super) rows: &'rows [Row],
-    by_subset: [Vec<usize>; SUBSET_COUNT],
+    by_subset: [BudgetVec<usize, 8>; SUBSET_COUNT],
 }
 
 impl<'rows> CandidateIndex<'rows> {
@@ -72,13 +74,14 @@ impl<'rows> CandidateIndex<'rows> {
         used: &[bool],
         work: &mut Work,
     ) -> Result<Self, AlignError> {
-        let mut by_subset: [Vec<usize>; SUBSET_COUNT] = std::array::from_fn(|_| Vec::new());
+        let mut by_subset: [BudgetVec<usize, 8>; SUBSET_COUNT] =
+            std::array::from_fn(|_| BudgetVec::new(&work.memory));
         work.charge(rows.len())?;
         for (position, row) in rows.iter().enumerate() {
             if !used[row.number] {
                 for subset in Facts::new(row, row.parent).subsets() {
                     work.charge(1)?;
-                    by_subset[subset].push(position);
+                    by_subset[subset].push(position)?;
                 }
             }
         }

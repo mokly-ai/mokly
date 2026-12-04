@@ -2,6 +2,8 @@
 
 use std::ops::Add;
 
+use mokly_model::element_map_memory::BudgetVec;
+
 use crate::work::{AlignError, Work};
 
 /// Preserve rows without identity first, then maximize the number of rows.
@@ -26,31 +28,35 @@ impl Add for Weight {
 /// Each run on a best chain occupies the span from its best prefix weight
 /// to that weight plus its own. It is shared when no other run on a best
 /// chain overlaps that span.
-pub(super) fn shared(runs: &[(usize, Weight)], work: &mut Work) -> Result<Vec<bool>, AlignError> {
+pub(super) fn shared(
+    runs: &[(usize, Weight)],
+    work: &mut Work,
+) -> Result<BudgetVec<bool, 1>, AlignError> {
     work.charge(runs.len())?;
-    let mut later_positions: Vec<_> = runs.iter().map(|&(position, _)| position).collect();
+    let mut later_positions = BudgetVec::<_, 8>::with_capacity(&work.memory, runs.len())?;
+    later_positions.extend(runs.iter().map(|&(position, _)| position))?;
     work.sort(later_positions.len())?;
     later_positions.sort_unstable();
-    let mut ranks = Vec::new();
+    let mut ranks = BudgetVec::<_, 8>::with_capacity(&work.memory, runs.len())?;
     for &(position, _) in runs {
         work.lookup(later_positions.len())?;
-        ranks.push(later_positions.partition_point(|&other| other < position));
+        ranks.push(later_positions.partition_point(|&other| other < position))?;
     }
 
     work.charge(runs.len() + 1)?;
-    let mut best = PrefixMax::new(runs.len());
-    let mut before = Vec::new();
+    let mut best = PrefixMax::new(runs.len(), work)?;
+    let mut before = BudgetVec::<_, 16>::with_capacity(&work.memory, runs.len())?;
     for (&(_, weight), &rank) in runs.iter().zip(&ranks) {
         work.charge(1)?;
         let prefix = best.prefix(rank, work)?;
         best.record(rank, prefix + weight, work)?;
-        before.push(prefix);
+        before.push(prefix)?;
     }
     let best_weight = best.prefix(runs.len(), work)?;
     work.charge(best.nodes.len())?;
     best.nodes.fill(Weight::default());
 
-    let mut spans = Vec::new();
+    let mut spans = BudgetVec::<_, 40>::new(&work.memory);
     for (index, (&(_, weight), &rank)) in runs.iter().zip(&ranks).enumerate().rev() {
         work.charge(1)?;
         let reverse_rank = runs.len() - 1 - rank;
@@ -58,14 +64,14 @@ pub(super) fn shared(runs: &[(usize, Weight)], work: &mut Work) -> Result<Vec<bo
         best.record(reverse_rank, weight + after, work)?;
         let through = before[index] + weight;
         if through + after == best_weight {
-            spans.push((before[index], through, index));
+            spans.push((before[index], through, index))?;
         }
     }
     work.sort(spans.len())?;
     spans.sort_unstable();
 
     work.charge(runs.len())?;
-    let mut shared = vec![false; runs.len()];
+    let mut shared = BudgetVec::from_fn(&work.memory, runs.len(), || false)?;
     let mut furthest_end = Weight::default();
     let mut spans = spans.into_iter().peekable();
     while let Some((start, end, index)) = spans.next() {
@@ -81,14 +87,14 @@ pub(super) fn shared(runs: &[(usize, Weight)], work: &mut Work) -> Result<Vec<bo
 
 /// Fenwick tree of maximum weights, with ranks numbered from zero.
 struct PrefixMax {
-    nodes: Vec<Weight>,
+    nodes: BudgetVec<Weight, 16>,
 }
 
 impl PrefixMax {
-    fn new(len: usize) -> Self {
-        Self {
-            nodes: vec![Weight::default(); len + 1],
-        }
+    fn new(len: usize, work: &Work) -> Result<Self, AlignError> {
+        Ok(Self {
+            nodes: BudgetVec::from_fn(&work.memory, len + 1, Weight::default)?,
+        })
     }
 
     /// The maximum for ranks strictly before `end`.

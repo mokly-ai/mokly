@@ -1,5 +1,7 @@
 //! Count the work of one alignment call.
 
+use mokly_model::element_map::LookupBudget;
+use mokly_model::element_map_memory::MemoryLimit;
 use thiserror::Error;
 
 /// Work units available to one public alignment call.
@@ -8,12 +10,22 @@ const WORK_BUDGET: u64 = 1 << 29;
 /// An alignment could not produce a result.
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 pub enum AlignError {
-    /// The alignment needs more than its work budget.
-    #[error("[mokly-element-match/align] work budget exceeded")]
+    /// The alignment needs more than its work or memory budget.
+    #[error("[mokly-element-match/align] lookup budget exceeded")]
     TooLarge,
+    /// A checked map belongs to a different lookup budget.
+    #[error("[mokly-element-match/align] both maps must use the supplied lookup budget")]
+    BudgetMismatch,
+}
+
+impl From<MemoryLimit> for AlignError {
+    fn from(_: MemoryLimit) -> Self {
+        Self::TooLarge
+    }
 }
 
 pub(super) struct Work {
+    pub(super) memory: LookupBudget,
     limit: u64,
     spent: u64,
     #[cfg(test)]
@@ -22,8 +34,9 @@ pub(super) struct Work {
 
 impl Work {
     /// Start a meter with the budget of a public alignment call.
-    pub(super) fn new() -> Self {
+    pub(super) fn new(memory: LookupBudget) -> Self {
         Self {
+            memory,
             limit: WORK_BUDGET,
             spent: 0,
             #[cfg(test)]
@@ -36,7 +49,7 @@ impl Work {
     pub(super) fn with_limit(limit: u64) -> Self {
         Self {
             limit,
-            ..Self::new()
+            ..Self::new(LookupBudget::new())
         }
     }
 

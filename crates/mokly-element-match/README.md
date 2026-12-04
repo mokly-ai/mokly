@@ -89,14 +89,15 @@ stays the same across platforms.
 ## Quick Start
 
 ```rust
-use mokly_element_match::{align, read};
+use mokly_element_match::{LookupBudget, align, read};
 
 # let earlier_bytes = br#"{"count":1,"regions":[],"rows":[[0,0,null,null,null,null,null,4116459851]],"schemaVersion":1,"strings":["p"],"tagChecksum":3868978380}"#;
 # let later_bytes = earlier_bytes;
 # let earlier_element = 0;
-let earlier = read(earlier_bytes)?;
-let later = read(later_bytes)?;
-let matches = align(&earlier, &later)?;
+let mut budget = LookupBudget::new();
+let earlier = read(earlier_bytes, &mut budget)?;
+let later = read(later_bytes, &mut budget)?;
+let matches = align(&earlier, &later, budget)?;
 let result = matches.get(earlier_element).copied();
 # assert_eq!(result, Some(mokly_element_match::ElementMatch::Present { element: 0 }));
 # Ok::<(), Box<dyn std::error::Error>>(())

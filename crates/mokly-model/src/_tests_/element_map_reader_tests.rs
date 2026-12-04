@@ -5,12 +5,12 @@ use serde::Deserialize;
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
 
-use super::{CheckedElementMap, ElementMapV1, ElementRow, read};
+use super::{CheckedElementMap, ElementMapV1, ElementRow, LookupBudget, read};
 
 #[test]
 fn reads_a_version_one_map_from_bytes() {
     let bytes = br#"{"count":1,"regions":[],"rows":[[0,0,null,null,null,null,null,4116459851]],"schemaVersion":1,"strings":["p"],"tagChecksum":3868978380}"#;
-    let decoded = read(bytes);
+    let decoded = read(bytes, &mut LookupBudget::new());
     assert_eq!(
         decoded.as_ref().ok().map(CheckedElementMap::as_map),
         Some(&ElementMapV1 {
@@ -45,7 +45,7 @@ fn returns_a_version_error_before_decoding_payload_fields() {
         ("1e400", None),
     ] {
         let text = format!(r#"{{"count":1e400,"rows":false,"schemaVersion":{version}}}"#);
-        let decoded = read(text.as_bytes());
+        let decoded = read(text.as_bytes(), &mut LookupBudget::new());
         assert!(
             matches!(
                 decoded,
@@ -109,7 +109,7 @@ fn shared_corpus_enforces_each_element_map_rule() {
             (None, Some(base64), None) => decode_base64(&base64),
             _ => panic!("{} must have one input and can expand only text", case.name),
         };
-        let result = read(&bytes).map(|_| ());
+        let result = read(&bytes, &mut LookupBudget::new()).map(|_| ());
         if result_rule(&result) != Some(case.rule) {
             failures.push(format!(
                 "{} expects {:?}, got {result:?}",
@@ -140,7 +140,7 @@ fn shared_corpus_enforces_each_element_map_rule() {
             .as_slice(),
         ),
     ] {
-        if let Err(error) = read(bytes) {
+        if let Err(error) = read(bytes, &mut LookupBudget::new()) {
             failures.push(format!("{name} expects Valid, got {error:?}"));
         }
     }

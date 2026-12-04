@@ -2,10 +2,10 @@
 
 use mokly_model::element_map::{ElementRegion, ElementRegionKind};
 
+use crate::ElementMatch;
 use crate::alignment::align_with_budget;
-use crate::fixtures::{map, map_with_regions, row};
+use crate::fixtures::{align, checked, map, map_with_regions, row};
 use crate::work::Work;
-use crate::{ElementMatch, align};
 
 #[test]
 fn a_score_of_45_with_a_lead_of_15_qualifies() {
@@ -213,6 +213,8 @@ fn quadrupling_tied_candidates_keeps_score_evaluations_near_linear() {
             .map(|_| row("li").class("item").text("Complete"))
             .collect::<Vec<_>>());
         let mut work = Work::with_limit(u64::MAX);
+        let earlier = checked(&earlier, &mut work.memory);
+        let later = checked(&later, &mut work.memory);
         let matches = align_with_budget(&earlier, &later, &mut work).unwrap();
         assert_eq!(matches, vec![ElementMatch::Changed; size]);
         (work.spent(), work.scores)

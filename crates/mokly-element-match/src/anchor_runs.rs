@@ -1,5 +1,7 @@
 //! Find unique equal runs that can anchor an edited gap.
 
+use mokly_model::element_map_memory::BudgetVec;
+
 use crate::anchor_chain::{self, Weight};
 use crate::identities::{IdentityPairs, unique};
 use crate::regions::RegionPair;
@@ -39,11 +41,14 @@ pub(super) fn ordered(
     pair: &RegionPair,
     identities: &mut Option<IdentityPairs>,
     work: &mut Work,
-) -> Result<Vec<(Run, Run)>, AlignError> {
-    let earlier_runs: Vec<_> = runs(earlier, work)?.collect();
-    let earlier_keys = unique(earlier_runs.iter().map(|run| (run.signature, ())), work)?;
-    let later_keys = unique(runs(later, work)?.map(|run| (run.signature, run)), work)?;
-    let mut candidates = Vec::new();
+) -> Result<BudgetVec<(Run, Run), 96>, AlignError> {
+    let mut earlier_runs = BudgetVec::<Run, 48>::new(&work.memory);
+    earlier_runs.extend(runs(earlier, work)?)?;
+    let earlier_keys =
+        unique::<_, _, 32, 1>(earlier_runs.iter().map(|run| (run.signature, ())), work)?;
+    let later_keys =
+        unique::<_, _, 32, 56>(runs(later, work)?.map(|run| (run.signature, run)), work)?;
+    let mut candidates = BudgetVec::new(&work.memory);
     for run in earlier_runs {
         work.lookup(earlier_keys.len())?;
         if earlier_keys.get(&run.signature) != Some(&Some(())) {
@@ -53,7 +58,7 @@ pub(super) fn ordered(
         if let Some(&Some(other)) = later_keys.get(&run.signature)
             && run.len == other.len
         {
-            candidates.push((run, other));
+            candidates.push((run, other))?;
         }
     }
     work.charge(candidates.len())?;
@@ -66,7 +71,7 @@ pub(super) fn ordered(
 
     let identities = IdentityPairs::get_or_build(identities, pair, work)?;
     work.charge(candidates.len())?;
-    let mut weights = Vec::with_capacity(candidates.len());
+    let mut weights = BudgetVec::<_, 24>::with_capacity(&work.memory, candidates.len())?;
     for (old, new) in &candidates {
         // A repeated signature cannot have a unique identity in its region.
         let identified = old.len == 1
@@ -77,13 +82,11 @@ pub(super) fn ordered(
                 without_identity: old.len - usize::from(identified),
                 rows: old.len,
             },
-        ));
+        ))?;
     }
     let shared = anchor_chain::shared(&weights, work)?;
     work.charge(candidates.len())?;
-    Ok(candidates
-        .into_iter()
-        .zip(shared)
-        .filter_map(|(candidate, shared)| shared.then_some(candidate))
-        .collect())
+    let mut shared = shared.into_iter();
+    candidates.retain(|_| shared.next() == Some(true));
+    Ok(candidates)
 }

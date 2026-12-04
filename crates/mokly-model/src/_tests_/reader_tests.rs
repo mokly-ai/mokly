@@ -26,7 +26,10 @@ fn all_versioned_boundaries_reject_versions_before_payloads() {
                 Self::Detail => detail(text).map(|_| ()),
                 Self::DetailLenient => detail_lenient(text).map(|_| ()),
                 Self::Live => live(text).map(|_| ()),
-                Self::ElementMap => element_map::read(text.as_bytes()).map(|_| ()),
+                Self::ElementMap => {
+                    element_map::read(text.as_bytes(), &mut element_map::LookupBudget::new())
+                        .map(|_| ())
+                }
             }
         }
     }

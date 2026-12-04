@@ -1,8 +1,7 @@
 //! Intern both maps' strings and owner keys in input order.
 
-use std::collections::HashMap;
-
 use mokly_model::element_map::ElementMapV1;
+use mokly_model::element_map_memory::{BudgetHashMap, BudgetVec};
 
 use crate::work::{AlignError, Work};
 
@@ -18,24 +17,24 @@ pub(super) fn ids(
     earlier: &ElementMapV1,
     later: &ElementMapV1,
     work: &mut Work,
-) -> Result<Vec<StringId>, AlignError> {
+) -> Result<BudgetVec<StringId, 4>, AlignError> {
     let count =
         earlier.strings.len() + later.strings.len() + earlier.regions.len() + later.regions.len();
     work.charge(count * UNITS_PER_STRING)?;
-    let mut shared = HashMap::with_capacity(count);
-    let mut ids = Vec::with_capacity(count);
+    let mut shared = BudgetHashMap::with_capacity(&work.memory, count)?;
+    let mut ids = BudgetVec::with_capacity(&work.memory, count)?;
     let mut next_id = EMPTY + 1;
     for value in values(earlier).chain(values(later)) {
         work.charge(value.len())?;
-        let id = shared.entry(value).or_insert_with(|| {
+        let id = shared.get_or_insert_with(value, || {
             if value.is_empty() {
                 return EMPTY;
             }
             let id = next_id;
             next_id += 1;
             id
-        });
-        ids.push(*id);
+        })?;
+        ids.push(*id)?;
     }
     Ok(ids)
 }

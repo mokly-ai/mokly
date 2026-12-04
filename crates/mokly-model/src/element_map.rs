@@ -1,18 +1,23 @@
 //! Element map records, hashes, and validation.
 
 use serde::{Deserialize, Serialize};
-use serde_json::value::RawValue;
 use ts_rs::TS;
 
-use crate::element_map_validation::{
-    deserialize_integer, deserialize_optional_integer, deserialize_region_kind, validate,
+use crate::element_map_decode::{check_version, decode};
+use crate::element_map_memory::{MemoryLease, MemoryLimit};
+use crate::element_map_validation::validate;
+use crate::element_map_wire::{
+    deserialize_integer, deserialize_optional_integer, deserialize_region_kind, deserialize_source,
 };
 use crate::output::validation::FILE_LIMIT;
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
-use crate::versions::ELEMENT_MAP;
 
-const BOUNDARY: &str = "element map";
+#[doc(hidden)]
+pub use crate::element_map_memory::LookupMemoryStats;
+pub use crate::element_map_memory::{LOOKUP_MEMORY_BUDGET, LookupBudget};
+
+pub(super) const BOUNDARY: &str = "element map";
 
 /// Maximum number of elements in a complete element map.
 pub const MAX_ELEMENTS: usize = 1_000_000;
@@ -62,6 +67,7 @@ pub struct ElementRow(
     #[serde(deserialize_with = "deserialize_optional_integer")]
     pub Option<usize>,
     /// Authored HTML start tag location, when available.
+    #[serde(deserialize_with = "deserialize_source")]
     pub Option<ElementSource>,
     /// FNV-1a digest of the element's normalized own text.
     #[serde(deserialize_with = "deserialize_integer")]
@@ -121,19 +127,31 @@ pub enum ElementRegionKind {
 #[derive(Debug)]
 pub struct CheckedElementMap {
     map: ElementMapV1,
+    leases: [MemoryLease; 4],
 }
 
 impl CheckedElementMap {
+    pub(super) fn new(map: ElementMapV1, leases: [MemoryLease; 4]) -> Self {
+        Self { map, leases }
+    }
+
     /// Borrow the validated element map records.
     pub fn as_map(&self) -> &ElementMapV1 {
         &self.map
+    }
+
+    /// Check that these records were reserved on the supplied lookup budget.
+    #[doc(hidden)]
+    pub fn is_charged_to(&self, budget: &LookupBudget) -> bool {
+        self.leases[0].is_for(budget)
     }
 }
 
 /// Validate element map bytes and return the checked records.
 ///
-/// Check the byte limit before parsing JSON. Check the version before decoding records.
-pub fn read(bytes: &[u8]) -> Result<CheckedElementMap, ReadError> {
+/// Check the byte limit before parsing JSON, then check the version before decoding records.
+/// Return [`ReadError::TooLarge`] if the lookup cannot reserve the reader's memory.
+pub fn read(bytes: &[u8], budget: &mut LookupBudget) -> Result<CheckedElementMap, ReadError> {
     if bytes.len() > FILE_LIMIT {
         return Err(contract(ContractViolation::ElementMapSize));
     }
@@ -146,42 +164,23 @@ pub fn read(bytes: &[u8]) -> Result<CheckedElementMap, ReadError> {
     {
         return Err(contract(ContractViolation::ElementShape));
     }
-    let version: Version<'_> = decode(text)?;
-    let received = version.schema_version.and_then(|raw| {
-        deserialize_integer(&mut serde_json::Deserializer::from_str(raw.get())).ok()
-    });
-    if received != Some(u64::from(ELEMENT_MAP)) {
-        return Err(ReadError::Version {
-            boundary: BOUNDARY,
-            expected: ELEMENT_MAP,
-            received,
-        });
-    }
-    let map = decode(text)?;
-    if let Err(message) = validate(&map) {
-        return Err(contract(message));
-    }
-    Ok(CheckedElementMap { map })
+    check_version(text, budget)?;
+    let checked = decode(text, budget)?;
+    validate(&checked.map, budget)?;
+    Ok(checked)
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Version<'a> {
-    #[serde(borrow)]
-    schema_version: Option<&'a RawValue>,
-}
-
-fn decode<'a, T: Deserialize<'a>>(text: &'a str) -> Result<T, ReadError> {
-    match serde_json::from_str(text) {
-        Ok(decoded) => Ok(decoded),
-        Err(source) => Err(ReadError::Invalid {
-            boundary: BOUNDARY,
-            source,
-        }),
+impl From<MemoryLimit> for ReadError {
+    fn from(_: MemoryLimit) -> Self {
+        too_large()
     }
 }
 
-fn contract(message: ContractViolation) -> ReadError {
+pub(super) fn too_large() -> ReadError {
+    ReadError::TooLarge { boundary: BOUNDARY }
+}
+
+pub(super) fn contract(message: ContractViolation) -> ReadError {
     ReadError::Contract {
         boundary: BOUNDARY,
         message,
