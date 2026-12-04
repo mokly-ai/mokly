@@ -27,6 +27,16 @@ test("canvas scroll takes a plain wheel from the page, sums it per mode, and tur
   assert.deepEqual(events, [
     { type: "canvas-scroll", deltaX: 0, deltaY: 2, deltaMode: 1 },
   ]);
+
+  events.length = 0;
+  heard.length = 0;
+  runtime.__inspect(true);
+  assert.equal(wheel({ deltaX: -3, deltaY: 8 }), true);
+  flush();
+  assert.deepEqual(events, [
+    { type: "canvas-scroll", deltaX: -3, deltaY: 8, deltaMode: 0 },
+  ]);
+  assert.deepEqual(heard, []);
 });
 
 test("canvas scroll sends nothing for a batch that sums to zero", (t) => {

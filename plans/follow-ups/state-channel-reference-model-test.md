@@ -1,0 +1,50 @@
+# No test checks every state channel order
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the branch `calummoore/element-inspection-frame-inspect-state-jjan`, pull request #724, review round 1 of Milestone 20 of `plans/element-inspection.md`, the blocked wider fix of finding 5.
+- **Location:** `packages/frame/src/adapters/message_state_channel.ts:96-131` (`kind`, which keeps the place of a replaced call of a group at lines 105-112) and lines 132-141 (`group`). `packages/frame/src/adapters/post_message_adapter.ts:159-171` (`updateUsage`, which queues its three calls as one group). `packages/frame/tests/post_message_state_fixture.ts` (`stateFixture`, the fake frame). The tests in `packages/frame/tests/post_message_state_slots.test.ts` and `packages/frame/tests/post_message_state_subscription.test.ts`. `docs/protocol/mokly-frame-adapter-cross-origin.md:16-67` (section "State Channel", with the order of a usage update at lines 54-59 and its decision at lines 61-67).
+- **Reason:** The recommended test covers a whole defect class, and the always-on rules leave the choice of such a test to the user.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **State channel:** the part of `postMessageAdapter` that sends four kinds of state change: the instance highlight, the element pick, the subscription, and the Inspect state.
+  - **Usage update:** `updateUsage` on a mounted frame, which queues a pick stop, a highlight clear, and a subscription change, in that order, as one group.
+  - **Request slot:** one of the 16 places for an unanswered request from the host.
+  - **Reference model:** a small second implementation of the protocol rules, written from the protocol page, that a test compares with the real code.
+  - **Test for the class:** a test that catches every case of a defect class, which the always-on rules leave to the user's approval.
+- **Background:**
+  - The section "State Channel" of `docs/protocol/mokly-frame-adapter-cross-origin.md` gives the rules of the channel:
+    - The channel sends at most one request of each kind at a time.
+    - A call that a newer call of the same kind replaces before its request goes out resolves at once, with no request.
+    - When the reply comes, the channel sends the newest waiting state of that kind.
+    - A state request waits for a free request slot. States that wait for a slot go out in the order of their calls.
+    - A usage update sends its stop, its highlight, and its subscription in that order, also while the stop waits for the reply to a pick request (lines 54-59).
+  - On 2026-12-04 Cal chose that a newer call that replaces a waiting call of a usage update takes over its place (lines 61-67). So such a call can go out before older calls of other kinds that wait for a slot.
+  - In the code, each grouped call waits until each of its predecessors has gone out (`message_state_channel.ts:19` and lines 46-48). A replaced grouped call keeps its queue entry and its links, and it takes the newer call's state and settle functions (lines 105-112).
+  - Commit `06a69c6e9` built the state channel and its slot tests, when a full request window could drop a highlight clear.
+  - Each test checks a fixed set of orders. The test "replacing a waiting usage update call keeps the stop, highlight, and subscription in order" in `post_message_state_subscription.test.ts` runs a table of three cases (lines 74-91).
+  - Other examples are "overlapping usage updates send the later stop before the replaced highlight and subscription" in the same file, and "waiting state kinds use call order and a replacement takes its newer position" in `post_message_state_slots.test.ts`.
+- **Problem:** Two order defects of the channel passed every test until a review or a proof found them. Review round 1 of pull request #724 then showed a test gap: a replaced call that moved to the end of the queue still passed the tests in `packages/frame/tests/`. Each fix added one direct case for one order.
+- **Impact if no action:** A later change of the channel can break an order rule of the section "State Channel" while every test passes. The frame can then get a highlight or a subscription before the stop of a usage update.
+- **Root question:** How do tests prove that the state channel follows every order rule of the section "State Channel", for any order of calls?
+- **Options:**
+  - **A.** One test that compares the channel with a small reference model of the section "State Channel", written from the protocol, over a bounded list of call orders. It runs each order through `postMessageAdapter` and the fake frame of `packages/frame/tests/post_message_state_fixture.ts`. It compares the posted requests and the status of each call. Cost: a second model of the rules, which each change of the section "State Channel" must also change. Effort: Medium.
+  - **B.** The same comparison against `messageStateChannel` directly, with a controlled transport and a set number of free slots. It runs more orders in less time. Cost: it needs a separate fixture for slots and settlement, and it does not check the group that `updateUsage` makes. Effort: Medium.
+- **Left out:**
+  - Change nothing, because each fix then adds one more direct case, which fails the goal of the class.
+  - Narrowing the section "State Channel" so that it promises only the order inside one usage update, because it breaks a requirement that Cal chose on 2026-12-04.
+  - A browser spec, because the test must hold replies and fill the request window at chosen moments. The fake frame does this in Node, and a real probe answers at once.
+  - A structural fix, because the order of the requests depends on the run-time order of calls, replies, and free slots. No helper, default, or type can fix that order ahead of time.
+  - A property-test library, because the repository has none, and a bounded list of call orders covers the rules.
+- **Wider fix:** A. It is a detection fix. The structural part is already in force: each waiting call keeps one queue entry, and a replacement keeps that entry (`message_state_channel.ts:105-112`).
+- **Previous examples:**
+  - The first order defect, which a review found. On 2026-12-03, review round 2 of the branch `calummoore/element-inspection-frame-answers-m22-apng` found that a newer call that replaced a waiting call of a usage update broke the update's order. The update's subscription could go out before its stop. Cal chose on 2026-12-04 that the newer call takes over the place, and Milestone 20 of `plans/element-inspection.md` built it in commit `29a0a2519`.
+  - The second order defect, which a proof found. While Milestone 20 built that answer, a proof test showed that two overlapping usage updates broke the order. The second design call of 2026-12-04 in the section "Design calls of Milestone 20" of `plans/element-inspection.md` records it: "With one group link for each waiting call, two overlapping updates broke the first rule. A second link keeps both rules, and it changes no page and no probe byte." The first rule is the order of a usage update. Milestone 20 fixed it with that second link, the list `predecessors`, and the test "overlapping usage updates send the later stop before the replaced highlight and subscription".
+  - A test gap, not a defect, which review round 1 of pull request #724 showed. An in-memory change that moved a replaced call to the end of the queue, and kept its links, passed the tests in `packages/frame/tests/`. With a full request window and an unrelated Inspect call, the first free slot then went to the Inspect call ahead of the earlier stop. The branch adds the test "a replacement usage stop takes the first free slot ahead of Inspect" to `post_message_state_slots.test.ts`.
+- **Related:**
+  - [frame-wheel-forwarding-state-walk-test.md](./frame-wheel-forwarding-state-walk-test.md): the same cause in the process. In each item, a break of a rule that Milestone 20 added or changed passed the frame tests until review round 1 of pull request #724. Here it is the place of a replaced call, and there it is the wheel rule after a resubscription or an Inspect call. Neither answer depends on the other.
+  - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same state channel. Its option C has each adapter end the pick and clear the highlight when the last listener goes, as a usage update does. In `postMessageAdapter`, that adds a second ordered group to the state channel, which the reference model of A must then cover. Neither answer depends on the other.
+- **Recommendation:** A. It checks every rule of the section through the public calls, the group of `updateUsage` included. B runs more orders, but it does not check that group.
+- **Action:** ask the user, because the recommended option adds a test for a whole defect class, and such a test needs the user's approval.

@@ -151,6 +151,9 @@ starts first in the page's head and listens before the handshake was rejected,
 because it breaks the rule that the probe is inert before the handshake, and a
 page that was built earlier keeps its order until it is built again.
 
+A page that an earlier release built keeps the input rules of its release, under
+the [earlier probe rules](./mokly-frame-probe-wire-earlier.md#pages-of-earlier-releases).
+
 ## Keys
 
 `canvas-key` reports a keydown immediately, including a repeated keydown. The
