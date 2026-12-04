@@ -1,0 +1,48 @@
+# The first click can come before the map
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-03, from the branch `calummoore/element-inspection-docs-m17-a2js`, pull request #697: the review of Milestone 17 of `plans/element-inspection.md`, which documents Browse, Inspect, and Layers.
+- **Location:** `docs/protocol/mokly-viewer-element-selection.md`, section "Maps" (lines 148-162), and `docs/protocol/mokly-viewer-layers.md`, section "Head" (lines 63-89), which exist only on the branch `calummoore/element-inspection-docs-m17-a2js` until it merges. `plans/element-inspection.md:996-1008`, design section "Delivery", which records Cal's choice of 2026-12-03 and its load rule. `docs/protocol/mokly-frame-elements.md:83-87` and line 97 (section "Element Under The Pointer"). `packages/frame/src/probe/elements.ts:85-92` (`__eventElement`) and `packages/frame/src/probe/runtime.ts:154-155` (the emit of a `click`).
+- **Reason:** No requirement says what Inspect shows while a frame prepares element selection, and the recommended option adds a pending state with copy.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Element map:** the JSON file `mokly-viewer/elements/{documentKey}.json` of one view, which gives each body element a number and its details.
+  - **Runtime check:** the frame's comparison of the map's element count and tag checksum with its own document, before the frame names any element.
+  - **Element details:** the tag, `id`, classes, and source of an element, which the viewer reads from the map of the frame's document key.
+  - **Layers tree:** the tree at the top of Inspect in the right panel, which lists the component instances, elements, and slots of one frame's page.
+- **Background:**
+  - The right panel of the viewer has the tabs Browse, Inspect, and Changes. In Inspect, the first click on a frame selects the innermost component under the pointer. A click outside every component selects its element at once.
+  - On 2026-12-03 Cal chose that a frame names an element only after a runtime check passes. Hover and click carry `element` only while the page matches the last passed check. A mount with no passed check reports no `element` (`docs/protocol/mokly-frame-elements.md:83-87`).
+  - Cal rejected an element number paired with the count and the checksum at the event, because each host would then have to compare them (`docs/protocol/mokly-frame-elements.md:89-92`).
+  - The plan then moved the map read of Inspect. The viewer reads the map and runs the check when a frame first shows in Inspect, "so that the first click outside every component still selects its element" (`plans/element-inspection.md:1003-1006`).
+  - The branch states the same reason in the element selection page, section "Maps": "The first click outside every component then still selects its element."
+  - The read takes time: a GET of the map, the checks of a valid map, and a request to the frame.
+  - Until the check passes, a click outside every component carries no instance key and no element. The frame then sends no event (`docs/protocol/mokly-frame-elements.md:97`, `runtime.ts:154-155`, `elements.ts:85-92`).
+  - A click inside a component carries its instance key, so it selects the component without the map.
+  - The Layers head of the branch shows a usage line, and the line "Element details aren’t available for this frame." for a frame without element details. No line says that element details are on their way.
+- **Problem:** The pages promise a first click that the frame cannot report while the map loads. No rule says what Inspect shows meanwhile.
+- **Impact if no action:** A reader clicks a heading on a visible frame, sees nothing happen, and clicks again.
+- **Root question:** How does Inspect respond while a frame prepares element selection?
+- **Options:**
+  - **A.** Component clicks work at once. The Layers head and the Selection section show that element details are loading until the check passes. It needs copy and an artboard. Effort: Medium.
+  - **B.** A loading state blocks selection until the check settles. Component selection then waits on each first show, and after each prop edit. Effort: Medium.
+  - **C.** The frame keeps an early click and resolves it after the check passes. Effort: Large.
+  - **D.** Drop the promise, and state the result. Until the check passes, a click inside a component selects it, and a click outside every component selects nothing. It needs no new copy, but the reader gets no reason. Effort: Small.
+  - **E.** The frame reports a click on an element that it cannot name yet, with a flag. The viewer says why the click selects nothing. It changes the version 6 click event, so it must merge with wire version 6. A later change of the frame messages waits for the next release window (`docs/protocol/mokly-format-versions.md:41-47`). Effort: Medium.
+  - **F.** The published page carries the map's count and checksum, so the frame checks itself before its first event. It changes the page format and the probe. Cal did not choose this approach on 2026-12-03. Effort: Large.
+- **Shared assumptions:**
+  - A frame names an element only after a runtime check passes. Source: Cal's choice of 2026-12-03. It stays.
+  - The viewer reads the map and runs the check when a frame first shows in Inspect. Source: the load rule that follows that choice (`plans/element-inspection.md:996-1002`). It stays, and **Left out** names an earlier read.
+- **Left out:**
+  - Starting the read earlier, because it only narrows the window.
+  - An element number paired with the check values at the event, because it reverses Cal's choice of 2026-12-03.
+- **Wider fix:** E. The frame then reports each click that it cannot name, so the viewer can answer every click with a reason.
+- **Previous examples:** A frame whose usage is pending cannot select a component either. The Components section, and now the usage line of the Layers head, show "Waiting for the component preview." meanwhile (`WAITING_REASON` in `packages/viewer/src/shell/workspace_inspection_runtime.ts:22`).
+- **Related:**
+  - [inspect-protection-during-replacement.md](./inspect-protection-during-replacement.md): the same cause. In both items, a frame shows in Inspect before it can select, and each asks what Inspect does meanwhile. One readiness state for each frame can answer both, with option B of each.
+  - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same rule. Both items rest on the rule that an event names an element only after a passed check (`elements.ts:85-92`). Its option E writes each element's number into the page, so numbers need no check. A first click could then carry its element before the map arrives, and only the element's details would wait. Its other options keep the rule.
+- **Recommendation:** A. Component clicks need no map and keep working, and the reader sees why an element click waits. D is the fallback that needs no new copy. E best protects the codebase, but it changes the version 6 click event.
+- **Action:** ask the user, because A adds a pending state with copy that no requirement covers, and it changes the reason that the plan records for Cal's choice of 2026-12-03.

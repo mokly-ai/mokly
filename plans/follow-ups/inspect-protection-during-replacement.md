@@ -1,0 +1,74 @@
+# Inspect can lose protection during frame replacement
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-03, from the branch `calummoore/element-inspection-docs-m17-a2js`, pull request #697: the review of Milestone 17 of `plans/element-inspection.md`, which documents Browse, Inspect, and Layers.
+- **Location:** `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By Tab", at lines 66-81 of the branch `calummoore/element-inspection-docs-m17-a2js`. `docs/protocol/mokly-frame-inspect-state.md`, section "State" (lines 10-19), which exists only on that branch until it merges. `docs/protocol/mokly-frame-adapter-cross-origin.md`, section "State Channel", at lines 27-35 of that branch. `docs/protocol/mokly-frame-adapter-same-origin.md:23-30` and lines 53-60. `docs/protocol/mokly-frame-adapter.md:116-123`. `docs/protocol/mokly-navigation.md:185-192`, at lines 124-132 of that branch, which also adds lines 112-114. `docs/protocol/mokly-frame-probe-wire.md:40-43`. `packages/viewer/src/shell/frame_event_router.tsx:21-27`. Option B changes the canvas frame `packages/viewer/src/shell/canvas_live_frame.tsx:129` and the frame element of `packages/ui/src/preview-frame/preview-frame.tsx`.
+- **Reason:** No requirement says what keeps a click in Inspect from acting on a page before its frame applies the Inspect state, and the recommended option adds visible behaviour.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Mount:** the frame adapter's connection to one document in a frame, on which the viewer calls `inspect(on)` after it is ready.
+  - **Replacement:** a new document in the same frame element, for example after a change of variant, scheme, viewport, or route.
+  - **Handshake:** the first messages between the viewer and a page on a separate origin, such as Mokly Cloud, before which the page's frame script does nothing.
+  - **Inspect state:** a frame state that stops the default action of each unmodified primary press and click, which the viewer turns on while Inspect is selected.
+  - **Marked link:** a catalogue link whose activation a frame reports to the viewer as a `navigation` message, so that the shell opens its destination.
+- **Background:**
+  - The right panel of the viewer has the tabs Browse, Inspect, and Changes. In the Browse tab, a click on a frame acts on the page. In Inspect, a click selects a component or an element.
+  - On 2026-12-03 Cal chose the frame's Inspect state: an optional `MountedFrame` method, such as `inspect(on)`, with one wire message. He chose it over a shell layer over the frames that takes every pointer event. Such a layer needs a point request and a round trip for each hover.
+  - The branch's page `docs/protocol/mokly-frame-inspect-state.md` says: "Each mount starts with the state off." A design call of 2026-12-03 of the orchestrator of Milestone 17 set this.
+  - The branch's canvas selection page says that the viewer turns the state on in each current frame while Inspect is selected (lines 66-68). The viewer can call `inspect(on)` only on a mount that is ready.
+  - So a frame has no Inspect state during its first load, during a replacement, and on a separate origin before its handshake.
+  - A view or scheme swap ends the old session (`docs/protocol/mokly-frame-adapter.md:116-117`). The viewer gives the new mount its event receiver before the mount replaces the visible document (lines 118-123).
+  - During a same-origin replacement, the old document stays visible. Its marked links stay host-owned when an earlier mount authenticated that document (`docs/protocol/mokly-frame-adapter-same-origin.md:23-30`). So in the Browse tab, a link of such a document still opens in the shell during the handoff.
+  - The links of the new document are host-owned as soon as the adapter authenticates it, before the mount is ready (`docs/protocol/mokly-frame-adapter-same-origin.md:53-60`).
+  - The navigation contract says: "Readiness gates inspection, not logical navigation." A marked link that the reader activates during a handoff navigates the shell once (`docs/protocol/mokly-navigation.md:185-192`).
+  - The shell acts on each `navigation` message that a frame sends, in every tab. The viewer's router routes each one from a visible frame, with no check of the tab (`frame_event_router.tsx:21-27`). The branch's navigation contract adds that the shell acts only on a `navigation` that a frame sends, and it names no tab (lines 112-114 of that branch).
+  - A page on a separate origin is inert before its handshake (`docs/protocol/mokly-frame-probe-wire.md:40-43`). Its links then keep their native behaviour under the sandbox.
+  - `postMessageAdapter` mounts a page on a separate origin. In it, an `inspect` call that a newer call replaces before its request goes out resolves at once, with no request. A call whose request goes out resolves after the frame applies its state.
+  - Under a design call of 2026-12-03, a mount without `inspect` keeps the default action of each press and click in Inspect (the branch's canvas selection page, lines 78-81). A frame adapter that a host writes itself, and a session of wire version 5 or 4, have no `inspect`.
+- **Problem:** The pages say when the viewer turns the state on. No rule says what keeps a click in Inspect from acting on the page before the frame applies the state.
+- **Impact if no action:** A reader can click a link in Inspect while a frame loads. The link follows, and the reader leaves the page. Milestones 18 and 20 of `plans/element-inspection.md`, which turn the state on with the tab and build it, then pick the rule.
+- **Root question:** While Inspect is selected, what keeps a click from acting on a frame's page until that frame applies its Inspect state?
+- **Options:**
+  - **A.** State that a frame stops page actions through a replacement while Inspect stays selected. Add a browser check with a slow replacement.
+    - Risk: no input tells a new mount that Inspect is still selected. A first load is not a replacement. A page on a separate origin does nothing before its handshake.
+    - So A cannot be built as written.
+    - Effort: Small.
+  - **B.** The viewer keeps a frame's page from taking input in Inspect until the frame's newest `inspect` call has applied the state.
+    - A mount without the optional `inspect` method takes input when it is ready.
+    - Cost: a loading frame in Inspect takes no scrolling and no focus.
+    - Effort: Medium.
+  - **C.** The mount and the handshake carry the first Inspect state, and the adapter keeps it across replacements.
+    - It changes the mount and wire contracts.
+    - A page on a separate origin stays open from the start of a replacement until its new handshake.
+    - Effort: Medium.
+  - **D.** A new mount that replaces a mount of the same frame element starts with the Inspect state of that mount.
+    - The same-origin adapter applies it to the old and the new document. The cross-origin adapter sends it when the new page is ready.
+    - A first load starts with the state off. A page on a separate origin stays open until its handshake.
+    - The order of the first messages touches [usage-update-order-breaks-on-replacement.md](./usage-update-order-breaks-on-replacement.md).
+    - Effort: Small.
+  - **E.** While Inspect is selected, the viewer loads a replacement in a second, hidden frame element. It shows that element only after the new mount applies the state.
+    - It changes the handoff, holds two documents during each handoff, and needs new lifecycle code and browser specs.
+    - The old document stays protected and can still scroll.
+    - Effort: Large.
+- **Shared assumptions:**
+  - Once the state applies, the frame itself stops the page's actions. Source: Cal's choice of 2026-12-03. It stays.
+  - Each mount starts with the state off. Source: the design call of 2026-12-03 above. C and D drop it.
+  - During a same-origin replacement, the old document stays visible with host-owned links. Source: `docs/protocol/mokly-frame-adapter-same-origin.md:23-30`. E changes the handoff, and the other options keep it.
+- **Left out:**
+  - The viewer ignores `navigation` in Inspect, because native links and page controls still act. The record of the question that Cal answered on 2026-12-03 with the Inspect state left this approach out for the same reason.
+  - Pages that only describe the window, because the reader still leaves the page.
+  - B together with C, because B alone covers every window.
+- **Wider fix:** B, because it waits for the state that the frame applied, not for a step of the mount.
+- **Previous examples:**
+  - Commit `b95ad472c`, "fix(viewer): authenticate frame document handoffs (#99)", fixed which document owns the links during the same handoff.
+  - The browser spec "logical activation stays host-owned during a frame source handoff" (`tests/browser/browse_navigation.spec.ts:152-198`) holds a replacement of a Markdown document's reading frame. It clicks a link in the old document, and the shell routes the link.
+- **Related:**
+  - [inspect-first-click-before-map.md](./inspect-first-click-before-map.md): the same cause. In both items, a frame shows in Inspect before it can select, and each asks what Inspect does meanwhile. One readiness state for each frame can answer both, with option B of each.
+  - [usage-update-order-breaks-on-replacement.md](./usage-update-order-breaks-on-replacement.md): work that waits for the answer. Option D here sends the first Inspect state of a new mount beside its first messages, so it needs an order across message kinds.
+  - [inspect-state-propagation-undecided.md](./inspect-state-propagation-undecided.md): the same page and the same milestone. That item sets what the state stops, and this item sets what holds before the state applies. Neither answer depends on the other.
+  - [modified-click-explicit-target.md](./modified-click-explicit-target.md): the same pages. Both items rest on the section "Clicks By Tab" of the canvas selection page and the section "Enhanced Navigation And Safe Degradation" of the navigation contract. Each answer can change one of them. Neither answer depends on the other.
+- **Recommendation:** B. It is the only option that protects every frame in every window with no frame or wire change. Cal chose the Inspect state over a shell layer because of a point request and a round trip for each hover, and B needs neither.
+- **Action:** ask the user, because B adds visible behaviour that no requirement covers: a loading frame in Inspect takes no scrolling and no focus until its Inspect state applies.

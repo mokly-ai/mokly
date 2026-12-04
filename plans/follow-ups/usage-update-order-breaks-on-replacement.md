@@ -46,5 +46,6 @@
 - **Previous examples:** None found. Commit `e50f01f16` fixed a related defect: a usage update that did not end the element pick.
 - **Related:**
   - [inspect-state-propagation-undecided.md](./inspect-state-propagation-undecided.md): work that waits for the answer. The first TODO of Milestone 20 of `plans/element-inspection.md` applies the answers of both items before it builds the frame's Inspect state. That state becomes a fourth kind of this channel. Neither answer depends on the other.
+  - [inspect-protection-during-replacement.md](./inspect-protection-during-replacement.md): work that waits for the answer. Its option D sends the first Inspect state of a new mount through this channel, beside the first messages of that mount, so it needs an order across kinds. D here keeps an order across kinds, and E here drops it.
 - **Recommendation:** D. It keeps the stop first for each of the three states with a small change in one file. If Cal wants no order across kinds, E, because today the order has no visible effect.
 - **Action:** ask the user, because D adds a requirement for the order of a usage update's messages that no protocol page states, and E, which drops that order, is a real alternative with other costs.

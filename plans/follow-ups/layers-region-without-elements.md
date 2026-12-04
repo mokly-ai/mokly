@@ -1,0 +1,66 @@
+# Layers cannot place a region without elements
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-03, from the branch `calummoore/element-inspection-docs-m17-a2js`, pull request #697: the review of Milestone 17 of `plans/element-inspection.md`, which documents Browse, Inspect, and Layers.
+- **Location:** `docs/protocol/mokly-viewer-layers.md`, section "Rows" (lines 91-123, the rule at lines 113-117 and its decision at lines 119-123), which exists only on the branch `calummoore/element-inspection-docs-m17-a2js` until it merges. `plans/element-inspection.md` on the same branch, section "Design calls of Milestone 17" (lines 1803-1806). `docs/protocol/mokly-element-map.md:70-146` (section "Format": `parent` at lines 115-116, `region` at lines 117-121, and the region table at lines 132-139). `docs/protocol/mokly-component-usage-records.md:50-55` (the ranges). Option B changes `crates/mokly-html/src/element_map.rs:63-147` (`number_body`, the tree walk, with the region arm at lines 124-137) and lines 157-177 (`region_table`), `crates/mokly-model/src/element_map.rs:70-80` (`ElementRegion`), and `crates/mokly-model/src/element_map_validation.rs:100` (`validate_regions`).
+- **Reason:** No requirement places a region without elements in the Layers tree, and the recommended option changes the stored element map format.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Layers tree:** the tree at the top of Inspect in the right panel, which lists the component instances, elements, and slots of one frame's page.
+  - **Element map:** the JSON file `mokly-viewer/elements/{documentKey}.json` of one view, which lists its body elements by number with the parent and owner region of each.
+  - **Region:** the part of a page that one component instance, one slot, or a component page's root wrote, which the usage records call a range `r-n`.
+  - **Slot row:** a Layers row above slot content that names the slot and the region that wrote the content, such as `children · from Welcome`.
+  - **Count line:** the line in the head of the Layers tree that counts the instances and components of the view, such as `12 instances · 5 components`.
+- **Background:**
+  - The branch adds the page `docs/protocol/mokly-viewer-layers.md`. Its section "Rows" says: "A component row stands above the top elements of each component region." The rows nest as the elements nest on the page.
+  - A design call of 2026-12-03 of the orchestrator of Milestone 17 gives a component row to an instance that renders nothing. The row has no children, and it stands at the place of the instance's empty region on the page.
+  - The reason of that call: the tree replaces the Components section, Inspect's list of the view's instances, which listed such instances. The count line counts them too, because it counts each instance record of the view's usage (`packages/viewer/src/shell/workspace_instances.tsx:58-61`).
+  - The page states the call: "That row stands at the place of its region on the page, among its siblings in page order." It adds that no click on the canvas can select such an instance.
+  - The element map records the parent element and the owner region of each element (`docs/protocol/mokly-element-map.md:115-121`). The usage records give the regions in tree start order, and the nearest enclosing region of each in `parentId` (`docs/protocol/mokly-component-usage-records.md:50-55`). A null render is an empty region.
+  - So the data can place the row of a region that holds an element: the row stands above the first element that the region holds. Neither source records where an empty region sits among the plain elements of its enclosing region.
+  - No rule says whether a slot that holds only text gets a slot row. No row shows text, because the map holds no text.
+  - In the strict example build of 2026-12-03 at commit `630bd1b7f`, the 920 views with a map hold no empty instance region. They hold 362 slot regions that hold only text, all in the design mockups under `design/`.
+  - A scratch script gave these counts. It parsed the 920 built view pages, and it counted the regions between region markers with no element start tag and with text that is not blank. The maps and the usage records give the same 362 slot regions that hold no element.
+  - 1,138 slot regions own no map row. 776 of them hold elements only inside nested instance regions, so the tree places their rows above those elements.
+  - The review that raised this item counted 808 such slot regions. It also counted the 424 earlier snapshots under `mokly-viewer/diffs/` that comparisons use, which have no maps.
+  - Milestone 21 of `plans/element-inspection.md` builds the Layers model from the map, the region table, and the usage. Milestone 19 shows the tree.
+- **Problem:** The tree cannot place the row of a region without elements among the element rows. So the current data cannot build the design call. No rule says whether a slot that holds only text gets a row, and the choice between A and B depends on that answer too.
+- **Impact if no action:** Milestone 21 builds a row in the wrong place, or it drops an instance that the count line counts.
+- **Root question:** Where does the Layers tree place the row of a region that holds no element, such as an instance that renders nothing or a slot with only text?
+- **Options:**
+  - **A.** Place the row under the row of its enclosing region, after the element rows of that region, in usage order.
+    - It needs no new data.
+    - The row can stand away from its true place on the page.
+    - Effort: Small.
+  - **B.** The element map records, for each region that holds no element, its parent element and its position among the children of that parent. The tree then places the row exactly.
+    - A region whose own content is only nested regions with elements needs no record, because its row stands above its first element.
+    - It changes the stored map format before element maps reach `main`.
+    - The core writer changes: the tree walk `number_body` knows the parent and the position, and `region_table` builds the region records from the usage ranges.
+    - The map checks of every reader change: `validate_regions`, `crates/mokly-model/src/element_map_encoding.rs`, and the generated type `packages/model/src/generated/catalogue/ElementRegion.ts`.
+    - The tests and fixtures change: the five Rust test files that build `ElementRegion` tuples, the corpus `packages/viewer/tests/fixtures/element-maps/cases.json`, and the three core maps beside it.
+    - `crates/mkc-mokly-contract/fixtures/inventory.json` changes too, because it holds the SHA-256 of 10 element maps.
+    - The sections "Format" and "Valid Maps" of `docs/protocol/mokly-element-map.md` state the field. The page has 250 lines, the cap for a protocol page, so it splits.
+    - Effort: Medium.
+  - **C.** Each frame adapter reports the position from the rendered frame. It adds a new reply on the cross-origin wire. Effort: Large.
+- **Shared assumptions:**
+  - The tree is the one structure of the page in Inspect. Source: Cal's choice of 2026-12-03 that the Layers tree replaces the Components section and the keyboard path. It stays.
+  - An instance that renders nothing keeps a row. Source: the design call of 2026-12-03 above. Its reason stays, so no option drops it.
+  - No row shows text. Source: a design call of 2026-12-02 that the Layers page states: the map holds no text, and no text leaves the frame. It stays.
+- **Left out:**
+  - Guesses from source locations, because React renders and stories have none.
+  - No row for such an instance, because no click on the canvas can select it. The reader then could not reach its Props, which the Components section reached.
+  - A separate list for such instances, because Cal's choice of 2026-12-03 keeps one tree.
+- **Wider fix:** B. The map then holds the place of every region, so no rule of the tree has to guess a place.
+- **Previous examples:** None found.
+- **Related:**
+  - [region-placement-repeats-region-order.md](./region-placement-repeats-region-order.md): the same stored format. Its option D removes `placement` from each region, and B here adds data for each region that holds no element. Make one format change before `main` holds maps.
+  - [tag-checksum-work-bypasses-budget.md](./tag-checksum-work-bypasses-budget.md): the same stored format. Its options C and E change the map format too, so one format change can hold both.
+  - [region-key-form-and-owner-order-unchecked.md](./region-key-form-and-owner-order-unchecked.md): the same region table. Its option F removes the region table, where B here can keep its data, and it is a format change too. Choose the two together.
+  - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same stored format. Its option A changes the meaning of `tagChecksum` or adds a field, so one format change can hold both.
+  - [map-reader-skips-numbering-exclusions.md](./map-reader-skips-numbering-exclusions.md): the same rule list and the same corpus. Its option A adds two rules to section "Valid Maps" and cases to `cases.json`, as B here does. The map page has 250 lines, so the later of the two items splits the page.
+  - [layers-instance-copies-selection.md](./layers-instance-copies-selection.md): the same section "Rows" and the same Layers model. A copy of an instance that renders nothing is an empty region, so its row stands where the answer here says. Neither answer depends on the other.
+- **Recommendation:** B. It gives the exact place from build data before the map format ships. If a slot that holds only text gets no row, A is the cheaper fit.
+- **Action:** ask the user, because B adds a field to the stored element map format, and no requirement covers it.

@@ -1,0 +1,59 @@
+# One instance can render in several places
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-03, from the branch `calummoore/element-inspection-docs-m17-a2js`, pull request #697: the review of Milestone 17 of `plans/element-inspection.md`, which documents Browse, Inspect, and Layers.
+- **Location:** `docs/protocol/mokly-viewer-layers.md`, sections "Rows" (lines 105-117) and "Pointer And Keys" (lines 151-172), which exist only on the branch `calummoore/element-inspection-docs-m17-a2js` until it merges. `packages/viewer/src/shell/canvas_selection.ts:16-18` (`CanvasSelected`), `packages/viewer/src/shell/instance_box_model.ts:49-63` (`boundaryBox`), `packages/frame/src/probe/inspection.ts:111-130` (`__boxModel`) and lines 131-143 (`__scroll`), `docs/protocol/mokly-frame-adapter.md:150-151` (`scrollTo`), and the fixture `crates/mokly-graph/tests/fixtures/catalogue/specs/home.screen.html:31-35` with `crates/mokly-graph/tests/fixtures/catalogue/specs/components/card.component.html:19`.
+- **Reason:** No requirement says whether a selection in Inspect names an instance or one of its copies, and the recommended option adds the chosen copy to the selection.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Copy:** one rendered region of an instance, which a slot can render in several places with one instance key, as the fixture `slot-action` does.
+  - **Instance key:** the 64-hex digest that names one logical instance in the usage records of a view, the same for each copy of it.
+  - **Range:** one region of a composed page in the usage records, with its own id `r-n`, so that each copy of an instance has its own range.
+  - **Layers tree:** the tree at the top of Inspect in the right panel, which lists the component instances, elements, and slots of one frame's page.
+  - **Holding component:** the innermost component instance whose region holds an element or a nested instance on the page.
+- **Background:**
+  - In the Inspect tab of the right panel, a click on a frame selects a component instance or an element of its page, and Escape steps the selection up.
+  - The usage records allow copies: "Replaying a slot may place one logical instance several times". Repeated placements use separate range ids without extra instance keys (`docs/protocol/mokly-component-usage-records.md:46-47` and lines 54-55).
+  - The element map's region table tells the copies apart with the `placement` of each region (`docs/protocol/mokly-element-map.md:132-139`).
+  - The fixture `slot-action` is a button in the default slot of a card (`home.screen.html:31-35`). The card renders that slot twice (`card.component.html:19`). The test `repeated_slots_keep_one_input_and_separate_placements` in `crates/mokly-graph/tests/render_tests.rs:79-107` checks two ranges with one key.
+  - No view of the strict example build of 2026-12-03 at commit `630bd1b7f` repeats a region, so the example catalogue has no copies.
+  - The branch's Layers page puts a component row "above the top elements of each component region", so the tree gives each copy its own component row. A press on a row selects its instance, and the frame's page scrolls to the selection.
+  - The canvas selection holds a frame and an instance key, and nothing else (`canvas_selection.ts:16-18`). The route of a Used by link names an instance by its key (`packages/viewer/src/shell/workspace_usage.tsx:31`). The public selection `ViewerSelection` names no instance.
+  - The host API names an instance with `InstanceRef`, whose `key` is the instance key: in hover and click events, markers, the pick, highlights, and `scrollToInstance` (`packages/viewer/src/host/types.ts:24-35` and lines 87-89).
+  - A frame without element details is a frame whose adapter has no element methods, whose map is missing or invalid, or whose runtime check failed. Its clicks carry no element, and its tree shows component rows only.
+  - A frame scrolls to the first rendered range of a key (`docs/protocol/mokly-frame-adapter.md:150-151`, `inspection.ts:131-143`).
+  - Today the selection outline is the smallest rectangle that holds the boxes of every copy (`instance_box_model.ts:49-63`). A frame gives no box model for a key with more than one range (`inspection.ts:117-118`).
+  - Escape from a nested component selects its holding component. The usage ranges give the holding component of each copy.
+- **Problem:** When the reader presses the row of a second copy, the frame scrolls to the first copy. No rule says which row is marked, which copy the outlines draw, or where Escape goes. These can differ when two copies sit in different holding components.
+- **Impact if no action:** The reader chooses a copy and sees the frame jump to another one. Milestone 21 of `plans/element-inspection.md`, which builds the Layers model and Escape, then picks the rule.
+- **Root question:** When one instance renders in several places on a page, does a selection in Inspect point at the instance or at one copy?
+- **Options:**
+  - **A.** Mark every row of the selected key, and scroll to the first copy. Effort: Small.
+  - **B.** Keep the instance selected, and let the chosen row give the scroll target. The marked row, the outlines, and Escape keep the key. Effort: Medium.
+  - **C.** Make each copy selectable everywhere, canvas clicks included. It needs copy identity in the frame events and in the selection rules. Effort: Large.
+  - **D.** Keep the key as the selection, and keep the chosen copy beside it.
+    - A row gives its copy. A canvas click gives the copy that holds the clicked element.
+    - The marked row, the opened path, the outlines, the scroll, and Escape use that copy.
+    - Props, Used by, and the host events keep the key.
+    - A route, a host call, and a frame without element details take the first copy.
+    - No frame message changes.
+    - Effort: Medium.
+  - **E.** Give the frame's `scrollTo` an optional range id in wire version 6, with B or D. A frame without element details then also scrolls to the chosen copy. It must merge with wire version 6, because a later change of the frame messages waits for the next release window (`docs/protocol/mokly-format-versions.md:41-47`). Effort: Medium.
+- **Shared assumptions:**
+  - Each copy has its own row. Source: the section "Rows" of the branch's Layers page, which puts a component row above each component region. "One row for all copies" under **Left out** drops it.
+  - All copies share one instance key. Source: the usage records contract (`docs/protocol/mokly-component-usage-records.md:54-55`). It stays.
+  - Props, Used by, and the host API name an instance by its key. Source: the code (`workspace_usage.tsx:31`, `types.ts:24-35`). Only C changes it, for the canvas.
+- **Left out:**
+  - One row for all copies, because one row cannot stand at two places.
+  - One key for each copy, because it breaks the usage record rule that repeated placements keep one instance key.
+  - Passive rows for later copies, because the reader cannot choose them.
+- **Wider fix:** C. Every part of the shell then names the copy that the reader chose, canvas clicks included.
+- **Previous examples:** None found.
+- **Related:**
+  - [region-placement-repeats-region-order.md](./region-placement-repeats-region-order.md): the same data. The placement tells apart the regions of one kind and key, so it tells copies apart too. Its option D removes the stored placement, and region order still tells the copies apart, so neither answer depends on the other.
+  - [layers-region-without-elements.md](./layers-region-without-elements.md): the same section "Rows" and the same Layers model. A copy of an instance that renders nothing is an empty region, and that item sets where its row stands. Neither answer depends on the other.
+- **Recommendation:** D. It gives the scroll, the marked row, the outlines, and Escape one rule with data that the viewer already loads. C best protects the codebase, at Large effort.
+- **Action:** ask the user, because D adds the chosen copy to the selection, and no requirement covers it.

@@ -1,0 +1,40 @@
+# A modified click can stay in the viewer
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-03, from the branch `calummoore/element-inspection-docs-m17-a2js`, pull request #697: the review of Milestone 17 of `plans/element-inspection.md`, which documents Browse, Inspect, and Layers.
+- **Location:** `docs/protocol/mokly-navigation.md:212-221`, section "Enhanced Navigation And Safe Degradation", which moves to lines 152-161 when the branch `calummoore/element-inspection-docs-m17-a2js` merges. `packages/viewer/src/shell/frame_event_router.tsx:43-49` (`routeNavigation`, the condition at line 46). `packages/frame/src/navigation/target.ts:13-26` (`parseBrowsingTarget`) and `packages/frame/src/navigation/activation.ts:12-23` (`frameLinkActivation`). `plans/element-inspection.md:1195-1198`, the design call of 2026-12-02 in the design section "The canvas in each mode". `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By Tab", at lines 74-77, 121-125, and 136-139 of that branch. `tests/browser/browse_navigation_security.spec.ts:145-149` and `tests/browser/navigation_fixture.ts:31-32`.
+- **Reason:** The design call and the built router open different contexts for one gesture, and the option that matches the browser changes routing that `main` holds.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Marked link:** a catalogue link that the core marks, so that a frame reports its activation to the viewer as a `navigation` event.
+  - **Modified activation:** a click with Meta, Ctrl, or Shift held, or a middle-button `auxclick`, under the navigation contract.
+  - **Link target:** the browsing context that a link requests: `_self`, `_top`, `_parent`, `_blank`, or a name.
+  - **Inspect:** the tab of the right panel in which a click on the canvas selects, while the Browse tab lets a click act on the page.
+- **Background:**
+  - A design call of 2026-12-02 says: "in every mode, a modified or a middle click on a marked link opens its destination in a new tab. It selects nothing." Its reason: "the navigation contract requires it, the canvas stays as it is, and no selecting gesture uses a modifier."
+  - The navigation contract says that the parent enhancement handles each modified activation and each explicit non-self target. "A requested `_top` or `_parent` uses the normal outer route transition. When a new or named browsing context is requested, package-owned parent code opens the canonical Mokly URL with `noopener`." It does not say which rule wins when both apply.
+  - A marked link takes its target from its own `target`, or from the document's first `<base target>` (`docs/protocol/mokly-logical-links.md:18-21`). The frame reports the parsed target and the kind of activation (`target.ts:13-26`, `activation.ts:12-23`).
+  - The viewer's router opens a new context only for `_blank`, a named target, or a `_self` link with a modified or a middle activation (`frame_event_router.tsx:43-48`, the condition at line 46).
+  - Every other marked link, `_top` and `_parent` included, takes the outer route transition at line 49, also for a modified or a middle click. The viewer has routed in this way since commit `d7b0ac356` of 2026-09-16, and `main` holds the rule.
+  - A link to a path that the catalogue does not hold takes the outer route at lines 38-41, whatever its target and its click. For a path that names no current or removed entry, the shell shows the missing destination, or a controlled viewer emits a frame error (`docs/protocol/mokly-navigation.md:205-209`).
+  - The branch's canvas selection page lets the navigation contract set where the destination of a modified or a middle click opens, in every tab ("Clicks By Tab", lines 121-125 and 136-139).
+  - The browser spec "modified and explicit targets open only canonical parent-owned contexts" (`tests/browser/browse_navigation_security.spec.ts:64`) clicks the `_top` and `_parent` links of `tests/browser/navigation_fixture.ts:31-32` without a modifier, at lines 145-149. No test covers a modified click on them.
+- **Problem:** For a link with an explicit `_top` or `_parent` target, the design call and the built routing disagree.
+- **Impact if no action:** A reader who Ctrl-clicks such a link to keep their place in Inspect leaves the entry.
+- **Root question:** Which destination context wins when a link names one context and the reader's modified click asks for another?
+- **Options:**
+  - **A.** The link's explicit target wins, as built. The pages refer to the navigation contract, and the design call is corrected. Effort: Small.
+  - **B.** The modified or middle click wins and always opens a new tab, as browsers do. The navigation contract states it. Milestone 18 of `plans/element-inspection.md`, which builds Browse and Inspect in the shell, changes the router condition. It adds one browser step on the existing `_top` and `_parent` fixture. Effort: Small.
+- **Shared assumptions:**
+  - The frame reports the target and the kind of activation, and the viewer chooses the context. Source: the code (`frame_event_router.tsx:33-50`) and the type `FrameNavigation` (`docs/protocol/mokly-frame-adapter.md:39-47`). It stays.
+  - One rule holds in every tab. Source: the branch's canvas selection page, lines 121-125. A different order in each tab drops it, and **Left out** gives its reason.
+- **Left out:** A different order in each tab, because one gesture on one link would then open different contexts. Only two approaches exist, because the item chooses which of two rules wins.
+- **Wider fix:** None, because the item sets one rule.
+- **Previous examples:** None found.
+- **Related:**
+  - [inspect-protection-during-replacement.md](./inspect-protection-during-replacement.md): the same pages. Both items rest on the section "Clicks By Tab" of the canvas selection page and the section "Enhanced Navigation And Safe Degradation" of the navigation contract. Each answer can change one of them. Neither answer depends on the other.
+- **Recommendation:** B. It matches the browser and the design call, and it keeps the reader in Inspect.
+- **Action:** ask the user, because B changes built routing behaviour that is on `main`.
