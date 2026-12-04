@@ -1,6 +1,6 @@
 # Build And Publish Send Each View Through All Stages In One Pass
 
-Status: Active. On branch `calummoore/screen-capture-optimization-dtjg`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The performance orchestrator of workspace 4 manages the work since 2026-12-03. Decisions 2, 3, 4, and 5 wait for Cal.
+Status: Active. On branch `calummoore/screen-capture-optimization-dtjg`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The performance orchestrator of workspace 4 manages the work since 2026-12-03. Cal chose F for Decision 5 on 2026-12-04. Decisions 2, 3, and 4 wait for Cal, and they become follow-up items.
 
 `mokly build` and `mokly publish` run stage by stage. With Changes, the build
 renders every head view into a head capture. Then it prepares the base,
@@ -296,6 +296,7 @@ Open branches of the performance orchestrator change the same code.
 - **Related:** Decision 3: its option D records each root change. Milestone 4 measures how the views that only one side renders spread over a build, which shows whether G pays off. Milestone 6b waits for this answer.
 - **Recommendation:** F. It keeps all of C and gives the idle processes of the side that ends first to the other root, with no timer. On the E2B template it makes at most three root changes, about 8 s of sidecar time. G moves a process only when a run of one side's work outlasts a root change, about 220 renders for each moved process, and the spread measurement of Milestone 4 shows whether #709 has such runs. The first draft recommended C. G best protects the codebase.
 - **Action:** ask the user, because the options trade memory risk, speed, and code size, and no option is clearly best.
+- **Decision:** F, by Cal, on 2026-12-04: "31 = F". The performance orchestrator brought the question to Cal as its item 31 with the recommendation F. Milestone 6d implements it.
 
 ## Design
 
@@ -1021,6 +1022,76 @@ records of Decision 3.
       assertion that still holds.
 - [ ] Run the targeted tests of `mokly-cli`, the Node tests of the static
       build, and the infra test of the recording parser.
+
+## Milestone 6d: Option F of Decision 5
+
+Depends on: 6. Cal chose F on 2026-12-04. The performance orchestrator set
+the order: F with its tests, the runtime findings of review round 2, the
+low-capacity runs at one and two sidecars, a report of what F changes on the
+four-sidecar path of #709, and the official check only after Cal answers its
+item 32.
+
+Design of F, my calls of 2026-12-04 under Cal's choice:
+
+- The side scheduler replaces `PassReadLimit` in
+  `crates/mokly-compare/src/pass_read_limit.rs`. It is a pure state machine
+  under one mutex and one condvar, so that its rules have unit tests without
+  threads. Every read of the pass, also the head read of a view with no base
+  side, holds a permit of its side. A nested read keeps the thread's permit,
+  as today.
+- Shared mode, at a capture parallelism N of two or more: the limits of
+  today, half of N for the base, rounded down, and the rest for the head.
+  The one-way move: when one side has no reads left to start, the other side
+  gets one more read for each 220 reads that it still has to start, up to N.
+  One root change costs about 2.6 s of sidecar time, the time of about 220
+  renders, so a smaller rest does not pay for the change.
+- Exclusive mode, at N of one: one side owns the one read at a time. The
+  owner keeps it while it has a read to start. It hands it over when it has
+  none and the other side has a waiting read. A waiting read of the owner
+  with the smallest stream index starts first, so the window moves on.
+- The lead buffer: a thread that waits for a base permit while the head side
+  has a free permit, no waiting head read, and room in the buffer, reads the
+  head of the next view beyond the admitted views instead. It validates the
+  view, packs its document and closure, and keeps them by stream index. The
+  buffer stops new lead reads at 256 MiB of charge, the bound of the head
+  capture and its charge rule. When the window admits the view, its slot
+  takes the packed read instead of reading the head again. The slot uses the
+  document of the render cache when the cache still holds the head key.
+  Otherwise it restores the packed document and puts it into the render
+  cache when the base read has the same document key, so that the base read
+  renders nothing. Lead reads record the validation facts of the view, as a
+  slot read does.
+- At N of one, the lead buffer gives the rule of option C: the head side
+  reads ahead until the buffer is full or the head has no reads left, then
+  the base side takes over until it has no waiting read.
+- `review.compare-views` records `leadViews`, the number of lead reads, and
+  `leadPeakBytes`, the highest charge of the buffer, so that a timed build
+  shows how much of the pass went through the buffer.
+- Rejected: a separate lead thread, because the waiting threads already have
+  the time, and a new thread needs its own cancellation and context.
+
+- [ ] Record Cal's decision in the plan and in
+      `plans/follow-ups/view-pass-root-split.md`.
+  - Done on 2026-12-04.
+- [ ] Implement the side scheduler, the lead buffer, and the validation API
+      that packs a lead read and installs it in a slot, with unit tests of
+      each rule and an engine test of a pass at one worker that buffers views
+      and keeps the outputs of a pass without the buffer.
+- [ ] Make the docs changes of the "Done when" of
+      `plans/follow-ups/view-pass-root-split.md`, with
+      `docs/architecture/rust-core-builds.md`, the review timings page, and
+      the READMEs of `mokly-compare` and `mokly-graph`. Delete the item.
+- [ ] Add the runtime fixes of review round 2 to the same round.
+- [ ] Run the targeted tests, Clippy, the formatter, the Rust length lint,
+      and the `examples/basic` byte proof against `main`.
+- [ ] Run the low-capacity builds in one E2B sandbox: `main` and the pass at
+      `--sidecars 1` and at `--sidecars 2`. Report the wall times, the root
+      changes, and the byte comparisons. Merge condition: identical output,
+      and not clearly slower than `main` at either setting.
+- [ ] Report what F changes on the four-sidecar path of #709: the root
+      changes and the lead reads of one timed build.
+- [ ] Send the orchestrator the SHA only after Cal answers its item 32, with
+      the fix of its option D first when Cal chooses D.
 
 ## Milestone 7: Proof on Conductive with E2B
 
