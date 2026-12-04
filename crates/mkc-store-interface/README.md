@@ -48,14 +48,29 @@ traits (`MagicLinks`, `DesktopGrants`, `Sessions`, `RateLimits`) hold the one-us
 the sessions and the admission windows; `Sessions::touch` is the activity
 update that runs through `Store::autocommit`.
 
-The connect traits (`ConnectCodes`, `ConnectLinks`) hold the one-use connect
-code digests and the links of branch sandboxes, each bound to an opaque
-sandbox ID, its project and its branch. `ConnectCodes::connect_code` locks the
-code row until the transaction ends, and `consume_connect_code` reports
-whether it used an unused, unexpired code. `ConnectLinks` inserts a link
-offline, marks the current link of a sandbox replaced and reads the current
-link as `LinkState`. Apart from the replacement, no query changes a link after
-its insert yet.
+The connect traits (`ConnectCodes`, `ConnectLinks`, `ConnectSockets`,
+`ConnectReplicas`) hold the one-use connect code digests, the links of branch
+sandboxes and the heartbeats of the API replicas. Each code and each link is
+bound to an opaque sandbox ID, its project and its branch.
+`ConnectCodes::connect_code` locks the code row until the transaction ends,
+and `consume_connect_code` reports whether it used an unused, unexpired code.
+`ConnectLinks` inserts a link offline, marks the current link of a sandbox
+replaced and reads the current link as `LinkState`.
+
+`ConnectSockets` holds the queries of the link listener in `mkc-api`.
+`find_connect_token` looks up a link by the SHA-256 of its token and returns
+its `TokenLink`.
+`check_connect_link` reads the `LinkCheck` of a link: its replica, its last
+online change, whether a newer exchange replaced it and whether it or its
+sandbox ended. `claim_connect_socket` refreshes the heartbeat of a replica and
+claims a current link of a running sandbox for that replica. It returns the
+stored change time. That time and the replica are the version of the claim.
+`release_connect_socket` marks the link offline only while the replica and
+that time still match. The serve, branch and goodbye writes store the status
+lines of the socket, and the goodbye keeps its first time. `ConnectReplicas`
+writes the heartbeat of a replica. It marks offline the online links of each
+replica whose heartbeat is at or before a cutoff. It also sets the end time on
+the links whose sandbox ended.
 
 The GitHub traits own installation and repository bindings, one-use OAuth
 flow hashes, stable user identities, current branch and pull request
@@ -211,6 +226,7 @@ service.
 - [session.rs](./src/session.rs) — the `Sessions` queries, including `touch`, the conditional activity update that runs through `Store::autocommit`.
 - [auth_prune.rs](./src/auth_prune.rs) — `PruneBatch`, the row limit and statement timeout that bound one magic link, desktop grant, session or counter delete; the store caps them at 1,000 rows and five seconds.
 - [connect_code.rs](./src/connect_code.rs) and [connect_link.rs](./src/connect_link.rs) — `ConnectCodes`, the insert, locking read and conditional consumption of one-use connect code digests, and `ConnectLinks`, the link insert, the replacement of the current link of a sandbox and the `LinkState` read with its typed `ServeState`.
+- [connect_socket.rs](./src/connect_socket.rs) and [connect_replica.rs](./src/connect_replica.rs) — `ConnectSockets`, the token lookup, the check read, the versioned claim and release and the status writes of the link listener, with the `TokenLink` and `LinkCheck` records, and `ConnectReplicas`, the replica heartbeat, the stale sweep and the end of the links of ended sandboxes.
 - [organization.rs](./src/organization.rs) — `Organizations` with `OrganizationLookup`, the slug-resolved read that reports a retired spelling, and `seat_counts`, the per-kind count of distinct billable users that the billing read and the seat worker share.
 - [project.rs](./src/project.rs), [member.rs](./src/member.rs), [grant.rs](./src/grant.rs) and [token.rs](./src/token.rs) — `Projects` with `ProjectLookup`, `Members`, `Grants` and `Tokens`, the project, membership, direct-grant and publishing-token records that the platform service in `mkc-api` owns.
 - [integration.rs](./src/integration.rs) and [github_installation.rs](./src/github_installation.rs) — `Integrations`, the persisted provider account of a user or organization, and `GitHubInstallations` with `InstallationState`.
@@ -232,7 +248,7 @@ service.
 - [Cloud builds](../../docs/protocol/cloud/cloud-builds.md)
 - [Platform model](../../docs/protocol/cloud/platform-model.md)
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md)
-- [Connected machines](../../docs/protocol/cloud/connected-machines.md)
+- [Connected machines](../../docs/protocol/cloud/connected-machines.md) and the [Mokly connect link](../../docs/protocol/mokly-connect-link.md)
 - [GitHub App](../../docs/protocol/cloud/github-app.md)
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Retention](../../docs/protocol/cloud/retention.md)

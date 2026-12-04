@@ -8,6 +8,8 @@ mod admission_tests;
 mod exchange_tests;
 #[path = "connect/fixture.rs"]
 mod fixture;
+#[path = "connect/listener/mod.rs"]
+mod listener_tests;
 #[path = "connect/refusal_tests.rs"]
 mod refusal_tests;
 #[path = "connect/rollback_tests.rs"]

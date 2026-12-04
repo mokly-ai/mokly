@@ -107,6 +107,43 @@ the OpenAPI document marks `exchangeConnectCode` deferred and the
 router answers it with 503 `operation-unavailable`. No route calls
 `exchange`, and no production code calls `create_code`, yet.
 
+The public `connect::link` module holds `LinkListener`, the host listener of
+the connect sockets of one replica. `ConnectLinkListener::from_store` builds
+it over the store. The application factory composes one listener for each
+`Application`, with a new replica ID. `upgrade` checks the WebSocket upgrade
+headers and the bearer token, and it looks up the SHA-256 of the token. It
+then answers 101 and runs the host role of
+[`mokly-link`](../mokly-link/README.md) on the upgraded connection. An unknown
+token, and the token of an ended link or sandbox, get
+`UpgradeError::TokenRefused`. The token of a replaced link still gets 101,
+and its socket then closes with 4409. `TokenRefused` has no
+[REST reason](../../docs/protocol/cloud/rest-api.md#connect-routes) yet, so the
+OpenAPI document marks `openConnectLink` deferred and the router answers it
+with 503 `operation-unavailable`. No router branch calls `upgrade` yet.
+
+Each socket claims its link row for its replica. The stored replica and
+change time of the row are the version of the claim. The socket writes the
+serve, branch and goodbye lines of its status channel to the row. It opens the
+runner channel only when the listener has a `RunnerHandler`. The production
+composition sets no handler yet. Every 30 seconds, the socket runs
+[the link's own check](../../docs/protocol/cloud/connected-machines.md#the-links-own-check).
+The check closes the socket with 4403 `sandbox ended` or `project deleted`,
+with 4409 `replaced by a newer exchange`, or with 1001 when another socket or
+the stale sweep took the claim. A check that cannot read the database keeps
+the socket open. A new socket of the same link on the same replica closes the
+earlier socket with 1001. When a socket ends, it releases its claim. Its link
+then goes offline, unless a newer claim holds the row.
+
+`maintain` runs beside the worker loops. Every 30 seconds, it writes the
+heartbeat of the replica. It then marks offline the links of each replica
+with no heartbeat for 90 seconds, and it ends the links whose sandbox ended.
+
+`screen` sends one screen request to a link that this replica holds. It
+removes the `Cookie`, `Authorization`, `Forwarded`, `Proxy-*` and `Host`
+headers and the connection-specific headers, but it keeps `TE: trailers`. A
+link that this replica does not hold gets `ScreenError::NotHeld`. No
+production code calls `screen` yet.
+
 The optional GitHub integration adds PKCE sign-in, installation linking and
 listing, repository listing and signed webhook acceptance; the durable
 delivery worker runs in the API process and coordinates across replicas
@@ -157,6 +194,10 @@ A claim that returns after the stop handles its attempt in the blocking task.
 Another replica can resume publish in the same attempt. The API logs a warning
 if the hand-off reaches its time limit.
 See [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover).
+Beside the build hand-off, the connect link listener closes each of its
+sockets with 1001. A socket that opens after the stop also closes with 1001
+at once. The listener waits up to 10 seconds for its sockets to end, and it
+logs a warning if that time ends first.
 
 Signed default-branch pushes and eligible PR actions schedule in the same
 transaction as their stored observations. Webhook, request and setup triggers
@@ -385,8 +426,8 @@ setting or test detection that selects the fake runner. The
 - [preview_seed/factory.rs](./src/preview_seed/factory.rs) and [preview_seed/service.rs](./src/preview_seed/service.rs) — `PreviewSeedFactory` and `PreviewSeeder`, the configuration guard, shared server composition and ordered one-time seed.
 - [preview_seed/identity.rs](./src/preview_seed/identity.rs), [preview_seed/upload.rs](./src/preview_seed/upload.rs) and [preview_seed/retry.rs](./src/preview_seed/retry.rs) — sample identity actions, captured ingestion and the injected storage retry budget.
 - [publishing_storage.rs](./src/publishing_storage.rs) — shared local and GCS composition for immutable content and replaceable seed objects.
-- [application.rs](./src/application.rs) — `ApplicationFactory`, `SystemApplicationFactory` and `ConfiguredApplicationFactory`, the composition root that migrates, connects the store, selects the mailer, composes every service and worker and returns the `Application` that serves; the configured factory takes an injected `GitHubProviderFactory`, `BillingProviderFactory` and `BuildProviderFactory` for embedded use, and the `WorkerIntervals` of its worker loops.
-- [application_server.rs](./src/application_server.rs) — the `Application` implementation, which serves the router and runs every worker. `serve` binds the `bind` setting. `serve_on` serves a listener that the caller bound.
+- [application.rs](./src/application.rs) — `ApplicationFactory`, `SystemApplicationFactory` and `ConfiguredApplicationFactory`, the composition root that migrates, connects the store, selects the mailer, composes every service and worker and one connect link listener with a new replica ID, and returns the `Application` that serves; the configured factory takes an injected `GitHubProviderFactory`, `BillingProviderFactory` and `BuildProviderFactory` for embedded use, and the `WorkerIntervals` of its worker loops.
+- [application_server.rs](./src/application_server.rs) — the `Application` implementation, which serves the router and runs every worker. `serve` binds the `bind` setting. `serve_on` serves a listener that the caller bound. It runs the connect link listener's `maintain` beside the worker loops, and its `shut_down` beside the build hand-off after the shutdown request.
 - [contract/document.rs](./src/contract/document.rs) — `ApiDoc` merges the area contracts, schema adapters, security schemes and deferred types.
 - [contract/parameters.rs](./src/contract/parameters.rs) — shared header and pagination parameters for the operation stubs.
 - [contract/responses.rs](./src/contract/responses.rs) — the shared `ErrorResponse` component for standard operation failures.
@@ -412,6 +453,13 @@ setting or test detection that selects the fake runner. The
 - [connect/exchange.rs](./src/connect/exchange.rs) — the one transaction that locks and checks the code, checks the project and the branch of the checkout, replaces the earlier link of the sandbox, stores the new link and uses the code.
 - [connect/input.rs](./src/connect/input.rs), [connect/views.rs](./src/connect/views.rs) and [contract/connect.rs](./src/contract/connect.rs) — `ExchangeRequest`, the strict exchange body, `LinkGrant`, its answer, and the deferred `exchangeConnectCode` contract that takes its schemas from both.
 - [connect_tests.rs](./tests/connect_tests.rs), with its modules in [tests/connect/](./tests/connect/) — direct `ConnectService` exchanges against Postgres: the order of the refusals, the peer window, the exclusive expiry, one code sent by two exchanges at once, the replacement of the earlier link, and the rollback of an exchange that fails after its first write.
+- [connect/link/mod.rs](./src/connect/link/mod.rs) and [connect/link/handshake.rs](./src/connect/link/handshake.rs) — `LinkListener` with `RunnerHandler`, `HeldLink` and `LinkTimings`, and `ConnectLinkListener`: `from_store` builds the listener, and `upgrade` checks the request, looks up the token, answers 101 and starts the socket task; [connect/link/error.rs](./src/connect/link/error.rs) holds `UpgradeError` and `ScreenError`.
+- [connect/link/task.rs](./src/connect/link/task.rs), [connect/link/registry.rs](./src/connect/link/registry.rs) and [connect/link/check.rs](./src/connect/link/check.rs) — the socket task, which wraps the upgraded connection with `mokly_link::socket::server` and runs it from the host connection to the release of its claim, the local registry that closes the earlier socket of a link, and the periodic check that chooses the close code.
+- [connect/link/status.rs](./src/connect/link/status.rs) and [connect/link/channels.rs](./src/connect/link/channels.rs) — the status channel that writes changed status lines to the link row, and the runner channel, with the backoff that both channels use before they open again.
+- [connect/link/maintenance.rs](./src/connect/link/maintenance.rs) — `maintain`, the heartbeat, stale sweep and end step every 30 seconds, and `shut_down`, the bounded close of every socket.
+- [connect/link/screen.rs](./src/connect/link/screen.rs) — `screen`, which removes the reader and connection headers and sends the request on a held link.
+- [connect/link/records.rs](./src/connect/link/records.rs) — `LinkRecords` and `StoreLinkRecords`, the blocking store boundary of the listener: each read runs through `Store::read` and each write through `Store::autocommit`, on the blocking pool.
+- [tests/connect/listener/](./tests/connect/listener/) — the Postgres test, a module of `connect_tests.rs`, that runs the host and machine roles of `mokly-link` over loopback through a test-only upgrade route: screen streaming and header removal, the status and runner channels, claims across sockets and replicas, shutdown, and the close of a link that a newer exchange replaced, whose sandbox ended or whose project was deleted.
 - [health.rs](./src/health.rs) — `DatabaseHealth`, the migration readiness read at startup and after a five-second cache expiry; concurrent callers share one refresh.
 - [error.rs](./src/error.rs) — `ApiError`, the one point that maps authentication, platform, store, upload, GitHub and build outcomes to the `rpc-error` envelope, with the delegated [github_error.rs](./src/github_error.rs), [upload_error.rs](./src/upload_error.rs) and [build_error.rs](./src/build_error.rs) reason catalogues; `UploadError::UnsupportedVersion` carries the fixed 426 message.
 - [error_data.rs](./src/error_data.rs) — the typed `data` of conflict and precondition refusals; [contract/reason_data.rs](./src/contract/reason_data.rs) pairs each type with the reasons that carry it, and [contract/error.rs](./src/contract/error.rs) documents the envelope as one closed variant per data type, keyed by `reason`.

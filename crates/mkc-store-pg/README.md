@@ -52,6 +52,18 @@ starts offline, the replacement sets the replacement time of the current link
 of a sandbox, and the state read maps the stored serve columns to the typed
 `ServeState`.
 
+`connect_sandbox.rs` holds the one SQL predicate for the end of a sandbox. No
+sandbox record exists yet, so a sandbox counts as ended when its current link
+has an end time. No production code sets the end time of a link yet. The token lookup, the check, the claim and the end step take
+the end of a sandbox only from this predicate. The claim refreshes the replica
+heartbeat and claims the link row in one statement. Each claim stores a later
+change time than the row holds, also when the clock moves back. The release
+changes the row only when the replica and the claim time still match. The
+serve write replaces the four serve columns, and the goodbye write keeps the
+first goodbye time. A heartbeat never moves the stored heartbeat back. The
+sweep locks the stale heartbeat rows before it marks their links offline. The
+end step sets the end time on each link of an ended sandbox that has none yet.
+
 The publication modules enforce the conditional lifecycle transitions, the
 ready-identity uniqueness, exact path-to-hash reads, one-use grants and
 incarnation-fenced collection. Blob rows are keyed by project and hash, so
@@ -211,7 +223,9 @@ and provider calls stay in the service.
 - [desktop_grant.rs](./src/desktop_grant.rs) — desktop grant insertion, `SELECT FOR UPDATE` for service-owned challenge checks, conditional unused and unexpired consumption, and expiry-based pruning.
 - [desktop_grant_tests.rs](./tests/desktop_grant_tests.rs) — Postgres concurrency, expiry, inherited deadline, replay and inclusive retention checks in isolated schemas.
 - [connect_code.rs](./src/connect_code.rs) and [connect_link.rs](./src/connect_link.rs) — the connect code insert, `SELECT FOR UPDATE` read and conditional one-use consumption, and the link insert, the replacement of the current link of a sandbox and the read of its state.
+- [connect_socket.rs](./src/connect_socket.rs), [connect_replica.rs](./src/connect_replica.rs) and [connect_sandbox.rs](./src/connect_sandbox.rs) — the token lookup, the check read, the claim that refreshes the heartbeat in the same statement, the versioned release and the status writes; the heartbeat upsert, the stale sweep and the end step; and `sandbox_ended`, the one SQL predicate for the end of a sandbox.
 - [connect_tests.rs](./tests/connect_tests.rs) — Postgres checks of the code row lock, one-use consumption before the exclusive deadline, the replacement of the current link and the mapping of each stored serve state.
+- [listener_tests.rs](./tests/connect/listener_tests.rs), a module of `connect_tests.rs` that shares its [fixture](./tests/connect/fixture.rs) — Postgres checks of the claim versions, the fenced release, the status writes, the lifecycle flags of the token lookup and the check, the heartbeat boundary of the sweep and the end step.
 - [session.rs](./src/session.rs) — session rows and `touch`, one conditional UPDATE whose predicate rechecks staleness, run through `Store::autocommit`.
 - [auth_prune.rs](./src/auth_prune.rs), [magic_link_retention.sql](./src/magic_link_retention.sql), [desktop_grant_retention.sql](./src/desktop_grant_retention.sql), [session_retention.sql](./src/session_retention.sql) and [rate_limit_retention.sql](./src/rate_limit_retention.sql) — `configure_batch`, which sets the transaction-local `statement_timeout` of a `PruneBatch` and caps its row limit at 1,000, and the bounded authentication deletes that each remove at most that many eligible rows.
 - [organization.rs](./src/organization.rs) — organization rows and `claim_slug`, which claims the registry row before the write; a claim is current when it equals the stored slug, so no current flag exists. `seat_counts` is the one statement that counts distinct active users by their strongest role.
@@ -238,7 +252,7 @@ and provider calls stay in the service.
 - [Cloud builds](../../docs/protocol/cloud/cloud-builds.md)
 - [Platform model](../../docs/protocol/cloud/platform-model.md)
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md)
-- [Connected machines](../../docs/protocol/cloud/connected-machines.md)
+- [Connected machines](../../docs/protocol/cloud/connected-machines.md) and the [Mokly connect link](../../docs/protocol/mokly-connect-link.md)
 - [GitHub App](../../docs/protocol/cloud/github-app.md)
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Retention](../../docs/protocol/cloud/retention.md)

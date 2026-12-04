@@ -1,0 +1,68 @@
+//! Replica heartbeats and bulk updates for stale replicas and ended sandboxes.
+
+use chrono::{DateTime, Utc};
+use diesel::dsl::sql;
+use diesel::prelude::*;
+use diesel::sql_types::{self, Bool, Timestamptz};
+use mkc_db::schema::connect::{connect_links, connect_replicas};
+use mkc_store_interface::connect_replica::ConnectReplicas;
+use mkc_store_interface::error::{ErrorResultExt, Result};
+use uuid::Uuid;
+
+use crate::connect_sandbox::sandbox_ended;
+use crate::connect_socket::greatest;
+use crate::queries::PgQueries;
+
+pub(crate) const HEARTBEAT_UPSERT: &str = "INSERT INTO connect_replicas (id, heartbeat_at)
+    VALUES ($1, $2) ON CONFLICT (id) DO UPDATE
+    SET heartbeat_at = GREATEST(connect_replicas.heartbeat_at, EXCLUDED.heartbeat_at)";
+
+impl ConnectReplicas for PgQueries<'_> {
+    fn heartbeat_connect_replica(&mut self, replica_id: Uuid, now: DateTime<Utc>) -> Result<()> {
+        diesel::sql_query(HEARTBEAT_UPSERT)
+            .bind::<sql_types::Uuid, _>(replica_id)
+            .bind::<Timestamptz, _>(now)
+            .execute(self.connection)
+            .context("write connect replica heartbeat")?;
+        Ok(())
+    }
+
+    /// Lock stale heartbeat rows before clearing links. A concurrent heartbeat
+    /// can refresh the row before the sweep decides whether it is stale.
+    fn sweep_stale_connect_links(
+        &mut self,
+        stale_at_or_before: DateTime<Utc>,
+        now: DateTime<Utc>,
+    ) -> Result<Vec<Uuid>> {
+        let stale_replicas = connect_replicas::table
+            .filter(connect_replicas::heartbeat_at.le(stale_at_or_before))
+            .order(connect_replicas::id)
+            .select(connect_replicas::id.nullable())
+            .for_share();
+        diesel::update(
+            connect_links::table
+                .filter(connect_links::online)
+                .filter(connect_links::replica_id.eq_any(stale_replicas)),
+        )
+        .set((
+            connect_links::online.eq(false),
+            connect_links::replica_id.eq(None::<Uuid>),
+            connect_links::online_changed_at.eq(greatest(now, connect_links::online_changed_at)),
+        ))
+        .returning(connect_links::id)
+        .get_results(self.connection)
+        .context("sweep stale connect links")
+    }
+
+    fn end_sandbox_connect_links(&mut self, now: DateTime<Utc>) -> Result<Vec<Uuid>> {
+        diesel::update(
+            connect_links::table
+                .filter(connect_links::ended_at.is_null())
+                .filter(sql::<Bool>(sandbox_ended())),
+        )
+        .set(connect_links::ended_at.eq(now))
+        .returning(connect_links::id)
+        .get_results(self.connection)
+        .context("end connect links of ended sandboxes")
+    }
+}

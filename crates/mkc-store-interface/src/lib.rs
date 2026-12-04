@@ -20,6 +20,8 @@ pub mod build_log;
 pub mod build_state;
 pub mod connect_code;
 pub mod connect_link;
+pub mod connect_replica;
+pub mod connect_socket;
 pub mod desktop_grant;
 pub mod error;
 pub mod grant;

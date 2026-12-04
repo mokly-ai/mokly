@@ -25,6 +25,7 @@ use mkc_publications::build_scheduler::DatabaseBuildScheduler;
 use mkc_publications::build_worker::service::BuildWorker;
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime;
+use mokly_link::host::LinkHost;
 use tokio::net::TcpListener;
 
 use crate::billing::service::{BillingService, BillingServiceConfig, DatabaseBillingService};
@@ -32,6 +33,7 @@ use crate::billing_providers::{BillingProviderFactory, SystemBillingProviderFact
 use crate::build_providers::{BuildProviderFactory, SystemBuildProviderFactory};
 use crate::builds::service::{BuildsApi, BuildsService};
 use crate::check_runtime::CheckDelivery;
+use crate::connect::link::{ConnectLinkListener, LinkListener, LinkTimings};
 use crate::dispatch::{ApiDispatcher, Dispatcher};
 use crate::error::{ApiErrorResultExt, Result};
 use crate::github_composition::{GitHubComposer, GitHubComposition};
@@ -92,6 +94,7 @@ pub(crate) struct ApiApplication {
     pub(crate) github_worker: Option<Arc<dyn DeliveryWorker>>,
     pub(crate) billing_worker: Option<Arc<dyn BillingDeliveryWorker>>,
     pub(crate) seat_worker: Option<Arc<dyn SeatReconciler>>,
+    pub(crate) link_listener: Arc<dyn LinkListener>,
     pub(crate) upload: Arc<dyn UploadHandler>,
     pub(crate) intervals: WorkerIntervals,
 }
@@ -252,6 +255,14 @@ impl ConfiguredApplicationFactory {
             app_origin: settings.app_origin.clone(),
         });
 
+        let link_listener = Arc::new(ConnectLinkListener::from_store(
+            store,
+            runtime.clone(),
+            runtime.id(),
+            Arc::new(LinkHost),
+            LinkTimings::default(),
+            None,
+        ));
         let preview_seed =
             SystemSeedComposer.compose(auth.clone(), platform.clone(), &publishing, runtime);
         Ok(ApiApplication {
@@ -275,6 +286,7 @@ impl ConfiguredApplicationFactory {
             build_reconciler: integration.reconciler,
             billing_worker,
             seat_worker,
+            link_listener,
             upload: publishing.upload,
             intervals: self.intervals,
         })

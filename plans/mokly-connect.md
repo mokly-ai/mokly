@@ -933,22 +933,66 @@ Depends on: 4, 7
 
 - [ ] Accept `GET /v1/connect/link` in `mkc-api` with the link token, and
       start the host role of `mokly-link`.
-- [ ] Write the online state and the goodbye to the link row, write the
+      Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+  - [x] Build the upgrade handler with the checks of the connected
+        machines page and the host role on the upgraded socket, and add
+        `openConnectLink` to the OpenAPI document as deferred, so that the
+        router answers it with 503 `operation-unavailable`.
+        Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+  - [ ] Give the refused link token the reason of decision 201, connect the
+        handler to the router, mark the operation implemented, and test the
+        answers of the route over HTTP. Waits for decision 201.
+        Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+- [x] Write the online state and the goodbye to the link row, write the
       heartbeat of each replica, and add the sweeper of the links of stale
       replicas. The sweeper also ends each link whose sandbox record ended,
       online or offline, because only the replica that holds a socket runs
       the link's own check. A lost sandbox has no socket (my call of
       2026-12-04, from the options check of decision 202).
-- [ ] Check every 30 seconds that the link's sandbox record runs, and close
+      Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+- [x] Check every 30 seconds that the link's sandbox record runs, and close
       the link with its reason when the record ends. Needed by agents-panel
       Milestone 9.
-- [ ] Add the seams that the agents panel uses: a runner handler that takes
+      Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+- [x] Add the seams that the agents panel uses: a runner handler that takes
       the runner transport of a link, and a function that sends one screen
       request to the serve of a link. Needed by agents-panel Milestones 10
       and 12.
-- [ ] Test with the machine role of `mokly-link` in the same process: a
+      Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+- [x] Test with the machine role of `mokly-link` in the same process: a
       screen request, a declined runner channel, an ended record, and a
       closed socket.
+      Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+
+My calls of 2026-12-04, made while Milestone 8 built the listener:
+
+- The upgrade runs the WebSocket of `mokly-link` on the upgraded HTTP
+  connection. Reason: the API then has no second WebSocket library, and it
+  keeps the message limit and the close rules that both roles share.
+- The stored replica and change time of the online state are the version of
+  a claim. A socket marks its link offline only over its own claim. Reason:
+  an earlier socket then never marks offline a link that a newer socket
+  holds, and the table needs no new column.
+- The token of a replaced link still opens a socket, which closes at once
+  with 4409. Reason: the upgrade table admits a token whose sandbox record
+  runs, and the machine then prints why it ends.
+- A socket closes with 1001 when a newer socket of its link takes over, on
+  the same replica or another, or when the sweeper cleared its claim.
+  Reason: the pages name no code for this case, and 1001 makes a machine
+  that still reads the socket reconnect.
+- One runner handler for each replica receives the runner channel of each
+  link that the replica holds. Reason: only the holding replica knows when
+  it holds a link, so the agents panel registers its handler once.
+- The replica that holds an earlier socket closes it with 4409 at its next
+  check, at most 30 seconds after the exchange. Reason: the exchange can run
+  on another replica, and the notices of Milestone 10 can make it faster.
+- A socket whose claim cannot be written closes with 1001. Reason: a working
+  link that shows offline could get its sandbox treated as lost.
+- On `SIGTERM`, the API waits at most 10 seconds for the closes, beside the
+  build hand-off.
+
+Evidence of the branch: `.context/mokly-connect/m8/checks.md` in its
+workspace.
 
 ## Milestone 9: Replicas and Kubernetes
 

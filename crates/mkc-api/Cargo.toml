@@ -65,6 +65,12 @@ unimock = "0.6.8"
 flate2 = "1.1.10"
 base64 = "0.23.1"
 semver = "1.0.28"
+hyper = "1.12.0"
+ring = "0.17.14"
+futures-util = "0.3.34"
+hyper-util = { version = "0.1.21", features = ["tokio"] }
+tokio-util = { version = "0.7.20", features = ["rt"] }
+mokly-link = { workspace = true }
 
 [lints]
 workspace = true
@@ -82,7 +88,7 @@ tiny_http = "0.12.0"
 unimock = "0.6.8"
 tower = { version = "0.5.3", features = ["util"] }
 http-body = "1.1.0"
-futures-util = "0.3.34"
+mokly-link = { workspace = true, features = ["mock"] }
 tokio = { version = "1.53.1", features = ["test-util"] }
 regex = "1.13.1"
 jsonschema = { version = "0.59.0", default-features = false }

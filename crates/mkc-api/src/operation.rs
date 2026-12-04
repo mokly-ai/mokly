@@ -60,6 +60,9 @@ pub(crate) enum Operation {
     /// Exchange a branch sandbox's code for a link grant.
     #[serde(rename = "exchangeConnectCode")]
     ExchangeConnectCode,
+    /// Upgrade a sandbox link to its WebSocket.
+    #[serde(rename = "openConnectLink")]
+    OpenConnectLink,
     #[serde(rename = "connectGitHub")]
     ConnectGitHub,
     #[serde(rename = "startGitHubSignIn")]

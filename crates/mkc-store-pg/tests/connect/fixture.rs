@@ -1,0 +1,97 @@
+//! Isolated Postgres project and connect records for store tests.
+
+use std::sync::Arc;
+
+use chrono::{DateTime, Utc};
+use mkc_db::migration::{DieselMigrations, MigrationRunner};
+use mkc_domain::ids::{OrganizationId, ProjectId};
+use mkc_domain::values::{Plan, Visibility};
+use mkc_store_interface::connect_code::ConnectCode;
+use mkc_store_interface::connect_link::{ConnectLink, ConnectPlatform};
+use mkc_store_interface::organization::Organization;
+use mkc_store_interface::project::Project;
+use mkc_store_interface::store::{Callback, Store};
+use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
+use mkc_store_pg::runtime::SystemRuntime;
+use mkc_test_pg::scratch_schema::ScratchSchema;
+use uuid::Uuid;
+
+pub(super) const PROJECT: ProjectId = ProjectId(Uuid::from_u128(1));
+const WORKSPACE: OrganizationId = OrganizationId(Uuid::from_u128(2));
+pub(super) const SANDBOX: Uuid = Uuid::from_u128(3);
+pub(super) const FIRST_LINK: Uuid = Uuid::from_u128(4);
+pub(super) const SECOND_LINK: Uuid = Uuid::from_u128(5);
+pub(super) const REPLICA: Uuid = Uuid::from_u128(6);
+
+pub(super) fn time(value: &str) -> DateTime<Utc> {
+    value.parse().unwrap()
+}
+
+pub(super) fn now() -> DateTime<Utc> {
+    time("2026-12-04T12:00:00Z")
+}
+
+pub(super) fn database() -> Option<(Arc<dyn Store>, ScratchSchema)> {
+    let schema = ScratchSchema::create("connect_store")?;
+    DieselMigrations.migrate(schema.scoped_url()).unwrap();
+    let store = PgStoreFactory {
+        runtime: Arc::new(SystemRuntime),
+    }
+    .connect(schema.scoped_url())
+    .unwrap();
+    store
+        .transaction(&mut Callback(&mut |queries| {
+            queries.insert_organization(&Organization {
+                id: WORKSPACE,
+                name: "Acme".into(),
+                slug: "acme".parse().unwrap(),
+                version: 1,
+                created_at: now(),
+                plan: Plan::Free,
+            })?;
+            queries.insert_project(&Project {
+                id: PROJECT,
+                organization_id: WORKSPACE,
+                name: "Widgets".into(),
+                slug: "widgets".parse().unwrap(),
+                repository: "acme/widgets".into(),
+                config_path: "mokly.config.json".into(),
+                visibility: Visibility::Private,
+                require_approval: false,
+                automatic_builds: false,
+                version: 1,
+            })
+        }))
+        .unwrap();
+    Some((store, schema))
+}
+
+pub(super) fn code(digit: char, expires_at: DateTime<Utc>) -> ConnectCode {
+    ConnectCode {
+        code_hash: digit.to_string().repeat(64),
+        sandbox_id: SANDBOX,
+        project_id: PROJECT,
+        branch: "topic/work".into(),
+        created_at: now(),
+        expires_at,
+        used_at: None,
+    }
+}
+
+pub(super) fn link(id: Uuid, created_at: DateTime<Utc>) -> ConnectLink {
+    ConnectLink {
+        id,
+        sandbox_id: SANDBOX,
+        project_id: PROJECT,
+        branch: "topic/work".into(),
+        token_hash: format!("{:064x}", id.as_u128()),
+        link_version: 1,
+        mokly_version: "1.2.3".into(),
+        platform: ConnectPlatform::Macos,
+        machine_label: "sandbox".into(),
+        checkout_id: "0123456789abcdef".into(),
+        head_sha: "0123456789abcdef0123456789abcdef01234567".into(),
+        checkout_branch: Some("topic/work".into()),
+        created_at,
+    }
+}

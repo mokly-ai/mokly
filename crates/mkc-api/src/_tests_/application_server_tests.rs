@@ -1,4 +1,4 @@
-//! API stop ordering while HTTP drains and build hand-off finishes.
+//! API stop ordering while HTTP, builds and links finish.
 
 use std::cell::Cell;
 
@@ -16,6 +16,8 @@ async fn shutdown_signals_builds_during_http_drain_and_waits_for_handoff() {
     let (finish_request, request) = oneshot::channel::<()>();
     let (finish_handoff, handoff) = oneshot::channel::<()>();
     let (builds_stopping, stopping) = oneshot::channel::<()>();
+    let (links_stopping, links_close_started) = oneshot::channel::<()>();
+    let (finish_link_close, link_close) = oneshot::channel::<()>();
     let (request_closed, closed) = oneshot::channel::<()>();
     let request_open = Cell::new(false);
     let serving = async {
@@ -36,7 +38,12 @@ async fn shutdown_signals_builds_during_http_drain_and_waits_for_handoff() {
         assert_eq!(signal_received.send(()), Ok(()));
         Ok(())
     };
-    let serve = serve_with_handoff(shutdown.clone(), signal, serving, builds);
+    let links = async {
+        assert!(request_open.get());
+        assert_eq!(links_stopping.send(()), Ok(()));
+        assert_eq!(link_close.await, Ok(()));
+    };
+    let serve = serve_with_handoff(shutdown.clone(), signal, serving, builds, links);
     tokio::pin!(serve);
     assert!(poll!(serve.as_mut()).is_pending());
     assert!(request_open.get());
@@ -54,6 +61,10 @@ async fn shutdown_signals_builds_during_http_drain_and_waits_for_handoff() {
         result = &mut serve => panic!("the server must stay open during hand-off: {result:?}"),
         stopped = stopping => assert_eq!(stopped, Ok(())),
     }
+    tokio::select! {
+        result = &mut serve => panic!("the server must stay open while links close: {result:?}"),
+        started = links_close_started => assert_eq!(started, Ok(())),
+    }
 
     assert_eq!(finish_request.send(()), Ok(()));
     tokio::select! {
@@ -65,5 +76,10 @@ async fn shutdown_signals_builds_during_http_drain_and_waits_for_handoff() {
     assert!(!request_open.get());
 
     assert_eq!(finish_handoff.send(()), Ok(()));
+    assert!(
+        poll!(serve.as_mut()).is_pending(),
+        "link closes must still hold shutdown open"
+    );
+    assert_eq!(finish_link_close.send(()), Ok(()));
     assert!(serve.await.is_ok());
 }

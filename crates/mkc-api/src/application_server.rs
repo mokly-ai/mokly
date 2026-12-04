@@ -101,9 +101,13 @@ impl ApiApplication {
                 () = check_worker.run() => Ok(()),
                 () = billing_worker.run() => Ok(()),
                 () = seat_worker.run() => Ok(()),
+                () = self.link_listener.maintain() => Ok(()),
             }
         };
-        serve_with_handoff(shutdown, wait_for_signal(), serving, builds.run()).await
+        serve_with_handoff(shutdown, wait_for_signal(), serving, builds.run(), async {
+            self.link_listener.shut_down().await;
+        })
+        .await
     }
 }
 
@@ -112,6 +116,7 @@ async fn serve_with_handoff(
     signal: impl Future<Output = io::Result<()>>,
     serving: impl Future<Output = Result<()>>,
     builds: impl Future<Output = ()>,
+    close_links: impl Future<Output = ()>,
 ) -> Result<()> {
     let serving = async {
         tokio::pin!(serving);
@@ -129,7 +134,11 @@ async fn serve_with_handoff(
         shutdown.request();
         result
     };
-    let (result, ()) = tokio::join!(serving, builds);
+    let links = async {
+        shutdown.wait().await;
+        close_links.await;
+    };
+    let (result, (), ()) = tokio::join!(serving, builds, links);
     result
 }
 

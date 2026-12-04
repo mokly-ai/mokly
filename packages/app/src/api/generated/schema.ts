@@ -176,6 +176,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/connect/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open the WebSocket for a branch sandbox link. */
+        get: operations["openConnectLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/github": {
         parameters: {
             query?: never;
@@ -2740,6 +2757,41 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Error"];
                 };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    openConnectLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Contains the websocket token. */
+                Upgrade: string;
+                /** @description Contains the Upgrade token. */
+                Connection: string;
+                /** @description WebSocket version 13. */
+                "Sec-WebSocket-Version": string;
+                /** @description Base64-encoded 16-byte WebSocket key. */
+                "Sec-WebSocket-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description WebSocket open. */
+            101: {
+                headers: {
+                    /** @description Upgrade */
+                    Connection?: string;
+                    /** @description WebSocket acceptance of the supplied key. */
+                    "Sec-WebSocket-Accept"?: string;
+                    /** @description websocket */
+                    Upgrade?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];
