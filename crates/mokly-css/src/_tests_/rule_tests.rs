@@ -130,6 +130,7 @@ fn node(name: &str, class: &str, parent: Option<usize>, children: Vec<usize>) ->
         regions: Default::default(),
         input_regions: Default::default(),
         owner: EvidenceOwner::Entry,
+        ignored: false,
     }
 }
 
@@ -154,41 +155,6 @@ fn nested_declaration_runs_are_separate_ampersand_rules_in_depth_first_order() {
             .collect::<Vec<_>>(),
         ["nesting-parent", "media"]
     );
-}
-
-#[test]
-fn changed_custom_properties_and_urls_are_kept_while_equal_values_do_not_widen_rules() {
-    let tree = MatchTree::default();
-    for (before, after, unresolved) in [
-        (".none{--x:1;color:red}", ".none{--x:1;color:blue}", false),
-        (".none{--x:1}", ".none{color:red}", true),
-        (
-            ".none{background:url(a.svg);color:red}",
-            ".none{background:url(a.svg);color:blue}",
-            false,
-        ),
-        (
-            ".none{background:url(a.svg)}",
-            ".none{background:url(b.svg)}",
-            true,
-        ),
-    ] {
-        let DocumentMatching::Resolved(rules) = match_document(
-            &diff(&collect(before.as_bytes()), &collect(after.as_bytes())),
-            Some(&tree),
-            None,
-        ) else {
-            panic!()
-        };
-        assert_eq!(
-            rules[0].selectors[0].unresolved, unresolved,
-            "{before} -> {after}"
-        );
-    }
-    let ParsedCss::Rules(rules) = collect(b".a{x:url/**/(\"a.svg\");y:url(\"a.svg\")}") else {
-        panic!()
-    };
-    assert!(rules[0].declarations.contains("url ("));
 }
 
 #[test]

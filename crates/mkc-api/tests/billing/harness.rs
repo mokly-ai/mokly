@@ -80,6 +80,7 @@ impl Harness {
                 billing_delivery: QUICK_WORKER_PAUSE,
                 ..WorkerIntervals::default()
             },
+            ..Default::default()
         };
         let app = factory
             .create(settings(

@@ -108,26 +108,21 @@ impl RuleChange {
         )
     }
 
-    /// Keep custom-property changes and changed URL references conservatively.
-    pub fn conservative(&self) -> bool {
-        let custom_before = self
-            .before
-            .as_ref()
-            .map_or(&[][..], |rule| rule.custom.as_slice());
-        let custom_after = self
-            .after
-            .as_ref()
-            .map_or(&[][..], |rule| rule.custom.as_slice());
-        let urls_before = self
-            .before
-            .as_ref()
-            .map_or(&[][..], |rule| rule.references.as_slice());
-        let urls_after = self
-            .after
-            .as_ref()
-            .map_or(&[][..], |rule| rule.references.as_slice());
-        custom_before != custom_after || urls_before != urls_after
+    /// A changed custom declaration, kept wherever the rule's selector matches.
+    pub fn custom_changed(&self) -> bool {
+        listed(&self.before, |rule| &rule.custom) != listed(&self.after, |rule| &rule.custom)
     }
+
+    /// A changed URL or import reference, kept on every view.
+    pub fn references_changed(&self) -> bool {
+        listed(&self.before, |rule| &rule.references)
+            != listed(&self.after, |rule| &rule.references)
+    }
+}
+
+/// One side's list, empty when the rule is absent on that side.
+fn listed(rule: &Option<Rule>, list: fn(&Rule) -> &Vec<String>) -> &[String] {
+    rule.as_ref().map_or(&[][..], |rule| list(rule).as_slice())
 }
 
 /// Side-tagged whole-sheet parse failure.

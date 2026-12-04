@@ -16,5 +16,10 @@
 - **Left out:** None.
 - **Wider fix:** None: no check can verify the claims of a protocol doc.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/hidden-labels-copy-clipping-rule.md`: the same
+  `packages/ui/src/canvas-frame/canvas-frame.css`. Its option C deletes the
+  rule `.mbk-canvas-frame-step-word` at lines 162-169, which moves line 295
+  that **Location** cites. Update that pointer after the change. They do not
+  conflict.
 - **Recommendation:** A. The centred line is the shipped and drawn design.
 - **Action:** fix after merge, apply A.

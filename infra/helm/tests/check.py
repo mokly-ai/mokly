@@ -77,6 +77,14 @@ def check(update=False):
             rendered = run(["helm", "template", "mokly-cloud", *options]).rstrip() + "\n"
             renders[environment] = rendered
             documents = chart_support.parse_yaml(rendered)
+            for workload in ("api", "app", "catalogue"):
+                spec = chart_support.resource(documents, "Deployment", workload)["spec"]
+                min_ready = spec.get("minReadySeconds", 0)
+                grace = spec["template"]["spec"]["terminationGracePeriodSeconds"]
+                uses_cloud_sql = environment != "preview-pr" and workload != "app"
+                assert (min_ready > grace if uses_cloud_sql else min_ready == 0), (
+                    environment, workload, min_ready, grace
+                )
             check_preview_seed(documents, environment)
             marker = ROLLOUT_MARKER if environment == "preview-pr" else None
             check_preview_sign_in_rollout_marker(documents, marker)
@@ -188,7 +196,7 @@ def check(update=False):
                 assert "preview-sign-in" not in rendered
                 assert 'automountServiceAccountToken: true' not in rendered
                 assert 'helm.sh/hook-weight: "0"' in migration
-                for kind, count in (("SecretProviderClass", 2), ("BackendConfig", 3),
+                for kind, count in (("SecretProviderClass", 2), ("BackendConfig", 4),
                                     ("HorizontalPodAutoscaler", 3), ("PodDisruptionBudget", 3), ("Job", 1)):
                     assert rendered.count(f"\nkind: {kind}\n") == count, kind
                 assert 'securityPolicy:' in rendered
