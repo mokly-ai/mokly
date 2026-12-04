@@ -40,7 +40,10 @@
 - **Wider fix:** B. The schema and the server check read one constant, so a new byte-limited field cannot lose its unit or its number.
 - **Previous examples:** Commit `377eb69eb` added `plans/follow-ups/agent-start-branch-name-rule.md`, which recorded the same unit mismatch for `startBranch` at its old `maxLength` of 2048. Commit `057d1d40a` fixed that rule and deleted the item. The build `branch` and the preview password got their byte-limit sentences by hand.
 - **Related:**
-  - `plans/follow-ups/query-parsers-bypass-contract-types.md`: same file and an overlapping fix. Its viewer `Query::parse` calls `valid_branch`, and its fix parses each query into its contract type. A query type that B adds for a `branch` parameter should be the type that its fix parses into, not one more unused contract type.
-  - `plans/follow-ups/optional-request-fields-accept-null.md`: the same class in reverse, where the published contract and the server check disagree on a request field. It changes the same structs: `PreviewCredential` in `crates/mkc-api/src/input.rs` and the structs in `crates/mkc-api/src/github/input.rs`.
+  - `plans/follow-ups/branch-rule-differs-from-git.md`: same field description. Its answer sets the `startBranch` wording, which the helper of option B must keep.
+  - `plans/follow-ups/query-parsers-bypass-contract-types.md`: same file, `crates/mkc-api/src/viewer/input.rs`, and an overlapping fix. Its viewer `Query::parse` calls `valid_branch` at `:62`, and its fix parses each query into its contract type. A query type that B adds for a `branch` parameter should be the type that its fix parses into, not one more unused contract type.
+  - `plans/follow-ups/optional-request-fields-accept-null.md`: the same class in reverse, where the published contract and the server check disagree on a request field. Both items change `PreviewCredential` and `MagicLink` in `crates/mkc-api/src/input.rs`.
+  - `plans/follow-ups/invalid-build-branch-ends-as-infrastructure-failure.md`: same build input file, `crates/mkc-api/src/builds/input.rs`.
+  - `plans/follow-ups/preview-verifier-command-accepts-unmatchable-passwords.md`: the same 1-to-1024-byte preview password limit and check, `crates/mkc-api/src/preview_dispatch.rs:55`.
 - **Recommendation:** B. It makes the schema and the validator read one constant, which A cannot do.
 - **Action:** fix after merge, apply B, because it changes many fields outside the branch that found the problem, and the field of that branch already states its limit.

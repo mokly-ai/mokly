@@ -24,5 +24,6 @@
 - **Left out:** Mapping every 4xx to repository unavailable, because a malformed request would then hide a real fault.
 - **Wider fix:** None found.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/invalid-build-branch-ends-as-infrastructure-failure.md`: the same class in the same file, `crates/mkc-publications/src/build_worker/execution.rs`: a permanent error at the start of an attempt that retries five times as infrastructure.
 - **Recommendation:** B. One live request settles the question.
 - **Action:** fix after merge, apply B, because the mapping is outside the scope of the branch and the status needs a live check.

@@ -1,0 +1,33 @@
+# A FETCH_HEAD branch breaks a build's publish
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from the review of branch `calummoore/agents-panel-m37-clip-popover-and-branch-5o20`, a problem that the check of finding 303 found outside that branch.
+- **Location:** `crates/mokly-publish/src/checkout.rs:159-175`, `crates/mkc-build-sandbox/src/checkout.rs:50` and `:104-142`, `crates/mkc-build-sandbox/src/versions.rs:6`, `crates/mkc-publications/src/envelope.rs:43-56`.
+- **Reason:** The publish step and the build checkout are outside the change that found the problem, and no repository with such a branch is known.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Build checkout:** `crates/mkc-build-sandbox/src/checkout.rs`. Its `fetch` (`:126-142`) runs `git fetch --no-tags … origin SHA`, which writes `.git/FETCH_HEAD`. Then it runs `git checkout --quiet --force -B BRANCH SHA`.
+  - **Publish step:** `mokly publish`, whose checkout inspection in `crates/mokly-publish/src/checkout.rs` reads the branch with `git symbolic-ref --quiet --short HEAD` and puts it in the upload manifest. A cloud build runs the repository's installed Mokly CLI, at least `MIN_MOKLY_VERSION` 0.25.0 (`crates/mkc-build-sandbox/src/versions.rs:6`), or the newest npm release, as `docs/protocol/cloud/cloud-build-runner.md` says under Publish.
+  - **Upload check:** `AuthorizedUpload::metadata` in `crates/mkc-publications/src/envelope.rs`, which refuses an upload of a cloud build with `Forbidden` when the manifest's branch differs from the build's branch.
+- **Background:** Git and the shared branch rule `mkc_domain::validation::branch` both accept `FETCH_HEAD` as a branch name. `git symbolic-ref --short` prints `heads/NAME` in place of `NAME` when the short name is ambiguous: when a file `.git/NAME` exists, or a tag `NAME` exists.
+- **Problem:**
+  - In a cloud build of a branch named `FETCH_HEAD`, the fetch writes `.git/FETCH_HEAD`, so the publish step reads `heads/FETCH_HEAD` (checked with Git 2.43.0 in a scratch repository). The manifest names `heads/FETCH_HEAD`, the build names `FETCH_HEAD`, and the upload check refuses the upload.
+  - A local `mokly publish` of a branch `v1` in a repository with a tag `v1` uploads under the branch `heads/v1`. No build record refuses it, so the publication has the wrong branch. Cloud builds fetch with `--no-tags`, so they do not meet this case.
+- **Impact if no action:** Every cloud build of a branch named `FETCH_HEAD` fails at the upload, and a local publish of a branch that shares its name with a tag lands under a wrong branch name.
+- **Root question:** How does the publish step report the exact branch that is checked out?
+- **Options:**
+  - **A.** Read the full reference with `git symbolic-ref --quiet HEAD`, and strip the `refs/heads/` prefix in `mokly-publish`. The name is then never shortened. Add a test with a branch named `FETCH_HEAD` after a fetch, and one with a tag of the branch's name. A cloud build gets the fix only after its repository installs a CLI release with it. Effort: Small.
+  - **B.** Refuse `FETCH_HEAD`, `ORIG_HEAD`, `MERGE_HEAD` and similar names in the shared branch rule. It adds a new rejection, misses the tag case, and does not cover a name that a later Git file adds. Effort: Small.
+  - **C.** Run the cloud fetch with `git fetch --no-write-fetch-head` in `fetch` of `crates/mkc-build-sandbox/src/checkout.rs`. `--short` then prints `FETCH_HEAD` (checked with Git 2.43.0). It fixes cloud builds for every CLI version, but not the local tag case. Effort: Small.
+  - **D.** A and C together: C fixes cloud builds at once, and A fixes every shortened name in each CLI release from then on. Effort: Small.
+- **Left out:** Pass the branch to `mokly publish` from the build in place of reading it. A local `mokly publish` has no build to read it from, so the read stays.
+- **Wider fix:** A. The full reference has no ambiguity, so no name can be shortened.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/branch-rule-differs-from-git.md`, same rule: it decides how the shared rule treats Git's reserved names, such as `HEAD`.
+  - `plans/follow-ups/invalid-build-branch-ends-as-infrastructure-failure.md`: option B here would send a GitHub branch named `FETCH_HEAD` to that item's worker refusal.
+  - `plans/follow-ups/publish-lacks-pull-request-option.md`: same upload check, `AuthorizedUpload::metadata`, and the same limit that a CLI change reaches cloud builds only through the installed CLI version.
+- **Recommendation:** D. C ends the cloud failure for every installed CLI, and A fixes the cause, the tag case included, with no new rejection.
+- **Action:** fix after merge, apply D, because it changes the Mokly CLI's checkout inspection and the build sandbox outside the change that found it.

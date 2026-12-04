@@ -2253,9 +2253,10 @@ Depends on: every other milestone
   already serve both. Decision 180 moved it here from Milestone 16 on
   2026-12-04.
 - **Attachments.** A member gives the agent a file, such as a screenshot,
-  with a message. Option B of decision 190, images only, is the next step:
-  an upload route, a stored copy with each message, and a folder for the
-  files in the sandbox of the plan `mokly-connect`. Until then, the
+  with a message. Decision 190 deferred attachments past v1 and chose no
+  scope for them: it needs a decision between its options B, images only,
+  and C, any file, which give the upload route, the stored copy with each
+  message, and the folder for the files in the sandbox. Until then, the
   composer's clip opens a popover that says "Coming soon". Moved here on
   2026-12-04 by decision 190.
 - **Extra credits.** Credit packs, option B of decision 11, can follow on
