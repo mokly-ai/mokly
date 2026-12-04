@@ -884,7 +884,8 @@ for good.
 ### 190. Files attached to a message (open)
 
 Asked 2026-12-04. Until Cal answers, the drawings keep the clip of the
-approved drafts, and no doc or route adds attachments.
+approved drafts, and no doc or route adds attachments. The options check of
+2026-12-04 rewrote the options, the reasons and the recommendation's reason.
 
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design.
@@ -894,7 +895,10 @@ approved drafts, and no doc or route adds attachments.
 - **Background:** The drafts that Cal approved on 2026-12-04 show a paper
   clip in the composer, as Conductive's composer has. No decision, doc or
   route of this plan adds attachments. The runner's `turn` and `message`
-  commands can carry attachments.
+  commands can name files that `attachment.put` first writes into the
+  sandbox. The runner offers this only when its settings give a folder for
+  the files. The plan `mokly-connect` gives none, and keeps the context
+  folder off.
 - **Problem:** The drawings show a control that no requirement covers.
 - **Impact if no action:** Milestone 13 builds a clip that does nothing, or
   adds an upload route that nobody chose.
@@ -902,20 +906,47 @@ approved drafts, and no doc or route adds attachments.
   screenshot, with a message in v1?
 - **Options:**
   - **A.** No attachments in v1. The composer has no clip, and attachments
-    go to "Later work". Effort: Small.
+    go to "Later work". A member cannot give the agent a picture from
+    outside the catalogue. Effort: Small.
   - **B.** Images only. The clip and a paste take PNG, JPEG and WebP images
-    up to a size limit. The API stores them with the message and gives them
-    to the runner as attachments. Effort: Medium.
-  - **C.** Any file, as Conductive does. The API stores each file and puts
-    it in the sandbox for the turn. Effort: Large.
-- **Left out:** A link to a file in place of an upload, because the agent
-  has no web tools.
-- **Wider fix:** None, because each option is the whole rule.
-- **Previous examples:** Conductive's composer attachments.
-- **Recommendation:** A. v1 ships sooner, as Cal asked in decision 180, and
-  a screen change is described in words. B is the next step.
-- **Action:** ask the user, because A removes a control from the drafts that
-  Cal approved, and B and C add behaviour at the API boundary.
+    up to a size limit. A new upload route takes each image, because
+    decision 158 B keeps the 16 KiB body limit of the send route. The API
+    stores each image with its message, and every reader sees it in the
+    log. When the turn starts, the API writes each image into the sandbox
+    with `attachment.put`. The runner in `mokly connect` then needs a folder
+    for the files, outside the agent's commits. That changes the plan
+    `mokly-connect`. A stored image is new user data, so the retention
+    rules of `site-legal.md` and the legal pages change too. Effort: Large.
+  - **C.** Any file. It adds to B every type, larger files sent in parts,
+    and a long paste as a text file. A long paste then carries a text over
+    16 KiB, such as a log. The log shows each file that is not an image by
+    its name and size. A file such as HTML or SVG must not render on the
+    app's origin. Conductive's attachments are the model, but Conductive
+    takes no paste of an image, and C keeps B's paste. Effort: Large.
+- **Left out:**
+  - A link to a file in place of an upload, because a screenshot on the
+    member's computer has no link. A member can still paste a link into the
+    text.
+  - An upload straight into the sandbox with no copy in the API, because
+    the first message comes before the sandbox exists. Also, only a message
+    resumes a paused sandbox.
+  - The drawn clip with no rule, because Milestone 13 then builds a control
+    that does nothing.
+- **Wider fix:** None, because the wider fix is in force. The `plans` skill
+  ends each mockup milestone with a plan update for each problem that the
+  drawings show.
+- **Previous examples:** The composer's placeholder: the approved drafts
+  showed it, and the design took it on 2026-12-04 in place of the call of
+  Milestone 26. Conductive's `docs/protocol/message-attachments.md` is the
+  model of B and C, not an earlier case.
+- **Related:** Decision 158 B, options that conflict: the send route keeps
+  its 16 KiB body limit and refuses blank text. So B and C need their own
+  upload route, and a message with files still needs text.
+- **Recommendation:** A. The MCP server of decision 176 A already shows the
+  agent each screen, and B is Large, with work in the plan `mokly-connect`.
+  B is the next step.
+- **Action:** ask the user, because A removes the clip from the drafts that
+  Cal approved on 2026-12-04, and no decision of his covers that change.
 
 ### Decisions in Firna-AI/agent-runner
 
