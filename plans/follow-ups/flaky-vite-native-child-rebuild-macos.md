@@ -41,6 +41,12 @@
     `1a86f5182`. The test and native-child watch code match the Storybook
     parent `3e77c1a47`. The isolated rerun and the repository suite rerun
     passed.
+  - On 2026-12-04 the native suite failed with the same panic and
+    `>Before</h1>` on Linux, in a local run of
+    `cargo xtask check --suite native` on the branch
+    `calummoore/element-inspection-core-answers-m25-g9kh` at `99f90c41c`. That
+    branch changes element maps and the nested `noscript` serializer, not this
+    test or the Serve watch of native children. Three isolated reruns passed.
   - Suspected source: the wait accepts the first new revision that holds any
     `</h1>`. A revision that starts before the edit reaches the native child
     can render the old label. Nobody confirmed it.
