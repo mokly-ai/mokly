@@ -1,4 +1,5 @@
-//! Write nested noscript elements without closing the outer HTML fallback.
+//! Write start tags and preserve leading line feeds in pre, listing, and textarea.
+//! Choose safe closing tags for nested noscript elements.
 
 use crate::foreign_content::Namespace;
 use crate::normalization::ATTRIBUTE;
@@ -28,11 +29,32 @@ pub(crate) struct Tag<'a> {
 }
 
 impl<'a> Tag<'a> {
-    /// Write the ordinary start and end tags for a name.
-    pub(crate) fn paired(name: &'a str) -> Self {
+    fn paired(name: &'a str) -> Self {
         Self {
             name,
             end: End::Written,
+        }
+    }
+
+    /// Choose the tags for an element in the effective parser context.
+    pub(crate) fn for_element(
+        element: &'a Element,
+        mode: &TextMode,
+        following: Closers,
+        annotating: bool,
+    ) -> Self {
+        if mode.inside_noscript()
+            && !mode.plaintext()
+            && element.name.eq_ignore_ascii_case("noscript")
+        {
+            Self::nested(
+                element,
+                mode.namespace_for("noscript"),
+                following,
+                annotating,
+            )
+        } else {
+            Self::paired(&element.name)
         }
     }
 
@@ -64,7 +86,12 @@ impl<'a> Tag<'a> {
     }
 
     /// Keep the nested noscript and choose how to close it without an inner end tag.
-    pub(crate) fn nested(element: &'a Element, namespace: Namespace, following: Closers) -> Self {
+    fn nested(
+        element: &'a Element,
+        namespace: Namespace,
+        following: Closers,
+        annotating: bool,
+    ) -> Self {
         let name = element.name.as_str();
         if following.closes(namespace) {
             return Self {
@@ -72,7 +99,12 @@ impl<'a> Tag<'a> {
                 end: End::Omitted,
             };
         }
-        if namespace != Namespace::Html && !element.children.iter().any(writes_bytes) {
+        let writes_child = if annotating {
+            writes_annotated_bytes
+        } else {
+            writes_bytes
+        };
+        if namespace != Namespace::Html && !element.children.iter().any(writes_child) {
             return Self {
                 name,
                 end: End::SelfClosing,
@@ -88,25 +120,56 @@ impl<'a> Tag<'a> {
         }
     }
 
-    /// Open a wrapper and advance the parser context so its end can close descendants.
+    /// Open a wrapper in the parser context and add its end to the enclosing ends.
     pub(crate) fn open_wrapper(
         &self,
         element: &Element,
         mode: &mut TextMode,
-        output: &mut String,
-        mark: Option<&'static str>,
-    ) -> Option<(Tag<'static>, Token)> {
+        following: &mut Closers,
+    ) -> Option<Wrapper> {
         let End::Wrapped(name) = self.end else {
             return None;
         };
+        let token = mode.enter(element, Some(name));
+        *following = following.before(&Tag::paired(name), token.namespace, mode.in_html_template());
+        Some(Wrapper { name, token })
+    }
+
+    /// Whether the start tag completes this serialized element.
+    pub(crate) fn closes_at_start(&self, element: &Element) -> bool {
+        self.end == End::SelfClosing || (element.is_html() && void(&element.name))
+    }
+}
+
+/// The generated parent of a nested noscript element.
+pub(crate) struct Wrapper {
+    name: &'static str,
+    /// Identity of the wrapper in the parser context.
+    pub(crate) token: Token,
+}
+
+impl Wrapper {
+    /// Write the wrapper start tag and, during normalization, its private mark.
+    pub(crate) fn write_start(&self, output: &mut String, mark: Option<&'static str>) {
         output.push('<');
-        output.push_str(name);
+        output.push_str(self.name);
         if let Some(mark) = mark {
             output.push_str(&format!(" {ATTRIBUTE}=\"{mark}\""));
         }
         output.push('>');
-        Some((Tag::paired(name), mode.enter(element, name)))
     }
+}
+
+/// Write a closing tag outside of plaintext mode.
+pub(crate) fn write_end(name: &str, output: &mut String) {
+    output.push_str("</");
+    output.push_str(name);
+    output.push('>');
+}
+
+/// The annotator adds boundary comments to every region.
+pub(crate) fn writes_annotated_bytes(node: &Node) -> bool {
+    !matches!(node, Node::Text(text) if text.is_empty())
 }
 
 /// Whether a node contributes content or a marker between two end tags.
@@ -126,6 +189,26 @@ fn writes_at_node(node: &Node) -> bool {
         }
         _ => true,
     }
+}
+
+fn void(name: &str) -> bool {
+    matches!(
+        name,
+        "area"
+            | "base"
+            | "br"
+            | "col"
+            | "embed"
+            | "hr"
+            | "img"
+            | "input"
+            | "link"
+            | "meta"
+            | "param"
+            | "source"
+            | "track"
+            | "wbr"
+    )
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]

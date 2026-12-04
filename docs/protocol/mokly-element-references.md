@@ -77,7 +77,7 @@ because a moved screen also leaves no view at its old path, and the
 
 The alignment reads two maps of one view, the earlier and the later. It uses
 each map's [region table](./mokly-element-map.md#format) and the
-[text digest](./mokly-element-map.md#checksum-and-digest) of each row, and it
+[text digest](./mokly-element-map-checksum.md) of each row, and it
 works region by region:
 
 1. It pairs the regions of the two maps by kind and key. Among the regions with

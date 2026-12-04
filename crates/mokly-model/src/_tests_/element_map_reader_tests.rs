@@ -1,11 +1,19 @@
 //! The element map reader's version, shape, and validity contract.
 
-use serde::Deserialize;
+use std::collections::BTreeMap;
 
+use serde::Deserialize;
+use serde_json::Value;
+
+use crate::output::validation::FILE_LIMIT;
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
+use crate::versions::ELEMENT_MAP;
 
-use super::{CheckedElementMap, ElementMapV1, ElementRow, LookupBudget, read};
+use super::{
+    CheckedElementMap, ElementMapV1, ElementRow, FNV1A_HASHED_BYTES, FNV1A_OFFSET_BASIS,
+    LookupBudget, extend_tag_checksum, read, tag_digest,
+};
 
 #[test]
 fn reads_a_version_one_map_from_bytes() {
@@ -60,13 +68,41 @@ fn returns_a_version_error_before_decoding_payload_fields() {
     }
 }
 
+#[test]
+fn read_hashes_a_shared_tag_once_for_repeated_rows() {
+    let [short, long] = [1, 4097].map(|len| {
+        let strings = vec!["p".repeat(len), "i".repeat(len), "c".repeat(len)];
+        let digest = tag_digest(&strings[0]);
+        let rows = vec![ElementRow(0, 0, None, None, Some(1), Some(2), None, 0); 128];
+        let tag_checksum = rows.iter().fold(FNV1A_OFFSET_BASIS, |checksum, _| {
+            extend_tag_checksum(checksum, digest)
+        });
+        let map = ElementMapV1 {
+            schema_version: ELEMENT_MAP,
+            count: rows.len(),
+            tag_checksum,
+            strings,
+            regions: vec![],
+            rows,
+        };
+        let bytes = map.encode_canonical(FILE_LIMIT).unwrap();
+
+        FNV1A_HASHED_BYTES.set(0);
+        read(&bytes, &mut LookupBudget::new()).unwrap();
+        FNV1A_HASHED_BYTES.replace(0)
+    });
+    assert_eq!(long - short, 4096);
+}
+
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Case {
     name: String,
     rule: Rule,
     text: Option<String>,
     base64: Option<String>,
     expansion: Option<Expansion>,
+    expected_numbers: Option<BTreeMap<String, u64>>,
 }
 
 #[derive(Deserialize)]
@@ -109,12 +145,25 @@ fn shared_corpus_enforces_each_element_map_rule() {
             (None, Some(base64), None) => decode_base64(&base64),
             _ => panic!("{} must have one input and can expand only text", case.name),
         };
-        let result = read(&bytes, &mut LookupBudget::new()).map(|_| ());
+        let result = read(&bytes, &mut LookupBudget::new());
         if result_rule(&result) != Some(case.rule) {
             failures.push(format!(
-                "{} expects {:?}, got {result:?}",
-                case.name, case.rule
+                "{} expects {:?}, got {:?}",
+                case.name,
+                case.rule,
+                result.as_ref().map(|_| ())
             ));
+        } else if let (Some(expected_numbers), Ok(checked)) = (case.expected_numbers, result) {
+            let actual = serde_json::to_value(checked.as_map()).unwrap();
+            for (pointer, expected) in expected_numbers {
+                let decoded = actual.pointer(&pointer);
+                if decoded.and_then(Value::as_u64) != Some(expected) {
+                    failures.push(format!(
+                        "{} at {pointer} expects {expected}, got {decoded:?}",
+                        case.name
+                    ));
+                }
+            }
         }
     }
     for (name, bytes) in [
@@ -171,9 +220,9 @@ fn decode_base64(encoded: &str) -> Vec<u8> {
     bytes
 }
 
-fn result_rule(result: &Result<(), ReadError>) -> Option<Rule> {
+fn result_rule(result: &Result<CheckedElementMap, ReadError>) -> Option<Rule> {
     match result {
-        Ok(()) => Some(Rule::Valid),
+        Ok(_) => Some(Rule::Valid),
         Err(ReadError::Version {
             boundary: "element map",
             expected: 1,

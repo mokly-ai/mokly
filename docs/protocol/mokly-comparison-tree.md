@@ -61,9 +61,14 @@ inner element, with no other node or marker between them, so the parse keeps
 the authored tree. Otherwise an empty SVG or MathML element named `noscript`
 closes in its start tag. Any other inner element keeps its name, its
 attributes, and its children inside a wrapper of its namespace: an HTML
-`applet`, an SVG `g`, or a MathML `mrow`. The end tag of the wrapper closes the
-inner element, so the parse keeps the authored tree with the wrapper as one
-more parent. Child combinators and position pseudo-classes see that parent.
+`applet`, an SVG `g`, or a MathML `mrow`. The wrapper adds one parent to the
+parsed tree. The end tag of a wrapper closes the inner element and no authored
+element outside the wrapper. No authored end tag targets a wrapper. An authored
+end tag closes the same element it closes without the wrapper. If that element
+encloses the wrapper, the wrapper closes with it. The ownership rule above
+still applies to parser repair of the composed content. For example, an HTML
+start tag can end foreign content. Child combinators and position
+pseudo-classes see that parent.
 Browsers with and without scripts then end the outer `noscript` at the same
 point, and parse the same elements outside it.
 

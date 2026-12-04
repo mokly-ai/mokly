@@ -19,6 +19,7 @@ struct Frame {
     name: String,
     namespace: Namespace,
     integration: Integration,
+    wrapper: Option<&'static str>,
 }
 
 impl Frame {
@@ -121,8 +122,8 @@ impl TextMode {
         }
     }
 
-    /// Advance the effective parser context using the name that the serializer writes.
-    pub(crate) fn enter(&mut self, element: &Element, name: &str) -> Token {
+    /// Advance the parser context for the element or its generated wrapper.
+    pub(crate) fn enter(&mut self, element: &Element, wrapper: Option<&'static str>) -> Token {
         let id = self.next;
         self.next += 1;
         if self.plaintext {
@@ -132,7 +133,7 @@ impl TextMode {
                 namespace: Namespace::Html,
             };
         }
-        let name = name.to_ascii_lowercase();
+        let name = wrapper.unwrap_or(&element.name).to_ascii_lowercase();
         if self
             .open
             .last()
@@ -183,56 +184,90 @@ impl TextMode {
             name,
             namespace,
             integration,
+            wrapper,
         });
         token
     }
 
-    /// Apply an end tag even when foreign-content repair removed its original node.
-    pub(crate) fn leave(&mut self, token: Token, name: &str) {
+    /// Resolve an authored end and report the tags to write in parser order.
+    pub(crate) fn leave(
+        &mut self,
+        token: Token,
+        name: &str,
+        written: bool,
+        mut write_wrapper: impl FnMut(&'static str),
+    ) -> bool {
         if self.plaintext {
-            return;
+            return written;
         }
         if self.open.last().is_some_and(|frame| frame.token == token) {
             self.pop();
-            return;
+            return written;
         }
-        if self
-            .open
-            .last()
-            .is_some_and(|frame| frame.namespace != Namespace::Html)
-            && let Some(index) = self
-                .names
-                .get(&name.to_ascii_lowercase())
-                .and_then(|indices| indices.last())
-                .copied()
-            && self.html.last().is_none_or(|html| index > *html)
-        {
-            self.truncate(index);
-        } else if self
+        let name = name.to_ascii_lowercase();
+        let target = self.named_end_target(&name, false);
+        if let Some(index) = target.filter(|&index| self.open[index].wrapper.is_some()) {
+            let Some(authored) = self.named_end_target(&name, true).filter(|_| written) else {
+                return false;
+            };
+            let mut next = Some(index);
+            while let Some(index) = next.filter(|&index| index > authored) {
+                let Some(wrapper) = self.close_wrapper(self.open[index].token) else {
+                    return false;
+                };
+                write_wrapper(wrapper);
+                next = self.named_end_target(&name, false);
+            }
+            self.truncate(authored);
+            return true;
+        }
+        let original = self
             .open
             .get(token.index)
-            .is_some_and(|frame| frame.token == token)
+            .filter(|frame| frame.token == token);
+        if let Some(index) = target
+            .filter(|&index| self.open[index].namespace != Namespace::Html)
+            .or(original.map(|frame| frame.token.index))
         {
-            self.truncate(token.index);
+            self.truncate(index);
         }
+        written
     }
 
     /// Close a generated wrapper only when its own frame is the end tag's target.
-    pub(crate) fn close_wrapper(&mut self, token: Token) -> bool {
-        if self.plaintext
-            || !self.open.get(token.index).is_some_and(|frame| {
-                frame.token == token
-                    && self
-                        .names
-                        .get(&frame.name)
-                        .and_then(|indices| indices.last())
-                        == Some(&token.index)
-            })
-        {
-            return false;
+    pub(crate) fn close_wrapper(&mut self, token: Token) -> Option<&'static str> {
+        let frame = self.open.get(token.index)?;
+        let name = frame.wrapper?;
+        let live = frame.token == token && self.named_end_target(name, false) == Some(token.index);
+        if self.plaintext || !live {
+            return None;
         }
         self.truncate(token.index);
-        true
+        Some(name)
+    }
+
+    /// Resolve a foreign name match or an HTML applet in scope.
+    fn named_end_target(&self, name: &str, skip_wrappers: bool) -> Option<usize> {
+        let visible = |&index: &usize| !skip_wrappers || self.open[index].wrapper.is_none();
+        let html = self.html.iter().rev().find(|&&index| visible(&index));
+        let mut names = self.names.get(name)?.iter().rev().copied().filter(visible);
+        let nearest = names.next()?;
+        if html.is_none_or(|&html| nearest > html) {
+            return Some(nearest);
+        }
+        if name != "applet" {
+            return None;
+        }
+        let index = std::iter::once(nearest)
+            .chain(names)
+            .find(|&index| self.open[index].namespace == Namespace::Html)?;
+        self.open[index + 1..]
+            .iter()
+            .all(|frame| {
+                (skip_wrappers && frame.wrapper.is_some())
+                    || !frame.namespace.stops_html_scope(&frame.name)
+            })
+            .then_some(index)
     }
 
     fn truncate(&mut self, index: usize) {

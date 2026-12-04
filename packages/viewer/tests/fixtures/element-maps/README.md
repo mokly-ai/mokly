@@ -10,6 +10,8 @@ Each entry in `cases.json` has a `name`, a `rule`, and one input field.
 The `text` field holds the exact JSON text. The `base64` field holds the
 exact file bytes as base64. A broken map has one rule name. A map marked
 `valid` must pass.
+Use an unsupported `schemaVersion` in a case for a rule that the reader
+checks before the version gate.
 
 | Rule        | Check                                                                      |
 | ----------- | -------------------------------------------------------------------------- |
@@ -33,6 +35,11 @@ with its leading comma. Encode the result as UTF-8 before the read.
 
 The cases cover decimal, exponent, and negative zero spellings of integers.
 They also cover the portable integer range of 0 to 9,007,199,254,740,991.
+A valid case can have an `expectedNumbers` object. Each key is a JSON
+Pointer into the decoded map, and each value is the expected integer at
+that location. Every reader compares these values with numeric equality,
+so `-0` equals `0`.
+
 Other cases cover repeated object keys, lone surrogates, a leading byte
 order mark, and invalid UTF-8. Every reader gives the recorded result for
 each case.

@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 44, its wider fix: option D of its check, with the problem outside the scope that D also fixes.
-- **Location:** `crates/mokly-model/src/public_privacy.rs:62-65`, in the `validate` function, `crates/mokly-model/src/readers.rs:132-145`, in the `decode_with_mode` function, `crates/mokly-model/src/bounded_json.rs:5`, the `MAX_JSON_DEPTH` constant, `crates/mokly-model/src/public_index.rs:13-47`, the `CatalogueNode` enum, `crates/mokly-model/README.md`, section "What This Crate Does", and `plans/follow-ups/receiver-read-model-validation.md`, its **Background**.
+- **Location:** `crates/mokly-model/src/public_privacy.rs:62-65`, in the `validate` function, `crates/mokly-model/src/readers.rs:138-151`, in the `decode_with_mode` function, `crates/mokly-model/src/bounded_json.rs:5`, the `MAX_JSON_DEPTH` constant, `crates/mokly-model/src/public_index.rs:13-47`, the `CatalogueNode` enum, `crates/mokly-model/README.md`, section "What This Crate Does", and `plans/follow-ups/receiver-read-model-validation.md`, its **Background**.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option deletes the 128-level depth check of the privacy walk, which `origin/main` has, and that needs the user's approval.
 
 - **Source:** Review.
@@ -20,7 +20,7 @@
 - **Background:**
   - Both lenient readers decode the JSON with a 256-level bound,
     `MAX_JSON_DEPTH` at `bounded_json.rs:5`. Then they check the version, and
-    they run the privacy walk, at `readers.rs:132-145`, in the
+    they run the privacy walk, at `readers.rs:138-151`, in the
     `decode_with_mode` function.
   - The walk uses its own stack, with no recursion. It stops at 5,000,000
     visited values.

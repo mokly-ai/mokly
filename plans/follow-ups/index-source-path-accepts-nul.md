@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix in this branch.
 - **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review finding 5: a problem that its check found outside the scope, and the blocked part of the wider fix that the branch split off.
-- **Location:** `crates/mokly-model/src/public_validation.rs:170-180` (the `sourcePath` check of `metadata`), `crates/mokly-model/src/paths.rs:33-39` (`is_repository_path`), `crates/mokly-model/src/readers.rs:52-56` (`index`) and lines 60-69 (`index_lenient`), `crates/mokly-model/src/public_privacy.rs:85-90` (the path test of the privacy scan) and lines 117-122 (`relative`).
+- **Location:** `crates/mokly-model/src/public_validation.rs:170-180` (the `sourcePath` check of `metadata`), `crates/mokly-model/src/paths.rs:33-39` (`is_repository_path`), `crates/mokly-model/src/readers.rs:58-62` (`index`) and lines 66-75 (`index_lenient`), `crates/mokly-model/src/public_privacy.rs:87-92` (the path test of the privacy scan) and lines 119-124 (`relative`).
 - **Reason:** The work waits for Milestone 28 of `plans/element-inspection.md`, which applies option B before that plan's branch merges into `main`, and deletes this item.
 
 - **Source:** Review.
@@ -15,13 +15,13 @@
   - **Repository-relative path:** a nonempty POSIX path inside the repository. The rule of the invocation source permits no absolute path, drive prefix, URL, backslash, NUL, empty or dot segment, or `..` escape (`docs/protocol/mokly-instances.md:149-153`).
   - **Privacy scan:** `public_privacy::validate`, which the lenient readers run on the JSON value before they decode it. It rejects a `path` key, or a key that ends in `Path`, whose value is not a safe relative path, with `ContractViolation::PublicPath`.
 - **Background:**
-  - `mokly-model` has two readers of a catalogue index. The strict reader `readers::index` decodes the index and runs `public_validation::validate`. The lenient reader `readers::index_lenient` runs the privacy scan first, and then the same validation (`readers.rs:52-69`). The scan runs in `decode_with_mode`, after the version gate (`readers.rs:136-143`) and before the decode (line 147), at lines 144-146.
+  - `mokly-model` has two readers of a catalogue index. The strict reader `readers::index` decodes the index and runs `public_validation::validate`. The lenient reader `readers::index_lenient` runs the privacy scan first, and then the same validation (`readers.rs:58-75`). The scan runs in `decode_with_mode`, after the version gate (`readers.rs:142-149`) and before the decode (line 153), at lines 150-152.
   - In the repository, only tests call the two readers. `crates/mokly-model/README.md:90` names `index_lenient` as the reader of a receiver.
   - So no hostile index reaches `index` today: only tests call it, and a receiver, the reader of untrusted uploads, uses `index_lenient`, which rejects the NUL. This item therefore grades the problem as a rare product bug, not as a security problem. A host that reads an untrusted index with `index` would make it a security problem.
   - `metadata` in `public_validation.rs:158-194` checks each entry. Its `sourcePath` check at lines 170-180 rejects an empty path, a leading `/`, a `\` or a `:`, and an empty, `.`, or `..` segment, with `ContractViolation::SourcePath`. It does not test for a NUL.
   - Every other Rust copy of the path rule rejects a NUL:
     - `is_repository_path` in `paths.rs:33-39`, which the element map reader and the invocation source check of `usage_context.rs` use.
-    - `relative` of the privacy scan in `public_privacy.rs:117-122`.
+    - `relative` of the privacy scan in `public_privacy.rs:119-124`.
     - The first test of `denial` in `crates/mokly-graph/src/public_locations.rs:10-15`.
   - So `index` accepts an entry whose `sourcePath` holds a NUL, such as `"specs/a\u0000.md"` in JSON. `index_lenient` rejects the same entry with `ContractViolation::PublicPath` in its privacy scan.
   - `docs/protocol/mokly-catalogue-delivery.md:55-56` says that `sourcePath` is repository-relative metadata that never becomes a source-serving URL.
@@ -46,5 +46,6 @@
   - `plans/follow-ups/contract-view-pairs-type.md`: the same file. B shortens lines 170-180 of `public_validation.rs`, so the citation of `visual` at lines 196-216 in that item moves.
   - `plans/follow-ups/colon-source-paths-break-the-index.md`: the same field and the same check. Both index readers reject an entry `sourcePath` with a colon, which a strict build can write, and its option B changes the same check of `public_validation.rs`. Do the two in one branch, or in order.
   - `plans/follow-ups/builds-write-source-paths-readers-reject.md`: the same rule. Its option C lets `is_repository_path` accept a colon inside a segment, so B here would then accept such a `sourcePath` too.
+  - `plans/follow-ups/map-corpus-misses-path-and-nesting-cases.md`: the same rule. Its option A adds a source path with a NUL to the map corpus, so the map readers get the case that B here gives the strict index reader. Neither item waits for the other.
 - **Recommendation:** B, which Cal chose on 2026-12-04. It gives the strict reader the rule of every other check, and the core never writes a NUL in a path, so no index that the core writes changes its result.
 - **Action:** fix now, apply B, because Cal chose B on 2026-12-04, and so approved the new rejection of the strict index reader. Milestone 28 of `plans/element-inspection.md` holds the work, with the answers to `plans/follow-ups/colon-source-paths-break-the-index.md` and `plans/follow-ups/backslash-file-names-get-wrong-paths.md`.

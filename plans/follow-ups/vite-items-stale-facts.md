@@ -295,6 +295,9 @@
     `crates/mokly-render/src/bundle_style_roots.rs` and
     `packages/mokly/src/sidecar/vite-css-transform.ts` at a later commit. One
     branch can fix both, and neither item waits for the other.
+  - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: the same
+    class. Its options D and E list or prevent the line pointers that later
+    commits move, such as the 78 here. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

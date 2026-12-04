@@ -29,15 +29,20 @@ the next node or marker. An empty foreign `noscript` can close in its start tag.
 Otherwise the serializer keeps the nested element, with its name and
 attributes, inside an HTML `applet`, an SVG `g`, or a MathML `mrow`. The end tag
 of that wrapper closes the nested element. The serializer ties that end tag to
-the wrapper that it opened, and writes it only while the parser still holds
-that wrapper open. When the parser has already removed the wrapper, for
-example at an HTML start tag that ends foreign content, no end tag follows, so
-no authored element with the same name closes early. Child combinators and position
-pseudo-classes see the wrapper as one more parent. A generated wrapper raises
-no `html-foster-parented` warning, and content that the parser moves still
-raises one. The wrapper stays in the normalized tree, and no private mark of it
-reaches the served bytes. The outer HTML `noscript` then ends at the same point
-in both scripting modes for
+the wrapper that it opened and writes it only when the parser would close that
+wrapper. When the parser has already removed the wrapper, for example at an
+HTML start tag that ends foreign content, no end tag follows, so no authored
+element with the same name closes early. When an authored end tag would
+target a generated wrapper, the parser context looks for the target with
+generated wrappers left out. The serializer omits the authored end tag if no
+target remains. If an authored target remains, the serializer writes the
+conflicting wrappers' own end tags first, then the authored end tag. The
+metadata annotation pass applies the same changes to the parser context.
+Child combinators and position pseudo-classes see the wrapper as one more
+parent. A generated wrapper raises no `html-foster-parented` warning. Content
+that the parser moves still raises one. The wrapper stays in the normalized
+tree. No private mark of it reaches the served bytes. The outer HTML `noscript`
+then ends at the same point in both scripting modes for
 [element numbering](../../docs/protocol/mokly-element-map.md#element-numbers).
 
 ## Parser context
@@ -63,5 +68,6 @@ ready. Split instance, slot, and ignore regions retain their existing policy.
 
 ## Key Code
 
-- [`src/noscript_tags.rs`](./src/noscript_tags.rs) chooses how to write
-  nested `noscript` tags in HTML, SVG, and MathML.
+- [`src/noscript_tags.rs`](./src/noscript_tags.rs) writes every start tag and
+  preserves the leading line feed in `pre`, `listing`, and `textarea`. It also
+  chooses how to close nested `noscript` elements in HTML, SVG, and MathML.

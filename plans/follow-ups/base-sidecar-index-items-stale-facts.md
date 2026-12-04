@@ -264,6 +264,9 @@
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): a
     shared wider fix. Its option B covers the stale list of copies in
     `shared-longest-alias-rule.md`.
+  - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: the same
+    class. Its options D and E list or prevent the line pointers that later
+    commits move, such as the 47 here. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

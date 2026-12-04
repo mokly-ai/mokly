@@ -1,6 +1,6 @@
 # Element Map
 
-Status: The viewer reads no maps yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds the reads.
+Status: The viewer reads no maps yet: no map of a saved view, no map of a control preview, and no map for a host that listens to hover or click. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds these reads.
 
 An element map lists the elements of one view, so that the viewer and a frame
 can name an element by its number. The
@@ -173,38 +173,8 @@ store them once.
 
 ## Checksum And Digest
 
-The tag digest, the tag checksum, and the text digest are 32-bit FNV-1a
-hashes: the offset basis is 2166136261 and the prime is 16777619, and each
-value is an unsigned 32-bit integer.
-
-- The tag digest of a tag hashes the UTF-8 bytes of the tag.
-- The tag checksum starts at the offset basis. For each row in element-number
-  order, it extends the hash with the four bytes of the row's tag digest, least
-  significant byte first. No separator byte follows. A map without rows has the
-  checksum 2166136261.
-- The text digest hashes the UTF-8 bytes of the element's own text. The own
-  text joins the element's child text nodes in tree order. Each run of ASCII
-  whitespace becomes one space, and the leading and trailing spaces go. An
-  HTML `noscript` element has no own text. An element without own text has
-  the digest of the empty string, 2166136261.
-
-Decision: a short non-cryptographic hash, because the frame probe computes
-the tag checksum and has no room for SHA-256, and the frame is not trusted
-anyway. The checksum sits beside the count, because a moved element keeps the
-count but shifts the numbers. The digest holds no text, and it lets the
-[alignment](./mokly-element-references.md#alignment) tell siblings apart.
-
-Decision: the checksum hashes a fixed-width digest of each row's tag, so that
-a reader hashes each string of `strings` at most once, and four bytes for each
-row. The work of a check then follows the file size and the row count. These
-were rejected:
-
-- a hash of the full tag of each row, because one long tag that many rows name
-  then costs its length once for each row;
-- a cache of hash constants for each tag, because one map can still cost about
-  16 seconds;
-- a limit on the size of a tag, because it adds a rejection;
-- the tag string in each row, because every map then grows.
+The [element map checksum contract](./mokly-element-map-checksum.md) defines
+the tag digest, the tag checksum, and the text digest.
 
 ## Routes
 
@@ -213,10 +183,21 @@ path of each map and the routes that deliver the map.
 
 ## Reads
 
-The viewer reads a map when a frame first shows in Inspect, or in another tab on
-the frame's [first element interaction](./mokly-viewer-element-selection.md#maps),
-and keeps each map for its document key until its source changes.
-It sends an ordinary GET to the source origin, with the credentials of the
+The frame's map is the map that every element inspection rule uses for a
+frame. For a saved view, it is the map of the view's document key. For a
+control preview of Serve, it is the map at one fixed path under the preview's
+render id, such as `/mokly-viewer/components/renders/<render-id>/elements.json`.
+The viewer keeps the map of a saved view for its document key until its source
+changes. It keeps a preview's map for that preview, apart from the saved view's
+map.
+
+The viewer reads the frame's map when the frame first shows in Inspect, or in
+another tab on the frame's
+[first element interaction](./mokly-viewer-element-selection.md#maps). While a
+host listens to `onInstanceHover` or `onInstanceClick`, the viewer reads the
+map and runs the [runtime check](./mokly-frame-elements.md#runtime-check) of
+each frame that shows, in every tab. It sends an ordinary GET to the source
+origin, with the credentials of the
 [fetch rules](./mokly-shell-fences.md#fetch-and-fences), or passes the read to
 its [host transport](./mokly-shell-fences.md#host-transport). It accepts the
 answer only when its final URL is the map's URL, its status is OK, and its
@@ -224,13 +205,27 @@ content type is `application/json`.
 
 A failed read, an answer that fails these checks, and an
 [invalid map](#valid-maps), such as a map with another `schemaVersion`, make
-element details unavailable for the frames of that document key. They are not
-a version failure of the catalogue, and component inspection goes on. Such a
-read emits no `onError`, because the Selection section already names the
-state. A host call that needs the map rejects under its own rules. The viewer
-keeps a 404 answer and an invalid map for the document key, because neither
-changes for one key. After any other failure, it reads the map again when a
-frame next shows in Inspect, or in another tab on its next element interaction.
+element details unavailable for the frames of that map. They are not a version
+failure of the catalogue, and component inspection goes on. Such a read emits
+no `onError`, because the Selection section already names the state. A host
+call that needs the map rejects under its own rules. The viewer keeps a 404
+answer, the 410 answer of an expired preview, and an invalid map, because none
+of them changes for one document key or one render. After any other failure,
+it reads the map again at the next of these moments: when a frame next shows
+in Inspect or while a host listens, or in another tab on its next element
+interaction.
+
+Decision: a preview's map has a fixed path under its render id, because a
+preview has no document key, and the saved view's map keeps old classes after a
+prop edit. A map URL or the map in the render response, and a document key for
+each preview, were rejected, because they add a response field, a second read
+path, or a second meaning of the document key.
+
+Decision: a host that listens to hover or click gets the reads, so these events
+name the element under the pointer in every tab and only such a host pays for
+the reads. Reads only in Inspect, at each first show, or at the first event, and
+a viewer prop, were rejected, because they name no element on other frames,
+cost reads without a host, miss the first event, or add a public prop.
 
 ### Valid Maps
 
@@ -244,5 +239,6 @@ rules of a valid map, which every reader checks.
 - [Element references](./mokly-element-references.md)
 - [Element map routes](./mokly-element-map-routes.md)
 - [Element map validity](./mokly-element-map-validity.md)
+- [Element map checksum and digest](./mokly-element-map-checksum.md)
 - [Format versions](./mokly-format-versions.md)
 - [Component usage records](./mokly-component-usage-records.md)

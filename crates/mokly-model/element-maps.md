@@ -11,16 +11,12 @@ points of these parts.
 `element_map::read(bytes, &mut budget)` checks the map's byte limit and its
 UTF-8 encoding, with no byte order mark, before it parses the JSON. It checks
 the format number before it decodes the records. It returns
-`ReadError::Version` for another version. The
-[map checks](../../docs/protocol/mokly-element-map-validity.md)
-accept each portable spelling of an integer, such as `1.0`. They reject a
-repeated field of the format and a lone surrogate in a named string or key.
-They require each parent to be an open ancestor in element order. The root
-region is at index 0 and has a null key. Instance and slot regions require
-lowercase 64-hex keys. A row whose parent has an owner region needs one at the
-same or a higher index. The reader also checks repository-relative source
-paths, and it checks the place of each region that holds no element against
-the rows.
+`ReadError::Version` for another version. It then checks the
+[rules of a valid map](../../docs/protocol/mokly-element-map-validity.md#rules),
+except the comparison of the region table with the view's usage records,
+which only the viewer can make. The
+[writer rules](../../docs/protocol/mokly-element-map-validity.md#writer-rules)
+of the same page bind only the writer, and no reader checks them.
 A map that passes these checks gives a `CheckedElementMap`. Use its `as_map`
 method to borrow the records.
 

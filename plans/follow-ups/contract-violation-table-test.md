@@ -12,7 +12,10 @@
   2026-12-04 with option E, from the branch
   `calummoore/element-inspection-core-answers-m25-g9kh`, review finding 2.
   Option E is the blocked wider fix of a map corpus that missed a condition
-  of the owner rule and a condition of the place rule.
+  of the owner rule and a condition of the place rule. Updated a third time
+  on 2026-12-04, from the same branch, pull request #715, review round 2:
+  options F and G, which are options E and F of finding 402, with the field
+  checks of that finding and the path forms of finding 405 as occurrences.
 - **Location:** `crates/mokly-model/src/read_contract.rs:7`,
   `crates/mokly-model/src/public_validation.rs:181-192`,
   `crates/mokly-model/src/detail_context.rs:74-88`,
@@ -28,6 +31,13 @@
   `crates/mokly-model/src/_tests_/element_map_reader_tests.rs`
   (`shared_corpus_enforces_each_element_map_rule` and `result_rule`),
   `crates/mokly-model/src/element_map_validation.rs:56` and line 121,
+  `crates/mokly-model/src/element_map_decode.rs` (`set` and `required`),
+  `crates/mokly-model/src/element_map_seed.rs` (`TableSeed` and
+  `RegionSeed`),
+  `crates/mokly-model/src/element_map_wire.rs` (`TupleVisitor`),
+  `crates/mokly-model/src/element_map_encoding.rs`
+  (`ElementMapV1::encode_canonical`),
+  `crates/mokly-model/src/paths.rs:34-39` (`is_repository_path`),
   `packages/viewer/tests/fixtures/element-maps/cases.json`, and
   `docs/protocol/ci-test-timing.md` (section "Hang Guards And Budgets").
 - **Reason:** PR #223 fixed the finding itself, and no dated user choice
@@ -39,7 +49,7 @@
   - **`ContractViolation`:** the enum in
     `crates/mokly-model/src/read_contract.rs:7`. Each variant names one
     rule that a public payload can break: an index, an entry detail, a
-    live descriptor, or an element map.
+    deployment file, a live descriptor, or an element map.
   - **Rejected document:** a payload that breaks exactly one rule, so that
     the reader must return that one violation.
   - **Mutant:** a copy of the code with one changed condition, such as `<`
@@ -121,6 +131,31 @@
     One map gives a child an owner below its parent's owner. The other gives
     the place `[null, 2]` in a map whose only row has no parent. Nothing
     finds the next such condition.
+  - Round 2 of the same review found two more groups of conditions without
+    a case of their own. In each group, many checks share one result label,
+    and a case for one check passes a reader that skips another:
+    - The field checks of the format. No case omitted `count`,
+      `tagChecksum`, `strings`, or `regions`. Only `count` and
+      `schemaVersion` had a repeat case. Of the tuple kinds, only the place
+      had a non-array case. No case gave `null` to a named field, or to a slot that must
+      hold a value. So a reader that gives an omitted or null `regions` an
+      empty list, such as `map.regions ?? []`, passed. So did a reader that
+      checks only `length`, which accepts an array-like object such as
+      `{"0":0,"1":0,"2":null,"3":null,"4":null,"5":null,"6":null,"7":0,"length":8}`
+      as a row.
+    - The fix round of that review added 25 literal cases, each with the
+      rule `shape`: a repeat of `tagChecksum`, `strings`, `regions`, and
+      `rows`, an omission of `count`, `tagChecksum`, `strings`, and
+      `regions`, a `null` in each named field other than `schemaVersion` and
+      in each slot that must hold a value, and an array-like object for the
+      region, the place, the row, and the source.
+    - The path rule of a source location. The three `path` cases reject an
+      absolute path, a `..` segment, and a drive prefix. No case breaks only
+      the NUL, backslash, empty-segment, or `.` check of
+      `is_repository_path` (`crates/mokly-model/src/paths.rs:34-39`). These
+      cases are older than that branch.
+      `plans/follow-ups/map-corpus-misses-path-and-nesting-cases.md` adds
+      them.
 - **Problem:** Some rules have no test with a document that breaks them.
   The tag rule at `crates/mokly-model/src/public_validation.rs:181-192` is
   one. No test feeds a reader a duplicate or invalid tag. So deleting the
@@ -138,7 +173,7 @@
   - **A.** Add one table test with one rejected document for each
     `ContractViolation`. Its cost: a new rejected document for each of the
     31 variants that no test names, across the readers of the index, the
-    entry detail, and the live descriptor. Its risk: a later variant can
+    entry detail, the deployment file, and the live descriptor. Its risk: a later variant can
     still come without a row, because nothing checks that the table is
     complete. Effort: Medium.
   - **B.** Change nothing, and add tests only when a rule changes. Its risk:
@@ -167,9 +202,15 @@
     A test of each variant does not catch them. `cargo mutants` changes
     operators and replaces function bodies. Its own mutants differ from the
     hand-written changes of the Background, and no run on these modules has
-    shown which of its mutants survive today. The `--package` and `--file`
-    filters of `cargo mutants` set the scope, and a new suite of
-    `cargo xtask check` runs it. The scope can grow later to the other
+    shown which of its mutants survive today. E cannot find the field
+    checks of the Background. In the Rust reader, the presence, repeat, and
+    array checks of every field run through shared helpers: `set`,
+    `required`, `TableSeed`, `TupleVisitor`, and `RegionSeed`. So no mutant
+    skips the check of one field. A mutant of the Rust reader also cannot
+    reach the viewer's map reader, which is not built yet. The `--package`
+    and `--file` filters of `cargo mutants` set the scope, and a new suite of
+    `cargo xtask check` runs it. `VerificationSuite` in
+    `xtask/src/check/request.rs` declares the suites. The scope can grow later to the other
     reader modules, such as `public_validation.rs`.
     - Cost: a new tool and a new gate.
     - Cost: gate time for a build and a test run of each mutant, with a CI
@@ -178,26 +219,47 @@
     - Cost: the triage of equivalent mutants, which change no behaviour and
       so always survive.
     - Effort: Large.
+  - **F.** Generate the field-level cases of the map corpus. A generator
+    builds one map that holds every tuple kind through
+    `ElementMapV1::encode_canonical`. For each named field and tuple kind,
+    it writes the omission, repeat, null, and array-like object cases into
+    the corpus. A drift check in the gate, like `npm run palette:check`,
+    fails when the corpus is stale. A field that a later change adds then
+    gets its cases. F adds a gate check, so it needs the user's approval.
+    Effort: Medium.
+  - **G.** Add a completeness check to
+    `shared_corpus_enforces_each_element_map_rule`. It takes the fields and
+    the tuple kinds from a map that `encode_canonical` writes. It fails when
+    the corpus has no omission, repeat, null, or non-array case for one of
+    them. It keeps the literal cases. Cost: each new kind of check, such as
+    a null case, needs a new rule in G. G is a test for the class, so it
+    needs the user's approval. Effort: Medium.
 - **Left out:** A lint that counts the test rows. D gives the same guard
   through the compiler, and each of them adds a new rejection. A property
   test of the map rules against a reference model. The workspace has no
   property-test library, and the test protects only the Rust reader, not the
-  viewer's map reader that reads the same corpus.
+  viewer's map reader, which is to read the same corpus.
 - **Wider fix:** D, because each later variant of every reader then needs
   its own rejected document. E adds a second guard inside its scope: it can
   also find a dropped condition inside a rule that has a rejected document.
   With a scope over every reader module, such as `public_validation.rs`, E
-  would also cover the variants that D covers.
+  would also cover the variants that D covers. F covers the field checks of
+  the map corpus, which neither D nor E finds: it derives the cases from the
+  format, so a field that a later change adds gets its cases. G is the
+  cheaper detection form of F.
 - **Previous examples:** None found for the whole enum. The shared corpus
   test of the element map reader, `shared_corpus_enforces_each_element_map_rule`,
   already holds one rejected map for each variant of that reader. The two
   conditions of the owner and place rules in the Background, found on
-  2026-12-04, show the class inside rules that had a rejected document.
+  2026-12-04, show the class inside rules that had a rejected document. The
+  field checks and the path forms of the Background, found in round 2 of
+  the same review, show it again.
 - **Related:**
   - `plans/follow-ups/readers-keep-separate-version-gates.md`: the same tests.
     Its option A gives every reader one version gate, and it keeps each
-    result of the shared corpus: the cases `root-array` and
-    `repeated-schema-version` stay `shape`. So the rejected documents of
+    result of the shared corpus: the cases `root-array`,
+    `root-array-with-unsupported-version`, and `repeated-schema-version`
+    stay `shape`. So the rejected documents of
     `ElementShape` stay, and neither item waits for the other.
   - `plans/follow-ups/repository-path-rule-copies-differ.md`: the same file.
     Its option B makes the `sourcePath` check of
@@ -239,12 +301,32 @@
     option A adds a core map to `shared_corpus_enforces_each_element_map_rule`.
     That item checks the writer side of the place rule, and E here checks
     the reader side. No option of either item depends on the other.
+  - `plans/follow-ups/map-corpus-misses-path-and-nesting-cases.md`: the
+    same class. It adds the four path cases of the Background, a direct fix
+    of one occurrence. Neither item waits for the other.
+  - `plans/follow-ups/map-reader-string-work-rests-on-memos.md`: the same
+    function. Its **Left out** says that E here cannot find a dropped memo,
+    and its option B rewrites the tables of `validate`, whose conditions
+    the rejected maps here test. Neither item waits for the other.
+  - `plans/follow-ups/gate-test-release-order-proof.md`: a shared tool. Its
+    option C adds a `cargo-mutants` gate, as E here does, so one approval
+    and one suite can serve both. Neither item waits for the other.
+  - `plans/follow-ups/sidecar-method-test-inventory.md`: the same shape of
+    fix as D here. Its option B builds an exhaustive `match` over an enum,
+    so that each variant needs a test row. Neither item waits for the other.
+  - `plans/follow-ups/valid-map-cases-pin-no-records.md`: the same corpus
+    and test. That item pins the records of the valid cases, and this item
+    covers the rejected ones. If both change the case format, design one
+    format. Neither item waits for the other.
 - **Recommendation:** A. It is the test that the review proposed,
   and it gives every rule a rejected document without a new rejection. D
   and E best protect the codebase, but D's exhaustive `match` adds a
-  compile-time rejection, and E adds a gate and its gate time.
+  compile-time rejection, and E adds a gate and its gate time. F and G best
+  protect the field checks of the map corpus, but F adds a gate check, and G
+  is a test for the class.
 - **Action:** ask the user, because A adds a test for the whole
   contract-violation class. D also adds a compile-time rejection for a
-  variant without a test row, and E adds a gate.
+  variant without a test row, E adds a gate, F adds a gate check, and G is a
+  test for the class.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/usage-list-in-parent-detail.md?plain=1#L382).

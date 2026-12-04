@@ -1,0 +1,43 @@
+# Map corpus misses path and nesting cases
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from branch `calummoore/element-inspection-core-answers-m25-g9kh`, pull request #715, review round 2: finding 405, a problem outside the scope, and a new problem inside the scope that the check of finding 707 found.
+- **Location:** `packages/viewer/tests/fixtures/element-maps/cases.json` (the cases `absolute-source-path`, `parent-segment-in-source-path`, and `drive-prefix-in-source-path`, and the valid cases), `crates/mokly-model/src/paths.rs:34-39` (`is_repository_path`), `crates/mokly-model/src/element_map_validation.rs:64-71` (the source path check of `validate`), `crates/mokly-model/src/_tests_/element_map_reader_tests.rs` (`shared_corpus_enforces_each_element_map_rule`), `packages/model/src/navigation/logical.ts:67` (`isSafeRepositoryPath`), `docs/protocol/mokly-instances.md:149-152` (the path rules), `docs/protocol/mokly-element-map-validity.md:77-78` (the path rule of a map) and lines 104-113 (section "Writer Rules").
+- **Reason:** The path cases are older than the branch that found them, and that branch had no review round left for the nesting case.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Shared corpus:** the maps under `packages/viewer/tests/fixtures/element-maps/` that every map reader must pass, each case of `cases.json` with its rule or `valid`.
+  - **Place:** the `[parent, position]` value of a region that holds no element, and `null` for a region that holds an element.
+- **Background:**
+  - On 2026-12-02 Cal chose one rule list for every map reader, with one shared corpus, so that the readers do not drift apart (`docs/protocol/mokly-element-map-validity.md`, section "Rules").
+  - A row can name the repository path of its authored start tag. The path rule forbids an empty path, a leading `/`, a drive prefix, a backslash, a NUL, and an empty, `.`, or `..` segment (`docs/protocol/mokly-instances.md:149-152`). `is_repository_path` (`paths.rs:34-39`) holds the rule in Rust. The map reader checks each source path once (`element_map_validation.rs:64-71`), and it gives the rule `path`.
+  - The corpus holds three `path` cases: `absolute-source-path` with `/specs/view.screen.html`, `parent-segment-in-source-path` with `specs/../view.screen.html`, and `drive-prefix-in-source-path` with `C:/specs/view.screen.html`. The `..` case and the drive case each break one check. Two checks reject the absolute case: the leading `/` check and the empty-segment check.
+  - So a reader without the backslash check, the NUL check, the `.` check, or the empty-segment check passes all three cases. Commit `41f3c9535` added the cases on 2026-12-02.
+  - A region holds an element when a row names the region, or a region inside it, as its owner. Such a region has the place `null`. The map records no region nesting, so no reader checks that a region that holds no element has a place (section "Writer Rules" of the validity page).
+  - No valid case of the corpus, and no Rust test that reads a map through `element_map::read`, holds a region whose elements are only in a nested region. Such a region has a null place, and no row names it as its owner. A view with a component whose template holds only a slot gives one.
+  - The open TODO of `plans/element-inspection.md` that builds the viewer's map reader lists "the place of each region that holds no element" among the rules that the reader follows. It does not say that no reader checks that such a region has a place.
+- **Problem:** The three `path` cases share one result label, and none of them breaks only the backslash, NUL, `.`, or empty-segment check of the path rule. The corpus also has no valid map with a region whose elements are only in a nested region. A reader that skips one of the four path checks passes the corpus, and so does a reader that requires a place for each region that no row names.
+- **Impact if no action:** The two readers can accept different source paths for an element. The viewer can also reject the valid map of a view with a component whose template holds only a slot, while both readers pass the corpus.
+- **Root question:** Which cases must the shared map corpus hold, so that a reader fails when it skips one check of the path rule, or when it rejects a region whose elements are only in a nested region?
+- **Options:**
+  - **A.** Add five literal cases to `cases.json`. Four are otherwise valid maps whose source path holds a NUL, a backslash, an empty interior segment, or a `.` segment, each with the rule `path`. The fifth is a valid map with an instance region that has a null place and no row of its own, before a slot region that owns a row. Its `tagChecksum` follows `docs/protocol/mokly-element-map-checksum.md`. Effort: Small.
+  - **B.** Share one table of path examples between the map corpus and the tests of each reader that uses the path rule: `is_repository_path` in Rust and `isSafeRepositoryPath` in `packages/model/src/navigation/logical.ts:67`. No test names either function today, so B adds one test for each. Add the valid nesting case of A. Effort: Medium.
+  - **C.** Add the four path cases of A. In place of the hand-written valid case, add a core map from a render of a view whose component template holds only a slot. Its expected bytes come from the code under test, and the corpus changes at each edit of that view. Effort: Medium.
+- **Left out:**
+  - A test of the path helper alone. It leaves the use of the helper during a map read unchecked.
+  - A reader rule that requires a place for each region after the owner index of every row. It adds a reader rejection, which needs Cal's approval, and it changes the product, not the tests.
+- **Wider fix:** None in this item. The path half is an occurrence of the class of `plans/follow-ups/contract-violation-table-test.md`, a rule whose checks share one result label, and that item holds the fixes for the class. The nesting half has no wider fix, because the valid shapes that a reader must accept come from the writer rules, and only a case for each shape pins them.
+- **Previous examples:** `plans/follow-ups/index-source-path-accepts-nul.md`: the strict catalogue index reader accepted a NUL in a source path. `plans/follow-ups/contract-violation-table-test.md`: the conditions of the owner and place rules, and the field checks, that had no case of their own until 2026-12-04.
+- **Related:**
+  - `plans/follow-ups/contract-violation-table-test.md`: the class of the path half, and its wider fixes, which need the user's approval. Neither item waits for the other.
+  - `plans/follow-ups/valid-map-cases-pin-no-records.md`: the same corpus. Under its option D, the valid nesting case of A here needs expected records. Neither item waits for the other.
+  - `plans/follow-ups/rendered-maps-skip-place-rule.md`: the same place rule. Its option B checks in a build that a region whose elements are only in a nested region has no place, and A here pins the reader side of the same shape. Neither item waits for the other.
+  - `plans/follow-ups/index-source-path-accepts-nul.md` and `plans/follow-ups/repository-path-rule-copies-differ.md`: the same path rule. Their options change how the index reader checks a NUL, and A here adds the NUL case to the map corpus. Neither item waits for the other.
+  - `plans/follow-ups/map-reader-string-work-rests-on-memos.md`: the same path check. Its option B adds a test that the reader checks each source path once, and A here adds the path forms. Neither item waits for the other.
+  - `plans/follow-ups/layers-region-without-elements.md`: the same region shape. Its Background counts 776 slot regions of the example build that hold elements only inside nested instance regions, the shape of the valid case of A here. Neither item waits for the other.
+  - `plans/follow-ups/builds-write-source-paths-readers-reject.md`: the same path check. A build can write a source path that the map reader rejects, and the cases here pin which paths every reader rejects. Neither item waits for the other.
+- **Recommendation:** A. Five literal cases close both gaps in the one corpus that both readers run.
+- **Action:** fix after merge, apply A, because the path cases are older than the branch that found them, and that branch had no review round left for the nesting case.

@@ -10,6 +10,9 @@ use crate::{parse, serialize, support};
 
 use super::{ATTRIBUTE, reparse};
 
+#[path = "noscript_end_tag_cases.rs"]
+mod noscript_end_tag_cases;
+
 #[test]
 fn generated_foreign_fallback_wrappers_keep_one_clean_parent_without_warnings() {
     for (source, group, expected) in [
@@ -100,6 +103,7 @@ fn a_popped_foreign_fallback_wrapper_leaves_authored_ancestors_open() {
         );
         assert_eq!(document.warnings, [foster_parented("noscript")]);
     }
+    noscript_end_tag_cases::assert_published_placements();
 }
 
 #[test]

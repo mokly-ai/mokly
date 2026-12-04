@@ -1,5 +1,8 @@
 //! Element map records, hashes, and validation.
 
+#[cfg(test)]
+use std::cell::Cell;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -185,9 +188,17 @@ pub(super) fn contract(message: ContractViolation) -> ReadError {
 /// Initial value for a tag checksum or text digest.
 pub const FNV1A_OFFSET_BASIS: u32 = 2_166_136_261;
 
+#[cfg(test)]
+thread_local! {
+    static FNV1A_HASHED_BYTES: Cell<usize> = const { Cell::new(0) };
+}
+
 /// Extend a 32-bit FNV-1a hash with bytes.
 #[inline]
 pub fn fnv1a(hash: u32, bytes: &[u8]) -> u32 {
+    #[cfg(test)]
+    FNV1A_HASHED_BYTES.with(|total| total.set(total.get() + bytes.len()));
+
     bytes.iter().fold(hash, |hash, &byte| {
         (hash ^ u32::from(byte)).wrapping_mul(16_777_619)
     })

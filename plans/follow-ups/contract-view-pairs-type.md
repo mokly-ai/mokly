@@ -16,7 +16,7 @@
   - **Receiver:** the upload validation of Mokly Cloud in `crates/mkc-mokly-contract`, which decodes the catalogue index of each upload and of each stored publication.
   - **Completion:** the last upload request, whose last database transaction publishes the catalogue and stores the view pairs of each current screen.
   - **Screens API:** the paged operation `listScreens`, which lists the current screens of a publication with their titles and view pairs.
-  - **Core reader:** the Rust reader of the catalogue format in `crates/mokly-model`, such as `index_lenient` in `crates/mokly-model/src/readers.rs:60`.
+  - **Core reader:** the Rust reader of the catalogue format in `crates/mokly-model`, such as `index_lenient` in `crates/mokly-model/src/readers.rs:66`.
 - **Background:**
   - The receiver reads the views of each screen as a plain list: `views: Vec<ViewAxes>` at `crates/mkc-mokly-contract/src/index_document.rs:48`, and the public `Screen` type at `crates/mkc-mokly-contract/src/index_records.rs:17-26`, "Available current views, in index order". `index_projection.rs:33-37` moves the list into `Screen` at line 36, repeats included, and `current_screens()` at `crates/mkc-mokly-contract/src/index.rs:75-78` returns it.
   - The list can repeat a pair any number of times, and it can be empty: `crates/mkc-mokly-contract/src/_tests_/index/fields_tests.rs:129-133` accepts `views: []`.

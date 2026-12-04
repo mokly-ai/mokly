@@ -127,6 +127,11 @@
   - Commit `673edf8c5` added assertions for the pnpm and Yarn hook guards of
     private base installs. Before it, no test asserted those guard variables.
     Four temporary guard mutations then failed the new assertions.
+- **Related:**
+  - `plans/follow-ups/contract-violation-table-test.md`: a shared tool. Its
+    option E adds a `cargo-mutants` suite for the map reader modules, as
+    option C here adds a mutation-testing gate, so one approval can serve
+    both. Neither item waits for the other.
 - **Recommendation:** A. It puts the missing step where authors read before
   they write a gate test, and it adds no gate.
 - **Action:** ask the user, because A changes the shared `testing` skill, a

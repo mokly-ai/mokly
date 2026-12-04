@@ -22,7 +22,7 @@
   {
     "name": "one-byte-over-file-limit",
     "rule": "size",
-    "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[],\"rows\":[],\"padding\":\"é@repeat@\"}",
+    "text": "{\"schemaVersion\":2,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[],\"rows\":[],\"padding\":\"é@repeat@\"}",
     "expansion": {
       "text": "x",
       "times": 67108760
@@ -32,6 +32,11 @@
     "name": "root-array",
     "rule": "shape",
     "text": "[1,0,2166136261,[],[],[]]"
+  },
+  {
+    "name": "root-array-with-unsupported-version",
+    "rule": "shape",
+    "text": "[2]"
   },
   {
     "name": "repeated-count",
@@ -47,6 +52,31 @@
     "name": "repeated-schema-version",
     "rule": "shape",
     "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[],\"rows\":[],\"schemaVersion\":2}"
+  },
+  {
+    "name": "repeated-unsupported-schema-version-with-escape",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":2,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[],\"rows\":[],\"\\u0073chemaVersion\":3}"
+  },
+  {
+    "name": "repeated-tag-checksum",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[],\"rows\":[]}"
+  },
+  {
+    "name": "repeated-strings",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"strings\":[],\"regions\":[],\"rows\":[]}"
+  },
+  {
+    "name": "repeated-regions",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[],\"regions\":[],\"rows\":[]}"
+  },
+  {
+    "name": "repeated-rows",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[],\"rows\":[],\"rows\":[]}"
   },
   {
     "name": "lone-surrogate-in-table-string",
@@ -71,17 +101,62 @@
   {
     "name": "leading-byte-order-mark",
     "rule": "shape",
-    "text": "\uFEFF{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[],\"rows\":[]}"
+    "text": "\uFEFF{\"schemaVersion\":2,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[],\"rows\":[]}"
   },
   {
     "name": "invalid-utf8-in-table-string",
     "rule": "shape",
-    "base64": "eyJzY2hlbWFWZXJzaW9uIjoxLCJjb3VudCI6MCwidGFnQ2hlY2tzdW0iOjIxNjYxMzYyNjEsInN0cmluZ3MiOlsi/yJdLCJyZWdpb25zIjpbXSwicm93cyI6W119"
+    "base64": "eyJzY2hlbWFWZXJzaW9uIjoyLCJjb3VudCI6MCwidGFnQ2hlY2tzdW0iOjIxNjYxMzYyNjEsInN0cmluZ3MiOlsi/yJdLCJyZWdpb25zIjpbXSwicm93cyI6W119"
+  },
+  {
+    "name": "missing-count",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[],\"rows\":[]}"
+  },
+  {
+    "name": "missing-tag-checksum",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":0,\"strings\":[],\"regions\":[],\"rows\":[]}"
+  },
+  {
+    "name": "missing-strings",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"regions\":[],\"rows\":[]}"
+  },
+  {
+    "name": "missing-regions",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"rows\":[]}"
   },
   {
     "name": "missing-rows",
     "rule": "shape",
     "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[]}"
+  },
+  {
+    "name": "null-count",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":null,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[],\"rows\":[]}"
+  },
+  {
+    "name": "null-tag-checksum",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":null,\"strings\":[],\"regions\":[],\"rows\":[]}"
+  },
+  {
+    "name": "null-strings",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":null,\"regions\":[],\"rows\":[]}"
+  },
+  {
+    "name": "null-regions",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":null,\"rows\":[]}"
+  },
+  {
+    "name": "null-rows",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[],\"rows\":null}"
   },
   {
     "name": "non-array-rows",
@@ -179,6 +254,11 @@
     "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[[{\"root\":null},null,[null,0]]],\"rows\":[]}"
   },
   {
+    "name": "null-region-kind",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[[null,null,[null,0]]],\"rows\":[]}"
+  },
+  {
     "name": "numeric-region-key",
     "rule": "shape",
     "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[[\"instance\",42,[null,0]]],\"rows\":[]}"
@@ -192,6 +272,11 @@
     "name": "long-region",
     "rule": "shape",
     "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[[\"root\",null,[null,0],0]],\"rows\":[]}"
+  },
+  {
+    "name": "array-like-region",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[{\"0\":\"root\",\"1\":null,\"2\":[null,0],\"length\":3}],\"rows\":[]}"
   },
   {
     "name": "short-place",
@@ -209,6 +294,16 @@
     "text": "{\"count\":0,\"regions\":[[\"root\",null,0]],\"rows\":[],\"schemaVersion\":1,\"strings\":[],\"tagChecksum\":2166136261}"
   },
   {
+    "name": "array-like-place",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[[\"root\",null,{\"0\":null,\"1\":0,\"length\":2}]],\"rows\":[]}"
+  },
+  {
+    "name": "null-place-position",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":0,\"tagChecksum\":2166136261,\"strings\":[],\"regions\":[[\"root\",null,[null,null]]],\"rows\":[]}"
+  },
+  {
     "name": "short-row",
     "rule": "shape",
     "text": "{\"schemaVersion\":1,\"count\":1,\"tagChecksum\":3868978380,\"strings\":[\"p\"],\"regions\":[],\"rows\":[[0,0,null,null,null,null,null]]}"
@@ -219,6 +314,26 @@
     "text": "{\"schemaVersion\":1,\"count\":1,\"tagChecksum\":3868978380,\"strings\":[\"p\"],\"regions\":[],\"rows\":[[0,0,null,null,null,null,null,0,0]]}"
   },
   {
+    "name": "array-like-row",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":1,\"tagChecksum\":3868978380,\"strings\":[\"p\"],\"regions\":[],\"rows\":[{\"0\":0,\"1\":0,\"2\":null,\"3\":null,\"4\":null,\"5\":null,\"6\":null,\"7\":0,\"length\":8}]}"
+  },
+  {
+    "name": "null-row-tag",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":1,\"tagChecksum\":3868978380,\"strings\":[\"p\"],\"regions\":[],\"rows\":[[null,0,null,null,null,null,null,0]]}"
+  },
+  {
+    "name": "null-row-namespace",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":1,\"tagChecksum\":3868978380,\"strings\":[\"p\"],\"regions\":[],\"rows\":[[0,null,null,null,null,null,null,0]]}"
+  },
+  {
+    "name": "null-row-text-digest",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":1,\"tagChecksum\":3868978380,\"strings\":[\"p\"],\"regions\":[],\"rows\":[[0,0,null,null,null,null,null,null]]}"
+  },
+  {
     "name": "short-source",
     "rule": "shape",
     "text": "{\"schemaVersion\":1,\"count\":1,\"tagChecksum\":3868978380,\"strings\":[\"p\",\"specs/view.screen.html\"],\"regions\":[],\"rows\":[[0,0,null,null,null,null,[1,1],0]]}"
@@ -227,6 +342,26 @@
     "name": "long-source",
     "rule": "shape",
     "text": "{\"schemaVersion\":1,\"count\":1,\"tagChecksum\":3868978380,\"strings\":[\"p\",\"specs/view.screen.html\"],\"regions\":[],\"rows\":[[0,0,null,null,null,null,[1,1,1,1],0]]}"
+  },
+  {
+    "name": "array-like-source",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":1,\"tagChecksum\":3868978380,\"strings\":[\"p\",\"specs/view.screen.html\"],\"regions\":[],\"rows\":[[0,0,null,null,null,null,{\"0\":1,\"1\":1,\"2\":1,\"length\":3},0]]}"
+  },
+  {
+    "name": "null-source-path",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":1,\"tagChecksum\":3868978380,\"strings\":[\"p\",\"specs/view.screen.html\"],\"regions\":[],\"rows\":[[0,0,null,null,null,null,[null,1,1],0]]}"
+  },
+  {
+    "name": "null-source-line",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":1,\"tagChecksum\":3868978380,\"strings\":[\"p\",\"specs/view.screen.html\"],\"regions\":[],\"rows\":[[0,0,null,null,null,null,[1,null,1],0]]}"
+  },
+  {
+    "name": "null-source-column",
+    "rule": "shape",
+    "text": "{\"schemaVersion\":1,\"count\":1,\"tagChecksum\":3868978380,\"strings\":[\"p\",\"specs/view.screen.html\"],\"regions\":[],\"rows\":[[0,0,null,null,null,null,[1,1,null],0]]}"
   },
   {
     "name": "one-row-over-row-limit",
@@ -390,7 +525,30 @@
   {
     "name": "equivalent-integer-spellings",
     "rule": "valid",
-    "text": "{\"schemaVersion\":1,\"count\":2.0,\"tagChecksum\":1391626633e0,\"strings\":[\"p\",\"item\",\"note\",\"specs/view.screen.html\"],\"regions\":[[\"root\",null,null],[\"instance\",\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",[0.0,10e-1]]],\"rows\":[[-0,0e0,null,0.0,1e0,2.0,[3e0,9007199254740991.0,1.0000000000000001],2166136261.0],[0.0,0e0,0e0,0e0,1.0,2e0,null,-0]]}"
+    "text": "{\"schemaVersion\":1,\"count\":2.0,\"tagChecksum\":1391626633e0,\"strings\":[\"p\",\"item\",\"note\",\"specs/view.screen.html\"],\"regions\":[[\"root\",null,null],[\"instance\",\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",[0.0,10e-1]]],\"rows\":[[-0,0e0,null,0.0,1e0,2.0,[3e0,9007199254740991.0,1.0000000000000001],2166136261.0],[0.0,0e0,0e0,0e0,1.0,2e0,null,-0]]}",
+    "expectedNumbers": {
+      "/schemaVersion": 1,
+      "/count": 2,
+      "/tagChecksum": 1391626633,
+      "/regions/1/2/0": 0,
+      "/regions/1/2/1": 1,
+      "/rows/0/0": 0,
+      "/rows/0/1": 0,
+      "/rows/0/3": 0,
+      "/rows/0/4": 1,
+      "/rows/0/5": 2,
+      "/rows/0/6/0": 3,
+      "/rows/0/6/1": 9007199254740991,
+      "/rows/0/6/2": 1,
+      "/rows/0/7": 2166136261,
+      "/rows/1/0": 0,
+      "/rows/1/1": 0,
+      "/rows/1/2": 0,
+      "/rows/1/3": 0,
+      "/rows/1/4": 1,
+      "/rows/1/5": 2,
+      "/rows/1/7": 0
+    }
   },
   {
     "name": "repeated-unknown-key",

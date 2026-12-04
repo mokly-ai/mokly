@@ -36,5 +36,6 @@
   - `plans/follow-ups/contract-violation-table-test.md`: the same enum. A here can add a variant, so the counts of that item change with it.
   - `plans/follow-ups/layers-region-without-elements.md`: the same numbering rule. The map records the place of a region in the content of an HTML `noscript` or `template` from the exclusions that A here makes every reader check. No option of either item depends on the other.
   - `plans/follow-ups/rendered-maps-skip-place-rule.md`: the same section. B here states the two exclusions in section "Writer Rules" of `docs/protocol/mokly-element-map-validity.md`, and option C of that item checks the place rule of the same section in each rendered map. No option of either item depends on the other.
+  - `plans/follow-ups/map-reader-string-work-rests-on-memos.md`: the same row loop. Option A here adds two checks to each row of `validate`, and each new check must keep the bound on the work of a read that that item guards. Neither item waits for the other.
 - **Recommendation:** A. Section "Element Numbers" already settles both rules, so every reader checks them under the choice of 2026-12-02, and every map that the core writes passes them.
 - **Action:** fix after merge, apply A, because the writer never writes such a row, and the choice of 2026-12-02 covers the rejection, as it covered the open-ancestor rule.

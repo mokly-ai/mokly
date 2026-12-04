@@ -68,7 +68,7 @@ Leaving these inputs to each reader was rejected for that reason.
 - The map has at most 1,000,000 rows.
 - `count` equals the number of rows.
 - `tagChecksum` equals the
-  [tag checksum](./mokly-element-map.md#checksum-and-digest) of the rows.
+  [tag checksum](./mokly-element-map-checksum.md) of the rows.
 - Every string index of a row is less than the number of strings: the index
   of its tag, its `id`, its `className`, and its source path. Every region
   index is less than the number of regions.

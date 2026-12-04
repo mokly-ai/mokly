@@ -1,14 +1,14 @@
 //! Deterministic document bytes and frame probe markers with an explicit traversal stack.
 
 use crate::normalization::{ATTRIBUTE, NOSCRIPT_WRAPPER_MARK};
-use crate::noscript_tags::{Closers, End, Tag, writes_bytes};
+use crate::noscript_tags::{Closers, End, Tag, write_end, writes_bytes};
 use crate::text_mode::{TextMode, Token};
 use crate::tree::{Node, Region, RegionKind};
 
 enum Step<'a> {
     Node(&'a Node, bool),
     ElementEnd(Tag<'a>, bool, Token, Closers),
-    WrapperEnd(&'static str, Token, Closers),
+    WrapperEnd(Token, Closers),
     RegionEnd(&'a Region, Option<&'static str>, bool),
 }
 
@@ -73,19 +73,19 @@ fn document_with_options(
             Step::Node(node, raw) => (node, raw),
             Step::ElementEnd(tag, entered_plaintext, token, _) => {
                 let name = tag.name;
-                mode.leave(token, name);
-                if tag.end == End::Written && mode.plaintext() == entered_plaintext {
+                let written = tag.end == End::Written && mode.plaintext() == entered_plaintext;
+                if mode.leave(token, name, written, |name| write_end(name, &mut output)) {
                     if entered_plaintext {
                         mode.write_raw(&format!("</{name}>"), &mut output);
                     } else {
-                        output.push_str(&format!("</{name}>"));
+                        write_end(name, &mut output);
                     }
                 }
                 continue;
             }
-            Step::WrapperEnd(name, token, _) => {
-                if mode.close_wrapper(token) {
-                    output.push_str(&format!("</{name}>"));
+            Step::WrapperEnd(token, _) => {
+                if let Some(name) = mode.close_wrapper(token) {
+                    write_end(name, &mut output);
                 }
                 continue;
             }
@@ -120,27 +120,21 @@ fn document_with_options(
                 } else {
                     Closers::default()
                 };
-                let tag = if inside_noscript && element.name.eq_ignore_ascii_case("noscript") {
-                    Tag::nested(element, mode.namespace_for("noscript"), closers)
-                } else {
-                    Tag::paired(&element.name)
-                };
-                if let Some((wrapper, token)) =
-                    tag.open_wrapper(element, &mut mode, &mut output, wrapper_mark)
-                {
-                    closers = closers.before(&wrapper, token.namespace, mode.in_html_template());
-                    pending.push(Step::WrapperEnd(wrapper.name, token, closers));
+                let tag = Tag::for_element(element, &mode, closers, false);
+                if let Some(wrapper) = tag.open_wrapper(element, &mut mode, &mut closers) {
+                    wrapper.write_start(&mut output, wrapper_mark);
+                    pending.push(Step::WrapperEnd(wrapper.token, closers));
                 }
                 tag.write_start(element, &mut output, plaintext);
-                let token = mode.enter(element, tag.name);
+                let token = mode.enter(element, None);
                 if !plaintext && mode.plaintext() {
                     plaintext_start = Some(PlaintextStart {
                         id: element.get(ATTRIBUTE).unwrap_or_default().into(),
                         prefix_end: output.len(),
                     });
                 }
-                if tag.end == End::SelfClosing || (element.is_html() && void(&element.name)) {
-                    mode.leave(token, tag.name);
+                if tag.closes_at_start(element) {
+                    mode.leave(token, tag.name, false, |_| {});
                 } else {
                     let closes = if inside_noscript {
                         closers.before(&tag, token.namespace, mode.in_html_template())
@@ -204,7 +198,7 @@ fn document_with_options(
 fn following_closers(pending: &[Step<'_>]) -> Closers {
     for step in pending.iter().rev() {
         match step {
-            Step::ElementEnd(_, _, _, closes) | Step::WrapperEnd(_, _, closes) => return *closes,
+            Step::ElementEnd(_, _, _, closes) | Step::WrapperEnd(_, closes) => return *closes,
             Step::Node(node, _) if !writes_bytes(node) => continue,
             Step::RegionEnd(_, None, _) => continue,
             _ => break,
@@ -257,25 +251,5 @@ pub(crate) fn raw_text(name: &str) -> bool {
     matches!(
         name,
         "script" | "style" | "xmp" | "iframe" | "noembed" | "noframes" | "plaintext"
-    )
-}
-
-fn void(name: &str) -> bool {
-    matches!(
-        name,
-        "area"
-            | "base"
-            | "br"
-            | "col"
-            | "embed"
-            | "hr"
-            | "img"
-            | "input"
-            | "link"
-            | "meta"
-            | "param"
-            | "source"
-            | "track"
-            | "wbr"
     )
 }
