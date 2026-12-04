@@ -788,6 +788,15 @@ mockups):
 Drafts of these screens are in `.context/agents-panel/walkthrough/v3/`.
 Items 174 to 177 ask what the direction leaves open.
 
+### 175. Closing a session tab: C
+
+Decided 2026-12-04, Cal: **C**. The × of a session tab only hides the tab.
+The session keeps its log and its place on the branch, and the session
+history of the tab row shows it again. The branch's sandbox is not touched,
+and it pauses when idle. Not chosen: **A**, move the session to the history
+as Conductive does, with a question while a turn runs. **B**, end the session
+for good.
+
 ### Decisions in Firna-AI/agent-runner
 
 Cal answered these items of the agent-runner reviews on 2026-12-03. Milestone
