@@ -58,6 +58,7 @@ pub trait Queries:
     + DesktopGrants
     + ConnectCodes
     + ConnectLinks
+    + crate::connect_retention::ConnectRetention
     + Sessions
     + RateLimits
     + Integrations

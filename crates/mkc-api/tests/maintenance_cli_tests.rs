@@ -19,6 +19,11 @@ fn cleanup_commands_run_without_github_or_serving_configuration() {
     let objects = TempDir::new().unwrap();
     for (command, message, counts) in [
         (
+            "prune",
+            "connect records pruned",
+            vec!["codes", "links", "replicas"],
+        ),
+        (
             "maintain-publications",
             "publication maintenance complete",
             vec!["abandoned", "pruned", "blobs", "orphans"],

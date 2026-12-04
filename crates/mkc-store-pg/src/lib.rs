@@ -20,6 +20,7 @@ mod build_grant_locks;
 mod build_log;
 mod connect_code;
 mod connect_link;
+mod connect_retention;
 pub mod connection;
 mod desktop_grant;
 mod github_check;
