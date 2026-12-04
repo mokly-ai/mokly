@@ -4,9 +4,12 @@ import type { test as baseTest } from "./browser_test.js";
 import type { DesignDocument } from "./design_canvas_cases.js";
 import {
   AT_REST,
+  CLOSED_AT_REST,
+  EXACT_FIT,
   NESTED,
   PANNED,
   PHONE,
+  ROUNDED_FIT,
   SHORT_PHONE,
   STORIES,
   TALL_PHONE,
@@ -21,7 +24,8 @@ const GAP = 8;
 /**
  * Layout places the sheet's top on its grid of 1/64px, while the pan moves
  * the frame by an exact distance, so a mark can end a hundredth of a pixel
- * lower than the gap allows.
+ * past the place that the pan aims at: lower than the gap allows, or, where
+ * the marks fill the strip, above the entry bar's bottom.
  */
 const ROUNDING = 0.05;
 
@@ -105,25 +109,30 @@ async function expectMarksAboveSheet(
   state: SheetState,
   phone: Phone,
 ) {
+  const where = `${state.path} (work area ${phone.work ?? phone.height - 48}px)`;
   await page.setViewportSize({ width: phone.width, height: phone.height });
   await page.goto(design(state.path, "mobile"));
+  // Playwright sets whole-pixel viewports only, so the page itself gives the
+  // work area a height between whole pixels.
+  if (phone.work !== undefined)
+    await page.locator(".cv-work").evaluate((area, height) => {
+      area.style.flex = "none";
+      area.style.height = `${height}px`;
+    }, phone.work);
   // The sheet stands over the canvas, so a part under it still counts as
   // visible: compare each part's edges with the sheet's top edge.
   const sheet = await extent(
-    `${state.path} sheet`,
+    `${where} sheet`,
     page.getByRole("region", { name: "Panel", exact: true }),
   );
-  expect(sheet.top, `${state.path} sheet`).toBeCloseTo(phone.sheetTop, 1);
-  const bar = await extent(
-    `${state.path} entry bar`,
-    page.locator(".cv-entry-bar"),
-  );
+  expect(sheet.top, `${where} sheet`).toBeCloseTo(phone.sheetTop, 1);
+  const bar = await extent(`${where} entry bar`, page.locator(".cv-entry-bar"));
   const drawn = await marks(page, state);
   for (const [part, mark] of drawn) {
-    expect(mark.top, `${state.path} ${part} top`).toBeGreaterThanOrEqual(
-      bar.bottom,
+    expect(mark.top, `${where} ${part} top`).toBeGreaterThanOrEqual(
+      bar.bottom - ROUNDING,
     );
-    expect(mark.bottom, `${state.path} ${part} bottom`).toBeLessThanOrEqual(
+    expect(mark.bottom, `${where} ${part} bottom`).toBeLessThanOrEqual(
       sheet.top - GAP + ROUNDING,
     );
   }
@@ -150,8 +159,12 @@ function edges(drawn: readonly [string, Extent][] | undefined) {
  * selection: where it would cover a mark, the canvas pans the least
  * distance that puts the lowest mark 8px above the sheet at its first
  * height, at every phone height, and otherwise it stays at rest. Marks that
- * do not fit between the entry bar and that place keep the canvas at rest.
- * The closed state that Close panel opens keeps the pan.
+ * fill the strip between the entry bar and that place exactly take the
+ * pan, and marks that do not fit keep the canvas at rest. Only
+ * `layers/default/highlight-nested-closed` keeps the pan with the sheet
+ * closed. A closed state that stands for a tap on the canvas, such as
+ * `inspect/selection/secondary`, which Close panel of `layers/sheet` opens,
+ * keeps the rest place.
  */
 export function registerSheetPanCases(
   test: typeof baseTest,
@@ -184,6 +197,15 @@ export function registerSheetPanCases(
       short.sheetTop - GAP,
       1,
     );
+    // Marks that fill the strip exactly take the full pan, about 13px, also
+    // where layout rounds the sheet's height.
+    for (const phone of [EXACT_FIT, ROUNDED_FIT]) {
+      const fit = await expectMarksAboveSheet(page, design, USAGE, phone);
+      expect(
+        fit.lowest,
+        `${USAGE.path} (work area ${phone.work}px) lowest mark`,
+      ).toBeCloseTo(fit.sheetTop - GAP, 1);
+    }
     for (const state of AT_REST) {
       const rest = await expectMarksAboveSheet(page, design, state, PHONE);
       expect(rest.frameTop, `${state.path} frame`).toBeCloseTo(REST_TOP, 1);
@@ -202,12 +224,20 @@ export function registerSheetPanCases(
       );
       panned.set(state.path, drawn);
     }
-    // Close panel opens the state with the sheet closed, which keeps the pan.
+    // Close panel of the nested highlight opens its closed state, the only
+    // closed state that keeps the pan.
     await page.goto(
       design("design/canvas/layers/default/highlight-nested-closed", "mobile"),
     );
     expect(edges(await marks(page, NESTED))).toEqual(
       edges(panned.get(NESTED.path)),
     );
+    // A closed state that stands for a tap on the canvas keeps the rest
+    // place.
+    await page.goto(design(CLOSED_AT_REST.path, "mobile"));
+    expect(
+      await frameTop(page, CLOSED_AT_REST),
+      `${CLOSED_AT_REST.path} frame`,
+    ).toBeCloseTo(REST_TOP, 1);
   });
 }

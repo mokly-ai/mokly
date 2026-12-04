@@ -7,11 +7,13 @@
 /**
  * A phone's viewport and the top of its panel sheet at its first height,
  * worked out by hand: the work area spans from y 48, under the top bar, to
- * the viewport's bottom, and the sheet takes the lower 64% of it.
+ * the viewport's bottom, or over the height that the page forces on it, and
+ * the sheet takes the lower 64% of it.
  */
 export interface Phone {
   width: number;
   height: number;
+  work?: number;
   sheetTop: number;
 }
 
@@ -23,6 +25,30 @@ export const SHORT_PHONE: Phone = { width: 390, height: 664, sheetTop: 269.76 };
 
 /** A taller phone: the sheet's top stands at 48 + 0.36 × 836. */
 export const TALL_PHONE: Phone = { width: 390, height: 884, sheetTop: 348.96 };
+
+/**
+ * A work area of 612.5px, whose strip from the entry bar's bottom at y 100
+ * to 8px above the sheet holds 0.36 × 612.5 − 8 − 52 = 160.5px, exactly the
+ * marks of `components/usage`: the sheet's top stands at 48 + 220.5.
+ */
+export const EXACT_FIT: Phone = {
+  width: 390,
+  height: 664,
+  work: 612.5,
+  sheetTop: 268.5,
+};
+
+/**
+ * A work area of 612.484375px. Chromium draws the sheet on its 1/64px grid,
+ * so the drawn strip holds the same 160.5px, while the computed strip holds
+ * 0.005625px less: the sheet's top stands at 48 + 0.36 × 612.484375.
+ */
+export const ROUNDED_FIT: Phone = {
+  width: 390,
+  height: 664,
+  work: 612.484375,
+  sheetTop: 268.494375,
+};
 
 /**
  * A phone state that draws a selection with the panel sheet open at its
@@ -111,6 +137,16 @@ export const AT_REST: readonly SheetState[] = [
     selection: "Action selected, 112 by 30",
   },
 ];
+
+/**
+ * The second Action selected with the sheet closed, which stands for a tap
+ * on the canvas, and which Close panel of `layers/sheet` opens. Its canvas
+ * keeps the rest place.
+ */
+export const CLOSED_AT_REST: SheetState = {
+  path: "design/canvas/inspect/selection/secondary",
+  selection: "Action selected, 120 by 26",
+};
 
 /**
  * The failed story's states. Their marks need 239px: the selected frame's

@@ -304,6 +304,13 @@
     sheets over every artboard, and A here is a test for the class over the
     Canvas links. Both wait for the user's approval of a test for the class,
     and neither answer depends on the other.
+  - [design-panels-scroll-only-in-chromium.md](design-panels-scroll-only-in-chromium.md):
+    the same state and the same source review. The review of pull request
+    #727 found that the pill and the dock of `design/canvas/inspect/selection`
+    opened the expanded `inspect/sections`, and its fix redrew that state with
+    its phone details at Usage. Those details now reach Usage only through
+    `scroll-initial-target`, which Safari and Firefox ignore, and that item
+    asks Cal about it. Neither answer depends on the other.
 - **Recommendation:** E. It extends the record that fixed the variant sets to
   every link and to the highlight, and it makes each fallback a visible
   choice.

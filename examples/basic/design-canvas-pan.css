@@ -59,8 +59,11 @@
       var(--cv-pan-limit) - 52px - (var(--cv-pan-bottom) - var(--cv-pan-top))
     );
     /* The step at the edge of the fit: far beyond any pan while the marks
-       fit, and 0 once they do not. */
-    --cv-pan-step: calc(100000 * clamp(0px, var(--cv-pan-slack), 1px));
+       fit, and 0 once they do not. It adds 0.02px to the free room, so marks
+       that fill the strip exactly take the full pan: Chromium lays out in
+       1/64px units and Firefox in 1/60px units, so the drawn strip can be up
+       to one unit taller than the computed one. */
+    --cv-pan-step: calc(100000 * clamp(0px, var(--cv-pan-slack) + 0.02px, 1px));
     translate: 0
       clamp(-1 * var(--cv-pan-step), var(--cv-pan-least), var(--cv-pan-step));
   }

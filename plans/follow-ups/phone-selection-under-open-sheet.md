@@ -391,6 +391,12 @@
     taller than the strip above the compact sheet stays in view, such as the
     selected frame of `design/canvas/stories/failed`. Milestone 30 of
     `plans/element-inspection.md` draws that artboard under its answer.
+  - [design-panels-scroll-only-in-chromium.md](design-panels-scroll-only-in-chromium.md):
+    the same state. The redraw under C here made the phone
+    `design/canvas/inspect/sections` compact, with its details open at
+    Usage through `scroll-initial-target`, which only Chromium supports.
+    That item asks Cal how such a panel opens in Safari and Firefox.
+    Neither answer depends on the other.
 - **Recommendation:** C, which Cal chose on 2026-12-04, because only C
   answers a row press in an expanded sheet, where 44px of canvas cannot hold
   the 75px of an Action's marks. The first recommendation was B, before C

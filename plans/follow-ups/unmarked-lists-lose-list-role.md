@@ -177,6 +177,11 @@
     same `FileList`. Its option C passes each card's open state through it,
     and D grows the list component that it draws. Build that C on the
     component. They do not conflict.
+  - `plans/follow-ups/design-panels-scroll-only-in-chromium.md`: the same kind
+    of gap. Safari and Firefox ignore `scroll-initial-target`, so the design
+    panels that the mockups draw open at a section or a selected Layers row
+    open at their top there. It is another Safari difference that the
+    Chromium-only tests cannot show. Neither answer depends on the other.
 - **Recommendation:** D. One component gives every list without markers its
   role, also a list that a later component adds.
 - **Action:** fix after merge, apply D, because D reaches five components

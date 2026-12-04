@@ -12,7 +12,7 @@
   active highlight) and `:183-184` (no phone sheet in the closed state);
   `tests/browser/design_sheet_pan_cases.ts`, the phone case of the sheet
   pan, with the row of `loading-selected` in
-  `tests/browser/design_sheet_pan_states.ts:100-103`; and
+  `tests/browser/design_sheet_pan_states.ts:126-129`; and
   `tests/design_catalogue.test.ts`, which has 296 lines. The inputs of the
   rules, under `examples/basic/specs/design/canvas`:
   `parts/layers.ts:131-132`, where `rowState` marks the selected row;
@@ -21,6 +21,10 @@
   `sheet` and `expanded` props of `CanvasShell`; and
   `parts/navigation_states.ts:50-51`, the `close` field of a state's links.
   The sheets: `examples/basic/design-canvas-compact.css:12-20` and `:39-41`.
+  The open-sheet tests of the pan: `examples/basic/design-canvas-pan.css:20`
+  and `:28`. The scroll rules of the visibility rule below:
+  `examples/basic/design-canvas-sections.css:16-18` and
+  `examples/basic/design-library/inspector/layers-tree.css:144`.
   The pages that option C asks more than:
   `docs/protocol/mokly-component-inspector-mockups.md`, section "Navigation
   And Metadata", and `docs/protocol/mokly-shell-design-catalogue.md:172-180`.
@@ -59,7 +63,7 @@
       Milestone 30 of `plans/element-inspection.md`, that state is a row of
       the sheet pan case, `tests/browser/design_sheet_pan_cases.ts`, which
       keeps its marks 8px or more above the sheet
-      (`tests/browser/design_sheet_pan_states.ts:100-103`).
+      (`tests/browser/design_sheet_pan_states.ts:126-129`).
     - The label checks read only
       `design/canvas/layers/default/highlight-nested`. With the highlight
       turned off in the four documents of `highlight-nested-closed`, every
@@ -136,13 +140,16 @@
     Then open the mobile documents of the states at 390 × 844, and compare
     the marks of each selection with the top of the open sheet.
   - The browser case `tests/browser/design_sheet_pan_cases.ts`, with its
-    table `tests/browser/design_sheet_pan_states.ts:48-129`, checks the
+    table `tests/browser/design_sheet_pan_states.ts:74-165`, checks the
     marks against the open panel sheet for each phone state that Milestone
     30 of `plans/element-inspection.md` changed. It also checks the rest
     place of `loading-selected`, `components/usage`, `layers/element/hover`,
     and `inspect/sections`, a shorter phone, and the two story states: at
-    rest at 390 × 844 and panned at 390 × 884. It is a direct check of named
-    states, not a check over every artboard.
+    rest at 390 × 844 and panned at 390 × 884. It checks the pan of
+    `components/usage` at forced work areas of 612.5px and 612.484375px, the
+    kept pan of `layers/default/highlight-nested-closed`, and one closed
+    state at its rest place, `inspect/selection/secondary`. It is a direct
+    check of named states, not a check over every artboard.
   - The pages describe these artboards as they are. The Phone sheet column
     of `docs/protocol/mokly-shell-canvas-inventory.md` says "Inspect,
     expanded" for no state with a selection, so the first phone rule matches
@@ -151,6 +158,33 @@
     "Navigation And Metadata", and
     `docs/protocol/mokly-shell-design-catalogue.md:172-180`). So the third
     phone rule asks more than these pages.
+  - The review of pull request #727 on 2026-12-04 found two more rules that a
+    check over every artboard could hold:
+    - The pan rule. On a phone, a selection whose marks fit between the
+      bottom of the entry bar and 8px above the compact sheet stands 8px or
+      more above that sheet. A closed state with no kept pan keeps its frame
+      at the rest place. A check of commit `fd7af21a5` removed the condition
+      on the open sheet from both selectors of the pan's stylesheet, at
+      `examples/basic/design-canvas-pan.css:20` and `:28`. Nine closed
+      states then moved at 390 × 844, and no assertion failed. One of them
+      is `design/canvas/inspect/selection/secondary`, whose frame moved from
+      y 132 to y 71.85.
+    - Since then, the browser case checks that state at its rest place
+      (`tests/browser/design_sheet_pan_states.ts:146-149`, asserted at
+      `tests/browser/design_sheet_pan_cases.ts:235-241`). With the same
+      condition removed, that row now fails. The other eight closed states
+      stay unchecked: `elements/outside/invoice`, `elements/selected`,
+      `inspect/selection/primary`, `inspect/selection/toolbar`,
+      `layers/slot`, and `outcomes/added/primary`, `/secondary`, and
+      `/toolbar`, under `design/canvas`.
+    - The visibility rule of option D of
+      `plans/follow-ups/design-panels-scroll-only-in-chromium.md`. Each
+      design document shows its initial section and its selected Layers row
+      in view also without the CSS property `scroll-initial-target`, which
+      Safari and Firefox ignore. The rule covers desktop documents too, and
+      29 light documents break it today, 16 phone and 13 desktop documents.
+      So a check of it would need the answer to that item, or an exemption
+      list.
   - `tests/design_catalogue.test.ts` has 296 lines, and the gate caps a
     changed TypeScript file at 300 lines, so a new check goes into a helper
     under `tests/helpers/` or into a new file.
@@ -200,6 +234,11 @@
   the checks of rendered mockups: no design case checks the view headings
   of the Changes mockups.
 - **Related:**
+  - [design-panels-scroll-only-in-chromium.md](design-panels-scroll-only-in-chromium.md):
+    the same kind of fix. Its option D is a check over every design document
+    with `scroll-initial-target` turned off. A check of that visibility rule
+    here depends on the answer there, because 29 documents break the rule
+    today. Both wait for Cal.
   - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
     work that waits for that item. C here checks the phone sheet rules, and
     those rules depend on the answer there. Cal chose option C there on
@@ -211,7 +250,7 @@
   - [inspect-first-click-before-map.md](inspect-first-click-before-map.md):
     the same states and checks. It covers the two loading states that the
     `LOADING_COPIES` table checks, and it cites the same row of
-    `loading-selected` at `tests/browser/design_sheet_pan_states.ts:100-103`
+    `loading-selected` at `tests/browser/design_sheet_pan_states.ts:126-129`
     and the same parts, `canvas/parts/layers.ts` and
     `canvas/parts/inspect_screen.tsx`. A check over every Inspect copy here
     also covers its pending states. Neither answer depends on the other.

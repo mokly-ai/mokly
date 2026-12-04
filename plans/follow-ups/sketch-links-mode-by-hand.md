@@ -104,9 +104,15 @@
   wrong mode.
 - **Previous examples:** The two defects above, fixed in commit `b86d3471e`
   and in commit `d871af327`, the second fix round of the branch.
-- **Related:** [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md)
-  shares `SCREEN_TARGETS` in `canvas/parts/nav_rows.ts`. Its record of every
-  link can also give the sketches their targets.
+- **Related:**
+  - [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md)
+    shares `SCREEN_TARGETS` in `canvas/parts/nav_rows.ts`. Its record of
+    every link can also give the sketches their targets.
+  - [canvas-phone-sheet-explicit.md](canvas-phone-sheet-explicit.md): the
+    same scope. Its option G passes the open panel sheet into the canvas
+    scope beside the tab, in the same way as A here gives that scope the
+    canonical branch. One branch can add both values. Neither answer
+    depends on the other.
 - **Recommendation:** A. It puts the rule in the one part that draws each
   link, so that a new sketch follows it.
 - **Action:** fix after merge, apply A, because it moves about a dozen call

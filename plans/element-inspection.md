@@ -1923,8 +1923,11 @@ the five questions that the answers left open with design calls on
     `elements/path`, `elements/path/actions`, `elements/unavailable`,
     `components/usage`, `elements/hover`, `elements/hover/nested`,
     `layers/element/hover`, and `inspect/sections`, under `design/canvas`. On
-    a phone, `inspect/sections` opens its details at the Usage section.
-    Reason: each state shows the selection right after the reader made it or
+    a phone, `inspect/sections` opens its details at the Usage section. Its
+    phone details reach Usage through `scroll-initial-target`, which only
+    Chromium supports, and
+    `plans/follow-ups/design-panels-scroll-only-in-chromium.md` asks Cal how
+    such a panel opens in other browsers. Reason: each state shows the selection right after the reader made it or
     opened the sheet over it, and a sheet then opens at its compact height.
     At that height, each sheet still shows the point of its state: the tree,
     the Selection section, or the Usage section. Rejected: a new compact saved
