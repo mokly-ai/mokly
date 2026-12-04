@@ -123,7 +123,6 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
       return;
     }
 
-    project.reconnect.pause();
     if (project.closeSocket && !project.cancelHiddenClose) {
       project.cancelHiddenClose = options.schedule(hiddenCloseMs, () => {
         project.cancelHiddenClose = undefined;
@@ -145,11 +144,8 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
 
   function connect(projectId: string, project: ProjectSocket) {
     const failed = (reason: LiveFailure) => {
-      project.reconnect.failed(
-        reason,
-        options.projectReads.sent(),
-        canConnect(project),
-        () => updateConnection(projectId, project),
+      project.reconnect.failed(reason, options.projectReads.sent(), () =>
+        updateConnection(projectId, project),
       );
     };
     let socket: Socket;
@@ -164,6 +160,7 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
     const listener = { signal: events.signal };
     project.closeSocket = () => {
       events.abort();
+      if (project.state === "down") failed("failed-open");
       socket.close();
     };
     const disconnected = (event: Event) => {
@@ -240,6 +237,12 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
           updateConnection(projectId, project);
           return;
         }
+        project.cancelHiddenClose?.();
+        project.cancelHiddenClose = undefined;
+        close(project);
+        // A replacement subscriber must share the same backoff and read wait.
+        if (project.reconnect.recovering) return;
+
         projects.delete(projectId);
         if (projects.size === 0) {
           cancelVisibility?.();
@@ -247,9 +250,6 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
           cancelProjectRead?.();
           cancelProjectRead = undefined;
         }
-        project.cancelHiddenClose?.();
-        project.reconnect.cancel();
-        close(project);
       };
     },
   };

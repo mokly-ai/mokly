@@ -196,7 +196,7 @@ test("failed opens and server closes reconnect with capped jitter and reset on o
   stop();
 });
 
-test("leaving a project cancels its retry and ignores events from its old socket", (t) => {
+test("a project without subscribers ignores its old socket and opens no retry", (t) => {
   const { client, sockets, attempts } = fixture(t, "https://api.example");
   const signals: string[] = [];
   const leave = client.subscribe("first", {

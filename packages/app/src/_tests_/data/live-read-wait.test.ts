@@ -1,31 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { TestContext } from "node:test";
 
-import createClient from "openapi-fetch";
-
-import type { paths } from "../../api/generated/schema";
-import { createLiveClient } from "../../data/live-client";
-import { observeProjectReads } from "../../data/project-reads";
-
-const apiOrigin = "https://api.example";
-
-function restFixture(fetch?: (request: Request) => Promise<Response>) {
-  let status = 200;
-  const rest = createClient<paths>({
-    baseUrl: apiOrigin,
-    fetch: fetch ?? (async () => Response.json({}, { status })),
-  });
-  return {
-    rest,
-    projectReads: observeProjectReads(rest),
-    readProject: (projectId: string) =>
-      rest.GET("/v1/projects/{projectId}", { params: { path: { projectId } } }),
-    replyWith(next: number) {
-      status = next;
-    },
-  };
-}
+import { apiOrigin, openProjectSocket, restFixture } from "./live-fixture";
 
 test("only successful project GETs report a read", async () => {
   const { rest, projectReads, readProject, replyWith } = restFixture();
@@ -63,49 +39,6 @@ test("only successful project GETs report a read", async () => {
   await readProject("after-stop");
   assert.deepEqual(reads, ["first", "second"]);
 });
-
-function openProjectSocket(t: TestContext, rest = restFixture()) {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { projectReads, readProject } = rest;
-  const sockets: EventTarget[] = [];
-  const tab = new EventTarget();
-  let visible = true;
-  const live = createLiveClient({
-    apiOrigin,
-    openSocket: () => {
-      const socket = Object.assign(new EventTarget(), {
-        close: () => undefined,
-      });
-      sockets.push(socket);
-      return socket;
-    },
-    schedule: (delay, run) => {
-      const timer = setTimeout(run, delay);
-      return () => clearTimeout(timer);
-    },
-    visible: () => visible,
-    onVisibilityChange: (update) => {
-      tab.addEventListener("visibilitychange", update);
-      return () => tab.removeEventListener("visibilitychange", update);
-    },
-    projectReads,
-    random: () => 0,
-  });
-  const leave = live.subscribe("project", { onState: () => undefined });
-  t.after(leave);
-  sockets[0].dispatchEvent(new Event("open"));
-  return {
-    sockets,
-    readProject,
-    refuse() {
-      sockets[0].dispatchEvent(new CloseEvent("close", { code: 4403 }));
-    },
-    show(next: boolean) {
-      visible = next;
-      tab.dispatchEvent(new Event("visibilitychange"));
-    },
-  };
-}
 
 test("a 4403 close waits for a new read of that project after backoff", async (t) => {
   const { sockets, readProject, refuse, show } = openProjectSocket(t);

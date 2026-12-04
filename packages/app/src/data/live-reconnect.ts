@@ -10,18 +10,22 @@ const failedOpenLimit = 5;
  * successful REST read of the project sent after the last failure.
  */
 export class LiveReconnect {
-  private retryDelay = firstRetryMs;
+  private retryDelay?: number;
   private failedOpens = 0;
   private readWait?: { sentAtFailure: number; seen: boolean };
-  private cancelRetry?: () => void;
+  private backoffPending = false;
 
   constructor(
-    private readonly schedule: (delayMs: number, run: () => void) => () => void,
+    private readonly schedule: (delayMs: number, run: () => void) => void,
     private readonly random: () => number,
   ) {}
 
+  get recovering(): boolean {
+    return this.retryDelay !== undefined;
+  }
+
   get ready(): boolean {
-    return !this.cancelRetry && (!this.readWait || this.readWait.seen);
+    return !this.backoffPending && (!this.readWait || this.readWait.seen);
   }
 
   acceptRead(requestNumber: number): boolean {
@@ -31,12 +35,7 @@ export class LiveReconnect {
     return true;
   }
 
-  failed(
-    reason: LiveFailure,
-    sentAtFailure: number,
-    canConnect: boolean,
-    retry: () => void,
-  ) {
+  failed(reason: LiveFailure, sentAtFailure: number, retry: () => void) {
     if (reason === "failed-open") this.failedOpens += 1;
     if (
       reason === "access-lost" ||
@@ -45,30 +44,19 @@ export class LiveReconnect {
     ) {
       this.readWait = { sentAtFailure, seen: false };
     }
-    if (!canConnect && !this.readWait) return;
-
-    const delay = this.retryDelay;
+    const delay = this.retryDelay ?? firstRetryMs;
     const jitter = Math.floor(delay * this.random() * 0.2);
     this.retryDelay = Math.min(delay * 2, maxRetryMs);
-    this.cancelRetry = this.schedule(delay - jitter, () => {
-      this.cancelRetry = undefined;
+    this.backoffPending = true;
+    this.schedule(delay - jitter, () => {
+      this.backoffPending = false;
       retry();
     });
   }
 
   opened() {
-    this.retryDelay = firstRetryMs;
+    this.retryDelay = undefined;
     this.failedOpens = 0;
     this.readWait = undefined;
-  }
-
-  pause() {
-    // Keep the timer in a read wait so showing the tab cannot bypass it.
-    if (!this.readWait) this.cancel();
-  }
-
-  cancel() {
-    this.cancelRetry?.();
-    this.cancelRetry = undefined;
   }
 }
