@@ -1,6 +1,6 @@
 # Connected Machines
 
-Status: Not built yet. [Milestone 7](../../../plans/mokly-connect.md#milestone-7-codes-and-links-in-postgres) builds the codes, the link records and the exchange, [Milestone 8](../../../plans/mokly-connect.md#milestone-8-link-listener) builds the link upgrade, the online state and the link's own check, [Milestone 9](../../../plans/mokly-connect.md#milestone-9-replicas-and-kubernetes) builds the replica routing, the Service and the link cap, and [Milestone 10](../../../plans/mokly-connect.md#milestone-10-link-notices) builds the notices.
+Status: Not built yet. [Milestone 7](../../../plans/mokly-connect.md#milestone-7-codes-and-links-in-postgres) builds the codes, the link records and the exchange, [Milestone 8](../../../plans/mokly-connect.md#milestone-8-link-listener) builds the link upgrade, the online state and the link's own check, and [Milestone 9](../../../plans/mokly-connect.md#milestone-9-replicas-and-kubernetes) builds the replica routing, the Service and the link cap.
 
 Mokly Cloud is a host of the public [connect link](../mokly-connect-link.md).
 A branch sandbox is the E2B sandbox that holds the checkout of one branch for
@@ -74,7 +74,8 @@ restarted `mokly connect` never leaves two links for one sandbox.
 
 A link token is 256 random bits in URL-safe base64 with no padding. The API
 stores only its SHA-256. A link token belongs to one sandbox record: its
-project, its branch and the record. It works until that record ends. A pause
+project, its branch and the record. It works until that record ends or a
+newer exchange replaces its link. A pause
 of the sandbox keeps the token, because the resumed sandbox runs the same
 `mokly connect` process with the token in its memory. Decision: the token
 belongs to the sandbox, not to a member, because no member runs the command
@@ -86,11 +87,11 @@ in a Mokly sandbox. The agents panel checks the sender of each message.
 reads the link token from `Authorization: Bearer`. It reads no session and
 needs no CSRF token. The API checks an upgrade in the order below.
 
-| Check                                                        | Refusal                    |
-| ------------------------------------------------------------ | -------------------------- |
-| The request asks for a WebSocket upgrade with a bearer token | 400 `validation-failed`    |
-| The token names a link whose sandbox record runs             | 401, reason not chosen yet |
-| The replica holds fewer links than its cap                   | 503 `unavailable`          |
+| Check                                                                   | Refusal                    |
+| ----------------------------------------------------------------------- | -------------------------- |
+| The request asks for a WebSocket upgrade with a bearer token            | 400 `validation-failed`    |
+| The token names a current link, not replaced, whose sandbox record runs | 401, reason not chosen yet |
+| The replica holds fewer links than its cap                              | 503 `unavailable`          |
 
 A successful upgrade answers 101. A new socket of a link closes the earlier
 socket of that link.
@@ -111,7 +112,8 @@ sockets with code 1001, so that each machine reconnects to another replica.
 
 The replica that accepts a socket marks its link online and names itself in
 the link record. Each replica writes one heartbeat for itself every 30
-seconds. A closed socket makes its link offline at once. A sweeper marks
+seconds. Each heartbeat write creates the replica's row when it is missing. A
+closed socket makes its link offline at once. A sweeper marks
 offline each link whose replica has no heartbeat for 90 seconds. Decision:
 one heartbeat for each replica, not for each link, so that the database
 writes grow with the replicas, not with the links.
@@ -130,12 +132,41 @@ because only the replica that holds a socket runs the link's own check.
 
 ## Notices
 
-A trigger on the link records sends a live notice for each change of a link:
-online, offline, serve state, branch, goodbye and end. The notice kind is
-`connect-link`. Its `id` is the link ID. Its `sequence` grows with each
-change of the link. The trigger calls `mkc_live_notice` in the write
-transaction, so a rolled-back write sends no notice. The agents panel names
-the read that follows a notice.
+Writes of a link send [live notices](./live-channel.md#notices) of kind
+`connect-link` to the live sockets of its project. The `id` of a notice is the
+link ID.
+
+The creation of a link sends a notice with `sequence` 0. A later write sends a
+notice when it changes one of these values of the link:
+
+- whether the link is online
+- the replica that holds its socket
+- the serve state, with its source, version and retry delay
+- the branch of the checkout
+- the goodbye
+- the end
+- the replacement by a new exchange
+
+Each such write adds one to the `sequence` of the link. Its notice carries the
+new `sequence`. Such a write sends one notice for each link that it changes,
+also when it changes several of these values.
+
+A write that changes none of these values sends no notice and keeps the
+`sequence`. The time of the last online change is not one of these values. A
+rolled-back write sends no notice and keeps the `sequence`. The deletion of a
+link sends no notice.
+
+The state of a link comes from the read of the current link of its sandbox.
+The current link of a sandbox is its link that no exchange has replaced. The
+read returns that link also when it is offline or ended. The read gives the
+link ID, the creation time, whether the link is online, the time of the last
+online change and the replica. It also gives the serve state, the branch of the
+checkout, the time of the goodbye and the time of the end.
+
+A notice names a link, but this read takes a sandbox. An exchange replaces the
+earlier link of a sandbox and creates the new link in one transaction. So the
+notice of the earlier link tells a reader of the sandbox that its current link
+changed. The agents panel names the read that follows a notice.
 
 ## Turn Cap
 
@@ -161,6 +192,22 @@ environment gives the same prefix an Ingress with read and send timeouts of
 3,600 seconds. Decision: on the GCP load balancer this timeout also ends a
 WebSocket, so each link reconnects at least once an hour, and the reconnect
 path stays in use.
+
+## Retention
+
+`mkc-api prune` deletes connect records after the retention window of magic
+links, `MKC_AUTH_LINK_RETENTION_SECONDS`. A record becomes eligible for
+deletion at these times:
+
+- A code: the window after its expiry, also when the code was used.
+- A link record: the window after its replacement or after the end of its
+  sandbox record, whichever comes first.
+- The heartbeat record of a replica: the window after its last heartbeat. The
+  record stays while a link record names the replica.
+
+The command deletes eligible records in bounded batches within a time budget,
+as [Authentication retention](./persistence-transactions.md#authentication-retention)
+says.
 
 ## Limits
 

@@ -6,7 +6,8 @@ plan, as the `plans` skill says. Cal approved the plan on 2026-12-04 ("plan
 is approved"). The same day, agents-panel decision 180 narrowed it to v1:
 Mokly's own E2B sandboxes only, with Claude only. The parts that only
 members' own machines need are under "Later work". Cal answered decision
-202 on 2026-12-04. Decisions 200 and 201 are open.
+202 on 2026-12-04. Decisions 200, 201, 203
+and 204 are open.
 
 Mokly Cloud adds an agents panel beside its viewer, in the
 [agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md)
@@ -407,6 +408,161 @@ Not chosen:
 
 Left out: deleting a code during its exchange, because an expired, unused
 code still keeps its row.
+
+### 203. A link upgrade during shutdown (open)
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium.
+- **Source:** Review, item 275 of the Milestone 8 review. It is the blocked
+  wider fix of its findings 263 and 270.
+- **Category:** Product bug.
+- **Location:** `crates/mkc-api/src/connect/link/handshake.rs:79`,
+  `crates/mkc-api/src/connect/link/maintenance.rs:58`, and the "Link
+  Upgrade" table of `docs/protocol/cloud/connected-machines.md`.
+- **Terms:**
+  - **Link upgrade:** the `GET /v1/connect/link` request that becomes the
+    WebSocket of a link.
+  - **Shutdown wait:** up to 10 seconds in which a stopping API replica
+    closes each link socket with code 1001 before the process exits.
+- **Background:** On `SIGTERM`, a replica closes each link socket with 1001,
+  so that each machine reconnects to another replica. An upgrade that began
+  before the stop can finish its token lookup after the shutdown wait. The
+  upgrade table has no row for a replica that is shutting down.
+- **Problem:** No requirement says what a stopping replica answers to a link
+  upgrade. The deferred direct fix still answers 101 and opens a socket that
+  it closes a moment later.
+- **Impact if no action:** The listener already closes a late socket with
+  1001 at once, but nothing waits for that close. If the process exits
+  first, the socket drops with no close code. In both cases the machine
+  reconnects.
+- **Root question:** Which link upgrades does a stopping replica still
+  admit, so that each socket that it admits closes with 1001 before the
+  process exits? The options check of 2026-12-04 rewrote this question.
+- **Options:**
+  - **A.** Accept the upgrade, and close the socket with 1001 inside the same
+    10-second wait. The contract does not change. Effort: Small.
+  - **B.** Refuse each upgrade with 503 `unavailable` once shutdown starts,
+    checked in one admission step under the registry lock. Add a row to the
+    upgrade table, and widen the meaning of `unavailable` in `rest-api.md`.
+    `mokly connect` already retries after a 503. Effort: Medium.
+  - **C.** B with a new reason, such as `shutting-down`, chosen together with
+    the reasons of decision 201. Effort: Medium.
+  - **D.** B, built as one admission step under the registry lock that takes a
+    shutdown-wait token before the 101, as the live channel does. The stop
+    check also runs before the token lookup. The upgrade table gets one row
+    before the token row: "The replica is not shutting down and holds fewer
+    links than its cap: 503 `unavailable`". The Milestone 9 cap reuses the
+    same step. During shutdown or at the cap, a bad token then gets 503 in
+    place of 401, and the machine's retry gets 401 from another replica.
+    Added by the options check. Effort: Medium.
+- **Left out:**
+  - A late socket that ends with no close code, because it breaks the 1001
+    rule of the connected machines page.
+  - A readiness probe that fails at the stop, because it does not stop
+    requests already in progress. A `preStop` delay can join any option in
+    Milestone 9.
+- **Assumptions:** All options keep the 1001 close of every held socket at
+  shutdown, from the connected machines page.
+- **Wider fix:** D. It prevents every admission condition that changes
+  between the check and the socket's registration: the stop now, the cap
+  later. The plan first named B. The options check changed it to D.
+- **Previous examples:** Commit `56c586ed0` handles a build claim that returns
+  after shutdown starts.
+- **Related:** Decision 201 changes the same upgrade table, so both can be
+  answered together.
+- **Recommendation:** D. No admitted socket can be dropped at any timing, and
+  the cap needs the same step. The plan first recommended B, and the options
+  check refined it to D. A is right if no new refusal is wanted now.
+- **Action:** ask the user, because B, C and D add a refusal that the
+  upgrade table does not list, and the always-on rules give a new rejection
+  to the user.
+
+### 204. License notices of the embedded runner (open)
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Review, item 296 of the Milestone 6 review.
+- **Category:** Repository rule.
+- **Location:** `crates/mokly-cli/Cargo.toml` (the agent-runner dependencies),
+  `packages/native-*/LICENSE`, and `scripts/release/package_reports.mjs:5`,
+  which allows only `package.json`, `LICENSE` and `README.md` beside the
+  binary.
+- **Terms:**
+  - **Native package:** the npm package `@mokly/native-{target}` that holds
+    the `mokly` binary of one platform.
+- **Background:**
+  - Milestone 6 embeds agent-runner in the `mokly` binary on Linux and macOS.
+    agent-runner is MIT, and its `LICENSE` names "Futex". Mokly's `LICENSE`
+    names "Firna".
+  - Through its crate `git2`, the runner links the bundled libgit2. libgit2
+    is GPL-2.0 with a linking exception. It bundles PCRE code (PCRE or
+    PCRE2, to check in `libgit2/deps/`), whose license asks for its notice
+    in binary packages, and xdiff code under LGPL-2.1 or later headers.
+  - Each native package ships only Mokly's `LICENSE`. The base binary already
+    ships no notices of its other crates either, such as the MPL-2.0
+    `lightningcss`.
+- **Problem:** The next Linux and macOS releases with `connect` would ship
+  the runner's code and libgit2's code without their license terms.
+- **Impact if no action:** The npm release breaks the terms of the runner's
+  MIT notice and of libgit2's licenses.
+- **Root question:** Which license and notice texts must each published copy
+  of the `mokly` binary carry, where do they live, and what keeps them
+  complete when a dependency adds bundled C code? The options check of
+  2026-12-04 rewrote this question.
+- **Options:**
+  - **A.** One release staging step puts one committed notice text into each
+    native package's `LICENSE`: the runner's MIT notice, libgit2's
+    `COPYING` with its linking exception, PCRE2's notice, and the xdiff LGPL
+    line with its source location, with a pack test. Someone keeps the list
+    by hand. Effort: Medium.
+  - **B.** A, and you confirm whether Futex and Firna are one owner. If they
+    are, the runner's notice can name that owner at the next pin, and
+    Mokly's own `LICENSE` covers the runner. libgit2 still needs A. Effort:
+    Medium.
+  - **C.** Generate the notices of every linked dependency for each target,
+    the C code of the `-sys` crates included, in the release step. It also
+    covers the gap of the base binary. Its generation step can fail a
+    release. A generator that reads only crate metadata misses libgit2's
+    `COPYING`, so C also needs a hand-kept list of bundled C code. Effort:
+    Large.
+  - **D.** A's text in a separate committed notices file, such as
+    `THIRD-PARTY-NOTICES`, in the four Unix native packages only. `LICENSE`
+    stays the MIT text, so license scanners keep reading the packages as MIT.
+    The package check accepts the file for the Unix targets, with a pack
+    test. The runner's MIT notice goes in whatever the owner answer is.
+    Added by the options check. Effort: Medium.
+  - **E.** agent-runner replaces `git2` with the `git` command, as Mokly's
+    `mokly-git` does, or with the pure-Rust `gix`. The binary then holds no
+    GPL, LGPL or PCRE code, and only the runner's MIT notice stays. It
+    rewrites the Git module of `runner-files` with parity tests. Added by the
+    options check. Effort: Large.
+  - **F.** D or G, plus the notice text inside the binary and a
+    `mokly licenses` command, so every copy carries its notices. A new public
+    command. Added by the options check. Effort: Medium.
+  - **G.** Generate the notices file at commit time from the crate graph of
+    each release target and a reviewed list of bundled C code, with a drift
+    check in the repository suite. A release never runs the generator. The
+    drift check is a new gate. Added by the options check. Effort: Large.
+- **Left out:** A link to a repository in place of the text, because the
+  archive must hold the text.
+- **Assumptions:**
+  - A to D, F and G keep libgit2 in the binary. E drops it.
+  - A to C put the notices into `LICENSE`. D, F and G drop that.
+  - The public sources of Mokly and agent-runner at their tags meet the
+    source terms of the statically linked LGPL code. Both repositories are
+    public. This is a reviewer view, not legal advice.
+- **Wider fix:** G. It still covers the next dependency that bundles C code
+  under a license that its crate metadata does not name, and no release runs
+  it. The plan first named C. The options check changed it to G.
+- **Previous examples:** The viewer ships the font license
+  `dist/assets/fonts/Geist-OFL.txt` in its own file, and
+  `scripts/release/archive.mjs` requires it.
+- **Recommendation:** D now, and G as a follow-up item. D covers the code that
+  this plan adds and keeps the packages' MIT identity. The plan first
+  recommended B. The options check changed it to D, because the runner's
+  notice is correct to ship whatever the owner answer is. The owner question
+  stays open as a fact for you to confirm: the repository suggests that
+  Futex is an earlier name of the same owner.
+- **Action:** ask the user, because only the user knows the owner of the
+  runner, D and G change the release packages, and G adds a gate.
 
 ## Design
 
@@ -964,17 +1120,20 @@ Depends on: 2
   - [ ] Test the answers of the route over HTTP, the two refusals of
         decision 201 included. Waits for decision 201.
         Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
-- [ ] Add the connect step of `mkc-api prune` of decision 202 D: delete
+- [x] Add the connect step of `mkc-api prune` of decision 202 D: delete
       codes at their expiry, links at their replacement or their sandbox's
       end, each plus `MKC_AUTH_LINK_RETENTION_SECONDS`, and replica rows
       whose heartbeat is older than that window and that no link names, in
       bounded batches. Add the partial indexes to the connect migration.
-- [ ] Test the step against Postgres: each kind of row before and after its
+      Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+- [x] Test the step against Postgres: each kind of row before and after its
       window, a replica row that a link still names, and a batch boundary.
-- [ ] State the rule of decision 202 D in the "Authentication Retention"
+      Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+- [x] State the rule of decision 202 D in the "Authentication Retention"
       section of `docs/protocol/cloud/persistence-transactions.md`, in
       `docs/protocol/cloud/connected-machines.md`, and in
       `docs/ops/maintenance.md`.
+      Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
 
 My call of 2026-12-04, from review finding 237 of the branch: until the
 agents panel adds the sandbox record, the exchange treats a sandbox as ended
@@ -992,22 +1151,87 @@ Depends on: 4, 7
 
 - [ ] Accept `GET /v1/connect/link` in `mkc-api` with the link token, and
       start the host role of `mokly-link`.
-- [ ] Write the online state and the goodbye to the link row, write the
+      Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+  - [x] Build the upgrade handler with the checks of the connected
+        machines page and the host role on the upgraded socket, and add
+        `openConnectLink` to the OpenAPI document as deferred, so that the
+        router answers it with 503 `operation-unavailable`.
+        Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+  - [ ] Give the refused link token the reason of decision 201, connect the
+        handler to the router, mark the operation implemented, and test the
+        answers of the route over HTTP. In the same change, refuse a method
+        other than `GET` before the token lookup, and make the shutdown wait
+        cover the upgrades that are still in progress, because both become
+        reachable when the router calls the handler (review findings 266 and
+        263 of the branch). Waits for decision 201.
+        Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+- [x] Write the online state and the goodbye to the link row, write the
       heartbeat of each replica, and add the sweeper of the links of stale
       replicas. The sweeper also ends each link whose sandbox record ended,
       online or offline, because only the replica that holds a socket runs
       the link's own check. A lost sandbox has no socket (my call of
       2026-12-04, from the options check of decision 202).
-- [ ] Check every 30 seconds that the link's sandbox record runs, and close
+      Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+- [x] Check every 30 seconds that the link's sandbox record runs, and close
       the link with its reason when the record ends. Needed by agents-panel
       Milestone 9.
-- [ ] Add the seams that the agents panel uses: a runner handler that takes
+      Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+- [x] Add the seams that the agents panel uses: a runner handler that takes
       the runner transport of a link, and a function that sends one screen
       request to the serve of a link. Needed by agents-panel Milestones 10
       and 12.
-- [ ] Test with the machine role of `mokly-link` in the same process: a
+      Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+- [x] Test with the machine role of `mokly-link` in the same process: a
       screen request, a declined runner channel, an ended record, and a
       closed socket.
+      Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+
+My calls of 2026-12-04, made while Milestone 8 built the listener:
+
+- The upgrade runs the WebSocket of `mokly-link` on the upgraded HTTP
+  connection. Reason: the API then has no second WebSocket library, and it
+  keeps the message limit and the close rules that both roles share.
+- The stored replica and change time of the online state are the version of
+  a claim. A socket marks its link offline only over its own claim. Reason:
+  an earlier socket then never marks offline a link that a newer socket
+  holds, and the table needs no new column.
+- A socket closes with 1001 when a newer socket of its link takes over, on
+  the same replica or another, or when the sweeper cleared its claim.
+  Reason: the pages name no code for this case, and 1001 makes a machine
+  that still reads the socket reconnect.
+- One runner handler for each replica receives the runner channel of each
+  link that the replica holds. Reason: only the holding replica knows when
+  it holds a link, so the agents panel registers its handler once.
+- The replica that holds an earlier socket closes it with 4409 at its next
+  check, at most 30 seconds after the exchange. Reason: the exchange can run
+  on another replica, and the notices of Milestone 10 can make it faster.
+- A socket whose claim cannot be written closes with 1001. Reason: a working
+  link that shows offline could get its sandbox treated as lost.
+- On `SIGTERM`, the API waits at most 10 seconds for the closes, beside the
+  build hand-off.
+- Until the agents panel adds its sandbox record, the token lookup, the
+  claim, the link's own check and the end step of the sweeper read the end
+  of a sandbox from the stand-in of Milestone 7, through one SQL predicate
+  in `mkc-store-pg`. No production code ends a sandbox yet. Reason: no other
+  data records the end of a sandbox, and one predicate gives the record one
+  place to replace.
+- Serve and branch writes change the link row only under the claim of their
+  socket. A write that finds the claim gone closes the socket with code 1001.
+  The goodbye is written on the link alone, as its first goodbye.
+  Reason: the command exits after its goodbye, so a goodbye from any socket
+  of a link is true, and a fenced goodbye would be lost after a sweep. From
+  review finding 261 of the branch.
+
+Calls of the primary branch orchestrator of 2026-12-04, from the Milestone 7
+work on decision 202 D: the upgrade refuses the token of a replaced link with
+the same refusal as any token that the API does not accept, whose reason
+still waits for decision 201. The heartbeat write of each replica is an
+upsert, so it creates the row of a replica again after the prune step deleted
+it. They replace my call of the same day under which a replaced link's token
+still opened a socket that closed at once with 4409.
+
+Evidence of the branch: `.context/mokly-connect/m8/checks.md` in its
+workspace.
 
 ## Milestone 9: Replicas and Kubernetes
 
@@ -1025,6 +1249,16 @@ Depends on: 8
       windows included, against the memory
       limit of the API container. Save the measurement under
       `.context/mokly-connect/`.
+- [ ] Forward only an allow list of the request fields that serve reads,
+      through a typed screen request that the internal route builds and that
+      can hold only those fields. Derive the list from the reads of
+      `crates/mokly-server`, and state the rule in the screen sentence of
+      `docs/protocol/cloud/connected-machines.md`. My call of 2026-12-04,
+      from item 274 of the Milestone 8 review (B with C).
+- [ ] Build the cap as one admission step under the link registry lock that
+      takes a shutdown-wait token before the 101, so that two upgrades at the
+      cap cannot both get in. Whether a stopping replica also refuses waits
+      for decision 203.
 - [ ] Test a replica restart: the link comes back on another replica, its
       state goes offline and online, and screen requests reach it.
 
@@ -1032,8 +1266,28 @@ Depends on: 8
 
 Depends on: 7, and the merge of the live-channel foundation
 
-- [ ] Add the trigger that calls `mkc_live_notice` for each change of a link.
-- [ ] Test the notices against Postgres, a rolled-back write included.
+- [x] Add the trigger that calls `mkc_live_notice` for each change of a link.
+      Branch: `calummoore/mokly-connect-m10-link-notices-739d`.
+- [x] Test the notices against Postgres, a rolled-back write included.
+      Branch: `calummoore/mokly-connect-m10-link-notices-739d`.
+
+The task message of the branch, of 2026-12-04, sent in Cal's name by the
+orchestrator of this plan, set the writes that send a notice: "Which columns
+are a change: the online flag, the replica, the serve state columns, the
+checkout branch, the goodbye, the end, and the replacement. Insert also
+notifies." So the creation of a link, a move to another replica and the
+replacement send notices, beside the six changes that the connected machines
+page named before. Review finding 280 of the branch asked for this record.
+
+My calls of 2026-12-04: the link record keeps its notice sequence itself. An
+insert sets 0, a change adds one, and every other write keeps the stored
+value. Reason: no writer can move the sequence back, and a notice goes out
+exactly when the sequence grows. A deleted link sends no notice, as a deleted
+build sends none. Reason: the prune step deletes a link only after its
+replacement or its end sent a notice, and a deleted project has no readers.
+
+Evidence of the branch: `.context/mokly-connect/m10/checks.md` in its
+workspace.
 
 ## Milestone 11: Machine logins
 

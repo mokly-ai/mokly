@@ -17,6 +17,9 @@ use crate::build_history::BuildReads;
 use crate::build_log::BuildLogs;
 use crate::connect_code::ConnectCodes;
 use crate::connect_link::ConnectLinks;
+use crate::connect_replica::ConnectReplicas;
+use crate::connect_retention::ConnectRetention;
+use crate::connect_socket::ConnectSockets;
 use crate::desktop_grant::DesktopGrants;
 use crate::error::Result;
 use crate::github_check::GitHubChecks;
@@ -58,6 +61,9 @@ pub trait Queries:
     + DesktopGrants
     + ConnectCodes
     + ConnectLinks
+    + ConnectReplicas
+    + ConnectRetention
+    + ConnectSockets
     + Sessions
     + RateLimits
     + Integrations

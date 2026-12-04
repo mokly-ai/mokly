@@ -839,6 +839,90 @@
         "x-deferred": true
       }
     },
+    "/v1/connect/link": {
+      "get": {
+        "tags": [
+          "Connect"
+        ],
+        "summary": "Open the WebSocket for a branch sandbox link.",
+        "operationId": "openConnectLink",
+        "parameters": [
+          {
+            "name": "Upgrade",
+            "in": "header",
+            "description": "Contains the websocket token.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Connection",
+            "in": "header",
+            "description": "Contains the Upgrade token.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-WebSocket-Version",
+            "in": "header",
+            "description": "WebSocket version 13.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-WebSocket-Key",
+            "in": "header",
+            "description": "Base64-encoded 16-byte WebSocket key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "WebSocket open.",
+            "headers": {
+              "Connection": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Upgrade"
+              },
+              "Sec-WebSocket-Accept": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "WebSocket acceptance of the supplied key."
+              },
+              "Upgrade": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "websocket"
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "connectLinkToken": []
+          }
+        ],
+        "x-deferred": true
+      }
+    },
     "/v1/auth/github": {
       "post": {
         "tags": [
@@ -7978,21 +8062,6 @@
         "additionalProperties": false,
         "allOf": [
           {
-            "else": {
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "version": {
-                  "format": "int64",
-                  "minimum": 1,
-                  "type": "integer"
-                }
-              },
-              "required": [
-                "version"
-              ]
-            },
             "if": {
               "properties": {
                 "inherited": {
@@ -8006,6 +8075,21 @@
                   "type": "null"
                 },
                 "version": false
+              }
+            },
+            "else": {
+              "required": [
+                "version"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 1
+                }
               }
             }
           }
@@ -9546,6 +9630,11 @@
       }
     },
     "securitySchemes": {
+      "connectLinkToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Link token from the connect exchange. Accepted only by the link upgrade."
+      },
       "projectToken": {
         "type": "http",
         "scheme": "bearer",
