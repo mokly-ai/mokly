@@ -9,7 +9,10 @@
   recording the item on 2026-11-19. On 2026-11-28 the branch
   `calummoore/storybook-track-g-storybook-links-gkdf` updated its stale
   paths, lines, and counts. The Canvas redesign of 2026-11-24 and the count
-  fix of that branch had made them stale.
+  fix of that branch had made them stale. On 2026-12-04 the branch
+  `calummoore/process-answers-rules-references-matrix-lxlr` updated the
+  facts about when the matrix runs, because the matrix workflow then started
+  to run on pull requests.
 - **Location:**
   - `tests/fixtures/design/inventory.json:2`
   - `tests/fixtures/design/expectations.json:2`
@@ -108,12 +111,15 @@
       `top_bar_shared_rules` first, so a failure there hides the second
       snapshot. A third snapshot, `nested_tag_chip_implementation`, lists the
       consumers of the tag chip.
-    - The nightly workflow `.github/workflows/design-attribution.yml` runs
+    - The workflow `.github/workflows/design-attribution.yml` runs
       `scopes.rs` and the snapshots. They run in the test
       `design_catalogue_attribution_acceptance_matrix`, with the
       `design-matrix` feature.
-    - The scheduled workflow runs on the default branch. Pull request CI does
-      not run the test. The complete gate only lints it.
+    - The workflow runs nightly on the default branch. It also runs on each
+      pull request that changes the design mockups, their styles and
+      fixtures, the `@mokly/ui` sources, the matrix test, or the workflow.
+      Its check is optional, because `Required CI` does not depend on it.
+      The CI workflow and the complete gate only lint the test.
   - `tests/fixtures/design/adoption.json`, the adoption table, holds families
     and parts. A family is a group of design screens that one path pattern
     matches, now only `canvas`, `^design/canvas/`.
@@ -173,7 +179,9 @@
   must change these copies by hand.
 - **Impact if no action:** Each branch that adds a design screen must find
   and edit the copies in three runners, and a missed copy fails CI. A missed
-  top bar snapshot fails only the nightly run after the merge.
+  top bar snapshot fails the optional matrix check of the pull request. That
+  check does not block the merge, so the nightly run fails after a merge
+  that ignores it.
 - **Root question:** How does each test runner learn the approved design
   screens, so that it tests new screens and catches screens added or lost by
   mistake?
