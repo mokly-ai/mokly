@@ -1,0 +1,46 @@
+# Fixture inputs can change during a regeneration
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from review finding 5 of the branch `calummoore/freeze-viewer-client-in-contract-uonq`, with the root question and option E of its check.
+- **Location:** `xtask/scripts/mokly-fixtures.mjs:181-184` (each run reads the frozen viewer client once), `:228-243` (the final write step), `xtask/tests/cli/fixture_tests.rs` and `xtask/tests/cli/fixture_support.rs` (the fixture tests and their helpers), and `crates/mkc-mokly-contract/fixtures/README.md:63-92` (the "Frozen Viewer Client" section with the refresh procedure).
+- **Reason:** The fix rule gives a rare Medium product bug the outcome fix after merge, and the recommended option needs a new readiness hook in the generator for its test.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Contract fixtures:** the golden archives and JSON files under `crates/mkc-mokly-contract/fixtures/`. `cargo xtask mokly-fixtures` regenerates them, and the cloud contract tests read them.
+  - **Frozen viewer client:** `crates/mkc-mokly-contract/fixtures/viewer-client.tar.gz`, a copy of the browser build of `@mokly/viewer` that the export captures use. `node xtask/scripts/mokly-fixtures.mjs --refresh-viewer` replaces it.
+  - **Drift check:** `cargo xtask mokly-fixtures --check`, which regenerates in temporary storage and fails when one fixture byte or file name differs. The `cloud-fixtures` suite of the gate runs it.
+  - **Index corpus:** `index-v10-cases.json` in the fixture directory, the authored cases of the catalogue index reader. The moves checksum record holds its SHA-256.
+- **Background:**
+  - A run reads its inputs at different times. It unpacks the frozen viewer client before the first capture (`xtask/scripts/mokly-fixtures.mjs:181-184`). It copies each frozen source tree when its generation starts (`:51-59`). It reads the published cases under `docs/protocol/fixtures/` after the original capture (`:114-123`), and the index corpus after the moves capture (`:133-135`).
+  - A run also uses the workspace CLI build: it reads `packages/mokly/package.json` (`:46`), checks the shim version (`:164-169`), and runs the native binary for each capture (`:182`).
+  - A refresh packs a new client, regenerates with it, and replaces the archive after it wrote the fixtures. One generation takes about 2 seconds.
+  - No file under `xtask/scripts/mokly-fixture*.mjs` takes a lock, and no run reads its inputs again before it writes.
+- **Problem:** An ordinary regeneration that unpacks the client before a refresh installs its new archive generates from the old client. When it writes after the refresh, it replaces the refreshed fixtures with outputs from the old client, and both runs report success. A Git checkout, a hand edit of an input, or an `npm run build` during a run has the same effect. The review traced this in the code; nobody reproduced it.
+- **Impact if no action:** The archive and the fixtures then describe different inputs. The drift check refuses that set in the refresh procedure and in CI, and one rerun of `cargo xtask mokly-fixtures` repairs it.
+- **Root question:** How does each regeneration leave fixtures that match the saved archive and its other inputs, whatever changes them during the run?
+- **Options:**
+  - **A.** Make both write modes take one lock before they read or pack the client, and hold it through the writes. The second writer waits. Cost: it covers only overlapping generator runs. A stopped run leaves a lock that the next run must take over. Effort: Medium.
+  - **B.** Let runs generate in parallel and lock only the writes. When the archive changed during the generation, generate the stale outputs again. Cost: it covers only the client, and it can repeat a full capture. Effort: Medium.
+  - **C.** Coordinate both write modes and check mode through one fixture-directory lock, and add a regression case that orders two commands with an explicit readiness signal. Cost: as for A, and check mode must take the lock too. Effort: Medium.
+  - **D.** Keep the code. Add to the fixture README: run one write command at a time in a checkout, and run `cargo xtask mokly-fixtures` to repair the set after an overlap. Cost: the rare mismatch still occurs. Effort: Small.
+  - **E.** Use no lock. Just before its first write, a run compares the inputs that it read with their bytes on disk: the client for an ordinary run, the frozen source trees, the index corpus, and the published cases. When one changed, the run generates again from the inputs on disk, then writes. Cost:
+    - A run can repeat about 2 seconds of capture, and a window of a few milliseconds stays before the last write.
+    - It does not compare the workspace CLI build, so a rebuild during a run still slips through.
+    - Its regression test needs a readiness hook in the generator at which the test replaces the archive, because `docs/protocol/ci-test-timing.md` forbids sleeps.
+    - `xtask/tests/cli/fixture_tests.rs` has 288 of its 300 allowed lines and `xtask/scripts/mokly-fixtures.mjs` has 246, so the test and the comparison need their own files.
+    - A variant that stops instead of generating again is simpler, but it is a new refusal that needs the user.
+    - Effort: Medium.
+- **Left out:**
+  - A lock around the final writes alone fails the goal: a run can still install outputs from an obsolete client.
+  - An OS file lock in `cargo xtask mokly-fixtures` fails the goal: the refresh exists only as the direct `node` command, which takes no such lock.
+  - A new gate step fails the goal: like the drift check, it finds the mixed set only after the run.
+- **Wider fix:** E. It is a detection fix, but it is the only option that covers every cause of a changed input that it compares. A and C are structural only for overlapping generator runs.
+- **Previous examples:** None found in the fixture tooling. The static export of Mokly serializes writers to one output with a reservation, and a competing process fails there, as `docs/protocol/mokly-export-safety.md` says.
+- **Related:**
+  - `plans/follow-ups/fixture-outputs-written-one-by-one.md`: the same write step. Its option C rebuilds that step, and the comparison of E fits just before it.
+  - `plans/follow-ups/fixture-authored-inputs-untested.md`: the same authored inputs. With E, a run that writes into its own inputs generates again instead of failing, so E can hide the defect that the test of that item wants to catch. Land that test first, or make E report each changed input.
+- **Recommendation:** E. It covers every compared input, whatever changed it, and it adds no lock that a stopped run can leave behind.
+- **Action:** fix after merge, apply E, because the fix rule gives a rare Medium product bug fix after merge, and E is Medium effort.

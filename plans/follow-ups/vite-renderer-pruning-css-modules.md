@@ -190,6 +190,14 @@
   - `plans/follow-ups/vite-lazy-css-order.md`: its option D changes the
     renderer exclusion that this item also changes, so decide the two
     together.
+  - `plans/follow-ups/stylesheet-delivery-record.md`: the same cause, and the
+    fixes overlap. `stylesheet_closure` in
+    `crates/mokly-render/src/bundle_style_roots.rs` builds each drop set from
+    the names that a bundle recorded, and under the adapter it adds the
+    reported dependencies. Option A there gives each bundle a record of what
+    it delivered and keeps the watch names out of the drop set, as B here
+    keeps nested dependencies watched but out of the pruning. A change for
+    either item must keep the rule of the other.
 - **Recommendation:** B, as the review says. B gives the CSS of the
   project's own Vite build. Vite loads a JavaScript-imported stylesheet
   module once. A JavaScript import of a file that a stylesheet inlines with

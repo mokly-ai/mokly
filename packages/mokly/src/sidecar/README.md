@@ -1188,8 +1188,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   imports to Mokly's own virtual modules, the JSX shims included.
 - [`src/sidecar/jsx-module-source.ts`](./jsx-module-source.ts) holds
   `jsxModuleSource`, which generates the JSX shim that both compilers share.
-  Its development entry resolves the invocation location of each element from
-  the configuration directory. The shim moves a `key` that a spread supplies
+  Its development entry resolves the invocation location of an element from
+  the configuration directory. Without story uses and without a wrapped
+  runtime, only a `defineComponent` wrapper reads the location, so the shim
+  resolves it for those elements alone. The shim moves a `key` that a spread supplies
   into the key argument, and it gives the location and the `key` to a
   `defineComponent` wrapper. When the generation records story uses, it maps
   the compiled column of each location to the authored column, and it passes

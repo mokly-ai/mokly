@@ -83,7 +83,7 @@ Use that name for its report and log.
 
 `scripts/verification/ci-shards.json` holds the viewer total `V` and the browser
 total `B` that CI also uses. Each `INDEX` from 1 to its total runs on its own
-box with `--shard`, also for a total of 1. Its 3 viewer and 9 browser shards give 21 commands.
+box with `--shard`, also for a total of 1. Its 5 viewer and 9 browser shards give 23 commands.
 
 The wrapper accepts the suite and shard forms from
 [CI verification](./ci-verification.md#verification-boundary), plus the
@@ -236,7 +236,7 @@ node scripts/verification/aggregate.mjs --reports .context/verification-reports/
 
 The [evidence rules](./ci-verification.md#inventory-and-report-evidence)
 apply. The aggregate must accept exactly one report for each viewer and browser
-shard, 12 now, for the expected commit and runtime profile. It must prove
+shard, 14 now, for the expected commit and runtime profile. It must prove
 complete viewer and browser shard coverage.
 The box `HEAD` and reports name the base; the
 [identity contract](./remote-verification-base.md#identity-output-and-file) records

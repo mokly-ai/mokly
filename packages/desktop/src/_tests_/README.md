@@ -1,0 +1,72 @@
+# Desktop Tests
+
+The tests of the desktop shell live here. The files that end in `.test.ts`
+are logic tests, which `npm run test:logic --workspace @mokly-cloud/desktop`
+runs with the Node test runner. The files that end in `.spec.ts` are the
+Playwright Electron smoke. The [package README](../../README.md) describes the
+shell itself.
+
+## Running the Smoke
+
+```sh
+cargo xtask check --suite cloud-desktop
+```
+
+The `cloud-desktop` suite runs the logic tests, the build, then the Playwright
+Electron smoke.
+Linux uses `xvfb-run -a`. It needs Postgres, Python, the Playwright Chromium
+browser and Electron's GTK 3, NSS and ALSA libraries. On Ubuntu, install
+Playwright system dependencies and `xvfb`. On Amazon Linux 2023, install
+`xorg-x11-server-Xvfb`, `gtk3`, `nss` and `alsa-lib` with `dnf`.
+`MKC_API_PORT`, `MKC_APP_PORT`, `MKC_CATALOGUE_PORT` and `MKC_STRIPE_PORT`
+move the complete stack when the default ports are busy. Rebuild after
+changing ports because Expo bakes the API origin into the export.
+
+## What the Smoke Proves
+
+The suite reuses the app's real API/catalogue harness. It first opens the
+shell with the API stopped, then starts its isolated stack. It tests the
+Origin header, persistent session cookie, desktop grant handoff, screen frames, catalogue
+admission, navigation and the share action's write to the system clipboard.
+It presses **Continue in browser**, captures the connect address, issues a grant
+through the real browser page and API, and delivers it through a second launch.
+It also opens a used grant, then a valid grant on the same callback route, and
+proves that a new document signs in. It reads the clipboard from the main
+process and awaits the result. It saves screenshots under `.context/m5/`.
+
+## Evidence of a Failed Run
+
+A failed Electron capture prints the last 200 lines of the launch's Chromium
+log. Each launch also writes a frame record beside its Chromium log in the
+profile. The record starts after the first document of the launch. It has
+one JSON line for each frame event: a frame element that the window adds or
+removes, a `load` event, a change of a frame's state, sandbox or source, a
+navigation or a document of a frame with its address and response status,
+and a message that arrives in the window or in a frame. A message that
+Chromium drops leaves no line. The viewer does not report why a mount
+failed, so the lines before a frame's change to `error` show the way that
+the frame took. For example, `error` five seconds after `load` with no
+`ready` line shows a handshake that got no reply. A failure of the record
+itself only warns, and it never changes the result of the test.
+
+When the offline check of the global setup or the test fails, the run keeps
+its Electron profile under `.context/m5/`. This also holds for a timeout and
+for a failed close. The run prints the path of each Chromium log and frame
+record, the first error of the record, and the last 200 lines of each frame
+record. A failed test prints them before it closes the shell. A passed run
+removes its profile only after its shell closed and its result is final. A
+failed close never replaces the first error of the run.
+
+## Key Code
+
+- [Electron smoke](./desktop.spec.ts) and its [viewer proof](./viewer.ts),
+  which waits for the screen frames and proves the catalogue admission.
+- [Global setup](./global-setup.ts): the offline check, then the isolated
+  stack of the app harness.
+- [Profile run](./profile-run.ts): the `shell` fixture of the test and
+  `withProfile` of the global setup, which keep the profile of a failed run.
+- [Shell helpers](./shell.ts) and [launch output](./electron-output.ts): each
+  launch with its Chromium log and frame record, and the printout of a kept
+  profile.
+- [Frame record](./frame-record.ts): the init script and the binding that
+  write the record.

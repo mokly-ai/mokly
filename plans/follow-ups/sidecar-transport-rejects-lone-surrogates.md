@@ -87,6 +87,11 @@
     other.
   - [slot-marker-free-text.md](./slot-marker-free-text.md): a weak link, the
     same class. One character in a slot name stops the build there.
+  - [storybook-merge-small-costs.md](./storybook-merge-small-costs.md): the
+    same `decode` function in `crates/mokly-sidecar/src/wire.rs`. Its option A
+    gives `decode` a `from_str` path that keeps both fallbacks, and D here
+    changes how `decode` reads a lone surrogate. A change for either item must
+    keep the rule of the other. Neither item waits for the other.
 - **Recommendation:** B. The input is recoverable, because a UTF-8 document
   can only show U+FFFD for a lone surrogate. So Mokly can continue and tell
   the author where the string is, as the user chose on 2026-11-25 for

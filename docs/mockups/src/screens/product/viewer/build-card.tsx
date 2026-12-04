@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
 
 import { StatusDot } from "../../../entries/design/status-dot.mockup";
-import { causeSentence, elisionText } from "../../../fixtures/build-copy";
+import {
+  causeSentence,
+  elapsedDuration,
+  elapsedText,
+  elisionText,
+} from "../../../fixtures/build-copy";
 import type { BuildStep, FixtureBuild } from "../../../fixtures/build-types";
 import { buildSteps, shortSha } from "../../../fixtures/builds";
 import { billing } from "../../../fixtures/product-states";
@@ -192,7 +197,7 @@ function BuildOutput({ build }: { build: FixtureBuild }) {
 
 /**
  * One build in the stage: its state as the title, the reference it publishes
- * with the commit, the three steps and the output, with at most one action.
+ * with the commit and how long the build ran, the three steps and the output, with at most one action.
  * A failure announces its title and line, because the reader may be watching
  * it happen. The reference and the action stay outside that alert, so a
  * control that changes its label or reports a refusal never repeats it; the
@@ -236,7 +241,20 @@ export function BuildCard({
                 ? reference.name
                 : reference.number + " " + reference.title}
             </span>
-            <code className="mono-value">{shortSha(build)}</code>
+            <span className="fo-build-commit">
+              <code className="mono-value">{shortSha(build)}</code>
+              {build.elapsed !== null && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <time
+                    className="fo-build-elapsed"
+                    dateTime={elapsedDuration(build.elapsed)}
+                  >
+                    {elapsedText(build.elapsed)}
+                  </time>
+                </>
+              )}
+            </span>
           </p>
         </div>
         {action && <div className="fo-build-action">{action}</div>}
