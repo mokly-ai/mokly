@@ -121,22 +121,25 @@ exhausted retry or transport failure renders headline
 `Check the endpoint and connection, then retry.` A rich detail and hint never
 repeat the same sentence.
 
-| Code                         | Headline                                      | Hint                                                     |
-| ---------------------------- | --------------------------------------------- | -------------------------------------------------------- |
-| `build-invalid`              | The catalogue could not be built.             | Fix the reported catalogue source and retry.             |
-| `cli-invalid`                | The command could not be understood.          | Run `mokly --help` to see commands.                      |
-| `config-invalid`             | The Mokly configuration is invalid.           | Fix the reported configuration value and retry.          |
-| `config-missing`             | No Mokly configuration was found.             | Run inside a consumer repository or pass `--config`.     |
-| `export-invalid`             | The static output could not be written.       | Fix the reported output directory or input and retry.    |
-| `git-failed`                 | Git information could not be read.            | Check the repository and configured base.                |
-| `git-uncommitted`            | The checkout has uncommitted changes.         | Commit, stash or ignore these files, then publish again. |
-| `review-invalid`             | The comparison could not be created.          | Fix the reported comparison input and retry.             |
-| `server-failed`              | The catalogue server could not start.         | Check the reported port or process and retry.            |
-| `upload-failed`              | The catalogue could not be published.         | Check the endpoint and connection, then retry.           |
-| `upload-invalid-bundle`      | The catalogue upload is invalid.              | Rebuild the catalogue and retry.                         |
-| `upload-too-large`           | The catalogue is too large to publish.        | Reduce the output size or raise the receiver limit.      |
-| `upload-unauthorized`        | The catalogue upload was not authorized.      | Check the token and repository access.                   |
-| `upload-unsupported-version` | The receiver does not support this catalogue. | Upgrade the receiver or use a supported Mokly version.   |
+| Code                           | Headline                                      | Hint                                                     |
+| ------------------------------ | --------------------------------------------- | -------------------------------------------------------- |
+| `build-invalid`                | The catalogue could not be built.             | Fix the reported catalogue source and retry.             |
+| `cli-invalid`                  | The command could not be understood.          | Run `mokly --help` to see commands.                      |
+| `config-invalid`               | The Mokly configuration is invalid.           | Fix the reported configuration value and retry.          |
+| `config-missing`               | No Mokly configuration was found.             | Run inside a consumer repository or pass `--config`.     |
+| `connect-refused`              | The host refused the connection.              | Get a new connect code for this checkout and retry.      |
+| `connect-unsupported-platform` | Mokly connect does not run on this platform.  | Run mokly connect on Linux or macOS.                     |
+| `connect-unsupported-version`  | The host does not support this Mokly version. | Run `npm install @mokly/mokly@latest`, then retry.       |
+| `export-invalid`               | The static output could not be written.       | Fix the reported output directory or input and retry.    |
+| `git-failed`                   | Git information could not be read.            | Check the repository and configured base.                |
+| `git-uncommitted`              | The checkout has uncommitted changes.         | Commit, stash or ignore these files, then publish again. |
+| `review-invalid`               | The comparison could not be created.          | Fix the reported comparison input and retry.             |
+| `server-failed`                | The catalogue server could not start.         | Check the reported port or process and retry.            |
+| `upload-failed`                | The catalogue could not be published.         | Check the endpoint and connection, then retry.           |
+| `upload-invalid-bundle`        | The catalogue upload is invalid.              | Rebuild the catalogue and retry.                         |
+| `upload-too-large`             | The catalogue is too large to publish.        | Reduce the output size or raise the receiver limit.      |
+| `upload-unauthorized`          | The catalogue upload was not authorized.      | Check the token and repository access.                   |
+| `upload-unsupported-version`   | The receiver does not support this catalogue. | Upgrade the receiver or use a supported Mokly version.   |
 
 The sidecar's fail-closed codes of the
 [sidecar contract](./mokly-sidecar.md#fail-closed-rules) present as

@@ -3,6 +3,7 @@
 `mokly-cli` provides the `mokly` binary and is the composition root of the
 Mokly Rust core. It owns argument parsing and terminal presentation, and it
 wires the other core crates into the `serve`, `build`, and `publish` commands.
+It also holds the hidden `connect` command, which links a checkout to a host.
 The npm shim in `@mokly/mokly` starts this binary with inherited streams. No
 other crate depends on it.
 
@@ -23,6 +24,8 @@ other crate depends on it.
   classification.
 - Compose one rendering runtime, sidecar pool, bundle store, and render cache
   per command, and the render store in Serve.
+- Link a checkout to a host with the hidden `connect` command, and supervise
+  its serve process.
 
 ## What This Crate Does
 
@@ -347,6 +350,28 @@ and display width bounds under the
 props, or error payloads. `MOKLY_DIAGNOSTIC=1` adds the redacted cause chain
 and any supplied sidecar JavaScript stack.
 
+The hidden `connect` command links a checkout to a host. The top-level help
+and the CLI guides do not list it. `mokly connect --help` prints its own help,
+and a snapshot test checks it. The
+[connect contract](../../docs/protocol/mokly-connect.md) and the
+[connect link](../../docs/protocol/mokly-connect-link.md) give its
+requirements. The `connect` module and its own dependencies, such as
+`mokly-link`, build only on Unix. On another platform, and on a Unix other
+than Linux and macOS, `mokly connect` fails at once with
+`connect-unsupported-platform`. The `mokly-link` crate holds the wire types,
+the socket, and the HTTP/2 roles. The command owns the exchange request, the
+reconnect loop and its delays, the serve supervision, the screen forwarding to
+serve, the branch watcher, the machine ID file, and the output lines.
+
+Serve runs as a child process in its own process tree. The command runs the
+serve of the checkout's CLI only when the `serve --help` of that CLI lists
+`--host-origin`. No released CLI lists that option yet, so today the command
+runs serve from its own binary. The command does not pass a host origin to
+serve yet. The `ServeReport` interface reads the startup report of serve. Its
+only implementation, `PlainReport`, selects plain output for serve and reads
+the `Mokly listening at` line. The command accepts the runner channel and keeps
+it open, but the binary holds no agent runner yet.
+
 ## Quick Start
 
 ```bash
@@ -524,8 +549,10 @@ changed.
 - [`src/output.rs`](./src/output.rs), [`src/codes.rs`](./src/codes.rs), and
   [`src/redaction.rs`](./src/redaction.rs) select the reporter, fix the error
   categories and recovery copy, and redact tokens and terminal controls. The
-  redactor collects the `--token` and `MOKLY_TOKEN` values before validation,
-  so it also redacts a malformed value.
+  redactor collects the `--token`, `--code`, and `MOKLY_TOKEN` values before
+  validation, so it also redacts a malformed value. `Redactor::with_secret`
+  adds one more secret: the binary adds the `MOKLY_CONNECT_CODE` value, and
+  `connect` adds the link token after the exchange.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   before base document callbacks.
 - [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents
@@ -646,6 +673,54 @@ changed.
   rejected pending graph.
 
 - [`src/base_render_admission.rs`](./src/base_render_admission.rs) defines the prerequisite before early rendering. Static commands verify source evidence, and Serve admits immediately.
+- [`src/entry_connect.rs`](./src/entry_connect.rs) composes the system services
+  of `connect`. Its `prepare` checks the settings and reads the configuration,
+  the checkout, and the machine ID before the exchange. The first `SIGINT` or
+  `SIGTERM` requests a stop, and the second forces it.
+  [`src/entry.rs`](./src/entry.rs) starts `connect` before `options::validate`,
+  so `Settings::new` checks the connect values.
+- [`src/connect/run.rs`](./src/connect/run.rs) defines `Prepared`, the checked
+  inputs, `Services`, the injected boundaries, and `ConnectRun`. `Services`
+  implements `ConnectRun`. It exchanges the code, then runs the link, the serve
+  supervisor, and the branch watcher together.
+  [`src/connect/settings.rs`](./src/connect/settings.rs) checks the endpoint,
+  the code, and the label.
+  [`src/connect/checkout.rs`](./src/connect/checkout.rs) reads the Git checkout
+  through `CheckoutReader`. [`src/connect/state.rs`](./src/connect/state.rs)
+  keeps the machine ID file and derives the checkout ID.
+- [`src/connect/exchange.rs`](./src/connect/exchange.rs) defines `Exchange` and
+  `HttpExchange`, which sends one bounded exchange request and classifies the
+  answer as a link, a retry, or an `ExchangeFailure`.
+  [`src/connect/backoff.rs`](./src/connect/backoff.rs) holds the delay sequence
+  of the retries and the serve restarts. Its `Pause` and `Jitter` boundaries
+  let tests skip real waits and fix the random part of each delay.
+- [`src/connect/link.rs`](./src/connect/link.rs) bounds each dial at 30
+  seconds. It dials again with the same link token after each loss, and it
+  orders the normal close after a stop request.
+  [`src/connect/handler.rs`](./src/connect/handler.rs) is the
+  `MachineHandler` of each socket. It keeps the runner channel open with no
+  runner. It passes each screen request to
+  [`src/connect/forward.rs`](./src/connect/forward.rs), which streams the
+  request to serve over its own loopback HTTP/1.1 connection.
+- [`src/connect/serve/select.rs`](./src/connect/serve/select.rs) defines
+  `CliProbe` and `SelectedCli`. It selects the CLI of the checkout, or else the
+  running binary. [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)
+  defines `ServeLauncher` and `ServeProcess`.
+  [`src/connect/serve/process.rs`](./src/connect/serve/process.rs) owns the
+  process tree of each child. It removes `MOKLY_CONNECT_CODE` and
+  `MOKLY_ENDPOINT` from the environment of the child.
+  [`src/connect/serve/report.rs`](./src/connect/serve/report.rs) defines
+  `ServeReport` and `PlainReport`.
+  [`src/connect/serve/supervisor.rs`](./src/connect/serve/supervisor.rs) starts
+  serve again after each exit and puts its state on the `StatusBoard` of
+  `mokly-link`.
+- [`src/connect/branch.rs`](./src/connect/branch.rs) reads the `HEAD` file
+  every 2 seconds and puts each branch change on the status board.
+  [`src/connect/lines.rs`](./src/connect/lines.rs) defines `Output` and writes
+  the redacted output lines and refusal errors.
+  [`src/connect/stop.rs`](./src/connect/stop.rs) defines `Stop`, and
+  [`src/connect/platform.rs`](./src/connect/platform.rs) maps the operating
+  system to the exchange platform.
 
 ### Related Docs
 
@@ -670,4 +745,6 @@ changed.
   [sidecar source root scheduling](../../docs/protocol/mokly-sidecar-root-scheduling.md).
 - [Static build](../../docs/protocol/mokly-export.md) and
   [upload](../../docs/protocol/mokly-upload.md).
+- [Mokly Connect](../../docs/protocol/mokly-connect.md) and the
+  [connect link](../../docs/protocol/mokly-connect-link.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

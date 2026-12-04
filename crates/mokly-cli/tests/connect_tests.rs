@@ -1,0 +1,25 @@
+//! Integration coverage for the Connect command and its link.
+
+#![cfg(unix)]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+#[path = "connect/checkout_tests.rs"]
+mod checkout_tests;
+#[path = "connect/doubles.rs"]
+mod doubles;
+#[path = "connect/exchange_tests.rs"]
+mod exchange_tests;
+#[path = "connect/host.rs"]
+mod host;
+#[path = "connect/http.rs"]
+mod http;
+#[path = "connect/process_tests.rs"]
+mod process_tests;
+#[path = "connect/run_tests.rs"]
+mod run_tests;
+#[path = "connect/screen_tests.rs"]
+mod screen_tests;
+#[path = "connect/select_tests.rs"]
+mod select_tests;
+#[path = "connect/shutdown_tests.rs"]
+mod shutdown_tests;

@@ -15,7 +15,7 @@ use mokly_publish::redaction::Secret;
 use terminal_size::{Width, terminal_size};
 
 use crate::terminal::{SystemTerminal, Terminal};
-use crate::{entry_publish, entry_serve};
+use crate::{entry_connect, entry_publish, entry_serve};
 
 pub(super) fn main() -> ExitCode {
     let terminal: Arc<dyn Terminal> = Arc::new(SystemTerminal::default());
@@ -23,10 +23,11 @@ pub(super) fn main() -> ExitCode {
         .map(|value| value.to_string_lossy().into_owned())
         .collect();
     let token = env::var("MOKLY_TOKEN").ok().map(Secret::new);
-    let redactor = Arc::new(Redactor::collect(
-        &arguments,
-        token.as_ref().map(Secret::expose),
-    ));
+    let connect_code = env::var("MOKLY_CONNECT_CODE").ok().map(Secret::new);
+    let redactor = Arc::new(
+        Redactor::collect(&arguments, token.as_ref().map(Secret::expose))
+            .with_secret(connect_code.as_ref().map(Secret::expose)),
+    );
     let style = Style {
         mode: select(
             arguments
@@ -69,6 +70,15 @@ pub(super) fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    if let Some(Verb::Connect(options)) = &cli.command {
+        return entry_connect::run(
+            options,
+            connect_code.as_ref().map(Secret::expose),
+            &style,
+            redactor.as_ref(),
+            terminal.as_ref(),
+        );
+    }
     let environment = Environment {
         sidecars: env::var("MOKLY_SIDECARS").ok(),
         sidecar_timeout_ms: env::var("MOKLY_SIDECAR_TIMEOUT_MS").ok(),
