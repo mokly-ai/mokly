@@ -162,6 +162,22 @@ environment gives the same prefix an Ingress with read and send timeouts of
 WebSocket, so each link reconnects at least once an hour, and the reconnect
 path stays in use.
 
+## Retention
+
+`mkc-api prune` deletes connect records after the retention window of magic
+links, `MKC_AUTH_LINK_RETENTION_SECONDS`. A record becomes eligible for
+deletion at these times:
+
+- A code: the window after its expiry, also when the code was used.
+- A link record: the window after its replacement or after the end of its
+  sandbox record, whichever comes first.
+- The heartbeat record of a replica: the window after its last heartbeat. The
+  record stays while a link record names the replica.
+
+The command deletes eligible records in bounded batches within a time budget,
+as [Authentication retention](./persistence-transactions.md#authentication-retention)
+says.
+
 ## Limits
 
 Each API process has a cap on its links, as a deployment setting. A replica
