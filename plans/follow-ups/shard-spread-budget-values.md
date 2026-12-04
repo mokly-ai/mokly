@@ -35,5 +35,6 @@
   - [app-shard-one-logic-tests-unweighted.md](./app-shard-one-logic-tests-unweighted.md): work that waits, because the fix of that item balances the `test:logic` time of App shard 1. Set the budget of the App group from runs after that fix.
   - [ci-timing-optional-field-parsers.md](./ci-timing-optional-field-parsers.md), same code. Option C changes the `shardGroups` field, whose parser and committed-file test that item covers.
   - [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): the same code. That item rewords the comment at `scripts/verification/ci-timing-shards.mjs:74`, beside the spread warning that option D here changes.
+  - [viewer-browser-job-budgets-above-shard-rule.md](./viewer-browser-job-budgets-above-shard-rule.md): the same budget file and the jobs of the Viewer and Browser shard groups. That item chooses the job budgets of those jobs, and this item chooses the spread budgets. Neither item waits for the other.
 - **Recommendation:** A. It sets each budget from data that the refreshed weights produce.
 - **Action:** ask the user, because absolute, relative, and multi-run budgets have real trade-offs.
