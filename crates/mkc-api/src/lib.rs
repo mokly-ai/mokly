@@ -15,6 +15,7 @@ mod build_runtime;
 mod builds;
 mod check_runtime;
 mod configuration;
+pub mod connect;
 pub mod contract;
 mod desktop_grant_dispatch;
 mod desktop_grant_input;

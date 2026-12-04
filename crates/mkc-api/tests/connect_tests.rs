@@ -1,0 +1,12 @@
+//! Direct ConnectService exchanges against isolated Postgres schemas.
+
+#![allow(clippy::unwrap_used)]
+
+#[path = "connect/admission_tests.rs"]
+mod admission_tests;
+#[path = "connect/exchange_tests.rs"]
+mod exchange_tests;
+#[path = "connect/fixture.rs"]
+mod fixture;
+#[path = "connect/refusal_tests.rs"]
+mod refusal_tests;

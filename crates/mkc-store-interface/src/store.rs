@@ -11,6 +11,8 @@ use crate::build_check::BuildChecks;
 use crate::build_grant::BuildUploadGrants;
 use crate::build_history::BuildReads;
 use crate::build_log::BuildLogs;
+use crate::connect_code::ConnectCodes;
+use crate::connect_link::ConnectLinks;
 use crate::desktop_grant::DesktopGrants;
 use crate::error::Result;
 use crate::github_check::GitHubChecks;
@@ -50,6 +52,8 @@ pub trait Queries:
     + Tokens
     + MagicLinks
     + DesktopGrants
+    + ConnectCodes
+    + ConnectLinks
     + Sessions
     + RateLimits
     + Integrations
