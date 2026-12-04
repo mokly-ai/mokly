@@ -66,13 +66,16 @@ to one project before the batch limit, and fence retries and requeues with a
 version. Retention candidates are unfinished attempts past their deadline and
 failed attempts past the age cutoff, never ready or expired rows. Retention and
 collection candidates are bounded reads whose predicates match partial
-indexes. Auth and GitHub cleanup receive explicit cutoffs and row limits and
-return bounded delete counts; services own those windows. Each auth cleanup
-delete also sets a transaction-local `statement_timeout` from its
-`PruneBatch`, so a slow delete or a lock wait fails with `Error::Internal`
-instead of running on. GitHub cleanup uses the flow-expiry
-index and a terminal-delivery partial index and never deletes pending or
-processing deliveries.
+indexes. Auth, connect and GitHub cleanup receive explicit cutoffs and row
+limits and return bounded delete counts; services own those windows. Each auth
+and connect cleanup delete also sets a transaction-local `statement_timeout`
+from its `PruneBatch`, so a slow delete or a lock wait fails with
+`Error::Internal` instead of running on. Each connect delete removes the
+oldest eligible rows first. The predicates of the code and link deletes match
+the code-expiry index and the partial replacement and end indexes of links,
+and the replica delete skips a replica that a link names. GitHub cleanup uses
+the flow-expiry index and a terminal-delivery partial index and never deletes
+pending or processing deliveries.
 
 Each delivery claims one due event immediately before provider work in a short
 transaction. The claim reserves five minutes and advances the retry version.
@@ -214,6 +217,8 @@ and provider calls stay in the service.
 - [connect_tests.rs](./tests/connect_tests.rs) — Postgres checks of the code row lock, one-use consumption before the exclusive deadline, the replacement of the current link and the mapping of each stored serve state.
 - [session.rs](./src/session.rs) — session rows and `touch`, one conditional UPDATE whose predicate rechecks staleness, run through `Store::autocommit`.
 - [auth_prune.rs](./src/auth_prune.rs), [magic_link_retention.sql](./src/magic_link_retention.sql), [desktop_grant_retention.sql](./src/desktop_grant_retention.sql), [session_retention.sql](./src/session_retention.sql) and [rate_limit_retention.sql](./src/rate_limit_retention.sql) — `configure_batch`, which sets the transaction-local `statement_timeout` of a `PruneBatch` and caps its row limit at 1,000, and the bounded authentication deletes that each remove at most that many eligible rows.
+- [connect_retention.rs](./src/connect_retention.rs), [connect_code_retention.sql](./src/connect_code_retention.sql), [connect_link_retention.sql](./src/connect_link_retention.sql) and [connect_replica_retention.sql](./src/connect_replica_retention.sql) — the bounded `ConnectRetention` deletes, each after `configure_batch`, of expired codes, replaced or ended links and stale replicas that no link names.
+- [connect_retention_tests.rs](./tests/maintenance/connect_retention_tests.rs) — Postgres checks of the inclusive cutoff, used and unused codes, replaced and ended links, the replica that a link names and oldest-first batches.
 - [organization.rs](./src/organization.rs) — organization rows and `claim_slug`, which claims the registry row before the write; a claim is current when it equals the stored slug, so no current flag exists. `seat_counts` is the one statement that counts distinct active users by their strongest role.
 - [project.rs](./src/project.rs), [member.rs](./src/member.rs), [grant.rs](./src/grant.rs) and [token.rs](./src/token.rs) — the project rows with their slug claims, the membership, direct-grant and publishing-token queries.
 - [integration.rs](./src/integration.rs) — reads and writes the one GitHub integration row per user or organization; the migration defines the generated parent columns and the cascade.
