@@ -136,6 +136,11 @@
     entry targets of directory packages. A file observation that such a fix
     adds only in the marked mode must use the private table, or it repeats
     this problem. Each item can merge alone.
+  - [vite-stylesheet-keys-copy-lookups.md](./vite-stylesheet-keys-copy-lookups.md):
+    the same code, `packages/mokly/src/sidecar/resolution-inputs.ts`, which
+    turns lookup files into metadata inputs. That item changes which lookups
+    each Vite request reports. This item decides which candidate manifests of
+    a marked compile enter the metadata inputs. Each item can merge alone.
 - **Recommendation:** B. It keeps the public render inputs of both modes
   equal and keeps marked edit reuse, through the private table and matchers
   that the package folder change added.

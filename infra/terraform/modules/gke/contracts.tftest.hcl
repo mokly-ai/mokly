@@ -21,4 +21,8 @@ run "contracts" {
     condition     = google_container_cluster.this.secret_manager_config[0].enabled
     error_message = "secrets contract changed."
   }
+  assert {
+    condition     = join(",", google_container_cluster.this.monitoring_config[0].enable_components) == "SYSTEM_COMPONENTS"
+    error_message = "monitoring contract changed: only the free system metrics are collected."
+  }
 }

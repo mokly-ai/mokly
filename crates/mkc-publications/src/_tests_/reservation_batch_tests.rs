@@ -1,8 +1,10 @@
 //! Plan reservations send ordered batches and check every hash before writing.
 
-use mkc_domain::blob::BlobKey;
+use mkc_domain::blob::{BlobHash, BlobKey};
 use mkc_mokly_contract::error::Rejection;
+use mkc_mokly_contract::inventory::MARKER_PATH;
 use mkc_store_interface::blob::Blob;
+use mokly_content_types::delivered_content_type;
 
 use crate::error::Error;
 use crate::reservation::Reservation;
@@ -49,10 +51,7 @@ fn reservation_uses_one_batch_call_per_step_with_canonical_rows_and_paths() {
                 incarnation: PUBLICATION.0,
             },
             size: *size,
-            content_type: mime_guess::from_path(path)
-                .first_or_octet_stream()
-                .essence_str()
-                .into(),
+            content_type: delivered_content_type(path),
             ref_count: 0,
             deleting: false,
             unreferenced_at: Some(now()),
@@ -79,12 +78,7 @@ fn reservation_uses_one_batch_call_per_step_with_canonical_rows_and_paths() {
         assert_eq!(file.publication_id, PUBLICATION);
         assert_eq!(file.path, path);
         assert_eq!(file.size, size);
-        assert_eq!(
-            file.content_type,
-            mime_guess::from_path(&path)
-                .first_or_octet_stream()
-                .essence_str()
-        );
+        assert_eq!(file.content_type, delivered_content_type(&path));
     }
 }
 
@@ -98,7 +92,18 @@ enum Rejected {
 fn reservation_rejects_the_first_bad_hash_without_writing_blobs_or_paths() {
     let bundle = bundle();
     let valid = reservation_blob_rows(&bundle, None);
-    let mut hashes: Vec<_> = valid.keys().cloned().collect();
+    // The conflicting plan rewrites the marker, so only file hashes stay in both plans.
+    let marker = bundle
+        .artifacts()
+        .into_iter()
+        .find(|artifact| artifact.path == MARKER_PATH)
+        .unwrap();
+    let marker_hash = BlobHash::digest(&marker.bytes);
+    let mut hashes: Vec<_> = valid
+        .keys()
+        .filter(|hash| **hash != marker_hash)
+        .cloned()
+        .collect();
     hashes.sort();
     assert!(
         hashes.len() >= 3,

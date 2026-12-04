@@ -46,9 +46,9 @@ pub trait BuildUploadGrants {
         build: BuildId,
         attempt: i32,
     ) -> Result<Option<BuildUploadGrant>>;
-    /// Consume an unexpired grant and attach the ready winner to its live attempt.
+    /// Consume an unexpired grant and attach the ready winner to its running attempt.
     /// Sample the shared clock guard after project, build, grant and publication locks.
-    /// Both changes commit in this transaction; equality with any expiry is expired.
+    /// The grant and attempt deadline must be later than that reading.
     fn consume_build_grant(
         &mut self,
         id: Uuid,

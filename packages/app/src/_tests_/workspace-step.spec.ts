@@ -58,3 +58,17 @@ test("ambiguous workspace validation stays above its control", async ({
     "Check the values and try again.",
   );
 });
+
+test("a new reader's workspace step has no Back, and its mark opens the dashboard", async ({
+  page,
+}) => {
+  await signIn(page, freshEmail("first-step"));
+  await page.waitForURL((url) => url.pathname === "/new");
+  await expect(page.getByLabel("Workspace name")).toBeVisible();
+  // No project is remembered on this device, so no earlier page exists.
+  await expect(page.getByRole("link", { name: "Back" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Mokly home" })).toHaveAttribute(
+    "href",
+    "/dashboard",
+  );
+});

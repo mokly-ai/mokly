@@ -65,12 +65,11 @@ Related docs row does under the [documents contract](./mokly-documents.md).
 
 ## Screen Variants
 
-A screen's variants are ordinary catalogue entries grouped under their parent.
-The disclosure beside a parent row is a depiction with no destination, because
-the served shell toggles the list in place; the parent row itself keeps its
-own destination. A variant row without an authored destination stays a
-depiction: no artboard of the canonical branch shows a Welcome variant, so
-Welcome's variant rows are depictions there.
+A screen's variants are ordinary catalogue entries of their parent. The
+catalogue lists no variants, so the parent row keeps its own destination and
+stands for them. A Variants row in Inspect without an authored destination
+stays a depiction: no artboard of the canonical branch shows a Welcome
+variant, so Welcome's Variants rows are depictions there.
 
 The Variants section of a component's Inspect opens the artboard that chooses
 each variant on the same branch: from `design/canvas/stage/component-set`,

@@ -154,9 +154,9 @@ head graph preparation, at startup or after an edit, uses its own context. That
 context ends when its graph preparation succeeds, if the graph kept every
 stylesheet bundle that it compiled or reused. The graph keeps these bundles
 under the existing 64 MiB stylesheet cache bound and keeps no bundle beyond it.
-A later request of the graph receives its unchanged kept bundle before any
-compile, also after the
-[render cache](./mokly-runtime.md#render-graph-and-cache) drops its bytes. So
+A later request of the graph receives its unchanged
+[kept text](./mokly-imported-styles-assets.md#kept-stylesheet-text) or kept bundle before any compile,
+also after the [render cache](./mokly-runtime.md#render-graph-and-cache) drops its bytes. So
 the end changes no published byte, dependency, read evidence, or failure. It
 changes only when the child process ends.
 
@@ -198,7 +198,7 @@ distinct witnessed version of the current generation, including configuration
 reads of earlier stylesheet requests in that generation. A new generation
 drops the witnesses of earlier generations. A reused result keeps its
 witnesses, also after its worker is replaced or disposed. Conflicting versions
-use the static build's [input-change outcome](./mokly-export.md).
+use the static build's [input-change outcome](./mokly-export-fingerprint.md).
 
 The core keeps each observed read that maps through the side's source root or
 selected dependency roots, including a read that no plugin declares as a
@@ -247,4 +247,4 @@ separate isolation and input-domain contract.
 ## Related Docs
 
 - [Sidecar transport and lifecycle](./mokly-sidecar.md).
-- [Static build fingerprints](./mokly-export.md).
+- [Static build fingerprints](./mokly-export-fingerprint.md).

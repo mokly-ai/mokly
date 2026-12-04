@@ -1,5 +1,7 @@
 // Builds the Specs and Components sections from the one path tree.
 
+import type { CatalogueStory } from "@mokly/model";
+
 import type { ShellCatalogueRoutedEntry } from "../catalogue/scoped_types.js";
 import {
   folderTitleLookup,
@@ -20,8 +22,9 @@ export interface NavLeafNode {
   hidden?: true;
   entryId: string;
   /**
-   * The folder's own page, listed as the folder's first child row. Its label
-   * is `Overview` when its title is also the folder's title.
+   * The folder's own page, listed as the folder's first child row. A
+   * document, page, or use case is labelled `Overview` when its title is also
+   * the folder's title. A screen or component keeps its own title.
    */
   index?: true;
   /**
@@ -48,6 +51,11 @@ export interface NavLeafNode {
   label: string;
   /** The entry's own title, used by search and accessible names. */
   title: string;
+  /**
+   * The story that the entry's page renders, by its name, present only on an
+   * entry of a stories file. Search matches the name.
+   */
+  story?: Pick<CatalogueStory, "name">;
   snapshotId?: string;
   /** Declared classification tags, present only when the entry has them. */
   tags?: readonly string[];
@@ -62,11 +70,6 @@ export interface NavLeafNode {
    * on a screen or component parent; a variant never owns variants itself.
    */
   variants?: readonly NavLeafNode[];
-  /**
-   * The other members of the folder whose own page this screen or component
-   * is. They follow the variants under the same disclosure.
-   */
-  members?: readonly NavNode[];
 }
 
 /** A collapsible navigation group with no destination of its own. */
@@ -97,8 +100,6 @@ interface NavFolderContext {
 
 /** Shared lookups for projecting one hierarchy into rows. */
 interface NavProjection {
-  /** Each current variant's current parent, keyed by the variant's path. */
-  parents: ReadonlyMap<string, ShellCatalogueRoutedEntry>;
   titles: FolderTitleLookup;
 }
 
@@ -110,7 +111,6 @@ export function buildNavSections(
   const adopted = adoptedVariants(hierarchy, additionalLeaves);
   const attached = new Set<NavLeafNode>();
   const projection: NavProjection = {
-    parents: hierarchy.variantParentByPath,
     titles: folderTitleLookup(hierarchy),
   };
   const tree = {
@@ -150,12 +150,11 @@ export function buildNavSections(
   });
 }
 
-/** One entry row, with the variants and folder members it discloses. */
+/** One entry row, with the variants it represents. */
 function leafNode(
   entry: ShellCatalogueRoutedEntry,
   titles: FolderTitleLookup,
   variants: readonly NavLeafNode[] = [],
-  members: readonly NavNode[] = [],
 ): NavLeafNode {
   const folderTitles = titles(entry.path);
   return {
@@ -165,30 +164,19 @@ function leafNode(
     kind: "leaf",
     label: entry.title,
     title: entry.title,
+    ...(entry.kind === "component" && entry.story
+      ? { story: { name: entry.story.name } }
+      : {}),
     ...(entry.tags.length > 0 ? { tags: [...entry.tags] } : {}),
     ...(folderTitles.length > 0 ? { folderTitles } : {}),
     ...(variants.length > 0 ? { variants } : {}),
-    ...(members.length > 0 ? { members } : {}),
   };
 }
 
-function isVariantOf(
-  node: HierarchyNode<ShellCatalogueRoutedEntry>,
-  path: string,
-  projection: NavProjection,
-): boolean {
-  return (
-    node.kind === "entry" &&
-    projection.parents.get(node.entry.path)?.path === path
-  );
-}
-
 /**
- * Project one tree node. A folder stays a folder row whose own page, when it
- * is a document, page, or use case, is its first child row. A screen or
- * component that is its folder's own page arrives as an entry node already,
- * so its row discloses its variants followed by the folder's other members.
- * A hidden folder hides every row below it, variants included.
+ * Project one tree node. A folder stays a folder row, and its own page, of any
+ * kind, is its first child row. An entry row represents its variants. A
+ * hidden folder hides every row below it, variants included.
  */
 function structuredNode(
   node: HierarchyNode<ShellCatalogueRoutedEntry>,
@@ -196,30 +184,28 @@ function structuredNode(
   inheritedHidden = false,
   folder?: NavFolderContext,
 ): NavNode {
-  const hidden = inheritedHidden || node.hidden === true;
-  const visibility = hidden ? { hidden: true as const } : {};
   if (node.kind === "entry") {
+    const visibility = inheritedHidden ? { hidden: true as const } : {};
     const entry = node.entry;
-    const children = node.children ?? [];
-    const variants = children.flatMap((child) =>
-      child.kind === "entry" && isVariantOf(child, entry.path, projection)
-        ? [{ ...leafNode(child.entry, projection.titles), ...visibility }]
-        : [],
-    );
-    const members = children
-      .filter((child) => !isVariantOf(child, entry.path, projection))
-      .map((child) => structuredNode(child, projection, hidden));
-    const leaf = leafNode(entry, projection.titles, variants, members);
-    if (folder?.path !== entry.path) return { ...leaf, ...visibility };
+    const variants = (node.children ?? []).map((child) => ({
+      ...leafNode(child.entry, projection.titles),
+      ...visibility,
+    }));
+    const leaf = {
+      ...leafNode(entry, projection.titles, variants),
+      ...visibility,
+    };
+    if (folder?.path !== entry.path) return leaf;
+    const visual = entry.kind === "screen" || entry.kind === "component";
     return {
       ...leaf,
-      ...visibility,
       index: true,
-      label: entry.title === folder.title ? "Overview" : entry.title,
+      label: !visual && entry.title === folder.title ? "Overview" : entry.title,
     };
   }
+  const hidden = inheritedHidden || node.hidden === true;
   return {
-    ...visibility,
+    ...(hidden ? { hidden: true as const } : {}),
     children: node.children.map((child) =>
       structuredNode(child, projection, hidden, {
         path: node.path,

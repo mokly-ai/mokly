@@ -17,7 +17,7 @@ registration. Its public stylesheet imports the package stylesheets of the
 component and of each package component that it renders. The component keeps
 no copy of that markup or CSS. Decision: the mockup renders
 the package component, not its own copy kept aligned by tests, because two
-implementations drift and one serves the product and its mockups. Nine
+implementations drift and one serves the product and its mockups. Ten
 inventory components render a package component. The eleven
 [Canvas viewer parts](./mokly-design-component-library-canvas.md), which the
 package does not provide, implement their own markup and stylesheet.
@@ -59,7 +59,7 @@ sections with its own children in each, under the
 Components group stays beside it, and the Component explorer designs stand in
 the `Canvas viewer` folder of `Specs → Design`. The gallery folders are `Design → Shared components` and its `Canvas`,
 `Chrome`, `Controls`, `Inspector`, `Panels`, and `Preview` children. They
-contain the 20 component parents in the inventory; each parent's variant
+contain the 21 component parents in the inventory; each parent's variant
 entries nest beneath its row under the [variant contract](./mokly-variants.md)
 rather than adding folder members.
 

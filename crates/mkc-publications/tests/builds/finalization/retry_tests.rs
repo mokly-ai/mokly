@@ -5,7 +5,7 @@ use std::io;
 use chrono::Duration;
 use mkc_build_interface::error::Error;
 use mkc_build_interface::outcome::{BuildOutcome, BuildStep};
-use mkc_publications::build_worker::service::BuildClaim;
+use mkc_publications::build_worker::service::{BuildClaim, BuildShutdown};
 use mkc_store_interface::build_state::{BuildFailure, BuildState};
 
 use super::support::{
@@ -51,7 +51,10 @@ async fn infrastructure_retries_obey_backoff_and_exhaust_on_the_fifth_attempt() 
                 .unwrap();
             assert!(log.chunks.is_empty());
         });
-        worker.execute(*attempt).await.unwrap();
+        worker
+            .execute(*attempt, BuildShutdown::default())
+            .await
+            .unwrap();
         version += 2;
         let (state, cause) = if attempt_number == 5 {
             (BuildState::Failed, Some(BuildFailure::Infrastructure))

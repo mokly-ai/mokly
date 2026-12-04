@@ -148,8 +148,9 @@ The Testbox keeps the separate Mokly Node installation for report commands.
 
 `toolchain-pins` reads the cloud toolchain protocol and compares installed
 versions. It checks that the root Node range includes the cloud Node pin.
-It checks that the workspace CLI meets `MIN_MOKLY_VERSION`. Published CLI
-consumers use npm `latest`. Contract fixtures use fixed placeholder versions.
+It checks that `MIN_MOKLY_VERSION` names at most the next minor release of
+the workspace CLI. Published CLI consumers use npm `latest`, or the workspace
+CLI while `latest` is below that floor. Contract fixtures use fixed placeholder versions.
 It also checks image pins and the documented
 minimum-version messages. `migration-immutability` validates SQL pairs and
 checksums against the append-only migration lock on `origin/main`.
@@ -354,8 +355,10 @@ code.
   [`scripts/boundary-imports.mjs`](./scripts/boundary-imports.mjs) checks npm
   manifests and parses imports with TypeScript resolution.
 - [`scripts/mokly-fixtures.mjs`](./scripts/mokly-fixtures.mjs) generates cloud
-  fixtures from the workspace CLI and packages. Its runtime helper isolates
-  Git identity, cache state, and loopback uploads.
+  fixtures from the workspace CLI and a frozen viewer client. Its runtime helper
+  isolates Git identity, cache state, and loopback uploads.
+  [`scripts/mokly-fixture-viewer.mjs`](./scripts/mokly-fixture-viewer.mjs)
+  unpacks the frozen client for the export captures and refreshes it.
 - [`scripts/strict-command.mjs`](./scripts/strict-command.mjs) streams cloud
   commands and rejects reported test skips. [`scripts/testbox-cloud.mjs`](./scripts/testbox-cloud.mjs)
   validates the remote source fingerprint and attempts every cloud suite.

@@ -9,13 +9,19 @@ import { Field } from "../../components/field";
 import { formFailure, slugFieldOwners } from "../../components/form-failure";
 import {
   AddressPreview,
+  BackLink,
   Pending,
   StateMessage,
 } from "../../components/page-parts";
 import { TextBar } from "../../components/placeholders";
 import { useSuggestedSlug } from "../../data/use-slug-suggestion";
 import { createWorkspace, suggestWorkspaceSlug } from "../../data/workspaces";
-import { installStepPath, workspacePath } from "../../navigation/paths";
+import { readLastProject } from "../../navigation/last-opened";
+import {
+  dashboardPath,
+  installStepPath,
+  workspacePath,
+} from "../../navigation/paths";
 import { useWrite } from "../../settings/write";
 
 import { AccountShell } from "./account-shell";
@@ -37,7 +43,9 @@ const slugField = {
  * The workspace step's panel, loaded or waiting: the name, the slug, the
  * address the slug gives and Create workspace, over the strip at the first
  * step. The screen passes its live parts, and its wait passes their waiting
- * forms, so the wait cannot drift from the form.
+ * forms, so the wait cannot drift from the form. When the device remembers a
+ * project, as it does for a reader who came from the viewer, Back under the
+ * action opens `/dashboard`, which returns to that project.
  */
 function CreateWorkspaceLayout({
   identity,
@@ -66,6 +74,7 @@ function CreateWorkspaceLayout({
       {slug}
       {address}
       {submit}
+      {readLastProject() !== undefined && <BackLink href={dashboardPath} />}
     </AccountShell>
   );
 }

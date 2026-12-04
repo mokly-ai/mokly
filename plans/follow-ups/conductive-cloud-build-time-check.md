@@ -48,7 +48,11 @@
   Deploy run 46678585928 released production with `mokly-build-v11` at
   15:55:00Z on 2026-12-01, as `docs/ops/build-template.md` records.
   `mokly-build-v11` has the Dockerfile and the resources of v10. Its start
-  command turns on swap, which #631 added.
+  command turns on swap, which #631 added. Since 2026-12-03, the `mokly`
+  binary turns off transparent huge pages for its process at its start on
+  Linux, and a valid `MIMALLOC_ALLOW_THP` value in the environment keeps
+  priority. So a run of an `@mokly/mokly` release with that switch also
+  includes the effect of the switch in its time.
 - **Task:**
   1. Wait for an `@mokly/mokly` release that contains the parallel output
      renders. `packages/mokly/package.json` gives the version on `main`. The
@@ -105,7 +109,3 @@
   - [default-sidecar-count.md](./default-sidecar-count.md): a shared cost, the
     build time of Conductive at `3371d05f2`. That item compared sidecar counts
     with `@mokly/mokly` 0.21.0 on the 8-vCPU template `mokly-build-v9`.
-  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md):
-    the same Conductive cloud build and runner code at
-    `crates/mkc-build-sandbox/src/command.rs:36`, so a time cost of turning off
-    transparent huge pages would show in the times of this task.

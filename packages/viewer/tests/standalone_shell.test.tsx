@@ -53,7 +53,7 @@ test("the loading root states the document's appearance", () => {
 test("a version failure shows the one headline and Reload", () => {
   const html = renderToStaticMarkup(
     <VersionFailure
-      error={new MoklyVersionError("catalogue", 10, 9)}
+      error={new MoklyVersionError("catalogue", 11, 10)}
       reload={() => undefined}
       root={{ kind: "standalone", theme: "dark" }}
     />,

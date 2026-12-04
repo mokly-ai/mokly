@@ -15,6 +15,7 @@ use crate::background::{BackgroundRead, BackgroundWorker};
 use crate::cache::Artifact;
 use crate::capture_window::{self, CaptureConsumer};
 use crate::closure::Closure;
+use crate::collection::CaptureObserver;
 use crate::comparison_stream::{self, ComparisonConsumer};
 use crate::error::{GraphError, InternalError, Result};
 use crate::types::ComparisonDocument;
@@ -103,6 +104,10 @@ impl fmt::Debug for dyn StylesheetWorker + '_ {
 /// Worker scheduling is an injectable runtime boundary.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = RenderWorkersMock))]
 pub trait RenderWorkers: Send + Sync {
+    /// Create an observer for the next capture pass, when progress is enabled.
+    fn capture_observer(&self) -> Option<Arc<dyn CaptureObserver>> {
+        None
+    }
     /// Run a bounded capture window and join every admitted task before returning.
     fn capture_window(
         &self,
@@ -116,21 +121,25 @@ pub trait RenderWorkers: Send + Sync {
     fn capture_parallelism(&self) -> usize {
         self.comparison_parallelism()
     }
-    /// Run early document jobs on the same workers as bounded capture.
+    /// Choose workers for one early-render batch. `None` uses the capture workers.
+    fn early_render_workers(&self, _limit: usize) -> Option<ThreadWorkers> {
+        None
+    }
+    /// Run a bounded batch of early document jobs and release each completed slot.
     fn prefetch_tasks(&self, count: usize, task: &dyn ComparisonTask) {
-        self.capture_window(
-            self.capture_parallelism(),
-            task,
-            &mut capture_window::All { count },
-        );
+        let limit = self.capture_parallelism();
+        let mut consumer = capture_window::All { count };
+        match self.early_render_workers(limit) {
+            Some(workers) => workers.capture_window(limit, task, &mut consumer),
+            None => self.capture_window(limit, task, &mut consumer),
+        }
     }
     /// Run one background lookup on an existing worker and retain its typed outcome.
     fn background(&self, route: &str, worker: &dyn BackgroundWorker) -> Result<BackgroundRead> {
         worker.read(route)
     }
-    /// Complete every submitted index before returning. The workers run at most
-    /// their capacity at once. Results, errors, and cancellation checks remain with
-    /// the supplied task, which bounds the state that each index keeps.
+    /// Complete every submitted index within worker capacity before returning.
+    /// The task bounds each index's state and owns its results, errors, and cancellation checks.
     fn comparison_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         for index in 0..count {
             task.run(index);

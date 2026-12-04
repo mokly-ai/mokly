@@ -21,7 +21,7 @@
   - `consumerRequire` at `packages/mokly/src/sidecar/paths.ts:34` also uses `sideRequire`, for the shared packages that a compile resolves. So a change of `sideRequire` also reaches the compile.
   - Node keeps each CommonJS module that it loads in the module cache. A later `require` of the same real path returns the cached module and does not read the file.
   - A probe on 2026-11-27 with Node 24.21.0 showed that the load hook of `module.registerHooks` does not run for a cached module either.
-  - A sidecar process serves many generations. Mokly replaces it after 500 renders or above 1 GiB of resident memory, as `docs/protocol/mokly-sidecar.md` says.
+  - A sidecar process serves many generations. Mokly replaces it above 1 GiB of resident memory, and in Serve also after 500 renders, as `docs/protocol/mokly-sidecar.md` says.
   - The protocol accepts a stale module in one named case. `docs/protocol/mokly-sidecar-recipes.md` lets a compilation keep the old module after an unreadable configuration chain, until another live input changes. No page accepts it for run-time loads.
   - A decision of 2026-11-19 in `docs/protocol/mokly-sidecar-folder-reuse.md` is a precedent. It concerns the folders that esbuild checks after a package folder mapping. It rejected an accepted gap there, because Serve could then show a stale module until a restart.
   - `origin/main` loads run-time requires through the same `createRequire` calls.

@@ -34,7 +34,11 @@ fn all_ownership_guards_sample_again_on_a_transaction_retry() {
             .unwrap();
         let current = Arc::new(Mutex::new(f.now + Duration::seconds(30)));
         let next = current.clone();
-        let after = f.now + Duration::seconds(130);
+        let after = if operation == "consume" {
+            a.deadline_at
+        } else {
+            f.now + Duration::seconds(130)
+        };
         let retry = Unimock::new((
             RuntimeMock::jitter
                 .some_call(matching!(_))

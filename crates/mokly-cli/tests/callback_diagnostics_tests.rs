@@ -6,6 +6,11 @@ mod diagnostic_support;
 
 use diagnostic_support::fixture::{Fixture, fixture, write};
 
+#[path = "process_support/progress.rs"]
+mod progress;
+
+use progress::{RENDERING, masked_stdout};
+
 fn run(root: &Fixture, strict: bool) -> std::process::Output {
     let mut command = root.command();
     command.args(["build", "--no-changes", "--out", "site"]);
@@ -32,7 +37,7 @@ fn page_callback_warnings_print_and_strict_keeps_existing_output() {
 
     let strict = run(&root, true);
     assert_eq!(strict.status.code(), Some(1));
-    assert!(strict.stdout.is_empty());
+    assert_eq!(masked_stdout(&strict.stdout), RENDERING);
     assert_eq!(
         String::from_utf8(strict.stderr).unwrap(),
         format!("{expected}[mokly/build-invalid] 3 build warnings with --strict\n")

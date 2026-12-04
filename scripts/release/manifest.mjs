@@ -226,12 +226,14 @@ function validateCliOrNative(metadata, name) {
   assert.equal(metadata.types, "./dist/index.d.ts");
   assert.deepEqual(metadata.exports, {
     ".": entry("index"),
+    "./vite": entry("vite"),
     "./package.json": "./package.json",
   });
-  assert.deepEqual(metadata.peerDependencies, PEERS);
+  assert.deepEqual(metadata.peerDependencies, { ...PEERS, vite: "*" });
   assert.deepEqual(metadata.peerDependenciesMeta, {
     react: { optional: true },
     "react-dom": { optional: true },
+    vite: { optional: true },
   });
   assert.match(metadata.dependencies?.["@mokly/viewer"] ?? "", VERSION);
   assert.deepEqual(

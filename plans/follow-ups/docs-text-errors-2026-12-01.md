@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from round 1 of the review of the branch `calummoore/perf-follow-ups-uoil` and its fix round: a problem outside the scope.
-- **Location:** `docs/protocol/mokly-sidecar-timings.md:22` to line 26, and the function `bundleRecipe` at `packages/mokly/src/sidecar/bundle-recipe.ts:119` to line 128.
+- **Location:** `docs/protocol/mokly-sidecar-timings.md:22` to line 26, and the function `bundleRecipe` at `packages/mokly/src/sidecar/bundle-recipe.ts:67` to line 76.
 - **Reason:** No recorded decision says whether the timings page or the span code is right.
 
 - **Source:** Review.
@@ -15,7 +15,7 @@
   - `docs/protocol/mokly-sidecar-timings.md:22` to line 26 says that a Serve edit compile emits the child span `sidecar.bundle.mapped-lookups` after its compile.
   - The page says that the span covers "the configuration reads of the authored imports and the selection and staging of their mapped candidates".
   - #343 wrote that text on 2026-11-19, when the span ran only `ServeEditImports.record`.
-  - Three later merges added work to the span, at `packages/mokly/src/sidecar/bundle-recipe.ts:119` to line 128:
+  - Three later merges added work to the span, at `packages/mokly/src/sidecar/bundle-recipe.ts:67` to line 76:
     - #413 on 2026-11-20: the package folder lookups of `PackageFolderLookups`, which `ServeEditImports.record` runs through `serveEditLookups`.
     - #501 on 2026-11-24: `WorkspaceLookups.marked`.
     - #596 on 2026-11-27: `WorkspaceLookups.runtimeFiles`, `hasUnresolvedRequire`, and `WorkspaceLookups.runtimeBuilds`.

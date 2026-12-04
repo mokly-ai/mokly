@@ -13,7 +13,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use super::fixtures::{UPLOAD, request};
 use super::script::checkout;
-use super::support::Harness;
+use super::support::{Harness, accept_sandbox};
 
 #[tokio::test]
 async fn sandbox_stream_open_errors_are_safe_and_destroy_the_sandbox() {
@@ -122,6 +122,7 @@ async fn assert_timer_delivery(prefix: &'static [u8]) {
         )])),
     ));
     let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new((
+        accept_sandbox(),
         BuildLogSinkMock::step_started
             .next_call(matching!(_, _))
             .returns(Ok(())),

@@ -4,6 +4,7 @@
 
 pub mod error;
 pub mod flush;
+pub mod huge_pages;
 pub mod locks;
 pub mod processes;
 pub mod rename;

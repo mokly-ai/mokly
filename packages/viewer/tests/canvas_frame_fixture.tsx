@@ -24,7 +24,7 @@ import { publicWorkspace } from "../src/shell/public_workspace.js";
 import { routeFromUrl } from "../src/shell/routes.js";
 import { ShellStoreProvider } from "../src/shell/store.js";
 
-import { indexFixture, shellModelFixture } from "./catalogue_v9_fixture.js";
+import { indexFixture, shellModelFixture } from "./catalogue_v10_fixture.js";
 import { FakeDataSource } from "./data_fakes.js";
 import { unregisterDom } from "./dom_teardown.js";
 

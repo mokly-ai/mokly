@@ -13,7 +13,7 @@ use super::validate;
 #[test]
 fn control_order_names_every_editable_prop_once() {
     let index = readers::index(include_str!(
-        "../../../../docs/protocol/fixtures/catalogue-v9.json"
+        "../../../../docs/protocol/fixtures/catalogue-v10.json"
     ))
     .unwrap();
     let fixtures: serde_json::Value = serde_json::from_str(include_str!(
@@ -43,7 +43,7 @@ fn control_order_names_every_editable_prop_once() {
 #[test]
 fn identity_deployment_revision_kind_and_view_order_are_fenced() {
     let mut index = readers::index(include_str!(
-        "../../../../docs/protocol/fixtures/catalogue-v9.json"
+        "../../../../docs/protocol/fixtures/catalogue-v10.json"
     ))
     .unwrap();
     for entry in &mut index.screens {
@@ -74,6 +74,7 @@ fn identity_deployment_revision_kind_and_view_order_are_fenced() {
                 state: None,
                 ignored_ids: None,
                 resource_evidence: None,
+                same_document: None,
             })
             .collect(),
         workspace: None,
@@ -107,7 +108,7 @@ fn identity_deployment_revision_kind_and_view_order_are_fenced() {
 #[test]
 fn workspace_lists_stay_on_parents_and_are_rejected_on_variants() {
     let index = readers::index(include_str!(
-        "../../../../docs/protocol/fixtures/catalogue-v9.json"
+        "../../../../docs/protocol/fixtures/catalogue-v10.json"
     ))
     .unwrap();
     let fixtures: serde_json::Value = serde_json::from_str(include_str!(

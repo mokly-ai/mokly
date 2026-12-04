@@ -93,7 +93,9 @@ pub(crate) struct LogChunk {
     pub(crate) step: BuildStepView,
     #[schema(inline)]
     pub(crate) stream: BuildStreamView,
-    /// UTF-8 with replacement, terminal controls removed, and line endings normalized.
+    /// UTF-8 with replacement. Terminal escapes and controls other than tab,
+    /// newline and carriage return are removed. Within a chunk, `\r\n` becomes
+    /// `\n`. A lone `\r` stays, including at the end of a chunk.
     pub(crate) text: String,
 }
 

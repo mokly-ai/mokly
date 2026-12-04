@@ -11,11 +11,33 @@ a build or stores its redacted output. It owns no database or sandbox adapter.
 
 ## What This Crate Does
 
-`BuildRunner::run` accepts one `BuildRequest` and an `Arc<dyn BuildLogSink>`.
-It returns a boxed future that callers await and can drop to stop execution.
-The sink receives each step start before its first process. Chunks carry the
-attempt operation ID, step, stream, and at most 64 KiB of redacted bytes.
-A failed sink ends the attempt as infrastructure failure.
+`BuildRunner::run_detachable` accepts a `BuildRequest`, an `Arc<dyn BuildLogSink>`,
+and a `BuildRunControl`. It returns a boxed future that callers can await or drop.
+`BuildRunner::resume` takes a `BuildResumeRequest` with the attempt ID, the
+original deadline, an opaque sandbox reference, and two raw file offsets.
+The resume request carries no credentials. Both runner paths apply the
+supervisor's publish result under the same
+[deadline and record rules](../../docs/protocol/cloud/cloud-build-takeover.md#poll-loop).
+
+The controlled futures return `BuildRunResult::Finished` with a normal
+outcome or `BuildRunResult::Detached` after hand-off. The control requests
+detach during supervised publish. `publish_launch_intended` commits launch
+intent under the live lease before dispatch. Before this write, a first run
+cleans up on drop unless the control takes ownership of the recorded sandbox.
+From the write onward, both an outcome and a drop keep the sandbox.
+Await `Detached` before releasing the lease. Call `destroy_retained_sandbox`
+after a committed requeue, a committed finalization, or a read that confirms
+the build no longer runs that attempt.
+
+The sink receives the sandbox provider reference before checkout and each
+step start before its first process. Chunks carry the attempt operation ID,
+step, stream, and at most 64 KiB of redacted bytes. The sandbox runner redacts
+both credential values and matches upload and installation token formats.
+A chunk from a supervised publish output file also carries a half-open
+range of the original file bytes that it represents. A publish offset
+conflict passes the stream and stored offset to the control. It can request
+detach or read from that offset. Runs without control read on. Other sink
+failures end the attempt as infrastructure failure.
 
 `Repository`, `HeadSha`, `Branch`, `ConfigPath`, and `UploadEndpoint` validate
 arguments before use. `ConfigPath` requires a repository-relative path that
@@ -29,7 +51,8 @@ retry, persistence, and publication state policy. `Completed` means the
 processes succeeded; the caller must still confirm the upload committed.
 
 `BuildOutcome::StepFailed.cli_error` is an optional `cli_code::MoklyCliCode`.
-The sandbox parses the last plain publish error at its boundary. The typed
+The sandbox polls the publish supervisor files and parses the last plain
+error from the complete stderr. The typed
 codes are `UploadFailed`, `GitUncommitted` and `Unrecognized`.
 The publication worker owns their failure and retry policy.
 
@@ -57,5 +80,6 @@ Both traits expose unimock APIs for callers' unit tests.
 ### Related Docs
 
 - [Cloud build runner](../../docs/protocol/cloud/cloud-build-runner.md).
+- [Publish resume and detach](../../docs/protocol/cloud/cloud-build-takeover.md#resume).
 - [Cloud build lifecycle](../../docs/protocol/cloud/cloud-builds.md).
 - [Repository layout](../../docs/protocol/cloud/repository-layout.md).

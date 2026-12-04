@@ -13,12 +13,12 @@
   pointers into `crates/mokly-sidecar/src/pool.rs`. Widened on 2026-12-01
   by the perf follow-up refresh on branch `calummoore/perf-follow-ups-uoil`,
   which recorded 13 more stale pointers in 7 items from its fresh checks and
-  its review.
+  its review. Widened on 2026-12-02 by the heap growth follow-up of #662 on
+  branch `calummoore/sidecar-heap-growth-follow-up-577u`, whose review and
+  records listed 6 more stale pointers in 4 items.
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
-  `plans/follow-ups/fallback-keys-checkout-folder.md:10`, line 72, and line
-  74,
   `plans/follow-ups/jsconfig-resolution-input.md:13`, lines 53, 59, and 70,
   `plans/follow-ups/marked-package-entry-targets.md:10`, lines 11, 78, 79,
   99, and 102,
@@ -27,12 +27,14 @@
   `plans/follow-ups/serve-pause-warm-head.md:10` and line 45,
   `plans/follow-ups/sidecar-loaded-state-selection.md:10` and line 41,
   `plans/follow-ups/serve-postcompile-import-proof-cost.md:14` and line 16,
-  `plans/follow-ups/macos-stop-mid-walk-orphans.md:14` and line 77,
   `plans/follow-ups/config-repeated-key-evidence.md:6` and line 17,
   `plans/follow-ups/eager-claim-slot-ranking.md:8`,
   `plans/follow-ups/background-walk-records-from-kept-facts.md:9`,
-  `plans/follow-ups/release-cleanup-replace-helper.md:7`, and
-  `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and 70.
+  `plans/follow-ups/release-cleanup-replace-helper.md:7`,
+  `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and
+  70, `plans/follow-ups/esbuild-memory-after-bundle.md:11` and line 35,
+  `plans/follow-ups/large-benchmark-sampling-cleanup.md:35`, and
+  `plans/follow-ups/capture-totals-use-extra-handoff.md:6`.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
   fix adds a scope round of about thirty minutes before the final gate.
@@ -129,7 +131,7 @@
     - `serve-sidecar-prestart.md:7` and line 26 cite lines 75 and 119 for
       `acquire` and `spawn`. `Pool::acquire` is now at
       `crates/mokly-sidecar/src/pool_leases.rs:16`, and `Pool::spawn` at
-      `crates/mokly-sidecar/src/pool.rs:120`.
+      `crates/mokly-sidecar/src/pool.rs:122`.
     - `sidecar-loaded-state-selection.md:10` and line 41 cite line 171 for
       the slot that goes back to the idle queue when its request ends. That
       push is now in `Pool::release`, at line 215.
@@ -177,6 +179,36 @@
     - `render-store-idle-work-owners.md:12` and line 70 cite
       `crates/mokly-server/src/work.rs:146` for `authored`. Line 146 is in
       `generated`, and `authored` starts at line 163.
+  - On 2026-12-02, the review of the heap growth follow-up of #662 and its
+    finding checks found 4 more stale pointers, and the records of that
+    review found 2 more. Their targets at `main` commit `deb0bcc13`:
+    - `esbuild-memory-after-bundle.md:11` and line 35 cite
+      `docs/protocol/mokly-sidecar-memory.md:4` for the 1 GiB memory limit.
+      Line 4 is now in the page introduction. The sentence "The memory limit
+      is 1 GiB of resident memory" is at line 9.
+    - `large-benchmark-sampling-cleanup.md:35` cites
+      `crates/mokly-sidecar/src/process_factory.rs:107` for the call of
+      `ProcessGroups::configure`. #662 wrote line 107, but the call
+      `self.groups.configure(&mut command)` was already at line 121 then.
+    - `large-benchmark-sampling-cleanup.md:36` cites
+      `crates/mokly-platform/src/unix.rs:63-64` for `setsid`. The call
+      `libc::setsid()` is now at line 67.
+    - `capture-totals-use-extra-handoff.md:6` cites
+      `crates/mokly-cli/src/render_runtime.rs:133` to `:154` for the wiring
+      of `Services.counts`. #662 edited that line, but it kept `:133` to
+      `:154` while the code was at lines 150 to 175. The call
+      `capture_reporting(workers, phases)` is now at line 150, the `counts`
+      field of the returned `Services` at line 156, and
+      `fn capture_reporting` at lines 161 to 175.
+    - `package-report-parent-watchdog.md:6` cited
+      `scripts/release/package_reports.mjs:34` for `validateCliReport`. The
+      function now starts at line 61, and the item points there.
+  - On 2026-12-03, the branch
+    `calummoore/conductive-core-frees-memory-without-ibql` moved the lines of
+    `crates/mokly-platform/src/unix.rs` and re-anchored three recorded
+    pointers into that file. `macos-stop-mid-walk-orphans.md:14` and line 77
+    now cite line 73 to line 77 for the subreaper call.
+    `large-benchmark-sampling-cleanup.md:36` now cites line 70 for `setsid`.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
     so that one later change updates the line references together. A fix in
     the folder evidence branch was rejected, because it adds a scope round
@@ -186,18 +218,23 @@
     class: a doc that contradicts the changed code gets fixed, and a change
     that removes or renames a name searches `docs/`, `plans/`, and every
     `README.md` for it.
-- **Problem:** 51 line pointers in 16 follow-up items cite source lines that
-  moved. 38 of them remain of the 52 pointers that this item first recorded,
-  as the Background says. The perf follow-up refresh of 2026-12-01 found the
-  other 13.
+- **Problem:** This inventory recorded 57 pointers in 20 follow-up items
+  that cited wrong source lines, mostly because the code moved. It keeps
+  38 of the 52 that this item first recorded. The perf follow-up refresh of
+  2026-12-01 found 13 more, and the heap growth follow-up of #662 found the
+  other 6. The pointer repairs in `fallback-keys-checkout-folder.md` and
+  `package-report-parent-watchdog.md` leave 53 pointers in 18 items. The
+  repairs of 2026-12-03 in `macos-stop-mid-walk-orphans.md` and
+  `large-benchmark-sampling-cleanup.md` leave 50 pointers in 17 items.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 16 items get true source pointers again
+- **Root question:** How do these 17 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 51 pointers at that branch's
-    commit. Cost: the next move can break them again. Effort: Small.
+  - **A.** In a later branch, re-anchor the 50 pointers that are still wrong
+    at that branch's commit. Cost: the next move can break them again.
+    Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
     reader then finds a moved target by its name, and a search for the name
     finds the pointer. Cost: the lines can still drift. Effort: Small.
@@ -222,7 +259,21 @@
     the seven pointers that it moved, with a symbol beside each.
   - On 2026-11-20, #410 re-anchored two stale pointers with a symbol beside
     each.
-- **Recommendation:** B. It fixes the 51 recorded pointers and keeps them
+- **Related:**
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
+    the same class, for line pointers into protocol pages. That item asks the
+    user for a rule of the shared skills. Under it, an item points to each
+    protocol rule with a section link and the opening words of the rule. This
+    item proposes no rule for code pointers, because the `documentation`
+    skill holds the wider rule. One branch can fix the code pointers here and
+    the protocol pointers of the same items under that answer. Neither item
+    waits for the other.
+  - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
+    [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
+    the same class and the same fix, for 16 other items and more. Their
+    recommended option also re-anchors each moved code pointer with a symbol
+    beside it. One branch can fix all three items.
+- **Recommendation:** B. It fixes the 50 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the

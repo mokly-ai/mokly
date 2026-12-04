@@ -102,7 +102,7 @@ that memory grows with the catalogue. Reading back without a local check was
 rejected, because the receiver's rejection does not name the changed file.
 
 The fingerprint boundary, source capture, and final live recheck follow the
-[input fingerprint rules](./mokly-export.md#input-fingerprint).
+[input fingerprint rules](./mokly-export-fingerprint.md).
 
 The index, the details, the route list, and the selected resources describe
 the one catalogue state of that fingerprinted input set. When Changes is

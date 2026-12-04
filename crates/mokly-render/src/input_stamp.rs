@@ -4,12 +4,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use mokly_css::dependencies::DirectoryDependency;
+use mokly_sidecar::vite_env::ViteEnvInput;
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
 use crate::postcss_scan::{Scan, glob};
 
 #[derive(Clone, Default, PartialEq, Eq)]
 pub(crate) struct InputStamp {
+    pub(crate) vite_env: BTreeSet<ViteEnvInput>,
+    pub(crate) previews: BTreeMap<PathBuf, Option<PathBuf>>,
+    pub(crate) storybook_setups: BTreeMap<PathBuf, Option<PathBuf>>,
     pub(crate) memberships: BTreeMap<PathBuf, Option<BTreeSet<PathBuf>>>,
     pub(crate) files: BTreeMap<PathBuf, Option<String>>,
     pub(crate) unretained: BTreeMap<PathBuf, Option<String>>,
@@ -84,7 +88,29 @@ impl InputStamp {
                         .map_or(0, |node| node.identity.capacity())
             })
             .sum();
-        (files + directories + memberships + assets + projections).saturating_mul(2)
+        let vite_env: usize = self
+            .vite_env
+            .iter()
+            .map(|input| {
+                size_of_val(input)
+                    + input.name.capacity()
+                    + input.file.as_ref().map_or(0, String::capacity)
+                    + input.digest.as_ref().map_or(0, String::capacity)
+            })
+            .sum();
+        let previews: usize = self
+            .previews
+            .iter()
+            .chain(&self.storybook_setups)
+            .map(|(path, file)| {
+                size_of_val(path)
+                    + size_of_val(file)
+                    + path.capacity()
+                    + file.as_ref().map_or(0, PathBuf::capacity)
+            })
+            .sum();
+        (files + directories + memberships + assets + projections + vite_env + previews)
+            .saturating_mul(2)
     }
 
     pub(crate) fn file(&mut self, tree: &dyn SourceTree, path: PathBuf) {
@@ -119,7 +145,7 @@ impl InputStamp {
 
     /// Whether `tree` still gives the recorded value of every entry. A failed read gives
     /// `None`, so an entry that stays unreadable still matches. The check reads repository
-    /// files first, then the files below `node_modules`, the memberships, the assets, the
+    /// preview selections first, then repository files, files below `node_modules`, the memberships, the assets, the
     /// identities, and the directory scans. It stops at the first entry that differs, so the
     /// order changes only the number of reads.
     pub(crate) fn matches(&self, tree: &dyn SourceTree) -> bool {
@@ -131,10 +157,18 @@ impl InputStamp {
             assets,
             identities,
             directories,
+            previews,
+            storybook_setups,
+            vite_env: _,
         } = self;
-        let file = |(path, digest): (&PathBuf, &Option<String>)| file_digest(tree, path) == *digest;
+        let file = |(path, digest): (&PathBuf, &Option<String>)| {
+            let selected = previews.get(path).and_then(Option::as_ref).unwrap_or(path);
+            file_digest(tree, selected) == *digest
+        };
         let mut scan = Scan::default();
-        files.iter().filter(|(path, _)| !dependency(path)).all(file)
+        selections_current(tree, previews, FileKind::File)
+            && selections_current(tree, storybook_setups, FileKind::Directory)
+            && files.iter().filter(|(path, _)| !dependency(path)).all(file)
             && files.iter().filter(|(path, _)| dependency(path)).all(file)
             && unretained
                 .iter()
@@ -155,6 +189,20 @@ impl InputStamp {
                 directory_files(&mut scan, tree, path, pattern) == *found
             })
     }
+}
+
+fn selections_current(
+    tree: &dyn SourceTree,
+    selections: &BTreeMap<PathBuf, Option<PathBuf>>,
+    kind: FileKind,
+) -> bool {
+    selections.iter().all(|(path, expected)| {
+        tree.project(path).is_ok_and(|node| {
+            node.filter(|node| node.kind == kind)
+                .map(|node| node.identity)
+                == *expected
+        })
+    })
 }
 
 /// Whether a path has a `node_modules` component. `InputStamp::matches` reads these files

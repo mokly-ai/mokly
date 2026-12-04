@@ -19,9 +19,10 @@ const FILES: [&str; 4] = [
     "/repo/src/app.ts",
     "/repo/src/view.ts",
 ];
-/// The files, then one membership, two assets, one identity, and one directory scan. The new
-/// state of the first asset changes its target, and that of the second asset its bytes.
-const ENTRIES: usize = FILES.len() + 5;
+/// The files, then one membership, two assets, one identity, one directory scan, and one setup.
+/// The new state of the first asset changes its target, and that of the second asset its bytes.
+const ENTRIES: usize = FILES.len() + 6;
+const STORYBOOK_SETUP: &str = "/repo/.storybook";
 
 /// The state of one stamp entry in a tree. Each state gives the entry a different value.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -119,7 +120,7 @@ fn child(name: &str, kind: FileKind) -> Child {
 /// A tree with each stamp entry in its state. Entries share no path, so each state changes
 /// only its own entry.
 fn tree(states: [State; ENTRIES]) -> MemoryTree {
-    let [.., membership, logo, icon, identity, scan] = states;
+    let [.., membership, logo, icon, identity, scan, setup] = states;
     let mut tree = MemoryTree::default();
     for (path, state) in FILES.into_iter().zip(states) {
         if let Some(digest) = value(state, "old", "new") {
@@ -161,12 +162,25 @@ fn tree(states: [State; ENTRIES]) -> MemoryTree {
         let nested = vec![child("b.css", FileKind::File)];
         tree.children.insert("/repo/styles/nested".into(), nested);
     }
+    if let Some(target) = value(setup, "/repo/first", "/repo/second") {
+        tree.nodes.insert(
+            STORYBOOK_SETUP.into(),
+            Node {
+                identity: target.into(),
+                lexical_kind: FileKind::Symlink,
+                kind: FileKind::Directory,
+            },
+        );
+    }
     tree
 }
 
 /// The stamp of `tree`, which `current` builds from a stamp that holds only the keys.
 fn stamp_of(tree: &MemoryTree) -> InputStamp {
     InputStamp {
+        vite_env: BTreeSet::new(),
+        previews: BTreeMap::new(),
+        storybook_setups: BTreeMap::from([(STORYBOOK_SETUP.into(), None)]),
         memberships: BTreeMap::from([("/repo/src".into(), None)]),
         unretained: BTreeMap::new(),
         projections: BTreeMap::new(),
@@ -219,7 +233,7 @@ fn matches_and_the_full_comparison_hold_exactly_when_no_entry_changed() {
         );
         matching += usize::from(expected);
     }
-    assert_eq!((assignments.len(), matching), (2377, 163));
+    assert_eq!((assignments.len(), matching), (2961, 201));
 }
 
 #[test]

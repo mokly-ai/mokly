@@ -3,7 +3,12 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
+import { currentDocumentPath } from "../packages/model/dist/index.js";
 import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
+import {
+  documentRoute,
+  snapshotDocumentPath,
+} from "../packages/viewer/src/navigation/routes.js";
 
 import {
   coldBaseFixture,
@@ -169,7 +174,7 @@ for (const { tier, title, rebuilds } of cases) {
     assert.equal(index.changesStatus, "ready");
     assert.equal(index.base, "HEAD");
     assert.ok(index.comparisonUrl);
-    assert.equal(index.schemaVersion, 9);
+    assert.equal(index.schemaVersion, 10);
     assert.equal(index.baseCommit, base);
     assert.deepEqual([...index.screens, ...index.components], []);
     const welcome = index.pages.find((entry) => entry.path === "welcome");
@@ -195,33 +200,29 @@ for (const { tier, title, rebuilds } of cases) {
         ["welcome", { status: "ready", kind: "unmodified", included: false }],
       ],
     );
-    const prefix = index.comparisonUrl.slice(0, -1);
-    for (const side of ["before", "after"]) {
-      for (const [entry, text] of [
-        ["welcome", "Welcome"],
-        ["source", side === "before" ? "Base source" : "Working source"],
-        [
-          "dependency",
-          side === "before" && tier === 2
-            ? "Base dependency"
-            : "Working dependency",
-        ],
-      ] as const) {
-        const document = await fs.readFile(
-          path.join(
-            output,
-            prefix,
-            "snapshots",
-            side,
-            "mokly-generated",
-            entry,
-            "index.html",
-          ),
-          "utf8",
-        );
-        assert.ok(document.includes(`<h1>${text}</h1>`), document);
-        assert.doesNotMatch(document, /base-dependencies/u);
-      }
+    const generation = index.comparisonUrl;
+    const before = (entry: string) =>
+      path.join(
+        output,
+        generation,
+        snapshotDocumentPath("before", entry, "light"),
+      );
+    const current = (entry: string) =>
+      path.join(output, currentDocumentPath(documentRoute(entry, "light")));
+    for (const entry of tier === 2 ? ["welcome"] : ["welcome", "dependency"])
+      await absent(before(entry));
+    for (const [file, text] of [
+      [before("source"), "Base source"],
+      ...(tier === 2
+        ? [[before("dependency"), "Base dependency"] as const]
+        : []),
+      [current("welcome"), "Welcome"],
+      [current("source"), "Working source"],
+      [current("dependency"), "Working dependency"],
+    ] as const) {
+      const document = await fs.readFile(file, "utf8");
+      assert.ok(document.includes("<h1>" + text + "</h1>"), document);
+      assert.doesNotMatch(document, /base-dependencies/u);
     }
 
     const announcements = result.stdout

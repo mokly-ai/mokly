@@ -150,7 +150,7 @@
       [Changes in Serve](../../docs/protocol/mokly-changes.md#changes-in-serve).
     - A classification that reuses comparisons publishes the same bytes,
       counts, warnings, and diagnostics as a full comparison. Source:
-      [View Comparison Reuse](../../docs/protocol/mokly-comparison-serving.md#view-comparison-reuse).
+      [View Comparison Reuse](../../docs/protocol/mokly-comparison-reuse.md).
     - Each step that combines views or entries runs again over every view in
       each classification, with the current usage of both sides. Source:
       [Proven view reuse](../../docs/protocol/mokly-changes-serving.md#proven-view-reuse).
@@ -389,6 +389,10 @@
     CPU cuts of the pass.
   - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md): the
     retained core RSS that decides whether H with I can come back.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    its option B removes the base usage reads of the workspace projection,
+    which Serve's Changes publications also run. Neither item waits for the
+    other.
 - **Recommendation:** H with I, only if an allocator change removes the
   retained core RSS that the item
   [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md)
