@@ -37,6 +37,7 @@ fn page(
             regions: path(physical),
             input_regions: path(inputs),
             owner: EvidenceOwner::Entry,
+            ignored: false,
         }],
     };
     let matching = match_document(

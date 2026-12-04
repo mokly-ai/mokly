@@ -115,11 +115,12 @@ has 256 random bits; only its SHA-256 digest is stored. Cookies stay Secure
 in development too.
 The absolute lifetime is 30 days; idle lifetime is seven days. A session from
 a [desktop grant](#desktop-grants) keeps the absolute deadline of the session
-that issued the grant. Successful
-authentication writes nothing unless the session's last recorded activity is
-older than five minutes; then it records the new activity. Idle expiry is the
-last recorded activity plus seven days; five-minute activity granularity is
-accepted and never extends the absolute deadline.
+that issued the grant. Successful authentication records activity only when
+the last recorded activity is older than five minutes.
+[Live channel](./live-channel.md#access-checks) upgrades and periodic checks
+record no session activity. Idle expiry is the last recorded activity plus
+seven days. The five-minute activity interval never extends the absolute
+deadline.
 At either boundary (`now >= deadline`) authentication fails with 401 `session-expired`. Unknown or revoked credentials
 return 401 `unauthenticated`.
 

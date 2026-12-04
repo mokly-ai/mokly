@@ -1,0 +1,42 @@
+# Live relay ignores TLS and libpq URL settings
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-11-25, from the implementation review of the branch `calummoore/live-channel-foundation-implementation-n1hi`, finding 2, "TLS-required databases prevent API startup". Its finding check widened the root question to every URL that the store accepts, and it added options D and E. Round 2 of that review raised the same problem again as finding 11, and the finding check of round 2 finding 15 found the difference in `connect_timeout`. On 2026-12-03 Cal chose option D, which that branch applied. This item keeps the wider fix B.
+- **Location:** `crates/mkc-live-pg/src/listener.rs:24-26` and `crates/mkc-live-pg/src/sender.rs:33-34` (both `connect` calls with `NoTls`), `crates/mkc-live-pg/src/relay.rs:55-75` (`PostgresRelay::start`), `crates/mkc-config/src/settings.rs:139-141`, and `infra/helm/mokly-cloud/templates/_runtime.tpl:137`.
+- **Reason:** Option D already keeps REST serving for every URL, and the wider fix rewrites both relay workers on another driver, which is Large.
+
+- **Source:** Review.
+- **Category:** Security.
+- **Terms:**
+  - **`MKC_DATABASE_URL`:** the Postgres connection URL that the API, the catalogue server, and the maintenance jobs read.
+  - **Live relay:** `PostgresRelay` in `crates/mkc-live-pg`. Each API replica runs one, to pass live notices and client events between replicas over Postgres `LISTEN` and `NOTIFY`.
+  - **libpq:** the C client library of Postgres. The Diesel connections of the store use it.
+  - **`sslmode`:** the URL key that sets whether a Postgres connection uses TLS, for example `disable`, `prefer`, `require`, or `verify-full`.
+- **Background:**
+  - The API accepts any `MKC_DATABASE_URL` that starts with `postgres://` or `postgresql://` (`crates/mkc-config/src/settings.rs:139-141`). The store connects through libpq, which honours every libpq URL key, the `PG*` environment variables, `.pgpass`, and every `sslmode`.
+  - The live relay parses the same URL with `tokio-postgres` 0.7.18 (`crates/mkc-live-pg/src/relay.rs:60`). That parser accepts only `disable`, `prefer`, and `require` for `sslmode`. It refuses libpq-only keys such as `sslrootcert`, `passfile`, `service`, and `fallback_application_name`, and it reads no `PG*` variable and no `.pgpass`.
+  - Both relay sessions connect with `NoTls` (`crates/mkc-live-pg/src/listener.rs:24-26`, `crates/mkc-live-pg/src/sender.rs:33-34`), so a relay session never asks for TLS. With `sslmode=require`, each connect fails.
+  - The two drivers also read `connect_timeout` differently. The stable URL sets `connect_timeout=5` (`infra/helm/mokly-cloud/templates/_runtime.tpl:137`). libpq applies it to the whole connect, so a store connect stops after 5 seconds. `tokio-postgres` 0.7.18 applies it only to the TCP connect, in `connect_socket` of its `src/connect_socket.rs`. The local Cloud SQL proxy accepts the TCP connect at once, so a relay connect waits as long as the proxy takes to reach the database.
+  - On 2026-12-03 Cal chose that REST keeps serving while the relay cannot connect. Since then, `PostgresRelay::start` returns at once (`crates/mkc-live-pg/src/relay.rs:55-75`). The listener connects in its reconnect loop, with waits from 0.5 seconds up to 15 seconds, and it logs a warning for each failed attempt. The sender connects on its first tick with events.
+  - A URL that `tokio-postgres` cannot parse logs one warning, "invalid live relay database URL", and the relay starts no worker (`crates/mkc-live-pg/src/relay.rs:60-68`).
+  - Until the relay of a replica subscribes for the first time, its live upgrades answer 503 `operation-unavailable` (`crates/mkc-api/src/live/handler.rs:109-111`). The upgrade checks of `docs/protocol/cloud/live-channel.md` state this refusal. While a reader has no open socket, the build card polls every 3 seconds.
+  - Each API pod holds two relay sessions, one that listens and one that sends. The database limit of 178 connections counts both (`infra/terraform/modules/sql/main.tf:38-47`).
+  - The checked-in deployments use `sslmode=disable` on a local leg. Stable environments connect to the Cloud SQL proxy sidecar on `127.0.0.1` (`infra/helm/mokly-cloud/templates/_runtime.tpl:137`). PR previews connect to a namespace database (`docs/protocol/cloud/pr-preview-environments.md:103`). `docs/ops/environment.md` does not require that form.
+  - The relay keeps dedicated sessions, because Diesel cannot wait for a notice in async code. The decision of 2026-11-24 by Cal keeps the live channel in Rust and Postgres, with a Postgres relay between the API replicas.
+- **Problem:** The relay does not honour every setting of a URL that the store accepts. With the default `sslmode=prefer`, the relay sessions go in plain text where libpq encrypts. With `sslmode=require`, `verify-full`, or a libpq-only key, the relay never subscribes, so the replica opens no live socket. The relay also bounds only the TCP connect by `connect_timeout`.
+- **Impact if no action:** A direct database connection that prefers TLS carries relay traffic in plain text. An installation with a TLS-required or libpq-only URL keeps REST, but each live upgrade answers 503, and its readers poll every 3 seconds. With `sslmode=require`, the listener of each replica also logs a failed attempt about every 15 seconds. No documented deployment uses such a URL today.
+- **Root question:** How can the relay connect with every setting of `MKC_DATABASE_URL` that the store honours?
+- **Options:**
+  - **A.** Use a TLS-capable relay connector that honours the URL modes and the certificate settings. It must also translate the `sslmode` values and the keys that `tokio-postgres` refuses, and bound the whole connect by `connect_timeout`. Cover a connect to a database that requires TLS. Cost: the CI and local test databases accept plain connections, so the test needs a new database setup. A covers only the settings that it translates. Effort: Medium.
+  - **B.** Run the relay through libpq on dedicated workers. The listener must poll `notifications_iter`, because Diesel cannot wait for a notice and the workspace forbids unsafe code. Keep the readiness signal, the reconnect delays, and the gap marks of the current workers, and keep two sessions for each API pod. Cost: worker lifecycle code, and a rewrite of the sender and the listener. Effort: Large.
+  - **C.** Give the store and the relay one connection configuration that owns the TLS mode and the trust settings, and translate it for each driver. Effort: Large.
+  - **E.** Make the plain local leg the documented contract in `docs/ops/environment.md` and `crates/mkc-live-pg/README.md`. `MKC_DATABASE_URL` then reaches Postgres through the Cloud SQL proxy sidecar or a namespace database, with TLS off on that leg. Cost: it removes the direct TLS that libpq gives the store today, so it needs the user's approval. Effort: Small.
+- **Left out:** A URL with TLS turned off sends the credentials in plain text. A required new proxy for existing installations comes back as E. A move of the store to the async driver fails the goal and rewrites every query path. A poll of a stored event table breaks the decisions of 2026-11-24 by Cal on notices without content and on the Postgres relay. A separate relay URL, and a sender session alone, are not real choices. Option D, REST service while the relay cannot connect, is in force since 2026-12-03.
+- **Wider fix:** B, because one driver then keeps every libpq key, `PG*` variable, TLS mode, and connect timeout the same for the store and the relay.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/refused-relay-ticks-flood-the-hub-log.md`: the same driver difference. A sender connect that hangs past `connect_timeout` keeps the tick queue full, so the hub logs a warning for each refused tick until the connect ends.
+  - `plans/follow-ups/database-connection-budget.md`: a shared wider fix, for C only. Its option A gives each binary its pool settings from one checked-in budget. C here and A there can share one owner of the connection settings.
+- **Recommendation:** B. It removes every driver difference in one change, where A covers only the settings that it translates. B best protects the codebase.
+- **Action:** fix after merge, apply B, because option D already keeps REST serving, and B rewrites both relay workers on another driver.

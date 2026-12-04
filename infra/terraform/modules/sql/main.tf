@@ -35,15 +35,16 @@ resource "google_sql_database_instance" "this" {
       name  = "cloudsql.iam_authentication"
       value = "on"
     }
-    # The tier's default limit is 100. At six API and six catalogue pods with
-    # full pools, a rollout step holds one surge pod and one outgoing pod of
-    # each, and three maintenance jobs hold one session each: about 139. A
-    # second outgoing pod of each, when a drain outlasts a step, gives about
-    # 156. Pods and jobs that run the eager pool of eight from before this
-    # change need about 160 in a rollout at that scale.
+    # This tier defaults to 100 connections. At six replicas per workload,
+    # count 11 sessions per API pod (8 store, 1 readiness, 2 relay), 8 per
+    # catalogue pod and 1 per maintenance job.
+    # With one surge and one outgoing pod per workload, the total is
+    # 8 * 11 + 8 * 8 + 3 = 155. An eviction or autoscaler change can add a
+    # second outgoing pod per workload, giving 9 * 11 + 9 * 8 + 3 = 174.
+    # Keep four more slots for a fourth job and three superuser connections.
     database_flags {
       name  = "max_connections"
-      value = "160"
+      value = "178"
     }
     ip_configuration {
       ipv4_enabled    = false
