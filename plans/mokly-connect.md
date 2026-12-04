@@ -791,15 +791,25 @@ A sub-workspace on `Firna-AI/agent-runner` makes each change and merges it
 into its `main`, as agents-panel Milestone 3 did. This plan then pins the
 merged commit.
 
-- [ ] Add a library entry that runs the runner from typed settings and a
+- [x] Add a library entry that runs the runner from typed settings and a
       host `Connector`, so that a host program embeds the runner without a
-      copy of the composition of `runner-cli`.
-- [ ] Let the host program name the arguments of its `mcp` and
-      `git-credential` helpers.
-- [ ] Export each version pin, so that a host program logs the version that
+      copy of the composition of `runner-cli`. Branch: `calummoore/mokly-connect-m3-agent-runner-embedding-jb7v` in
+      `Firna-AI/agent-runner`.
+- [x] Let the host program name the arguments of its `mcp` and
+      `git-credential` helpers. Branch: `calummoore/mokly-connect-m3-agent-runner-embedding-jb7v` in
+      `Firna-AI/agent-runner`.
+- [x] Export each version pin, so that a host program logs the version that
       works and the session template can check it. Today the pins are
-      crate-private constants.
-- [ ] Record the merged commit for Mokly to pin.
+      crate-private constants. Branch: `calummoore/mokly-connect-m3-agent-runner-embedding-jb7v` in
+      `Firna-AI/agent-runner`.
+- [x] Record the merged commit for Mokly to pin: `ae0c8c4`, the merge of
+      [PR #21](https://github.com/Firna-AI/agent-runner/pull/21) on
+      2026-12-04. The host API is `runner_cli::Composition::new(settings,
+    connector, helpers)`, `runner_core::HelperCommands` with
+      `with_mcp_args` and `with_git_credential_args`,
+      `runner_cli::serve_mcp()`, `runner_cli::git_credential(operation)`, and
+      `runner_agents::CLAUDE_VERSION`. Milestone 6 adds the dependency at this
+      commit. Items 217 to 219 of that review wait for Cal.
 
 ## Milestone 4: Link crate
 
