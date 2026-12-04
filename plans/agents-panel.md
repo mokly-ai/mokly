@@ -375,7 +375,13 @@ A turn keeps its login until it ends. A session goes on after the member
 adds a login. Not chosen: **B**, one login for the whole session. **C**,
 credits first. **D**, a login menu for each session.
 
-### 15. Which logins a session uses on each kind of machine
+### 15. Which logins a session uses: D
+
+Decided 2026-12-04, Cal: **D**, for v1, where only Mokly sandboxes run.
+Mokly's gateway carries Mokly credits, API keys and stored subscriptions.
+The machine logins of members' own machines wait for the later plan. Not
+chosen: **E**, no stored subscription until Anthropic confirms Mokly in
+writing. The item as asked follows.
 
 - **Severity:** Medium. **Effort:** Large.
 - **Source:** Design.
@@ -639,8 +645,9 @@ until the calendar month ends.
 
 ### 49. The reasons for decisions 13 and 14
 
-Cal chose **A** on 2026-12-03, so the reasons come from Cal. Until he gives
-them, the docs keep the reasons of the recommendations that he accepted:
+Cal chose **A** on 2026-12-03, and on 2026-12-04 asked for my reasons.
+Until he confirms them, the docs keep the reasons of the recommendations
+that he accepted:
 13 C, a new user can try the panel, and accounts made only to collect free
 credits get little; 14 A, it keeps Mokly's cost low, as Amp does, and a
 session survives an empty pool.
@@ -670,49 +677,50 @@ Decided 2026-12-03, Cal: **A**. The viewer keeps its behaviour, and the host
 keeps the tab's state, such as a draft and the log's position, in its own
 app. Not chosen: **B**, the viewer keeps the content mounted.
 
-### 150. Reason codes of the refused session writes: open
+### 150. The reason code of a full limit: D
 
-Asked 2026-12-03 for Milestone 4 (item 40 A). A start on a fork pull
-request, a start past the limit of two running sessions, and a message to an
-ended session have no reason code. A private project on Free keeps
-`plan-required`. Options: **A.** `agent-session-fork`, `agent-session-limit`
-with `{runningSessions: [{id, projectId, branch}]}` and
-`agent-session-ended`, all `failed-precondition` 400. **B.** A, but reuse
-`build-ineligible` for the fork. **C.** One `agent-session-refused` with a
-`cause`. **D.** A, with each limit row as the session object of the read
-routes, only for the sessions that the caller can read, from the counting
-transaction. **E.** Rename `build-ineligible` to a neutral
-`pull-request-ineligible` for builds and sessions. **F.** D, with
-`agent-session-ineligible` and a `cause` for the fork. Recommended: D.
+Asked 2026-12-03 for three refusals. Decision 180 and 175 C left only the
+limit: no fork branch can occur, and no session ends. Decided 2026-12-04,
+Cal: **D**. A start past the limit gets `agent-sandbox-limit`,
+`failed-precondition` 400. Each row of its data is the branch's session
+summary that the read routes give, only for the branches that the caller
+can read, taken in the transaction that counted them. Not chosen: **A**,
+names only. **C**, one `agent-refused` code with a cause.
 
-### 151. A lost session's place in the limit: open
+### 151. A lost branch sandbox: A
 
-Asked 2026-12-03. The docs do not say whether a session whose sandbox is
-lost ends. Options: **A.** A loss ends the session with the cause `lost`.
-**B.** It stays running until an end. **C.** A separate state that frees
-the place, with its own message refusal. Recommended: A.
+Decided 2026-12-04, Cal: **A**. A lost sandbox frees its place at once. The
+next message starts a new sandbox from the branch as pushed, and the log
+says that unpushed edits were lost. Not chosen: **B**, a Restart control.
+**C**, an automatic restart.
 
-### 152. A start on a project with no repository access: open
+### 152. A project that Mokly cannot push to: A
 
-Asked 2026-12-03. Options: **A.** No check, and the clone fails in
-Milestone 9. **B.** Refuse with `builds-unavailable`. **C.** Refuse with a
-new `agent-session-unavailable`. Recommended: C.
+Decided 2026-12-04, Cal: **A**. A project with no linked repository, or no
+Mokly app on it, shows no + beside the branch selector and no Agent tab, as
+for a member without GitHub. Not chosen: **B**, the dialog names what is
+missing. **C**, a refusal with a new code.
 
-### 153. A start on a closed pull request: open
+### 153. A start on a closed pull request: closed
 
-Asked 2026-12-03. Options: **A.** Allow it. **B.** Refuse it with a cause
-`closed-pull-request`, under option E or F of decision 150. **C.** Allow it
-only while the branch exists on GitHub. Recommended: A.
+Closed 2026-12-04 by decision 180: a session no longer starts on the
+publication on screen. A new branch starts from any branch in the New
+branch dialog.
 
-### 154. The limit notice when the caller can read no running session: open
+### 154. Freeing a place at the limit: B
 
-Asked 2026-12-03. Under 150 D a project-only guest can get an empty list.
-Options: **A.** Keep the notice and hide the empty list. **B.** A second
-line, such as "Ask a workspace member to end one.", and no list. **C.** List
-every running session for everyone. Recommended: B.
+Decided 2026-12-04, Cal: **B**. The limit of two counts unpaused branch
+sandboxes. A start past the limit pauses the sandbox that has been idle
+longest. Only when both run a turn does the start get the refusal of 150 D.
+Not chosen: **A**, paused sandboxes count, with Stop sandbox in the notice.
+**C**, no limit in v1.
 
-The message text rule of review finding 158 is open too, in
-`plans/follow-ups/agent-session-message-text-rule.md`.
+### 158. The rule for a message's text: B
+
+Decided 2026-12-04, Cal: **B**. The send route refuses blank text, and the
+shared 16 KiB body limit is its only size rule. `agent-sessions.md` states
+both. Not chosen: **A**, accept blank text. **C**, keep the 16,000-character
+limit too. **D**, a larger body limit for the route.
 
 ### 180. The v1 direction: Conductive's model
 
@@ -787,6 +795,20 @@ mockups):
 
 Drafts of these screens are in `.context/agents-panel/walkthrough/v3/`.
 Items 174 to 177 ask what the direction leaves open.
+
+### 176. The agent's MCP server: A
+
+Decided 2026-12-04, Cal: **A**. The sandbox's Mokly MCP server lists the
+catalogue's entries, renders a screen to a picture, and reads serve's build
+errors, so that Claude checks its work before it ends a turn. Not chosen:
+**B**, A with session calls. **C**, no MCP server in v1.
+
+### 177. A branch's pull request: B
+
+Decided 2026-12-04, Cal: **B**. The branch line of the Agent tab has **Open
+pull request**, as Conductive's GitHub banner has, and then links to the
+pull request. Not chosen: **A**, Claude opens it when asked. **C**, a draft
+pull request after the first push.
 
 ### 175. Closing a session tab: C
 
@@ -1838,6 +1860,24 @@ Depends on: Cal's answers to items 174 to 177
 - [ ] Update the protocol docs that decision 180 changes:
       `agent-sessions.md`, `github-app-requests.md`, `viewer-chrome-agent.md`
       and the product mockups pages.
+
+## Milestone 31: Answers of 2026-12-04 outside the rewrite
+
+Depends on: none
+
+- [ ] Item 121 A: the Team limit line gives the reset date, "This workspace
+      is at its overage limit until {date}", in `agent-logins.md` and the
+      drawings.
+- [ ] Item 142 A: the Team credit lines and Billing's overage line name the
+      period by the same rule as 121 A.
+- [ ] Item 143 A: `billing-catalogue.md` states that Mokly reports each whole
+      cent when a workspace's exact overage reaches it, and drops the rest
+      below one cent at the end of the period.
+- [ ] Item 158 B: the send route refuses blank text and drops the
+      16,000-character limit. State both rules in `agent-sessions.md`, and
+      close `plans/follow-ups/agent-session-message-text-rule.md`.
+- [ ] Item 171 A: the `testing` skill change runs in its own workspace on
+      `Firna-AI/skills`. Link its pull request here when it merges.
 
 ## Milestone 22: Verification, commit, review, and pull request
 
