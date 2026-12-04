@@ -39,6 +39,7 @@ fn page(component: &str, regions: &[(&str, bool)], source: &str) -> PageObservat
             input_regions: regions.clone(),
             regions,
             owner: EvidenceOwner::Entry,
+            ignored: false,
         }],
     };
     let matching = match_document(
