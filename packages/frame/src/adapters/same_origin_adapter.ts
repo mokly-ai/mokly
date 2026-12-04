@@ -1,4 +1,5 @@
 import type { FrameAdapter } from "../frame_adapter.js";
+import type { CanvasPointerState } from "../probe/canvas_pointer.js";
 import { probeRuntime } from "../probe/runtime.js";
 
 import { FrameError } from "./frame_error.js";
@@ -36,6 +37,7 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
         frame,
         url,
         (doc, emit) => {
+          const pointer: CanvasPointerState = {};
           const start = () =>
             probeRuntime(
               doc.defaultView,
@@ -43,6 +45,8 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
               win,
               classifyLocalActivation,
               emit,
+              undefined,
+              pointer,
             );
           let runtime = start();
           let subscribed = false;

@@ -2,7 +2,11 @@ import { inspectionError } from "./inspection.js";
 import { probeNavigation } from "./links.js";
 import { readMetadata, unavailableMetadata } from "./metadata.js";
 import { probeRuntime } from "./runtime.js";
-import { encodeMessage, validHostMessage, type MessageBody } from "./schema.js";
+import {
+  encodeMessage,
+  validCurrentHostMessage,
+  type MessageBody,
+} from "./schema.js";
 import { boundedJson, BYTE_LIMIT, hostOrigin } from "./values.js";
 /** The sole pre-handshake effect is this bounded message listener. */
 const win = window,
@@ -37,7 +41,7 @@ const receive = (event: MessageEvent<unknown>): void => {
   )
     return;
   const message = boundedJson(event.data);
-  if (!validHostMessage(message, nonce)) return;
+  if (!validCurrentHostMessage(message, nonce)) return;
   const { type } = message;
   if (type === "hello") {
     if (!nonce) {

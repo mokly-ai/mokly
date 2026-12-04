@@ -172,10 +172,14 @@ them, and the report is `.context/live-presence-cursors/reports/m2-docs.md`.
   server against its clients.
 - **The list leaves out the receiving socket and holds the reader's other
   tabs.** The app shows nothing of the reader's own tabs.
-- **Presence sends the user's display name as it is, as comments do.** A
-  display name that still equals the email shows the email to the same
-  readers who see it on comments. That older problem is the follow-up item
-  `display-name-defaults-to-email`.
+- **Presence sends the part of a default display name before the `@`.**
+  A new account starts with its email as the display name, and only
+  workspace owners and admins read emails. So while the display name
+  equals the email, the participant `name` holds only the part before the
+  `@`. Comments are not built yet, so presence would be the first surface
+  that shows that email to every member. Changing the stored default for
+  new accounts is the wider fix. It changes a platform requirement, so it is
+  the follow-up item `display-name-defaults-to-email`, which needs Cal.
 - **The client sends nothing again after `resync`.** Its replica keeps its
   state and relays it in each heartbeat, so a resend recovers nothing. This
   replaces my earlier call that it sends its state again.
@@ -249,13 +253,15 @@ Evidence: `.context/live-presence-cursors/reports/m2-docs.md`.
 
 Depends on: 2
 
-- [ ] Forward `canvas-pointer` from the probe and the same-origin adapter in
+- [x] Forward `canvas-pointer` from the probe and the same-origin adapter in
       `packages/frame`, within the probe's 13,312-byte budget, in the
       document coordinates, and add the scroll report.
-- [ ] Raise the subscription cap of 12 event names in the probe, in the
+- [x] Raise the subscription cap of 12 event names in the probe, in the
       host check and in the wire doc, as wire version 6.
-- [ ] Change the frame probe wire envelope row of
+- [x] Change the frame probe wire envelope row of
       `docs/protocol/mokly-format-versions.md` to version 6.
+
+Evidence: `.context/live-presence-cursors/reports/m3-frame.md`.
 
 ## Milestone 4: Viewer API
 

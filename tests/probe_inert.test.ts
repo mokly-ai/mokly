@@ -38,9 +38,11 @@ test("before a valid handshake only the bounded message listener exists", () => 
     "{",
     "x".repeat(262145),
     encodeMessage(nonce, { type: "list", requestId: 1 }),
+    encodeMessage(nonce, { type: "hello" }, 4),
+    encodeMessage(nonce, { type: "hello" }, 5),
     JSON.stringify({
       channel: "mokly-frame-probe",
-      version: 5,
+      version: 6,
       nonce,
       type: "hello",
       extra: true,
@@ -95,7 +97,7 @@ test("missing, duplicate, opaque and noncanonical host parameters remain inert",
   }
 });
 
-test("the built probe installs canvas pointer listeners on subscription and forwards wheel with its nonce", () => {
+test("the built probe installs wheel and pinch listeners on subscription and forwards wheel with its nonce", () => {
   const fixture = harness("?mokly-host=https%3A%2F%2Fapp.test");
   const pointerListeners = () =>
     [...fixture.documentListeners.keys()].filter(
@@ -125,7 +127,7 @@ test("the built probe installs canvas pointer listeners on subscription and forw
   assert.equal(fixture.messages[2]!.origin, "https://app.test");
   assert.deepEqual(JSON.parse(fixture.messages[2]!.data), {
     channel: "mokly-frame-probe",
-    version: 5,
+    version: 6,
     nonce,
     type: "canvas-wheel",
     deltaY: -120,
@@ -179,7 +181,7 @@ test("the probe answers measure-content after hello without a published map", ()
   assert.equal(fixture.messages[1]!.origin, "https://app.test");
   assert.deepEqual(JSON.parse(fixture.messages[1]!.data), {
     channel: "mokly-frame-probe",
-    version: 5,
+    version: 6,
     nonce,
     type: "content-box",
     requestId: 1,
@@ -229,7 +231,7 @@ test("wire errors retain request ids and consume them before a later request", (
   );
   assert.deepEqual(replies[1], {
     channel: "mokly-frame-probe",
-    version: 5,
+    version: 6,
     nonce,
     type: "error",
     requestId: 1,
@@ -238,7 +240,7 @@ test("wire errors retain request ids and consume them before a later request", (
   assert.equal(replies[2].requestId, 2);
   assert.deepEqual(replies[4], {
     channel: "mokly-frame-probe",
-    version: 5,
+    version: 6,
     nonce,
     type: "error",
     requestId: 3,

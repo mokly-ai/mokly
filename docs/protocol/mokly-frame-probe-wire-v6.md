@@ -1,7 +1,5 @@
 # Frame Probe Wire Protocol v6
 
-Status: The probe and both adapters speak version 5. [Milestone 3: Frame pointer input](../../plans/live-presence-cursors.md#milestone-3-frame-pointer-input) adds version 6.
-
 This continues the
 [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md).
 Version 6 adds the pointer of the

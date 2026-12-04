@@ -14,8 +14,10 @@ import {
   shape,
   textMatch,
   unique,
-  type CANVAS_EVENTS,
   EVENTS,
+  type MOUNT_CANVAS_EVENTS,
+  VERSION_4_EVENTS,
+  VERSION_5_EVENTS,
   type ProbeEventType,
 } from "./values.js";
 export type ProbeError =
@@ -86,7 +88,7 @@ export type MessageBody =
       type: "pick-end";
       reason: "escape";
     }
-  | Extract<FrameEvent, { type: (typeof CANVAS_EVENTS)[number] }>
+  | Extract<FrameEvent, { type: (typeof MOUNT_CANVAS_EVENTS)[number] }>
   | {
       type: "error";
       requestId: number | null;
@@ -103,13 +105,14 @@ export type HostMessage = Message & {
     | "measure-content"
     | "subscribe";
 };
-/**
- * A wire version that a host speaks: 5, the probe's own, and 4, which a page
- * that the released Mokly built still speaks.
- */
-export type WireVersion = 4 | 5;
 /** The wire version of this probe. */
-export const WIRE_VERSION = 5;
+export const WIRE_VERSION = 6;
+/** Wire versions that the host accepts from published pages. */
+export type WireVersion = 4 | 5 | typeof WIRE_VERSION;
+export const subscriptionNames = (
+  version: WireVersion,
+): readonly ProbeEventType[] =>
+  version === 4 ? VERSION_4_EVENTS : version === 5 ? VERSION_5_EVENTS : EVENTS;
 export type Message = MessageBody & {
   channel: "mokly-frame-probe";
   version: WireVersion;
@@ -129,8 +132,19 @@ export const validHostMessage = (
   value: unknown,
   nonce?: string,
   version: WireVersion = WIRE_VERSION,
-): value is HostMessage => {
-  if (!envelope(value, nonce, version)) return false;
+): value is HostMessage =>
+  envelope(value, nonce, version) &&
+  validHostFields(value, subscriptionNames(version));
+/** The in-frame script reads only its own wire version. */
+export const validCurrentHostMessage = (
+  value: unknown,
+  nonce?: string,
+): value is HostMessage =>
+  envelope(value, nonce) && validHostFields(value, EVENTS);
+const validHostFields = (
+  value: Record<string, unknown>,
+  events: readonly ProbeEventType[],
+): boolean => {
   const { type } = value;
   if (type === "hello" || type === "dispose") return shape(value, 4);
   if (!requestId(value.requestId)) return false;
@@ -147,8 +161,8 @@ export const validHostMessage = (
   if (type === "scroll-to" || type === "measure") return key(value.key);
   return (
     type === "subscribe" &&
-    uniqueList(value.events, EVENTS.length, (event) =>
-      EVENTS.includes(event as ProbeEventType),
+    uniqueList(value.events, events.length, (event) =>
+      events.includes(event as ProbeEventType),
     )
   );
 };

@@ -1,6 +1,7 @@
 import type { FrameNavigation, InstanceBoundary } from "../frame_adapter.js";
 
 import { canvasKey, canvasPointerInput } from "./canvas_input.js";
+import { canvasPointer, type CanvasPointerState } from "./canvas_pointer.js";
 import { contentBox } from "./content_box.js";
 import { inspection, inspectionError } from "./inspection.js";
 import type { ProbeMetadata } from "./metadata.js";
@@ -19,11 +20,13 @@ export const probeRuntime = (
   navigate: ProbeNavigation,
   send: ProbeRuntimeCallback,
   disposed = () => {},
+  pointerState: CanvasPointerState = {},
 ) => {
   const doc = win.document,
     reader = inspection(doc, metadata);
   const controller = new environment.AbortController();
   const options = { signal: controller.signal, capture: true };
+  const passive = { ...options, passive: true };
   const depths: number[] = [];
   for (const [, parent] of metadata.ranges)
     depths.push(parent === null ? 0 : depths[parent]! + 1);
@@ -100,6 +103,7 @@ export const probeRuntime = (
   };
   const tick = (time: number) => {
     pending = 0;
+    position.__flush(time);
     if (time - last < 1000 / 60) {
       schedule();
       return;
@@ -146,6 +150,7 @@ export const probeRuntime = (
     );
   };
   const canvas = canvasPointerInput(doc, schedule, emit);
+  const position = canvasPointer(win, pointerState, schedule, emit);
   const subscribe = (subscribed: readonly ProbeSubscription[]) => {
     if (controller.signal.aborted) return;
     canvas.__subscribe(subscribed);
@@ -156,6 +161,7 @@ export const probeRuntime = (
       if (focus) schedule();
     }
     events = subscribed;
+    position.__subscribe(events.includes("canvas-pointer"));
   };
   const changed = () => {
     listed = undefined;
@@ -196,12 +202,13 @@ export const probeRuntime = (
     name: K,
     listener: (event: DocumentEventMap[K]) => void,
   ) => doc.addEventListener(name, listener, options);
-  const move = (event: MouseEvent | null) => {
-    pointer = event;
+  const move = (event: PointerEvent, outside = false) => {
+    pointer = outside ? null : event;
     if (events.includes("hover")) schedule();
+    position.move(event, outside);
   };
-  on("pointermove", move);
-  on("pointerleave", () => move(null));
+  doc.addEventListener("pointermove", move, passive);
+  doc.addEventListener("pointerleave", (event) => move(event, true), passive);
   // A press reports at once and keeps its default action, so the press still
   // reaches the page. A mouse press counts with its primary button only.
   on("pointerdown", (event) => {
@@ -224,7 +231,14 @@ export const probeRuntime = (
     (event) => event.defaultPrevented || forward(event, true),
     { signal: controller.signal },
   );
-  on("scroll", changed);
+  doc.addEventListener(
+    "scroll",
+    (event) => {
+      changed();
+      if (event.target === doc) position.__scroll();
+    },
+    passive,
+  );
   on("load", changed);
   win.addEventListener("resize", changed, options);
   win.addEventListener("focus", focusChanged, options);

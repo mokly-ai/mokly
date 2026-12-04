@@ -8,7 +8,7 @@
 
 - **Terms:**
   - **Frame probe:** the script that the static build adds to each published page, from `packages/frame/src/probe/index.ts`. `docs/protocol/mokly-frame-probe.md` caps it at 13,312 bytes.
-  - **Canvas input:** the `canvas-wheel`, `canvas-pinch`, `canvas-scroll`, `canvas-press`, `canvas-key`, `canvas-focus` and `canvas-blur` frame events of `docs/protocol/mokly-frame-canvas-input.md`. A frame's document sends them to the host when its mount sets `canvasInput: true`.
+  - **Canvas input:** the `canvas-wheel`, `canvas-pinch`, `canvas-scroll`, `canvas-press`, `canvas-pointer`, `canvas-key`, `canvas-focus` and `canvas-blur` frame events of `docs/protocol/mokly-frame-canvas-input.md`. A frame's document sends them to the host when its mount sets `canvasInput: true`.
   - **Non-passive listener:** an event listener that may call `preventDefault`. The browser waits for it before each scroll that the event can start.
 - **Background:**
   - The canvas stage contract, section "Pan, Zoom And Fit" of `docs/protocol/mokly-shell-canvas-stage.md`, says that a two-finger pinch on a touch screen zooms the canvas about the pinch.
@@ -16,7 +16,7 @@
   - A frame's document receives every touch that starts over it. The host page never sees those touches.
   - Canvas input forwards a wheel event with Ctrl or Command, which is how Chrome, Edge and Firefox report a trackpad pinch. It also forwards the WebKit gesture events, which Safari sends for a trackpad pinch and iOS sends for a two-finger touch pinch.
   - Chrome on Android and the browsers of touch-screen Windows report a two-finger touch pinch only as touch and pointer events.
-  - Frame wire version 5 is the current version. A probe rejects a `subscribe` request that names an event that it does not know.
+  - Frame wire version 6 is the current version. A probe rejects a `subscribe` request that names an event that it does not know. The version 6 probe has 49 bytes free under its budget as of 2026-12-04.
 - **Problem:** On Android and on touch-screen Windows, a two-finger pinch that starts over a frame does not reach the canvas. The browser zooms the whole page instead.
 - **Impact if no action:** In the compact layout the frame fills most of the canvas, so most pinches on an Android phone zoom the page and not the canvas. A new event name for the touch pinch needs a new wire version.
 - **Root question:** How does a two-finger touch pinch over a frame zoom the canvas in browsers that report it only as touch and pointer events?

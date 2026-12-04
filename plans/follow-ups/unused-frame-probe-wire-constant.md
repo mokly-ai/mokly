@@ -8,7 +8,7 @@
 - **Location:** `crates/mokly-model/src/versions.rs:15-16`,
   `crates/mokly-model/src/typescript.rs:57`,
   `crates/mokly-model/README.md:10-11` and `:198-199`,
-  `packages/frame/src/probe/schema.ts:112`, `:121`, and `:164`, and
+  `packages/frame/src/probe/schema.ts`, and
   `docs/protocol/mokly-format-versions.md:13`.
 - **Reason:** The branch that found it changes the comparison generation, not
   the version module or the frame probe.
@@ -26,11 +26,10 @@
   - `crates/mokly-model/src/versions.rs:15-16` defines
     `pub const FRAME_PROBE_WIRE: u32 = 3;`, with the comment "Frame probe
     message envelope version."
-  - The wire version is 5. `packages/frame/src/probe/schema.ts` defines
-    `WIRE_VERSION` at line 112 and uses it as the default for `envelope` at
-    line 121 and `encodeMessage` at line 164.
+  - The wire version is 6. `packages/frame/src/probe/schema.ts` defines
+    `WIRE_VERSION` and uses it as the default for `envelope` and `encodeMessage`.
     `docs/protocol/mokly-format-versions.md:13` lists the frame probe wire
-    envelope as version 5.
+    envelope as version 6.
   - The dead-code checks of the `git-commit` skill, on 2026-12-02:
     - A search of the repository for `FRAME_PROBE_WIRE` finds only its
       definition.
@@ -57,7 +56,7 @@
     marker version 2 as a literal. Nobody checked the owner and the value of
     each one.
 - **Problem:** `FRAME_PROBE_WIRE` says 3, while the frame probe wire is
-  version 5. No code reads the constant, so no test or check sees the
+  version 6. No code reads the constant, so no test or check sees the
   difference.
 - **Impact if no action:** A Rust reader or an external receiver that trusts
   the constant gets the wrong wire version. The next wire change leaves the
@@ -65,7 +64,7 @@
 - **Root question:** Where does the frame probe wire version live, so that
   it cannot disagree with the wire?
 - **Options:**
-  - **A.** Set `FRAME_PROBE_WIRE` to 5. It then agrees with the format
+  - **A.** Set `FRAME_PROBE_WIRE` to 6. It then agrees with the format
     inventory and the README. Nothing ties it to `schema.ts`, so a later
     wire change can leave it behind again, as #488 did. Effort: Small.
   - **B.** Delete `FRAME_PROBE_WIRE`, and say in

@@ -1,7 +1,5 @@
 # Frame Canvas Input
 
-Status: No frame reports `canvas-pointer` yet. [Milestone 3: Frame pointer input](../../plans/live-presence-cursors.md#milestone-3-frame-pointer-input) adds it.
-
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 
 ## Events And Adapters

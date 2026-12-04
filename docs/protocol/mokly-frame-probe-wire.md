@@ -1,7 +1,5 @@
 # Frame Probe Handshake And Wire Protocol
 
-Status: The adapter does not speak version 6 yet, so it runs no version 5 session. [Milestone 3: Frame pointer input](../../plans/live-presence-cursors.md#milestone-3-frame-pointer-input) adds both.
-
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin and
 exchanges messages with the [frame probe](./mokly-frame-probe.md).

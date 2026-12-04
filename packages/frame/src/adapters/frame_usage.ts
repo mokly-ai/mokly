@@ -8,13 +8,16 @@ import {
   compactRanges,
   type ProbeMetadata,
 } from "../probe/metadata.js";
-import type { WireVersion } from "../probe/schema.js";
+import {
+  subscriptionNames,
+  WIRE_VERSION,
+  type WireVersion,
+} from "../probe/schema.js";
 import {
   BYTE_LIMIT,
-  CANVAS_EVENTS,
   DEFAULT_EVENTS,
   EVENTS,
-  VERSION_5_EVENTS,
+  MOUNT_CANVAS_EVENTS,
   type ProbeEventType,
 } from "../probe/values.js";
 
@@ -43,7 +46,7 @@ export function frameUsage(usage: CatalogueUsage): ProbeMetadata {
 export function knownKey(usage: ProbeMetadata, key: string): boolean {
   return !usage.error && metadataKeys(usage).includes(key);
 }
-const NAVIGATION_AND_CANVAS = ["navigation", ...CANVAS_EVENTS] as const;
+const NAVIGATION_AND_CANVAS = ["navigation", ...MOUNT_CANVAS_EVENTS] as const;
 
 /**
  * Navigation and canvas input are independent of inspection evidence. The
@@ -85,8 +88,7 @@ export function wireEvents(
   events: readonly ProbeEventType[],
   version: WireVersion,
 ): readonly ProbeEventType[] {
-  if (version === 5) return events;
-  return events.filter(
-    (type) => !VERSION_5_EVENTS.some((name) => name === type),
-  );
+  if (version === WIRE_VERSION) return events;
+  const names = subscriptionNames(version);
+  return events.filter((type) => names.includes(type));
 }

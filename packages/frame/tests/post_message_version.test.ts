@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { fakeFrame, frameView } from "../../../tests/helpers/fake_frame.js";
 import { postMessageAdapter } from "../dist/adapters/post_message_adapter.js";
-import type { FrameEvent } from "../dist/frame_adapter.js";
+import type { FrameEvent, MountedFrame } from "../dist/frame_adapter.js";
 import { encodeMessage } from "../dist/probe/schema.js";
 
 /** A message of the version 3 probe that Mokly 0.21.0 embeds in its pages. */
@@ -24,11 +24,44 @@ function mount(canvas = false) {
   return { fake, promise, nonce: fake.nonce() };
 }
 
+async function checkContentBox(
+  fake: ReturnType<typeof fakeFrame>,
+  mounted: MountedFrame,
+  version: 4 | 5,
+  firstRequestId: number,
+) {
+  const nonce = fake.nonce();
+  const box = { x: 10, y: 20, width: 160, height: 40 };
+  for (const [index, contentBox] of [box, null].entries()) {
+    const requestId = firstRequestId + index;
+    const result = mounted.contentBox!();
+    assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
+      channel: "mokly-frame-probe",
+      version,
+      nonce,
+      type: "measure-content",
+      requestId,
+    });
+    fake.raw(
+      encodeMessage(
+        nonce,
+        { type: "content-box", requestId, contentBox },
+        version,
+      ),
+    );
+    assert.deepEqual(await result, contentBox);
+  }
+}
+
 test("a page whose probe answers only the version 3 handshake rejects the mount as outdated", async () => {
   const { fake, promise, nonce } = mount();
   assert.deepEqual(
     fake.posts.map(({ data, origin }) => [JSON.parse(data), origin]),
     [
+      [
+        { channel: "mokly-frame-probe", version: 6, nonce, type: "hello" },
+        "https://frames.test",
+      ],
       [
         { channel: "mokly-frame-probe", version: 5, nonce, type: "hello" },
         "https://frames.test",
@@ -98,15 +131,72 @@ test("a page whose probe answers the version 4 handshake runs a version 4 sessio
   ]);
   fake.raw(encodeMessage(nonce, { type: "ack", requestId: 1 }, 4));
   const scrolling = mounted.canvasScroll!(true);
-  assert.equal(
-    (
-      JSON.parse(fake.posts.at(-1)!.data) as { events: string[] }
-    ).events.includes("canvas-scroll"),
-    false,
-  );
+  assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data).events, request.events);
   fake.raw(encodeMessage(nonce, { type: "ack", requestId: 2 }, 4));
   await scrolling;
   fake.raw(encodeMessage(nonce, { type: "canvas-blur" }, 4));
   fake.raw(encodeMessage(nonce, { type: "canvas-blur" }));
+  fake.raw(encodeMessage(nonce, pointer, 4));
+  fake.send(pointer, nonce);
   assert.deepEqual(events, [{ type: "canvas-blur" }]);
+  await checkContentBox(fake, mounted, 4, 3);
+});
+
+const pointer = {
+  type: "canvas-pointer",
+  x: 5,
+  y: 49,
+  scrollX: 1,
+  scrollY: 30,
+} as const;
+
+test("a version 5 page keeps scroll and press without subscribing to the pointer", async (t) => {
+  const { fake, promise, nonce } = mount(true);
+  fake.raw(encodeMessage(nonce, { type: "ready" }, 5));
+  assert.equal(fake.timers.size, 0);
+  const mounted = await promise;
+  t.after(mounted.dispose);
+  const events: FrameEvent[] = [];
+  mounted.subscribe((event) => events.push(event));
+  assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
+    channel: "mokly-frame-probe",
+    version: 5,
+    nonce,
+    type: "subscribe",
+    requestId: 1,
+    events: [
+      "hover",
+      "click",
+      "navigation",
+      "pick-end",
+      "geometry",
+      "canvas-wheel",
+      "canvas-pinch",
+      "canvas-key",
+      "canvas-focus",
+      "canvas-blur",
+      "canvas-scroll",
+      "canvas-press",
+    ],
+  });
+  fake.raw(encodeMessage(nonce, { type: "ack", requestId: 1 }, 5));
+  fake.raw(encodeMessage(nonce, pointer, 5));
+  fake.send(pointer, nonce);
+  const scroll = {
+    type: "canvas-scroll",
+    deltaX: 5,
+    deltaY: 42,
+    deltaMode: 0,
+  } as const;
+  fake.raw(encodeMessage(nonce, scroll, 5));
+  fake.raw(encodeMessage(nonce, { type: "canvas-press" }, 5));
+  assert.deepEqual(events, [scroll, { type: "canvas-press" }]);
+  await checkContentBox(fake, mounted, 5, 2);
+  mounted.dispose();
+  assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
+    channel: "mokly-frame-probe",
+    version: 5,
+    nonce,
+    type: "dispose",
+  });
 });

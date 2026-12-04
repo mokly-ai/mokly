@@ -23,18 +23,29 @@ export const DEFAULT_EVENTS = [
   "pick-end",
   "geometry",
 ] as const;
-export const CANVAS_EVENTS = [
+const VERSION_4_CANVAS_EVENTS = [
   "canvas-wheel",
   "canvas-pinch",
   "canvas-key",
   "canvas-focus",
   "canvas-blur",
+] as const;
+/** Canvas input used also by comparison and removed preview documents. */
+export const CANVAS_EVENTS = [
+  ...VERSION_4_CANVAS_EVENTS,
   "canvas-scroll",
   "canvas-press",
 ] as const;
-/** The event names that wire version 5 adds to version 4. */
-export const VERSION_5_EVENTS = ["canvas-scroll", "canvas-press"] as const;
-export const EVENTS = [...DEFAULT_EVENTS, ...CANVAS_EVENTS] as const;
+export const MOUNT_CANVAS_EVENTS = [
+  ...CANVAS_EVENTS,
+  "canvas-pointer",
+] as const;
+export const VERSION_4_EVENTS = [
+  ...DEFAULT_EVENTS,
+  ...VERSION_4_CANVAS_EVENTS,
+] as const;
+export const VERSION_5_EVENTS = [...DEFAULT_EVENTS, ...CANVAS_EVENTS] as const;
+export const EVENTS = [...DEFAULT_EVENTS, ...MOUNT_CANVAS_EVENTS] as const;
 export type ProbeEventType = (typeof EVENTS)[number];
 export type JsonObject = Record<string, unknown>;
 export const object = (value: unknown): value is JsonObject =>

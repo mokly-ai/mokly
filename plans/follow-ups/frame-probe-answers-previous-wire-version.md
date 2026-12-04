@@ -12,14 +12,14 @@
 - **Background:**
   - The Mokly Cloud catalogue server answers the probe path of each publication with the probe of its own workspace build, by the user decision of 2026-12-02. So every cloud page gets the newest probe at each deploy.
   - The desktop shell bundles its viewer, and so its adapter, at release time. A web tab that stays open across a deploy also keeps its old adapter.
-  - The adapter already speaks one earlier wire version: a version 5 adapter also runs a version 4 session. The probe speaks only its own version.
+  - A version 6 adapter also runs version 5 and version 4 sessions when an older probe answers. The probe speaks only its own version.
   - #642 moved the probe to wire version 5 on 2026-12-02. Desktop 0.4.1, released on 2026-12-01, speaks version 4 only.
 - **Problem:** An installed shell whose adapter is older than the cloud's probe gets no answer from any cloud page. Its frames show "This preview could not be loaded." until the shell updates. Desktop 0.4.1 has this problem from the first deploy of the cloud probe.
 - **Impact if no action:** After each wire change, each installed shell and each open tab that has not updated shows no cloud previews.
 - **Root question:** How does an installed desktop shell keep its previews when its adapter is older than the cloud's probe?
 - **Options:**
   - **A.** Keep the outage, and record the limit in `docs/protocol/cloud/desktop-app.md`. Effort: Small.
-  - **C.** The probe also answers the previous wire version. It keeps the version of the first hello that it accepts, 4 or 5 today, and a version 4 session refuses the version 5 events, canvas scroll and canvas press. The probe keeps the previous version until the user retires the desktop releases that speak it. The probe had about 730 bytes left in its 13,312-byte budget after #642. Effort: Medium.
+  - **C.** The probe also answers earlier wire versions. It keeps the version of the first hello that it accepts. Each session uses its own version's event list. The probe keeps each previous version until the user retires the desktop releases that speak it. On 2026-12-04 the version 6 probe had 49 bytes left in its 13,312-byte budget. Effort: Medium.
 - **Left out:**
   - A rule that a desktop release ships before each wire change makes each change wait for installed shells to update.
   - A probe served by the shell cannot reach shells already installed, and probe fixes then reach the shell only by release.

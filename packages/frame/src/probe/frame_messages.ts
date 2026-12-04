@@ -146,14 +146,23 @@ export const validFrameMessage = (
       return messageFields(value, 1) && typeof value.visible === "boolean";
     case "canvas-scroll":
       return (
-        version === 5 &&
+        version >= 5 &&
         messageFields(value, 3) &&
         coordinate(value.deltaX, -1000000) &&
         coordinate(value.deltaY, -1000000) &&
         deltaMode(value.deltaMode)
       );
     case "canvas-press":
-      return version === 5 && messageFields(value, 0);
+      return version >= 5 && messageFields(value, 0);
+    case "canvas-pointer":
+      return (
+        version >= 6 &&
+        messageFields(value, 4) &&
+        coordinate(value.scrollX, -1000000) &&
+        coordinate(value.scrollY, -1000000) &&
+        ((value.x === null && value.y === null) ||
+          (coordinate(value.x, -1000000) && coordinate(value.y, -1000000)))
+      );
     case "error":
       return (
         messageFields(value, 2) &&

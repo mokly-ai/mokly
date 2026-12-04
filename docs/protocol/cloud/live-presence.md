@@ -27,12 +27,16 @@ A participant is one connection of the project, with these fields:
 | `connection` | The connection ID                                                        |
 | `user`       | The user ID of the socket's session                                      |
 | `kind`       | `person` for the socket of a member; `agent` is for later agent sessions |
-| `name`       | The user's display name, read once when the socket opens                 |
+| `name`       | The user's display name, read once when the socket opens; see below      |
 | `location`   | The last `location` of the connection, or null                           |
 | `view`       | The last `view` of the connection, or null                               |
 | `selection`  | The last `selection` of the connection, or null                          |
 
-A participant has no email field. A rename shows on the user's next socket. A
+A participant has no email field. While the display name equals the
+account email, `name` holds only the part before the `@`, because only
+workspace owners and admins read emails, as the
+[platform model](./platform-model.md) says. A rename shows on the user's next
+socket. A
 socket never hears of its own connection: no list holds it, and no `join`,
 `leave` or event names it. The reader's other tabs are participants with the
 reader's `user`.

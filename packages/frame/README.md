@@ -78,10 +78,13 @@ unavailable inspection. The
 ### Canvas input
 
 A mount with `canvasInput: true` forwards modified wheel input, WebKit
-pinches, presses, canvas keys and document focus while it has a listener. Both
-adapters do this while instance usage is pending or unavailable. The canvas
-keys are the zoom keys of the canvas, and Escape and the search keys of the
-shell. With `canvasScroll: true`, or after `canvasScroll(true)` on the
+pinches, presses, canvas keys and document focus while it has a listener.
+It also reports the mouse or pen pointer in document coordinates and the
+document's scroll position as `canvas-pointer`. Both adapters do this while
+instance usage is pending or unavailable. A cross-origin mount needs a
+version 6 probe for `canvas-pointer`. The canvas keys are the zoom keys of
+the canvas, and Escape and the search keys of the shell. With
+`canvasScroll: true`, or after `canvasScroll(true)` on the
 mounted frame, the mount also forwards the plain wheel as `canvas-scroll` in
 place of the document's own scroll. A page that an earlier Mokly built with
 wire version 4 keeps its own scroll. The
@@ -191,9 +194,9 @@ of spelling them in source.
   origin. It requests instance box models and document content boxes from
   the probe.
 - [`src/adapters/earlier_probe.ts`](./src/adapters/earlier_probe.ts) — the
-  version 4 and version 3 handshakes and the check of their replies. Through
-  them `postMessageAdapter` runs a version 4 session without the plain-wheel
-  forwarding, and rejects a version 3 page with `version`.
+  earlier handshakes and the check of their replies. Through them
+  `postMessageAdapter` runs version 5 and version 4 sessions and rejects a
+  version 3 page with `version`.
 - [`src/adapters/probe_events.ts`](./src/adapters/probe_events.ts) —
   `probeFrameEvent`, which turns a validated probe event message into its
   frame event
