@@ -42,5 +42,6 @@
 - **Related:**
   - `plans/follow-ups/viewer-more-menu-targets-below-required-size.md`: the same cause. It treats a window below 768px as touch through `useCompact()`, so a wide touch tablet gets 34px pointer rows. Option C here can serve both items.
   - `plans/follow-ups/switcher-search-opens-touch-keyboard.md`: the same cause on the same screens. The width test also gives a wide touch screen the search's focus on open. The input hook of option C here is its option C, so one branch can apply both.
+  - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: a weak link. It ties the drawn strip's Move and Open to the drawn search's focus. It touches the same drawn strip, and its fix does not depend on this item.
 - **Recommendation:** A. One media rule hides the strip where no input can hover, with no script, and the task's "whose keys work" covers that narrower limit. D best protects the codebase, and it needs the user's approval.
 - **Action:** fix after merge, apply A, because a finding check found it after the branch's last fix round, and the review rule sends such a finding after the merge unless it is critical, which a Low product bug is not.

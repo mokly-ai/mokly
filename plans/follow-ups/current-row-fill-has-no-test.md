@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-26, from branch calummoore/click-on-row-ux-0nhj, review round 2.
-- **Location:** `docs/mockups/styles/product/viewer-canvas-panels.css:171-173` and `docs/protocol/cloud/folio-viewer.md:171-173`.
+- **Location:** `docs/mockups/styles/product/viewer-canvas-panels.css:177-179` and `docs/protocol/cloud/folio-viewer.md:171-173`.
 - **Reason:** The rule and its missing test were on `origin/main` before the branch that found them.
 - **Category:** Test.
 
@@ -19,5 +19,6 @@
 - **Left out:** A test that reads the rule text. It passes when the selector stops matching. Fewer than three approaches are real, because the choice is only the host.
 - **Wider fix:** None.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: a weak link. It changes the same stylesheet and the catalogue's panel spec. Its fix does not depend on this item.
 - **Recommendation:** A. It checks the shipped app with the synced stylesheet.
 - **Action:** fix after merge, apply A, because the gap is older than the branch that found it.

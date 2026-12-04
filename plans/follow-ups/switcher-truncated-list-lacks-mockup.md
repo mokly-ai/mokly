@@ -42,6 +42,7 @@
   - `plans/follow-ups/reference-search-stops-at-the-cap.md` would let the search reach references past the cap. If its server search removes the cap, these drawings are not needed. Check the order before you draw. Close this item on that ground only after the server search removes the capped state.
   - `plans/follow-ups/switcher-no-match-silent-to-screen-readers.md` announces the no-match card, the capped one at `switcher.tsx:207-216` included. Draw the capped no-match card with the announcement that item chooses, for example the status role that its option A gives the catalogue's `StateMessage`.
   - `plans/follow-ups/branchless-project-search-gives-false-hint.md`: a weak link. It changes the same no-row branch of `switcher.tsx` and names the capped no-match card as its previous example. It touches the same code, and its fix does not depend on this item.
+  - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: the new drawings with listed rows take the active reference of `SwitcherPage`, so they need the focus marks that that item chooses.
 - **Recommendation:** B. The state exists in the product, so the catalogue must draw it.
 - **Action:** ask the user, because condition 3 holds: the recommended option is Large, and no recorded user decision approves the drawing.
 

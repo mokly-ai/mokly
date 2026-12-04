@@ -40,5 +40,6 @@
 - **Related:**
   - `plans/follow-ups/app-link-modified-clicks-untested.md`: the same code. Its rendered-link test guards this item's shared rule, so this item waits for that test.
   - `plans/follow-ups/firna-dropdown-keys-ignore-modifiers.md`: a weak link. It names `rowKeyAction` at `active-row.ts:124-134` as the earlier fix of its class, modifier keys in a search field, and option A here rewrites that function. It touches the same code, and its fix does not depend on this item.
+  - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: a weak link. It cites the same switcher paragraph of `docs/protocol/cloud/viewer-chrome.md`. Its fix does not depend on this item.
 - **Recommendation:** A. It is Cal's choice of 2026-12-04, and one rule cannot drift from itself.
 - **Action:** fix after merge, apply A once the rendered-link test of `plans/follow-ups/app-link-modified-clicks-untested.md` is in place, because Cal chose on 2026-12-04 to add the shared rule after the merge.
