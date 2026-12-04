@@ -1,7 +1,5 @@
 //! Ordered caller policy shares only bounded preparation slots with workers.
 
-use std::sync::Arc;
-
 use mokly_graph::comparison_input::RetainedComparisonInput;
 use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::types::RenderGeneration;
@@ -114,10 +112,7 @@ impl ViewStream<'_> {
         let consumer: &dyn ViewConsumer = recording.as_ref().map_or(original, |consumer| consumer);
         let result = &mut self.results[route.pair];
         let warnings = result.warnings.len();
-        let admitted = prepared.equal_document
-            || (self.sink.is_some()
-                && route.before == route.after
-                && matches!(&prepared.artifacts, [Some(before), Some(after)] if Arc::ptr_eq(before, after)));
+        let admitted = prepared.equal_document;
         let artifacts = self.sink.map(|_| prepared.artifacts.clone());
         consumer.consume(result, route.key, route.before, route.after, *prepared)?;
         if let (Some(sink), Some(artifacts), Some(view)) =

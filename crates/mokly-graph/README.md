@@ -42,9 +42,10 @@ comparison, and static output can use to render documents and read resources.
 Preparation also keeps the compressed text and the digest of each bundle in
 its generation, in root order, within the bound of the
 [kept stylesheet text rules](../../docs/protocol/mokly-imported-styles-assets.md#kept-stylesheet-text).
-`Session::resource` reads a generated stylesheet from the render cache, then
-from that kept text, and only then calls the stylesheet bundler. A read of the
-kept text puts the bytes into the render cache, as a bundle does.
+`Session::resource` reads a generated stylesheet from the render cache by its
+prepared output identity, then from the kept text. On a miss it calls the
+stylesheet bundler and returns the rebuilt bytes. Reads from kept text and
+rebuilt bundles that match the prepared identity refill the cache.
 
 The [render workers and background views](./workers.md) page covers the Serve
 background pass, [comparison tasks and streams](./workers.md#comparison-tasks-and-streams),

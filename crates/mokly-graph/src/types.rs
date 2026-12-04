@@ -52,7 +52,9 @@ pub struct DocumentPlan {
 
 #[derive(Clone, Debug)]
 pub(crate) struct ResourcePlan {
+    /// Source recipe for comparison input proofs.
     pub(crate) key: NodeKey,
+    /// Delivered output identity for the shared cache and dependent documents.
     pub(crate) document_key: NodeKey,
     pub(crate) content_type: String,
     pub(crate) root: StylesheetRoot,

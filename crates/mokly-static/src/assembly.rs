@@ -166,13 +166,8 @@ impl CatalogueAssembler {
         for file in &input.viewer {
             writer.write(&file.path, &file.bytes)?;
         }
-        if let Some(usage) = documents.usage {
-            for plan in input.generation.plans().values() {
-                let usage = usage
-                    .get(&plan.route)
-                    .ok_or(InternalError::IncompleteDocuments)?;
-                assembly_views::apply_usage(model, &mut details, plan, usage);
-            }
+        if let Some(mut usage) = documents.usage {
+            assembly_views::apply_staged_usage(input.generation, &mut details, &mut usage)?;
         } else {
             assembly_views::write(input.generation, &mut details, &writer)?;
         }

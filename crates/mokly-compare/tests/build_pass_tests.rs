@@ -150,6 +150,35 @@ fn the_pass_admits_equal_documents_with_different_render_keys() {
 }
 
 #[test]
+fn a_move_keeps_shared_renders_out_of_the_one_tree_count() {
+    let fixture = Fixture::new(&[
+        ("specs/stable.page.html", BEFORE),
+        (
+            "specs/old.screen.html",
+            "---\ntitle: Move\n---\n<p>Move</p>",
+        ),
+    ]);
+    fixture.relocate("specs/old.screen.html", "specs/moved.screen.html");
+    fixture.edit(
+        "specs/moved.screen.html",
+        "---\ntitle: Move\nmovedFrom: old\n---\n<p>Move</p>",
+    );
+    let sides = prepare(&fixture);
+    let route = "stable/index.html";
+    assert_eq!(sides[0].plans()[route].key, sides[1].plans()[route].key);
+
+    let sink = Writes::default();
+    let trace = Trace::default();
+    let pass = trace.in_scope(|| run_prepared(&fixture, &sides, &sink, &Progress::default()));
+    assert_eq!(pass.unwrap().comparison.unwrap().counts.moved, 1);
+    assert_eq!(sink.shared.get(), 1);
+    assert_eq!(
+        trace.closed("review.compare-views")[0].fields["admitted_views"],
+        "0"
+    );
+}
+
+#[test]
 fn the_pass_reports_all_head_failures_when_the_base_also_fails() {
     let bad =
         |file: &str| BEFORE.replace("<p>Before</p>", &format!("<img src=\"../../{file}.svg\">"));

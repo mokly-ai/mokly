@@ -12,6 +12,7 @@ use mokly_model::public_index::True;
 use mokly_model::review::{EntryChangeReason, ReviewEntryAddress, ReviewState};
 use mokly_model::review_affected::ReviewSide;
 use mokly_model::snapshot_records::{EntryRecord, RecordVisual};
+use mokly_model::usage::CatalogueUsage;
 use mokly_model::{canonical, projection, readers, routes};
 
 use crate::assembly_pass::ViewOutput;
@@ -104,11 +105,11 @@ pub(super) fn assert_marker_and_retention(stage: StageWriter, writes: &Mutex<Wri
     let output =
         ViewOutput::new(stage, comparison.after.clone(), comparison.before.clone()).unwrap();
     write_views(&output, &before_views, &head_views);
-    let (mut stage, written) = output.finish();
+    let (mut stage, mut written) = output.finish();
     assert_eq!(stage.entries().len(), head_views.len());
-    for plan in comparison.after.plans().values() {
-        assembly_views::apply_usage(model, &mut details, plan, &written.usage[&plan.route]);
-    }
+    assembly_views::apply_staged_usage(comparison.after.as_ref(), &mut details, &mut written.usage)
+        .unwrap();
+    assert_eq!(written.usage.len(), 0);
     comparison_output::Output {
         index: &mut index,
         current_details: &mut details,
@@ -143,6 +144,15 @@ pub(super) fn assert_marker_and_retention(stage: StageWriter, writes: &Mutex<Wri
     ] {
         let detail = read(&namespace::viewer(&format!("entries/{path}.json")));
         assert_eq!(detail.views[0].same_document, expected, "{path}");
+        assert_eq!(
+            detail.views[0].usage,
+            CatalogueUsage::Ready {
+                instances: vec![],
+                slots: vec![],
+                ranges: vec![]
+            },
+            "{path}"
+        );
         assert_eq!(
             detail.detail_id,
             canonical::detail_id(&detail).unwrap(),

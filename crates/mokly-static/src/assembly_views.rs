@@ -129,7 +129,9 @@ impl Writes<'_, '_> {
             None => return Err(InternalError::IncompleteDocuments.into()),
         };
         let usage = write_document(self.writer, &plan.route, &rendered)?;
-        apply_usage(self.model, self.details, plan, usage);
+        if plan.viewport.is_some() {
+            apply_usage(self.model, self.details, plan, usage.clone());
+        }
         Ok(())
     }
 }
@@ -150,11 +152,27 @@ pub(crate) fn write_document<'a>(
     Ok(&document.usage)
 }
 
-pub(crate) fn apply_usage(
+/// Attach the staged usage of every planned view before projecting the details.
+pub(crate) fn apply_staged_usage(
+    generation: &dyn RenderGeneration,
+    details: &mut BTreeMap<String, EntryDetailV4>,
+    usage: &mut BTreeMap<String, CatalogueUsage>,
+) -> Result<()> {
+    let model = &generation.catalogue().model;
+    for plan in generation.plans().values() {
+        let usage = usage
+            .remove(&plan.route)
+            .ok_or(InternalError::IncompleteDocuments)?;
+        apply_usage(model, details, plan, usage);
+    }
+    Ok(())
+}
+
+fn apply_usage(
     model: &CatalogueModel,
     details: &mut BTreeMap<String, EntryDetailV4>,
     plan: &DocumentPlan,
-    usage: &CatalogueUsage,
+    usage: CatalogueUsage,
 ) {
     let entry = &model.entries[plan.entry];
     if let Some(detail) = details.get_mut(&entry.metadata.path)
@@ -162,6 +180,6 @@ pub(crate) fn apply_usage(
             Some(view.viewport) == plan.viewport && view.color_scheme == plan.color_scheme
         })
     {
-        view.usage = usage.clone();
+        view.usage = usage;
     }
 }

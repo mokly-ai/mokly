@@ -7,6 +7,7 @@ use crate::cache::Artifact;
 use crate::closure::{ClosureBuilder, GeneratedResources};
 use crate::error::{GraphError, Result};
 use crate::session::Session;
+use crate::stylesheet_keys;
 use crate::types::ComparisonDocument;
 use crate::workers::{DocumentWorker, ValidatedView};
 
@@ -26,26 +27,32 @@ impl GeneratedResources for Session {
         let Some(plan) = self.state.resources.get(route) else {
             return Ok(None);
         };
-        if let Some(artifact) = self.state.cache.get(&plan.key) {
+        if let Some(artifact) = self.state.cache.get(&plan.document_key) {
             return Ok(Some(artifact.bytes.clone()));
         }
-        let bytes = if let Some(bytes) = self.state.stylesheet_text.text(route) {
-            bytes
+        let (bytes, prepared) = if let Some(bytes) = self.state.stylesheet_text.text(route) {
+            (bytes, true)
         } else {
-            match self.state.stylesheets.bundle(&plan.root) {
-                Ok(bundle) => bundle.css.into_bytes(),
+            let bundle = match self.state.stylesheets.bundle(&plan.root) {
+                Ok(bundle) => bundle,
                 Err(source) => return Err(GraphError::Css { source }),
-            }
+            };
+            let prepared = stylesheet_keys::output(&bundle) == plan.document_key;
+            (bundle.css.into_bytes(), prepared)
         };
-        self.state.cache.insert(
-            plan.key.clone(),
-            Arc::new(Artifact {
-                bytes: bytes.clone(),
-                document: None,
-                fragment: None,
-                content_type: plan.content_type.clone(),
-            }),
-        );
+        // A rebuild whose output differs from the prepared identity keeps today's delivery,
+        // but it never fills the entry of that identity, which the other side can share.
+        if prepared {
+            self.state.cache.insert(
+                plan.document_key.clone(),
+                Arc::new(Artifact {
+                    bytes: bytes.clone(),
+                    document: None,
+                    fragment: None,
+                    content_type: plan.content_type.clone(),
+                }),
+            );
+        }
         Ok(Some(bytes))
     }
     fn is_document(&self, route: &str) -> bool {

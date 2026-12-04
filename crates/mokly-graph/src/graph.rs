@@ -134,7 +134,7 @@ impl Graph {
             let document_key = stylesheet_keys::output(&bundle);
             stylesheet_text.keep(&bundle.route, &bundle.css);
             self.cache.insert(
-                stylesheet_key.clone(),
+                document_key.clone(),
                 Arc::new(Artifact {
                     bytes: bundle.css.into_bytes(),
                     document: None,
