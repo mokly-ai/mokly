@@ -201,14 +201,14 @@ Report: `.context/comparison-evidence-file-cards/reports/m3-non-ui-implementor.m
 
 Depends on: 1, 2, 3
 
-- [ ] Check the cloud contract fixtures for drift with the `cloud-fixtures`
+- [x] Check the cloud contract fixtures for drift with the `cloud-fixtures`
       suite. Since #699 the fixtures embed a frozen viewer client, so this
       viewer change needs no regeneration.
-- [ ] Check the Details panel in a browser in light and dark at 320px. Save
+- [x] Check the Details panel in a browser in light and dark at 320px. Save
       the screenshots under `.context/comparison-evidence-file-cards/`.
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [x] Commit with Conventional Commits and push the branch.
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record follow-up
       items under `plans/follow-ups/` for the rest, re-review once, and
@@ -218,3 +218,13 @@ Depends on: 1, 2, 3
 - [ ] Open the pull request. Its description gives the decisions and the
       design calls of this plan with their dates, a permalink to this plan,
       and the follow-up items that the change adds.
+
+Review summary: two rounds found nine findings. Findings 2, 3 and 4 are
+fixed in `5f30008e5`, and findings 6, 7, 8 and 9 in `6cc57ed9a`. Findings 1
+and 5 wait for a later branch, in
+`plans/follow-ups/evidence-cards-keep-state-across-pages.md` and
+`plans/follow-ups/hidden-labels-copy-clipping-rule.md`.
+
+Gate: `.context/comparison-evidence-file-cards/gate-summary.md`. Screenshots:
+`.context/comparison-evidence-file-cards/shots/report/`. Review:
+`.context/reviews/calummoore/expandable-file-cards-in-comparison-ngb7/findings.md`.
