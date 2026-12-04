@@ -172,8 +172,11 @@ exercise retained recovery bytes through debug-only fault adapters.
   the render workers.
 - [`src/changes.rs`](./src/changes.rs) builds upload metadata from the
   pinned publication identity and the completed comparison.
-- [`src/comparison_files.rs`](./src/comparison_files.rs) writes the before
-  side and marks eligible views with equal render bytes before detail ids are set.
+- [`src/comparison_pass_files.rs`](./src/comparison_pass_files.rs) defines
+  `BeforeFiles`, which stages before documents and keeps the facts needed to
+  finish their generation.
+- [`src/comparison_files.rs`](./src/comparison_files.rs) writes before-side
+  resources and marks eligible views with equal render bytes before detail ids are set.
 - [`src/comparison_facts.rs`](./src/comparison_facts.rs) indexes the
   comparison's byte equality result for each before route.
 - [`src/comparison_deferred.rs`](./src/comparison_deferred.rs) keeps candidate

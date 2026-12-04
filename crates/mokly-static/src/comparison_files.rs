@@ -1,4 +1,4 @@
-//! Write the before documents and closure at their unchanged relative addresses.
+//! Write before-side resources and mark views that share their current document.
 
 use mokly_graph::error::GraphError;
 use mokly_graph::types::{DocumentPlan, RenderGeneration};
