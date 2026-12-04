@@ -3,7 +3,9 @@
 use mkc_store_interface::connect_link::{ServeSource, ServeState};
 use mkc_store_interface::connect_socket::{FinalSocketStatus, SocketClaim};
 
-use crate::fixture::{FIRST_LINK, REPLICA, SANDBOX, database, link, now, read, time, write};
+use crate::fixture::{
+    FIRST_LINK, REPLICA, SANDBOX, address, database, link, now, read, time, write,
+};
 
 #[test]
 fn release_with_final_status_requires_the_current_claim() {
@@ -14,14 +16,22 @@ fn release_with_final_status_requires_the_current_claim() {
     });
     let first = time("2026-12-04T12:00:10Z");
     assert_eq!(
-        write(store, |queries| queries
-            .claim_connect_socket(FIRST_LINK, REPLICA, first)),
+        write(store, |queries| queries.claim_connect_socket(
+            FIRST_LINK,
+            REPLICA,
+            address(),
+            first
+        )),
         Some(first),
     );
     let since = time("2026-12-04T12:00:30Z");
     assert_eq!(
-        write(store, |queries| queries
-            .claim_connect_socket(FIRST_LINK, REPLICA, since)),
+        write(store, |queries| queries.claim_connect_socket(
+            FIRST_LINK,
+            REPLICA,
+            address(),
+            since
+        )),
         Some(since),
     );
     let current = SocketClaim {

@@ -18,6 +18,10 @@ impl State {
 
     async fn maintenance_tick(&self) {
         let replica_id = self.replica_id;
+        let Some(&address) = self.address.get() else {
+            tracing::error!(%replica_id, "connect internal listener has no bound address");
+            return;
+        };
         let now = self.runtime.now();
         let stale = TimeDelta::from_std(self.timings.stale_after)
             .ok()
@@ -25,7 +29,7 @@ impl State {
             .unwrap_or(DateTime::<Utc>::MIN_UTC);
         if let Err(error) = self
             .query("write replica heartbeat", move |records| {
-                records.heartbeat(replica_id, now)
+                records.heartbeat(replica_id, address, now)
             })
             .await
         {

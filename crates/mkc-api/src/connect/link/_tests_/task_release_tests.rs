@@ -19,7 +19,7 @@ use tokio_util::task::AbortOnDropHandle;
 use unimock::{MockFn, Unimock, matching};
 
 use super::super::records::LinkRecordsMock;
-use super::super::test_support::{LINK, REPLICA, claim, guarded, held, now, state};
+use super::super::test_support::{LINK, REPLICA, address, claim, guarded, held, now, state};
 use super::HostConnection;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -44,7 +44,7 @@ async fn disconnect_releases_with_the_latest_unsaved_serve_and_branch() {
     let release_attempts = releases.clone();
     let records = Unimock::new((
         LinkRecordsMock::claim
-            .some_call(matching!(&LINK, &REPLICA, _))
+            .some_call(matching!((&LINK, &REPLICA, actual, _) if *actual == address()))
             .returns(Ok(Some(now()))),
         LinkRecordsMock::record_serve
             .each_call(matching!(_, _))

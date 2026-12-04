@@ -1,5 +1,6 @@
 //! Isolated Postgres project and connect records for store tests.
 
+use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
@@ -25,6 +26,10 @@ pub(super) const SANDBOX: Uuid = Uuid::from_u128(3);
 pub(super) const FIRST_LINK: Uuid = Uuid::from_u128(4);
 pub(super) const SECOND_LINK: Uuid = Uuid::from_u128(5);
 pub(super) const REPLICA: Uuid = Uuid::from_u128(6);
+
+pub(super) fn address() -> SocketAddr {
+    SocketAddr::from((Ipv4Addr::LOCALHOST, 8090))
+}
 
 pub(super) fn time(value: &str) -> DateTime<Utc> {
     value.parse().unwrap()

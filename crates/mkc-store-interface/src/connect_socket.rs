@@ -1,5 +1,7 @@
 //! Connect link authentication, socket ownership and status queries.
 
+use std::net::SocketAddr;
+
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::ProjectId;
 use uuid::Uuid;
@@ -37,6 +39,15 @@ pub struct LinkCheck {
     pub ended: bool,
 }
 
+/// The stored owner of an online link whose sandbox runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LinkRoute {
+    /// Replica that owns the socket.
+    pub replica_id: Uuid,
+    /// Internal address. Older replica rows can have no address.
+    pub address: Option<SocketAddr>,
+}
+
 /// Identifies one version of a link's socket ownership.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SocketClaim {
@@ -64,12 +75,15 @@ pub trait ConnectSockets {
     fn find_connect_token(&mut self, token_hash: &str) -> Result<Option<TokenLink>>;
     /// Read the lifecycle and ownership of a link by ID.
     fn check_connect_link(&mut self, link_id: Uuid) -> Result<Option<LinkCheck>>;
+    /// Find the replica of an online, current link whose sandbox runs.
+    fn find_connect_screen_route(&mut self, link_id: Uuid) -> Result<Option<LinkRoute>>;
     /// Refresh the replica heartbeat and claim a current, running link.
     /// Return the stored timestamp that identifies the claim.
     fn claim_connect_socket(
         &mut self,
         link_id: Uuid,
         replica_id: Uuid,
+        address: SocketAddr,
         now: DateTime<Utc>,
     ) -> Result<Option<DateTime<Utc>>>;
     /// Mark the link offline and save any final status values in the same statement.

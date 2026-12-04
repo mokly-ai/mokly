@@ -59,6 +59,8 @@ cloudflare:
     - 2a06:98c0::/29
     - 2c0f:f248::/32
 api:
+  connectPort: 8090
+  connectLinksPerProcess: 14
   trustedProxyHops: 3
   ingestWorkers: 8
   uploadMemoryBytes: 536870912

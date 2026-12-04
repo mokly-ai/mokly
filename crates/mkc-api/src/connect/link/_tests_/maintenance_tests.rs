@@ -2,6 +2,7 @@
 
 #![allow(clippy::unwrap_used)]
 
+use std::net::SocketAddr;
 use std::pin::pin;
 use std::sync::Arc;
 
@@ -11,11 +12,11 @@ use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
 use super::super::records::LinkRecordsMock;
-use super::super::test_support::{REPLICA, guarded, now, state};
+use super::super::test_support::{REPLICA, address, guarded, now, state};
 
 #[derive(Debug, PartialEq, Eq)]
 enum Event {
-    Heartbeat(Uuid, DateTime<Utc>),
+    Heartbeat(Uuid, SocketAddr, DateTime<Utc>),
     Sweep(DateTime<Utc>, DateTime<Utc>),
     End(DateTime<Utc>),
 }
@@ -27,9 +28,9 @@ async fn first_maintenance_tick_writes_heartbeat_then_sweeps_and_ends() {
     let sweep = events.clone();
     let records = Unimock::new((
         LinkRecordsMock::heartbeat
-            .some_call(matching!(_, _))
-            .answers_arc(Arc::new(move |_, id, at| {
-                heartbeat.send(Event::Heartbeat(id, at)).unwrap();
+            .some_call(matching!(_, _, _))
+            .answers_arc(Arc::new(move |_, id, address, at| {
+                heartbeat.send(Event::Heartbeat(id, address, at)).unwrap();
                 Ok(())
             })),
         LinkRecordsMock::sweep_stale
@@ -49,7 +50,7 @@ async fn first_maintenance_tick_writes_heartbeat_then_sweeps_and_ends() {
     let state = state(records);
     let mut task = pin!(state.maintain());
     for event in [
-        Event::Heartbeat(REPLICA, now()),
+        Event::Heartbeat(REPLICA, address(), now()),
         Event::Sweep("2026-12-04T11:58:30Z".parse().unwrap(), now()),
         Event::End(now()),
     ] {

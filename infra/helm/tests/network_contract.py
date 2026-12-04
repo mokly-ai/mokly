@@ -55,6 +55,21 @@ def allows(documents, workload, direction, port, *, peer=None, namespace=NAMESPA
     return False
 
 
+def check_connect_network(documents, port):
+    for direction in ("ingress", "egress"):
+        policy = resource(documents, "NetworkPolicy", f"api-connect-{direction}")
+        assert "helm.sh/hook" not in policy["metadata"].get("annotations", {})
+    for target in ("api", "catalogue", "app", "maintenance", "unknown"):
+        for source in ("api", "catalogue", "app", "maintenance", "unknown"):
+            for namespace in (NAMESPACE, "mkc-preview-pr-43", "default", "mkc-preview-system"):
+                expected = target == "api" and source in ("api", "catalogue") and namespace == NAMESPACE
+                for workload, direction, peer in ((target, "Ingress", source), (source, "Egress", target)):
+                    assert allows(documents, workload, direction, port, peer=peer, namespace=namespace,
+                                  address="10.24.1.2") == expected, (target, source, namespace, direction)
+    for address in ("130.211.0.1", "35.191.0.1", "192.0.2.1"):
+        assert not allows(documents, "api", "Ingress", port, address=address)
+
+
 def check_network(documents):
     deny = resource(documents, "NetworkPolicy", "mokly-cloud")["spec"]
     assert deny == {"podSelector": {}, "policyTypes": ["Ingress", "Egress"]}

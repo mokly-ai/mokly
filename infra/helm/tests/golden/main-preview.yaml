@@ -1,4 +1,42 @@
 ---
+# Source: mokly-cloud/templates/network-connect.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-connect-ingress
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: api }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [api, catalogue]
+      ports: [{ protocol: TCP, port: 8090 }]
+
+---
+# Source: mokly-cloud/templates/network-connect.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-connect-egress
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [api, catalogue]
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: api }
+      ports: [{ protocol: TCP, port: 8090 }]
+
+---
 # Source: mokly-cloud/templates/scaling.yaml
 apiVersion: policy/v1
 kind: PodDisruptionBudget
@@ -92,6 +130,21 @@ spec:
     - { name: http, port: 80, targetPort: http }
 
 ---
+# Source: mokly-cloud/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-connect
+  annotations:
+    cloud.google.com/neg: '{"ingress": true}'
+    cloud.google.com/backend-config: '{"default": "api-connect"}'
+spec:
+  type: ClusterIP
+  selector: { app.kubernetes.io/name: api }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+
+---
 # Source: mokly-cloud/templates/workloads.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -162,11 +215,19 @@ spec:
               drop: [ALL]
           ports:
             - { name: http, containerPort: 8080 }
+            - { name: connect, containerPort: 8090 }
           env:
             - name: MALLOC_ARENA_MAX
               value: "2"
             - name: MKC_BIND
               value: "0.0.0.0:8080"
+            - name: MKC_POD_IP
+              valueFrom:
+                fieldRef: { fieldPath: status.podIP }
+            - name: MKC_CONNECT_INTERNAL_ADDRESS
+              value: "$(MKC_POD_IP):8090"
+            - name: MKC_CONNECT_LINKS_PER_PROCESS
+              value: "14"
             - name: MKC_ENV
               value: production
             - name: MKC_DATABASE_URL
@@ -913,6 +974,12 @@ spec:
               service:
                 name: api-live
                 port: { name: http }
+          - path: /v1/connect/*
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: api-connect
+                port: { name: http }
           - path: /*
             pathType: ImplementationSpecific
             backend:
@@ -998,6 +1065,24 @@ apiVersion: cloud.google.com/v1
 kind: BackendConfig
 metadata:
   name: api-live
+spec:
+  securityPolicy:
+    name: "mkc-main-preview"
+  timeoutSec: 3600
+  connectionDraining: { drainingTimeoutSec: 30 }
+  healthCheck:
+    type: HTTP
+    requestPath: "/v1/health"
+    port: 8080
+    checkIntervalSec: 10
+    timeoutSec: 5
+
+---
+# Source: mokly-cloud/templates/services.yaml
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: api-connect
 spec:
   securityPolicy:
     name: "mkc-main-preview"

@@ -35,6 +35,13 @@ capabilities:
   value: "2"
 - name: MKC_BIND
   value: {{ printf "0.0.0.0:%v" .Values.api.port | quote }}
+- name: MKC_POD_IP
+  valueFrom:
+    fieldRef: { fieldPath: status.podIP }
+- name: MKC_CONNECT_INTERNAL_ADDRESS
+  value: {{ printf "$(MKC_POD_IP):%d" (int .Values.api.connectPort) | quote }}
+- name: MKC_CONNECT_LINKS_PER_PROCESS
+  value: {{ printf "%d" (int .Values.api.connectLinksPerProcess) | quote }}
 - name: MKC_ENV
   value: {{ ternary "preview" "production" (hasPrefix "preview-pr-" (include "mkc.environment" .)) }}
 {{ include "mkc.databaseEnv" (dict "root" . "identity" "api") }}

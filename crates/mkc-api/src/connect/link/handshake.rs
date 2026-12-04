@@ -1,6 +1,7 @@
 //! Authenticate and accept a WebSocket upgrade before starting the host role.
 
-use std::sync::Arc;
+use std::net::SocketAddr;
+use std::sync::{Arc, OnceLock};
 
 use axum::body::Body;
 use axum::extract::Request;
@@ -21,8 +22,12 @@ use tokio_util::task::TaskTracker;
 use uuid::Uuid;
 
 use super::error::{ScreenError, UpgradeError, UpgradeErrorResultExt};
+use super::internal::{InternalScreenBindError, InternalScreenServer};
 use super::records::{LinkRecords, StoreLinkRecords};
-use super::{LinkListener, LinkTimings, RunnerHandler, State};
+use super::registry::Registry;
+use super::{
+    LinkListener, LinkListenerOptions, ReplicaScreenClient, RunnerHandler, ScreenRequest, State,
+};
 
 const WEBSOCKET_GUID: &[u8] = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
@@ -38,7 +43,8 @@ impl ConnectLinkListener {
         runtime: Arc<dyn Runtime>,
         replica_id: Uuid,
         host: Arc<dyn Host>,
-        timings: LinkTimings,
+        replica_client: Arc<dyn ReplicaScreenClient>,
+        options: LinkListenerOptions,
         runner: Option<Arc<dyn RunnerHandler>>,
     ) -> Self {
         Self::new(
@@ -46,7 +52,8 @@ impl ConnectLinkListener {
             runtime,
             replica_id,
             host,
-            timings,
+            replica_client,
+            options,
             runner,
         )
     }
@@ -56,7 +63,8 @@ impl ConnectLinkListener {
         runtime: Arc<dyn Runtime>,
         replica_id: Uuid,
         host: Arc<dyn Host>,
-        timings: LinkTimings,
+        replica_client: Arc<dyn ReplicaScreenClient>,
+        options: LinkListenerOptions,
         runner: Option<Arc<dyn RunnerHandler>>,
     ) -> Self {
         Self {
@@ -64,10 +72,12 @@ impl ConnectLinkListener {
                 records,
                 runtime,
                 replica_id,
+                address: OnceLock::new(),
                 host,
-                timings,
+                replica_client,
+                timings: options.timings,
                 runner,
-                registry: Default::default(),
+                registry: Arc::new(Registry::new(options.links_per_process)),
                 tasks: TaskTracker::new(),
                 stopping: CancellationToken::new(),
             }),
@@ -76,6 +86,13 @@ impl ConnectLinkListener {
 }
 
 impl LinkListener for ConnectLinkListener {
+    fn bind_internal(
+        &self,
+        address: SocketAddr,
+    ) -> BoxFuture<'_, Result<InternalScreenServer, InternalScreenBindError>> {
+        Box::pin(self.state.clone().bind_internal(address))
+    }
+
     fn upgrade(&self, mut request: Request) -> BoxFuture<'_, Result<Response, UpgradeError>> {
         Box::pin(async move {
             let (key, token) = validate(&request)?;
@@ -94,6 +111,7 @@ impl LinkListener for ConnectLinkListener {
                 .extensions_mut()
                 .remove::<OnUpgrade>()
                 .ok_or_else(|| UpgradeError::internal(MissingUpgrade))?;
+            let admission = self.state.registry.admit(&self.state.tasks)?;
             let mut response = Response::new(Body::empty());
             *response.status_mut() = StatusCode::SWITCHING_PROTOCOLS;
             response
@@ -105,9 +123,7 @@ impl LinkListener for ConnectLinkListener {
             response
                 .headers_mut()
                 .insert(header::SEC_WEBSOCKET_ACCEPT, accept);
-            self.state
-                .tasks
-                .spawn(self.state.clone().run_socket(upgrade, row));
+            tokio::spawn(self.state.clone().run_socket(upgrade, row, admission));
             Ok(response)
         })
     }
@@ -115,7 +131,7 @@ impl LinkListener for ConnectLinkListener {
     fn screen(
         &self,
         link_id: Uuid,
-        request: Request<LinkBody>,
+        request: ScreenRequest,
     ) -> BoxFuture<'_, Result<Response<LinkBody>, ScreenError>> {
         Box::pin(self.state.screen(link_id, request))
     }
@@ -193,3 +209,7 @@ fn accept_key(key: &str) -> Result<HeaderValue, UpgradeError> {
 #[cfg(test)]
 #[path = "_tests_/handshake_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "_tests_/admission_tests.rs"]
+mod admission_tests;

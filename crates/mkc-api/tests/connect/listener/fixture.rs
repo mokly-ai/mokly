@@ -1,6 +1,7 @@
 //! Test-only upgrade route, machine probes and real database state waits.
 
 use std::future::Future;
+use std::io;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -14,10 +15,12 @@ use axum::routing::get;
 use chrono::TimeDelta;
 use futures_util::future::BoxFuture;
 use mkc_api::connect::link::{
-    ConnectLinkListener, LinkListener, LinkTimings, RunnerHandler, UpgradeError,
+    ConnectLinkListener, HyperReplicaScreenClient, LinkListener, LinkListenerOptions, LinkTimings,
+    RunnerHandler, UpgradeError,
 };
 use mkc_api::connect::service::ConnectApi;
 use mkc_api::connect::views::LinkGrant;
+use mkc_api::error::ApiError;
 use mkc_auth::runtime::RuntimeMock;
 use mkc_store_interface::connect_link::LinkState;
 use mkc_store_interface::store::Callback;
@@ -30,6 +33,7 @@ use mokly_link::socket::{Close, CloseCode, LinkEnd, Socket};
 use mokly_link::wire::Branch;
 use mokly_link::wire::exchange::{DialTarget, ExchangeAnswer, ExchangeEndpoint};
 use mokly_link::wire::status::ServeState;
+use rpc_error::RpcError;
 use serde_json::json;
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
@@ -49,6 +53,8 @@ const GUARD: Duration = Duration::from_secs(10);
 pub(super) struct Server {
     address: SocketAddr,
     pub(super) listener: Arc<dyn LinkListener>,
+    pub(super) internal_address: SocketAddr,
+    pub(super) internal: AbortOnDropHandle<io::Result<()>>,
     _serving: AbortOnDropHandle<()>,
 }
 
@@ -57,6 +63,15 @@ impl Server {
         database: &Harness,
         replica: Uuid,
         runner: Option<Arc<dyn RunnerHandler>>,
+    ) -> Self {
+        Self::start_with_capacity(database, replica, runner, 8).await
+    }
+
+    pub(super) async fn start_with_capacity(
+        database: &Harness,
+        replica: Uuid,
+        runner: Option<Arc<dyn RunnerHandler>>,
+        links_per_process: usize,
     ) -> Self {
         let bound = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = bound.local_addr().unwrap();
@@ -75,13 +90,23 @@ impl Server {
             Arc::new(runtime),
             replica,
             Arc::new(LinkHost),
-            LinkTimings {
-                check: Duration::from_millis(100),
-                retry: Duration::from_millis(100),
-                ..LinkTimings::default()
+            Arc::new(HyperReplicaScreenClient::default()),
+            LinkListenerOptions {
+                timings: LinkTimings {
+                    check: Duration::from_millis(100),
+                    retry: Duration::from_millis(100),
+                    ..LinkTimings::default()
+                },
+                links_per_process,
             },
             runner,
         ));
+        let internal = listener
+            .bind_internal("127.0.0.1:0".parse().unwrap())
+            .await
+            .unwrap();
+        let internal_address = internal.address;
+        let internal = AbortOnDropHandle::new(tokio::spawn(internal.serve));
         let router = Router::new()
             .route(LINK_PATH, get(upgrade))
             .with_state(listener.clone());
@@ -91,6 +116,8 @@ impl Server {
         Self {
             address,
             listener,
+            internal_address,
+            internal,
             _serving: serving,
         }
     }
@@ -149,6 +176,7 @@ async fn upgrade(State(listener): State<Arc<dyn LinkListener>>, request: Request
         Ok(response) => response,
         Err(UpgradeError::InvalidRequest) => StatusCode::BAD_REQUEST.into_response(),
         Err(UpgradeError::TokenRefused) => StatusCode::UNAUTHORIZED.into_response(),
+        Err(UpgradeError::Unavailable) => RpcError::from(ApiError::Unavailable).into_response(),
         Err(UpgradeError::Internal(_)) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
 }
@@ -156,7 +184,7 @@ async fn upgrade(State(listener): State<Arc<dyn LinkListener>>, request: Request
 pub(super) struct Peer {
     pub(super) closer: LinkCloser,
     pub(super) task: AbortOnDropHandle<LinkEnd>,
-    pub(super) screen: mpsc::UnboundedReceiver<ScreenRequest>,
+    pub(super) screen: mpsc::UnboundedReceiver<SeenScreenRequest>,
     pub(super) runners: mpsc::UnboundedReceiver<RunnerChannel>,
 }
 
@@ -173,14 +201,14 @@ impl Peer {
     }
 }
 
-pub(super) struct ScreenRequest {
+pub(super) struct SeenScreenRequest {
     pub(super) method: Method,
     pub(super) uri: Uri,
     pub(super) headers: HeaderMap,
 }
 
 struct Probe {
-    requests: mpsc::UnboundedSender<ScreenRequest>,
+    requests: mpsc::UnboundedSender<SeenScreenRequest>,
     channels: mpsc::UnboundedSender<RunnerChannel>,
 }
 
@@ -190,7 +218,7 @@ impl MachineHandler for Probe {
         request: Request<LinkBody>,
     ) -> BoxFuture<'static, axum::http::Response<LinkBody>> {
         let (parts, body) = request.into_parts();
-        let _ = self.requests.send(ScreenRequest {
+        let _ = self.requests.send(SeenScreenRequest {
             method: parts.method,
             uri: parts.uri,
             headers: parts.headers,
