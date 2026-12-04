@@ -8,6 +8,7 @@ import { pullRequest } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
 import { readyDetail } from "./pill";
+import type { AgentAccess } from "./published-viewer";
 import { StageUnpublishedPullRequest } from "./pull-request-stage";
 import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta, SlotPullRequest } from "./slots";
@@ -37,6 +38,7 @@ export function PullRequestPage({
   screen,
   stage,
   account,
+  access,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -48,6 +50,11 @@ export function PullRequestPage({
   stage?: ReactNode;
   /** Who the bar calls the reader, when it is not Cal. */
   account?: AccountLabel;
+  /**
+   * What the reader has of the agents panel, which is all by default. Both
+   * bars draw New branch's + for a reader who can start a branch.
+   */
+  access?: AgentAccess;
 }) {
   const title = pull.number + " " + pull.title;
   const body = stage ?? stageBody(state, <StageUnpublishedPullRequest />);
@@ -64,6 +71,7 @@ export function PullRequestPage({
       <ViewerScreen
         {...shared}
         published
+        {...(access === undefined ? {} : { access })}
         view="changes"
         publishedSubject={{
           label: title,
@@ -80,7 +88,12 @@ export function PullRequestPage({
     <ViewerScreen
       {...shared}
       publication={
-        <PullRequestSlot viewport={viewport} pull={pull} meta={current} />
+        <PullRequestSlot
+          viewport={viewport}
+          pull={pull}
+          meta={current}
+          newBranch={(access ?? "start") === "start"}
+        />
       }
     >
       {body}

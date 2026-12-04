@@ -1,17 +1,18 @@
 # Architecture
 
-Status: The API stores agent sessions and serves their routes, but no session runs an agent yet. The [model gateway milestone](../../plans/agents-panel.md#milestone-8-model-gateway) the gateway, the [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) the session sandbox, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, the [Publish to the branch milestone](../../plans/agents-panel.md#milestone-14-publish-to-the-branch) the commits of Publish, and the [usage pools and overage milestone](../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) the usage ledger.
+Status: The API stores agent branches and their sessions and serves their routes, but no branch has a sandbox and no session runs Claude yet. The [model gateway milestone](../../plans/agents-panel.md#milestone-8-model-gateway) adds the gateway, the [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) the branch sandbox, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, the [GitHub access milestone](../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the members' GitHub tokens in turns, the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server, and the [usage pools and overage milestone](../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) the usage ledger.
 
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
 publishes each branch's exported catalogue, hosts the viewer, posts a GitHub
 check with the Changes count, can build the catalogue itself in a
-one-shot sandbox, and runs agent sessions that change a branch's mockups from
-the viewer. This doc describes the components, the responsibility of
-each, the boundaries between them, and the flow of data across those
-boundaries. It does not describe modules, files, or functions: those live in
-each crate or package `README.md` under `### Key Code`. The requirements at
-every boundary live in the [protocol docs](../protocol/cloud/README.md).
+one-shot sandbox, and runs an agent that changes a project's mockups on a
+branch of its own, from the viewer. This doc describes the components, the
+responsibility of each, the boundaries between them, and the flow of data
+across those boundaries. It does not describe modules, files, or functions:
+those live in each crate or package `README.md` under `### Key Code`. The
+requirements at every boundary live in the
+[protocol docs](../protocol/cloud/README.md).
 
 ## Components
 
@@ -25,10 +26,10 @@ every boundary live in the [protocol docs](../protocol/cloud/README.md).
 | API              | The `mkc-api` Rust binary                                                                                       | Accounts, sessions, workspaces, projects, GitHub integration, publication ingest, viewer reads, billing, and the workers    |
 | Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves a ready publication on that publication's own host, with exact bytes except the frame probe                          |
 | Build sandbox    | A one-shot E2B sandbox per build attempt, from the environment's released build template                        | Checks out the head commit and runs the consumer's own `mokly publish` with a build-scoped token                            |
-| Session sandbox  | An E2B sandbox per agent session, from the session template, paused while nobody uses it                        | Runs `mokly connect` with the agent runner and Mokly serve on the session's branch                                          |
+| Branch sandbox   | An E2B sandbox per agent branch, from the branch sandbox template, paused while idle                            | Runs `mokly connect` with the agent runner, Mokly serve, the Mokly MCP server, `git` and `gh` on the agent branch           |
 | Database         | Postgres, one database per environment                                                                          | The platform, publication, GitHub, and billing records, and the durable queues the workers drain                            |
 | Blob storage     | A GCS bucket per stable environment, a prefix of the shared preview bucket per PR preview, or a local directory | The content-addressed publication files, deduplicated within a project                                                      |
-| Providers        | GitHub, Stripe, Postmark, E2B, Cloudflare, GCP, Anthropic, OpenAI                                               | Identity and check runs, payments, email delivery, sandboxes, DNS and edge delivery, the cluster, cloud storage, and models |
+| Providers        | GitHub, Stripe, Postmark, E2B, Cloudflare, GCP, Anthropic                                                       | Identity and check runs, payments, email delivery, sandboxes, DNS and edge delivery, the cluster, cloud storage, and models |
 
 The producer and the viewer are the open-source Mokly packages of this
 repository, which the cloud uses from the workspace, not from published
@@ -53,8 +54,8 @@ publication service owns upload attempts, ready publications, branch
 aliases, access grants, retention, blob collection, the check outbox, and
 cloud builds with their attempts, logs, and build-scoped tokens; the billing
 service owns customers, subscriptions, seat commands, and plan entitlements;
-the agent session service owns agent sessions, their events, the agent
-logins, and the usage ledger of the agent pools.
+the agent session service owns agent branches, their sessions and the
+sessions' events, the agent logins, and the usage ledger of the agent pools.
 
 The same process runs the workers that drain the durable queues in the
 database: the GitHub delivery worker that applies webhook deliveries, the
@@ -98,20 +99,25 @@ around it.
 
 ### Agent sessions
 
-An agent session runs `agent-runner` of the public
+An agent branch is a branch that Mokly makes from a member's first message.
+Its branch sandbox runs `agent-runner` of the public
 [`Firna-AI/agent-runner`](https://github.com/Firna-AI/agent-runner) repository
-in a session sandbox, beside Mokly serve on the session's branch.
+beside Mokly serve, the Mokly MCP server, `git` and `gh` on the agent branch.
+Each session of the branch is a runner thread in that one sandbox.
 `mokly connect`, the outbound link of the Mokly CLI that a separate plan
-defines, carries the runner protocol and the session's screen requests between
+defines, carries the runner protocol and the branch's screen requests between
 the sandbox and the API. A command that any API replica takes reaches the
-runner of the session. The API serves the model gateway, the
+runner of the branch's sandbox. The API serves the model gateway, the
 `runner-sidecar` gateway of agent-runner, on a Kubernetes Service of its own:
 the sandbox holds only a turn token, and the gateway adds the stored login to
-each model request and meters the answers on Mokly credits. Publish commits to
-the branch through the GitHub API from the API, never from the sandbox. The
-app shows the session in the Agent tab of the viewer's right panel, and a session host on
-the catalogue domain serves the session's screens through the link. A
-reconciler destroys each orphaned session sandbox. The
+each model request and meters the answers on Mokly credits. The API also
+keeps each member's GitHub user token, and in a turn the runner's Git
+credential helper gets the turn starter's token from the API, so the agent
+commits and pushes with `git` and `gh`. Outside a turn, the sandbox has no
+GitHub access. The app shows the branch's sessions in the Agent tab of the
+viewer's right panel, and a session host on the catalogue domain serves the
+branch's live screens through the link. A reconciler destroys each sandbox
+that no agent branch holds. The
 [agent sessions contract](../protocol/cloud/agent-sessions.md) holds the
 requirements.
 
@@ -128,8 +134,8 @@ requirements.
 Published catalogues are user-authored HTML, so they are served only from
 the catalogue origin. The app and the API never serve publication files, and
 the viewer loads screen frames and catalogue data from the catalogue origin.
-The screens of an agent session are user content too, so a session host on
-the catalogue domain serves them.
+The live screens of an agent branch are user content too, so a session host
+on the catalogue domain serves them.
 The router sits in front of the public origin only: it passes the site's
 declared paths to Pages and proxies every other path to the app workload,
 and it holds no state. The API and the catalogue origins are reached
@@ -223,6 +229,7 @@ holds the preview lifecycle requirements.
   [Cloud build sandbox](../protocol/cloud/cloud-build-sandbox.md), and
   [Cloud build API](../protocol/cloud/cloud-build-api.md).
 - [Agent sessions](../protocol/cloud/agent-sessions.md),
+  [Branch sandboxes](../protocol/cloud/agent-sessions-sandbox.md),
   [Agent logins](../protocol/cloud/agent-logins.md),
   [Model gateway](../protocol/cloud/model-gateway.md), and
   [Agent usage](../protocol/cloud/agent-usage.md).

@@ -1,23 +1,29 @@
 import type { ReactNode } from "react";
 
 import { ErrorDetails } from "../../../components/error-details";
-import type { AgentStep, ChangedFile } from "../../../fixtures/agent-session";
+import { agentCopy } from "../../../fixtures/agent-copy";
+import type {
+  ReplyPart,
+  ToolCall,
+  ToolKind,
+} from "../../../fixtures/agent-session";
 import { AgentGlyph } from "../agent-icons";
-import type { AgentGlyphName } from "../agent-icons";
+import { Pending } from "../page-parts";
 
 /**
  * The parts of a session's log, in the order a turn adds them: the member's
- * message, the steps that the agent reports, a diff for each file that it
- * changed, its reply, and a result that Publish adds. The log reads top to
- * bottom, as the runner's events arrive.
+ * message, the work that the agent reports as one group of tool calls and
+ * messages, and its reply. `agent-files.tsx` draws the turn's foot, its time
+ * with a chip for each changed file. The log reads top to bottom, as the
+ * runner's events arrive.
  */
 
-/** A line of the session's own, such as where it started, in muted mono. */
+/** A line of the log's own, such as a stopped turn's note, in muted ink. */
 export function AgentNote({ children }: { children: ReactNode }) {
   return <p className="fo-agent-note">{children}</p>;
 }
 
-/** The member's message. */
+/** The member's message: an ink bubble at the log's end. */
 export function AgentPrompt({
   who,
   children,
@@ -34,138 +40,143 @@ export function AgentPrompt({
   );
 }
 
-/** The glyph of a step: done, or running while the turn works on it. */
-function stepGlyph(running: boolean): AgentGlyphName {
-  return running ? "running" : "done";
-}
-
-/**
- * The steps the agent reported, each its verb and its file in mono. The last
- * one runs while the turn works.
- */
-export function AgentSteps({
-  steps,
-  running,
-}: {
-  steps: readonly AgentStep[];
-  running?: AgentStep;
-}) {
-  const rows = running === undefined ? steps : [...steps, running];
-  return (
-    <ul className="fo-agent-steps" aria-label="Steps">
-      {rows.map((step, index) => {
-        const live = running !== undefined && index === rows.length - 1;
-        return (
-          <li
-            key={step.verb + step.target}
-            className="fo-agent-step"
-            data-running={live ? "" : undefined}
-          >
-            <AgentGlyph name={stepGlyph(live)} size={14} />
-            <span>
-              {step.verb} <code>{step.target}</code>
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+/** One line of the agent's text, with the names in it in mono. */
+function ReplyLine({ parts }: { parts: readonly ReplyPart[] }) {
+  return parts.map((part, index) =>
+    typeof part === "string" ? (
+      part
+    ) : (
+      <code key={index} className="fo-agent-code-name">
+        {part.code}
+      </code>
+    ),
   );
 }
 
-/** The added and the removed lines of a diff, as its head counts them. */
-function counts(file: ChangedFile): { added: number; removed: number } {
-  return {
-    added: file.lines.filter(([kind]) => kind === "add").length,
-    removed: file.lines.filter(([kind]) => kind === "del").length,
-  };
-}
-
 /**
- * One changed file: its path and its counts above the lines of its diff, an
- * added line on the signal tint and a removed one on the danger tint. A line
- * longer than the panel ends in an ellipsis.
+ * The agent's text in the log: a paragraph, and the points under it. The
+ * screen reader hears the agent's name first.
  */
-export function FileDiff({ file }: { file: ChangedFile }) {
-  const { added, removed } = counts(file);
-  return (
-    <section className="fo-agent-diff" aria-label={file.path}>
-      <div className="fo-agent-diff-head">
-        <code className="fo-agent-diff-path">{file.path}</code>
-        <span className="fo-agent-diff-counts">
-          <span className="fo-agent-diff-added">+{added}</span>
-          <span className="fo-agent-diff-removed">−{removed}</span>
-          <span className="fo-sr-only">
-            , {added} added, {removed} removed
-          </span>
-        </span>
-      </div>
-      <pre className="fo-agent-diff-lines">
-        {file.lines.map(([kind, text], index) => (
-          <code
-            key={index}
-            className={"fo-agent-diff-line fo-agent-diff-" + kind}
-          >
-            {text}
-          </code>
-        ))}
-      </pre>
-    </section>
-  );
-}
-
-/** The agent's reply beside its mark, while it streams or once it is done. */
-export function AgentReply({
+export function AgentText({
   agent,
-  children,
+  text,
+  points = [],
 }: {
   agent: string;
-  children: ReactNode;
+  text: string;
+  points?: readonly (readonly ReplyPart[])[];
 }) {
   return (
-    <div className="fo-agent-reply">
-      <span className="fo-agent-mark">
-        <AgentGlyph name="agent" size={14} />
-      </span>
-      <div className="fo-agent-reply-body">
+    <div className="fo-agent-text">
+      <p>
         <span className="fo-sr-only">{agent}: </span>
-        {children}
-      </div>
+        {text}
+      </p>
+      {points.length > 0 && (
+        <ul>
+          {points.map((point, index) => (
+            <li key={index}>
+              <ReplyLine parts={point} />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
 
-/** One paragraph of a reply; a reply that still streams ends in a caret. */
-export function ReplyText({
-  streaming = false,
-  children,
+/** The kinds of tool that some calls used, each once, in the order of use. */
+export function kindsOf(calls: readonly ToolCall[]): ToolKind[] {
+  return [...new Set(calls.map((call) => call.kind))];
+}
+
+/**
+ * A turn's work in one group: a disclosure that counts the tool calls and
+ * the messages, with the glyph of each kind of tool. It is open while the
+ * turn runs, and lists the calls so far, the last of which runs.
+ */
+export function AgentWork({
+  calls,
+  messages,
+  kinds,
+  rows,
 }: {
-  streaming?: boolean;
-  children: ReactNode;
+  calls: number;
+  messages: number;
+  kinds: readonly ToolKind[];
+  /** The calls that an open group lists. Without them, the group is closed. */
+  rows?: readonly ToolCall[];
 }) {
   return (
-    <p className="fo-agent-reply-text">
-      {children}
-      {streaming && <span className="fo-agent-caret" aria-hidden="true" />}
+    <details className="fo-agent-work" open={rows !== undefined}>
+      <summary className="fo-agent-work-line">
+        <AgentGlyph name="disclosure" size={14} />
+        <span>{agentCopy.work(calls, messages)}</span>
+        <span className="fo-agent-work-kinds">
+          {kinds.map((kind) => (
+            <AgentGlyph key={kind} name={kind} size={13} />
+          ))}
+        </span>
+      </summary>
+      {rows !== undefined && (
+        <ul className="fo-agent-calls">
+          {rows.map((call) => (
+            <li key={call.verb + call.target} className="fo-agent-call">
+              <AgentGlyph name={call.kind} size={13} />
+              <span className="fo-agent-call-verb">{call.verb}</span>
+              <code className="fo-agent-call-target">{call.target}</code>
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
+  );
+}
+
+/** The line that ends a running turn: Working, and how long it has run. */
+export function AgentWorking({ time }: { time: string }) {
+  return (
+    <p className="fo-agent-working" role="status">
+      <AgentGlyph name="running" size={14} />
+      <span className="fo-agent-working-label">{agentCopy.working}</span>
+      <span className="fo-agent-time">{time}</span>
     </p>
   );
 }
 
-/** What Publish did, with its glyph and the link to it on GitHub. */
-export function AgentEvent({
-  glyph,
-  children,
-  link,
+/**
+ * The start of the branch's sandbox: Starting the sandbox, then its steps,
+ * done up to the one that runs, which the wait names, and the ones after it
+ * waiting their turn.
+ */
+export function StartSteps({
+  steps,
+  running,
 }: {
-  glyph: AgentGlyphName;
-  children: ReactNode;
-  link?: ReactNode;
+  steps: readonly string[];
+  running: number;
 }) {
+  const state = (index: number) =>
+    index < running ? "done" : index === running ? "running" : "next";
   return (
-    <div className="fo-agent-event" role="status">
-      <AgentGlyph name={glyph} size={14} />
-      <span className="fo-agent-event-text">{children}</span>
-      {link}
-    </div>
+    <Pending label={agentCopy.starting}>
+      {(name) => (
+        <div className="fo-agent-start">
+          <p className="fo-agent-start-title">
+            <AgentGlyph name="running" size={14} />
+            {name}
+          </p>
+          <ol className="fo-agent-start-steps">
+            {steps.map((step, index) => (
+              <li key={step} data-step={state(index)}>
+                <AgentGlyph name={state(index)} size={13} />
+                {step}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </Pending>
   );
 }
 

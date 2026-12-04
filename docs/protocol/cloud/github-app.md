@@ -1,19 +1,22 @@
 # GitHub App
 
-Status: The App still requests Contents read, and Publish makes no commit yet. The [Publish to the branch milestone](../../../plans/agents-panel.md#milestone-14-publish-to-the-branch) requests Contents write and adds the commits.
+Status: The App still requests Contents read, and the `push` handler marks no agent branch as on GitHub yet. The [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) requests Contents write in the App registration, for the pushes of agent branches, and the [Open pull request milestone](../../../plans/agents-panel.md#milestone-34-open-pull-request) marks each agent branch that reaches GitHub.
 
 The GitHub App gives Mokly Cloud sign-in identity, installation linking,
-repository state, webhooks, check runs and the commits of Publish. The [architecture](../../architecture/cloud.md)
+repository state, webhooks, check runs, and the GitHub access of agent
+branches. The [architecture](../../architecture/cloud.md)
 places the provider and delivery components. [Changes check](./changes-check.md)
 consumes the check-run and repository-state contracts below.
 [GitHub App requests](./github-app-requests.md) owns the provider requests,
-the token cache, and the commits and pull requests of Publish.
+the token cache, and the GitHub access of agent branches.
 
 ## Registration And Permissions
 
 Register one App per deployment. Repository permissions are Checks **write**,
 Contents **write**, Metadata **read**, and Pull requests **write**. Contents
-write lets Publish commit to the branch of an agent session. Organization
+write and Pull requests write let a member's user token push an
+[agent branch](./agent-sessions.md#agent-branches) and open its pull request.
+A user token can push only where both the App and the member can write. Organization
 Members **read** verifies that the connecting user administers the GitHub
 organization. Account Email addresses **read** supplies verified primary email
 for [sign-in](./github-sign-in.md). Subscribe to `installation`,
@@ -85,8 +88,10 @@ each environment's state.
    "Installation already belongs to another workspace". A workspace may hold
    several installations, but an installation belongs to at most one workspace.
    The organization-kind `integrations` row is no longer written or read. The
-   user-kind row written by GitHub sign-in is unchanged. Provider tokens are
-   discarded after use.
+   user-kind row written by GitHub sign-in is unchanged. The installation flow
+   discards its provider tokens after use. Only
+   [GitHub sign-in](./github-sign-in.md#web-flow) keeps a user token, for
+   agent turns.
 
 Workspace reads expose the installation summary defined in
 [Platform model](./platform-model.md#entities). Reads require a session and
@@ -184,7 +189,10 @@ restricted database records and use GitHub's redelivery UI for recovery.
 check name and `filter=all` to recover uncertain creates.
 [Cloud builds](./cloud-builds.md#triggers) schedule in the `push` and
 `pull_request` durable-effect transaction after reconciliation. The scheduler
-reads the reference stored by that transaction, never payload head data.
+reads the reference stored by that transaction, never payload head data. A
+`push` that names an [agent branch](./agent-sessions.md#agent-branches) also
+marks that branch as on GitHub, so that the branch offers
+[Open pull request](./agent-sessions.md#open-pull-request).
 `repository` `edited` reconciles the current installation snapshot, including
 a changed default branch. PR reads retain nullable head and base repository
 IDs; a deleted head repository stays null and fails the fork rule.

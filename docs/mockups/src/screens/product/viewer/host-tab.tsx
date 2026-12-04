@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { CanvasIcon } from "@mokly/ui/icons";
 import type { PanelTab } from "@mokly/ui/panel-tabs";
 
+import "../../../../styles/product/viewer-host-tab.css";
 import { AgentGlyph } from "../agent-icons";
 
 /**
@@ -11,8 +12,9 @@ import { AgentGlyph } from "../agent-icons";
  * and dock know only their own two tabs, so the drawings depict the strip,
  * the dock and the host tab's body here, with the package's own classes and
  * in the shape of the package's static depictions, so they keep the
- * package's look. The package's parts replace them once `@mokly/ui` gives
- * the right panel a host tab.
+ * package's look, and `viewer-host-tab.css` depicts the right panel's
+ * width while the host tab shows. The package's parts replace them once
+ * `@mokly/ui` gives the right panel a host tab and its width.
  */
 
 /** A tab of the right panel: the package's two, or the cloud's Agent tab. */
@@ -33,12 +35,18 @@ const tabItems = {
 
 /**
  * The tabs that the strip lists: Inspect, Changes where the entry has it,
- * and the Agent tab, which every reader with member access has.
+ * and the Agent tab where the reader has it: a reader with member access
+ * and a connected GitHub account, on a project that Mokly can push to.
  */
-export function panelTabs(changes: boolean): readonly ShownTabItem[] {
-  return changes
-    ? [tabItems.inspect, tabItems.changes, tabItems.agent]
-    : [tabItems.inspect, tabItems.agent];
+export function panelTabs(
+  changes: boolean,
+  agent: boolean,
+): readonly ShownTabItem[] {
+  return [
+    tabItems.inspect,
+    ...(changes ? [tabItems.changes] : []),
+    ...(agent ? [tabItems.agent] : []),
+  ];
 }
 
 /** The ids that join each tab to its body, unique in the drawing's document. */

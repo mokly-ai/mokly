@@ -19,7 +19,6 @@ import type { AccountLabel } from "./account-trigger";
 import { ChangesCheck } from "./check-panel";
 import { HostCanvasDock } from "./host-tab";
 import { readyDetail } from "./pill";
-import type { SessionStage } from "./published-frame";
 import {
   catalogueFilter,
   catalogueSections,
@@ -48,24 +47,25 @@ const closedCatalogue: FloatingPanelSheet = {
 };
 
 /**
+ * What the reader's bar and right panel offer of the agents panel: New
+ * branch's + and the Agent tab for a reader who can start a branch, the
+ * Agent tab alone for a reviewer or on a private project on Free, and
+ * neither for a reader with no connected GitHub account or on a project that
+ * Mokly cannot push to.
+ */
+export type AgentAccess = "start" | "read" | "none";
+
+/**
  * The agents panel that a drawing opens: the right panel on the cloud's
- * Agent tab, and what the stage shows while a session is open.
+ * Agent tab, and what the stage shows under it: `edited` frames, `tag` in
+ * the stage's tag row, such as Live, and `cover` over the preview pane, such
+ * as the note over the start branch's screens while a sandbox starts.
  */
 export interface AgentTab {
   panel: ReactNode;
-  session?: SessionStage;
-  /**
-   * Whether a phone's sheet is open on the tab or closed, which `panel`
-   * draws too. A desktop always shows the tab.
-   */
-  sheet?: "open" | "closed";
-}
-
-/** Whether the Agent tab shows: on desktop, and on a phone in an open sheet. */
-function agentShown(viewport: "mobile" | "desktop", agent?: AgentTab) {
-  return (
-    agent !== undefined && (viewport === "desktop" || agent.sheet !== "closed")
-  );
+  edited?: boolean;
+  tag?: ReactNode;
+  cover?: ReactNode;
 }
 
 const defaultSubject: PublishedSubject = {
@@ -108,12 +108,13 @@ const ids = {
  * the preview pane that the slot would cover. Each placement draws its own
  * message, so that its action keeps its own instance key.
  *
- * The bar draws the agents panel's control in every drawing, and the right
- * panel lists the cloud's Agent tab after Inspect and Changes. `agent` opens
- * the panel on that tab: the right panel over the canvas's edge on desktop,
- * as for Inspect, so the canvas keeps its room, and its sheet on a phone,
- * whose dock then names the Agent tab. While a session is open, the stage
- * shows the session's screens.
+ * `access` says what the reader has of the agents panel: New branch's +
+ * joined to the pill, and the cloud's Agent tab after Inspect and Changes in
+ * the right panel. `agent` opens the panel on that tab: the right panel over
+ * the canvas's edge on desktop, 440px wide, or 412px below the package's
+ * 73.75rem panel step, so the canvas keeps its room,
+ * and its sheet on a phone, whose dock then names the Agent tab. The stage
+ * then shows what the tab's branch gives it.
  */
 export function PublishedViewer({
   viewport,
@@ -124,6 +125,7 @@ export function PublishedViewer({
   comparisonBlocked = false,
   view = "all",
   layered = false,
+  access = "start",
   agent,
 }: {
   viewport: "mobile" | "desktop";
@@ -135,7 +137,8 @@ export function PublishedViewer({
   view?: CatalogueView;
   /** Whether a panel or a sheet is open over the viewer. */
   layered?: boolean;
-  /** The open agents panel on its tab, and the session's stage. */
+  access?: AgentAccess;
+  /** The open agents panel on its tab, and the stage under it. */
   agent?: AgentTab;
 }) {
   const { colorScheme } = useMockupRenderContext();
@@ -170,19 +173,21 @@ export function PublishedViewer({
               overlay={
                 comparisonBlocked ? (
                   <ComparisonOverlay instance="viewer-comparison-open-catalogue-preview" />
-                ) : undefined
+                ) : (
+                  agent?.cover
+                )
               }
               tab={tab}
               {...(subject.check
                 ? { changesStart: <ChangesCheck pull={subject.check} /> }
                 : {})}
+              agentTab={access !== "none"}
               {...(agent === undefined
                 ? {}
                 : {
                     agentPanel: agent.panel,
-                    ...(agent.session === undefined
-                      ? {}
-                      : { session: agent.session }),
+                    edited: agent.edited ?? false,
+                    tag: agent.tag,
                   })}
             />
           </MainRegion>
@@ -212,14 +217,17 @@ export function PublishedViewer({
             />
           ),
           topBarCenter: (
-            <PublishedSlotCenter viewport={viewport} subject={subject} />
+            <PublishedSlotCenter
+              viewport={viewport}
+              subject={subject}
+              newBranch={access === "start"}
+            />
           ),
           topBarEnd: (
             <PublishedSlotEnd
               viewport={viewport}
               account={account}
               layered={layered || agent !== undefined}
-              agentShown={agentShown(viewport, agent)}
             />
           ),
           ...(comparisonBlocked

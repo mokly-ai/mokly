@@ -1,13 +1,12 @@
-//! Project-scoped agent sessions, actors, and their durable event log.
+//! Project-owned agent branches, sessions, and their durable event log.
 
 use chrono::{DateTime, Utc};
-use mkc_domain::ids::{OrganizationId, ProjectId, PublicationId, UserId};
-use mkc_domain::values::{Plan, SessionAgent, SessionEndCause};
+use mkc_domain::ids::{OrganizationId, ProjectId, UserId};
+use mkc_domain::values::{Plan, SessionAgent};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::error::Result;
-use crate::publication::PublicationState;
 
 /// Historical member identity as recorded at the time of an action.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -18,6 +17,23 @@ pub struct SessionActor {
     pub name: String,
 }
 
+/// A project branch shared by its sessions.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentBranch {
+    /// Branch record UUID.
+    pub id: Uuid,
+    /// Owning project.
+    pub project_id: ProjectId,
+    /// Unique Git branch name within the project.
+    pub name: String,
+    /// Git branch from which this branch starts.
+    pub start_branch: String,
+    /// Member who created the branch.
+    pub creator: SessionActor,
+    /// Branch creation time.
+    pub created_at: DateTime<Utc>,
+}
+
 /// Session facts captured when a member starts it.
 #[derive(Clone, Debug)]
 pub struct SessionStart {
@@ -25,13 +41,9 @@ pub struct SessionStart {
     pub id: Uuid,
     /// Owning project.
     pub project_id: ProjectId,
-    /// Starting branch.
-    pub branch: String,
-    /// Full commit ID of the starting publication.
-    pub start_commit: String,
-    /// Starting publication UUID.
-    pub start_publication_id: PublicationId,
-    /// Selected agent.
+    /// Branch record on which the session runs.
+    pub agent_branch_id: Uuid,
+    /// Agent used by the session.
     pub agent: SessionAgent,
     /// Member who started the session.
     pub starter: SessionActor,
@@ -39,24 +51,15 @@ pub struct SessionStart {
     pub created_at: DateTime<Utc>,
 }
 
-/// How a session ended, with the member when applicable.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SessionEnd {
-    /// End time.
-    pub at: DateTime<Utc>,
-    /// Reason for the end.
-    pub cause: SessionEndCause,
-    /// Ending member, if the end was manual.
-    pub actor: Option<SessionActor>,
-}
-
 /// Session state and the latest committed position in its event log.
 #[derive(Clone, Debug)]
 pub struct AgentSession {
     /// Facts set at start.
     pub start: SessionStart,
-    /// End state, if the session has ended.
-    pub end: Option<SessionEnd>,
+    /// Current name of the session's agent branch.
+    pub branch: String,
+    /// Model-generated session title, absent until the first turn names it.
+    pub title: Option<String>,
     /// Last committed event sequence, or zero for an empty log.
     pub last_sequence: i64,
 }
@@ -81,28 +84,6 @@ impl AgentSession {
     }
 }
 
-/// A workspace's running sessions as seen by a particular member.
-#[derive(Debug)]
-pub struct RunningSessions {
-    /// Every running session counts, including sessions on inaccessible projects.
-    pub count: usize,
-    /// Full rows for projects where the caller has member access.
-    pub readable: Vec<AgentSession>,
-}
-
-/// Stored publication facts needed for session admission.
-#[derive(Debug, PartialEq, Eq)]
-pub struct SessionPublication {
-    /// Publication lifecycle state.
-    pub state: PublicationState,
-    /// Branch stored on the publication, if present.
-    pub branch: Option<String>,
-    /// Full head commit of the publication, if present.
-    pub head_commit: Option<String>,
-    /// Whether the publication's associated pull request comes from a fork.
-    pub fork: bool,
-}
-
 /// Event data written with the session's next sequence.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SessionEventKind {
@@ -120,13 +101,6 @@ pub enum SessionEventKind {
         /// The member who stopped the turn.
         actor: SessionActor,
     },
-    /// A session end.
-    End {
-        /// The member who ended the session, if the end was manual.
-        actor: Option<SessionActor>,
-        /// The cause of the end.
-        cause: SessionEndCause,
-    },
 }
 
 /// A numbered record from an agent session's log.
@@ -140,30 +114,22 @@ pub struct SessionEvent {
     pub kind: SessionEventKind,
 }
 
-/// Session records and queries used inside the caller's transaction.
+/// Branch and session queries used inside the caller's transaction.
 #[unimock::unimock(api = AgentSessionsMock)]
 pub trait AgentSessions {
     /// Lock the workspace row and read its plan before a start.
     fn lock_agent_session_plan(&mut self, workspace: OrganizationId) -> Result<Option<Plan>>;
-    /// Read the starting publication in its owning project.
-    fn agent_session_publication(
-        &mut self,
-        project: ProjectId,
-        publication: PublicationId,
-    ) -> Result<Option<SessionPublication>>;
-    /// Count all running sessions and read those the caller may follow in the same snapshot.
-    fn running_agent_sessions(
-        &mut self,
-        workspace: OrganizationId,
-        reader: UserId,
-    ) -> Result<RunningSessions>;
-    /// Insert a session with an empty event log.
-    fn insert_agent_session(&mut self, start: &SessionStart) -> Result<AgentSession>;
+    /// Insert a branch, returning false when its name already exists in the project.
+    fn insert_agent_branch(&mut self, branch: &AgentBranch) -> Result<bool>;
+    /// Read a branch by project and ID.
+    fn agent_branch(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentBranch>>;
+    /// Insert a session with an empty event log. The caller adds its first message atomically.
+    fn insert_agent_session(&mut self, start: &SessionStart) -> Result<()>;
     /// Read a session by project and ID.
     fn agent_session(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentSession>>;
     /// Lock a session by project and ID before authorizing or sequencing a write.
     fn lock_agent_session(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentSession>>;
-    /// Read one newest-first page for a branch.
+    /// Read one newest-first page for an agent branch's name.
     fn agent_sessions(
         &mut self,
         project: ProjectId,
@@ -178,7 +144,7 @@ pub trait AgentSessions {
         after: i64,
         limit: i64,
     ) -> Result<Vec<SessionEvent>>;
-    /// Check whether the last message-or-stop event of a locked session is a message.
+    /// Check whether the last event of a locked session is a message.
     fn agent_session_can_stop(&mut self, id: Uuid) -> Result<bool>;
     /// Allocate the next sequence and insert an event and its message, if any.
     fn append_agent_session_event(
@@ -187,6 +153,4 @@ pub trait AgentSessions {
         at: DateTime<Utc>,
         kind: &SessionEventKind,
     ) -> Result<SessionEvent>;
-    /// Set the end fields on a locked session. The caller adds its end event in this transaction.
-    fn finish_agent_session(&mut self, id: Uuid, end: &SessionEnd) -> Result<()>;
 }

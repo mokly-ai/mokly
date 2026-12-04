@@ -1,0 +1,113 @@
+/* The New branch dialog, which only the drawings draw until the agents
+   panel ships: the registered panel frame over the viewer, wider than the
+   viewer's other panels and placed near the top of the viewer, with its
+   top row, its Start from list, its field and its foot. The dialog's module
+   imports this sheet, so Mokly bundles it into its own entries, and the
+   application never loads it. Every rule is scoped to the renderer's
+   wrapper and styles cloud elements, never a registered control or a
+   package part. */
+@media (min-width: 768px) {
+  [data-color-scheme] .fo-new-branch {
+    align-items: flex-start;
+    padding-top: 18vh;
+  }
+}
+[data-color-scheme] .fo-new-branch .fo-viewer-modal {
+  max-width: 620px;
+  max-height: none;
+}
+[data-color-scheme] .fo-new-branch .fo-viewer-panel-bar {
+  min-height: 0;
+  padding: 10px var(--mk-space-3);
+}
+[data-color-scheme] .fo-new-branch .fo-viewer-panel-heading {
+  flex: 1 1 auto;
+}
+/* The top row: the branch control, the new branch and, at the row's end,
+   the project. On a phone the row wraps. */
+[data-color-scheme] .fo-new-branch-top {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mk-space-2) 10px;
+  min-width: 0;
+}
+/* The branch control and the new branch's name give way on a narrow
+   sheet: the start branch truncates inside its control, and the new
+   branch's name wraps. */
+[data-color-scheme] .fo-new-branch-start {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+[data-color-scheme] .fo-new-branch-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--mk-color-text);
+  font-family: var(--mk-font-sans);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  font-weight: var(--mk-font-medium);
+}
+[data-color-scheme] .fo-new-branch-control code,
+[data-color-scheme] .fo-new-branch-name code {
+  font-family: var(--mk-font-mono);
+  font-size: inherit;
+}
+[data-color-scheme] .fo-new-branch-control code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-color-scheme] .fo-new-branch-control > svg {
+  flex: none;
+}
+[data-color-scheme] .fo-new-branch-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  font-weight: var(--mk-font-regular);
+}
+[data-color-scheme] .fo-new-branch-project {
+  margin-left: auto;
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  font-weight: var(--mk-font-medium);
+}
+/* The Start from list hangs beneath the branch control, over the field, at
+   the width of a branch name with its detail. */
+[data-color-scheme] .fo-new-branch-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 2;
+  width: min(330px, 80vw);
+}
+/* The field over the foot, with Create and its Enter glyph at the foot's
+   end. */
+[data-color-scheme] .fo-new-branch .fo-viewer-panel-body {
+  overflow: visible;
+  padding: var(--mk-space-3) var(--mk-space-4) var(--mk-space-3);
+}
+[data-color-scheme] .fo-new-branch-body {
+  display: grid;
+  gap: var(--mk-space-3);
+}
+[data-color-scheme] .fo-new-branch-create {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mk-color-on-accent);
+}

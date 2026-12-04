@@ -1,4 +1,3 @@
-import type { PublicationState } from "../../../fixtures/publications";
 import { Action } from "../page-parts";
 
 import {
@@ -10,7 +9,7 @@ import {
   PillReference,
   PillState,
 } from "./pill";
-import type { ReferenceKind } from "./pill";
+import type { PillShows, ReferenceKind } from "./pill";
 import { compactLabel } from "./published-bar";
 import type { SlotBar } from "./published-bar";
 
@@ -41,8 +40,11 @@ export function ReferenceTrigger({
   kind?: ReferenceKind;
   /** The branch, or the pull request's number and title. */
   reference: string;
-  /** What the pill says about the publication or build the stage shows. */
-  meta: { state: PublicationState; detail: string; sha?: string };
+  /**
+   * What the pill says about the publication or build the stage shows, or
+   * about the sandbox of an agent branch.
+   */
+  meta: { state: PillShows; detail: string; sha?: string };
   /** The catalogue entry the pill opens. A published slot opens none. */
   to?: string;
 }) {

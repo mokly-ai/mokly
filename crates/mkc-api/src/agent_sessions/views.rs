@@ -3,10 +3,10 @@
 use std::borrow::Cow;
 
 use chrono::{DateTime, Utc};
-use mkc_domain::ids::{ProjectId, PublicationId, UserId};
-use mkc_domain::values::{SessionAgent, SessionEndCause};
+use mkc_domain::ids::{ProjectId, UserId};
+use mkc_domain::values::SessionAgent;
 use mkc_store_interface::agent_sessions::{
-    AgentSession, SessionActor, SessionEvent, SessionEventKind,
+    AgentBranch, AgentSession, SessionActor, SessionEvent, SessionEventKind,
 };
 use serde::Serialize;
 use utoipa::openapi::schema::AdditionalProperties;
@@ -21,20 +21,13 @@ pub(crate) struct AgentSessionView {
     pub(super) id: Uuid,
     #[schema(inline, format = Uuid)]
     pub(super) project_id: ProjectId,
+    pub(super) agent_branch_id: Uuid,
     pub(super) branch: String,
-    #[schema(pattern = "^([0-9a-f]{40}|[0-9a-f]{64})$")]
-    pub(super) start_commit: String,
-    #[schema(inline, format = Uuid)]
-    pub(super) start_publication_id: PublicationId,
+    #[schema(required)]
+    pub(super) title: Option<String>,
     pub(super) agent: SessionAgent,
     pub(super) starter: Actor,
     pub(super) created_at: DateTime<Utc>,
-    #[schema(required)]
-    pub(super) ended_at: Option<DateTime<Utc>>,
-    #[schema(required)]
-    pub(super) end_cause: Option<SessionEndCause>,
-    #[schema(required)]
-    pub(super) ended_by: Option<Actor>,
     #[schema(minimum = 0, maximum = 9007199254740991.0)]
     pub(super) last_sequence: i64,
 }
@@ -44,18 +37,48 @@ impl From<AgentSession> for AgentSessionView {
         Self {
             id: row.start.id,
             project_id: row.start.project_id,
-            branch: row.start.branch,
-            start_commit: row.start.start_commit,
-            start_publication_id: row.start.start_publication_id,
+            agent_branch_id: row.start.agent_branch_id,
+            branch: row.branch,
+            title: row.title,
             agent: row.start.agent,
             starter: row.start.starter.into(),
             created_at: row.start.created_at,
-            ended_at: row.end.as_ref().map(|end| end.at),
-            end_cause: row.end.as_ref().map(|end| end.cause),
-            ended_by: row.end.and_then(|end| end.actor).map(Into::into),
             last_sequence: row.last_sequence,
         }
     }
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schema(as = AgentBranch)]
+pub(crate) struct AgentBranchView {
+    id: Uuid,
+    #[schema(inline, format = Uuid)]
+    project_id: ProjectId,
+    name: String,
+    start_branch: String,
+    creator: Actor,
+    created_at: DateTime<Utc>,
+}
+
+impl From<AgentBranch> for AgentBranchView {
+    fn from(branch: AgentBranch) -> Self {
+        Self {
+            id: branch.id,
+            project_id: branch.project_id,
+            name: branch.name,
+            start_branch: branch.start_branch,
+            creator: branch.creator.into(),
+            created_at: branch.created_at,
+        }
+    }
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AgentBranchCreated {
+    pub(super) branch: AgentBranchView,
+    pub(super) session: AgentSessionView,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -100,15 +123,6 @@ enum EventFields {
         created_at: DateTime<Utc>,
         actor: Actor,
     },
-    End {
-        #[schema(minimum = 1, maximum = 9007199254740991.0)]
-        sequence: i64,
-        #[serde(rename = "createdAt")]
-        created_at: DateTime<Utc>,
-        #[schema(required)]
-        actor: Option<Actor>,
-        cause: SessionEndCause,
-    },
 }
 
 impl From<SessionEvent> for AgentSessionEvent {
@@ -134,12 +148,6 @@ impl From<SessionEvent> for AgentSessionEvent {
                 sequence,
                 created_at,
                 actor: actor.into(),
-            },
-            SessionEventKind::End { actor, cause } => EventFields::End {
-                sequence,
-                created_at,
-                actor: actor.map(Into::into),
-                cause,
             },
         })
     }

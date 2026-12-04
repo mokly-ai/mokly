@@ -106,11 +106,11 @@ preserves byte for byte.
 | Section   | Pane               | Contents                                                                                     |
 | --------- | ------------------ | -------------------------------------------------------------------------------------------- |
 | You       | `account`          | Name, email, GitHub connection, sign out                                                     |
-| You       | `agents`           | The member's own logins for Claude and Codex                                                 |
+| You       | `agents`           | The member's own Claude login                                                                |
 | Workspace | `workspace`        | Name, plan, slug/address, GitHub accounts fact, projects overview                            |
 | Workspace | `github`           | GitHub accounts, account actions and connection states                                       |
 | Workspace | `members`          | Members and roles, pending invitations, invite form, member details                          |
-| Workspace | `workspace-agents` | The workspace's logins for Claude and Codex                                                  |
+| Workspace | `workspace-agents` | The workspace's Claude login                                                                 |
 | Workspace | `billing`          | Plan, seats in use, renewal and trial facts, the agent pool, Upgrade to Team, Manage billing |
 | Project   | `project`          | Name, slug/address, repository and config path, visibility, Automatic builds                 |
 | Project   | `tokens`           | Publishing tokens, a three-dot row menu, modal create/reveal/revoke                          |
@@ -144,13 +144,14 @@ access.
 ### Agents Panes
 
 The two Agents panes hold the [agent logins](./agent-logins.md): `agents` the
-member's own, and `workspace-agents` the workspace's. Each lists Claude and
-Codex under **Logins**, each with the kind of its login and a three-dot menu
-with **Replace** and **Remove**, or with "Not connected" and **Connect**.
+member's own, and `workspace-agents` the workspace's. Each lists Claude under
+**Logins**, with the kind of its login and a three-dot menu with **Replace**
+and **Remove**, or with "Not connected" and **Connect**.
 `agents` says "Your sessions use these first.", and `workspace-agents` says
 "Members without a login of their own use these, then Mokly credits.".
-**Connect** opens a modal titled "Connect {agent}", with a switch of the kinds
-of login that the pane offers and the form of the chosen kind. The
+**Connect** opens a modal titled "Connect Claude", with a switch of the kinds
+of login that the pane offers and the form of the chosen kind. The `agents`
+pane offers a Claude subscription token, an API key and an own endpoint. The
 `workspace-agents` pane offers an API key and an own endpoint. Members and
 reviewers read it with no Connect, Replace or Remove, because the rule above
 keeps credential actions from them. The panes wait with "Loading logins", and

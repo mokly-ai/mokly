@@ -3,6 +3,8 @@ import { quietOnMutedUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import type { ReactNode } from "react";
 
 import { StatusDot } from "../../../entries/design/status-dot.mockup";
+import { sandboxTones } from "../../../fixtures/agent-session";
+import type { SandboxState } from "../../../fixtures/agent-session";
 import type { PublicationState } from "../../../fixtures/publications";
 import { publicationTones } from "../../../fixtures/publications";
 import { Icon } from "../icons";
@@ -12,6 +14,18 @@ import type { SlotBar } from "./published-bar";
 
 /** The kind of reference a pill names, which its leading glyph shows. */
 export type ReferenceKind = "branch" | "pullRequest";
+
+/** What a pill says the stage shows: a publication, or a branch's sandbox. */
+export type PillShows = PublicationState | SandboxState;
+
+/** The status tone of each state that a pill names. */
+const pillTones = {
+  ...publicationTones,
+  ...sandboxTones,
+} as const satisfies Record<
+  PillShows,
+  "neutral" | "success" | "warning" | "danger"
+>;
 
 /** The size of the pill's glyphs, in px: its leading glyph and chevron. */
 const glyphSize = 14;
@@ -144,8 +158,8 @@ export function PillDot({
   state,
   part,
 }: {
-  /** The publication's state, once a read gives it. */
-  state?: PublicationState;
+  /** The publication's or the sandbox's state, once a read gives it. */
+  state?: PillShows;
   part?: SlotBar["part"];
 }) {
   return (
@@ -159,7 +173,7 @@ export function PillDot({
       ) : (
         <StatusDot
           moklyInstance={"viewer-state-" + state + "-compact"}
-          tone={publicationTones[state]}
+          tone={pillTones[state]}
         />
       )}
     </span>
@@ -177,7 +191,7 @@ export function PillState({
   detail,
   sha,
 }: {
-  state: PublicationState;
+  state: PillShows;
   detail: string;
   sha?: string;
 }) {
@@ -186,7 +200,7 @@ export function PillState({
       <span className="fo-canvas-pill-rule" />
       <StatusDot
         moklyInstance={"viewer-state-" + state}
-        tone={publicationTones[state]}
+        tone={pillTones[state]}
       />
       <span className="fo-top-state-detail">{detail}</span>
       {sha && <code className="mono-value">{sha}</code>}

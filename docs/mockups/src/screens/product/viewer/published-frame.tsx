@@ -6,27 +6,19 @@ import type { ScreenFrame } from "./published-frames";
 import { SampleScreen } from "./sample-screen";
 
 /**
- * What the stage shows while an agent session is open on it: the session's
- * screens, as the session changed them.
- */
-export interface SessionStage {
-  /** Whether the session changed the screen on stage. */
-  edited: boolean;
-}
-
-/**
  * One frame of the current screen on the canvas: the package's bare frame at
  * its viewport's nominal size, with its label and size tag, holding the
  * sample screen in the frame's own scheme, whatever the document's scheme
- * is, as a frame of the viewer shows its own view. A session's frame holds
- * the session's screen.
+ * is, as a frame of the viewer shows its own view. `edited` draws the screen
+ * as an agent session changed it, in an agent branch's live screens or its
+ * newest publication.
  */
 export function PublishedFrame({
   frame,
-  session,
+  edited,
 }: {
   frame: ScreenFrame;
-  session?: SessionStage;
+  edited: boolean;
 }) {
   const { width, height } = frameSizes[frame.viewport];
   return (
@@ -40,7 +32,7 @@ export function PublishedFrame({
       <SampleScreen
         viewport={frame.viewport}
         scheme={frame.scheme}
-        edited={session?.edited ?? false}
+        edited={edited}
       />
     </CanvasFrame>
   );
@@ -49,18 +41,13 @@ export function PublishedFrame({
 /** The frames of the section, each in its cell at its nominal size. */
 export function sectionFrames(
   frames: readonly ScreenFrame[],
-  session?: SessionStage,
+  edited: boolean,
 ): CanvasSectionFrame[] {
   return frames.map((frame) => ({
     column: frame.column,
     row: frame.row,
     key: frame.key,
     ...frameSizes[frame.viewport],
-    node: (
-      <PublishedFrame
-        frame={frame}
-        {...(session === undefined ? {} : { session })}
-      />
-    ),
+    node: <PublishedFrame frame={frame} edited={edited} />,
   }));
 }

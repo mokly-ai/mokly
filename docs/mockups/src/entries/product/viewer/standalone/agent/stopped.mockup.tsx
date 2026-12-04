@@ -1,7 +1,9 @@
 import { defineScreen } from "@mokly/mokly";
 
-import { AgentStoppedLimitScreen } from "../../../../../screens/product/viewer/agent-end-screens";
-import { AgentStoppedScreen } from "../../../../../screens/product/viewer/agent-screens";
+import {
+  AgentStoppedLimitScreen,
+  AgentStoppedScreen,
+} from "../../../../../screens/product/viewer/agent-session-screens";
 
 /** The named screen component that each state draws. */
 const screens = {
@@ -11,14 +13,14 @@ const screens = {
 
 const relatedDocs = [
   "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome.md",
-  "docs/product-direction.md",
+  "docs/protocol/cloud/viewer-chrome-agent.md",
+  "docs/protocol/cloud/agent-sessions.md",
 ];
 
 export default defineScreen({
   title: "Agent · Stopped",
   description:
-    "Agent — Cal stopped the turn. The reply stays as far as it went, the log says that he stopped it, and the composer is ready again.",
+    "Agent — Cal stopped the turn. Claude's work stays as far as it went, the log says that he stopped it, and the composer is ready again.",
   relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "stopped"],
   propSchema: {
@@ -37,7 +39,7 @@ export default defineScreen({
       slug: "time-limit",
       title: "Agent · Stopped at the time limit",
       description:
-        "Agent — Mokly stopped the turn after 2 hours, the longest that a turn runs. The log says why, the reply stays as far as it went, and the composer is ready again.",
+        "Agent — Mokly stopped the turn after 2 hours, the longest that a turn runs. The log says why, Claude's work stays as far as it went, and the composer is ready again.",
       tags: ["product", "canvas", "viewer", "agent", "time-limit"],
       props: { state: "time-limit" },
     },

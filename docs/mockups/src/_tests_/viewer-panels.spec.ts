@@ -2,6 +2,8 @@ import { pathToFileURL } from "node:url";
 
 import { expect, test } from "@playwright/test";
 
+import { agentCopy } from "../fixtures/agent-copy";
+import { agentBranches } from "../fixtures/agent-session";
 import { referenceHistory } from "../fixtures/build-history";
 import { sample } from "../fixtures/product";
 import { publicationAddress } from "../fixtures/publication-screens";
@@ -60,7 +62,8 @@ for (const viewport of ["desktop", "mobile"] as const)
         const rows = page.locator(".content-list-row");
         await expect(rows.first()).toContainText(branches[0].name);
         // `listBranches` puts the default branch first, then the other names
-        // in bytewise ascending order, and the switcher keeps that order.
+        // in bytewise ascending order, and the switcher keeps that order. The
+        // project's agent branch stands among the other branches.
         await expect(
           page
             .getByRole("list", { name: "Branches", exact: true })
@@ -71,6 +74,7 @@ for (const viewport of ["desktop", "mobile"] as const)
           /^alex\/onboarding-copy/,
           /^alex\/token-rotation/,
           /^calummoore\/firna-controls/,
+          /^calummoore\/lisbon-7k2q/,
           /^calummoore\/protocol-docs/,
           /^calummoore\/sydney-v1/,
         ]);
@@ -125,6 +129,19 @@ for (const viewport of ["desktop", "mobile"] as const)
         expect(await opens("alex/onboarding-copy")).toBe(
           "product/viewer/standalone",
         );
+        // An agent branch's row says what its sandbox gives the stage, as the
+        // pill does, with a SHA only while it is paused, and opens its
+        // sessions.
+        for (const agent of agentBranches) {
+          const row = rows.filter({ hasText: agent.name });
+          await expect(row).toContainText(agentCopy.states[agent.sandbox]);
+          await expect(row.locator(".mono-value")).toHaveCount(
+            "sha" in agent ? 1 : 0,
+          );
+          expect(await opens(agent.name)).toBe(
+            "product/viewer/standalone/agent",
+          );
+        }
         await page.goto(url("switcher", "empty"));
         await expect(
           page.getByRole("textbox", { name: "Find a branch or pull request" }),

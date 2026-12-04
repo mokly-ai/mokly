@@ -20,9 +20,10 @@ export const buttonIcons = [
   "signOut",
   "history",
   "settings",
-  "agent",
+  "close",
   "send",
   "stop",
+  "attach",
 ] as const;
 
 /** Every glyph a Button can draw, by its serializable name. */

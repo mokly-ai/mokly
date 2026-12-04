@@ -55,6 +55,14 @@ export const poolFacts = {
  */
 const month = { name: "September", freeResets: "1 Oct" } as const;
 
+/**
+ * A Team amount of the period, which the screens name by the day the
+ * billing period renews, such as `$9.40 left until 15 Oct`.
+ */
+function untilRenewal(amount: string): string {
+  return amount + " until " + billing.renews;
+}
+
 /** The Team credits that the drawings show as used, in USD cents. */
 const teamCreditsUsedCents = 1460;
 
@@ -81,9 +89,10 @@ export const usage = {
     minutes: used(minutes.format(1140), minutes.format(teamPool.minutes)),
     credits: used(money(teamCreditsUsedCents), money(teamPool.creditsCents)),
     /** The credits left while a turn runs on them, and when they run low. */
-    left:
-      money(teamPool.creditsCents - teamCreditsUsedCents) + " left this month",
-    low: money(lowCreditsCents) + " left this month",
+    left: untilRenewal(
+      money(teamPool.creditsCents - teamCreditsUsedCents) + " left",
+    ),
+    low: untilRenewal(money(lowCreditsCents) + " left"),
     limit: money(overageLimitCents),
     /** The limit as its field holds it, in whole US dollars. */
     limitField: String(overageLimitCents / 100),
@@ -127,9 +136,9 @@ export const creditCopy = {
   /**
    * The line of the notice that takes the composer's place when a Team
    * workspace reached its overage limit and no login of the member's own or
-   * of the workspace's can run the next turn.
+   * of the workspace's can run the next turn, until its period renews.
    */
-  limit: "This workspace reached its overage limit for " + usage.month + ".",
+  limit: "This workspace is at its overage limit until " + billing.renews + ".",
   spent: {
     title: "Sessions resume on " + usage.free.resets,
     detail:
@@ -160,5 +169,6 @@ export const poolCopy = {
   saving: "Saving…",
   /** What screen readers hear while Save limit's write runs. */
   savingHeard: billing.copy.savingLimit,
-  thisMonth: (amount: string) => amount + " this month",
+  /** The overage of a Team period, named by the day the period renews. */
+  thisPeriod: untilRenewal,
 } as const;

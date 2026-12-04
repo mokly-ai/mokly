@@ -18,7 +18,7 @@ const screens = {
 export default defineScreen({
   title: "Workspace agents",
   description:
-    "Agents — Mokly Team's logins in the Workspace section, which members without a login of their own use: Claude on an API key, with its menu, and Codex with Connect. Static controls depict the documented action; no live writes occur.",
+    "Agents — Mokly Team's login in the Workspace section, which members without a login of their own use: Claude on an API key, with its menu. Static controls depict the documented action; no live writes occur.",
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
     "docs/protocol/cloud/settings-dialog.md",
@@ -40,7 +40,7 @@ export default defineScreen({
       slug: "empty",
       title: "Workspace agents · Empty",
       description:
-        "Agents — the workspace has no login yet: Claude and Codex each offer Connect.",
+        "Agents — the workspace has no login yet: Claude offers Connect.",
       tags: ["product", "folio", "settings", "empty"],
       props: { state: "empty" },
     },

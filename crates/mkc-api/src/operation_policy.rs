@@ -18,13 +18,14 @@ impl Operation {
     pub(crate) fn agent_sessions(self) -> bool {
         matches!(
             self,
-            Self::StartAgentSession
+            Self::CreateAgentBranch
+                | Self::CreateAgentBranchSession
+                | Self::GetAgentBranch
                 | Self::ListAgentSessions
                 | Self::GetAgentSession
                 | Self::ListAgentSessionEvents
                 | Self::SendAgentSessionMessage
                 | Self::StopAgentSessionTurn
-                | Self::EndAgentSession
         )
     }
 

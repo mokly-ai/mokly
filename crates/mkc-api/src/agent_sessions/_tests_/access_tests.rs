@@ -1,15 +1,11 @@
-//! Session admission checks, member visibility, and branch pagination.
+//! Member visibility and branch-scoped session pagination.
 
-use axum::body::Body;
-use axum::http::{Method, header};
 use mkc_domain::values::{Plan, Visibility};
 use mkc_store_interface::store::Callback;
 use serde_json::json;
-use uuid::Uuid;
 
 use super::support::{
-    Fixture, NOW, OTHER, OTHER_READY, PROJECT, READY, Reader, UPLOADING, action, get, one, post,
-    request, sessions,
+    Fixture, NOW, OTHER, PROJECT, Reader, action, branch, branches, get, one, post, sessions,
 };
 
 #[tokio::test]
@@ -17,19 +13,20 @@ async fn editors_start_sessions_and_only_members_read_them() {
     let Some(fixture) = Fixture::new() else {
         return;
     };
-    for (starter, agent) in [
-        (Reader::Owner, "claude"),
-        (Reader::Admin, "codex"),
-        (Reader::Member, "claude"),
-        (Reader::DirectMember, "codex"),
+    for starter in [
+        Reader::Owner,
+        Reader::Admin,
+        Reader::Member,
+        Reader::DirectMember,
     ] {
-        let session = fixture.start(starter, READY, agent).await;
+        let session = fixture.start(starter).await;
         assert_eq!(
             session,
             json!({
-                "id": session["id"], "projectId": PROJECT, "branch": "feat/review", "startCommit": "a".repeat(64),
-                "startPublicationId": READY, "agent": agent, "starter": starter.view(), "createdAt": NOW,
-                "endedAt": null, "endCause": null, "endedBy": null, "lastSequence": 0,
+                "id": session["id"], "projectId": PROJECT,
+                "agentBranchId": session["agentBranchId"], "branch": session["branch"],
+                "title": null, "agent": "claude", "starter": starter.view(),
+                "createdAt": NOW, "lastSequence": 1,
             })
         );
         let path = one(PROJECT, &session);
@@ -45,12 +42,7 @@ async fn editors_start_sessions_and_only_members_read_them() {
             .response(get(Some(starter), &one(OTHER, &session)), 404)
             .await;
         assert_eq!(cross_project["error"]["reason"], "not-found");
-        let ended = fixture
-            .response(action(starter, &format!("{path}/end")), 200)
-            .await;
-        assert_eq!(ended["endedBy"], starter.view());
     }
-    let start = sessions(PROJECT);
     for (reader, status, reason) in [
         (Reader::Reviewer, 403, "permission-denied"),
         (Reader::DirectReviewer, 403, "permission-denied"),
@@ -60,8 +52,8 @@ async fn editors_start_sessions_and_only_members_read_them() {
             .response(
                 post(
                     reader,
-                    &start,
-                    json!({"publicationId": READY, "agent": "codex"}),
+                    &branches(PROJECT),
+                    json!({"startBranch": "main", "message": "Change the title"}),
                 ),
                 status,
             )
@@ -79,16 +71,30 @@ async fn public_project_session_routes_hide_sessions_from_signed_in_outsiders() 
     let Some(fixture) = Fixture::new() else {
         return;
     };
-    let session = fixture.start(Reader::Member, READY, "claude").await;
+    let session = fixture.start(Reader::Member).await;
     let path = one(PROJECT, &session);
-    let branch = format!("{}?branch=feat%2Freview", sessions(PROJECT));
+    let branch_path = branch(PROJECT, &session["agentBranchId"]);
+    let list = format!(
+        "{}?branch={}",
+        sessions(PROJECT),
+        session["branch"].as_str().unwrap()
+    );
     let outsider = Reader::Outsider;
     let reader = Some(outsider);
     let mut outcomes = Vec::new();
     for (route, request) in [
-        ("branch list", get(reader, &branch)),
+        ("branch", get(reader, &branch_path)),
+        ("branch list", get(reader, &list)),
         ("session", get(reader, &path)),
         ("events", get(reader, &format!("{path}/events"))),
+        (
+            "add session",
+            post(
+                outsider,
+                &format!("{branch_path}/sessions"),
+                json!({"message": "Another task"}),
+            ),
+        ),
         (
             "send",
             post(
@@ -104,115 +110,16 @@ async fn public_project_session_routes_hide_sessions_from_signed_in_outsiders() 
     }
     assert_eq!(
         outcomes,
-        ["branch list", "session", "events", "send", "stop"].map(|route| (
-            route,
-            404,
-            json!("not-found")
-        ))
-    );
-}
-
-#[tokio::test]
-async fn start_checks_auth_csrf_body_publication_and_plan_in_order() {
-    let Some(fixture) = Fixture::new() else {
-        return;
-    };
-    let path = sessions(PROJECT);
-    let command = json!({"publicationId": READY, "agent": "claude"}).to_string();
-    for (reader, csrf, content_type, bytes, status, reason) in [
-        (None, false, "text/plain", "{", 401, "unauthenticated"),
-        (
-            Some(Reader::Owner),
-            false,
-            "text/plain",
-            "{",
-            403,
-            "csrf-rejected",
-        ),
-        (
-            Some(Reader::Owner),
-            true,
-            "text/plain",
-            command.as_str(),
-            400,
-            "validation-failed",
-        ),
-        (
-            Some(Reader::Outsider),
-            true,
-            "application/json",
-            "{",
-            400,
-            "validation-failed",
-        ),
-    ] {
-        let input = request(Method::POST, reader, &path, csrf)
-            .header(header::CONTENT_TYPE, content_type)
-            .body(Body::from(bytes.to_owned()))
-            .unwrap();
-        assert_eq!(
-            fixture.response(input, status).await["error"]["reason"],
-            reason
-        );
-    }
-    let too_large = request(Method::POST, Some(Reader::Owner), &path, true)
-        .header(header::CONTENT_TYPE, "application/json")
-        .body(Body::from(" ".repeat(16_385)))
-        .unwrap();
-    assert_eq!(
-        fixture.response(too_large, 413).await["error"]["reason"],
-        "payload-too-large"
-    );
-    for input in [
-        json!({"publicationId": READY, "agent": "other"}),
-        json!({"publicationId": READY, "agent": "claude", "branch": "override"}),
-        json!([READY, "claude"]),
-    ] {
-        let error = fixture
-            .response(post(Reader::Owner, &path, input), 400)
-            .await;
-        assert_eq!(error["error"]["reason"], "validation-failed");
-    }
-
-    fixture
-        .store
-        .transaction(&mut Callback(&mut |queries| {
-            let mut project = queries.project(PROJECT)?.unwrap();
-            project.visibility = Visibility::Private;
-            queries.save_project(&project)
-        }))
-        .unwrap();
-    for (publication, status, reason) in [
-        (OTHER_READY, 404, "not-found"),
-        (Uuid::nil().into(), 404, "not-found"),
-        (UPLOADING, 400, "validation-failed"),
-    ] {
-        let error = fixture
-            .response(
-                post(
-                    Reader::Owner,
-                    &path,
-                    json!({"publicationId": publication, "agent": "claude"}),
-                ),
-                status,
-            )
-            .await;
-        assert_eq!(error["error"]["reason"], reason);
-    }
-    let plan = fixture
-        .response(
-            post(
-                Reader::Owner,
-                &path,
-                json!({"publicationId": READY, "agent": "claude"}),
-            ),
-            400,
-        )
-        .await;
-    assert_eq!(plan["error"]["reason"], "plan-required");
-    assert_eq!(
-        plan["error"]["data"],
-        json!({"requiredPlan": "team", "feature": "private-projects"})
+        [
+            "branch",
+            "branch list",
+            "session",
+            "events",
+            "add session",
+            "send",
+            "stop"
+        ]
+        .map(|route| (route, 404, json!("not-found")))
     );
 }
 
@@ -232,25 +139,30 @@ async fn starts_a_session_on_a_private_team_project() {
             queries.save_project(&project)
         }))
         .unwrap();
-
-    let session = fixture.start(Reader::Member, READY, "claude").await;
+    let session = fixture.start(Reader::Member).await;
     assert_eq!(session["projectId"], json!(PROJECT));
+    let extra = fixture
+        .add_session(Reader::DirectMember, &session, "Another task")
+        .await;
+    assert_eq!(extra["agentBranchId"], session["agentBranchId"]);
+    assert_eq!(extra["starter"], Reader::DirectMember.view());
 }
 
 #[tokio::test]
-async fn branch_pages_keep_ended_sessions_and_scope_the_cursor() {
+async fn branch_pages_keep_all_sessions_and_scope_the_cursor() {
     let Some(fixture) = Fixture::new() else {
         return;
     };
-    let old = fixture.start(Reader::Owner, READY, "claude").await;
-    let ended = fixture
-        .response(
-            action(Reader::Owner, &format!("{}/end", one(PROJECT, &old))),
-            200,
-        )
+    let old = fixture.start(Reader::Owner).await;
+    let new = fixture
+        .add_session(Reader::Admin, &old, "Another task")
         .await;
-    let new = fixture.start(Reader::Admin, READY, "codex").await;
-    let list = format!("{}?branch=feat%2Freview&limit=1", sessions(PROJECT));
+    fixture.start(Reader::Owner).await;
+    let list = format!(
+        "{}?branch={}&limit=1",
+        sessions(PROJECT),
+        old["branch"].as_str().unwrap()
+    );
     let first = fixture
         .response(get(Some(Reader::DirectReviewer), &list), 200)
         .await;
@@ -265,13 +177,29 @@ async fn branch_pages_keep_ended_sessions_and_scope_the_cursor() {
             200,
         )
         .await;
-    assert_eq!(page, json!({"items": [ended], "nextCursor": null}));
+    assert_eq!(page, json!({"items": [old], "nextCursor": null}));
     for path in [
         format!("{}?branch=different&cursor={cursor}", sessions(PROJECT)),
-        format!("{}?branch=feat%2Freview&cursor={cursor}", sessions(OTHER)),
+        format!(
+            "{}?branch={}&cursor={cursor}",
+            sessions(OTHER),
+            old["branch"].as_str().unwrap()
+        ),
         sessions(PROJECT),
     ] {
         let error = fixture.response(get(Some(Reader::Owner), &path), 400).await;
         assert_eq!(error["error"]["reason"], "validation-failed");
+    }
+    for name in ["feat/review", "unknown"] {
+        let empty = fixture
+            .response(
+                get(
+                    Some(Reader::Owner),
+                    &format!("{}?branch={name}", sessions(PROJECT)),
+                ),
+                200,
+            )
+            .await;
+        assert_eq!(empty, json!({"items": [], "nextCursor": null}));
     }
 }

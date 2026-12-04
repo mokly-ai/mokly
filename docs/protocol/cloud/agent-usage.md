@@ -2,7 +2,7 @@
 
 Status: Mokly meters no agent use yet. The [usage pools and overage milestone](../../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) adds the pools, the ledger, the overage and its limit, the [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) counts the minutes, the [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) meters each answer and refuses a spent pool, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's credit notices, and the [usage screens milestone](../../../plans/agents-panel.md#milestone-20-usage-screens) shows the pool in Billing.
 
-Mokly pays for the sandbox time of agent sessions and for the model use of
+Mokly pays for the sandbox time of agent branches and for the model use of
 turns on Mokly credits. A monthly pool on each plan bounds that work. This
 page owns the pools, the meter, the overage and its limit.
 [Billing](./billing.md#agent-pools) owns the amount of each pool and the
@@ -11,7 +11,8 @@ login pays for a turn.
 
 ## Terms
 
-- **Session minutes:** the running time of the Mokly sandboxes of sessions.
+- **Session minutes:** the time that the
+  [branch sandboxes](./agent-sessions-sandbox.md) run unpaused.
 - **Mokly credit:** US dollars of model use at the provider's list price, with
   no markup.
 - **Pool:** the session minutes and the Mokly credits that a workspace can use
@@ -29,9 +30,11 @@ login pays for a turn.
   billing period, shared by the workspace.
 - A trialing workspace gets the Team pool.
 - Decision: Free includes minutes and a trial credit but no monthly credits,
-  so that a new user can try the panel, and an account made only to collect
-  free credits gets little. Monthly credits on both plans, Free without the
-  trial credit, and sessions on Team only were not chosen.
+  so that a new user can try the agent at once, with no key and no payment.
+  Free has no monthly credits, so an account made only to collect credits
+  gets one trial credit. Team seats pay for the monthly credits, so the cost
+  grows with revenue, as Amp's plans do. Monthly credits on both plans, Free
+  without the trial credit, and sessions on Team only were not chosen.
 - A Free pool resets on the first of each calendar month at midnight UTC. A
   Team pool resets at the start of each billing period. Neither rolls over.
 - A Team pool grows when an Editor seat is added, and it does not shrink
@@ -42,7 +45,7 @@ login pays for a turn.
 - Decision: the amounts in [Billing](./billing.md#agent-pools) follow the
   rules of Amp's paid tier: included credits at the provider's list price,
   no roll-over, and minutes billed while a sandbox runs. The overage minute
-  costs what E2B charges for a session sandbox of 2 vCPUs and 4 GiB. A Team
+  costs what E2B charges for a branch sandbox of 2 vCPUs and 4 GiB. A Team
   seat's pool then costs Mokly at most about 11.40 US dollars of its 20.
   Amounts from a measurement, or from a budget of unit costs, were not
   chosen.
@@ -56,8 +59,7 @@ login pays for a turn.
 ## Spent Pools
 
 - At zero, a Free workspace stops: no new turn on Mokly credits and no new
-  sandbox time until the next calendar month. Publish still works, as
-  [Agent sessions](./agent-sessions.md#publish) says.
+  sandbox time until the next calendar month.
 - A Team workspace goes on into overage at list price, up to a monthly limit
   that an owner sets. The next invoice bills the overage through the metered
   price of the [Stripe billing catalogue](./billing-catalogue.md#agent-overage).
@@ -65,8 +67,7 @@ login pays for a turn.
   [Billing](./billing.md#agent-pools) for each session minute past the pool,
   and the list price for each Mokly credit past the pool.
 - A turn on a personal or a workspace login uses no Mokly credits, so it goes
-  on when the Mokly credits are spent. A session on a member's own machine
-  uses no session minutes, so it goes on when the minutes are spent.
+  on when the Mokly credits are spent.
 - When the Mokly credits of a turn are spent, the gateway refuses the turn's
   next model request, and the API stops the turn. On Team, they are spent
   when the pool and the overage limit are both spent. On Free, they are spent
@@ -89,18 +90,15 @@ login pays for a turn.
 
 - The meter charges each answer of a turn on Mokly credits from the
   [usage record](https://github.com/Firna-AI/agent-runner/blob/08d8587ac4fda340f6c029109c3c68b1a4d0d613/docs/model-usage.md#the-record)
-  that the gateway's usage sink takes: the token counts, the provider's raw
-  usage, and the raw tool usage, the service tier and the web search count
-  of a Codex answer.
-  Mokly keeps nothing else of the answer.
+  that the gateway's usage sink takes: the token counts and the provider's
+  raw usage. Mokly keeps nothing else of the answer.
 - The meter charges the whole answer, also an answer that the agent left, as
   [Model gateway](./model-gateway.md#metering) says.
 - Each price input of a record costs the provider's list price: each kind of
-  token, each web search, and each other input that the raw usage or the
-  Codex service tier reports, such as fast mode. A model with no known price
-  costs the highest price of its agent.
-- Session minutes come from the API's records of running Mokly sandboxes, per
-  second. Paused time, builds and members' own machines use no minutes.
+  token, and each other input that the raw usage reports, such as fast mode.
+  A model with no known price costs the highest price of the Claude models.
+- Session minutes come from the API's records of unpaused branch sandboxes,
+  per second. Paused time and builds use no minutes.
 - Mokly counts no use of a personal or a workspace login.
 - Each month, an operator compares the usage records with the providers'
   reports, because a partial record can count less than the provider bills.
@@ -110,10 +108,14 @@ login pays for a turn.
 - Owners and admins see the pool and the overage in the Billing pane, as
   [Billing](./billing.md#copy) gives their copy. Mokly sends no usage email.
 - While a turn runs on Mokly credits, one line over the panel's composer says
-  what is left this month: "On Mokly credits · {amount} left this month".
-  Low credits read "Mokly credits are low · {amount} left this month", and
-  overage reads "On overage · {spent} of your {limit} limit". Both take the
-  warning ink.
+  what is left of the period: "On Mokly credits · {amount} left until
+  {date}". Low credits read "Mokly credits are low · {amount} left until
+  {date}", and overage reads "On overage · {spent} of your {limit} limit".
+  Both take the warning ink.
+- On Team, each line that names the period of the pool, Billing's Overage
+  fact included, names it by the day on which the billing period renews, as
+  {date} does above, and never by a calendar month. Reason: a Team pool
+  follows its billing period, which can span two calendar months.
 - The line turns low when a tenth or less of the pool's Mokly credits is
   left. Decision: a tenth of the pool, rather than a fixed 5 US dollars or the
   cost of three typical turns, so that the warning grows with the pool, which

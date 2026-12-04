@@ -21,8 +21,8 @@ beneath is rendered inert with `aria-hidden` and keeps no landmark of its own.
 | ----------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
 | `product/settings/sections`         | Section list, linking every pane                                                      | No workspace; create one                         | Settings couldn't load; retry        |
 | `product/settings/account`          | Name, email, GitHub connection, sign out                                              | No name set; GitHub not connected                | Save refused beside its control      |
-| `product/settings/agents`           | The member's logins for Claude and Codex, each with its kind and row menu             | Not connected; Connect for each agent            | Logins couldn't load; retry          |
-| `product/settings/workspace-agents` | The workspace's logins for Claude and Codex, each with its kind and row menu          | Not connected; Connect for each agent            | Logins couldn't load; retry          |
+| `product/settings/agents`           | The member's login for Claude, with its kind and row menu                             | Not connected; Connect                           | Logins couldn't load; retry          |
+| `product/settings/workspace-agents` | The workspace's login for Claude, with its kind and row menu                          | Not connected; Connect                           | Logins couldn't load; retry          |
 | `product/settings/workspace`        | Name, plan, slug/address, GitHub accounts fact and projects overview                  | No projects; the next setup step                 | Projects couldn't load; retry        |
 | `product/settings/github`           | Connected GitHub accounts, each row's three-dot menu, Add GitHub account              | No GitHub accounts yet; add one                  | GitHub accounts couldn't load; retry |
 | `product/settings/members`          | Members/roles, pending invitations, invite form, selected member                      | No pending invitations; invite                   | Members couldn't load; retry         |
@@ -115,7 +115,10 @@ five drawings:
 | `product/settings/billing/overage/limit`             | `product/settings/billing/overage`          | Variant  | The same workspace with its overage at the owner's limit, which the limit field raises            |
 | `product/settings/billing/limit-saving`              | `product/settings/billing`                  | Screen   | Save limit busy with Saving…, with the typed limit kept in its disabled field                     |
 | `product/settings/billing/limit-refused`             | `product/settings/billing`                  | Screen   | Save limit refused while Mokly was busy: the write failure, with Try again                        |
-| `product/settings/workspace-agents/connect`          | `product/settings/workspace-agents`         | Screen   | The Connect modal for Codex over the workspace's pane, on an API key                              |
+| `product/settings/agents/connect`                    | `product/settings/agents`                   | Screen   | The Connect modal for Claude over the member's pane, on a Claude subscription token               |
+| `product/settings/agents/connect/api-key`            | `product/settings/agents/connect`           | Variant  | The same modal on an API key of the member's Anthropic account                                    |
+| `product/settings/agents/connect/endpoint`           | `product/settings/agents/connect`           | Variant  | The same modal on an own endpoint                                                                 |
+| `product/settings/workspace-agents/connect`          | `product/settings/workspace-agents`         | Screen   | The Connect modal for Claude over the workspace's pane, on an API key                             |
 | `product/settings/workspace-agents/connect/endpoint` | `product/settings/workspace-agents/connect` | Variant  | The same modal on an own endpoint                                                                 |
 | `product/settings/workspace-agents/member`           | `product/settings/workspace-agents`         | Screen   | The workspace's logins read by a member or a reviewer, with no row menu and no Connect            |
 | `product/settings/danger/scope-loading`              | `product/settings/danger`                   | Variant  | The pane asked for by address while the scope loads: bars for the project's name                  |
@@ -146,7 +149,10 @@ grants without pricing a write it cannot make.
 
 The two Agents panes, `product/settings/agents` in You and
 `product/settings/workspace-agents` in Workspace, draw the logins of
-[Agent logins](./agent-logins.md) ahead of the application. The rail draws each
+[Agent logins](./agent-logins.md) ahead of the application. Each lists Claude.
+The member's Connect modal offers a Claude subscription token, an API key or
+an own endpoint, and the workspace's an API key or an own endpoint; each opens
+over its pane with no login yet. The rail draws each
 section as a group named by the section, so the two Agents links keep their
 section in their names. Every Billing drawing that shows a plan draws the
 agent pool under it. On Team the pool shows the session minutes, the Mokly

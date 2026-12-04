@@ -230,6 +230,9 @@ priced per US cent, and one Stripe meter that the sync owns.
   immutable fields and with no seat-kind metadata.
 - The API reports a workspace's overage to the meter as a count of US cents,
   so the next invoice bills one cent for each unit.
+- The API keeps each workspace's exact overage. It reports each whole cent to
+  the meter when the exact overage reaches that cent. At the end of the
+  period, it drops the rest below one cent.
 - When the price or the meter fails its check at startup, overage stops, and
   each Team workspace stops at its pool. Checkout and the seat worker do not
   depend on it.

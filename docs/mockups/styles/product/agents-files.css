@@ -1,0 +1,119 @@
+/* A finished turn's changed files in the agents panel's log, which only the
+   drawings draw until the panel ships: the turn's foot with its time and a
+   chip for each changed file, and the diff that a pressed chip opens under
+   the turn. A chip is the registered Button, which draws its own frame and
+   its pressed look, so these rules style only the parts that it draws as
+   its content, and the diff. The module that draws them imports this sheet,
+   so Mokly bundles it into its own entries, and the application never loads
+   it. Every rule is scoped to the renderer's wrapper and styles cloud
+   elements only, never a registered control or a package part. */
+
+/* The foot: the turn's time, then the chips, which wrap under it in a
+   narrow panel. */
+[data-color-scheme] .fo-agent-turn-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+[data-color-scheme] .fo-agent-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A chip's content: the file glyph in muted ink, the file's name, and its
+   counts in mono, the added lines in the signal ink and the removed lines in
+   the danger ink. A button sets its own face and ink, so the content names
+   its own. */
+[data-color-scheme] .fo-agent-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mk-color-text);
+  font-family: var(--mk-font-sans);
+  font-size: var(--mk-type-ui-small-size);
+  font-weight: var(--mk-font-regular);
+  line-height: var(--mk-type-ui-small-line);
+  white-space: nowrap;
+}
+[data-color-scheme] .fo-agent-file > svg {
+  flex: none;
+  color: var(--mk-color-text-muted);
+}
+[data-color-scheme] .fo-agent-added,
+[data-color-scheme] .fo-agent-removed {
+  font-family: var(--mk-font-mono);
+  font-size: 11px;
+}
+[data-color-scheme] .fo-agent-added,
+[data-color-scheme] .fo-agent-diff-added {
+  color: var(--mk-color-signal-deep);
+}
+[data-color-scheme] .fo-agent-removed,
+[data-color-scheme] .fo-agent-diff-removed {
+  color: var(--mk-color-danger);
+}
+
+/* The diff under the turn: its path and its counts on the muted surface
+   over its lines, an added line on the signal tint and a removed one on the
+   danger tint, each on one line that ends in an ellipsis. */
+[data-color-scheme] .fo-agent-diff {
+  overflow: hidden;
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-medium);
+}
+[data-color-scheme] .fo-agent-diff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-2);
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--mk-color-border);
+  background: var(--mk-color-surface-muted);
+  font-family: var(--mk-font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+/* The path and each line read at the diff's own size, which the base size
+   of `code` would raise. */
+[data-color-scheme] .fo-agent-diff-path {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mk-color-text-secondary);
+  font-size: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-color-scheme] .fo-agent-diff-counts {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+[data-color-scheme] .fo-agent-diff-lines {
+  margin: 0;
+  padding: 4px 0;
+  font-family: var(--mk-font-mono);
+  font-size: 12px;
+  line-height: 1.7;
+}
+[data-color-scheme] .fo-agent-diff-line {
+  display: block;
+  overflow: hidden;
+  padding: 0 10px;
+  color: var(--mk-color-text-secondary);
+  font-size: inherit;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+[data-color-scheme] .fo-agent-diff-add {
+  background: var(--mk-color-signal-soft);
+  color: var(--mk-color-signal-deep);
+}
+[data-color-scheme] .fo-agent-diff-del {
+  background: var(--mk-color-danger-soft);
+  color: var(--mk-color-danger);
+}

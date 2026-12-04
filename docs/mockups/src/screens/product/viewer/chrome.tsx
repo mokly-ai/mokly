@@ -13,7 +13,7 @@ import type { AccountLabel } from "./account-trigger";
 import { ViewerBar } from "./bar";
 import type { PublishedSubject } from "./published-slots";
 import { PublishedViewer } from "./published-viewer";
-import type { AgentTab } from "./published-viewer";
+import type { AgentAccess, AgentTab } from "./published-viewer";
 import { StageCard } from "./stage-card";
 
 /**
@@ -38,6 +38,8 @@ type ViewerChromeProps = {
       published: true;
       /** Whether a panel or a sheet is open over the viewer. */
       layered?: boolean;
+      /** What the reader has of the agents panel, which is all by default. */
+      access?: AgentAccess;
       /** The agents panel open on its tab of the right panel. */
       agent?: AgentTab;
       publication?: never;
@@ -46,6 +48,7 @@ type ViewerChromeProps = {
   | {
       published?: false;
       layered?: never;
+      access?: never;
       agent?: never;
       publication: ReactNode;
       /** The project read the route still runs, which the frame waits for. */
@@ -82,6 +85,7 @@ export function ViewerChrome({
   comparisonBlocked = false,
   view = "all",
   waiting,
+  access,
   agent,
 }: ViewerChromeProps) {
   if (waiting !== undefined)
@@ -123,6 +127,7 @@ export function ViewerChrome({
           comparisonBlocked={comparisonBlocked}
           view={view}
           layered={layered}
+          {...(access === undefined ? {} : { access })}
           {...(agent === undefined ? {} : { agent })}
         />
       ) : (

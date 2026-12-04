@@ -8,6 +8,7 @@ import { publication } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
 import { readyDetail } from "./pill";
+import type { AgentAccess } from "./published-viewer";
 import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta } from "./slots";
 import { BranchSlot } from "./slots";
@@ -53,6 +54,7 @@ export function StandalonePage({
   unnamed = false,
   comparisonBlocked,
   macApp,
+  access,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -91,6 +93,11 @@ export function StandalonePage({
   comparisonBlocked?: boolean;
   /** Whether the page draws the Mac app window around the viewer. */
   macApp?: boolean;
+  /**
+   * What the reader has of the agents panel, which is all by default. The
+   * cloud's own bar draws New branch's + for a reader who can start a branch.
+   */
+  access?: AgentAccess;
 }) {
   const current: SlotMeta = publicationMeta ?? meta[state];
   const name = reference ?? subject;
@@ -111,6 +118,7 @@ export function StandalonePage({
       <ViewerScreen
         {...shared}
         published
+        {...(access === undefined ? {} : { access })}
         comparisonBlocked={comparisonBlocked}
         publishedSubject={{
           label: name,
@@ -130,6 +138,7 @@ export function StandalonePage({
           name={unnamed ? undefined : name}
           meta={current}
           glyph={reference === undefined}
+          newBranch={(access ?? "start") === "start"}
         />
       }
     >

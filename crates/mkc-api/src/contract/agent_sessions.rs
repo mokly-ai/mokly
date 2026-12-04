@@ -7,8 +7,12 @@
 
 use utoipa::OpenApi;
 
-use crate::agent_sessions::input::{EventQuery, SendAgentSessionMessage, StartAgentSession};
-use crate::agent_sessions::views::{AgentSessionEvent, AgentSessionView};
+use crate::agent_sessions::input::{
+    CreateAgentBranch, CreateAgentBranchSession, EventQuery, SendAgentSessionMessage,
+};
+use crate::agent_sessions::views::{
+    AgentBranchCreated, AgentBranchView, AgentSessionEvent, AgentSessionView,
+};
 use crate::payload::Page;
 
 use super::parameters::{Csrf, Cursor, Limit, Origin};
@@ -16,17 +20,53 @@ use super::reasons;
 use super::responses::ErrorResponse;
 
 #[derive(OpenApi)]
-#[openapi(paths(start, list, get, events, send, stop, end))]
+#[openapi(paths(
+    create_branch,
+    create_session,
+    get_branch,
+    list,
+    get,
+    events,
+    send,
+    stop
+))]
 pub(super) struct Doc;
 
 #[utoipa::path(
     post,
-    path = "/v1/projects/{projectId}/agent-sessions",
-    operation_id = "startAgentSession",
+    path = "/v1/projects/{projectId}/agent-branches",
+    operation_id = "createAgentBranch",
     tag = "Workspace",
-    summary = "Start an agent session from a ready publication.",
+    summary = "Create an agent branch and its first Claude session with a message.",
     params(("projectId" = String, Path, format = "uuid"), Csrf, Origin),
-    request_body(content = StartAgentSession, content_type = "application/json"),
+    request_body(content = CreateAgentBranch, content_type = "application/json"),
+    responses(
+        (status = 201, description = "New agent branch and session.", body = AgentBranchCreated, content_type = "application/json"),
+        (status = "4XX", response = ErrorResponse),
+        (status = "5XX", response = ErrorResponse),
+    ),
+    extensions(("x-reasons" = json!([
+        reasons::CSRF_REJECTED,
+        reasons::INTERNAL_ERROR,
+        reasons::NOT_FOUND,
+        reasons::PAYLOAD_TOO_LARGE,
+        reasons::PERMISSION_DENIED,
+        reasons::PLAN_REQUIRED,
+        reasons::SESSION_EXPIRED,
+        reasons::UNAUTHENTICATED,
+        reasons::VALIDATION_FAILED,
+    ])))
+)]
+fn create_branch() {}
+
+#[utoipa::path(
+    post,
+    path = "/v1/projects/{projectId}/agent-branches/{branchId}/sessions",
+    operation_id = "createAgentBranchSession",
+    tag = "Workspace",
+    summary = "Add a Claude session and its first message to an agent branch.",
+    params(("projectId" = String, Path, format = "uuid"), ("branchId" = String, Path, format = "uuid"), Csrf, Origin),
+    request_body(content = CreateAgentBranchSession, content_type = "application/json"),
     responses(
         (status = 201, description = "New agent session.", body = AgentSessionView, content_type = "application/json"),
         (status = "4XX", response = ErrorResponse),
@@ -44,7 +84,7 @@ pub(super) struct Doc;
         reasons::VALIDATION_FAILED,
     ])))
 )]
-fn start() {}
+fn create_session() {}
 
 #[utoipa::path(
     get,
@@ -72,6 +112,32 @@ fn start() {}
     ])))
 )]
 fn list() {}
+
+#[utoipa::path(
+    get,
+    path = "/v1/projects/{projectId}/agent-branches/{branchId}",
+    operation_id = "getAgentBranch",
+    tag = "Workspace",
+    summary = "Read a project member's agent branch.",
+    params(
+        ("projectId" = String, Path, format = "uuid"),
+        ("branchId" = String, Path, format = "uuid"),
+    ),
+    responses(
+        (status = 200, description = "Agent branch.", body = AgentBranchView, content_type = "application/json"),
+        (status = "4XX", response = ErrorResponse),
+        (status = "5XX", response = ErrorResponse),
+    ),
+    extensions(("x-reasons" = json!([
+        reasons::INTERNAL_ERROR,
+        reasons::NOT_FOUND,
+        reasons::PAYLOAD_TOO_LARGE,
+        reasons::SESSION_EXPIRED,
+        reasons::UNAUTHENTICATED,
+        reasons::VALIDATION_FAILED,
+    ])))
+)]
+fn get_branch() {}
 
 #[utoipa::path(
     get,
@@ -184,32 +250,3 @@ fn send() {}
     ])))
 )]
 fn stop() {}
-
-#[utoipa::path(
-    post,
-    path = "/v1/projects/{projectId}/agent-sessions/{sessionId}/end",
-    operation_id = "endAgentSession",
-    tag = "Workspace",
-    summary = "End an agent session or return its existing end state.",
-    params(
-        ("projectId" = String, Path, format = "uuid"),
-        ("sessionId" = String, Path, format = "uuid"),
-        Csrf, Origin,
-    ),
-    responses(
-        (status = 200, description = "Ended agent session.", body = AgentSessionView, content_type = "application/json"),
-        (status = "4XX", response = ErrorResponse),
-        (status = "5XX", response = ErrorResponse),
-    ),
-    extensions(("x-reasons" = json!([
-        reasons::CSRF_REJECTED,
-        reasons::INTERNAL_ERROR,
-        reasons::NOT_FOUND,
-        reasons::PAYLOAD_TOO_LARGE,
-        reasons::PERMISSION_DENIED,
-        reasons::SESSION_EXPIRED,
-        reasons::UNAUTHENTICATED,
-        reasons::VALIDATION_FAILED,
-    ])))
-)]
-fn end() {}

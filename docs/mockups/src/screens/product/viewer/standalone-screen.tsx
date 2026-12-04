@@ -228,7 +228,11 @@ export function ViewerStandaloneReaderScreen({
   );
 }
 
-/** The same branch in a private project the free plan publishes nothing to. */
+/**
+ * The same branch in a private project the free plan publishes nothing to.
+ * A private project on Free starts no branch either, so this page and the
+ * other pages of that project draw no New branch's +.
+ */
 export function ViewerStandalonePlanScreen({
   viewport,
 }: {
@@ -240,6 +244,7 @@ export function ViewerStandalonePlanScreen({
       state="empty"
       screen="product/viewer/standalone/plan"
       unpublished={<StagePlanRequired />}
+      access="read"
     />
   );
 }
@@ -256,6 +261,7 @@ export function ViewerStandalonePlanReaderScreen({
       state="empty"
       screen="product/viewer/standalone/plan-reader"
       unpublished={<StagePlanRequiredReader />}
+      access="read"
     />
   );
 }
@@ -278,6 +284,7 @@ export function ViewerStandaloneWorkspaceUnreadableScreen({
       screen="product/viewer/standalone/workspace-unreadable"
       publicationMeta={{ state: "none", detail: "Not published" }}
       stage={<StageWorkspaceUnreadable />}
+      access="read"
     />
   );
 }

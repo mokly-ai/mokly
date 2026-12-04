@@ -1439,6 +1439,25 @@ My calls of 2026-12-04, from the problems that the drawings showed:
   the message, and the refusal's rows are not links.
 - The panel's overage line keeps its words, because it names no period.
 
+My calls of 2026-12-04, from the second round of the mockups:
+
+- When the bar names no branch of the repository, such as on a pull request
+  from a fork, on "This build" or on "This project", the New branch dialog
+  starts from the default branch. Reason: the default branch always exists,
+  and it is the next row of Start from in any case.
+- The chip of the file whose diff is open keeps the look of a closed chip.
+  It reports its pressed state to assistive technology, and the open diff's
+  head names the file. Reason: the registered Button draws no pressed look,
+  and the diff already says which file is open.
+- The open diff is the screen `agent/diff` beside the canonical drawing,
+  because a screen holds at most four variants.
+- The cloud's own bar shows no + for a reviewer or on a private project on
+  Free. A member who cannot publish gets it.
+- The agent branch's row in the branch selector has the state dot of its
+  sandbox and no short SHA.
+- Below 73.75rem the canvas keeps the fit of Mokly's 1280px frame, as it does
+  beside Inspect.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -1510,11 +1529,11 @@ of `mokly-connect` moved to "Later work" on 2026-12-04 (decision 180).
 
 Depends on: 1
 
-- [ ] Add to `docs/protocol/cloud/agent-logins.md`, which holds the rest of
+- [x] Add to `docs/protocol/cloud/agent-logins.md`, which holds the rest of
       its TODO with `model-gateway.md`: the kinds of a personal login, and
       the logins that each kind of machine uses (decision 15). Add the same
       kinds to the member's Agents pane in `settings-dialog.md`. Milestone 30
-      does it for v1, with Claude only.
+      did it for v1, with Claude only.
 - [x] Add Contents write and the commit rules to `github-app.md`.
 - [x] Add decisions 70 B and 72 B to `viewer-chrome.md`,
       `viewer-chrome-agent.md`, `mokly-viewer-api.md` and
@@ -1522,9 +1541,9 @@ Depends on: 1
       from `agent-sessions.md` (decision 71). The rest of this TODO is done:
       both pages use the Agent tab of decision 30 C, and the viewer pages
       hold the host tab option with a status line.
-- [ ] List the Connect drawings of the member's Agents pane in
+- [x] List the Connect drawings of the member's Agents pane in
       `product-mockups-settings.md`, with the kinds of login that decision 15
-      keeps. The rest of this TODO is done. Milestone 30 does it.
+      keeps. The rest of this TODO is done. Milestone 30 did it.
 - [x] Add the session routes to `rest-api.md`, and the sessions to
       `docs/architecture/cloud.md`.
 - [x] Write `docs/protocol/cloud/agent-usage.md` with a status line: the
@@ -1742,7 +1761,8 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36
       start steps, and the composer with its model menu.
 - [ ] Add the + joined to the branch selector, and the New branch dialog
       with its Start from list, to the app's bar.
-- [ ] List every agent branch of the project in the branch selector.
+- [ ] List every agent branch of the project in the branch selector, with
+      the state of its sandbox from the branch read of Milestone 9.
 - [ ] Add the app container that reads the agent branch, the sessions and the
       notices, and fills the Agent tab of Milestone 25. It polls every 3
       seconds until Milestone 5 lands.
@@ -2009,9 +2029,9 @@ Depends on: 28
       item 121 A.
 - [x] State the Stripe price and meter of decision 41 A in
       `billing-catalogue.md`.
-- [ ] Record the reasons of decisions 13 and 14 when Cal gives them
+- [x] Record the reasons of decisions 13 and 14 when Cal gives them
       (decision 49). Cal confirmed them on 2026-12-04 (49 A). Milestone 30
-      puts them in `agent-usage.md` and `agent-logins.md`.
+      put them in `agent-usage.md` and `agent-logins.md`.
 
 ## Milestone 30: Rewrite the plan for the v1 direction
 
@@ -2022,17 +2042,17 @@ comes from the drafts that Cal approved on 2026-12-04, on the reference-only
 branch `calummoore/agents-panel-v3-drafts`, which never merges. Branch:
 `calummoore/agents-panel-m30-v1-rewrite-lfvc`.
 
-- [ ] Rewrite the summary, the design and the milestones for decision 180.
+- [x] Rewrite the summary, the design and the milestones for decision 180.
       Mark each decision and milestone that it replaces, with the date, and
       move the later work to "Later work".
-- [ ] List the changes that `mokly-connect` needs for v1 and send them to the
+- [x] List the changes that `mokly-connect` needs for v1 and send them to the
       orchestrator of this plan, which passes them to the workspace of that
       plan. This branch does not edit that plan. The list is in
       `.context/agents-panel/m30/mokly-connect-changes.md`.
-- [ ] Rework the session routes of Milestone 4 for agent branches, as the
+- [x] Rework the session routes of Milestone 4 for agent branches, as the
       design's "The Milestone 4 routes, reworked" says, with a forward
       migration, the OpenAPI document, the generated app schema, and tests.
-- [ ] Redraw the agents panel mockups in the approved look: the + beside the
+- [x] Redraw the agents panel mockups in the approved look: the + beside the
       branch selector, the New branch dialog and its Start from list, the
       start, the working turn, the session tab row with a draft tab and the
       session history, a hidden tab, the branch line with Open pull request,
@@ -2040,33 +2060,33 @@ branch `calummoore/agents-panel-v3-drafts`, which never merges. Branch:
       sandbox, the limit, and the bar without the + for a reader with no
       GitHub account. Remove the Agent control, Publish, Update session,
       End session and the fork refusal from every drawing.
-- [ ] Update the flow `flows/product-agent` for the path of decision 74 B
+- [x] Update the flow `flows/product-agent` for the path of decision 74 B
       that decision 180 changed.
-- [ ] Update the protocol docs that decision 180 changes: `agent-sessions.md`,
+- [x] Update the protocol docs that decision 180 changes: `agent-sessions.md`,
       `github-app.md`, `github-app-requests.md`, `viewer-chrome.md`,
       `viewer-chrome-agent.md`, `agent-logins.md`, `agent-usage.md`,
       `model-gateway.md`, `settings-dialog.md`, `rest-api.md`,
       `persistence-boundaries.md`, `docs/architecture/cloud.md`,
       `docs/product-direction.md`, and the product mockups pages.
-- [ ] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test the
+- [x] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test the
       changed pages, and save the screenshots under
       `.context/agents-panel/mockups/m30/`.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockups show.
 
 ## Milestone 31: Answers of 2026-12-04 outside the rewrite
 
 Depends on: none
 
-- [ ] Item 121 A: the Team limit line gives the reset date, "This workspace
+- [x] Item 121 A: the Team limit line gives the reset date, "This workspace
       is at its overage limit until {date}", in `agent-logins.md` and the
       drawings.
-- [ ] Item 142 A: the Team credit lines and Billing's overage line name the
+- [x] Item 142 A: the Team credit lines and Billing's overage line name the
       period by the same rule as 121 A, in `agent-usage.md` and the drawings.
-- [ ] Item 143 A: `billing-catalogue.md` states that Mokly reports each whole
+- [x] Item 143 A: `billing-catalogue.md` states that Mokly reports each whole
       cent when a workspace's exact overage reaches it, and drops the rest
       below one cent at the end of the period.
-- [ ] Item 158 B: the send route refuses blank text and drops the
+- [x] Item 158 B: the send route refuses blank text and drops the
       16,000-character limit, with its tests. State both rules in
       `agent-sessions.md`, and close
       `plans/follow-ups/agent-session-message-text-rule.md`.
@@ -2158,7 +2178,7 @@ cloud code changes in this milestone.
 
 - [ ] Add a width to the host tab option of `@mokly/viewer`, and let the
       right panel of `@mokly/ui` take it while the host tab is current, with
-      tests.
+      tests: 440px, and 412px below 73.75rem.
 - [ ] State the width in `docs/protocol/mokly-viewer-api.md`.
 
 ## Milestone 22: Verification, commit, review, and pull request

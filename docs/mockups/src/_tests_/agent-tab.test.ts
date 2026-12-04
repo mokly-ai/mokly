@@ -6,8 +6,8 @@
  * cloud's own focus marks, and the side panel stays empty. A phone draws
  * the tab in the panel's open sheet, except in the drawing of the closed
  * sheet, and its dock names the Agent tab. A ready viewer lists the Agent
- * tab while Inspect shows. The bar's Agent control only opens the tab, so it
- * reports itself pressed exactly while the tab shows.
+ * tab while Inspect shows. New branch's + and the Agent tab show only to a
+ * reader who has them, and a session's composer only to its starter.
  */
 
 import assert from "node:assert/strict";
@@ -60,18 +60,23 @@ function drawn(id: string, viewport: Viewport): Node {
   return page;
 }
 
-/**
- * Each drawn control that reports a pressed state, by its name: a desktop
- * drawing draws the full bar's two forms of Agent and the compact bar's.
- */
-function pressedControls(page: Node) {
+/** The drawn controls named New branch: one in each bar composition. */
+function newBranchControls(page: Node): Element[] {
   return elements(
     page,
-    (element) => attribute(element, "aria-pressed") !== undefined,
-  ).map((control) => ({
-    name: attribute(control, "aria-label") ?? label(control),
-    pressed: attribute(control, "aria-pressed"),
-  }));
+    (element) =>
+      attribute(element, "data-testid")?.startsWith("firna-button-") === true &&
+      attribute(element, "aria-label") === "New branch",
+  );
+}
+
+/** The drawn message fields of a session's composer. */
+function composers(page: Node): Element[] {
+  return elements(
+    page,
+    (element) =>
+      attribute(element, "aria-labelledby") === "mkc-agent-message-label",
+  );
 }
 
 /** The one element that matches, or a failure that names the drawing. */
@@ -186,30 +191,41 @@ test("a ready viewer lists the Agent tab after Inspect and Changes", () => {
   }
 });
 
-test("the Agent control is pressed exactly while the Agent tab shows", () => {
-  const cases = [
-    ...panelPages.flatMap((path) =>
-      viewports.map((viewport) => ({
-        path,
-        viewport,
-        pressed:
-          path === closedSheet && viewport === "mobile" ? "false" : "true",
-      })),
-    ),
-    ...viewports.map((viewport) => ({
-      path: readyViewer,
-      viewport,
-      pressed: "false",
-    })),
-  ];
-  for (const { path, viewport, pressed } of cases) {
-    const at = path + " " + viewport;
-    const controls = pressedControls(drawn(path, viewport));
-    assert.ok(controls.length > 0, at);
-    assert.deepEqual(
-      controls,
-      controls.map(() => ({ name: "Agent", pressed })),
-      at,
-    );
-  }
+/**
+ * Who sees what of the agents panel, by drawing: whether the bar draws New
+ * branch's +, whether the strip lists the Agent tab, and whether the tab
+ * holds a session's composer. Cal can start a branch and runs his session; a
+ * reviewer and the readers of a private project on Free read the tab
+ * without the +; another member's session has no composer for Cal; and a
+ * member with no connected GitHub account has neither the + nor the tab.
+ */
+const readers = [
+  ["product/viewer/standalone", true, true, false],
+  ["product/viewer/standalone/agent", true, true, true],
+  ["product/viewer/standalone/agent/reader", true, true, false],
+  ["product/viewer/standalone/agent/reviewer", false, true, false],
+  ["product/viewer/standalone/agent/reviewer/no-sessions", false, true, false],
+  ["product/viewer/standalone/agent/plan", false, true, false],
+  ["product/viewer/standalone/agent/no-github", false, false, false],
+] as const;
+
+test("New branch, the Agent tab and the composer show only to a reader who has them", () => {
+  for (const [path, plus, tab, composer] of readers)
+    for (const viewport of viewports) {
+      const at = path + " " + viewport;
+      const page = drawn(path, viewport);
+      // A desktop drawing draws the full bar and the compact bar, each with
+      // its own +, and a phone the compact bar alone.
+      assert.equal(
+        newBranchControls(page).length,
+        plus ? (viewport === "desktop" ? 2 : 1) : 0,
+        at,
+      );
+      assert.equal(
+        stripTabs(rightPanel(page, at)).some((item) => item.label === "Agent"),
+        tab,
+        at,
+      );
+      assert.equal(composers(page).length, composer ? 1 : 0, at);
+    }
 });

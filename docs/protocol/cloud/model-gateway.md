@@ -2,8 +2,8 @@
 
 Status: Mokly serves no model gateway yet. The [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) serves the gateway.
 
-The model gateway stands between the agent of a session and the model
-provider. It is the `runner-sidecar` gateway of
+The model gateway stands between Claude in a session and the model provider.
+It is the `runner-sidecar` gateway of
 [`Firna-AI/agent-runner`](https://github.com/Firna-AI/agent-runner), which the
 API serves. The agent-runner
 [credential sidecar](https://github.com/Firna-AI/agent-runner/blob/08d8587ac4fda340f6c029109c3c68b1a4d0d613/docs/credential-sidecar.md)
@@ -13,9 +13,9 @@ each request and the gateway routes. Its
 page owns the refresh of logins, turn revocation and the guarantees of a
 store, and its
 [model usage](https://github.com/Firna-AI/agent-runner/blob/08d8587ac4fda340f6c029109c3c68b1a4d0d613/docs/model-usage.md)
-page owns the usage records: the token counts, the provider's raw usage, the
-Codex price inputs, and the read of an answer that the agent leaves. This
-page holds only Mokly's rules.
+page owns the usage records: the token counts, the provider's raw usage, and
+the read of an answer that the agent leaves. This page holds only Mokly's
+rules.
 [Agent logins](./agent-logins.md) owns the logins, and
 [Agent usage](./agent-usage.md) what the gateway meters.
 
@@ -46,8 +46,9 @@ session, which would also work in later turns.
 - At turn end the runner revokes the turn token. The gateway also refuses a
   request whose turn no longer runs in Mokly's records, so a lost revoke call
   leaves no usable token.
-- A turn credential carries no Git credential route, so the agent gets no
-  GitHub token.
+- A turn credential also carries the API's Git credential route. So `git`
+  and `gh` get the GitHub token of the turn's starter while that turn runs,
+  as [GitHub App requests](./github-app-requests.md#agent-branches) says.
 
 ## Services
 

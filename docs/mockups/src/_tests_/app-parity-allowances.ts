@@ -123,18 +123,11 @@ export const allowedSentences: readonly SentenceAllowance[] = [];
  * Labels that the drawings draw ahead of the application, while the
  * application work that draws them is still open, with the item that removes
  * each once the application writes it. The rule of `allowed` holds here too:
- * a line leaves when the application writes its label. The bar drawings draw
- * the Agent control, and the Billing drawings draw the agent pool's Save
- * limit, with its working word and operation while its write runs.
+ * a line leaves when the application writes its label. The Billing drawings
+ * draw the agent pool's Save limit, with its working word and operation while
+ * its write runs.
  */
 export const allowedAhead: readonly Allowance[] = [
-  ...["account", "account-menu", "latest", "mac-app"].map(
-    (name): Allowance => ({
-      screen: "product/viewer/standalone/" + name,
-      label: "Agent",
-      todo: "agent-control-drawn-before-the-app.md the app's bar draws the Agent control",
-    }),
-  ),
   ...[
     "",
     "/trial",

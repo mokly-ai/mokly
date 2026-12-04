@@ -12,9 +12,9 @@ const screens = {
 };
 
 export default defineScreen({
-  title: "Connect Codex for the workspace",
+  title: "Connect Claude for the workspace",
   description:
-    "Connect Codex — the modal over Mokly Team's Agents pane, which offers an API key or an own endpoint, with the API key's form. Static controls depict the documented action; no live writes occur.",
+    "Connect Claude — the modal over Mokly Team's Agents pane, which offers an API key or an own endpoint, with the API key's form. Static controls depict the documented action; no live writes occur.",
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
     "docs/protocol/cloud/settings-dialog.md",
@@ -34,9 +34,9 @@ export default defineScreen({
   variants: [
     {
       slug: "endpoint",
-      title: "Connect Codex for the workspace · Own endpoint",
+      title: "Connect Claude for the workspace · Own endpoint",
       description:
-        "Connect Codex — the workspace's own endpoint that serves the OpenAI Responses API: its address and its key.",
+        "Connect Claude — the workspace's own endpoint that serves the Anthropic Messages API: its address and its key.",
       tags: ["product", "folio", "settings", "endpoint"],
       props: { state: "endpoint" },
     },

@@ -2,10 +2,11 @@ import type { ProductSituation } from "../product-situation";
 
 /**
  * The model logins of the settings dialog and the agent pool in Billing: a
- * Connect modal over each Agents pane, with the kinds of login that the pane
- * offers as its variants, the workspace's logins read by a member, the
- * Billing pane of a Team workspace on overage and at its limit, and Save
- * limit's write. Every other Billing drawing draws the pool under its plan.
+ * Connect modal for Claude over each Agents pane, with the kinds of login
+ * that the pane offers as its variants, the workspace's logins read by a
+ * member, the Billing pane of a Team workspace on overage and at its limit,
+ * and Save limit's write. Every other Billing drawing draws the pool under
+ * its plan.
  */
 export const agentLoginSituations = [
   {
@@ -30,15 +31,6 @@ export const agentLoginSituations = [
     family: "settings",
     screen: "agents",
     name: "endpoint",
-    parent: "product/settings/agents/connect",
-    states: ["default"],
-    overlay: true,
-  },
-  {
-    path: "product/settings/agents/connect/chatgpt",
-    family: "settings",
-    screen: "agents",
-    name: "chatgpt",
     parent: "product/settings/agents/connect",
     states: ["default"],
     overlay: true,

@@ -226,34 +226,60 @@ test("History's glyph form keeps its name and its tooltip, which the control pol
   }
 });
 
-test("Agent draws its label only on a full bar that keeps the pill's phrase whole", async ({
+/**
+ * The right panel's width in a desktop document of Mokly's frame size: the
+ * package's 312px on Inspect, and the 440px that the drawings give the
+ * cloud's Agent tab.
+ */
+const panelWidths = [
+  ["product/viewer/standalone", 312],
+  ["product/viewer/standalone/agent", 440],
+] as const;
+
+test("the right panel takes 440px while the Agent tab shows, and the frames stay clear of it", async ({
   page,
 }) => {
-  await page.goto(
-    pathToFileURL(screenFile("product/viewer/standalone", "desktop")).href,
-  );
-  const viewer = page.locator(".mokly-viewer");
-  const agent = viewer
-    .getByRole("button", { name: "Agent", exact: true })
-    .filter({ visible: true });
-  const phrase = viewer.locator(
-    ".fo-package-slot-center:not(.fo-package-slot-compact) .fo-top-state-detail",
-  );
-  // Each width sits at one side of Agent's label rule, and the last on the
-  // compact bar, which draws Agent's glyph beside More and no phrase.
-  for (const [width, label] of [
-    [1360, "Agent"],
-    [1340, ""],
-    [1000, ""],
-  ] as const) {
-    await page.setViewportSize({ width, height: 900 });
-    await expect(agent, `Agent at ${width}px`).toHaveText(label);
-    if (width > 1000)
+  await page.setViewportSize(frameDocument.desktop);
+  for (const [path, width] of panelWidths) {
+    await page.goto(pathToFileURL(screenFile(path, "desktop")).href);
+    const panel = page.locator('[data-floating-panel="right"]');
+    await expect
+      .poll(() => panel.evaluate((node) => node.getBoundingClientRect().width))
+      .toBe(width);
+    await expect
+      .poll(() => page.evaluate(canvasFrameViolations), { message: path })
+      .toEqual([]);
+  }
+});
+
+/**
+ * The right panel's width on each side of the package's 73.75rem panel step,
+ * where the package's panel narrows from 312px to 284px, as the window's
+ * width, Inspect's width and the Agent tab's width.
+ */
+const panelSteps = [
+  [1000, 284, 412],
+  [1179, 284, 412],
+  [1180, 312, 440],
+] as const;
+
+test("the Agent tab stays 128px wider than Inspect on each side of the panel step", async ({
+  page,
+}) => {
+  for (const [width, inspect, agent] of panelSteps) {
+    await page.setViewportSize({ width, height: frameDocument.desktop.height });
+    for (const [path, expected] of [
+      [panelWidths[0][0], inspect],
+      [panelWidths[1][0], agent],
+    ] as const) {
+      await page.goto(pathToFileURL(screenFile(path, "desktop")).href);
+      const panel = page.locator('[data-floating-panel="right"]');
       await expect
         .poll(
-          () => phrase.evaluate((node) => node.scrollWidth - node.clientWidth),
-          { message: `phrase whole at ${width}px` },
+          () => panel.evaluate((node) => node.getBoundingClientRect().width),
+          { message: path + " at " + width + "px" },
         )
-        .toBeLessThanOrEqual(0);
+        .toBe(expected);
+    }
   }
 });

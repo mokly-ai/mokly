@@ -62,37 +62,45 @@ export function PublishedChanges({
 
 /**
  * The right panel over the canvas's right edge, as the viewer draws it: the
- * tab strip, with Inspect, Changes where the entry has it and the Agent tab,
- * as pictures of the tabs with the shown one current, and the body of the
- * shown tab, in the package's bottom sheet on a phone. A static document
- * shows one tab, so it draws only that tab's body. The Agent tab's body is
- * the cloud's content in a host slot. It fills the panel and scrolls its own
- * log, so the panel's body does not scroll it.
+ * tab strip, with Inspect, Changes where the entry has it and the Agent tab
+ * where the reader has it, as pictures of the tabs with the shown one
+ * current, and the body of the shown tab, in the package's bottom sheet on a
+ * phone. A static document shows one tab, so it draws only that tab's body.
+ * The Agent tab's body is the cloud's content in a host slot. It fills the
+ * panel and scrolls its own log, so the panel's body does not scroll it.
  */
 export function RightPanel({
   changes,
+  agent = true,
   shown,
   sheet = closedSheet,
   children,
 }: {
   /** Whether the entry has a Changes tab. */
   changes: boolean;
+  /** Whether the reader has the Agent tab, which the Agent tab's body needs. */
+  agent?: boolean;
   shown: ShownTab;
   sheet?: FloatingPanelSheet;
   children: ReactNode;
 }) {
-  const agent = shown === "agent";
+  const host = shown === "agent";
   return (
     <FloatingPanel
-      head={<HostPanelTabs tabs={panelTabs(changes)} selected={shown} />}
+      head={
+        <HostPanelTabs
+          tabs={panelTabs(changes, agent || host)}
+          selected={shown}
+        />
+      }
       interactive={false}
       label="Panel"
       noun="panel"
-      scroll={!agent}
+      scroll={!host}
       sheet={sheet}
       side="right"
     >
-      {agent ? (
+      {host ? (
         <HostTabBody>{children}</HostTabBody>
       ) : (
         <PanelTabBody id={panelId(shown)} labelledBy={tabId(shown)}>
@@ -105,22 +113,24 @@ export function RightPanel({
 
 /**
  * The right panel on Inspect or Changes: Changes where the entry has it, and
- * Inspect otherwise.
+ * Inspect otherwise. `agent` says whether the strip lists the Agent tab.
  */
 export function PublishedPanel({
   changes,
   inspect,
   tab,
+  agent,
 }: {
   /** The Changes tab's body. Without it, the entry has no Changes tab. */
   changes?: ReactNode;
   inspect: ReactNode;
   /** The shown tab, which is Inspect when the entry has no Changes. */
   tab: PanelTab;
+  agent: boolean;
 }) {
   const shown = changes === undefined ? "inspect" : tab;
   return (
-    <RightPanel changes={changes !== undefined} shown={shown}>
+    <RightPanel changes={changes !== undefined} agent={agent} shown={shown}>
       {shown === "changes" ? changes : inspect}
     </RightPanel>
   );

@@ -14,7 +14,7 @@ export const panes = [
     title: "Agents",
     section: "You",
     icon: "tokens",
-    summary: "Your logins for Claude and Codex",
+    summary: "Your login for Claude",
   },
   {
     id: "workspace",

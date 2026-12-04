@@ -7,27 +7,28 @@ import { ControlPlaceholder, factPlaceholder } from "../placeholders";
 
 /**
  * The workspace's agent pool in the Billing pane, under the plan: the
- * session minutes and Mokly credits used this month, the overage past them
- * on Team, and the limit that an owner sets on it. Free has minutes and no
- * monthly credits, so it shows the minutes alone. A Team pool resets when
+ * session minutes and Mokly credits used in the period, the overage past
+ * them on Team, and the limit that an owner sets on it. Free has minutes and
+ * no monthly credits, so it shows the minutes alone. A Team pool resets when
  * its billing period renews, and a Free pool on the first of each calendar
  * month. The pool comes with the billing read, so the pane's wait draws it
  * too.
  */
 
 /**
- * Which month a drawing shows: in the pool, past it on Team, at the overage
- * limit on Team, or on Free.
+ * Which period a drawing shows: in the pool, past it on Team, at the
+ * overage limit on Team, or on Free.
  */
 export type PoolMonth = "team" | "overage" | "limit" | "free";
 
 /**
- * The overage fact of each Team month. At the limit it says so in the words
- * of the panel's overage line, because the turns on Mokly credits then wait.
+ * The overage fact of each Team period, which names the period by the day
+ * it renews. At the limit it says so in the words of the panel's overage
+ * line, because the turns on Mokly credits then wait.
  */
 const overageFacts = {
-  team: poolCopy.thisMonth(usage.team.noOverage),
-  overage: poolCopy.thisMonth(usage.overage.spent),
+  team: poolCopy.thisPeriod(usage.team.noOverage),
+  overage: poolCopy.thisPeriod(usage.overage.spent),
   limit: usage.overage.atLimit,
 } as const;
 

@@ -1,8 +1,10 @@
 //! Agent session REST inputs, views, and transactional actions.
 
 pub(crate) mod input;
+mod names;
 mod reads;
 pub(crate) mod service;
+mod starts;
 pub(crate) mod views;
 mod writes;
 

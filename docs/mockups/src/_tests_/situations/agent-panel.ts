@@ -3,218 +3,110 @@ import type { ProductSituation } from "../product-situation";
 
 import { agentLimitSituations } from "./agent-limits";
 
+/** The folder of the agents panel's drawings. */
+const agentPath = "product/viewer/standalone/agent";
+
+/**
+ * One screen beside the agents panel's canonical drawing, in its folder,
+ * with its path as a literal, which the owner table's keys read.
+ */
+function besideAgent<const Name extends string>(name: Name) {
+  return {
+    path: `${agentPath}/${name}` as const,
+    family: "viewer",
+    screen: "standalone",
+    name,
+    parent: agentPath,
+    sibling: true,
+    states: ["default"],
+  } as const satisfies ProductSituation;
+}
+
+/** One variant of a screen of the agents panel, with its path as a literal. */
+function variantOf<const Screen extends string, const Name extends string>(
+  screen: Screen,
+  name: Name,
+) {
+  return {
+    path: `${agentPath}/${screen}/${name}` as const,
+    family: "viewer",
+    screen: "standalone",
+    name,
+    parent: `${agentPath}/${screen}` as const,
+    states: ["default"],
+  } as const satisfies ProductSituation;
+}
+
 /**
  * The agents panel, open on the Agent tab of the right panel of a ready
- * publication. The panel after a turn is the folder's canonical drawing,
- * with no session, the start and a failed turn as its states and a running
- * turn as its fourth variant. Every other situation of a session is a
- * screen beside it: the install, a ready session, a stopped turn, an ended
- * session, an update onto a moved branch, a lost session, no login, another
- * member's session, a reviewer's panel, and Publish with its results and its
- * write. `agent-limits.ts` holds the refused starts and the credit notices.
+ * publication. Cal's agent branch after a finished turn is the folder's
+ * canonical drawing, with the draft on a branch that Mokly did not make, the
+ * start of the branch's sandbox and a failed turn as its states and a
+ * running turn as its fourth variant. Every other situation is a screen
+ * beside it: a changed file's open diff, a draft tab, the session history,
+ * the opened pull request, the phone's closed sheet, a paused sandbox with the refusal at the
+ * workspace's limit, a lost sandbox, stopped turns, another member's
+ * session, a reviewer's tab, no login and a GitHub sign-in that Mokly cannot
+ * use. `agent-limits.ts` holds the plan's refusal and the credit notices.
  */
 const agentSessionSituations = [
   {
-    path: "product/viewer/standalone/agent",
+    path: agentPath,
     family: "viewer",
     screen: "standalone",
     name: "agent",
     states: productStates,
   },
   {
-    path: "product/viewer/standalone/agent/working",
+    path: `${agentPath}/working`,
     family: "viewer",
     screen: "standalone",
     name: "working",
-    parent: "product/viewer/standalone/agent",
+    parent: agentPath,
     states: ["default"],
   },
-  // The composer waits while the session installs, as it does while the
-  // session starts.
-  {
-    path: "product/viewer/standalone/agent/installing",
-    family: "viewer",
-    screen: "standalone",
-    name: "installing",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
-    states: ["default"],
-    pending: true,
-  },
-  {
-    path: "product/viewer/standalone/agent/ready",
-    family: "viewer",
-    screen: "standalone",
-    name: "ready",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
-    states: ["default"],
-  },
-  // On a phone, the ready session with the tab's sheet closed, where the
+  // The canonical branch with a changed file's diff open under the turn,
+  // beside it because the canonical drawing holds four variants.
+  besideAgent("diff"),
+  besideAgent("draft"),
+  besideAgent("history"),
+  besideAgent("pull-request"),
+  // On a phone, the canonical branch with the tab's sheet closed, where the
   // dock names the Agent tab.
-  {
-    path: "product/viewer/standalone/agent/ready/closed",
-    family: "viewer",
-    screen: "standalone",
-    name: "closed",
-    parent: "product/viewer/standalone/agent/ready",
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/stopped",
-    family: "viewer",
-    screen: "standalone",
-    name: "stopped",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
-    states: ["default"],
-  },
+  besideAgent("closed"),
+  // A paused sandbox, and the message to it that the workspace's limit
+  // refuses while its two running sandboxes both run turns.
+  besideAgent("paused"),
+  variantOf("paused", "limit"),
+  besideAgent("lost"),
+  besideAgent("stopped"),
   // Mokly stops a turn at the 2-hour limit, and the log says so.
-  {
-    path: "product/viewer/standalone/agent/stopped/time-limit",
-    family: "viewer",
-    screen: "standalone",
-    name: "time-limit",
-    parent: "product/viewer/standalone/agent/stopped",
-    states: ["default"],
-  },
-  // A session ends by its starter, by an owner, or unused, and keeps its
-  // change for Publish.
-  {
-    path: "product/viewer/standalone/agent/ended",
-    family: "viewer",
-    screen: "standalone",
-    name: "ended",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/ended/idle",
-    family: "viewer",
-    screen: "standalone",
-    name: "idle",
-    parent: "product/viewer/standalone/agent/ended",
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/ended/owner",
-    family: "viewer",
-    screen: "standalone",
-    name: "owner",
-    parent: "product/viewer/standalone/agent/ended",
-    states: ["default"],
-  },
-  // Update session runs as a turn that resolves the overlap.
-  {
-    path: "product/viewer/standalone/agent/update",
-    family: "viewer",
-    screen: "standalone",
-    name: "update",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/update/running",
-    family: "viewer",
-    screen: "standalone",
-    name: "running",
-    parent: "product/viewer/standalone/agent/update",
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/lost",
-    family: "viewer",
-    screen: "standalone",
-    name: "lost",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/no-login",
-    family: "viewer",
-    screen: "standalone",
-    name: "no-login",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/reader",
-    family: "viewer",
-    screen: "standalone",
-    name: "reader",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/reviewer",
-    family: "viewer",
-    screen: "standalone",
-    name: "reviewer",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/publish",
-    family: "viewer",
-    screen: "standalone",
-    name: "publish",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/publish/pull-request",
-    family: "viewer",
-    screen: "standalone",
-    name: "pull-request",
-    parent: "product/viewer/standalone/agent/publish",
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/publish/moved",
-    family: "viewer",
-    screen: "standalone",
-    name: "moved",
-    parent: "product/viewer/standalone/agent/publish",
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/publish/protected",
-    family: "viewer",
-    screen: "standalone",
-    name: "protected",
-    parent: "product/viewer/standalone/agent/publish",
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/publish/permission",
-    family: "viewer",
-    screen: "standalone",
-    name: "permission",
-    parent: "product/viewer/standalone/agent/publish",
-    states: ["default"],
-  },
-  // Publish's write holds its control busy until GitHub answers.
-  {
-    path: "product/viewer/standalone/agent/publishing",
-    family: "viewer",
-    screen: "standalone",
-    name: "publishing",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
-    states: ["default"],
-    pending: true,
-  },
+  variantOf("stopped", "time-limit"),
+  besideAgent("reader"),
+  // A reviewer reads an agent branch, and a branch that Mokly did not make.
+  besideAgent("reviewer"),
+  variantOf("reviewer", "no-sessions"),
+  besideAgent("no-login"),
+  besideAgent("sign-in"),
 ] as const satisfies readonly ProductSituation[];
 
-/** Every situation of the agents panel: a session's life, then its limits. */
+/**
+ * Every situation of the agents panel open on its tab: a branch's sessions,
+ * then its limits.
+ */
 export const agentPanelSituations = [
   ...agentSessionSituations,
   ...agentLimitSituations,
 ] as const;
+
+/**
+ * The bar's way into the agents panel, which shows no Agent tab: the New
+ * branch dialog that its + opens over the viewer, at rest and with its
+ * Start from list open, and the viewer of a member with no connected GitHub
+ * account, whose bar has no + and whose right panel has no Agent tab.
+ */
+export const agentBarSituations = [
+  besideAgent("new-branch"),
+  variantOf("new-branch", "start-from"),
+  besideAgent("no-github"),
+] as const satisfies readonly ProductSituation[];

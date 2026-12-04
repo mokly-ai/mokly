@@ -7,7 +7,7 @@ import { AgentsPane } from "./agents-pane";
  * logins in the You section, and Mokly Team's in the Workspace section.
  */
 
-// status: "ahead" (agent sessions, Claude, Codex)
+// status: "ahead" (agent sessions, Claude)
 export function SettingsAgentsScreen({ viewport }: { viewport: Viewport }) {
   return <AgentsPane scope="personal" state="default" viewport={viewport} />;
 }

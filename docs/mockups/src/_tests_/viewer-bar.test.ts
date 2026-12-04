@@ -236,12 +236,20 @@ test("the cloud's bar leads each control to its screen and draws no Settings", (
   assert.ok(project);
   assert.equal(attribute(project, "aria-label"), named);
   // History draws its label, or its glyph alone named by it, each a link,
-  // and the glyph's holder around the link gives the name as its tooltip.
-  const glyph = linksIn(bar).find((link) => label(link) === "");
-  assert.ok(glyph && glyph.parentNode && "tagName" in glyph.parentNode);
-  assert.equal(attribute(glyph.parentNode, "title"), "History");
-  // Each pill is one link, named by the branch and the state's phrase.
+  // and the glyph's holder around the link gives the name as its tooltip,
+  // as it does for New branch's +.
+  for (const name of ["History", "New branch"]) {
+    const glyph = linksIn(bar).find(
+      (link) => label(link) === "" && attribute(link, "aria-label") === name,
+    );
+    assert.ok(glyph && glyph.parentNode && "tagName" in glyph.parentNode);
+    assert.equal(attribute(glyph.parentNode, "title"), name);
+  }
+  // Each pill is one link, named by the branch and the state's phrase. For a
+  // reader who can start a branch, New branch's + follows each pill and
+  // opens the dialog's drawing, because a start needs no publication.
   const pill = publication.branch + ", Not published";
+  const plus = ["New branch", "product/viewer/standalone/agent/new-branch"];
   assert.deepEqual(
     linksIn(bar).map((link) => [
       attribute(link, "aria-label") ?? label(link),
@@ -250,7 +258,9 @@ test("the cloud's bar leads each control to its screen and draws no Settings", (
     [
       [named, "product/viewer/projects"],
       [pill, "product/viewer/switcher"],
+      plus,
       [pill, "product/viewer/switcher"],
+      plus,
       ["History", "product/viewer/history"],
       ["History", "product/viewer/history"],
       ["Share", "product/viewer/share"],

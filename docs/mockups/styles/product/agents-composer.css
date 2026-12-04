@@ -1,83 +1,12 @@
-/* What stands under or beside the agents panel's log, which only the
-   drawings draw until the panel ships: the results of Publish and a failed
-   turn, the start of a session, the credit line, the notices, the composer
-   and Publish, a reader's line, and the one-time code of the ChatGPT sign-in
-   in the login panes. The drawing modules import this sheet, so Mokly
-   bundles it into their own entries, and the application never loads it.
-   Every rule is scoped to the renderer's wrapper, the element that carries
-   `data-color-scheme`, and styles cloud elements only, never a registered
-   control or a package part. */
-
-/* What Publish did, and a turn that failed, on the danger tint. */
-[data-color-scheme] .fo-agent-event {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px var(--mk-space-2);
-  color: var(--mk-color-text-secondary);
-  font-size: var(--mk-type-ui-small-size);
-  line-height: var(--mk-type-ui-small-line);
-}
-[data-color-scheme] .fo-agent-event > svg {
-  flex: none;
-  color: var(--mk-color-signal-deep);
-}
-[data-color-scheme] .fo-agent-event-text {
-  flex: 1 1 12em;
-  min-width: 0;
-}
-[data-color-scheme] .fo-agent-failure {
-  display: grid;
-  gap: var(--mk-space-2);
-  padding: var(--mk-space-3);
-  border: 1px solid var(--mk-color-border);
-  border-radius: var(--mk-radius-medium);
-  background: var(--mk-color-danger-soft);
-}
-[data-color-scheme] .fo-agent-failure-title {
-  margin: 0;
-  color: var(--mk-color-danger);
-  font-size: var(--mk-type-ui-size);
-  line-height: var(--mk-type-ui-line);
-  font-weight: var(--mk-font-semibold);
-}
-
-/* The start of a session: the choice of agent over Start session, the
-   sessions that other members run, and the start's progress. */
-[data-color-scheme] .fo-agent-start {
-  display: grid;
-  justify-items: center;
-  gap: var(--mk-space-3);
-}
-[data-color-scheme] .fo-agent-sessions {
-  display: grid;
-  gap: var(--mk-space-2);
-}
-[data-color-scheme] .fo-agent-progress {
-  display: grid;
-  gap: var(--mk-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-[data-color-scheme] .fo-agent-progress li {
-  display: flex;
-  align-items: center;
-  gap: var(--mk-space-2);
-  color: var(--mk-color-text-muted);
-  font-size: var(--mk-type-ui-size);
-  line-height: var(--mk-type-ui-line);
-}
-[data-color-scheme] .fo-agent-progress li[data-step="done"] {
-  color: var(--mk-color-text-secondary);
-}
-[data-color-scheme] .fo-agent-progress li[data-step="running"] {
-  color: var(--mk-color-text);
-  font-weight: var(--mk-font-medium);
-}
-[data-color-scheme] .fo-agent-progress li[data-step="done"] > svg {
-  color: var(--mk-color-signal-deep);
-}
+/* What stands under the agents panel's log, which only the drawings draw
+   until the panel ships: the credit line, the notices, the composer, a
+   reader's line, and the line of a draft on a branch that Mokly did not
+   make. The New branch dialog shares the composer's foot. The drawing
+   modules import this sheet, so Mokly bundles it into their own entries,
+   and the application never loads it. Every rule is scoped to the
+   renderer's wrapper, the element that carries `data-color-scheme`, and
+   styles cloud elements only, never a registered control or a package
+   part. */
 
 /* The credit line over the composer; the warning ink marks a low pool and
    overage on its glyph. */
@@ -101,16 +30,20 @@
   color: var(--mk-color-warning);
 }
 
-/* A notice in the composer's place, on the muted surface. */
+/* A notice under the log, on the muted surface: over the composer, or in
+   its place. */
 [data-color-scheme] .fo-agent-block {
   display: grid;
   flex: none;
   gap: var(--mk-space-1);
-  margin: 0 var(--mk-space-4) var(--mk-space-4);
+  margin: var(--mk-space-3) var(--mk-space-4) 0;
   padding: var(--mk-space-3);
   border: 1px solid var(--mk-color-border);
   border-radius: var(--mk-radius-medium);
   background: var(--mk-color-surface-muted);
+}
+[data-color-scheme] .fo-agent-block:last-child {
+  margin-bottom: var(--mk-space-4);
 }
 [data-color-scheme] .fo-agent-block-title {
   margin: 0;
@@ -131,62 +64,66 @@
   margin-top: var(--mk-space-2);
 }
 
-/* The composer and the foot with Publish, under the body. */
+/* The composer: one box on the surface that holds the message field over
+   its foot, under the log. */
 [data-color-scheme] .fo-agent-composer {
-  display: grid;
   flex: none;
-  gap: var(--mk-space-2);
-  padding: var(--mk-space-3) var(--mk-space-4);
-  border-top: 1px solid var(--mk-color-border);
+  padding: var(--mk-space-3) var(--mk-space-4) var(--mk-space-4);
 }
-[data-color-scheme] .fo-agent-tools {
+[data-color-scheme] .fo-agent-composer-box {
+  display: grid;
+  gap: var(--mk-space-1);
+  padding: var(--mk-space-2) var(--mk-space-3) 6px;
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-medium);
+  background: var(--mk-color-surface);
+  box-shadow: var(--mk-shadow-small);
+}
+/* The foot: the attach clip and the model menu, then the send controls at
+   its end. */
+[data-color-scheme] .fo-agent-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--mk-space-2);
+  gap: var(--mk-space-1);
   min-width: 0;
 }
-[data-color-scheme] .fo-agent-tools-end {
+[data-color-scheme] .fo-agent-foot-end {
   display: flex;
+  align-items: center;
+  gap: var(--mk-space-2);
   margin-left: auto;
 }
-[data-color-scheme] .fo-agent-foot {
-  display: grid;
-  flex: none;
-  gap: var(--mk-space-2);
-  padding: 0 var(--mk-space-4) var(--mk-space-4);
-}
-[data-color-scheme] .fo-agent-foot-note {
-  margin: 0;
+/* The model menu's parts: the model in ink, its effort in muted ink, and
+   the chevron. */
+[data-color-scheme] .fo-agent-model {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--mk-color-text-muted);
+  font-family: var(--mk-font-sans);
   font-size: var(--mk-type-ui-small-size);
   line-height: var(--mk-type-ui-small-line);
-  text-align: center;
 }
-/* Whose session a reader follows, in the composer's place. */
-[data-color-scheme] .fo-agent-aside {
+[data-color-scheme] .fo-agent-model-name {
+  color: var(--mk-color-text);
+  font-weight: var(--mk-font-medium);
+}
+
+/* Whose session a reader follows, in the composer's place, and the line
+   over a draft's composer on a branch that Mokly did not make. */
+[data-color-scheme] .fo-agent-aside,
+[data-color-scheme] .fo-agent-starts {
   flex: none;
   margin: 0;
   padding: var(--mk-space-3) var(--mk-space-4);
-  border-top: 1px solid var(--mk-color-border);
   color: var(--mk-color-text-muted);
   font-size: var(--mk-type-ui-small-size);
   line-height: var(--mk-type-ui-small-line);
 }
-[data-color-scheme] .fo-agent-refusal {
-  display: grid;
-  gap: var(--mk-space-2);
+[data-color-scheme] .fo-agent-aside {
+  border-top: 1px solid var(--mk-color-border);
 }
-
-/* The one-time code of the ChatGPT sign-in, in large mono for reading off. */
-[data-color-scheme] .fo-agent-code {
-  justify-self: start;
-  padding: var(--mk-space-2) var(--mk-space-3);
-  border: 1px solid var(--mk-color-border);
-  border-radius: var(--mk-radius-medium);
-  background: var(--mk-color-surface-muted);
-  font-family: var(--mk-font-mono);
-  font-size: 20px;
-  font-weight: var(--mk-font-semibold);
-  letter-spacing: 0.08em;
+[data-color-scheme] .fo-agent-starts {
+  padding-bottom: 0;
 }

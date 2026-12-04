@@ -1,8 +1,12 @@
 import type { ReactNode } from "react";
 
 import { ErrorDetails } from "../../../components/error-details";
+import { ContentList } from "../../../entries/design/content-list.mockup";
+import { agentCopy } from "../../../fixtures/agent-copy";
+import { runningBranches } from "../../../fixtures/agent-session";
 import { creditCopy } from "../../../fixtures/agent-usage";
 import { AgentGlyph } from "../agent-icons";
+import { Action } from "../page-parts";
 
 /**
  * The credit lines over the composer: Team's credits in use, low and past
@@ -12,9 +16,9 @@ export type CreditLine = "inUse" | "low" | "overage" | "trial";
 
 /**
  * One quiet line over the composer while turns run on Mokly credits: what
- * is left this month, and the same line in the warning ink once the credits
- * run low or the workspace runs on overage. A turn on the member's own
- * login, or on the workspace's, draws no line.
+ * is left until the period renews, and the same line in the warning ink once
+ * the credits run low or the workspace runs on overage. A turn on the
+ * member's own login, or on the workspace's, draws no line.
  */
 export function CreditNotice({ line }: { line: CreditLine }) {
   return (
@@ -30,27 +34,120 @@ export function CreditNotice({ line }: { line: CreditLine }) {
 }
 
 /**
- * A notice in the composer's place, for what stops the next message: its
- * title, one line of why where the title does not say it, and the way on.
+ * A notice under the log, for what stops the next message: its title, one
+ * line of why where the title does not say it, and the way on, or the rows
+ * that it names.
  */
 export function AgentBlock({
   title,
   detail,
   action,
   reference,
+  children,
 }: {
   title: string;
   detail?: string;
   action?: ReactNode;
-  /** The reference Mokly answered with, where a failure stopped the session. */
+  /** The reference Mokly answered with, where a failure stopped the turn. */
   reference?: string;
+  children?: ReactNode;
 }) {
   return (
     <section className="fo-agent-block" role="status">
       <p className="fo-agent-block-title">{title}</p>
       {detail && <p className="fo-agent-block-detail">{detail}</p>}
+      {children}
       {action && <div className="fo-agent-block-action">{action}</div>}
       <ErrorDetails reference={reference} />
     </section>
+  );
+}
+
+/**
+ * The refusal of a message at the workspace's limit, while both of its
+ * running branch sandboxes run turns: the fact, the way on, and one row for
+ * each running branch that the reader can read, with its start branch and
+ * the session whose turn runs. The composer under it keeps the message.
+ */
+export function LimitNotice() {
+  const copy = agentCopy.limit;
+  return (
+    <AgentBlock title={copy.title} detail={copy.detail}>
+      <ContentList
+        moklyInstance="agent-running-branches"
+        label={copy.rows}
+        rows={runningBranches.map((branch) => ({
+          id: branch.id,
+          title: branch.name,
+          detail: copy.from(branch.from) + " · " + branch.session,
+          meta: agentCopy.working,
+          status: "warning",
+        }))}
+      />
+    </AgentBlock>
+  );
+}
+
+/**
+ * The notice that takes the composer's place when no login can run the next
+ * turn, with the way to connect one: its line says what is spent. `billing`
+ * adds an owner's way to Billing at the pool, where the owner raises the
+ * overage limit.
+ */
+export function NoLoginBlock({
+  detail,
+  billing = false,
+}: {
+  detail: string;
+  billing?: boolean;
+}) {
+  return (
+    <AgentBlock
+      title={agentCopy.noLogin.title}
+      detail={detail}
+      action={
+        <>
+          <Action
+            instance="agent-connect"
+            label={agentCopy.noLogin.action}
+            to="product/settings/agents"
+            tone="primary"
+            size="sm"
+          />
+          {billing && (
+            <Action
+              instance="agent-open-billing"
+              label={agentCopy.plan.action}
+              to="product/settings/billing/overage/limit"
+              tone="secondary"
+              size="sm"
+            />
+          )}
+        </>
+      }
+    />
+  );
+}
+
+/**
+ * The notice that takes the composer's place when Mokly holds no GitHub
+ * token of the member's that a turn can use, or can no longer refresh it:
+ * the member signs in with GitHub again.
+ */
+export function SignInBlock() {
+  return (
+    <AgentBlock
+      title={agentCopy.github.title}
+      action={
+        <Action
+          instance="agent-github-sign-in"
+          label={agentCopy.github.action}
+          to="product/account/sign-in"
+          tone="primary"
+          size="sm"
+          icon="github"
+        />
+      }
+    />
   );
 }

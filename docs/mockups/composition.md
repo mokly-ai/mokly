@@ -52,11 +52,14 @@ surface, `viewer-canvas-panels.css` the panels that the slots open,
 which the application links, imports the stage, panel, settings, menu and
 check sheets, so every product drawing and the application draw those surfaces
 from the same rules. A Canvas sheet that only the drawings need loads only in the
-drawings whose modules import it. `agents.css` and `agents-composer.css` are
-two: the Agent tab, its log, composer, notices and Publish, and the Connect
-modal's one-time code, which the app does not draw yet. `viewer-agent.css` is
-another: the label rule of the Agent control in the bar, which the published
-slots' module imports.
+drawings whose modules import it. `agents.css`, `agents-log.css`,
+`agents-files.css`, `agents-composer.css` and `agents-new-branch.css` are five:
+the Agent tab, its log, a turn's file chips and diff, its composer and notices,
+and the New branch dialog, which the app does not draw yet.
+`viewer-new-branch.css` is another: New branch's + joined to the pill in both
+bars, which its module imports, and `viewer-host-tab.css` the right panel's
+440px, or 412px below the package's 73.75rem panel step, while the Agent tab
+shows, which `host-tab.tsx` imports.
 `styles/fonts/` holds the self-hosted Geist and Geist Mono variable faces of the
 Canvas palette, copied from the `geist` npm package, with their SIL Open Font
 License. `styles/site/fonts/` holds the Instrument Serif face of the site's
@@ -269,8 +272,8 @@ their density.
 Canvas binds the shared semantic roles on every screen document's root, with
 its Firna theme, whose solid fill is the signal green. Component previews
 retain paper through `.paper-scope`.
-`textarea` draws the agents panel's message field, with a placeholder in its
-own words; `switch` draws the project pane's Automatic
+`textarea` draws the agents panel's message field with no label row, named by
+its placeholder, in the composer's box, from which it grows with its text; `switch` draws the project pane's Automatic
 builds setting, with its `working` word beside the label while that setting
 saves and its `waiting` form while the settings scope loads.
 Header, PageFrame and Card remain registered Design material without forcing

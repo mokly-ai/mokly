@@ -1,5 +1,7 @@
 # Persistence Boundaries
 
+Status: GitHub App user tokens and refresh tokens are not stored yet. The [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) adds their encrypted storage.
+
 Each table has one query owner and one behavior owner. The query owner holds
 the SQL and the row mappings; the behavior owner decides what a row means.
 The [architecture doc](../../architecture/cloud.md) describes the store, service and
@@ -65,11 +67,19 @@ name no user reads.
 | build_upload_grants         | mkc-store-pg | build worker and ingest in mkc-publications                |
 | build_log_chunks            | mkc-store-pg | build scheduler and worker in mkc-publications             |
 | build_checks                | mkc-store-pg | build scheduler and worker in mkc-publications             |
+| agent_branches              | mkc-store-pg | agent session service in mkc-api                           |
 | agent_sessions              | mkc-store-pg | agent session service in mkc-api                           |
 | agent_session_messages      | mkc-store-pg | agent session service in mkc-api                           |
 | agent_session_events        | mkc-store-pg | agent session service in mkc-api                           |
 | agent_runner_states         | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
 | agent_runner_receipts       | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
+
+Agent branch names are unique within each project. Each session belongs to
+an agent branch of the same project. A branch keeps its start branch and its
+creator's ID and name. A session keeps its starter's ID and name, its nullable
+title and its event sequence. The first message, session and any new agent
+branch commit together. Events are messages and stops. Branches and sessions
+have no end state.
 
 The generated Diesel schema in `mkc-db` is the column reference for every
 table; its [README](../../../crates/mkc-db/README.md) names it.
@@ -106,8 +116,10 @@ Success and failure queries require that claimed version; failure does not
 advance it again. Requeue advances it to reject both kinds of stale outcome.
 Provider requests never run inside these transactions.
 
-OAuth state, verifier and session values are stored as hashes; provider
-tokens are never stored. The GitHub delivery row is the durable queue;
+OAuth state, verifier and session values are stored as hashes. GitHub App
+user tokens and refresh tokens are stored encrypted, as
+[GitHub App requests](./github-app-requests.md#agent-branches) defines.
+The GitHub delivery row is the durable queue;
 [GitHub App](./github-app.md) defines claims, retry deadlines and
 reconciliation.
 

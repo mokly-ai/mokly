@@ -1,7 +1,8 @@
-//! Seed members, publications, and real authentication for the session routes.
+//! Seed members and real authentication for the agent branch and session routes.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use axum::Router;
 use axum::body::{Body, to_bytes};
@@ -13,7 +14,7 @@ use diesel::{Connection, PgConnection};
 use mkc_auth::runtime::RuntimeMock;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::settings::{Mail, Settings};
-use mkc_domain::ids::{ProjectId, PublicationId, UserId};
+use mkc_domain::ids::{ProjectId, UserId};
 use mkc_store_interface::store::{Callback, Store};
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime::SystemRuntime;
@@ -40,10 +41,11 @@ pub(super) enum Reader {
     DirectMember,
     DirectReviewer,
     Outsider,
+    NoGitHub,
 }
 
 impl Reader {
-    pub(super) const ALL: [Self; 7] = [
+    pub(super) const ALL: [Self; 8] = [
         Self::Owner,
         Self::Admin,
         Self::Member,
@@ -51,6 +53,7 @@ impl Reader {
         Self::DirectMember,
         Self::DirectReviewer,
         Self::Outsider,
+        Self::NoGitHub,
     ];
 
     pub(super) fn id(self) -> UserId {
@@ -66,6 +69,7 @@ impl Reader {
             Self::DirectMember => "Direct member",
             Self::DirectReviewer => "Direct reviewer",
             Self::Outsider => "Outside reader",
+            Self::NoGitHub => "Member without GitHub",
         }
     }
 
@@ -87,16 +91,25 @@ pub(super) struct Fixture {
 
 pub(super) const PROJECT: ProjectId = ProjectId(Uuid::from_u128(101));
 pub(super) const OTHER: ProjectId = ProjectId(Uuid::from_u128(102));
-pub(super) const READY: PublicationId = PublicationId(Uuid::from_u128(201));
-pub(super) const UPLOADING: PublicationId = PublicationId(Uuid::from_u128(202));
-pub(super) const OTHER_READY: PublicationId = PublicationId(Uuid::from_u128(203));
 
 impl Fixture {
     pub(super) fn new() -> Option<Self> {
+        Self::with_colliding_names(false)
+    }
+
+    pub(super) fn with_colliding_names(collide: bool) -> Option<Self> {
+        let names = AtomicU64::new(0);
         let schema = ScratchSchema::create("agent_session_api")?;
         let files = tempfile::tempdir().unwrap();
         let address = "127.0.0.1:0".parse().unwrap();
         let runtime = Unimock::new((
+            RuntimeMock::secret
+                .each_call(matching!())
+                .answers_arc(Arc::new(move |_| {
+                    let next = names.fetch_add(1, Ordering::SeqCst);
+                    let number = if collide && next == 1 { 0 } else { next };
+                    Ok(format!("{number:016x}{number:048x}"))
+                })),
             RuntimeMock::now
                 .each_call(matching!())
                 .returns(NOW.parse::<DateTime<Utc>>().unwrap()),
@@ -173,22 +186,54 @@ impl Fixture {
         (actual, body)
     }
 
-    pub(super) async fn start(
+    pub(super) async fn start(&self, reader: Reader) -> Value {
+        self.create_branch(PROJECT, reader, "feat/review", "First message")
+            .await["session"]
+            .clone()
+    }
+
+    pub(super) async fn create_branch(
         &self,
+        project: ProjectId,
         reader: Reader,
-        publication: PublicationId,
-        agent: &str,
+        start_branch: &str,
+        message: &str,
     ) -> Value {
         self.response(
             post(
                 reader,
-                &sessions(PROJECT),
-                json!({ "publicationId": publication, "agent": agent }),
+                &branches(project),
+                json!({"startBranch": start_branch, "message": message}),
             ),
             201,
         )
         .await
     }
+
+    pub(super) async fn add_session(
+        &self,
+        reader: Reader,
+        session: &Value,
+        message: &str,
+    ) -> Value {
+        self.response(
+            post(
+                reader,
+                &format!("{}/sessions", branch(PROJECT, &session["agentBranchId"])),
+                json!({"message": message}),
+            ),
+            201,
+        )
+        .await
+    }
+}
+
+pub(super) fn branches(project: ProjectId) -> String {
+    format!("/v1/projects/{}/agent-branches", project.0)
+}
+
+pub(super) fn branch(project: ProjectId, id: &Value) -> String {
+    format!("{}/{}", branches(project), id.as_str().unwrap())
 }
 
 pub(super) fn sessions(project: ProjectId) -> String {

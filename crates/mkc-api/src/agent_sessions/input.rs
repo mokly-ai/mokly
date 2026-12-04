@@ -2,8 +2,7 @@
 
 use std::collections::HashMap;
 
-use mkc_domain::ids::{ProjectId, PublicationId};
-use mkc_domain::values::SessionAgent;
+use mkc_domain::ids::ProjectId;
 use mkc_store_interface::agent_sessions::SessionKey;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -23,28 +22,39 @@ const MAX_SEQUENCE: i64 = (1 << 53) - 1;
 
 #[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct StartAgentSession {
-    #[schema(inline, format = Uuid)]
-    pub(super) publication_id: PublicationId,
-    pub(super) agent: SessionAgent,
+pub(crate) struct CreateAgentBranch {
+    #[schema(min_length = 1, max_length = 2048)]
+    pub(super) start_branch: String,
+    /// Non-empty after trimming whitespace.
+    #[schema(min_length = 1)]
+    pub(super) message: String,
+}
+
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CreateAgentBranchSession {
+    /// Non-empty after trimming whitespace.
+    #[schema(min_length = 1)]
+    pub(super) message: String,
 }
 
 #[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SendAgentSessionMessage {
     /// Non-empty after trimming whitespace.
-    #[schema(min_length = 1, max_length = 16_000)]
+    #[schema(min_length = 1)]
     pub(super) body: String,
 }
 
 pub(crate) enum Action {
-    Start(StartAgentSession),
+    CreateBranch(CreateAgentBranch),
+    CreateSession(Uuid, CreateAgentBranchSession),
+    GetBranch(Uuid),
     List(ListQuery),
     Get(Uuid),
     Events(Uuid, EventQuery),
     Send(Uuid, SendAgentSessionMessage),
     Stop(Uuid),
-    End(Uuid),
 }
 
 impl Action {
@@ -62,10 +72,23 @@ impl Action {
         };
         let project = id("projectId")?.into();
         let action = match operation {
-            Operation::StartAgentSession if query.is_empty() => Self::Start(object(bytes)?),
+            Operation::CreateAgentBranch if query.is_empty() => {
+                let input: CreateAgentBranch = object(bytes)?;
+                if !valid_branch(&input.start_branch) || input.message.trim().is_empty() {
+                    return Err(ApiError::ValidationFailed);
+                }
+                Self::CreateBranch(input)
+            }
+            Operation::CreateAgentBranchSession if query.is_empty() => {
+                let input: CreateAgentBranchSession = object(bytes)?;
+                if input.message.trim().is_empty() {
+                    return Err(ApiError::ValidationFailed);
+                }
+                Self::CreateSession(id("branchId")?, input)
+            }
             Operation::SendAgentSessionMessage if query.is_empty() => {
                 let input: SendAgentSessionMessage = object(bytes)?;
-                if input.body.trim().is_empty() || input.body.chars().count() > 16_000 {
+                if input.body.trim().is_empty() {
                     return Err(ApiError::ValidationFailed);
                 }
                 Self::Send(id("sessionId")?, input)
@@ -79,7 +102,7 @@ impl Action {
             _ if bytes.is_empty() && query.is_empty() => match operation {
                 Operation::GetAgentSession => Self::Get(id("sessionId")?),
                 Operation::StopAgentSessionTurn => Self::Stop(id("sessionId")?),
-                Operation::EndAgentSession => Self::End(id("sessionId")?),
+                Operation::GetAgentBranch => Self::GetBranch(id("branchId")?),
                 _ => return Err(ApiError::ValidationFailed),
             },
             _ => return Err(ApiError::ValidationFailed),

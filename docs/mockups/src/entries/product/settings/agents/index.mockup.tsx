@@ -18,7 +18,7 @@ const screens = {
 export default defineScreen({
   title: "Agents",
   description:
-    "Agents — Cal's own logins in the You section: Claude on his subscription, with its menu, and Codex with Connect. His sessions use these first. Static controls depict the documented action; no live writes occur.",
+    "Agents — Cal's own login in the You section: Claude on his subscription, with its menu. His sessions use it first. Static controls depict the documented action; no live writes occur.",
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
     "docs/protocol/cloud/settings-dialog.md",
@@ -39,8 +39,7 @@ export default defineScreen({
     {
       slug: "empty",
       title: "Agents · Empty",
-      description:
-        "Agents — no login of Cal's own yet: Claude and Codex each offer Connect.",
+      description: "Agents — no login of Cal's own yet: Claude offers Connect.",
       tags: ["product", "folio", "settings", "empty"],
       props: { state: "empty" },
     },

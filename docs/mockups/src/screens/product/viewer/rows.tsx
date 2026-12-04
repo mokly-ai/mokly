@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+import { agentCopy } from "../../../fixtures/agent-copy";
+import { sandboxTones } from "../../../fixtures/agent-session";
+import type { AgentBranchRef } from "../../../fixtures/agent-session";
 import type { BuildName } from "../../../fixtures/builds";
 import type { PublicationRef } from "../../../fixtures/publications";
 import { publicationTones } from "../../../fixtures/publications";
@@ -29,16 +32,56 @@ function failedDetails(ref: PublicationRef): string {
   return drawing;
 }
 
+/**
+ * One row of a group: a reference with its publication, or an agent branch
+ * with its sandbox, which the Branches group lists among the other branches.
+ */
+type ListedRef = PublicationRef | AgentBranchRef;
+
 /** Where a group's rows lead, which only the loaded group knows. */
 interface RefDestinations {
-  refs: readonly PublicationRef[];
+  refs: readonly ListedRef[];
   destination: string;
   /** Where a reference with nothing ready opens while its first build runs. */
   building: string;
   /** Where a reference with nothing ready opens; its address resolves too. */
   unpublished: string;
+  /** Where an agent branch opens: its sessions on the Agent tab. */
+  agent?: string;
   /** The reference the reader is on, whose row says Current. */
   current?: string;
+}
+
+/**
+ * What a row says: a reference's publication, or what an agent branch's
+ * sandbox gives the stage, in the pill's words and with the pill's tone,
+ * with the short SHA of the publication on the stage while it is paused. A
+ * reference with no commit yet has no SHA to show.
+ */
+function rowFacts(ref: ListedRef) {
+  const facts =
+    "sandbox" in ref
+      ? {
+          detail: agentCopy.states[ref.sandbox],
+          status: sandboxTones[ref.sandbox],
+        }
+      : { detail: ref.detail, status: publicationTones[ref.state] };
+  return { ...facts, ...(ref.sha === undefined ? {} : { sha: ref.sha }) };
+}
+
+/** Where a row that is not the reader's own leads. */
+function rowDestination(
+  ref: ListedRef,
+  { destination, building, unpublished, agent }: RefDestinations,
+): string {
+  if ("sandbox" in ref) {
+    if (agent === undefined)
+      throw new Error("The agent branch " + ref.name + " has no drawing.");
+    return agent;
+  }
+  if (ref.ready) return destination;
+  if (ref.state === "failed") return failedDetails(ref);
+  return ref.state === "publishing" ? building : unpublished;
 }
 
 /**
@@ -47,6 +90,8 @@ interface RefDestinations {
  *
  * Every reference is somewhere the reader can go, because the address of a
  * branch or pull request resolves whether or not it has a ready publication.
+ * An agent branch's row says what its sandbox gives the stage, Live,
+ * Starting or Paused, as the pill does, and opens the branch's sessions.
  * A reference with one opens it, even while a build publishes a newer push; a
  * reference with none opens the stage that shows its running build or offers
  * to publish it. Two lead somewhere else. The reference the reader is on is
@@ -98,31 +143,20 @@ export function RefGroup(
   );
 }
 
-/** Each reference's row, with where it leads. */
-function refRows({
-  kind,
-  refs,
-  destination,
-  building,
-  unpublished,
-  current,
-}: RefDestinations & { kind: "branch" | "pullRequest" }): PanelRow[] {
-  return refs.map((ref) => ({
+/**
+ * Each reference's row, with where it leads. The row of the reference the
+ * reader is on says Current and leads nowhere.
+ */
+function refRows(
+  props: RefDestinations & { kind: "branch" | "pullRequest" },
+): PanelRow[] {
+  return props.refs.map((ref) => ({
     id: ref.id,
     title: ref.name,
-    form: kind === "branch" ? "reference" : "pullRequest",
-    detail: ref.detail,
-    status: publicationTones[ref.state],
-    // A reference with no commit yet has no SHA to show.
-    ...(ref.sha === undefined ? {} : { sha: ref.sha }),
-    ...(ref.name === current
+    form: props.kind === "branch" ? "reference" : "pullRequest",
+    ...rowFacts(ref),
+    ...(ref.name === props.current
       ? { current: true, mark: "Current" }
-      : ref.ready
-        ? { to: destination }
-        : ref.state === "failed"
-          ? { to: failedDetails(ref) }
-          : ref.state === "publishing"
-            ? { to: building }
-            : { to: unpublished }),
+      : { to: rowDestination(ref, props) }),
   }));
 }

@@ -1,39 +1,39 @@
 import type { Owner } from "../app-regions";
 
 /**
- * The application file that will draw the agents panel. Until it exists,
- * every drawing of the panel waits for it, so the label comparison skips
- * them.
+ * The application files that will draw the agents panel and the New branch
+ * dialog. Until each exists, its drawings wait for it, so the label
+ * comparison skips them. The bar of a member with no connected GitHub
+ * account has no + and no Agent tab, which the application's bar already
+ * draws, so the slot bar's files answer for it, as for the other drawings
+ * whose subject is the bar.
  */
 const panel = { region: "agent", pending: "viewer/agent-panel.tsx" } as const;
+const dialog = {
+  region: "panel",
+  pending: "viewer/panels/new-branch.tsx",
+} as const;
 
 export const agentPanelOwners = {
   "product/viewer/standalone/agent": panel,
   "product/viewer/standalone/agent/working": panel,
-  "product/viewer/standalone/agent/installing": panel,
-  "product/viewer/standalone/agent/ready": panel,
-  "product/viewer/standalone/agent/ready/closed": panel,
+  "product/viewer/standalone/agent/diff": panel,
+  "product/viewer/standalone/agent/draft": panel,
+  "product/viewer/standalone/agent/history": panel,
+  "product/viewer/standalone/agent/pull-request": panel,
+  "product/viewer/standalone/agent/closed": panel,
+  "product/viewer/standalone/agent/paused": panel,
+  "product/viewer/standalone/agent/paused/limit": panel,
+  "product/viewer/standalone/agent/lost": panel,
   "product/viewer/standalone/agent/stopped": panel,
   "product/viewer/standalone/agent/stopped/time-limit": panel,
-  "product/viewer/standalone/agent/ended": panel,
-  "product/viewer/standalone/agent/ended/idle": panel,
-  "product/viewer/standalone/agent/ended/owner": panel,
-  "product/viewer/standalone/agent/update": panel,
-  "product/viewer/standalone/agent/update/running": panel,
-  "product/viewer/standalone/agent/lost": panel,
-  "product/viewer/standalone/agent/no-login": panel,
   "product/viewer/standalone/agent/reader": panel,
   "product/viewer/standalone/agent/reviewer": panel,
-  "product/viewer/standalone/agent/publish": panel,
-  "product/viewer/standalone/agent/publish/pull-request": panel,
-  "product/viewer/standalone/agent/publish/moved": panel,
-  "product/viewer/standalone/agent/publish/protected": panel,
-  "product/viewer/standalone/agent/publish/permission": panel,
-  "product/viewer/standalone/agent/publishing": panel,
+  "product/viewer/standalone/agent/reviewer/no-sessions": panel,
+  "product/viewer/standalone/agent/no-login": panel,
+  "product/viewer/standalone/agent/sign-in": panel,
   "product/viewer/standalone/agent/plan": panel,
   "product/viewer/standalone/agent/plan/reader": panel,
-  "product/viewer/standalone/agent/fork": panel,
-  "product/viewer/standalone/agent/running-limit": panel,
   "product/viewer/standalone/agent/credits": panel,
   "product/viewer/standalone/agent/credits/low": panel,
   "product/viewer/standalone/agent/credits/spent": panel,
@@ -42,4 +42,14 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/credits/limit": panel,
   "product/viewer/standalone/agent/credits/limit/reader": panel,
   "product/viewer/standalone/agent/credits/trial": panel,
+  "product/viewer/standalone/agent/new-branch": dialog,
+  "product/viewer/standalone/agent/new-branch/start-from": dialog,
+  "product/viewer/standalone/agent/no-github": {
+    region: "bar",
+    files: [
+      "viewer/chrome.tsx",
+      "screens/viewer/slots.tsx",
+      "screens/viewer/more-menu.tsx",
+    ],
+  },
 } as const satisfies Record<string, Owner>;

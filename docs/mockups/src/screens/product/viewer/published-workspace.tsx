@@ -12,7 +12,6 @@ import { currentScreen } from "../../../fixtures/viewer-catalogue";
 
 import { canvasView } from "./published-canvas";
 import { sectionFrames } from "./published-frame";
-import type { SessionStage } from "./published-frame";
 import {
   pickedFrame,
   pickerFrames,
@@ -51,9 +50,13 @@ export function shownTab(tab: PanelTab): PanelTab {
  * the dock.
  *
  * `agentPanel` is the right panel on the cloud's Agent tab, which takes the
- * panel's place while the agents panel is open, and `session` puts an open
- * session's screens in the frames. The Agent tab floats over the canvas as
- * Inspect does, so the canvas keeps its room.
+ * panel's place while the agents panel is open, 440px wide on desktop, or
+ * 412px below the package's 73.75rem panel step, and
+ * `agentTab` says whether the strip lists that tab for a reader on Inspect.
+ * `edited` draws the screens as an agent session changed them, and `tag`
+ * follows the change status in the stage's tag row, such as Live while the
+ * stage shows an agent branch's live screens. The Agent tab floats over the
+ * canvas as Inspect does, and the canvas keeps the view that clears it.
  */
 export function PublishedWorkspace({
   viewport,
@@ -61,8 +64,10 @@ export function PublishedWorkspace({
   overlay,
   tab = "inspect",
   changesStart,
-  session,
+  edited = false,
+  tag,
   agentPanel,
+  agentTab,
 }: {
   viewport: Viewport;
   /** The scheme that the reader asked for, the document's own. */
@@ -71,13 +76,21 @@ export function PublishedWorkspace({
   tab?: PanelTab;
   /** What the Changes tab's body draws first, such as the cloud's check. */
   changesStart?: ReactNode;
-  session?: SessionStage;
+  edited?: boolean;
+  tag?: ReactNode;
   agentPanel?: ReactNode;
+  agentTab: boolean;
 }) {
   const compact = viewport === "mobile";
   const picked = pickedFrame(colorScheme);
   const frames = compact ? [picked] : screenFrames;
   const status = shownStatus(frames);
+  const tags = (
+    <>
+      <ChangeStatus status={status} />
+      {tag}
+    </>
+  );
   return (
     <WorkspaceLayout
       entryBar={
@@ -91,7 +104,7 @@ export function PublishedWorkspace({
                 }
               : undefined
           }
-          status={<ChangeStatus status={status} />}
+          status={tags}
           title={currentScreen.title}
         />
       }
@@ -108,6 +121,7 @@ export function PublishedWorkspace({
             }
             inspect={<PublishedInspect status={status} />}
             tab={shownTab(tab)}
+            agent={agentTab}
           />
         )
       }
@@ -117,14 +131,18 @@ export function PublishedWorkspace({
           routed
           section={{
             compact,
-            frames: sectionFrames(frames, session),
+            frames: sectionFrames(frames, edited),
             interactive: false,
             kind: "screen",
             path: currentScreen.path,
-            status: <ChangeStatus status={status} />,
+            status: tags,
             title: currentScreen.title,
           }}
-          view={canvasView(viewport, frames)}
+          view={canvasView(
+            viewport,
+            frames,
+            agentPanel === undefined ? "inspect" : "agent",
+          )}
         />
       }
       previewStatus={

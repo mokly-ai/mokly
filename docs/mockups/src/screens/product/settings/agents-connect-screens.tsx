@@ -12,7 +12,8 @@ import { AgentsPane } from "./agents-pane";
 /**
  * The Connect drawings of the two Agents panes, one named component each:
  * every kind of login over Cal's own pane, and an API key or an own
- * endpoint over Mokly Team's.
+ * endpoint over Mokly Team's. Each modal opens from Connect on the row of
+ * an agent with no login yet, so the pane beneath draws that row.
  */
 
 /** One Connect drawing: the pane with the modal for an agent and a kind. */
@@ -32,7 +33,7 @@ function ConnectDrawing({
   return (
     <AgentsPane
       scope={scope}
-      state="default"
+      state="empty"
       viewport={viewport}
       screen={screen}
       modal={<ConnectModal agent={agent} scope={scope} kind={kind} />}
@@ -45,7 +46,7 @@ const personal = "product/settings/agents/connect";
 const workspace = "product/settings/workspace-agents/connect";
 
 /** Cal connects Claude with his subscription's token. */
-// status: "ahead" (agent sessions, Claude, Codex)
+// status: "ahead" (agent sessions, Claude)
 export function SettingsAgentsConnectScreen({
   viewport,
 }: {
@@ -96,24 +97,7 @@ export function SettingsAgentsConnectEndpointScreen({
   );
 }
 
-/** Cal signs in to ChatGPT for Codex, with the code that the page waits on. */
-export function SettingsAgentsConnectChatGptScreen({
-  viewport,
-}: {
-  viewport: Viewport;
-}) {
-  return (
-    <ConnectDrawing
-      viewport={viewport}
-      scope="personal"
-      agent="Codex"
-      kind="chatgpt"
-      screen={personal + "/chatgpt"}
-    />
-  );
-}
-
-/** An admin connects Codex for Mokly Team with an API key. */
+/** An admin connects Claude for Mokly Team with an API key. */
 export function SettingsWorkspaceAgentsConnectScreen({
   viewport,
 }: {
@@ -123,14 +107,14 @@ export function SettingsWorkspaceAgentsConnectScreen({
     <ConnectDrawing
       viewport={viewport}
       scope="workspace"
-      agent="Codex"
+      agent="Claude"
       kind="api-key"
       screen={workspace}
     />
   );
 }
 
-/** An admin connects Codex for Mokly Team to an own endpoint. */
+/** An admin connects Claude for Mokly Team to an own endpoint. */
 export function SettingsWorkspaceAgentsConnectEndpointScreen({
   viewport,
 }: {
@@ -140,7 +124,7 @@ export function SettingsWorkspaceAgentsConnectEndpointScreen({
     <ConnectDrawing
       viewport={viewport}
       scope="workspace"
-      agent="Codex"
+      agent="Claude"
       kind="endpoint"
       screen={workspace + "/endpoint"}
     />

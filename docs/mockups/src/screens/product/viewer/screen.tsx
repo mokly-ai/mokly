@@ -12,7 +12,7 @@ import { Action } from "../page-parts";
 import type { AccountLabel } from "./account-trigger";
 import { ViewerChrome } from "./chrome";
 import type { PublishedSubject } from "./published-slots";
-import type { AgentTab } from "./published-viewer";
+import type { AgentAccess, AgentTab } from "./published-viewer";
 
 /**
  * Whether a page takes the published path, from its state and the stage body
@@ -54,6 +54,8 @@ type ViewerScreenProps = {
        */
       comparisonBlocked?: boolean;
       view?: "all" | "changes";
+      /** What the reader has of the agents panel, which is all by default. */
+      access?: AgentAccess;
       /** The agents panel open on its tab of the right panel. */
       agent?: AgentTab;
       publication?: never;
@@ -66,6 +68,7 @@ type ViewerScreenProps = {
       publishedSubject?: never;
       comparisonBlocked?: never;
       view?: never;
+      access?: never;
       agent?: never;
     } & (
       | { heading: string; children?: ReactNode; waiting?: never }
@@ -98,6 +101,7 @@ export function ViewerScreen({
   publishedSubject,
   comparisonBlocked,
   view,
+  access,
   agent,
   publication,
   waiting,
@@ -126,6 +130,7 @@ export function ViewerScreen({
           publishedSubject={publishedSubject}
           comparisonBlocked={comparisonBlocked}
           view={view}
+          {...(access === undefined ? {} : { access })}
           {...(agent === undefined ? {} : { agent })}
         />
       ) : (

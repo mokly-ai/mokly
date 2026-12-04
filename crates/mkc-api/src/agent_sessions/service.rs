@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use mkc_auth::runtime::Runtime;
 use mkc_domain::ids::{ProjectId, UserId};
-use mkc_domain::values::{Role, SessionEndCause};
-use mkc_store_interface::agent_sessions::{SessionActor, SessionEnd, SessionEventKind};
+use mkc_domain::values::Role;
+use mkc_store_interface::agent_sessions::{SessionActor, SessionEventKind};
 use mkc_store_interface::project::Project;
 use mkc_store_interface::store::{Queries, Store};
 
@@ -15,6 +15,7 @@ use crate::payload::Reply;
 use crate::platform::project_access::{ProjectAccess, ProjectReader};
 
 use super::input::Action;
+use super::starts::SessionCreation;
 
 #[unimock::unimock(api = [ExecuteAgentSessionsMock])]
 pub(crate) trait AgentSessionsApi: Send + Sync {
@@ -55,13 +56,33 @@ impl AgentSessionsApi for AgentSessionsService {
             };
 
         match action {
-            Action::Start(input) => {
-                let id = self.runtime.id();
-                let at = self.runtime.now();
-                run(false, "start agent session", &mut |queries, member| {
-                    member.start(queries, &actor, &input, id, at)
+            Action::CreateBranch(input) => {
+                let branch = self.runtime.id();
+                let creation = SessionCreation::new(self.runtime.as_ref());
+                run(false, "create agent branch", &mut |queries, member| {
+                    member.create_branch(
+                        queries,
+                        &actor,
+                        &input,
+                        branch,
+                        &creation,
+                        self.runtime.as_ref(),
+                    )
                 })
             }
+            Action::CreateSession(branch, input) => {
+                let creation = SessionCreation::new(self.runtime.as_ref());
+                run(
+                    false,
+                    "create agent branch session",
+                    &mut |queries, member| {
+                        member.create_session(queries, &actor, branch, &input.message, &creation)
+                    },
+                )
+            }
+            Action::GetBranch(id) => run(true, "read agent branch", &mut |queries, member| {
+                member.get_branch(queries, id)
+            }),
             Action::List(query) => run(true, "read branch sessions", &mut |queries, member| {
                 member.list(queries, &query)
             }),
@@ -91,16 +112,6 @@ impl AgentSessionsApi for AgentSessionsService {
                 let kind = SessionEventKind::Stop { actor };
                 run(false, "stop agent session turn", &mut |queries, member| {
                     member.stop(queries, user, id, at, &kind)
-                })
-            }
-            Action::End(id) => {
-                let end = SessionEnd {
-                    at: self.runtime.now(),
-                    cause: SessionEndCause::Member,
-                    actor: Some(actor),
-                };
-                run(false, "end agent session", &mut |queries, member| {
-                    member.end(queries, user, id, &end)
                 })
             }
         }

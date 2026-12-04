@@ -22,35 +22,29 @@ import { memberHiddenPanes } from "./panes";
 import { SettingsSurface } from "./surface";
 
 /**
- * The Agents panes: a member's own logins for Claude and Codex in the You
- * section, and the workspace's logins in the Workspace section, which
- * members without a login of their own use. Both list the two agents, each
- * with the kind of its login and its menu, or Connect. Members and reviewers
- * read the workspace's logins with neither, because credential actions are
- * an owner's or an admin's.
+ * The Agents panes: a member's own login for Claude in the You section, and
+ * the workspace's login in the Workspace section, which members without a
+ * login of their own use. Both list Claude, the one agent of v1 sessions,
+ * with the kind of its login and its menu, or Connect. Members and
+ * reviewers read the workspace's login with neither, because credential
+ * actions are an owner's or an admin's.
  */
 
 /** Who reads the pane: owners and admins act on its logins; others read them. */
 export type LoginReader = "administrator" | "member";
 
 /** The agents that a login connects, in the order the panes list them. */
-const agents: readonly LoginAgent[] = ["Claude", "Codex"];
+const agents: readonly LoginAgent[] = ["Claude"];
 
 /** Each scope's pane, and the drawings of its Connect modal by agent. */
 export const agentPanes = {
   personal: {
     id: "agents",
-    connect: {
-      Claude: "product/settings/agents/connect",
-      Codex: "product/settings/agents/connect/chatgpt",
-    },
+    connect: { Claude: "product/settings/agents/connect" },
   },
   workspace: {
     id: "workspace-agents",
-    connect: {
-      Claude: "product/settings/workspace-agents/connect",
-      Codex: "product/settings/workspace-agents/connect",
-    },
+    connect: { Claude: "product/settings/workspace-agents/connect" },
   },
 } as const satisfies Record<
   LoginScope,
@@ -134,7 +128,7 @@ function WaitingRow({ agent }: { agent: LoginAgent }) {
   );
 }
 
-/** The pane's layout: the agents' logins under their section, and the note. */
+/** The pane's layout: the agents' logins under their section. */
 function Logins({
   scope,
   rows,
@@ -147,7 +141,6 @@ function Logins({
       <Section title={loginCopy.section} description={loginCopy.intro[scope]}>
         {agents.map((agent) => rows(agent))}
       </Section>
-      {scope === "personal" && <p className="fo-copy">{loginCopy.machine}</p>}
     </div>
   );
 }

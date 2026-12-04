@@ -1,230 +1,225 @@
-import type { ReactNode } from "react";
-
 import type { Viewport } from "@mokly/mokly";
 
-import {
-  agentCopy,
-  otherSession,
-  session,
-} from "../../../fixtures/agent-session";
+import { agentCopy } from "../../../fixtures/agent-copy";
+import { agentBranch, sessions } from "../../../fixtures/agent-session";
+import { AgentGlyph } from "../agent-icons";
+import { iconSize } from "../icons";
 
-import { AgentComposer } from "./agent-composer";
-import type { ComposerState } from "./agent-composer";
-import type { CreditLine } from "./agent-notices";
-import { CreditNotice } from "./agent-notices";
-import { AgentLog, AgentPanel } from "./agent-panel";
-import type { AgentStatus } from "./agent-panel";
-import { AgentPublish } from "./agent-publish";
-import type { PublishState } from "./agent-publish";
 import {
+  bothTabs,
+  BranchPanel,
+  newHead,
+  pushedHead,
+} from "./agent-branch-panel";
+import { AgentLog, PanelState } from "./agent-panel";
+import {
+  AlexTurn,
   FailedTurn,
   FinishedTurn,
   RunningTurn,
-  StartedNote,
+  StartingTurn,
+  StoppedTurn,
 } from "./agent-turns";
 import type { TurnStop } from "./agent-turns";
 
-/** The session's states, as the head names them beside the agent. */
-export const statuses = {
-  ready: { label: agentCopy.states.ready, tone: "success" },
-  working: { label: agentCopy.states.working, tone: "warning" },
-  starting: { label: agentCopy.states.starting, tone: "neutral" },
-  stopped: { label: agentCopy.states.stopped, tone: "neutral" },
-  ended: { label: agentCopy.states.ended, tone: "neutral" },
-} as const satisfies Record<string, AgentStatus>;
-
 /**
- * A session's panel: its log, then what stays under it: a credit line, the
- * composer, and Publish while the session holds unpublished changes. Its
- * head offers End session, because every reader of a drawn session is its
- * starter or an owner, until `end` says that the session cannot end.
+ * The sessions of Cal's agent branch beside its finished turn: its first
+ * turn while it starts, runs, fails or stops, a draft tab, the session
+ * history, Alex's session that Cal follows, and a reviewer's tab.
  */
-export function SessionPanel({
+
+/** The first turn runs: its open group, Working, and Stop beside Send. */
+export function WorkingPanel({
   viewport,
-  status = statuses.ready,
-  log,
-  credits,
-  composer = {},
-  publish,
-  footer,
-  sheet,
-  end = true,
+  screen,
 }: {
   viewport: Viewport;
-  status?: AgentStatus;
-  log: ReactNode;
-  credits?: CreditLine;
-  composer?: ComposerState;
-  publish?: PublishState;
-  /** What takes the composer's place, such as a notice. */
-  footer?: ReactNode;
-  /** Whether a phone's sheet is open on the tab, as by default, or closed. */
-  sheet?: "open" | "closed";
-  /** Whether the session can end, which draws End session in the head. */
-  end?: boolean;
-}) {
-  // A notice or a refusal under the log needs the expanded sheet's room.
-  const tall =
-    footer !== undefined ||
-    (publish !== undefined &&
-      publish.kind !== "ready" &&
-      publish.kind !== "busy");
-  return (
-    <AgentPanel
-      viewport={viewport}
-      title={session.agent}
-      status={status}
-      expanded={tall}
-      end={end}
-      {...(sheet === undefined ? {} : { sheet })}
-      footer={
-        <>
-          {credits && <CreditNotice line={credits} />}
-          {footer ?? <AgentComposer {...composer} />}
-          {publish && <AgentPublish state={publish} />}
-        </>
-      }
-    >
-      <AgentLog>{log}</AgentLog>
-    </AgentPanel>
-  );
-}
-
-/** Publish to the session's branch, which a finished turn offers. */
-export const publishReady: PublishState = {
-  kind: "ready",
-  branch: session.branch,
-};
-
-/**
- * The session after a turn that changed two files: the message, the steps,
- * a diff for each file and the reply, with Publish ready. `after` adds what
- * followed the turn, such as a result of Publish.
- */
-export function FinishedPanel({
-  viewport,
-  publish = publishReady,
-  credits,
-  after,
-  footer,
-}: {
-  viewport: Viewport;
-  /** Publish, or nothing once the change is published. */
-  publish?: PublishState | null;
-  credits?: CreditLine;
-  after?: ReactNode;
-  /** What takes the composer's place, such as a notice. */
-  footer?: ReactNode;
+  screen: string;
 }) {
   return (
-    <SessionPanel
+    <BranchPanel
       viewport={viewport}
-      log={
-        <>
-          <StartedNote />
-          <FinishedTurn />
-          {after}
-        </>
-      }
-      {...(credits === undefined ? {} : { credits })}
-      {...(publish === null ? {} : { publish })}
-      {...(footer === undefined ? {} : { footer })}
-    />
-  );
-}
-
-/** A turn that runs: the steps, the streamed reply, and Stop in Send's place. */
-export function WorkingPanel({ viewport }: { viewport: Viewport }) {
-  return (
-    <SessionPanel
-      viewport={viewport}
-      status={statuses.working}
-      log={
-        <>
-          <StartedNote />
-          <RunningTurn />
-        </>
-      }
+      head={newHead(screen, true)}
       composer={{ working: true }}
-    />
-  );
-}
-
-/** A turn that failed, with Try again in the log. */
-export function FailedPanel({ viewport }: { viewport: Viewport }) {
-  return (
-    <SessionPanel
-      viewport={viewport}
-      log={
-        <>
-          <StartedNote />
-          <FailedTurn />
-        </>
-      }
-    />
+    >
+      <AgentLog>
+        <RunningTurn />
+      </AgentLog>
+    </BranchPanel>
   );
 }
 
 /**
- * A turn that stopped, with the reply as far as it went: its member stopped
- * it, or Mokly did at the 2-hour limit of a turn.
+ * The first message of the new branch while its sandbox starts. The
+ * composer is ready, and a message sent now joins the first turn.
+ */
+export function StartingPanel({
+  viewport,
+  screen,
+}: {
+  viewport: Viewport;
+  screen: string;
+}) {
+  return (
+    <BranchPanel viewport={viewport} head={newHead(screen, true)}>
+      <AgentLog>
+        <StartingTurn />
+      </AgentLog>
+    </BranchPanel>
+  );
+}
+
+/** The first turn failed after its reads, with Try again in the log. */
+export function FailedPanel({
+  viewport,
+  screen,
+}: {
+  viewport: Viewport;
+  screen: string;
+}) {
+  return (
+    <BranchPanel viewport={viewport} head={newHead(screen, false)}>
+      <AgentLog>
+        <FailedTurn />
+      </AgentLog>
+    </BranchPanel>
+  );
+}
+
+/**
+ * The first turn stopped, by Cal or at the 2-hour limit, with the note that
+ * says which, and the composer ready again.
  */
 export function StoppedPanel({
   viewport,
-  by = "member",
+  screen,
+  by,
 }: {
   viewport: Viewport;
-  by?: TurnStop;
+  screen: string;
+  by: TurnStop;
 }) {
   return (
-    <SessionPanel
-      viewport={viewport}
-      log={
-        <>
-          <StartedNote />
-          <RunningTurn stopped={by} />
-        </>
-      }
-    />
+    <BranchPanel viewport={viewport} head={newHead(screen, false)}>
+      <AgentLog>
+        <StoppedTurn by={by} />
+      </AgentLog>
+    </BranchPanel>
   );
 }
 
 /**
- * A session that is ready for its first message, or the same session with a
- * phone's sheet closed.
+ * A draft tab from the row's +: Untitled, shown after the branch's other
+ * tabs, with its empty session and the composer.
  */
-export function ReadyPanel({
+export function DraftTabPanel({
   viewport,
-  sheet,
+  screen,
 }: {
   viewport: Viewport;
-  sheet?: "open" | "closed";
+  screen: string;
 }) {
   return (
-    <SessionPanel
+    <BranchPanel
       viewport={viewport}
-      log={<StartedNote />}
-      {...(sheet === undefined ? {} : { sheet })}
-    />
+      head={{
+        ...pushedHead(screen),
+        tabs: [...bothTabs, { session: "draft" }],
+        current: 2,
+      }}
+    >
+      <PanelState
+        glyph={<AgentGlyph name="agent" size={iconSize.state} />}
+        title={agentCopy.draft.title}
+        detail={agentCopy.draft.detail(agentBranch.name)}
+      />
+    </BranchPanel>
   );
 }
 
 /**
- * Another member's session, which the reader follows: the same log, and in
- * the composer's place the line that says whose session it is.
+ * The session history open at the row's end: Cal hid Alex's tab, and the
+ * history lists both sessions, Alex's as hidden.
  */
-export function ReaderPanel({ viewport }: { viewport: Viewport }) {
+export function HistoryPanel({
+  viewport,
+  screen,
+}: {
+  viewport: Viewport;
+  screen: string;
+}) {
   return (
-    <SessionPanel
+    <BranchPanel
       viewport={viewport}
-      status={statuses.working}
-      log={
-        <>
-          <StartedNote />
-          <RunningTurn who={otherSession.starter} />
-        </>
+      head={{
+        ...pushedHead(screen),
+        tabs: [{ session: "wider" }],
+        history: true,
+      }}
+    >
+      <AgentLog>
+        <FinishedTurn />
+      </AgentLog>
+    </BranchPanel>
+  );
+}
+
+/**
+ * Alex's session, which Cal follows while its turn runs: only its starter
+ * sends its messages, so a line takes the composer's place.
+ */
+export function ReaderPanel({
+  viewport,
+  screen,
+}: {
+  viewport: Viewport;
+  screen: string;
+}) {
+  return (
+    <BranchPanel
+      viewport={viewport}
+      head={{
+        ...pushedHead(screen),
+        tabs: [{ session: "wider" }, { session: "dark", running: true }],
+        current: 1,
+      }}
+      footer={
+        <p className="fo-agent-aside">
+          {agentCopy.runs(sessions.dark.starter)}
+        </p>
       }
-      footer={<p className="fo-agent-aside">{agentCopy.reader}</p>}
-    />
+    >
+      <AgentLog>
+        <AlexTurn />
+      </AgentLog>
+    </BranchPanel>
+  );
+}
+
+/**
+ * A reviewer reads the branch: no + in the row, nothing offered of the pull
+ * request, and in the composer's place the line that names the starter.
+ */
+export function ReviewerPanel({
+  viewport,
+  screen,
+}: {
+  viewport: Viewport;
+  screen: string;
+}) {
+  return (
+    <BranchPanel
+      viewport={viewport}
+      head={{ ...pushedHead(screen), pullRequest: "none", newSession: false }}
+      footer={
+        <p className="fo-agent-aside">
+          {agentCopy.runs(sessions.wider.starter)}
+        </p>
+      }
+    >
+      <AgentLog>
+        <FinishedTurn who={sessions.wider.starter} />
+      </AgentLog>
+    </BranchPanel>
   );
 }

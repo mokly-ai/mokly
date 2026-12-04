@@ -149,8 +149,12 @@ pub(crate) enum Operation {
     RequestBuild,
     #[serde(rename = "cancelBuild")]
     CancelBuild,
-    #[serde(rename = "startAgentSession")]
-    StartAgentSession,
+    #[serde(rename = "createAgentBranch")]
+    CreateAgentBranch,
+    #[serde(rename = "createAgentBranchSession")]
+    CreateAgentBranchSession,
+    #[serde(rename = "getAgentBranch")]
+    GetAgentBranch,
     #[serde(rename = "listAgentSessions")]
     ListAgentSessions,
     #[serde(rename = "getAgentSession")]
@@ -161,8 +165,6 @@ pub(crate) enum Operation {
     SendAgentSessionMessage,
     #[serde(rename = "stopAgentSessionTurn")]
     StopAgentSessionTurn,
-    #[serde(rename = "endAgentSession")]
-    EndAgentSession,
     #[serde(rename = "listThreads")]
     ListThreads,
     #[serde(rename = "createThread")]

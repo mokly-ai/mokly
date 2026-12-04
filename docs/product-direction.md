@@ -20,9 +20,12 @@ is the historical record of that scope.
    approvals, and two-way sync with the pull request review. The drafted
    contracts are [Screen comments](./protocol/cloud/screen-comments.md) and
    [Approvals](./protocol/cloud/approvals.md), both deferred.
-3. **Edit.** Live branch sessions running Mokly serve in a sandbox, an agent
-   chat beside the viewer that edits the mockup source, click-to-reference an
-   element in the conversation, and publish-from-session back to the branch.
+3. **Edit.** A member starts a new branch from the viewer with a message. A
+   Mokly sandbox runs Mokly serve and the agent on that branch, the viewer
+   shows its live screens, and an agent chat beside the viewer edits the
+   mockup source. The agent commits and pushes with `git` and `gh`, and the
+   chat opens the branch's pull request. Click-to-reference an element in the
+   conversation follows.
    One runner, `agent-runner` of the public
    [`Firna-AI/agent-runner`](https://github.com/Firna-AI/agent-runner)
    repository, runs the agent in a Mokly sandbox, and later on a team's own

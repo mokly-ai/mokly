@@ -148,19 +148,6 @@ impl FromStr for Plan {
 pub enum SessionAgent {
     /// Claude.
     Claude,
-    /// Codex.
-    Codex,
-}
-
-/// Why a session ended.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-#[cfg_attr(feature = "openapi", derive(ToSchema))]
-pub enum SessionEndCause {
-    /// A member ended the session.
-    Member,
-    /// The session ended due to inactivity.
-    Inactive,
 }
 
 /// Billing category derived from a user's strongest workspace role.

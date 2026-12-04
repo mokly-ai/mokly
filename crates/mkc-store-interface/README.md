@@ -90,11 +90,12 @@ a missing, expired or foreign record.
 in the domain's `PullRequestRepositories` value. The API uses its shared fork
 rule. This fact is independent of build visibility, role and plan.
 
-`AgentSessions` reads the metadata for a session start, branch pages, and
-event windows. A start locks the workspace and reads its plan and running
-session count in one transaction. The same count query returns full rows
-for sessions the caller can read. Session log writes lock the session and
-give each new event its sequence.
+`AgentSessions` owns project-scoped agent branches, session records, branch
+pages and event windows. A branch name is unique in its project, and a name
+conflict returns `false` so the service can choose another name. A start locks
+the workspace and reads its plan. The service creates the branch when needed,
+the session and its first message in one transaction. Session log writes lock
+the session and give each message or stop its sequence.
 
 The billing traits persist one customer, one current Checkout session and one
 subscription per organization, the confirmed seat items and leased seat
@@ -196,7 +197,7 @@ service.
 
 ### Key Code
 
-- [agent_sessions.rs](./src/agent_sessions.rs) defines the session records, branch sort key, and the queries for admission and event writes.
+- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, and the queries for starts and event writes.
 
 - [desktop_grant.rs](./src/desktop_grant.rs) — `DesktopGrant` and `DesktopGrants`, the create, locking read, conditional consumption and pruning boundary for desktop sign-in; the auth service checks the challenge while the row stays locked.
 

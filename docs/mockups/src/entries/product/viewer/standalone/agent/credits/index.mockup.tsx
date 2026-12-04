@@ -5,7 +5,7 @@ import {
   AgentCreditsOverageScreen,
   AgentCreditsScreen,
   AgentCreditsTrialScreen,
-} from "../../../../../../screens/product/viewer/agent-start-screens";
+} from "../../../../../../screens/product/viewer/agent-credit-screens";
 
 /** The named screen component that each state draws. */
 const screens = {
@@ -17,14 +17,14 @@ const screens = {
 
 const relatedDocs = [
   "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome.md",
-  "docs/product-direction.md",
+  "docs/protocol/cloud/viewer-chrome-agent.md",
+  "docs/protocol/cloud/agent-usage.md",
 ];
 
 export default defineScreen({
   title: "Agent · On Mokly credits",
   description:
-    "Agent — the turn ran on Mokly credits, because neither Cal nor the workspace has a login. A line over the composer says what is left this month.",
+    "Agent — the turn ran on Mokly credits, because neither Cal nor the workspace has a login. A line over the composer says what is left until the billing period renews.",
   relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "credits"],
   propSchema: {
@@ -45,7 +45,7 @@ export default defineScreen({
       slug: "low",
       title: "Agent · Mokly credits low",
       description:
-        "Agent — a tenth or less of the month's Mokly credits is left. The line takes the warning ink on its glyph.",
+        "Agent — a tenth or less of the period's Mokly credits is left. The line takes the warning ink on its glyph.",
       tags: ["product", "canvas", "viewer", "agent", "low"],
       props: { state: "low" },
     },

@@ -19,14 +19,14 @@ const screens = {
 
 const relatedDocs = [
   "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome.md",
-  "docs/product-direction.md",
+  "docs/protocol/cloud/viewer-chrome-agent.md",
+  "docs/protocol/cloud/agent-sessions.md",
 ];
 
 export default defineScreen({
   title: "Agent",
   description:
-    "Agent — Cal's session after a turn, on the Agent tab of the right panel: his message about the hero's button, Claude's steps, a diff for each changed file and the reply, with Publish ready. The stage shows the session's screens.",
+    "Agent — Cal's agent branch calummoore/lisbon-7k2q after a finished turn, on the Agent tab of the right panel: his session's tab beside Alex's, the branch line with 1 commit and Open pull request, his message, Claude's work folded into one line, the reply, the turn's time and a chip for each changed file. The pill and the stage say Live.",
   relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "default"],
   useCasePaths: ["flows/product-agent"],
@@ -46,26 +46,26 @@ export default defineScreen({
   variants: [
     {
       slug: "empty",
-      title: "Agent · No session",
+      title: "Agent · Draft on main",
       description:
-        "Agent — Agent in the bar opened the right panel on the Agent tab, or its sheet on a phone, and no session is open on the branch: the choice of agent and Start session, and Alex's session to follow.",
+        "Agent — main is a branch that Mokly did not make, so the Agent tab has no sessions: a draft, with the line that the first message starts a new branch from main.",
       tags: ["product", "canvas", "viewer", "agent", "empty"],
-      useCasePaths: ["flows/product-agent"],
       props: { state: "empty" },
     },
     {
       slug: "loading",
-      title: "Agent · Starting",
+      title: "Agent · Starting the sandbox",
       description:
-        "Agent — the session starts. The panel names the step that runs, the composer waits, and the stage keeps the publication.",
+        "Agent — Create made the branch, and its sandbox starts: the steps in the log, the pill says Starting, and the stage keeps the start branch's screens, dimmed, under their note. The composer stays ready.",
       tags: ["product", "canvas", "viewer", "agent", "loading"],
+      useCasePaths: ["flows/product-agent"],
       props: { state: "loading" },
     },
     {
       slug: "error",
       title: "Agent · Turn failed",
       description:
-        "Agent — a turn failed after its first step. The log says so, with Try again and the reference in Details.",
+        "Agent — the first turn failed after its reads. The log says so, with Try again and the reference in Details.",
       tags: ["product", "canvas", "viewer", "agent", "error"],
       props: { state: "error" },
     },
@@ -73,7 +73,7 @@ export default defineScreen({
       slug: "working",
       title: "Agent · Working",
       description:
-        "Agent — a turn runs: the steps so far, the reply as it streams, and Stop in Send's place. A message now steers the turn.",
+        "Agent — the first turn runs: its group is open with the tool calls so far, Working with the time, and Stop beside Send. A message now steers the turn.",
       tags: ["product", "canvas", "viewer", "agent", "working"],
       useCasePaths: ["flows/product-agent"],
       props: { state: "working" },

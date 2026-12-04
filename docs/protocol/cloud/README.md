@@ -186,8 +186,9 @@ Change a doc only when a requirement or a decision changes.
   account menu with Theme, Settings, Docs, Changelog and Sign out, and More's
   account rows,
   [check slot](./viewer-chrome-check.md) owns the check in the Changes tab, and
-  [agents panel](./viewer-chrome-agent.md) owns the Agent control and the
-  Agent tab of the right panel.
+  [agents panel](./viewer-chrome-agent.md) owns the + beside the branch
+  selector, the New branch dialog, the Agent tab of the right panel and the
+  live stage.
 - [Viewer address state](./viewer-address-state.md) — controlled selection,
   query grammar, alias round trips, panels and browser history.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,
@@ -220,9 +221,12 @@ Change a doc only when a requirement or a decision changes.
   [template](./cloud-build-template.md), the
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
-- [Agent sessions](./agent-sessions.md) — sessions, turns, roles, limits, the
-  runner link, the notices, the routes and Publish in the panel;
-  [agent logins](./agent-logins.md) owns the stored logins and the login
+- [Agent sessions](./agent-sessions.md) — agent branches, sessions, roles,
+  turns, Open pull request, the notices and the routes;
+  [branch sandboxes](./agent-sessions-sandbox.md) owns the sandbox of each
+  branch, the runner and its link, its limit, its live screens and `git` and
+  `gh` in a turn,
+  [agent logins](./agent-logins.md) the stored logins and the login
   order, the [model gateway](./model-gateway.md) the gateway that adds a
   login to each model request, and [agent usage](./agent-usage.md) the pools,
   the meter and the overage.

@@ -13,6 +13,14 @@ use super::input::{EventQuery, ListQuery};
 use super::service::ProjectMember;
 
 impl ProjectMember {
+    pub(super) fn get_branch(&self, queries: &mut dyn Queries, id: Uuid) -> Result<Reply> {
+        let branch = queries
+            .agent_branch(self.project().id, id)
+            .context("read project agent branch")?
+            .ok_or(ApiError::NotFound)?;
+        Ok(Reply::ok(Payload::AgentBranch(branch.into())))
+    }
+
     pub(super) fn list(&self, queries: &mut dyn Queries, query: &ListQuery) -> Result<Reply> {
         let rows = queries
             .agent_sessions(

@@ -1,11 +1,11 @@
 import type { ProductSituation } from "../product-situation";
 
 /**
- * The limits of the agents panel: the starts that the plan, the branch or
- * the workspace's two running sessions refuse, and the credit notices of a
- * session on Mokly credits. The spent Free minutes and the spent overage
- * limit are screens of the credits folder, each with the notice of a member
- * who is not an owner as its variant.
+ * The limits of the agents panel: the Team card of a private project on
+ * Free, and the credit notices of a branch whose turns run on Mokly
+ * credits. The spent Free minutes and the spent overage limit are screens of
+ * the credits folder, each with the notice of a member who is not an owner
+ * as its variant.
  */
 export const agentLimitSituations = [
   {
@@ -23,25 +23,6 @@ export const agentLimitSituations = [
     screen: "standalone",
     name: "reader",
     parent: "product/viewer/standalone/agent/plan",
-    states: ["default"],
-  },
-  {
-    path: "product/viewer/standalone/agent/fork",
-    family: "viewer",
-    screen: "standalone",
-    name: "fork",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
-    states: ["default"],
-  },
-  // A start while the workspace runs its two sessions.
-  {
-    path: "product/viewer/standalone/agent/running-limit",
-    family: "viewer",
-    screen: "standalone",
-    name: "running-limit",
-    parent: "product/viewer/standalone/agent",
-    sibling: true,
     states: ["default"],
   },
   {

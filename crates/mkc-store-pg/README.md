@@ -86,10 +86,11 @@ exact reads keep them.
 The share-selection query compares the SHA-256
 digest and the full path of a stored `screen_path`.
 
-The agent session queries list sessions by branch and allocate event
-sequences under the session row lock. Messages and their events commit
-together. A workspace count includes every running session and returns full
-rows where the reader has project member access.
+The agent session queries store project-scoped agent branches and their
+sessions. Branch insertion handles a project/name conflict without aborting
+the transaction. Session lists join the agent branch by name and use the
+complete newest-first key. Messages and their events commit together, and
+session row locks protect sequence allocation.
 
 `PgRunnerStore::connect` opens the durable `runner-receiver` store for
 runner IDs bound to sessions. Its writes lock one runner's checkpoint and
@@ -205,7 +206,7 @@ and provider calls stay in the service.
 
 ### Key Code
 
-- [Agent session queries](./src/agent_sessions/mod.rs) map session rows, check start publications and running sessions, and write the event log.
+- [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log.
 - [Runner store](./src/runner/mod.rs) implements `RunnerStore` and persists checkpoints and receipts for bound runners.
 
 - [connection.rs](./src/connection.rs) — `PgStoreFactory` and the pool of up to eight connections with a five-second acquisition wait; it implements the transaction, read and autocommit modes of `Store`.

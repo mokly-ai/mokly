@@ -18,9 +18,15 @@ const catalogueRoom = 268;
 
 /**
  * The room that the right panel takes at a desktop canvas's end: its 312px,
- * its 8px margin and an 8px gap, as the Canvas layout's end inset leaves it.
+ * or the 440px that it takes while the Agent tab shows, its 8px margin and an
+ * 8px gap, as the Canvas layout's end inset leaves it. Mokly's desktop frame
+ * is wider than the package's 73.75rem panel step, where both panels
+ * narrow by 28px, so the narrower widths take no room here.
  */
-const panelRoom = 328;
+const panelRooms = { inspect: 328, agent: 456 } as const;
+
+/** Which width the right panel takes: Inspect's and Changes', or the Agent tab's. */
+export type PanelWidth = keyof typeof panelRooms;
 
 /** The zoom pill's room at a desktop stage's bottom: 12px and the 36px pill. */
 const pillRoom = 48;
@@ -36,22 +42,25 @@ const dockRoom = 76;
  * The stage of each drawing's canvas, where Fit places the section, in a
  * document of Mokly's canvas frame of its viewport, which has the size of
  * the drawn frame of that viewport: the canvas less the panels, the bars and
- * the floating controls around the frames.
+ * the floating controls around the frames. A phone's right panel is a sheet
+ * over the canvas, so its width takes no room there.
  */
-const stages: Readonly<Record<Viewport, CanvasRect>> = {
-  desktop: {
-    left: catalogueRoom,
-    top: 0,
-    width: frameSizes.desktop.width - catalogueRoom - panelRoom,
-    height: frameSizes.desktop.height - barHeight - pillRoom,
-  },
-  mobile: {
-    left: 0,
-    top: entryBarHeight,
-    width: frameSizes.mobile.width,
-    height: frameSizes.mobile.height - barHeight - entryBarHeight - dockRoom,
-  },
-};
+function stage(viewport: Viewport, panel: PanelWidth): CanvasRect {
+  return viewport === "desktop"
+    ? {
+        left: catalogueRoom,
+        top: 0,
+        width: frameSizes.desktop.width - catalogueRoom - panelRooms[panel],
+        height: frameSizes.desktop.height - barHeight - pillRoom,
+      }
+    : {
+        left: 0,
+        top: entryBarHeight,
+        width: frameSizes.mobile.width,
+        height:
+          frameSizes.mobile.height - barHeight - entryBarHeight - dockRoom,
+      };
+}
 
 /**
  * The view that the drawing's canvas keeps, because a static document cannot
@@ -62,17 +71,18 @@ const stages: Readonly<Record<Viewport, CanvasRect>> = {
 export function canvasView(
   viewport: Viewport,
   frames: readonly ScreenFrame[],
+  panel: PanelWidth,
 ): CanvasView {
   const compact = viewport === "mobile";
-  const stage = stages[viewport];
+  const room = stage(viewport, panel);
   const cells = frames.map(({ column, row, viewport: size }) => ({
     column,
     row,
     ...frameSizes[size],
   }));
   return fitView(
-    sectionExtent("screen", cells, readingSize(stage, compact), compact),
-    stage,
+    sectionExtent("screen", cells, readingSize(room, compact), compact),
+    room,
     compact ? "start" : "centre",
   );
 }

@@ -1,0 +1,114 @@
+import { agentName } from "./agent-session";
+import { billing } from "./product-states";
+
+/**
+ * The words of the agents panel and of the New branch dialog, in Mokly's
+ * sentence case. The protocol pages state the same words.
+ */
+
+/** A count with its noun, such as `1 commit` or `7 tool calls`. */
+function counted(count: number, one: string, many: string): string {
+  return String(count) + " " + (count === 1 ? one : many);
+}
+
+/** The words of the Agent tab. */
+export const agentCopy = {
+  /** The tab's name in the right panel's strip and the dock. */
+  tab: "Agent",
+  /** The tab row: its name, its tabs and the controls at its end. */
+  row: "Sessions",
+  untitled: "Untitled",
+  close: (title: string) => "Close " + title,
+  newSession: "New session",
+  history: "Session history",
+  hidden: "Hidden",
+  /** The branch line under the tab row. */
+  from: "From",
+  commits: (count: number) =>
+    count === 0 ? "No commits yet" : counted(count, "commit", "commits"),
+  openPullRequest: "Open pull request",
+  pullRequest: (number: string) => "Pull request " + number,
+  /** A draft tab on an agent branch, and a draft on another branch. */
+  draft: {
+    title: "New session",
+    detail: (branch: string) =>
+      agentName +
+      " works on " +
+      branch +
+      ", in the same sandbox as the other sessions of this branch.",
+  },
+  startsFrom: (branch: string) => "Starts a new branch from " + branch,
+  /** What the pill says of an agent branch's sandbox. */
+  states: { live: "Live", starting: "Starting", paused: "Paused" },
+  /** The note over the start branch's screens while the sandbox starts. */
+  stageNote: (branch: string) =>
+    "Screens of " + branch + " until the live screens start",
+  starting: "Starting the sandbox",
+  /** The line that folds a turn's work. */
+  work: (calls: number, messages: number) =>
+    [
+      counted(calls, "tool call", "tool calls"),
+      ...(messages > 0 ? [counted(messages, "message", "messages")] : []),
+    ].join(", "),
+  working: "Working",
+  /** A changed file's counts in words, which its chip and diff name. */
+  changes: (added: number, removed: number) =>
+    added + " added, " + removed + " removed",
+  composer: {
+    field: "Message " + agentName,
+    steer: "Steer " + agentName + " while it works",
+    send: "Send",
+    stop: "Stop",
+    attach: "Attach files",
+    model: "Opus 5.5",
+    effort: "High",
+    modelName: "Model and effort: Opus 5.5, High",
+  },
+  stopped: "You stopped this turn.",
+  /** The note of a turn that Mokly stopped at the longest time a turn runs. */
+  capped: "This turn stopped at the 2-hour limit.",
+  /** In the composer's place, for a reader who is not the starter. */
+  runs: (starter: string) => starter + " runs this session.",
+  failed: {
+    title: agentName + " couldn’t finish this turn",
+    action: "Try again",
+  },
+  lost: "The sandbox was lost. Edits that were not pushed are lost.",
+  noLogin: {
+    title: "Connect " + agentName + " to send a message",
+    detail: "Your trial credit is used.",
+    action: "Connect " + agentName,
+  },
+  /** A member whose GitHub token Mokly cannot use for a turn. */
+  github: {
+    title: "Sign in with GitHub again to send a message",
+    action: "Sign in with GitHub",
+  },
+  /** A reviewer's tab on a branch that Mokly did not make. */
+  noSessions: "No sessions on this branch",
+  /** A message that the workspace's limit of running sandboxes refused. */
+  limit: {
+    title: "Two branches are running turns in this workspace",
+    detail: "Send again when a turn ends.",
+    rows: "Branches running turns",
+    from: (branch: string) => "From " + branch,
+  },
+  plan: {
+    title: billing.copy.privateSession,
+    action: "Open billing",
+  },
+} as const;
+
+/** The words of the New branch dialog and its Start from list. */
+export const newBranchCopy = {
+  /** The bar's +, and the dialog's name. */
+  title: "New branch",
+  control: (branch: string) => "Start from " + branch,
+  to: "new branch",
+  /** The dialog's message field reads as the composer's. */
+  field: agentCopy.composer.field,
+  create: "Create",
+  close: "Close",
+  startFrom: "Start from",
+  search: "Search branches",
+} as const;

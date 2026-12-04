@@ -7,66 +7,75 @@ Its paths match the current source and generated catalogue.
 ## Agents Panel
 
 The panel is drawn ahead of the application. Each drawing is the ready viewer
-of `product/viewer/standalone` with Agent in its bar and the right panel open on
-the Agent tab, after Inspect and Changes. On desktop the right panel floats over
-the canvas's edge, as it does for Inspect, so the canvas keeps its room. On a
-phone the tab opens in the panel's bottom sheet, and while the sheet is closed
-the dock names the Agent tab. Agent in the bar only opens the right panel on
-the Agent tab, and it is pressed while the tab shows. Every ready viewer drawing
-lists the tab. The tab's head offers End session on a live session, because
-each drawn reader of a session is its starter or an owner. The composer holds
-the message field and Send, or Stop while a turn runs.
-[Viewer chrome: agents panel](./viewer-chrome-agent.md) holds the
-rules of the control and the panel. The screen modules are the `agent-*.tsx`
-modules under `src/screens/product/viewer/`, and the entries sit in
-`src/entries/product/viewer/standalone/agent/`. A drawing with a session open
-shows the session's screens on the stage, and its pill says Session. The
-drawings of Free sessions use a public project, because a private project on
-Free starts no session. The flow `flows/product-agent` steps from the ready
-viewer through the Agent tab with no session, a ready session and a working
-turn to the finished turn.
+of `product/viewer/standalone` with the right panel open on the Agent tab,
+after Inspect and Changes. On desktop the tab is 440px wide, and 412px below
+the package's 73.75rem panel step, so it stays 128px wider than Inspect. The
+right panel floats over the canvas's edge, as it does for Inspect, so the
+canvas keeps its room. On a phone the tab opens in the panel's bottom sheet,
+and while the sheet is closed the dock names the Agent tab. The bar draws New
+branch's + joined to the right of the branch selector, in both bar
+compositions, for a reader who can start a branch, and it has no Agent
+control. The cloud's own bar, which a branch with no ready publication shows,
+draws the + too, and there the + opens the drawing of the New branch dialog.
+While a read decides the pill, the + waits with it as a placeholder. The New
+branch dialog is drawn over the viewer. The branch selector's drawing,
+`product/viewer/switcher`, lists the agent branch among the other branches,
+with Live, the state of its sandbox, as the pill says it.
+[Viewer chrome: agents panel](./viewer-chrome-agent.md) holds the rules of the
++, the dialog and the panel. The screen modules are the `agent-*.tsx` modules
+under `src/screens/product/viewer/`, and the entries sit in
+`src/entries/product/viewer/standalone/agent/`.
 
-| Path                              | Canonical content and action                                       | Empty / missing data                                                       | Error recovery             |
-| --------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------- | -------------------------- |
-| `product/viewer/standalone/agent` | A session after a turn: the log with two diffs, the reply, Publish | No session open: the choice of agent, Start session, the branch's sessions | The turn failed; Try again |
+On an agent branch, the tab's head is the tab row, one tab for each session
+with + and the session history at its end, and under it the branch line. The
+pill names the branch and says Live, Starting or Paused. While the stage shows
+the live screens, its tag row adds Live. While the sandbox starts, the stage
+keeps the start branch's screens dimmed under their note, and while it is
+paused or lost, the stage shows the branch's newest publication. On a branch
+that Mokly did not make, the tab has no tab row, and the pill shows the
+branch's publication. The drawings of Free sessions use a public project,
+because a private project on Free starts no branch. The composer's attach clip
+is drawn as the approved drafts draw it, and no drawing shows an attached file.
+The flow `flows/product-agent` steps from the ready viewer through the New
+branch dialog, the start and a working turn to the finished turn.
 
-The loading state of `product/viewer/standalone/agent` is the first step of a
-start, with the composer waiting. Every other situation is a variant or a
-screen beside it, as the
+| Path                              | Canonical content and action                                                                            | Empty / missing data                                                   | Error recovery                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------- |
+| `product/viewer/standalone/agent` | An agent branch with two session tabs after a finished turn: 1 commit, Open pull request, Live on stage | The draft on main, a branch that Mokly did not make: its starting line | The turn failed; Try again, Details |
+
+The loading state of `product/viewer/standalone/agent` is the start: Starting
+the sandbox with its steps, the pill Starting and the start branch's screens
+dimmed. Every other situation is a variant or a screen beside it, as the
 [hierarchy rule](./product-mockups.md#hierarchy-and-composition) decides:
 
-| Path                                                   | Belongs to                                      | Drawn as | What it draws                                                                                                                                                 |
-| ------------------------------------------------------ | ----------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `product/viewer/standalone/agent/working`              | `product/viewer/standalone/agent`               | Variant  | A turn that runs: its steps, the streamed reply, and Stop in Send's place                                                                                     |
-| `product/viewer/standalone/agent/installing`           | `product/viewer/standalone/agent`               | Screen   | The second step of a start, Install dependencies, with the composer waiting                                                                                   |
-| `product/viewer/standalone/agent/ready`                | `product/viewer/standalone/agent`               | Screen   | A session ready for its first message, with its start commit                                                                                                  |
-| `product/viewer/standalone/agent/ready/closed`         | `product/viewer/standalone/agent/ready`         | Variant  | The same session on a phone with the sheet closed: the dock names the Agent tab, which opens the sheet again                                                  |
-| `product/viewer/standalone/agent/stopped`              | `product/viewer/standalone/agent`               | Screen   | A turn that the starter stopped, with the reply as far as it went                                                                                             |
-| `product/viewer/standalone/agent/stopped/time-limit`   | `product/viewer/standalone/agent/stopped`       | Variant  | A turn that Mokly stopped at the 2-hour limit, with the note that says so                                                                                     |
-| `product/viewer/standalone/agent/ended`                | `product/viewer/standalone/agent`               | Screen   | A session that its starter ended: the log stays, the notice offers a new session, and Publish still commits the change, while the stage shows the publication |
-| `product/viewer/standalone/agent/ended/idle`           | `product/viewer/standalone/agent/ended`         | Variant  | The same end after 30 minutes with no turn and no one in the panel                                                                                            |
-| `product/viewer/standalone/agent/ended/owner`          | `product/viewer/standalone/agent/ended`         | Variant  | The starter reads the end that an owner made, which names the owner                                                                                           |
-| `product/viewer/standalone/agent/update`               | `product/viewer/standalone/agent`               | Screen   | Update session as a turn: the change moved onto the new commit, the overlap that the agent resolved with its diff, and Publish ready                          |
-| `product/viewer/standalone/agent/update/running`       | `product/viewer/standalone/agent/update`        | Variant  | The update's turn while it runs, with Stop in Send's place                                                                                                    |
-| `product/viewer/standalone/agent/lost`                 | `product/viewer/standalone/agent`               | Screen   | A session whose sandbox was lost: the log stays, with Start a new session                                                                                     |
-| `product/viewer/standalone/agent/no-login`             | `product/viewer/standalone/agent`               | Screen   | No login for the next turn on Free, with the trial credit used: Connect Claude in the composer's place                                                        |
-| `product/viewer/standalone/agent/reader`               | `product/viewer/standalone/agent`               | Screen   | Another member's session that an owner follows, with no composer and with End session                                                                         |
-| `product/viewer/standalone/agent/reviewer`             | `product/viewer/standalone/agent`               | Screen   | A reviewer's panel, which lists the branch's sessions and starts none                                                                                         |
-| `product/viewer/standalone/agent/publish`              | `product/viewer/standalone/agent`               | Screen   | The commit that Publish made, in the log with View commit                                                                                                     |
-| `product/viewer/standalone/agent/publish/pull-request` | `product/viewer/standalone/agent/publish`       | Variant  | The pull request that Publish opened on the default branch, with View pull request                                                                            |
-| `product/viewer/standalone/agent/publish/moved`        | `product/viewer/standalone/agent/publish`       | Variant  | Publish refused because the branch has new commits, with Update session                                                                                       |
-| `product/viewer/standalone/agent/publish/protected`    | `product/viewer/standalone/agent/publish`       | Variant  | A commit that GitHub refused on a protected branch, with Open pull request                                                                                    |
-| `product/viewer/standalone/agent/publish/permission`   | `product/viewer/standalone/agent/publish`       | Variant  | The App cannot write to the repository: the write failure, with the permission's page on GitHub                                                               |
-| `product/viewer/standalone/agent/publishing`           | `product/viewer/standalone/agent`               | Screen   | Publish busy with Publishing… on the default branch, with the line that it opens a pull request                                                               |
-| `product/viewer/standalone/agent/plan`                 | `product/viewer/standalone/agent`               | Screen   | A private project on Free: the Team card with the owner's Open billing                                                                                        |
-| `product/viewer/standalone/agent/plan/reader`          | `product/viewer/standalone/agent/plan`          | Variant  | The same card read by a member, with the sentence to ask an owner                                                                                             |
-| `product/viewer/standalone/agent/fork`                 | `product/viewer/standalone/agent`               | Screen   | A pull request from a fork, where no session starts, with Choose another branch                                                                               |
-| `product/viewer/standalone/agent/running-limit`        | `product/viewer/standalone/agent`               | Screen   | A start that the limit of two running sessions refuses, with the running sessions to open                                                                     |
-| `product/viewer/standalone/agent/credits`              | `product/viewer/standalone/agent`               | Screen   | A Team turn on Mokly credits, with the credit line over the composer                                                                                          |
-| `product/viewer/standalone/agent/credits/low`          | `product/viewer/standalone/agent/credits`       | Variant  | A tenth or less of the month's Mokly credits left, in the warning ink                                                                                         |
-| `product/viewer/standalone/agent/credits/spent`        | `product/viewer/standalone/agent/credits`       | Screen   | A Free workspace that used its session minutes: when sessions resume, with Upgrade to Team                                                                    |
-| `product/viewer/standalone/agent/credits/spent/reader` | `product/viewer/standalone/agent/credits/spent` | Variant  | The same notice read by a member who is not an owner: no Upgrade to Team, and the sentence that asks an owner                                                 |
-| `product/viewer/standalone/agent/credits/overage`      | `product/viewer/standalone/agent/credits`       | Variant  | A Team workspace on overage, in the warning ink                                                                                                               |
-| `product/viewer/standalone/agent/credits/limit`        | `product/viewer/standalone/agent/credits`       | Screen   | A Team workspace that spent its Mokly credits and its overage limit: Connect Claude, and an owner's Open billing                                              |
-| `product/viewer/standalone/agent/credits/limit/reader` | `product/viewer/standalone/agent/credits/limit` | Variant  | The same notice read by a member who is not an owner: Connect Claude alone                                                                                    |
-| `product/viewer/standalone/agent/credits/trial`        | `product/viewer/standalone/agent/credits`       | Variant  | A Free turn on the member's own trial credit                                                                                                                  |
+| Path                                                    | Belongs to                                      | Drawn as | What it draws                                                                                                           |
+| ------------------------------------------------------- | ----------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `product/viewer/standalone/agent/working`               | `product/viewer/standalone/agent`               | Variant  | A turn that runs: its open group of tool calls, Working with the time, and Stop beside Send                             |
+| `product/viewer/standalone/agent/diff`                  | `product/viewer/standalone/agent`               | Screen   | The chip of `home.tsx` pressed: the file's diff inline under the turn, with its path, its counts and its lines          |
+| `product/viewer/standalone/agent/new-branch`            | `product/viewer/standalone/agent`               | Screen   | The New branch dialog over the viewer: the branch control, the new branch, the project, the first message and Create    |
+| `product/viewer/standalone/agent/new-branch/start-from` | `product/viewer/standalone/agent/new-branch`    | Variant  | The dialog's Start from list open: the search, This branch with its check, main with Default, the rest by last change   |
+| `product/viewer/standalone/agent/draft`                 | `product/viewer/standalone/agent`               | Screen   | A draft tab from the row's +, Untitled, with the line that it works in the branch's sandbox                             |
+| `product/viewer/standalone/agent/history`               | `product/viewer/standalone/agent`               | Screen   | The session history open at the row's end, with the hidden tab listed                                                   |
+| `product/viewer/standalone/agent/pull-request`          | `product/viewer/standalone/agent`               | Screen   | The branch line after Open pull request, which links Pull request #5 in its place                                       |
+| `product/viewer/standalone/agent/closed`                | `product/viewer/standalone/agent`               | Screen   | The canonical branch on a phone with the sheet closed: the dock names the Agent tab, which opens the sheet again        |
+| `product/viewer/standalone/agent/paused`                | `product/viewer/standalone/agent`               | Screen   | A paused sandbox: the pill says Paused, and the stage shows the branch's newest publication                             |
+| `product/viewer/standalone/agent/paused/limit`          | `product/viewer/standalone/agent/paused`        | Variant  | A message refused while two branches run turns: each running branch with its start branch and session, the message kept |
+| `product/viewer/standalone/agent/lost`                  | `product/viewer/standalone/agent`               | Screen   | A lost sandbox: the log says that the edits that were not pushed are lost, and the pill says Paused                     |
+| `product/viewer/standalone/agent/stopped`               | `product/viewer/standalone/agent`               | Screen   | A turn that the starter stopped, with the work as far as it went                                                        |
+| `product/viewer/standalone/agent/stopped/time-limit`    | `product/viewer/standalone/agent/stopped`       | Variant  | A turn that Mokly stopped at the 2-hour limit, with the note that says so                                               |
+| `product/viewer/standalone/agent/reader`                | `product/viewer/standalone/agent`               | Screen   | Another member's session that the reader follows: no composer, and the line that names its starter                      |
+| `product/viewer/standalone/agent/reviewer`              | `product/viewer/standalone/agent`               | Screen   | A reviewer's Agent tab: no + in the bar or the row, no Open pull request and no composer                                |
+| `product/viewer/standalone/agent/reviewer/no-sessions`  | `product/viewer/standalone/agent/reviewer`      | Variant  | A reviewer's tab on a branch that Mokly did not make: the empty state, with no composer                                 |
+| `product/viewer/standalone/agent/no-login`              | `product/viewer/standalone/agent`               | Screen   | No login for the next turn on Free, with the trial credit used: Connect Claude in the composer's place                  |
+| `product/viewer/standalone/agent/sign-in`               | `product/viewer/standalone/agent`               | Screen   | A GitHub token that Mokly cannot use: the notice in the composer's place asks the member to sign in with GitHub again   |
+| `product/viewer/standalone/agent/no-github`             | `product/viewer/standalone/agent`               | Screen   | The viewer of a member with no connected GitHub account: no + in the bar and no Agent tab                               |
+| `product/viewer/standalone/agent/plan`                  | `product/viewer/standalone/agent`               | Screen   | A private project on Free: no + in the bar, and the Team card with the owner's Open billing                             |
+| `product/viewer/standalone/agent/plan/reader`           | `product/viewer/standalone/agent/plan`          | Variant  | The same card read by a member, with the sentence to ask an owner                                                       |
+| `product/viewer/standalone/agent/credits`               | `product/viewer/standalone/agent`               | Screen   | A Team turn on Mokly credits, with the credit line that names the day the period renews                                 |
+| `product/viewer/standalone/agent/credits/low`           | `product/viewer/standalone/agent/credits`       | Variant  | A tenth or less of the period's Mokly credits left, in the warning ink                                                  |
+| `product/viewer/standalone/agent/credits/spent`         | `product/viewer/standalone/agent/credits`       | Screen   | A Free workspace that used its session minutes: Paused, when sessions resume, and Upgrade to Team                       |
+| `product/viewer/standalone/agent/credits/spent/reader`  | `product/viewer/standalone/agent/credits/spent` | Variant  | The same notice read by a member who is not an owner: no Upgrade to Team, and the sentence that asks an owner           |
+| `product/viewer/standalone/agent/credits/overage`       | `product/viewer/standalone/agent/credits`       | Variant  | A Team workspace on overage, in the warning ink                                                                         |
+| `product/viewer/standalone/agent/credits/limit`         | `product/viewer/standalone/agent/credits`       | Screen   | A Team workspace at its overage limit until the period renews: Connect Claude, and an owner's Open billing              |
+| `product/viewer/standalone/agent/credits/limit/reader`  | `product/viewer/standalone/agent/credits/limit` | Variant  | The same notice read by a member who is not an owner: Connect Claude alone                                              |
+| `product/viewer/standalone/agent/credits/trial`         | `product/viewer/standalone/agent/credits`       | Variant  | A Free turn on the member's own trial credit                                                                            |

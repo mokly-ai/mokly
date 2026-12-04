@@ -651,6 +651,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{projectId}/agent-branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create an agent branch and its first Claude session with a message. */
+        post: operations["createAgentBranch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/agent-branches/{branchId}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a Claude session and its first message to an agent branch. */
+        post: operations["createAgentBranchSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/agent-branches/{branchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a project member's agent branch. */
+        get: operations["getAgentBranch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{projectId}/agent-sessions": {
         parameters: {
             query?: never;
@@ -661,8 +712,7 @@ export interface paths {
         /** List a branch's agent sessions, newest first. */
         get: operations["listAgentSessions"];
         put?: never;
-        /** Start an agent session from a ready publication. */
-        post: operations["startAgentSession"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -731,23 +781,6 @@ export interface paths {
         put?: never;
         /** Stop an agent session's current turn. */
         post: operations["stopAgentSessionTurn"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/projects/{projectId}/agent-sessions/{sessionId}/end": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** End an agent session or return its existing end state. */
-        post: operations["endAgentSession"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1173,6 +1206,24 @@ export interface components {
              */
             buildId: string;
         };
+        AgentBranch: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description A project identifier.
+             */
+            projectId: string;
+            name: string;
+            startBranch: string;
+            creator: components["schemas"]["AgentSessionActor"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AgentBranchCreated: {
+            branch: components["schemas"]["AgentBranch"];
+            session: components["schemas"]["AgentSession"];
+        };
         AgentSession: {
             /** Format: uuid */
             id: string;
@@ -1181,21 +1232,14 @@ export interface components {
              * @description A project identifier.
              */
             projectId: string;
+            /** Format: uuid */
+            agentBranchId: string;
             branch: string;
-            startCommit: string;
-            /**
-             * Format: uuid
-             * @description An immutable publication or upload attempt identifier.
-             */
-            startPublicationId: string;
+            title: string | null;
             agent: components["schemas"]["SessionAgent"];
             starter: components["schemas"]["AgentSessionActor"];
             /** Format: date-time */
             createdAt: string;
-            /** Format: date-time */
-            endedAt: string | null;
-            endCause: components["schemas"]["SessionEndCause"] | null;
-            endedBy: components["schemas"]["AgentSessionActor"] | null;
             /** Format: int64 */
             lastSequence: number;
         };
@@ -1226,15 +1270,6 @@ export interface components {
             actor: components["schemas"]["AgentSessionActor"];
             /** @enum {string} */
             kind: "stop";
-        } | {
-            /** Format: int64 */
-            sequence: number;
-            /** Format: date-time */
-            createdAt: string;
-            actor: components["schemas"]["AgentSessionActor"] | null;
-            cause: components["schemas"]["SessionEndCause"];
-            /** @enum {string} */
-            kind: "end";
         };
         Anchor: {
             /** Format: uuid */
@@ -1464,6 +1499,15 @@ export interface components {
             authorizeUrl: string;
             state: string;
             codeVerifier: string;
+        };
+        CreateAgentBranch: {
+            startBranch: string;
+            /** @description Non-empty after trimming whitespace. */
+            message: string;
+        };
+        CreateAgentBranchSession: {
+            /** @description Non-empty after trimming whitespace. */
+            message: string;
         };
         CreateGrant: {
             /**
@@ -2150,12 +2194,7 @@ export interface components {
          * @description Agent selected at session start.
          * @enum {string}
          */
-        SessionAgent: "claude" | "codex";
-        /**
-         * @description Why a session ended.
-         * @enum {string}
-         */
-        SessionEndCause: "member" | "inactive";
+        SessionAgent: "claude";
         SessionIssued: {
             session: components["schemas"]["Session"];
             returnTo: string;
@@ -2180,14 +2219,6 @@ export interface components {
         SlugField: "slug";
         Start: {
             returnTo?: string;
-        };
-        StartAgentSession: {
-            /**
-             * Format: uuid
-             * @description An immutable publication or upload attempt identifier.
-             */
-            publicationId: string;
-            agent: components["schemas"]["SessionAgent"];
         };
         Subscription: {
             /** @enum {string} */
@@ -4103,6 +4134,104 @@ export interface operations {
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
+    createAgentBranch: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAgentBranch"];
+            };
+        };
+        responses: {
+            /** @description New agent branch and session. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentBranchCreated"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    createAgentBranchSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path: {
+                projectId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAgentBranchSession"];
+            };
+        };
+        responses: {
+            /** @description New agent session. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentSession"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getAgentBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Agent branch. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentBranch"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
     listAgentSessions: {
         parameters: {
             query: {
@@ -4125,42 +4254,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AgentSession"];
-                };
-            };
-            "4XX": components["responses"]["ErrorResponse"];
-            "5XX": components["responses"]["ErrorResponse"];
-        };
-    };
-    startAgentSession: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
-                /**
-                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
-                 *     required on browser mutations including public authentication. Missing or other origins are refused.
-                 */
-                Origin: string;
-            };
-            path: {
-                projectId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StartAgentSession"];
-            };
-        };
-        responses: {
-            /** @description New agent session. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentSession"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
@@ -4283,39 +4376,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            "4XX": components["responses"]["ErrorResponse"];
-            "5XX": components["responses"]["ErrorResponse"];
-        };
-    };
-    endAgentSession: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
-                /**
-                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
-                 *     required on browser mutations including public authentication. Missing or other origins are refused.
-                 */
-                Origin: string;
-            };
-            path: {
-                projectId: string;
-                sessionId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Ended agent session. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentSession"];
-                };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];

@@ -14,8 +14,8 @@
  * else to live.
  *
  * `agent` is the agents panel on the Agent tab of the viewer's right panel,
- * or of its sheet on a phone, from the agent's name in the tab's head to the
- * end of the page.
+ * or of its sheet on a phone, from the start of the tab's content to the end
+ * of the page.
  */
 export const regions = {
   bar: "fo-top-bar",
@@ -24,7 +24,7 @@ export const regions = {
   pane: "fo-dialog-body",
   panelled: "fo-account-content",
   recovery: "fo-recovery-body",
-  agent: "fo-agent-identity",
+  agent: "fo-agent-tab",
 } as const;
 
 /** Where a region stops, for the one region that is not the last on its page. */

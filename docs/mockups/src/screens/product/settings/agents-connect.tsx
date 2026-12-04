@@ -1,4 +1,3 @@
-import "../../../../styles/product/agents-composer.css";
 import { Input } from "../../../entries/design/input.mockup";
 import { Segmented } from "../../../entries/design/segmented.mockup";
 import {
@@ -11,7 +10,7 @@ import type {
   LoginKind,
   LoginScope,
 } from "../../../fixtures/agent-logins";
-import { Action, ExternalLink, Pending } from "../page-parts";
+import { Action, ExternalLink } from "../page-parts";
 
 import { agentPanes } from "./agents-pane";
 import { SettingsModal } from "./settings-modal";
@@ -19,7 +18,8 @@ import { SettingsModal } from "./settings-modal";
 /**
  * The Connect modal over an Agents pane: the kinds of login that the pane
  * offers for the agent, and the form of the chosen kind. A member's pane
- * offers every kind, and the workspace's an API key or an own endpoint.
+ * offers a Claude subscription token, an API key or an own endpoint, and the
+ * workspace's an API key or an own endpoint.
  */
 
 /** Connect, which sends the form of the chosen kind. */
@@ -102,26 +102,6 @@ function KindForm({
             placeholder={copy.apiKey.placeholder}
           />
           <ConnectAction />
-        </>
-      );
-    case "chatgpt":
-      return (
-        <>
-          <p className="fo-copy">
-            {copy.chatgpt.before}{" "}
-            <a
-              href={copy.chatgpt.page}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {copy.chatgpt.pageLabel}
-            </a>
-            {copy.chatgpt.after}
-          </p>
-          <code className="fo-agent-code">{copy.chatgpt.code}</code>
-          <Pending label={copy.chatgpt.waiting}>
-            {(name) => <p className="fo-copy">{name}</p>}
-          </Pending>
         </>
       );
   }

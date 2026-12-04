@@ -115,7 +115,10 @@ export function ViewerStandalonePublishPullRequestScreen({
   );
 }
 
-/** The same branch read by Sam, a reviewer, who waits for it to be published. */
+/**
+ * The same branch read by Sam, a reviewer, who waits for it to be published.
+ * A reviewer starts no branch, so the bar draws no +.
+ */
 export function ViewerStandalonePublishReaderScreen({
   viewport,
 }: {
@@ -128,6 +131,7 @@ export function ViewerStandalonePublishReaderScreen({
       screen="product/viewer/standalone/publish/reader"
       subject={unpublishedBranch}
       account={namedReader(members[2])}
+      access="read"
       stage={<StagePublishReader reference="branch" />}
     />
   );
@@ -145,6 +149,7 @@ export function ViewerStandalonePullRequestReaderScreen({
       state="empty"
       screen="product/viewer/standalone/publish/reader-pull-request"
       account={namedReader(members[2])}
+      access="read"
       stage={<StagePublishReader reference="pull-request" />}
     />
   );

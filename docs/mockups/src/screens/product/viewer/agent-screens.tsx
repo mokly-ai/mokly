@@ -1,191 +1,141 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { publicProject } from "../../../fixtures/agent-session";
-import { members } from "../../../fixtures/product";
+import { defaultBranch, turn } from "../../../fixtures/agent-session";
 
-import { namedReader } from "./account-trigger";
+import { FinishedPanel } from "./agent-branch-panel";
 import { AgentPage } from "./agent-page";
+import type { ShownBranch } from "./agent-page";
 import {
   FailedPanel,
-  FinishedPanel,
-  ReaderPanel,
-  ReadyPanel,
-  StoppedPanel,
+  StartingPanel,
   WorkingPanel,
 } from "./agent-session-panels";
-import { NoSessionPanel, ReviewerPanel } from "./agent-start-panels";
-import { LostPanel, NoLoginPanel, StartingPanel } from "./agent-wait-panels";
+import { BranchDraftPanel } from "./agent-start-panels";
+import { agentPath } from "./agent-tabs";
 
 /**
- * The agents panel's drawings of a session's life: the panel after a turn,
- * with no session, while the session starts, when a turn fails or runs, and
- * the states beside them. Each is one screen component that renders in both
- * viewports.
+ * The agents panel's canonical drawing and its states: Cal's agent branch
+ * after a finished turn, the draft on a branch that Mokly did not make, the
+ * start of the branch's sandbox, a failed turn and a running one, the same
+ * branch with a changed file's diff open, and the same branch on a phone
+ * with the tab's sheet closed. Each is one screen component that renders in
+ * both viewports.
  */
 
-/** The folder of the agents panel's drawings. */
-const agentPath = "product/viewer/standalone/agent";
+/** The default branch, with its publication on the stage. */
+const mainBranch: ShownBranch = {
+  name: defaultBranch.name,
+  published: defaultBranch.detail,
+  sha: defaultBranch.sha,
+};
 
 /**
- * The canonical drawing: Cal's session after a turn that changed two files,
- * with Publish ready and the session's screens on the stage.
+ * The canonical drawing: Cal's agent branch with its two session tabs after
+ * a turn that changed two files and pushed one commit, with Open pull
+ * request, and its live screens on the stage.
  */
 export function AgentScreen({ viewport }: { viewport: Viewport }) {
   return (
     <AgentPage
       viewport={viewport}
       screen={agentPath}
-      panel={<FinishedPanel viewport={viewport} />}
-      stage={{ edited: true }}
+      panel={<FinishedPanel viewport={viewport} screen={agentPath} />}
+      edited
     />
   );
 }
 
-/** No session on the branch: the start, and Alex's session to follow. */
+/**
+ * The canonical branch with the first file's chip pressed: its diff shows
+ * inline, under the turn, and a press on the chip closes it again.
+ */
+export function AgentDiffScreen({ viewport }: { viewport: Viewport }) {
+  const screen = agentPath + "/diff";
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={screen}
+      panel={
+        <FinishedPanel
+          viewport={viewport}
+          screen={screen}
+          openDiff={turn.files[0].name}
+        />
+      }
+      edited
+    />
+  );
+}
+
+/** The draft on the default branch, whose first message starts a branch. */
 export function AgentEmptyScreen({ viewport }: { viewport: Viewport }) {
   return (
     <AgentPage
       viewport={viewport}
       screen={agentPath + "/empty"}
-      panel={<NoSessionPanel viewport={viewport} />}
+      branch={mainBranch}
+      panel={
+        <BranchDraftPanel viewport={viewport} branch={defaultBranch.name} />
+      }
     />
   );
 }
 
-/** The session starts, while the stage keeps the publication. */
+/**
+ * The new branch's sandbox starts: its steps in the log, and the start
+ * branch's screens dimmed on the stage under their note.
+ */
 export function AgentLoadingScreen({ viewport }: { viewport: Viewport }) {
+  const screen = agentPath + "/loading";
   return (
     <AgentPage
       viewport={viewport}
-      screen={agentPath + "/loading"}
-      panel={<StartingPanel viewport={viewport} step="starting" />}
+      screen={screen}
+      stage="starting"
+      panel={<StartingPanel viewport={viewport} screen={screen} />}
     />
   );
 }
 
-/** A turn that failed after its first step. */
+/** The first turn failed after its reads. */
 export function AgentErrorScreen({ viewport }: { viewport: Viewport }) {
+  const screen = agentPath + "/error";
   return (
     <AgentPage
       viewport={viewport}
-      screen={agentPath + "/error"}
-      panel={<FailedPanel viewport={viewport} />}
-      stage={{ edited: false }}
+      screen={screen}
+      panel={<FailedPanel viewport={viewport} screen={screen} />}
     />
   );
 }
 
-/** A turn that runs, with its streamed reply and its steps. */
+/** The first turn runs, before its edit reaches the live screens. */
 export function AgentWorkingScreen({ viewport }: { viewport: Viewport }) {
+  const screen = agentPath + "/working";
   return (
     <AgentPage
       viewport={viewport}
-      screen={agentPath + "/working"}
-      panel={<WorkingPanel viewport={viewport} />}
-      stage={{ edited: false }}
-    />
-  );
-}
-
-/** The session installs its dependencies before its screens open. */
-export function AgentInstallingScreen({ viewport }: { viewport: Viewport }) {
-  return (
-    <AgentPage
-      viewport={viewport}
-      screen={agentPath + "/installing"}
-      panel={<StartingPanel viewport={viewport} step="installing" />}
-    />
-  );
-}
-
-/** The session is ready for its first message, its screens on the stage. */
-export function AgentReadyScreen({ viewport }: { viewport: Viewport }) {
-  return (
-    <AgentPage
-      viewport={viewport}
-      screen={agentPath + "/ready"}
-      panel={<ReadyPanel viewport={viewport} />}
-      stage={{ edited: false }}
+      screen={screen}
+      panel={<WorkingPanel viewport={viewport} screen={screen} />}
     />
   );
 }
 
 /**
- * The same session with the phone's sheet closed: the dock names the Agent
- * tab, which opens the sheet on it again. A desktop keeps the tab in the
- * right panel.
+ * The canonical branch on a phone with the tab's sheet closed: the dock
+ * names the Agent tab, which opens the sheet on it again. A desktop keeps
+ * the tab in the right panel.
  */
-export function AgentReadyClosedScreen({ viewport }: { viewport: Viewport }) {
+export function AgentClosedScreen({ viewport }: { viewport: Viewport }) {
+  const screen = agentPath + "/closed";
   return (
     <AgentPage
       viewport={viewport}
-      screen={agentPath + "/ready/closed"}
-      panel={<ReadyPanel viewport={viewport} sheet="closed" />}
-      stage={{ edited: false }}
-      sheet="closed"
-    />
-  );
-}
-
-/** Cal stopped the turn: the reply as far as it went. */
-export function AgentStoppedScreen({ viewport }: { viewport: Viewport }) {
-  return (
-    <AgentPage
-      viewport={viewport}
-      screen={agentPath + "/stopped"}
-      panel={<StoppedPanel viewport={viewport} />}
-      stage={{ edited: false }}
-    />
-  );
-}
-
-/** The session's sandbox was lost, and the stage keeps the publication. */
-export function AgentLostScreen({ viewport }: { viewport: Viewport }) {
-  return (
-    <AgentPage
-      viewport={viewport}
-      screen={agentPath + "/lost"}
-      panel={<LostPanel viewport={viewport} />}
-    />
-  );
-}
-
-/**
- * No login can run the next turn, and the trial credit is used. A Free
- * workspace runs sessions on its public project only.
- */
-export function AgentNoLoginScreen({ viewport }: { viewport: Viewport }) {
-  return (
-    <AgentPage
-      viewport={viewport}
-      screen={agentPath + "/no-login"}
-      project={publicProject}
-      panel={<NoLoginPanel viewport={viewport} />}
-      stage={{ edited: false }}
-    />
-  );
-}
-
-/** Cal follows Alex's session, which only Alex can steer and Cal, an owner, can end. */
-export function AgentReaderScreen({ viewport }: { viewport: Viewport }) {
-  return (
-    <AgentPage
-      viewport={viewport}
-      screen={agentPath + "/reader"}
-      panel={<ReaderPanel viewport={viewport} />}
-      stage={{ edited: false }}
-    />
-  );
-}
-
-/** Sam reviews: the panel offers Alex's session to follow and starts none. */
-export function AgentReviewerScreen({ viewport }: { viewport: Viewport }) {
-  return (
-    <AgentPage
-      viewport={viewport}
-      screen={agentPath + "/reviewer"}
-      account={namedReader(members[2])}
-      panel={<ReviewerPanel viewport={viewport} />}
+      screen={screen}
+      panel={
+        <FinishedPanel viewport={viewport} screen={screen} sheet="closed" />
+      }
+      edited
     />
   );
 }

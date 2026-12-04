@@ -3,7 +3,7 @@ import { defineScreen } from "@mokly/mokly";
 import {
   AgentCreditsLimitReaderScreen,
   AgentCreditsLimitScreen,
-} from "../../../../../../screens/product/viewer/agent-start-screens";
+} from "../../../../../../screens/product/viewer/agent-credit-screens";
 
 /** The named screen component that each state draws. */
 const screens = {
@@ -20,7 +20,7 @@ const relatedDocs = [
 export default defineScreen({
   title: "Agent · Overage limit reached on Team",
   description:
-    "Agent — a Team workspace spent its Mokly credits and reached the overage limit that an owner set. Neither Cal nor the workspace has a login, so the notice in the composer's place offers Connect Claude, and Cal, an owner, also Open billing, which opens Billing at the pool.",
+    "Agent — a Team workspace spent its Mokly credits and reached the overage limit that an owner set, until its billing period renews. Neither Cal nor the workspace has a login, so the notice in the composer's place offers Connect Claude, and Cal, an owner, also Open billing, which opens Billing at the pool.",
   relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "limit"],
   propSchema: {
@@ -39,7 +39,7 @@ export default defineScreen({
       slug: "reader",
       title: "Agent · Overage limit reached on Team · Reader",
       description:
-        "Agent — the same notice for Alex, an admin who started the session and is not an owner: Connect Claude alone.",
+        "Agent — the same notice for Alex, an admin who is not an owner, on his own session: Connect Claude alone.",
       tags: ["product", "canvas", "viewer", "agent", "reader"],
       props: { state: "reader" },
     },

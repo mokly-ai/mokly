@@ -1,0 +1,72 @@
+/* New branch's + in the viewer's bars, which only the drawings draw until
+   the App's bars draw it: the + joined to the right of the publication
+   pill, in the ready viewer's bar and in the cloud's own bar alike, in a
+   frame of the pill's own look, so the two share one hairline. The pill
+   squares its end and the + its start, over the pill's hairline. The + keeps
+   its width while the pill truncates its reference. The module that draws
+   the + imports this stylesheet, so the App, which links `viewer.css`,
+   never loads it. Every rule is scoped to the renderer's wrapper, the
+   element that carries `data-color-scheme`. A join can carry
+   `fo-full-bar-only` or `fo-compact-bar-only`, so its display goes through
+   `:where()`, and the switch in `viewer-bar.css` still outweighs it. */
+:where([data-color-scheme]) .fo-pill-join {
+  display: flex;
+}
+[data-color-scheme] .fo-pill-join {
+  align-items: stretch;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+[data-color-scheme] .fo-pill-join > .fo-canvas-pill {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+/* The frame of the +: the pill's hairline, radius and muted surface, the
+   pill's height, and the press of the whole frame in the Mac app, so no
+   part of it moves the window. */
+[data-color-scheme] .fo-new-branch-frame {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 2rem;
+  margin-inline-start: -1px;
+  border: 1px solid var(--mk-color-border);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-start-end-radius: var(--mk-radius-chrome);
+  border-end-end-radius: var(--mk-radius-chrome);
+  background: var(--mk-color-surface-muted);
+}
+[data-color-scheme] .fo-new-branch-frame:not(.fo-new-branch-waiting) {
+  -webkit-app-region: no-drag;
+}
+@media (max-width: 767px) {
+  [data-color-scheme] .fo-new-branch-frame {
+    height: 2.5rem;
+  }
+}
+@media (hover: hover) {
+  [data-color-scheme] .fo-new-branch-frame:not(.fo-new-branch-waiting):hover {
+    border-color: var(--fo-canvas-line-strong);
+  }
+}
+/* While a read decides the pill, the + waits with it: its frame holds the
+   placeholder of the Button's box, which takes the muted surface itself, so
+   the frame takes the bar's surface, as the waiting pill does. It holds no
+   control, so it takes no hover and moves the Mac window as the bar does. */
+[data-color-scheme] .fo-new-branch-waiting {
+  background: var(--mk-color-surface);
+}
+/* On a phone's bar with the reader's text enlarged, the + leaves the pill
+   too little room for its parts, so its chevron would cross into the +.
+   Below 15rem of bar, which only enlarged text gives a phone, the cloud's
+   own bar closes its columns and every joined pill closes its parts to the
+   next smaller step, so each pill keeps its chevron inside it. */
+@container fo-viewer-bar (width < 15rem) {
+  .fo-viewer-screen .fo-top-bar:has(.fo-pill-join) {
+    column-gap: var(--mk-space-2);
+  }
+  [data-color-scheme] .fo-pill-join .fo-canvas-pill-content {
+    gap: var(--mk-space-1);
+  }
+}

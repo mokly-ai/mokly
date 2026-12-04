@@ -1,73 +1,103 @@
-//! Real Postgres session admission and workspace visibility queries.
+//! Real Postgres agent branch identity, session pages, and log queries.
 
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
-use mkc_domain::values::{Plan, Role, SessionAgent, SessionEndCause, Visibility};
+use mkc_domain::values::{Plan, SessionAgent};
 use mkc_store_interface::agent_sessions::{
-    SessionActor, SessionEnd, SessionEventKind, SessionStart,
+    AgentBranch, SessionActor, SessionEventKind, SessionStart,
 };
-use mkc_store_interface::github_refs::PullRequest;
-use mkc_store_interface::grant::Grant;
-use mkc_store_interface::member::Member;
-use mkc_store_interface::publication::PublicationState;
-use mkc_store_interface::user::User;
 use uuid::Uuid;
 
-#[path = "viewer/support.rs"]
+#[path = "agent_sessions/support.rs"]
 mod support;
 
 use self::support::{run, time};
 
 #[test]
-fn start_uses_the_publication_branch_and_commit_and_the_associated_pull_fork_flag() {
+fn branches_are_project_scoped_and_sessions_page_by_branch_and_complete_key() {
     run(&mut |queries, fixture| {
-        queries.link_github_project(fixture.project, fixture.repository.id)?;
-        let mut pull = PullRequest {
-            repository_id: fixture.repository.id,
-            number: 7,
-            title: "Review".into(),
-            author: None,
-            open: false,
-            merged: true,
-            head_ref: "review/head".into(),
-            head_sha: "c".repeat(40),
-            base_ref: "main".into(),
-            base_sha: "b".repeat(40),
-            head_repository_id: Some(2),
-            base_repository_id: Some(fixture.repository.github_id),
-            updated_at: time(100),
-        };
-        queries.save_github_pull_request(&pull)?;
-        let publication = fixture.publication(60, "uploaded/branch", 1, PublicationState::Ready);
-        queries.insert_publication(&publication)?;
-        let start = queries
-            .agent_session_publication(fixture.project, publication.id)?
-            .unwrap();
-        assert_eq!(start.state, PublicationState::Ready);
-        assert_eq!(start.branch.as_deref(), Some("uploaded/branch"));
-        assert_eq!(start.head_commit, Some(format!("{:040x}", 60)));
-        assert!(start.fork);
-
-        pull.head_repository_id = Some(fixture.repository.github_id);
-        queries.save_github_pull_request(&pull)?;
-        assert!(
-            !queries
-                .agent_session_publication(fixture.project, publication.id)?
-                .unwrap()
-                .fork
+        let workspace = queries.project(fixture.project)?.unwrap().organization_id;
+        assert_eq!(
+            queries.lock_agent_session_plan(workspace)?,
+            Some(Plan::Free)
         );
-
-        let mut ordinary = fixture.publication(61, "review/head", 2, PublicationState::Ready);
-        ordinary.metadata.as_mut().unwrap().pull_request = None;
-        queries.insert_publication(&ordinary)?;
-        let plain = queries
-            .agent_session_publication(fixture.project, ordinary.id)?
-            .unwrap();
-        assert_eq!(plain.branch.as_deref(), Some("review/head"));
-        assert!(!plain.fork);
+        let starter = SessionActor {
+            id: Uuid::from_u128(1).into(),
+            name: "Starter".into(),
+        };
+        let mut branch = AgentBranch {
+            id: Uuid::from_u128(2),
+            project_id: fixture.project,
+            name: "starter/lisbon-7k2q".into(),
+            start_branch: "main".into(),
+            creator: starter.clone(),
+            created_at: time(0),
+        };
+        assert!(queries.insert_agent_branch(&branch)?);
+        let read = queries.agent_branch(fixture.project, branch.id)?.unwrap();
+        assert_eq!(read, branch);
+        assert_eq!(queries.agent_branch(fixture.other, branch.id)?, None);
+        let original = branch.id;
+        branch.id = Uuid::from_u128(3);
+        assert!(!queries.insert_agent_branch(&branch)?);
+        branch.project_id = fixture.other;
+        assert!(queries.insert_agent_branch(&branch)?);
+        let mut session = SessionStart {
+            id: Uuid::from_u128(11),
+            project_id: fixture.project,
+            agent_branch_id: original,
+            agent: SessionAgent::Claude,
+            starter: starter.clone(),
+            created_at: time(1),
+        };
+        queries.insert_agent_session(&session)?;
+        session.id = Uuid::from_u128(12);
+        queries.insert_agent_session(&session)?;
+        session.id = Uuid::from_u128(13);
+        session.created_at = time(2);
+        queries.insert_agent_session(&session)?;
+        session.id = Uuid::from_u128(14);
+        session.project_id = fixture.other;
+        session.agent_branch_id = branch.id;
+        queries.insert_agent_session(&session)?;
+        let rows = queries.agent_sessions(fixture.project, &branch.name, None, 2)?;
+        assert_eq!(
+            rows.iter().map(|row| row.start.id).collect::<Vec<_>>(),
+            vec![Uuid::from_u128(13), Uuid::from_u128(12)]
+        );
+        let row = &rows[0];
+        assert_eq!(row.start.project_id, fixture.project);
+        assert_eq!(row.start.agent_branch_id, original);
+        assert_eq!(row.branch, "starter/lisbon-7k2q");
+        assert_eq!(row.start.agent, SessionAgent::Claude);
+        assert_eq!(row.start.starter, starter);
+        assert_eq!(row.title, None);
+        assert_eq!(row.last_sequence, 0);
+        let next = queries.agent_sessions(fixture.project, &branch.name, Some(rows[1].key()), 2)?;
+        assert_eq!(
+            next.iter().map(|row| row.start.id).collect::<Vec<_>>(),
+            vec![Uuid::from_u128(11)]
+        );
+        assert_eq!(
+            queries
+                .agent_sessions(fixture.project, "main", None, 10)?
+                .len(),
+            0
+        );
+        assert_eq!(
+            queries
+                .agent_sessions(fixture.project, "unknown", None, 10)?
+                .len(),
+            0
+        );
         assert!(
             queries
-                .agent_session_publication(fixture.other, publication.id)?
+                .agent_session(fixture.project, session.id)?
+                .is_none()
+        );
+        assert!(
+            queries
+                .lock_agent_session(fixture.project, session.id)?
                 .is_none()
         );
         Ok(())
@@ -75,107 +105,65 @@ fn start_uses_the_publication_branch_and_commit_and_the_associated_pull_fork_fla
 }
 
 #[test]
-fn workspace_count_includes_unreadable_projects_and_excludes_ended_sessions() {
+fn locked_sessions_allocate_message_and_stop_sequences() {
     run(&mut |queries, fixture| {
-        let mut public = queries.project(fixture.other)?.unwrap();
-        public.visibility = Visibility::Public;
-        queries.save_project(&public)?;
-        let workspace = public.organization_id;
+        let actor = SessionActor {
+            id: Uuid::from_u128(1).into(),
+            name: "Starter".into(),
+        };
+        let branch = AgentBranch {
+            id: Uuid::from_u128(2),
+            project_id: fixture.project,
+            name: "starter/lisbon-7k2q".into(),
+            start_branch: "main".into(),
+            creator: actor.clone(),
+            created_at: time(0),
+        };
+        assert!(queries.insert_agent_branch(&branch)?);
+        let id = Uuid::from_u128(3);
+        queries.insert_agent_session(&SessionStart {
+            id,
+            project_id: fixture.project,
+            agent_branch_id: branch.id,
+            agent: SessionAgent::Claude,
+            starter: actor.clone(),
+            created_at: time(0),
+        })?;
         assert_eq!(
-            queries.lock_agent_session_plan(workspace)?,
-            Some(Plan::Free)
+            queries
+                .lock_agent_session(fixture.project, id)?
+                .unwrap()
+                .last_sequence,
+            0
         );
-        let reader = seeded_user("direct");
-        let reviewer = seeded_user("reviewer");
-        queries.insert_user(&reader)?;
-        queries.insert_user(&reviewer)?;
-        queries.insert_grant(&Grant {
-            id: Uuid::now_v7().into(),
-            project_id: fixture.project,
-            user_id: reader.id,
-            role: Role::Reviewer,
-            version: 1,
-        })?;
-        queries.insert_member(&Member {
-            id: Uuid::now_v7().into(),
-            organization_id: workspace,
-            user_id: Some(reviewer.id),
-            email: reviewer.email,
-            role: Role::Reviewer,
-            version: 1,
-            expires_at: None,
-        })?;
-        let starter = SessionActor {
-            id: reader.id,
-            name: reader.name,
+        assert!(!queries.agent_session_can_stop(id)?);
+        let message = SessionEventKind::Message {
+            actor: actor.clone(),
+            message_id: Uuid::from_u128(4),
+            body: " Change\0 ".into(),
         };
-        let mut session = SessionStart {
-            id: Uuid::from_u128(1),
-            project_id: fixture.project,
-            branch: "main".into(),
-            start_commit: "a".repeat(40),
-            start_publication_id: Uuid::from_u128(11).into(),
-            agent: SessionAgent::Codex,
-            starter: starter.clone(),
-            created_at: time(1),
-        };
-        queries.insert_agent_session(&session)?;
-        session.id = Uuid::from_u128(2);
-        session.project_id = fixture.other;
-        session.branch = "other".into();
-        queries.insert_agent_session(&session)?;
-        session.id = Uuid::from_u128(3);
-        queries.insert_agent_session(&session)?;
-        queries
-            .lock_agent_session(fixture.other, session.id)?
-            .unwrap();
-        queries.finish_agent_session(
-            session.id,
-            &SessionEnd {
-                at: time(2),
-                cause: SessionEndCause::Member,
-                actor: Some(starter.clone()),
-            },
-        )?;
-        queries.append_agent_session_event(
-            session.id,
-            time(2),
-            &SessionEventKind::End {
-                actor: Some(starter.clone()),
-                cause: SessionEndCause::Member,
-            },
-        )?;
-
-        let direct = queries.running_agent_sessions(workspace, reader.id)?;
-        assert_eq!(direct.count, 2);
-        assert_eq!(direct.readable.len(), 1);
-        let record = &direct.readable[0];
-        assert_eq!(record.start.id, Uuid::from_u128(1));
-        assert_eq!(record.start.project_id, fixture.project);
-        assert_eq!(record.start.branch, "main");
-        assert_eq!(record.start.agent, SessionAgent::Codex);
-        assert_eq!(record.start.starter, starter);
-        assert_eq!(record.end, None);
-        assert_eq!(record.last_sequence, 0);
-        let inherited = queries.running_agent_sessions(workspace, reviewer.id)?;
-        assert_eq!(inherited.count, 2);
+        let event = queries.append_agent_session_event(id, time(1), &message)?;
+        assert_eq!(event.sequence, 1);
+        assert_eq!(event.created_at, time(1));
+        assert_eq!(event.kind, message);
+        assert!(queries.agent_session_can_stop(id)?);
+        let stop = SessionEventKind::Stop { actor };
+        let stopped = queries.append_agent_session_event(id, time(2), &stop)?;
+        assert_eq!(stopped.sequence, 2);
+        assert_eq!(stopped.kind, stop);
+        assert!(!queries.agent_session_can_stop(id)?);
         assert_eq!(
-            inherited
-                .readable
-                .iter()
-                .map(|row| row.start.id)
-                .collect::<Vec<_>>(),
-            vec![Uuid::from_u128(2), Uuid::from_u128(1)]
+            queries.agent_session_events(id, 0, 10)?,
+            vec![event, stopped]
+        );
+        assert_eq!(queries.agent_session_events(id, 2, 10)?, vec![]);
+        assert_eq!(
+            queries
+                .agent_session(fixture.project, id)?
+                .unwrap()
+                .last_sequence,
+            2
         );
         Ok(())
     });
-}
-
-fn seeded_user(email_prefix: &str) -> User {
-    User {
-        id: Uuid::now_v7().into(),
-        email: format!("{email_prefix}@example.com"),
-        name: email_prefix.into(),
-        created_at: time(0),
-    }
 }

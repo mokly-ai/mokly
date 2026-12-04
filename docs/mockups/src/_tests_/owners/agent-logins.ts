@@ -21,7 +21,6 @@ export const agentLoginOwners = {
   "product/settings/agents/connect": personal,
   "product/settings/agents/connect/api-key": personal,
   "product/settings/agents/connect/endpoint": personal,
-  "product/settings/agents/connect/chatgpt": personal,
   "product/settings/workspace-agents": workspace,
   "product/settings/workspace-agents/connect": workspace,
   "product/settings/workspace-agents/connect/endpoint": workspace,

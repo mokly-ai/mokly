@@ -1,11 +1,11 @@
 # GitHub App Requests
 
-Status: The App mints no Contents write token, and Publish makes no commit and opens no pull request yet. The [Publish to the branch milestone](../../../plans/agents-panel.md#milestone-14-publish-to-the-branch) adds them.
+Status: Mokly keeps no member's user token, serves no Git credential route, and opens no pull request of an agent branch yet. The [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) adds the user tokens of turns, the Git credential route and the commit author, and the [Open pull request milestone](../../../plans/agents-panel.md#milestone-34-open-pull-request) adds the pull request.
 
 This is the provider request sub-contract of [GitHub App](./github-app.md): the
-requests to GitHub, the installation token cache, and the commits and pull
-requests of Publish. [Agent sessions](./agent-sessions.md#publish) owns Publish
-in the agents panel.
+requests to GitHub, the installation token cache, and the GitHub access of
+agent branches. [Agent sessions](./agent-sessions.md) owns the agent branches
+and Open pull request in the agents panel.
 
 ## Provider Requests And Token Cache
 
@@ -23,7 +23,7 @@ retries once with a fresh token. Each build attempt requires a new installation
 token with `repository_ids: [repository ID]` and
 `permissions: {contents: "read"}`. It bypasses the cache and shared refresh lock.
 GitHub adds Metadata read implicitly. A build token requests no other
-repository permission. The clone of an agent session uses a token of the same
+repository permission. The clone of a branch sandbox uses a token of the same
 form.
 
 Primary exhaustion uses `X-RateLimit-Remaining: 0` and `X-RateLimit-Reset`.
@@ -35,38 +35,45 @@ rejection when the delay is at most 60 seconds; otherwise return the typed
 delay. Do not retry uncertain transport failures for create operations.
 Durable handlers schedule their own bounded retries.
 
-## Commits And Pull Requests
+## Agent Branches
 
-Publish sends the change of an [agent session](./agent-sessions.md) to its
-branch through the GitHub API.
+Claude commits and pushes an [agent branch](./agent-sessions.md#agent-branches)
+with `git` and `gh` in its branch sandbox.
 
-- Publish writes with a new installation token for the session's repository
-  alone. No write token enters a sandbox.
-- A commit names the App's bot as its author and names the member who
-  published it.
-- A commit never forces. Publish moves a branch only while its head is the
-  commit that the session's change builds on. When the branch has moved,
-  Publish refuses and changes nothing, and the panel offers to update the
-  session.
-- Before it writes, Publish reads the branch's rules. On the default branch,
-  and on each branch that GitHub reports as protected, Publish opens a pull
-  request from a new branch into that branch. On every other branch, it
-  commits.
-- When GitHub refuses a commit that the rules allowed, the panel offers a pull
-  request in its place.
-- After Publish opens a pull request, the session moves to the pull request's
-  branch. A later Publish commits there and opens no second pull request.
-- When the installation cannot write to the repository, Publish refuses and
-  changes nothing. The panel links the installation's page on GitHub, where an
-  owner of the account reviews the permission.
+- In a turn, `git` and `gh` act with the GitHub App user token of the turn's
+  starter. The runner's Git credential helper asks the API's Git credential
+  route for it with the turn token, as the agent-runner
+  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/08d8587ac4fda340f6c029109c3c68b1a4d0d613/docs/credential-sidecar.md#github-credentials)
+  say.
+- The route answers the starter's user token only while the turn runs. It
+  refuses an ended or an unknown turn.
+- Outside a turn, `git` and `gh` get no GitHub access.
+- [GitHub sign-in](./github-sign-in.md#web-flow) keeps the user token of each
+  member, encrypted.
+- A user token reaches each repository where the App is installed and the
+  member has access. It can push only where both the App and the member can
+  write.
+- The agent-runner
+  [accepted risks](https://github.com/Firna-AI/agent-runner/blob/08d8587ac4fda340f6c029109c3c68b1a4d0d613/docs/credential-sidecar.md#accepted-risks)
+  apply: each process of the agent user in the sandbox can get the GitHub
+  token of a running turn, and a copy works until GitHub expires it.
+- Decision: Claude pushes with `git`, `gh` and the starter's own token,
+  rather than commits that the App makes through the GitHub API with no write
+  token in the sandbox, so that Claude uses its own Git tools and each push
+  names the member who asked for it.
+- The author and the committer of each commit of a turn is the turn's
+  starter: the display name of the starter's GitHub account, or its login
+  when the account has no display name, and the account's GitHub no-reply
+  address, `{id}+{login}@users.noreply.github.com`.
+- Decision: the turn's starter as the author, rather than the App's bot,
+  because the commits then name the same person as the push and the pull
+  request.
 
-Decision: the App commits through the GitHub API, and no write token enters a
-sandbox, so that the agent and its tools can never push. A pull request for
-every change and a patch to download were not chosen.
+### Open Pull Request
 
-Decision: Publish opens a pull request on the default branch and on each
-protected branch, and commits on every other branch. It keeps the pull request
-on the default branch that the [site](./site.md) promises, and it also works
-when a protected branch has another name. A pull request on the default branch
-alone, a commit on every branch, no sessions on the default branch, and a
-choice at each Publish were not chosen.
+- **Open pull request** opens a pull request from the agent branch into its
+  start branch, with the GitHub App user token of the member who presses it.
+- The pull request is ready for review, not a draft. Its title is the title
+  of the branch's first session.
+- The read of the agent branch carries the number and the state of the
+  branch's open pull request, also of one that Claude opened with `gh`.

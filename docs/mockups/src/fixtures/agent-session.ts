@@ -1,24 +1,69 @@
-import { githubAccounts, members, sample } from "./product";
-import { billing } from "./product-states";
-import { publication } from "./publications";
+import { alexFiles, turnFiles } from "./agent-files";
+import type { ChangedFile } from "./agent-files";
+import { members, sample } from "./product";
+import { branches, publication } from "./publications";
 
 /**
- * Mockup-only facts of an agent session, which the agents panel drawings
- * show. Cal runs Claude on the branch that he reads. The session started at
- * the commit of the publication on screen, and Claude edits the hero action
- * of the sample screen in two files. Never import these into the app.
+ * Mockup-only facts of the agents panel, which its drawings show. Cal made
+ * the agent branch `calummoore/lisbon-7k2q` from the branch that he reads,
+ * and Claude edits the hero action of the sample screen in two files on it.
+ * Alex added a session of his own to the same branch. Never import these
+ * into the app.
  */
 
-/** The agents that a session can run, in the order the start choice lists them. */
-export const agentNames = ["Claude", "Codex"] as const;
+/** The one agent of v1 sessions. */
+export const agentName = "Claude";
 
-/** Cal's session: its agent, who started it, its branch and its first commit. */
-export const session = {
-  agent: agentNames[0],
-  starter: members[0].name,
-  branch: publication.branch,
-  base: publication.sha,
+/** The default branch of the repository, a branch that Mokly did not make. */
+export const defaultBranch = branches[0];
+
+/**
+ * The agent branch that Cal made from the branch that he reads: its name,
+ * its start branch, its repository, the newest publication of its pushed
+ * commit, which the stage shows while its sandbox is paused, and the pull
+ * request that Open pull request opened from it into its start branch.
+ */
+export const agentBranch = {
+  name: "calummoore/lisbon-7k2q",
+  from: publication.branch,
+  repository: sample.repository,
+  publication: { sha: "3e1f9a4" },
+  pullRequest: {
+    number: "#5",
+    url: "https://github.com/" + sample.repository + "/pull/5",
+  },
 } as const;
+
+/**
+ * What an agent branch's sandbox gives the stage, which the pill and the
+ * branch selector's row say in place of a publication's state: its live
+ * screens, its start, or nothing while it is paused or lost.
+ */
+export type SandboxState = "live" | "starting" | "paused";
+
+/** The status tone of each sandbox state, in a pill's or a row's dot. */
+export const sandboxTones = {
+  live: "success",
+  starting: "neutral",
+  paused: "neutral",
+} as const satisfies Record<SandboxState, "neutral" | "success">;
+
+/** An agent branch as the branch selector lists it, with its sandbox. */
+export interface AgentBranchRef {
+  id: string;
+  name: string;
+  sandbox: SandboxState;
+  /** The short SHA of the publication on the stage, while it is paused. */
+  sha?: string;
+}
+
+/**
+ * The project's agent branches, which the branch selector lists among the
+ * other branches: Cal's, whose sandbox serves its live screens.
+ */
+export const agentBranches = [
+  { id: "lisbon", name: agentBranch.name, sandbox: "live" },
+] as const satisfies readonly AgentBranchRef[];
 
 /**
  * The project of the workspace's public repository, `mokly-ai/mokly`, where
@@ -27,260 +72,184 @@ export const session = {
  */
 export const publicProject = "Mokly";
 
-/** Alex's session on the same branch, which Cal can read but not change. */
-export const otherSession = {
-  agent: agentNames[0],
-  starter: members[1].name,
-} as const;
+/** One session of the agent branch: its tab's title and who started it. */
+export interface AgentSession {
+  id: string;
+  title: string;
+  starter: string;
+}
 
-/**
- * The default branch of the repository, where Publish opens a pull request,
- * and the pull request that Publish opened from its new branch.
- */
-export const defaultBranch = {
-  name: "main",
-  pullRequest: {
-    number: "#5",
-    branch: "mokly/hero-primary-action",
-    url: "https://github.com/" + sample.repository + "/pull/5",
-  },
-} as const;
+/** The sessions of the agent branch: Cal's first one, and Alex's. */
+export const sessions = {
+  wider: { id: "wider", title: "Wider hero button", starter: members[0].name },
+  dark: { id: "dark", title: "Dark mode check", starter: members[1].name },
+} as const satisfies Record<string, AgentSession>;
 
-/** The commit that Publish made, with its page on GitHub. */
-export const publishedCommit = {
-  sha: "3e1f9a4",
-  url: "https://github.com/" + sample.repository + "/commit/3e1f9a4",
-} as const;
+/** The kind of a tool call, which its glyph shows. */
+export type ToolKind = "read" | "search" | "edit" | "view" | "run";
 
-/**
- * The publication of Sam's pull request from a fork, which the repository's
- * own CI uploaded, so the viewer shows it while no session can start there.
- */
-export const forkPublication = {
-  published: "Published 16 Sep",
-  sha: "5b8e0c1",
-} as const;
-
-/** The App installation page where an owner of the account reviews a permission. */
-export const installationPage = githubAccounts[0].manageUrl;
-
-/** One step that the agent reports while a turn runs. */
-export interface AgentStep {
+/** One tool call that the agent reports: its kind, its verb and its target. */
+export interface ToolCall {
+  kind: ToolKind;
   verb: string;
   target: string;
 }
 
-/** One line of a diff: its kind and its text, with the mark in front. */
-export type DiffLine = readonly ["add" | "del" | "same", string];
+/** One part of a reply's line: text, or a name in mono. */
+export type ReplyPart = string | { code: string };
 
-/** One file that the session changed, with its diff. */
-export interface ChangedFile {
-  path: string;
-  lines: readonly DiffLine[];
-}
-
-/** The two files that Claude changed. */
-export const changedFiles: readonly ChangedFile[] = [
-  {
-    path: "src/screens/home.tsx",
-    lines: [
-      ["same", '  <Hero title="Home">'],
-      ["del", '-   <Button tone="secondary">Get started</Button>'],
-      ["add", '+   <Button tone="primary">Get started</Button>'],
-      ["same", "  </Hero>"],
-    ],
-  },
-  {
-    path: "src/styles/hero.css",
-    lines: [
-      ["same", "  .hero-action {"],
-      ["del", "-   min-width: 128px;"],
-      ["add", "+   min-width: 160px;"],
-      ["same", "  }"],
-    ],
-  },
-];
-
-/**
- * The new commits that moved the session's branch, and the turn of Update
- * session that moves the change onto them: the new commit renamed the hero
- * beside the change's button, so the agent resolves that overlap.
- */
-export const update = {
-  head: "9c41d2e",
-  steps: [
-    { verb: "Moved the change onto", target: "9c41d2e" },
-    { verb: "Resolved an overlap in", target: changedFiles[0].path },
-  ],
-  /** The step that runs while the reply streams. */
-  running: { verb: "Resolving an overlap in", target: changedFiles[0].path },
-  /** The file after the update: the new title, and the change's button. */
-  file: {
-    path: changedFiles[0].path,
-    lines: [
-      ["same", '  <Hero title="Welcome back">'],
-      ["del", '-   <Button tone="secondary">Get started</Button>'],
-      ["add", '+   <Button tone="primary">Get started</Button>'],
-      ["same", "  </Hero>"],
-    ],
-  },
-  reply:
-    "Done. The new commit renamed the hero, and I kept its title with your primary button.",
-  streamed:
-    "The new commit renamed the hero. I’ll keep its title with your primary button",
-} as const satisfies {
-  head: string;
-  steps: readonly AgentStep[];
-  running: AgentStep;
-  file: ChangedFile;
-  reply: string;
-  streamed: string;
-};
-
-/** The turn that the drawings show, finished, running or cut short. */
+/** The turn that the canonical drawing shows finished. */
 export const turn = {
   prompt: "Make the hero’s Get started button primary, and a little wider",
-  steps: [
-    { verb: "Read", target: changedFiles[0].path },
-    { verb: "Edited", target: changedFiles[0].path },
-    { verb: "Edited", target: changedFiles[1].path },
-  ],
-  /** The step that runs while the reply streams. */
-  running: { verb: "Editing", target: changedFiles[0].path },
+  /** The work that the finished turn folds into one line. */
+  work: {
+    calls: 7,
+    messages: 2,
+    kinds: ["read", "search", "edit", "view", "run"],
+  },
   reply: "Done. The hero’s Get started button is now primary and 160 px wide.",
-  /** The reply as far as it streamed when the drawing was made. */
-  streamed:
-    "The hero’s Get started button uses the secondary tone. I’ll switch it to primary and widen it",
+  points: [
+    ["Changed the button’s tone in ", { code: "src/screens/home.tsx" }, "."],
+    ["Widened ", { code: ".hero-action" }, " from 128 px to 160 px."],
+    ["Checked Home in light and dark."],
+    ["Committed and pushed ", agentBranch.name, "."],
+  ],
+  time: "1m 48s",
+  files: turnFiles,
 } as const satisfies {
   prompt: string;
-  steps: readonly AgentStep[];
-  running: AgentStep;
+  work: { calls: number; messages: number; kinds: readonly ToolKind[] };
   reply: string;
-  streamed: string;
+  points: readonly (readonly ReplyPart[])[];
+  time: string;
+  files: readonly ChangedFile[];
 };
 
-/** The words of the panel, its states and its controls. */
-export const agentCopy = {
-  /** The panel's name, which the bar's control and its region carry. */
-  panel: "Agent",
-  start: {
-    title: "Ask an agent to change this branch",
-    choice: "Agent",
-    action: "Start session",
-    sessions: "Sessions on this branch",
-  },
-  states: {
-    starting: "Starting",
-    ready: "Ready",
-    working: "Working",
-    stopped: "Stopped",
-    ended: "Ended",
-  },
-  progress: {
-    start: "Start the session",
-    install: "Install dependencies",
-    open: "Open the screens",
-    starting: "Starting the session",
-    installing: "Installing dependencies",
-  },
-  composer: {
-    label: "Ask " + session.agent,
-    send: "Send",
-    stop: "Stop",
-  },
-  started: "Started at",
-  stopped: "You stopped this turn.",
-  /** The note of a turn that Mokly stopped at the longest time a turn runs. */
-  capped: "This turn stopped at the 2-hour limit.",
-  /**
-   * End session, and the notice in the composer's place once the session
-   * ended: by its starter, by an owner, or after it went unused.
-   */
-  end: {
-    action: "End session",
-    byYou: "You ended this session",
-    byOwner: members[0].name + " ended this session",
-    idle: "This session ended after 30 minutes with no activity",
-  },
-  reader: otherSession.starter + " runs this session.",
-  /** A reviewer's panel, which follows sessions and starts none. */
-  reviewer: "Follow a session on this branch",
-  failed: {
-    title: session.agent + " couldn’t finish this turn",
-    action: "Try again",
-  },
-  lost: {
-    title: "This session stopped",
-    detail: "Its unpublished changes are lost.",
-    action: "Start a new session",
-  },
-  noLogin: {
-    title: "Connect " + session.agent + " to send a message",
-    detail: "Your trial credit is used.",
-    action: "Connect " + session.agent,
-  },
-} as const;
+/** Cal's next message, which a refusal at the workspace's limit keeps. */
+export const keptMessage = "Give the three cards under the hero one height";
 
-/** The words of Publish and of each of its results. */
-export const publishCopy = {
-  action: (branch: string) => "Publish to " + branch,
-  working: "Publishing…",
-  busy: "Publishing the change",
-  opensPullRequest: "Opens a pull request",
-  published: (branch: string) => "Published to " + branch,
-  opened: "Opened pull request " + defaultBranch.pullRequest.number,
-  commit: "View commit",
-  pullRequest: "View pull request",
-  moved: {
-    cause: session.branch + " has new commits.",
-    action: "Update session",
-  },
-  protected: {
-    cause: session.branch + " is protected, so GitHub refused the commit.",
-    action: "Open pull request",
-  },
-  permission: {
-    cause: "The Mokly app can’t change files in " + sample.repository + " yet.",
-    guide: "Review the permission on GitHub",
-  },
-} as const;
+/**
+ * The same turn while it runs: what Claude said first, its tool calls so
+ * far, the last of which runs, and how long it has worked.
+ */
+export const runningTurn = {
+  said: "I’ll find the hero’s Get started button first.",
+  calls: [
+    { kind: "read", verb: "Read", target: "src/screens/home.tsx" },
+    { kind: "read", verb: "Read", target: "src/styles/hero.css" },
+    { kind: "edit", verb: "Editing", target: "src/screens/home.tsx" },
+  ],
+  time: "24s",
+} as const satisfies {
+  said: string;
+  calls: readonly ToolCall[];
+  time: string;
+};
 
-/** The words of a start that the plan or the branch refuses. */
-export const refusalCopy = {
-  plan: {
-    title: billing.copy.privateSession,
-    action: "Open billing",
-  },
-  fork: {
-    title: "This pull request is from a fork",
-    detail: "Sessions run on branches of " + sample.repository + ".",
-    action: "Choose another branch",
-  },
-  /** A start while the workspace runs the most sessions that it can. */
-  running: {
-    title: "Two sessions are running in this workspace",
-    detail: "End one to start a new session.",
-    sessions: "Running sessions",
-  },
+/** The facts of a finished turn, which its log shows. */
+export type FinishedTurnFacts = typeof turn | typeof alexDone;
+
+/**
+ * Alex's turn in his own session once it finished: he is an admin, not an
+ * owner, so the drawings of a notice read by a member who is not an owner
+ * show his session.
+ */
+export const alexDone = {
+  prompt: "Check that the hero reads well in dark mode",
+  work: { calls: 4, messages: 1, kinds: ["view", "read", "edit"] },
+  reply: "The hero reads well in dark mode now.",
+  points: [
+    ["Raised the contrast of ", { code: ".hero-subtitle" }, " in dark mode."],
+    ["Checked Home in dark."],
+  ],
+  time: "52s",
+  files: alexFiles,
+} as const satisfies {
+  prompt: string;
+  work: { calls: number; messages: number; kinds: readonly ToolKind[] };
+  reply: string;
+  points: readonly (readonly ReplyPart[])[];
+  time: string;
+  files: readonly ChangedFile[];
+};
+
+/** Alex's turn in his own session, which Cal follows while it runs. */
+export const alexTurn = {
+  prompt: alexDone.prompt,
+  said: "I’ll render Home in both schemes and compare the hero.",
+  calls: [
+    { kind: "view", verb: "Rendered", target: "home · Desktop · Dark" },
+    { kind: "read", verb: "Reading", target: "src/styles/hero.css" },
+  ],
+  time: "12s",
+} as const satisfies {
+  prompt: string;
+  said: string;
+  calls: readonly ToolCall[];
+  time: string;
+};
+
+/**
+ * The start of the branch's sandbox: its steps, of which the drawn one runs,
+ * so the steps before it are done and the ones after it wait.
+ */
+export const start = {
+  steps: [
+    "Created the branch " + agentBranch.name,
+    "Cloning " + agentBranch.repository,
+    "Installing dependencies",
+    "Starting live screens",
+  ],
+  running: 1,
 } as const;
 
 /**
- * The two sessions that run in the workspace when it refuses a third start:
- * Alex's session on the branch that Cal reads, and Cal's own on another.
+ * The two branches that run turns when the workspace refuses Cal's message
+ * at its limit: Alex's branch from the default branch, and another of Cal's,
+ * each with the session whose turn runs.
  */
-export const runningSessions = [
+export const runningBranches = [
   {
-    id: "alex",
-    starter: members[1].name,
-    agent: agentNames[0],
-    branch: publication.branch,
-    state: "working",
+    id: "porto",
+    name: "alex/porto-3fd1",
+    from: defaultBranch.name,
+    session: "Pricing copy",
   },
   {
-    id: "cal",
-    starter: members[0].name,
-    agent: agentNames[1],
-    branch: "calummoore/firna-controls",
-    state: "ready",
+    id: "osaka",
+    name: "calummoore/osaka-8b2e",
+    from: "calummoore/firna-controls",
+    session: "Focus ring on cards",
   },
 ] as const;
+
+/** The time since each other branch's last change, newest first. */
+const lastChanges = {
+  "calummoore/firna-controls": "40m",
+  "alex/onboarding-copy": "2h",
+  "calummoore/protocol-docs": "5h",
+  "alex/bun-migration": "1d",
+  "alex/token-rotation": "3d",
+} as const;
+
+/** One row of the New branch dialog's Start from list. */
+export interface StartBranch {
+  id: string;
+  name: string;
+  detail: string;
+}
+
+/**
+ * The Start from list: the branches that the bar's branch selector lists,
+ * the shown branch first, then the default branch, then the rest by their
+ * last change, each with the time since it.
+ */
+export const startBranches: readonly StartBranch[] = [
+  { id: "shown", name: publication.branch, detail: "This branch" },
+  { id: "default", name: defaultBranch.name, detail: "Default" },
+  ...Object.entries(lastChanges).map(([name, since]) => ({
+    id: name,
+    name,
+    detail: since,
+  })),
+];

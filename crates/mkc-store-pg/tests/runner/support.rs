@@ -9,7 +9,7 @@ use diesel::sql_types::{BigInt, Bytea, Text};
 use mkc_db::migration::{DieselMigrations, MigrationRunner};
 use mkc_db::schema::agent_sessions::agent_sessions;
 use mkc_domain::values::{Plan, SessionAgent, Visibility};
-use mkc_store_interface::agent_sessions::{SessionActor, SessionStart};
+use mkc_store_interface::agent_sessions::{AgentBranch, SessionActor, SessionStart};
 use mkc_store_interface::organization::Organization;
 use mkc_store_interface::project::Project;
 use mkc_store_interface::store::Callback;
@@ -77,12 +77,21 @@ impl Fixture {
                     automatic_builds: false,
                     version: 1,
                 })?;
+                queries.insert_agent_branch(&AgentBranch {
+                    id: Uuid::from_u128(4),
+                    project_id: project,
+                    name: "starter/lisbon-7k2q".into(),
+                    start_branch: "main".into(),
+                    creator: SessionActor {
+                        id: Uuid::from_u128(5).into(),
+                        name: "Starter".into(),
+                    },
+                    created_at: now,
+                })?;
                 queries.insert_agent_session(&SessionStart {
                     id: session,
                     project_id: project,
-                    branch: "main".into(),
-                    start_commit: "a".repeat(40),
-                    start_publication_id: Uuid::from_u128(4).into(),
+                    agent_branch_id: Uuid::from_u128(4),
                     agent: SessionAgent::Claude,
                     starter: SessionActor {
                         id: Uuid::from_u128(5).into(),

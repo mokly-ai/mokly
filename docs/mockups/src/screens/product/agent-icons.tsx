@@ -1,42 +1,72 @@
 import {
+  ArrowRight,
   ArrowUp,
   Check,
+  ChevronDown,
+  ChevronRight,
   Circle,
   Coins,
-  GitCommitHorizontal,
-  GitPullRequestArrow,
+  CornerDownLeft,
+  Eye,
+  File,
+  FilePen,
+  FileText,
+  GitBranch,
   LoaderCircle,
+  MessageSquare,
+  Paperclip,
+  Search,
   Sparkles,
   Square,
+  SquareTerminal,
 } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
+
+import type { ToolKind } from "../../fixtures/agent-session";
 
 import { iconSize, iconStroke } from "./icons";
 
 /**
- * The glyphs of the agents panel that the product's icon set has no name
- * for. They stay out of `icons.tsx`, whose map the application carries name
- * for name, until the panel ships. Each is drawn as the product's icons are:
- * one family, one stroke width, the inherited text colour.
+ * The glyphs of the agents panel and the New branch dialog that the
+ * product's icon set has no name for. They stay out of `icons.tsx`, whose
+ * map the application carries name for name, until the panel ships. Each is
+ * drawn as the product's icons are: one family, one stroke width, the
+ * inherited text colour.
  *
- * `agentIcons` holds the glyphs that a registered Button draws: the agent
- * control in the bar, Send and Stop.
+ * `agentIcons` holds the glyphs that a registered Button draws: Send, Stop
+ * and the attach clip.
  */
 export const agentIcons = {
-  agent: Sparkles,
   send: ArrowUp,
   stop: Square,
+  attach: Paperclip,
 } as const satisfies Record<string, LucideIcon>;
+
+/** The glyph of each kind of tool call. */
+const toolGlyphs = {
+  read: FileText,
+  search: Search,
+  edit: FilePen,
+  view: Eye,
+  run: SquareTerminal,
+} as const satisfies Record<ToolKind, LucideIcon>;
 
 /** The glyphs that the panel's own parts draw beside their text. */
 const glyphs = {
   ...agentIcons,
-  done: Check,
+  ...toolGlyphs,
+  agent: Sparkles,
+  chat: MessageSquare,
   running: LoaderCircle,
+  done: Check,
   next: Circle,
   credits: Coins,
-  commit: GitCommitHorizontal,
-  pullRequest: GitPullRequestArrow,
+  branch: GitBranch,
+  arrow: ArrowRight,
+  enter: CornerDownLeft,
+  chevron: ChevronDown,
+  disclosure: ChevronRight,
+  file: File,
 } as const satisfies Record<string, LucideIcon>;
 
 /** A glyph name of the panel. */
