@@ -17,7 +17,12 @@ operator commands below remain available for investigation and recovery.
 2. Wait for **Preview required**, usually about ten minutes after a push.
    Deployment smoke and the sample project seed must pass; open the run to see
    a failing check. The seed step prints the seed Job's log, which names the
-   failed step and its reason. Rerun the workflow to seed again.
+   failed step and its reason. Rerun the workflow to seed again. While GitHub
+   blocks `pull_request_target`, **Preview required** still passes, with no
+   preview, because only the `pull_request` run reports it. Then **Actions**
+   shows the `pull_request_target` run of **Preview** as **Startup failure**,
+   with no job, and **Policy insights** lists it. Check the
+   [event policy](#shared-platform-prerequisites).
 3. Sign in as the shared account `preview@mokly.ai`. Open **App**
    (`https://pr-N.preview.D/sign-in`, where `D` is `MKC_DOMAIN`, `mokly.ai`),
    type the [preview password](#preview-password) from the team's password
@@ -135,13 +140,15 @@ key/certificate and a catalogue-only DNS token through [Secrets](./secrets.md).
 Repository variables `MKC_PREVIEW_INGRESS_IP` and `MKC_PREVIEW_BLOBS_BUCKET`
 come from foundation outputs. PRs have no entries in `MKC_INGRESS_IPS`.
 
-An Actions event policy allows `pull_request_target` for
-`.github/workflows/preview.yml` only. Since 2026-12-02, GitHub Actions blocks
-that event by default in a public repository without such a policy. Each blocked
-**Preview** run fails at startup, so no labelled PR deploys, updates, or cleans
-up its preview. Keep the policy under **Settings**, **Actions**, **Policies**,
-where **Policy insights** lists blocked runs. Allow no other workflow, because
-the event runs with repository secrets.
+The repository needs one Actions event policy, under **Settings**, **Actions**,
+**Policies**. It targets `.github/workflows/preview.yml` only, has the status
+**Active**, and allows each event of the `on:` list of that file, today `push`,
+`pull_request`, and `pull_request_target`. A policy blocks each event that it
+does not list, and GitHub blocks `pull_request_target` in a public repository
+unless a policy allows it. Cal chose this policy on 2026-12-04. It lets
+**Preview** run on each of its events, and it keeps `pull_request_target`, which
+runs with secrets, to this one workflow. After a change of the `on:` list, an
+admin updates the policy and checks **Policy insights** for blocked runs.
 
 Every configured main deploy runs `preview-platform` after `origin-router` and
 before `plan-main-preview`. It installs the pinned ingress-nginx and
@@ -256,7 +263,7 @@ the `preview` label and wait for cleanup to pass before adding it again.
 Namespace deletion removes the database, the Secrets and every session;
 re-adding the label creates a new namespace, and the seed runs on an empty
 database. Each cycle issues a new catalogue certificate, so keep it for rare
-resets within the [certificate limits](#costs-and-certificate-limits).
+resets within the [certificate limits](./preview-costs.md).
 
 The destroy command needs the common region/domain/zone/shared-address/shared-
 bucket inputs, but no revision or image input and no ready preview platform. It
@@ -272,27 +279,9 @@ certificate issuance.
 
 ## Costs And Certificate Limits
 
-| Cost                                                        | Shared or per PR                   | Ends when                                         |
-| ----------------------------------------------------------- | ---------------------------------- | ------------------------------------------------- |
-| Ingress controller, cert-manager, regional load balancer/IP | Shared                             | Platform is deliberately retired                  |
-| API, catalogue, app and Postgres Autopilot requests         | Per PR                             | Namespace deletion finishes                       |
-| Postgres persistent disk, 2 GiB                             | Per PR                             | PVC/disk deletion finishes                        |
-| GCS bytes, requests and network transfer                    | Shared bucket, measured per prefix | Live deletion plus seven-day soft-delete window   |
-| Artifact Registry storage                                   | Three images per PR revision       | Seven-day `preview-` cleanup; release tags remain |
-| App/API advanced edge certificate pack                      | Shared existing pack               | Pack retired; no per-PR Cloudflare pack           |
-
-These are cost drivers, not a quoted monthly price. Labelled PRs keep running
-until closed or unlabelled; there is no stale-label reaper. Old registry images
-may need rebuilding before a stopped preview can start again.
-
-Let's Encrypt permits five certificates for an identical identifier set in a
-rolling seven-day window (one replacement capacity refills about every 34
-hours), and 50 new certificates per registered domain per seven days across
-accounts. Other certificates under `C` share that domain allowance. Namespace
-deletion discards the per-PR certificate; repeated relabelling can exhaust the
-limit. Redeploy preserves it and cert-manager renews it. Honour the ACME
-`Retry-After` on failure; do not recreate the namespace or ACME account to try
-to bypass it. See [Let's Encrypt rate limits](https://letsencrypt.org/docs/rate-limits/).
+The [preview costs](./preview-costs.md) page lists the cost drivers of the
+shared and per-PR resources, and the Let's Encrypt limits that each label
+cycle must respect.
 
 ## Verification Record
 

@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from the review of pull request #705 on the branch `calummoore/process-answers-rules-references-matrix-lxlr`, the wider fix of its round 2 finding 5.
-- **Location:** `docs/ops/README.md`, `docs/ops/preview.md:138-144`, and `docs/ops/deploy.md:170-171`.
+- **Location:** `docs/ops/README.md` and `docs/ops/deploy.md:170-171`.
 - **Reason:** The fix adds a writing rule, and the user chooses its home: this repository or the shared skills.
 
 - **Terms:**
@@ -11,12 +11,12 @@
   - **Verification record:** a runbook page that holds dated proofs that an operator ran. `docs/ops/preview-verification.md` is the only one today.
 - **Background:**
   - The runbooks under `docs/ops/` tell operators how to set up and run Mokly Cloud. `docs/ops/README.md` lists them, one line each, and holds no writing rule.
-  - Some runbook sentences give a manual setting as an instruction. `docs/ops/preview.md:133-134` says: "Operators add one shared Origin CA key/certificate and a catalogue-only DNS token through Secrets."
-  - `docs/ops/preview.md:138-144` instead starts with a live fact: "An Actions event policy allows `pull_request_target` for `.github/workflows/preview.yml` only." GitHub blocks `pull_request_target` in public repositories unless such a policy allows it. The token of the agents gets HTTP 403 when it reads the policies, so only an admin can read the policy back.
-  - A GitHub Actions event policy allows only the events that it lists, for the workflows that it targets. `.github/workflows/preview.yml` also starts on `push` and `pull_request`. So the events of that paragraph are an open question for the user, and its rewrite waits for the answer.
+  - Some runbook sentences give a manual setting as an instruction. `docs/ops/preview.md:138-139` says: "Operators add one shared Origin CA key/certificate and a catalogue-only DNS token through Secrets."
+  - Until 2026-12-04, the event policy paragraph of `docs/ops/preview.md` started with a live fact: "An Actions event policy allows `pull_request_target` for `.github/workflows/preview.yml` only." GitHub blocks `pull_request_target` in public repositories unless such a policy allows it. The token of the agents gets HTTP 403 when it reads the policies, so only an admin can read the policy back.
+  - A GitHub Actions event policy allows only the events that it lists, for the workflows that it targets. On 2026-12-04 the user chose one policy for `.github/workflows/preview.yml` only, with `push`, `pull_request`, and `pull_request_target`, and the status Active. `docs/ops/preview.md:143-151` now gives that policy as what the repository needs, and an admin checks **Policy insights** after a change of the `on:` list of the workflow.
   - `docs/ops/deploy.md:170-171` says "Configure the protected `preview` environment for PR workloads." `plans/follow-ups/preview-environment-called-protected.md` records that case.
 - **Problem:** Runbooks state manual settings as live facts that nobody checked:
-  - From 2026-12-02 23:45 UTC to 2026-12-04 03:46 UTC, 74 of 74 `pull_request_target` runs of the `Preview` workflow ended with `startup_failure`, with the error "GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy." So the policy of `docs/ops/preview.md:138-144` was not in force.
+  - From 2026-12-02 23:45 UTC to 2026-12-04 03:46 UTC, 74 of 74 `pull_request_target` runs of the `Preview` workflow ended with `startup_failure`, with the error "GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy." So the policy that the runbook then called in force was not in force.
   - On 2026-11-19 the `preview` environment of the old repository `mokly-ai/mokly-cloud` had no protection rules. On 2026-12-04 the `preview` environment of `mokly-ai/mokly` had 0 protection rules and no branch policy. `docs/ops/deploy.md:170-171` calls it protected.
 - **Impact if no action:** An admin skips a setting that the runbook calls done, and the feature that needs it fails, as the previews did from 2026-12-02. Each new runbook can repeat the pattern.
 - **Root question:** How does a runbook tell an admin which manual settings to make and how to check them, without a claim that they are in force?
@@ -29,7 +29,7 @@
   - **F.** Manage the GitHub settings as code. Today `infra/terraform/modules/github/main.tf` manages only the Google Cloud workload identity. F needs a GitHub admin token in CI and changes to the workflows. Effort: Large.
 - **Left out:** None. Each approach that the review and its check named is an option.
 - **Wider fix:** C. The rule covers each runbook of every repository. F prevents the class for the GitHub settings only, at a much larger cost.
-- **Previous examples:** `docs/ops/deploy.md:170-171`, which `plans/follow-ups/preview-environment-called-protected.md` records, and `docs/ops/preview.md:138-144` on 2026-12-04.
+- **Previous examples:** `docs/ops/deploy.md:170-171`, which `plans/follow-ups/preview-environment-called-protected.md` records, and the event policy paragraph of `docs/ops/preview.md` until the user's answer of 2026-12-04.
 - **Related:**
   - `plans/follow-ups/preview-environment-called-protected.md`: one case of this class. It fixes the sentence of `docs/ops/deploy.md:170-171`, and this item adds the rule that prevents the class.
   - `plans/follow-ups/private-archive-links-unmarked.md`: the same question about the home of a new writing rule. One change of the shared skills can hold both rules.
