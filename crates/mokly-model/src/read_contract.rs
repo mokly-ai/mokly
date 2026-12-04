@@ -208,9 +208,9 @@ pub enum ContractViolation {
     /// A region has an invalid key or a map has a second root region.
     #[error("invalid element region key or a second root region")]
     ElementRegion,
-    /// A region's placement disagrees with the order of its kind and key.
-    #[error("region placement does not match region order")]
-    ElementPlacement,
+    /// A region has an invalid place or names a place while it owns an element.
+    #[error("invalid place for an element region")]
+    ElementPlace,
     /// An element source path violates the repository-relative path grammar.
     #[error("invalid element source path")]
     ElementSourcePath,

@@ -33,7 +33,7 @@ impl EncodedView {
 
 pub(crate) const ELEMENT_MAP: &[u8] = concat!(
     r#"{"count":1,"regions":[],"rows":[[0,0,null,null,null,null,null,2166136261]],"#,
-    r#""schemaVersion":1,"strings":["p"],"tagChecksum":2974740797}"#,
+    r#""schemaVersion":1,"strings":["p"],"tagChecksum":3868978380}"#,
     "\n",
 )
 .as_bytes();

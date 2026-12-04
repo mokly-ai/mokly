@@ -9,14 +9,14 @@ use super::{CheckedElementMap, ElementMapV1, ElementRow, read};
 
 #[test]
 fn reads_a_version_one_map_from_bytes() {
-    let bytes = br#"{"count":1,"regions":[],"rows":[[0,0,null,null,null,null,null,4116459851]],"schemaVersion":1,"strings":["p"],"tagChecksum":2974740797}"#;
+    let bytes = br#"{"count":1,"regions":[],"rows":[[0,0,null,null,null,null,null,4116459851]],"schemaVersion":1,"strings":["p"],"tagChecksum":3868978380}"#;
     let decoded = read(bytes);
     assert_eq!(
         decoded.as_ref().ok().map(CheckedElementMap::as_map),
         Some(&ElementMapV1 {
             schema_version: 1,
             count: 1,
-            tag_checksum: 2_974_740_797,
+            tag_checksum: 3_868_978_380,
             strings: vec!["p".to_owned()],
             regions: vec![],
             rows: vec![ElementRow(
@@ -77,7 +77,7 @@ enum Rule {
     Reference,
     Parent,
     Region,
-    Placement,
+    Place,
     Path,
     Valid,
 }
@@ -159,7 +159,7 @@ fn result_rule(result: &Result<(), ReadError>) -> Option<Rule> {
             ContractViolation::ElementReference => Some(Rule::Reference),
             ContractViolation::ElementParent => Some(Rule::Parent),
             ContractViolation::ElementRegion => Some(Rule::Region),
-            ContractViolation::ElementPlacement => Some(Rule::Placement),
+            ContractViolation::ElementPlace => Some(Rule::Place),
             ContractViolation::ElementSourcePath => Some(Rule::Path),
             _ => None,
         },

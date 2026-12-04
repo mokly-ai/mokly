@@ -6,7 +6,7 @@ exports the `mokly-model` reader, checked map type, and read error.
 
 ## Responsibilities
 
-- Pair owner regions by kind, key, and placement, including the entry's own rows.
+- Pair owner regions by kind and key, and repeated regions in table order, including the entry's own rows.
 - Return alignment results in earlier element-number order.
 - Keep scored guesses distinct from the matches based on anchors and unique identity.
 
@@ -91,7 +91,7 @@ stays the same across platforms.
 ```rust
 use mokly_element_match::{align, read};
 
-# let earlier_bytes = br#"{"count":1,"regions":[],"rows":[[0,0,null,null,null,null,null,4116459851]],"schemaVersion":1,"strings":["p"],"tagChecksum":2974740797}"#;
+# let earlier_bytes = br#"{"count":1,"regions":[],"rows":[[0,0,null,null,null,null,null,4116459851]],"schemaVersion":1,"strings":["p"],"tagChecksum":3868978380}"#;
 # let later_bytes = earlier_bytes;
 # let earlier_element = 0;
 let earlier = read(earlier_bytes)?;
@@ -124,5 +124,6 @@ cargo test --doc -p mokly-element-match
 
 - [Element references](../../docs/protocol/mokly-element-references.md).
 - [Element map](../../docs/protocol/mokly-element-map.md).
+- [Element map validity](../../docs/protocol/mokly-element-map-validity.md).
 - [Comparison region pairing](../../docs/protocol/mokly-comparison-region-pairing.md).
 - [Rust architecture](../../docs/architecture/rust-core.md).

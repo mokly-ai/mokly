@@ -65,7 +65,7 @@ test("the built probe sends 1,024 elements and 8,192 boxes in bounded parts and 
 
   const { assertReply, reports, send } = probeWire(t, win);
   assertReply(
-    { type: "check-elements", requestId: 1, count, tagChecksum: 977497541 },
+    { type: "check-elements", requestId: 1, count, tagChecksum: 4137508293 },
     { type: "ack", requestId: 1 },
   );
 

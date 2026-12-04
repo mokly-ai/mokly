@@ -36,11 +36,18 @@ function indexElements(doc: Document) {
 
 function checksum(elements: readonly Element[]): number {
   const encoder = new TextEncoder();
+  const digests = new Map<string, number>();
   let hash = 2166136261;
   for (const { localName } of elements) {
-    for (const byte of encoder.encode(localName))
-      hash = Math.imul(hash ^ byte, 16777619);
-    hash = Math.imul(hash, 16777619);
+    let digest = digests.get(localName);
+    if (digest === undefined) {
+      digest = 2166136261;
+      for (const byte of encoder.encode(localName))
+        digest = Math.imul(digest ^ byte, 16777619);
+      digests.set(localName, digest);
+    }
+    for (let shift = 0; shift < 32; shift += 8)
+      hash = Math.imul(hash ^ ((digest >>> shift) & 0xff), 16777619);
   }
   return hash >>> 0;
 }

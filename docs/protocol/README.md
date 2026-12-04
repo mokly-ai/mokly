@@ -113,6 +113,7 @@ What the shell reads: the catalogue index and entry detail, their routes, identi
 - [Combined Path And Output Format Versions](./mokly-format-versions.md)
 - [Element Map](./mokly-element-map.md)
 - [Element Map Routes](./mokly-element-map-routes.md)
+- [Element Map Validity](./mokly-element-map-validity.md)
 - [Live catalogue evidence updates](./mokly-live-evidence.md)
 - [Model Package](./mokly-model-package.md)
 - [Portable Viewer Namespace And Version Gates](./mokly-viewer-namespace.md)

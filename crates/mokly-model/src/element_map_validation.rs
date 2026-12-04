@@ -1,6 +1,5 @@
 //! Wire shape and relationship checks for a current-version element map.
 
-use std::collections::HashMap;
 use std::fmt::Formatter;
 
 use serde::de::value::StrDeserializer;
@@ -8,8 +7,8 @@ use serde::de::{Error, Visitor};
 use serde::{Deserialize, Deserializer};
 
 use crate::element_map::{
-    ElementMapV1, ElementRegion, ElementRegionKind, ElementRow, ElementSource, FNV1A_OFFSET_BASIS,
-    MAX_ELEMENTS, checksum_tag,
+    ElementMapV1, ElementPlace, ElementRegion, ElementRegionKind, ElementRow, ElementSource,
+    FNV1A_OFFSET_BASIS, MAX_ELEMENTS, extend_tag_checksum, tag_digest,
 };
 use crate::paths::is_repository_path;
 use crate::read_contract::ContractViolation;
@@ -45,6 +44,7 @@ pub(super) fn validate(map: &ElementMapV1) -> Result<(), ContractViolation> {
     }
     validate_regions(&map.regions)?;
     let mut checksum = FNV1A_OFFSET_BASIS;
+    let mut tag_digests = vec![None; map.strings.len()];
     let mut checked_paths = vec![false; map.strings.len()];
     let mut open_elements = Vec::new();
     for (number, ElementRow(tag, namespace, parent, region, id, class_name, source, _)) in
@@ -57,7 +57,7 @@ pub(super) fn validate(map: &ElementMapV1) -> Result<(), ContractViolation> {
         {
             return Err(ContractViolation::ElementShape);
         }
-        let Some(tag) = map.strings.get(*tag) else {
+        let Some(tag_name) = map.strings.get(*tag) else {
             return Err(ContractViolation::ElementReference);
         };
         let string_indexes = [*id, *class_name, source.as_ref().map(|source| source.0)];
@@ -88,19 +88,19 @@ pub(super) fn validate(map: &ElementMapV1) -> Result<(), ContractViolation> {
             }
             checked_paths[*path] = true;
         }
-        checksum = checksum_tag(checksum, tag);
+        let digest = tag_digests[*tag].get_or_insert_with(|| tag_digest(tag_name));
+        checksum = extend_tag_checksum(checksum, *digest);
     }
     if checksum != map.tag_checksum {
         return Err(ContractViolation::ElementChecksum);
     }
-    Ok(())
+    validate_places(map)
 }
 
-/// Check region identities and count placements in region order.
+/// Check region identities.
 fn validate_regions(regions: &[ElementRegion]) -> Result<(), ContractViolation> {
-    let mut next_placements = HashMap::with_capacity(regions.len());
     let mut root_count = 0;
-    for ElementRegion(kind, key, placement) in regions {
+    for ElementRegion(kind, key, _) in regions {
         let valid = match kind {
             ElementRegionKind::Root => {
                 root_count += 1;
@@ -111,11 +111,39 @@ fn validate_regions(regions: &[ElementRegion]) -> Result<(), ContractViolation> 
         if !valid {
             return Err(ContractViolation::ElementRegion);
         }
-        let next = next_placements.entry((*kind, key.as_deref())).or_insert(0);
-        if *placement != *next {
-            return Err(ContractViolation::ElementPlacement);
+    }
+    Ok(())
+}
+
+/// Check places after the parent and owner indexes of all rows are valid.
+fn validate_places(map: &ElementMapV1) -> Result<(), ContractViolation> {
+    let mut places = map.regions.iter().filter_map(|region| region.2).peekable();
+    if places.peek().is_none() {
+        return Ok(());
+    }
+
+    let mut child_counts = vec![0; map.count];
+    let mut body_children = 0;
+    for row in &map.rows {
+        match row.2 {
+            Some(parent) => child_counts[parent] += 1,
+            None => body_children += 1,
         }
-        *next += 1;
+        if row.3.is_some_and(|region| map.regions[region].2.is_some()) {
+            return Err(ContractViolation::ElementPlace);
+        }
+    }
+
+    for ElementPlace(parent, position) in places {
+        let children = match parent {
+            Some(parent) => *child_counts
+                .get(parent)
+                .ok_or(ContractViolation::ElementPlace)?,
+            None => body_children,
+        };
+        if position > children {
+            return Err(ContractViolation::ElementPlace);
+        }
     }
     Ok(())
 }

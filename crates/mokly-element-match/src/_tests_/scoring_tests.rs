@@ -58,7 +58,7 @@ fn a_parent_breaks_a_tie_by_less_than_the_required_lead() {
 
 #[test]
 fn duplicate_ids_support_a_guess_with_a_certain_parent_in_another_owner() {
-    let slot = ElementRegion(ElementRegionKind::Slot, Some("content".into()), 0);
+    let slot = ElementRegion(ElementRegionKind::Slot, Some("content".into()), None);
     let earlier = map_with_regions(
         vec![slot.clone()],
         &[

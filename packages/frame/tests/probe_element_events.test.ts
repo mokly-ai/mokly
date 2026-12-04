@@ -3,7 +3,7 @@ import test, { type TestContext } from "node:test";
 
 import { inner, runtimeFixture } from "./probe_runtime_fixture.js";
 
-const check = { count: 2, tagChecksum: 826850898 };
+const check = { count: 2, tagChecksum: 3117696568 };
 const buttonBox = { x: 10, y: 20, width: 40, height: 20 };
 
 function elementEvents(t: TestContext) {

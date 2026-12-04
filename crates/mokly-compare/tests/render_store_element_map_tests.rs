@@ -30,7 +30,7 @@ fn stored_element_map_survives_a_new_render_store() {
     let key = StoreKey::new(&NodeKey("screen".into()), "native-build");
     let map = concat!(
         r#"{"count":1,"regions":[],"rows":[[0,0,null,null,null,null,null,2166136261]],"#,
-        r#""schemaVersion":1,"strings":["p"],"tagChecksum":2974740797}"#,
+        r#""schemaVersion":1,"strings":["p"],"tagChecksum":3868978380}"#,
         "\n",
     )
     .as_bytes();

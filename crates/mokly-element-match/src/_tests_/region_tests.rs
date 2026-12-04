@@ -1,7 +1,7 @@
 //! The corpus for owner region pairing.
 
-use mokly_model::element_map::ElementRegion;
 use mokly_model::element_map::ElementRegionKind::{Instance, Root, Slot};
+use mokly_model::element_map::{ElementPlace, ElementRegion};
 
 use crate::fixtures::{map_with_regions, row};
 use crate::{ElementMatch, align};
@@ -10,9 +10,9 @@ use crate::{ElementMatch, align};
 fn absent_owner_is_missing_and_empty_paired_owner_is_changed() {
     let earlier = map_with_regions(
         vec![
-            ElementRegion(Instance, Some("card".into()), 0),
-            ElementRegion(Instance, Some("empty".into()), 0),
-            ElementRegion(Instance, Some("gone".into()), 0),
+            ElementRegion(Instance, Some("card".into()), None),
+            ElementRegion(Instance, Some("empty".into()), None),
+            ElementRegion(Instance, Some("gone".into()), None),
         ],
         &[
             row("p").region(0),
@@ -23,9 +23,9 @@ fn absent_owner_is_missing_and_empty_paired_owner_is_changed() {
     );
     let later = map_with_regions(
         vec![
-            ElementRegion(Slot, Some("card".into()), 0),
-            ElementRegion(Instance, Some("empty".into()), 0),
-            ElementRegion(Instance, Some("other".into()), 0),
+            ElementRegion(Slot, Some("card".into()), None),
+            ElementRegion(Instance, Some("empty".into()), Some(ElementPlace(None, 2))),
+            ElementRegion(Instance, Some("other".into()), None),
         ],
         &[row("p").region(0), row("h1"), row("cite").region(2)],
     );
@@ -41,20 +41,20 @@ fn absent_owner_is_missing_and_empty_paired_owner_is_changed() {
 }
 
 #[test]
-fn repeated_slots_pair_by_placement_after_region_numbers_shift() {
+fn repeated_slots_pair_by_region_order_after_region_numbers_shift() {
     let earlier = map_with_regions(
         vec![
-            ElementRegion(Slot, Some("content".into()), 0),
-            ElementRegion(Slot, Some("content".into()), 1),
+            ElementRegion(Slot, Some("content".into()), None),
+            ElementRegion(Slot, Some("content".into()), None),
         ],
         &[row("span").region(0), row("span").region(1)],
     );
     let later = map_with_regions(
         vec![
-            ElementRegion(Root, None, 0),
-            ElementRegion(Slot, Some("content".into()), 0),
-            ElementRegion(Slot, Some("content".into()), 1),
-            ElementRegion(Slot, Some("content".into()), 2),
+            ElementRegion(Root, None, None),
+            ElementRegion(Slot, Some("content".into()), None),
+            ElementRegion(Slot, Some("content".into()), None),
+            ElementRegion(Slot, Some("content".into()), None),
         ],
         &[
             row("div").region(0),

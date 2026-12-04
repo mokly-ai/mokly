@@ -10,7 +10,7 @@ import {
   runtimeFixture,
 } from "./probe_runtime_fixture.js";
 
-const original = { count: 3, tagChecksum: 4257426396 };
+const original = { count: 3, tagChecksum: 1615485600 };
 const elementFixture = (t: TestContext) =>
   runtimeFixture(t, undefined, undefined, undefined, true);
 
@@ -30,7 +30,7 @@ test("element requests verify the map and leave instance inspection available", 
   assert.throws(boxModel, invalid);
   assert.equal(runtime.__list().length, 3);
 
-  runtime.__checkElements({ count: 4, tagChecksum: 1669005697 });
+  runtime.__checkElements({ count: 4, tagChecksum: 3988834595 });
   assert.throws(
     () => runtime.__scrollToElement(4),
     (error) => error === "missing-instance",
@@ -81,7 +81,7 @@ test("element hover and click use the browser hit test with cached instance boxe
   let target: Element = button;
   doc.elementFromPoint = () => target;
   runtime.__subscribe(["hover", "click"]);
-  runtime.__checkElements({ count: 4, tagChecksum: 4147437964 });
+  runtime.__checkElements({ count: 4, tagChecksum: 3371100373 });
   runtime.__list();
   const measured = t.mock.method(button, "getClientRects");
 
@@ -174,7 +174,7 @@ test("an element list accepts 1,024 numbers with 8,192 boxes and rejects the nex
     return element;
   });
   doc.body.replaceChildren(...elements);
-  runtime.__checkElements({ count: 1024, tagChecksum: 977497541 });
+  runtime.__checkElements({ count: 1024, tagChecksum: 4137508293 });
 
   const listed = runtime.__listElements(numbers);
   assert.deepEqual(

@@ -3740,6 +3740,17 @@ references page, and the comparison tree page with its code.
   - [ ] Run `npm run build`, and raise the probe budget under decision 4 if
         the probe grows. Regenerate the cloud contract fixtures with
         `cargo xtask mokly-fixtures`.
+  - [ ] Design call (2026-12-04), the orchestrator of Milestone 25: the tag
+        digest of a tag is the 32-bit FNV-1a hash of its UTF-8 bytes. The tag
+        checksum starts at the offset basis, and it extends the hash with the
+        four bytes of each row's tag digest, least significant byte first, in
+        element-number order. A map without rows keeps 2166136261. Reason: the
+        digest uses the hash of the text digest, a reader and the frame then
+        hash each distinct tag once and four bytes for each row, and no
+        separator byte is needed after a fixed-width value. Cal had not
+        answered `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md`
+        when this TODO started, so the checksum still covers the tag names
+        only.
 - [ ] Apply option D of item 117,
       `plans/follow-ups/region-placement-repeats-region-order.md`. Remove
       `placement` from the region tuple. The alignment counts it from region
@@ -3758,6 +3769,25 @@ references page, and the comparison tree page with its code.
         `crates/mokly-model/src/element_map_encoding.rs`, the checks of
         `validate_regions`, the generated `ElementRegion` type, the corpus, and
         the sections "Format" and "Valid Maps".
+  - [ ] Design call (2026-12-04), the orchestrator of Milestone 25: the
+        region tuple is `[kind, key, place]`. `place` is null for a region that
+        holds an element, itself or in a region inside it. For a region that
+        holds no element, `place` is `[parent, position]`. `parent` is the
+        nearest element with a number that holds the region, or null when no
+        such element holds it. `position` counts the children with a number
+        of that element, or of `body`, before the region. So a region in
+        `noscript` content gets that `noscript` and 0, and a region in a
+        `template` gets the place of the `template`. A new rule `place` of
+        valid maps checks that the parent is null or less than `count`, that
+        the position is at most the number of children of the parent, and
+        that no row names a region with a place as its owner. Reason: the map
+        names only elements with a number, so the nearest one stands in for a
+        parent without a number, and each region gets one defined place. The
+        checks keep a place that cannot place a row out of every reader, as
+        decision 9 requires, and each check is linear. A reader cannot check
+        that a region without a place holds an element in a nested region,
+        because the map holds no region nesting, so only the writer meets
+        that rule.
   - [ ] Split `docs/protocol/mokly-element-map.md` for the 250-line cap. Keep
         each heading that another page or a README links, and add the new
         page to `docs/protocol/README.md`.

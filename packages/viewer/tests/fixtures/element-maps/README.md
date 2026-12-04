@@ -20,7 +20,7 @@ in `text`. A broken map has one rule name. A map marked `valid` must pass.
 | `reference` | String and region indexes                                    |
 | `parent`    | Parent comes before its child, and its subtree has not ended |
 | `region`    | Null root key, instance and slot keys, at most one root      |
-| `placement` | Zero-based order by region kind and key                      |
+| `place`     | Parent and child position bounds, and no owned elements      |
 | `path`      | Repository-relative source paths                             |
 
 If a case has an `expansion`, replace the single `@repeat@` marker in

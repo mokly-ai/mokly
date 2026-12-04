@@ -22,7 +22,7 @@ use crate::warnings::TracingWarnings;
 use crate::work::Workers;
 
 pub(super) const MAP: &[u8] = b"{\"count\":0,\"regions\":[],\"rows\":[],\"schemaVersion\":1,\"strings\":[],\"tagChecksum\":2166136261}\n";
-pub(super) const COMPONENT_MAP: &[u8] = b"{\"count\":1,\"regions\":[],\"rows\":[[0,0,null,null,null,null,null,2166136261]],\"schemaVersion\":1,\"strings\":[\"div\"],\"tagChecksum\":1649648216}\n";
+pub(super) const COMPONENT_MAP: &[u8] = b"{\"count\":1,\"regions\":[],\"rows\":[[0,0,null,null,null,null,null,2166136261]],\"schemaVersion\":1,\"strings\":[\"div\"],\"tagChecksum\":485431333}\n";
 pub(super) const SCREEN: &str = "screen-0";
 pub(super) const COMPONENT: &str = "components/action";
 

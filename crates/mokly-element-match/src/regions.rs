@@ -44,7 +44,8 @@ pub(super) fn pairs(
     Ok(pairs)
 }
 
-type RegionKey = (u8, Option<StringId>, usize);
+type RegionIdentity = (u8, Option<StringId>);
+type RegionKey = (RegionIdentity, usize);
 
 fn region_keys(
     regions: &[ElementRegion],
@@ -52,20 +53,25 @@ fn region_keys(
     work: &mut Work,
 ) -> Result<BTreeMap<RegionKey, usize>, AlignError> {
     let mut keys = BTreeMap::new();
+    let mut placements = BTreeMap::new();
     for (index, (region, &id)) in regions.iter().zip(ids).enumerate() {
+        let identity = key(region, id);
+        work.lookup(placements.len() + 1)?;
+        let placement = placements.entry(identity).or_insert(0);
         work.lookup(keys.len() + 1)?;
-        keys.insert(key(region, id), index);
+        keys.insert((identity, *placement), index);
+        *placement += 1;
     }
     Ok(keys)
 }
 
-fn key(region: &ElementRegion, id: StringId) -> RegionKey {
+fn key(region: &ElementRegion, id: StringId) -> RegionIdentity {
     let kind = match region.0 {
         ElementRegionKind::Root => 0,
         ElementRegionKind::Instance => 1,
         ElementRegionKind::Slot => 2,
     };
-    (kind, region.1.as_ref().map(|_| id), region.2)
+    (kind, region.1.as_ref().map(|_| id))
 }
 
 struct Groups {

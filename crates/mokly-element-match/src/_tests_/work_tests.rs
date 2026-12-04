@@ -1,7 +1,8 @@
 //! Work counts for interleaved anchors and string interning.
 
 use mokly_model::element_map::{
-    CheckedElementMap, ElementMapV1, ElementRow, FNV1A_OFFSET_BASIS, checksum_tag,
+    CheckedElementMap, ElementMapV1, ElementRow, FNV1A_OFFSET_BASIS, extend_tag_checksum,
+    tag_digest,
 };
 use mokly_model::versions::ELEMENT_MAP;
 
@@ -88,9 +89,11 @@ fn interleaved_chain(size: u32) -> (CheckedElementMap, CheckedElementMap) {
 }
 
 fn typed_map(rows: Vec<ElementRow>, strings: Vec<String>) -> ElementMapV1 {
-    let tag_checksum = rows.iter().fold(FNV1A_OFFSET_BASIS, |checksum, row| {
-        checksum_tag(checksum, &strings[row.0])
-    });
+    let digests: Vec<_> = strings.iter().map(|tag| tag_digest(tag)).collect();
+    let tag_checksum = rows
+        .iter()
+        .map(|row| digests[row.0])
+        .fold(FNV1A_OFFSET_BASIS, extend_tag_checksum);
     ElementMapV1 {
         schema_version: ELEMENT_MAP,
         count: rows.len(),

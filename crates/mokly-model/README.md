@@ -85,11 +85,11 @@ print the supplied integer or explain its absence.
 `element_map::read` checks the map's byte limit before it parses the JSON.
 It checks the format number before it decodes the records. It returns
 `ReadError::Version` for another version. The
-[map checks](../../docs/protocol/mokly-element-map.md#valid-maps) require
+[map checks](../../docs/protocol/mokly-element-map-validity.md) require
 each parent to be an open ancestor in element order. A map has at most one
 root region, and that region has a null key. Instance and slot regions
-require keys. The reader also checks region placement order by kind and
-key and repository-relative source paths.
+require keys. The reader also checks repository-relative source paths, and
+it checks the place of each region that holds no element against the rows.
 A map that passes these checks gives a `CheckedElementMap`. Use its `as_map`
 method to borrow the records.
 
@@ -281,6 +281,7 @@ The map reader tests read the shared corpus in
 - [Catalogue model and public shapes](../../docs/protocol/mokly-catalogue.md).
 - [Serialization](../../docs/protocol/mokly-catalogue-serialization.md).
 - [Element maps](../../docs/protocol/mokly-element-map.md).
+- [Element map validity](../../docs/protocol/mokly-element-map-validity.md).
 - [Entry props](../../docs/protocol/mokly-entry-props.md).
 - [Component props](../../docs/protocol/mokly-component-props.md).
 - [Format inventory](../../docs/protocol/mokly-format-versions.md).

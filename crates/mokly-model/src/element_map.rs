@@ -24,7 +24,7 @@ pub struct ElementMapV1 {
     pub schema_version: u32,
     /// Number of elements, at most 1,000,000.
     pub count: usize,
-    /// FNV-1a checksum of the tags in element order.
+    /// FNV-1a checksum of the tag digests in element order.
     pub tag_checksum: u32,
     /// Unique strings in order of first use.
     pub strings: Vec<String>,
@@ -75,7 +75,16 @@ pub struct ElementRegion(
     pub ElementRegionKind,
     /// Instance or slot key, absent for the root.
     pub Option<String>,
-    /// Zero-based placement among ranges of the same kind and key.
+    /// Position of a region that holds no numbered element.
+    pub Option<ElementPlace>,
+);
+
+/// The location of a region with no numbered elements.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize, Serialize, TS)]
+pub struct ElementPlace(
+    /// Nearest numbered ancestor, absent when the place is under the body.
+    pub Option<usize>,
+    /// Number of numbered children of that parent before the region.
     pub usize,
 );
 
@@ -173,9 +182,14 @@ pub fn fnv1a(hash: u32, bytes: &[u8]) -> u32 {
     })
 }
 
-/// Append a tag and its zero separator to a tag checksum.
-pub fn checksum_tag(hash: u32, tag: &str) -> u32 {
-    fnv1a(fnv1a(hash, tag.as_bytes()), b"\0")
+/// Hash the UTF-8 bytes of a tag name.
+pub fn tag_digest(tag: &str) -> u32 {
+    fnv1a(FNV1A_OFFSET_BASIS, tag.as_bytes())
+}
+
+/// Extend the tag checksum with the four little-endian bytes of one tag digest.
+pub fn extend_tag_checksum(hash: u32, digest: u32) -> u32 {
+    fnv1a(hash, &digest.to_le_bytes())
 }
 
 #[cfg(test)]

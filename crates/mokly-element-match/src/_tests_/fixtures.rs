@@ -1,7 +1,8 @@
 //! Assemble typed maps with hand-written element and region records.
 
 use mokly_model::element_map::{
-    ElementMapV1, ElementRegion, ElementRow, ElementSource, FNV1A_OFFSET_BASIS, checksum_tag, fnv1a,
+    ElementMapV1, ElementRegion, ElementRow, ElementSource, FNV1A_OFFSET_BASIS,
+    extend_tag_checksum, fnv1a, tag_digest,
 };
 use mokly_model::output::validation::FILE_LIMIT;
 use mokly_model::versions::ELEMENT_MAP;
@@ -90,7 +91,7 @@ pub(super) fn map_with_regions(
     let records = rows
         .iter()
         .map(|row| {
-            tag_checksum = checksum_tag(tag_checksum, row.tag);
+            tag_checksum = extend_tag_checksum(tag_checksum, tag_digest(row.tag));
             ElementRow(
                 intern(row.tag),
                 row.namespace,

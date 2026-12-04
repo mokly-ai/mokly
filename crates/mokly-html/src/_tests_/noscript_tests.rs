@@ -8,7 +8,7 @@ use html5ever::{ParseOpts, parse_document};
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_model::axes::{ColorScheme, Viewport};
-use mokly_model::element_map::{FNV1A_OFFSET_BASIS, checksum_tag};
+use mokly_model::element_map::{FNV1A_OFFSET_BASIS, extend_tag_checksum, tag_digest};
 use unimock::Unimock;
 
 use crate::composition::{ComposeRequest, Composed, Composer, HtmlComposer};
@@ -177,9 +177,8 @@ fn nested_noscript_from_composition_keeps_element_numbers_in_both_modes() {
         assert_eq!(
             map.tag_checksum,
             tags.iter()
-                .fold(FNV1A_OFFSET_BASIS, |checksum, name| checksum_tag(
-                    checksum, name
-                ))
+                .map(|name| tag_digest(name))
+                .fold(FNV1A_OFFSET_BASIS, extend_tag_checksum)
         );
         assert!(walk(&document.tree).any(|node| {
             matches!(node, Node::Element(element) if element.get("id") == Some("inner") && element.name == "applet")

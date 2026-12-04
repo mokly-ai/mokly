@@ -79,7 +79,7 @@ function assertElementOnlyPicks(fixture: ReturnType<typeof elementPick>) {
 }
 
 test("element picking continues when one instance range exceeds 64 boxes", (t) => {
-  const fixture = elementPick(t, [65], 1536491821);
+  const fixture = elementPick(t, [65], 589776677);
   assert.throws(fixture.runtime.__list, (error) => error === "limit");
   assertElementOnlyPicks(fixture);
 });
@@ -88,14 +88,14 @@ test("element picking continues when the instance list exceeds 8,192 boxes", (t)
   const fixture = elementPick(
     t,
     [...Array.from({ length: 128 }, () => 64), 1],
-    2604596013,
+    530603813,
   );
   assert.throws(fixture.runtime.__list, (error) => error === "limit");
   assertElementOnlyPicks(fixture);
 });
 
 test("element picking continues when an instance exceeds 64 boxes across ranges", (t) => {
-  const fixture = elementPick(t, [64, 1], 3713253420);
+  const fixture = elementPick(t, [64, 1], 1723562894);
   assert.deepEqual(
     fixture.runtime
       .__list()
@@ -106,7 +106,7 @@ test("element picking continues when an instance exceeds 64 boxes across ranges"
 });
 
 test("a marker error during hover ends the element pick", (t) => {
-  const fixture = elementPick(t, [1], 1536491821);
+  const fixture = elementPick(t, [1], 589776677);
   const { doc, inside, events, navigate } = fixture;
   const marker = inside.previousSibling!;
   marker.remove();
@@ -142,7 +142,7 @@ for (const request of ["element list", "instance list"] as const) {
       target: { kind: "self" },
       activation: "primary",
     };
-    const fixture = elementPick(t, [1], 1536491821, navigation);
+    const fixture = elementPick(t, [1], 589776677, navigation);
     const { doc, inside, events, runtime } = fixture;
     inside.setAttribute("href", "/details");
     const marker = inside.previousSibling!;
@@ -172,7 +172,7 @@ for (const request of ["element list", "instance list"] as const) {
 }
 
 test("a highlight of an absent instance keeps the element pick", (t) => {
-  const fixture = elementPick(t, [1], 1536491821);
+  const fixture = elementPick(t, [1], 589776677);
   assert.throws(
     () => fixture.runtime.__highlight(["f".repeat(64)], "highlight"),
     (error) => error === "missing-instance",
@@ -184,7 +184,7 @@ test("a highlight of an absent instance keeps the element pick", (t) => {
 });
 
 test("a list with an instance box limit keeps the element pick after layout recovers", (t) => {
-  const fixture = elementPick(t, [65], 1536491821);
+  const fixture = elementPick(t, [65], 589776677);
   assert.throws(fixture.runtime.__list, (error) => error === "limit");
   fixture.setRangeBoxes(0, 1);
   fixture.changed();
@@ -195,7 +195,7 @@ test("a list with an instance box limit keeps the element pick after layout reco
 });
 
 test("element measurement and runtime check errors keep the element pick", (t) => {
-  const fixture = elementPick(t, [65], 1536491821);
+  const fixture = elementPick(t, [65], 589776677);
   const { runtime } = fixture;
   assert.throws(
     () => runtime.__listElements([1]),
@@ -220,7 +220,7 @@ test("element measurement and runtime check errors keep the element pick", (t) =
 });
 
 test("ending an element pick after a page change rejects and restores link navigation", (t) => {
-  const fixture = elementPick(t, [1], 1536491821);
+  const fixture = elementPick(t, [1], 589776677);
   const { doc, inside, runtime, win } = fixture;
   const open = t.mock.method(win, "open", () => null);
   inside.setAttribute("href", "https://frames.test/details");
@@ -254,7 +254,7 @@ test("ending an element pick after a page change rejects and restores link navig
 });
 
 test("an idle instance box limit ends the highlight and keeps the element pick", (t) => {
-  const fixture = elementPick(t, [1], 1536491821);
+  const fixture = elementPick(t, [1], 589776677);
   const { runtime, outside, setRangeBoxes, events, navigate } = fixture;
   runtime.__highlight([inner], "highlight");
   setRangeBoxes(0, 65);

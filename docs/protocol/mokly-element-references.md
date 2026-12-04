@@ -39,8 +39,7 @@ names the map of the reference's build.
 
 A host that keeps a reference across builds aligns the map of the
 reference's build with the map of the later build. It then passes the later
-element number to the viewer in a new reference. A host without the earlier
-map cannot follow a reference.
+element number to the viewer in a new reference.
 
 Decision: an alignment of two maps, which gives certain answers first and
 marks its guesses, because common edits, such as an inserted row or a class
@@ -59,6 +58,21 @@ rejected:
   their owner region;
 - a match in the viewer only, because a server could not check it.
 
+A host cannot follow a reference in these cases:
+
+- The host has no map of the reference's build.
+- The later build has no view for the reference's [scope](#element-reference).
+- The later build has that view, but the view has no map, for example because
+  it passes a [map limit](./mokly-element-map.md#element-numbers).
+
+In each case, the host shows that it cannot follow the reference, as for a
+pair with an [invalid map](#implementation).
+
+Decision: a later build without the view gives the same state as a later build
+without the map. The result `missing` for a view that is gone was rejected,
+because a moved screen also leaves no view at its old path, and the
+[read model](./mokly-moves.md#result) does not always name the move.
+
 ## Alignment
 
 The alignment reads two maps of one view, the earlier and the later. It uses
@@ -66,7 +80,11 @@ each map's [region table](./mokly-element-map.md#format) and the
 [text digest](./mokly-element-map.md#checksum-and-digest) of each row, and it
 works region by region:
 
-1. It pairs the regions of the two maps by kind, key, and placement. The
+1. It pairs the regions of the two maps by kind and key. Among the regions with
+   the same kind and key, it pairs them in their order in the region table,
+   which is tree start order under the
+   [usage records contract](./mokly-component-usage-records.md#ownership-and-ordering):
+   the first with the first, the second with the second, and so on. The
    elements outside every region form one more region, the entry's own, which
    always pairs.
 2. Inside each pair of regions, it anchors runs of equal rows first. Two rows
@@ -154,7 +172,7 @@ can check a reference.
 
 A host reads both maps with the map reader that the alignment crate gives.
 The alignment reads only maps that this reader checked. The reader checks
-every [rule of a valid map](./mokly-element-map.md#valid-maps) except the
+every [rule of a valid map](./mokly-element-map-validity.md#rules) except the
 comparison of the region table with the view's
 [usage records](./mokly-component-usage-records.md). Only the viewer can make
 that comparison. When the reader rejects a map of the pair, the host follows
@@ -163,6 +181,7 @@ no reference across that pair. It shows that it cannot follow the reference.
 ## Related Docs
 
 - [Element map](./mokly-element-map.md)
+- [Element map validity](./mokly-element-map-validity.md)
 - [Element selection](./mokly-viewer-element-selection.md)
 - [Component instance identity](./mokly-instances.md)
 - [Comparison region pairing](./mokly-comparison-region-pairing.md)

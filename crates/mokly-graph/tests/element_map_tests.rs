@@ -46,7 +46,7 @@ fn component_variant_keeps_template_sources_and_leaves_saved_slot_unlocated() {
     let checked = read(rendered.elements.as_deref().unwrap()).unwrap();
     let map = checked.as_map();
     assert_eq!(map.count, 5);
-    assert_eq!(map.tag_checksum, 5_456_995);
+    assert_eq!(map.tag_checksum, 4_275_887_977);
     assert_eq!(
         map.strings,
         [
@@ -60,7 +60,7 @@ fn component_variant_keeps_template_sources_and_leaves_saved_slot_unlocated() {
     );
     assert_eq!(
         map.regions,
-        [ElementRegion(ElementRegionKind::Root, None, 0)]
+        [ElementRegion(ElementRegionKind::Root, None, None)]
     );
     assert_eq!(map.rows[0].6, Some(ElementSource(1, 26, 1)));
     assert_eq!(
