@@ -4,8 +4,8 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-19, from the branch `calummoore/mokly-return-warmup`,
   round-2 review finding 3, the wider fix that the agent split off.
-- **Location:** `docs/protocol/mokly-sidecar-root-scheduling.md:19` (the warm
-  head rule) and `:37-43` (the view pass limits),
+- **Location:** `docs/protocol/mokly-sidecar-root-scheduling.md:17` (the warm
+  head rule),
   `docs/protocol/mokly-sidecar-return-warmup.md:15-28` (the recorded
   renders), `docs/protocol/mokly-sidecar.md:41-42` (the request frame), and
   `crates/mokly-sidecar/README.md:145-155`.
@@ -21,7 +21,7 @@
     other process is available.
   - **Return pass:** the Serve work that replaces idle base processes with new
     head processes after each Changes publication
-    (`docs/protocol/mokly-sidecar-root-scheduling.md:45-57`).
+    (`docs/protocol/mokly-sidecar-root-scheduling.md:43-55`).
   - **Warm-up replay:** a render call that the pool sends again to a process
     that the return pass started, to warm it. The pool discards the result.
   - **Head preload:** a Serve experiment, never on `main`, that prepared each
@@ -63,9 +63,7 @@
       `plans`, `pool`, `postcss`, `recipes`, `release`, `restored-reuse`,
       `return-warmup`, `root-scheduling`, and `timings`.
     - Risk: the new meaning of "request" can change a rule that counts
-      requests. For example, the view pass limits at
-      `docs/protocol/mokly-sidecar-root-scheduling.md:37-43` count the
-      requests that each root runs. B must keep the meaning of each such rule.
+      requests. B must keep the meaning of each such rule.
     - Effort: Medium.
 - **Left out:** A rule set without the render clause of the warm head rule,
   because the clause gives the protection to the next process that renders

@@ -17,7 +17,7 @@
 - **Background:**
   - Each slot of the view pass reads both sides of one view, one after the other, in `SlotReads::run`. Since commit `6b6dfa06d` the head read comes first, so for an equal-key view the base read is the second read.
   - For an equal-key view, the second read finds the composition of the first read in the full tier of the render cache and calls no sidecar. The second side still walks its own closure, reads its own resources, and keeps its own closure warnings and link facts.
-  - The first read inserts its composition into the cache again at the end of the read, after its closure walk. Between the two reads, a slot waits only for a base permit of the slot read permits of the pass, `PassReadLimit`, at `crates/mokly-compare/src/pass_read_limit.rs:55-61`. Options B and C of `plans/follow-ups/view-pass-root-limits.md` drop those permits.
+  - The first read inserts its composition into the cache again at the end of the read, after its closure walk. Between the two reads, a slot waits only for a base permit of the slot read permits of the pass, `PassReadLimit`, at `crates/mokly-compare/src/pass_read_limit.rs:55-61`. The view pass keeps those permits, as the performance orchestrator decided for Cal on 2026-12-04.
   - While a slot waits, the other slots of the window, the stylesheet reads, and the reads of move candidates insert into the same cache.
   - No method of `RenderCache` holds an entry, and each tier evicts in its own access order.
   - An entry that leaves the full tier can stay in the compact tier. A read then restores it into a new `Arc` without a render. So the second read decodes the document again, and the slot holds two compositions. Only an entry that leaves the cache renders again.
@@ -41,7 +41,7 @@
   - `plans/follow-ups/comparison-identity-copies-metadata.md`: work that depends on this one. Its option D skips the hashes of a pair whose two sides share one composition. A miss or a compact restore here breaks that sharing, and C here keeps it.
   - `plans/follow-ups/retained-evidence-decodes-closure-twice.md`: the same code. Its option C adds a read through `Session` and `ViewValidation`, the types that C here changes.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md` and `plans/follow-ups/page-write-window-head-of-line.md`: the same code. Both name `SlotReads::run`, and the second names the read limits of the view pass.
-  - `plans/follow-ups/view-pass-root-limits.md`: the same code. Its options B and C change `SlotReads::run` and drop the slot read permits that a slot waits for between its two reads.
+  - `plans/follow-ups/view-pass-root-split.md`: the same permits. Its options F and G change the slot read permits during the pass, which a slot waits for between its two reads.
   - `plans/follow-ups/render-document-span-counts-cache-hits.md`: detection. The `render.document` span records `cache_hit`, but no timing record prints it. Its fix would show each miss of a second read, which A needs.
   - `plans/follow-ups/storybook-merge-small-costs.md`: a shared cost. Its measured #709 build included early base renders. A cache miss in the view pass adds another render and the per-render sidecar costs that item measures. Neither item waits for the other.
 - **Recommendation:** C. It makes the rule of one render for each equal-key view hold whatever the cache evicts, with no protocol change and no extra memory. B follows the design call of 2026-12-03, but it changes the eviction rule of the render cache.

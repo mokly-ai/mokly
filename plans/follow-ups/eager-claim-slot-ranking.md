@@ -78,7 +78,6 @@
   - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
     the same `eager_claim` slot choice in `pool_eager.rs`, which its option A
     keeps.
-  - `plans/follow-ups/view-pass-root-limits.md`: the same code. Its options B and C change `acquire` in `crates/mokly-sidecar/src/pool_affinity.rs` for the root limits of the view pass.
   - `plans/follow-ups/view-pass-root-split.md`: the same code. Its options F and G move processes between the roots through `acquire`.
 - **Recommendation:** A. It makes the eager path follow the scheduling rules
   that the protocol already states.

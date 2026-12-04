@@ -156,7 +156,6 @@
     that override is lost, because the trait default runs both indexes on the
     calling thread.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. Its work deletes the head capture, whose `CapturedGeneration` stream forward this item names.
-  - `plans/follow-ups/view-pass-root-limits.md`: the same code. Its options B and C replace the pass's own threads of `ViewPass::schedule` with the workers of each side.
 - **Recommendation:** A. It is the best option that needs no approval. B
   removes the silent fallback, but it needs the user's approval first.
 - **Action:** fix after merge, apply A, because the forwarders are outside the

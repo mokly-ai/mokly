@@ -175,7 +175,6 @@
     preparation run on the preparing thread, not as scheduler jobs, so C here
     does not cover them. Neither item waits for the other.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves head-only builds into the view pass, which removes the assembly reads whose job skips this item names.
-  - `plans/follow-ups/view-pass-root-limits.md`: the same code. Its options B and C change `SlotReads::run` and the slot tasks of the view pass.
 - **Recommendation:** C. The checks then live once in the schedulers, and a
   new task cannot forget them.
 - **Action:** fix after merge, apply C, because it changes shared schedulers

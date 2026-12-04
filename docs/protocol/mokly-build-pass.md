@@ -1,6 +1,6 @@
 # Build View Pass
 
-Status: The view pass still uses the shared sidecar pool without per-root limits. The [root limits item](../../plans/follow-ups/view-pass-root-limits.md) decides whether to build them. How the root limits behave at a sidecar capacity of one, and whether they move while the view pass runs, is not decided yet. The [root split item](../../plans/follow-ups/view-pass-root-split.md) holds that decision.
+Status: How the view pass shares the sidecars between the head root and the base root at a sidecar capacity of one, and whether the share moves while the view pass runs, is not decided yet. The [root split item](../../plans/follow-ups/view-pass-root-split.md) holds that decision.
 
 This page defines the view pass of a build with Changes. A build with Changes
 is a `mokly build` or a `mokly publish` that includes Changes under the
@@ -78,26 +78,26 @@ bounds the window. The size of each output file follows the
 ## Slot Read Limits
 
 While the pool uses shared capacity, a slot with a base view holds a permit
-during each read. The base limit is half the smaller of the core count and
-the [sidecar capacity](./mokly-sidecar-memory.md#capacity), rounded down. The
-head limit is the rest of that number. Each limit is at least one.
+during each read. A slot without a base view reads with no permit. The base
+limit is half the smaller of the core count and the
+[sidecar capacity](./mokly-sidecar-memory.md#capacity), rounded down. The
+head limit is the rest of that number. Each limit is at least one. The build
+reads the capacity when the view pass starts, and the limits do not change
+while the view pass runs. When that number is two or more, both roots render
+at the same time, and the processes stay on their roots. The
+[root scheduling rules](./mokly-sidecar-root-scheduling.md#view-pass-reads)
+give how a read finds a process.
 
-## Root Limits
+Decision: the slot read limits split the sidecars of the view pass between
+the head root and the base root, and the pool holds no limit for each source
+root. Rejected: one limit for each source root in the pool, sized from the
+counts of views to render. On a build host with four CPUs the CPUs bound the
+view pass, so such limits add no speed there. The even split also fits the
+render work of a large catalogue better than the counts of views.
 
-While the view pass runs, the sidecar pool holds one limit for each source
-root: the head limit and the base limit. The two limits together are at most
-N, the [sidecar capacity](./mokly-sidecar-memory.md#capacity) when the view
-pass starts. Each limit is at least one. Before the view pass, the build
-counts all head views as h and all base views outside equal-key pairs as m.
-The base limit is N × m / (h + m), rounded to the nearest whole
-number and kept within these bounds. The head limit is N minus the base
-limit. The limits do not change while the view pass runs. The
-[root scheduling rules](./mokly-sidecar-root-scheduling.md#view-pass-limits)
-give how a request waits for its limit.
-
-Decision: the split between the roots is fixed for the view pass and comes
-from the counts of views to render. Rejected: a split that follows demand
-while the view pass runs, because it needs a time-based hysteresis.
+Decision: the split does not change while the view pass runs. Rejected: a
+split that follows demand while the view pass runs, because it needs a
+time-based hysteresis.
 
 ## Writes
 

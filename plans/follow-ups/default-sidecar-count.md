@@ -176,15 +176,15 @@
       records. If those 4 vCPU are 2 cores with 2 threads each, D halves the
       limit there from 4 to 2. Before you choose D, record the topology with
       `lscpu` in a sandbox of each template.
-    - A lower limit also lowers the planned root limits of the view pass,
-      under `docs/protocol/mokly-build-pass.md:85-96`. They split N, the
-      sidecar capacity when the view pass starts, between the head and the
-      base, and each limit is at least one. On Conductive pull request #709,
-      an N of 4 gives the head 3 sidecars and the base 1. An N of 2 gives each
-      side 1 sidecar.
+    - A lower limit also lowers the slot read limits of the view pass,
+      under `docs/protocol/mokly-build-pass.md:78-100`. They split the smaller
+      of the core count and N, the sidecar capacity when the view pass
+      starts, between the head and the base: half for the base, rounded
+      down, and the rest for the head, each at least one. An N of 4 gives
+      each side 2 reads. An N of 2 gives each side 1 read.
     - Under D, a host with 2 logical CPUs on 1 core gets a capacity of one.
       The status line of `docs/protocol/mokly-build-pass.md` says that the
-      root limits at a capacity of one are not decided yet.
+      split of the view pass at a capacity of one is not decided yet.
     - A capped count below 3 turns off eager base preparation in Serve, under
       `docs/protocol/mokly-eager-base-preparation.md#start`, at
       `crates/mokly-cli/src/serve_eager.rs:79` (`EagerAttempts::configure`).
@@ -238,7 +238,7 @@
   - [storybook-merge-small-costs.md](./storybook-merge-small-costs.md): a weak
     link, the same code. Its sidecar count gives the default limit that the
     decision here changes. Neither item waits for the other.
-  - `plans/follow-ups/view-pass-root-limits.md` and `plans/follow-ups/view-pass-root-split.md`: the same capacity. The view pass splits its sidecars between the head root and the base root, and the root split item decides the case of a capacity of one, which a lower default makes more common. The root limits item also finds that more sidecars do not shorten the pass on a four-CPU host, because the CPUs bound it.
+  - `plans/follow-ups/view-pass-root-split.md`: the same capacity. The view pass splits its sidecar reads between the head root and the base root, and that item decides the case of a capacity of one, which a lower default makes more common. It also records that more sidecars do not shorten the pass on a four-CPU host, because the CPUs bound it.
   - `plans/follow-ups/view-pass-end-peak-memory.md`: the same low point. The view pass of a build with Changes reaches its lowest MemAvailable with four sidecars still running, and fewer sidecars hold less memory there.
 - **Recommendation:** B. It removes most of the idle memory with a small
   change, and C can follow when large catalogues need it.

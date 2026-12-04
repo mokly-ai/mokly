@@ -11,7 +11,7 @@
 - **Terms:**
   - **View pass:** the flow of a `mokly build` or `mokly publish` with Changes since 2026-12-03, under `docs/protocol/mokly-build-pass.md`. Each view goes through its head read, its base read, its comparison, and its writes in a sliding window.
   - **Span:** one timed record pair of `--debug-timings`, with a stage name, a parent, and fields.
-  - **Root limits:** the planned limit of sidecar processes for each source root while the view pass runs, H for the head and B for the base, under `docs/protocol/mokly-build-pass.md:85-100`. No code holds them yet.
+  - **Slot read limits:** the split of the view pass between the head root and the base root: half the smaller of the core count and the sidecar capacity, rounded down, for the reads of the base, and the rest for the head, under `docs/protocol/mokly-build-pass.md:78-100`.
   - **Root change:** a sidecar process that ends and starts again in the other source root, because a process serves one root for its whole life.
 - **Background:**
   - Cal is the maintainer of Mokly, `calummoore` on GitHub, who decides the performance work and its open decisions.
@@ -32,7 +32,7 @@
   - **A.** One pass span, `output.views`, directly under `output.write`, in every build. It carries the counts of views, of head and base documents, of documents that took the render of the other side, and of rendered documents for each side, and the summed milliseconds of head reads, base reads, comparisons, and writes. `review.base-tree` covers the base preparation and moves under `output.write`. `changes.classify` covers the work after the pass and keeps the `review.compare-views` counts record. `review.capture-side` leaves `build` and `publish`. Cost: `review.base-tree` and the work after the pass get new parents, so each reader of the stage split changes. Effort: Medium.
   - **B.** `changes.classify` stays the parent of all Changes work: `review.base-tree`, a pass span `review.view-pass`, and `review.compare-views`. Head-only builds emit `output.views` for their pass. Cost: two names for one pass. Effort: Medium.
   - **C.** A span for each kind of work of each view inside the pass. Cost: about 55,000 more records on #709, a start and an end for each span. Effort: Medium.
-  - **D.** Added by the options check. A, plus fields on `output.views`: the root limits H and B at the start of the pass, each root change, the summed sidecar time of each root, and the time that the window stayed full. The proof of the root limits can then see whether one root's sidecars sat idle. Cost: four fields, their rule in `docs/protocol/mokly-review-timings.md`, and one test. Effort: Medium.
+  - **D.** Added by the options check. A, plus fields on `output.views`: the slot read limits of each side at the start of the pass, each root change, the summed sidecar time of each root, and the time that the window stayed full. A proof of the split can then see whether one root's sidecars sat idle. Cost: four fields, their rule in `docs/protocol/mokly-review-timings.md`, and one test. Effort: Medium.
 - **Left out:** No pass span: the records would then not show the largest part of a build.
 - **Wider fix:** None. No class of problem repeats.
 - **Previous examples:** The summed milliseconds of Serve's `review.compare-views` record in `docs/protocol/mokly-review-timings.md:49-63`.
@@ -43,9 +43,8 @@
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its answer decides whether head-only builds get a pass, and so whether the head-only records of options A, B, and D apply.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the work of a head-only pass, whose records follow the answer here.
   - `plans/follow-ups/entry-changes-move-every-javascript-key.md`: the same record. Its option B adds a count of base reads to the `review.compare-views` records at `docs/protocol/mokly-review-timings.md:44-47`, and option A here moves those counts and adds a count of documents that took the render of the other side.
-  - `plans/follow-ups/view-pass-root-limits.md`: its proof reads the root fields of option D to see whether one root's sidecars sat idle.
   - `plans/follow-ups/timings-table-omits-capture-stages.md`: the same table. It adds four capture stage names to the core span table at `docs/protocol/mokly-timings.md:41-73`, which every option here changes too.
   - `plans/follow-ups/capture-encode-span-omits-packing.md`: the same span family. Its capture encode span stays in Serve and in head-only builds, while options A and D here take `review.capture-side` out of `build` and `publish`.
-- **Recommendation:** D. One span name holds the pass of every build, its sums give the stage split that the performance checks use, and its root fields give the evidence that the fixed root split of `docs/protocol/mokly-build-pass.md:85-100` waits for. The first draft recommended A, which has no record of idle sidecars.
+- **Recommendation:** D. One span name holds the pass of every build, its sums give the stage split that the performance checks use, and its root fields give the evidence of idle sidecars that the fixed split of `docs/protocol/mokly-build-pass.md:78-100` and `plans/follow-ups/view-pass-root-split.md` need. The first draft recommended A, which has no record of idle sidecars.
 - **Action:** ask the user, because each option adds timing records that no requirement covers.
 - **Done when:** `build` and `publish` emit the chosen records of the view pass, and the status line of `docs/protocol/mokly-review-timings.md` is removed.

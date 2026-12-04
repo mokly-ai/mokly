@@ -150,7 +150,6 @@
     wait for the process that holds the new generation. Design the two
     together.
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the same kind of cause in the build's head capture, at the same `capture_weight.rs` file. A disk store for views outside the capture could serve both captures.
-  - `plans/follow-ups/view-pass-root-limits.md`: the same code. Its options B and C change `acquire` in `crates/mokly-sidecar/src/pool_affinity.rs` so that the view pass replaces a process of the other root only above that root's limit.
   - `plans/follow-ups/view-pass-root-split.md`: the same code. Its options F and G move processes between the roots through `acquire`.
 - **Recommendation:** D. One ranking keeps the useful state of both roots,
   where the warm head process rule helps only the first head call after an

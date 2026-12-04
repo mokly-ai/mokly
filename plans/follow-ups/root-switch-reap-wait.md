@@ -133,7 +133,6 @@
     which the **Terms** entry "Slot" here calls "the core count".
   - `plans/follow-ups/view-pass-root-split.md`: the same root switch. Its options B, F, and G change roots during the view pass.
   - `plans/follow-ups/view-pass-end-peak-memory.md`: the same recycle. Its option C lowers the recycle limit of the sidecars of builds, so they recycle more often.
-  - `plans/follow-ups/view-pass-root-limits.md`: the same root change. Its options B and C decide when the view pass replaces a process of the other root.
   - `plans/follow-ups/idle-release-loses-stop-control.md`: the same cause in the idle release of a build with Changes, which drains idle processes after their controls left the registry. Its option D sends the idle release, recycle, and the root switch through one retirement step and closes this item too. A branch that applies option C here alone must also cover the idle release.
 - **Recommendation:** C. One stop-and-exit-wait transition keeps every replacement
   inside the bound and reports every failure, with no second path that can

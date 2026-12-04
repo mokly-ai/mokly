@@ -63,8 +63,8 @@
     (`crates/mokly-compare/src/comparison_read_limit.rs:23-29`). So with four
     sidecars on 4 CPUs, at most two base reads and two head reads run at once.
   - The open branch `calummoore/conductive-serial-work-in-base-prepare-m8mn`
-    deletes the side read limit, and options B and C of
-    `plans/follow-ups/view-pass-root-limits.md` drop the slot read permits.
+    deletes the side read limit. The view pass keeps its slot read permits,
+    as the performance orchestrator decided for Cal on 2026-12-04.
     `main` still has the side read limit.
   - E2B is the cloud sandbox of Mokly Cloud builds. On E2B, the first view
     pass measurement of Conductive pull request #709 found about 1.75 of 4
@@ -139,9 +139,8 @@
     `mokly-export.md` bound that B and C change.
   - `plans/follow-ups/stream-forwarders-untested.md`: B leaves the ordered
     stream chain that it tests.
-  - `plans/follow-ups/view-pass-root-limits.md`: the same limits. Its options
-    B and C drop the slot read permits of the view pass, and give each side its
-    own render workers.
+  - `plans/follow-ups/view-pass-root-split.md`: the same limits. Its options F
+    and G change the slot read permits of the view pass during the pass.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves
     head-only builds into the view pass, which replaces the page-write window
     at `assembly_views.rs:45` for those builds.

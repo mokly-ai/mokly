@@ -600,6 +600,17 @@ pass needs. Behaviour does not change, and Serve and `build` keep their flows.
 
 Depends on: 3
 
+Dropped. Decided by the performance orchestrator, for Cal, on 2026-12-04:
+option A of the follow-up item `view-pass-root-limits.md`. The pass keeps
+its slot read permits as its split between the roots, and the pool holds no
+limit for each source root. It replaces the second step of the decision of
+2026-12-03 under Milestone 6. Reason: on the four-CPU template the CPUs bound
+the pass, so limits for each side cannot add speed there, and the half split
+of the permits fits the work of #709. Commit `0133b1c36` recorded the
+decision in the item, and the next commit made the protocol pages state the
+permit rule and deleted the item. The answer of Decision 5 now works through
+the permits, as `plans/follow-ups/view-pass-root-split.md` says.
+
 The sidecar pool holds one limit for each source root while a pass runs.
 
 - [ ] Extend the root bound of workspace 499 to one limit for each root,
@@ -975,6 +986,8 @@ the work still exists, and the capture spans leave Changes builds.
 ## Milestone 6b: The pass under the root limits
 
 Depends on: 4, 6
+
+Dropped with Milestone 4 on 2026-12-04.
 
 The pass holds the root limits of Milestone 4, with the answer of
 Decision 5.

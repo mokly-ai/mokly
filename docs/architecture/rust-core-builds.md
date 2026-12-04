@@ -1,7 +1,5 @@
 # Rust Core Builds And Changes
 
-Status: The view pass still uses the shared sidecar pool without a limit for each source root. The [root limits item](../../plans/follow-ups/view-pass-root-limits.md) decides whether to build them.
-
 This page continues the [Rust core architecture](./rust-core.md). It describes
 how the components of the Rust core work together when `build` and `publish`
 write a catalogue, and when Serve and the builds compare two commits. The
@@ -25,7 +23,7 @@ protocol documents own the exact rules.
 
 A build with Changes sends each view through every stage in one
 [view pass](../protocol/mokly-build-pass.md). That contract owns the order, the
-window, the root limits, and the failure outcomes.
+window, the slot read limits, and the failure outcomes.
 
 ```text
 head preparation -> base preparation -> move pairing
@@ -53,8 +51,8 @@ closing work: validation, catalogue-wide comparison, strict check,
    output writes the current and the before document to the private stage.
    The view then leaves the window, and only the facts that the closing work
    needs stay in memory.
-5. While the view pass runs, the sidecar pool holds a fixed limit for each
-   source root, so both sides render at the same time.
+5. While the view pass runs, its slot read limits split the sidecar reads
+   between the two source roots, so both sides render at the same time.
 6. The closing work needs every view. The CLI runs the closing validation of
    both sides. The comparison engine computes the Changes result from the
    facts of every view. The CLI runs the strict check. The static output

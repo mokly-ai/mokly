@@ -48,7 +48,6 @@
   - `plans/follow-ups/esbuild-memory-after-bundle.md`: the same cause. Each sidecar that bundles keeps its esbuild memory until it exits, and the sidecars of the view pass live through the whole pass.
   - `plans/follow-ups/root-switch-reap-wait.md`: the same restart. Recycle can start a new process before the old one is confirmed ended, which C makes more frequent.
   - `plans/follow-ups/view-pass-root-split.md`: its options C, E, F, and G hold a buffer of up to 256 MiB beyond the window, which raises the memory at the end of the pass.
-  - `plans/follow-ups/view-pass-root-limits.md`: the same sidecars. Under its options B and C, the root limits set how many sidecars of each root run at the end of the pass.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same call. A head-only pass reaches the idle sidecar release at `crates/mokly-cli/src/static_build.rs:191-193`, which Serve and head-only builds must not call today.
   - `plans/follow-ups/default-sidecar-count.md`: the same low point. Fewer sidecars hold less memory at the lowest point of a build.
   - `plans/follow-ups/idle-release-loses-stop-control.md`: the same function, `Pool::release_idle`, and the same drain. Its option D changes how recycle and the idle release end a process, and option C here recycles build sidecars more often.
