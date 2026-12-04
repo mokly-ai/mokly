@@ -13,7 +13,7 @@ enum Step<'a> {
 
 /// Serialize an owned tree, writing markers only for instance and slot regions.
 pub fn html(nodes: &[Node]) -> String {
-    document(nodes, false).html
+    document_with_options(nodes, false, None).html
 }
 
 /// Internal serialization evidence for the normalization parse.
@@ -42,16 +42,12 @@ pub(crate) struct RawTextStart {
     pub(crate) name: String,
 }
 
-/// Escape every text node on a conservative retry, including normally raw text.
-pub(crate) fn document(nodes: &[Node], escape_text: bool) -> Serialized {
-    document_with_options(nodes, escape_text, true)
-}
-
-/// Serialize with an optional plaintext prediction for a conservative retry.
+/// Serialize a document. The normalization pass marks generated wrappers.
+/// A conservative retry escapes all text and disables plaintext prediction.
 pub(crate) fn document_with_options(
     nodes: &[Node],
     escape_text: bool,
-    predict_plaintext: bool,
+    wrapper_mark: Option<&'static str>,
 ) -> Serialized {
     let mut output = String::new();
     let mut plaintext_start = None;
@@ -61,10 +57,10 @@ pub(crate) fn document_with_options(
         .map(|node| Step::Node(node, false))
         .collect();
     let mut instances: Vec<(&str, &str)> = Vec::new();
-    let mut mode = if predict_plaintext {
-        TextMode::default()
-    } else {
+    let mut mode = if escape_text {
         TextMode::without_plaintext()
+    } else {
+        TextMode::default()
     };
     let mut raw_text_starts = Vec::new();
     while let Some(step) = pending.pop() {
@@ -108,16 +104,22 @@ pub(crate) fn document_with_options(
             Node::Element(element) => {
                 let plaintext = mode.plaintext();
                 let inside_noscript = mode.inside_noscript() && !plaintext;
-                let following = if inside_noscript {
+                let mut closers = if inside_noscript {
                     following_closers(&pending)
                 } else {
                     Closers::default()
                 };
                 let tag = if inside_noscript && element.name.eq_ignore_ascii_case("noscript") {
-                    Tag::nested(element, mode.namespace_for("noscript"), following)
+                    Tag::nested(element, mode.namespace_for("noscript"), closers)
                 } else {
                     Tag::paired(&element.name)
                 };
+                if let Some((wrapper, token)) =
+                    tag.open_wrapper(element, &mut mode, &mut output, wrapper_mark)
+                {
+                    closers = closers.before(&wrapper, token.namespace, mode.in_html_template());
+                    pending.push(Step::ElementEnd(wrapper, plaintext, token, closers));
+                }
                 start(element, &tag, &mut output, plaintext);
                 let token = mode.enter(element, tag.name);
                 if !plaintext && mode.plaintext() {
@@ -130,7 +132,7 @@ pub(crate) fn document_with_options(
                     mode.leave(token, tag.name);
                 } else {
                     let closes = if inside_noscript {
-                        following.before(&tag, token.namespace, mode.in_html_template())
+                        closers.before(&tag, token.namespace, mode.in_html_template())
                     } else {
                         Closers::default()
                     };
