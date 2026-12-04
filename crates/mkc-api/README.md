@@ -287,7 +287,15 @@ OpenAPI 3.1 document as pretty JSON with a trailing newline; it needs no
 serving configuration and writes no log lines. `prune` deletes retained
 expired authentication records in bounded batches and logs the committed
 counts; one more transaction then removes up to 1,000 finished builds after
-`MKC_BUILD_RETENTION_SECONDS` (default thirty days). `prune-github` deletes
+`MKC_BUILD_RETENTION_SECONDS` (default thirty days). Last, a connect step
+deletes the records of
+[connected machines](../../docs/protocol/cloud/connected-machines.md#retention):
+expired codes, replaced or ended links and the heartbeat rows of replicas that
+no link names. It uses the window of magic links,
+`MKC_AUTH_LINK_RETENTION_SECONDS` (default seven days), commits bounded
+batches within its own time budget, as
+[Authentication retention](../../docs/protocol/cloud/persistence-transactions.md#authentication-retention)
+says, and logs the code, link and replica counts. `prune-github` deletes
 OAuth flow hashes after `MKC_GITHUB_OAUTH_RETENTION_SECONDS` (default one day
 after expiry) and terminal webhook deliveries after
 `MKC_GITHUB_DELIVERY_RETENTION_SECONDS` (default 30 days after receipt), and
@@ -446,6 +454,7 @@ setting or test detection that selects the fake runner. The
 - [cli_maintenance.rs](./src/cli_maintenance.rs) — `prune`, `prune-github`, `migrate` and `maintain-publications`, each loading only its database or database and file-store settings.
 - [cli_recovery.rs](./src/cli_recovery.rs) — `publication-check-status`, `billing-delivery-status` and the three requeue commands, using database settings only.
 - [maintenance/github.rs](./src/maintenance/github.rs) and [maintenance/factory.rs](./src/maintenance/factory.rs) — the bounded GitHub record retention service, and `PublicationMaintenanceFactory`, which composes Postgres and the shared publishing file store into the publication maintenance cycle.
+- [maintenance/connect.rs](./src/maintenance/connect.rs) — `ConnectPruner` and `ConnectPrune`, the connect step of `prune`, which takes one cutoff from one clock reading and deletes codes, links and replicas in turn, one bounded batch in each transaction, until each kind returns a short batch or the time budget ends; `PruneReport` holds the committed counts.
 - [preview_seed/factory.rs](./src/preview_seed/factory.rs) and [preview_seed/service.rs](./src/preview_seed/service.rs) — `PreviewSeedFactory` and `PreviewSeeder`, the configuration guard, shared server composition and ordered one-time seed.
 - [preview_seed/identity.rs](./src/preview_seed/identity.rs), [preview_seed/upload.rs](./src/preview_seed/upload.rs) and [preview_seed/retry.rs](./src/preview_seed/retry.rs) — sample identity actions, captured ingestion and the injected storage retry budget.
 - [publishing_storage.rs](./src/publishing_storage.rs) — shared local and GCS composition for immutable content and replaceable seed objects.
@@ -540,7 +549,7 @@ setting or test detection that selects the fake runner. The
 - [Billing](../../docs/protocol/cloud/billing.md) and [Billing workers](../../docs/protocol/cloud/billing-workers.md)
 - [Publication ingest](../../docs/protocol/cloud/publication-ingest.md) and [Publication upload exchange](../../docs/protocol/cloud/publication-upload-exchange.md)
 - [Viewer read model](../../docs/protocol/cloud/viewer-read-model.md)
-- [Retention](../../docs/protocol/cloud/retention.md)
+- [Retention](../../docs/protocol/cloud/retention.md) and [Authentication retention](../../docs/protocol/cloud/persistence-transactions.md#authentication-retention)
 - [Persistence boundaries](../../docs/protocol/cloud/persistence-boundaries.md)
 - [Deployment smoke checks](../../docs/protocol/cloud/deployment-smoke-checks.md)
 - [GitHub App manual smoke](../../docs/ops/github-app-smoke.md), [Publish smoke](../../docs/ops/publish-smoke.md), [Build template](../../docs/ops/build-template.md), [Maintenance](../../docs/ops/maintenance.md) and [Check recovery](../../docs/ops/check-recovery.md)

@@ -1086,17 +1086,20 @@ Depends on: 2
   - [ ] Test the answers of the route over HTTP, the two refusals of
         decision 201 included. Waits for decision 201.
         Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
-- [ ] Add the connect step of `mkc-api prune` of decision 202 D: delete
+- [x] Add the connect step of `mkc-api prune` of decision 202 D: delete
       codes at their expiry, links at their replacement or their sandbox's
       end, each plus `MKC_AUTH_LINK_RETENTION_SECONDS`, and replica rows
       whose heartbeat is older than that window and that no link names, in
       bounded batches. Add the partial indexes to the connect migration.
-- [ ] Test the step against Postgres: each kind of row before and after its
+      Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+- [x] Test the step against Postgres: each kind of row before and after its
       window, a replica row that a link still names, and a batch boundary.
-- [ ] State the rule of decision 202 D in the "Authentication Retention"
+      Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+- [x] State the rule of decision 202 D in the "Authentication Retention"
       section of `docs/protocol/cloud/persistence-transactions.md`, in
       `docs/protocol/cloud/connected-machines.md`, and in
       `docs/ops/maintenance.md`.
+      Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
 
 My call of 2026-12-04, from review finding 237 of the branch: until the
 agents panel adds the sandbox record, the exchange treats a sandbox as ended

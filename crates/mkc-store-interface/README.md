@@ -127,13 +127,17 @@ commands, and the Stripe delivery queue; typed state values reject corrupt
 persisted rows. The maintenance queries take explicit cutoffs and return
 counts without owning the retention policy.
 
-Those cutoffs cover magic links, sessions, rate-limit counters, GitHub OAuth
-flows, terminal webhook deliveries, publication candidates, expired catalogue
-grants and collectible blobs. The magic link, desktop grant, session and
-counter deletes also take a `PruneBatch`, which bounds one delete statement
-by a row limit and a timeout. The store caps them at 1,000 rows and five
-seconds and applies the timeout only inside the current transaction. A
-statement that reaches the timeout returns `Error::Internal`. Publication
+Those cutoffs cover magic links, desktop grants, sessions, rate-limit
+counters, connect records, GitHub OAuth flows, terminal webhook deliveries,
+publication candidates, expired catalogue grants and collectible blobs. The
+magic link, desktop grant, session, counter and connect deletes also take a
+`PruneBatch`, which bounds one delete statement by a row limit and a timeout.
+The store caps them at 1,000 rows and five seconds and applies the timeout
+only inside the current transaction. A statement that reaches the timeout
+returns `Error::Internal`. `ConnectRetention` holds the code, link and replica
+deletes of the connect step of `mkc-api prune`;
+[connected machines](../../docs/protocol/cloud/connected-machines.md#retention)
+says which rows a cutoff makes eligible. Publication
 candidates are unfinished attempts past their deadline and failed attempts
 past the age cutoff; ready and expired
 publications are never candidates. `PublicationEvents::dead_letter_count`
@@ -227,9 +231,10 @@ service.
 - [error.rs](./src/error.rs) — `Error::Internal`, which keeps the source chain of a database, pool or decoding failure, and `SlugTaken`, the one handled write conflict.
 - [user.rs](./src/user.rs), [magic_link.rs](./src/magic_link.rs) and [rate_limit.rs](./src/rate_limit.rs) — `Users`, `MagicLinks` and `RateLimits`, the account, one-use link and admission-window records that `mkc-auth` owns.
 - [session.rs](./src/session.rs) — the `Sessions` queries, including `touch`, the conditional activity update that runs through `Store::autocommit`.
-- [auth_prune.rs](./src/auth_prune.rs) — `PruneBatch`, the row limit and statement timeout that bound one magic link, desktop grant, session or counter delete; the store caps them at 1,000 rows and five seconds.
+- [auth_prune.rs](./src/auth_prune.rs) — `PruneBatch`, the row limit and statement timeout that bound one authentication or connect delete; the store caps them at 1,000 rows and five seconds.
 - [connect_code.rs](./src/connect_code.rs) and [connect_link.rs](./src/connect_link.rs) — `ConnectCodes`, the insert, locking read and conditional consumption of one-use connect code digests, and `ConnectLinks`, the link insert, the replacement of the current link of a sandbox and the `LinkState` read with its typed `ServeState`.
 - [connect_socket.rs](./src/connect_socket.rs) and [connect_replica.rs](./src/connect_replica.rs) — `ConnectSockets`, the token lookup, the check read, the versioned claim and release and the status writes of the link listener, with the `TokenLink` and `LinkCheck` records, and `ConnectReplicas`, the replica heartbeat, the stale sweep and the end of the links of ended sandboxes.
+- [connect_retention.rs](./src/connect_retention.rs) — `ConnectRetention`, the `prune_connect_codes`, `prune_connect_links` and `prune_connect_replicas` deletes, each taking an explicit cutoff and a `PruneBatch` and returning its delete count.
 - [organization.rs](./src/organization.rs) — `Organizations` with `OrganizationLookup`, the slug-resolved read that reports a retired spelling, and `seat_counts`, the per-kind count of distinct billable users that the billing read and the seat worker share.
 - [project.rs](./src/project.rs), [member.rs](./src/member.rs), [grant.rs](./src/grant.rs) and [token.rs](./src/token.rs) — `Projects` with `ProjectLookup`, `Members`, `Grants` and `Tokens`, the project, membership, direct-grant and publishing-token records that the platform service in `mkc-api` owns.
 - [integration.rs](./src/integration.rs) and [github_installation.rs](./src/github_installation.rs) — `Integrations`, the persisted provider account of a user or organization, and `GitHubInstallations` with `InstallationState`.

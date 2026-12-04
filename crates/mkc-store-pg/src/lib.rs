@@ -21,6 +21,7 @@ mod build_log;
 mod connect_code;
 mod connect_link;
 mod connect_replica;
+mod connect_retention;
 mod connect_sandbox;
 mod connect_socket;
 pub mod connection;

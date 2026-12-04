@@ -74,7 +74,8 @@ restarted `mokly connect` never leaves two links for one sandbox.
 
 A link token is 256 random bits in URL-safe base64 with no padding. The API
 stores only its SHA-256. A link token belongs to one sandbox record: its
-project, its branch and the record. It works until that record ends. A pause
+project, its branch and the record. It works until that record ends or a
+newer exchange replaces its link. A pause
 of the sandbox keeps the token, because the resumed sandbox runs the same
 `mokly connect` process with the token in its memory. Decision: the token
 belongs to the sandbox, not to a member, because no member runs the command
@@ -86,11 +87,11 @@ in a Mokly sandbox. The agents panel checks the sender of each message.
 reads the link token from `Authorization: Bearer`. It reads no session and
 needs no CSRF token. The API checks an upgrade in the order below.
 
-| Check                                                        | Refusal                    |
-| ------------------------------------------------------------ | -------------------------- |
-| The request asks for a WebSocket upgrade with a bearer token | 400 `validation-failed`    |
-| The token names a link whose sandbox record runs             | 401, reason not chosen yet |
-| The replica holds fewer links than its cap                   | 503 `unavailable`          |
+| Check                                                                   | Refusal                    |
+| ----------------------------------------------------------------------- | -------------------------- |
+| The request asks for a WebSocket upgrade with a bearer token            | 400 `validation-failed`    |
+| The token names a current link, not replaced, whose sandbox record runs | 401, reason not chosen yet |
+| The replica holds fewer links than its cap                              | 503 `unavailable`          |
 
 A successful upgrade answers 101. A new socket of a link closes the earlier
 socket of that link.
@@ -111,7 +112,8 @@ sockets with code 1001, so that each machine reconnects to another replica.
 
 The replica that accepts a socket marks its link online and names itself in
 the link record. Each replica writes one heartbeat for itself every 30
-seconds. A closed socket makes its link offline at once. A sweeper marks
+seconds. Each heartbeat write creates the replica's row when it is missing. A
+closed socket makes its link offline at once. A sweeper marks
 offline each link whose replica has no heartbeat for 90 seconds. Decision:
 one heartbeat for each replica, not for each link, so that the database
 writes grow with the replicas, not with the links.
@@ -190,6 +192,22 @@ environment gives the same prefix an Ingress with read and send timeouts of
 3,600 seconds. Decision: on the GCP load balancer this timeout also ends a
 WebSocket, so each link reconnects at least once an hour, and the reconnect
 path stays in use.
+
+## Retention
+
+`mkc-api prune` deletes connect records after the retention window of magic
+links, `MKC_AUTH_LINK_RETENTION_SECONDS`. A record becomes eligible for
+deletion at these times:
+
+- A code: the window after its expiry, also when the code was used.
+- A link record: the window after its replacement or after the end of its
+  sandbox record, whichever comes first.
+- The heartbeat record of a replica: the window after its last heartbeat. The
+  record stays while a link record names the replica.
+
+The command deletes eligible records in bounded batches within a time budget,
+as [Authentication retention](./persistence-transactions.md#authentication-retention)
+says.
 
 ## Limits
 

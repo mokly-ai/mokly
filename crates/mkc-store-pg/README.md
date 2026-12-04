@@ -54,7 +54,7 @@ of a sandbox, and the state read maps the stored serve columns to the typed
 
 `connect_sandbox.rs` holds the one SQL predicate for the end of a sandbox. No
 sandbox record exists yet, so a sandbox counts as ended when its current link
-has an end time. No production code sets the end time of a link yet. The
+has an end time. Only tests set the end time of the current link. The
 token lookup, the check, the claim and the end step take the end of a sandbox
 only from this predicate. The claim refreshes the replica heartbeat and
 claims the link row in one statement. Each claim stores a later change time
@@ -83,13 +83,17 @@ to one project before the batch limit, and fence retries and requeues with a
 version. Retention candidates are unfinished attempts past their deadline and
 failed attempts past the age cutoff, never ready or expired rows. Retention and
 collection candidates are bounded reads whose predicates match partial
-indexes. Auth and GitHub cleanup receive explicit cutoffs and row limits and
-return bounded delete counts; services own those windows. Each auth cleanup
-delete also sets a transaction-local `statement_timeout` from its
-`PruneBatch`, so a slow delete or a lock wait fails with `Error::Internal`
-instead of running on. GitHub cleanup uses the flow-expiry
-index and a terminal-delivery partial index and never deletes pending or
-processing deliveries.
+indexes. Auth, connect and GitHub cleanup receive explicit cutoffs and row
+limits and return bounded delete counts; services own those windows. Each auth
+and connect cleanup delete also sets a transaction-local `statement_timeout`
+from its `PruneBatch`, so a slow delete or a lock wait fails with
+`Error::Internal` instead of running on. Each connect delete removes the
+oldest eligible rows first. The code delete matches the code-expiry index, the
+link delete matches the partial index ordered by the earlier of the replacement
+and end times and then by link ID, and the replica delete skips a replica that
+a link names. GitHub cleanup uses
+the flow-expiry index and a terminal-delivery partial index and never deletes
+pending or processing deliveries.
 
 Each delivery claims one due event immediately before provider work in a short
 transaction. The claim reserves five minutes and advances the retry version.
@@ -233,6 +237,8 @@ and provider calls stay in the service.
 - [listener_tests.rs](./tests/connect/listener_tests.rs), [release_tests.rs](./tests/connect/release_tests.rs) and [heartbeat_tests.rs](./tests/connect/heartbeat_tests.rs), modules of `connect_tests.rs` that share its [fixture](./tests/connect/fixture.rs) — Postgres checks of the claim versions, the fenced release and its final status values, the status writes, the lifecycle flags of the token lookup and the check, the heartbeat boundary of the sweep, the heartbeat that recreates a deleted replica row, and the end step.
 - [session.rs](./src/session.rs) — session rows and `touch`, one conditional UPDATE whose predicate rechecks staleness, run through `Store::autocommit`.
 - [auth_prune.rs](./src/auth_prune.rs), [magic_link_retention.sql](./src/magic_link_retention.sql), [desktop_grant_retention.sql](./src/desktop_grant_retention.sql), [session_retention.sql](./src/session_retention.sql) and [rate_limit_retention.sql](./src/rate_limit_retention.sql) — `configure_batch`, which sets the transaction-local `statement_timeout` of a `PruneBatch` and caps its row limit at 1,000, and the bounded authentication deletes that each remove at most that many eligible rows.
+- [connect_retention.rs](./src/connect_retention.rs), [connect_code_retention.sql](./src/connect_code_retention.sql), [connect_link_retention.sql](./src/connect_link_retention.sql) and [connect_replica_retention.sql](./src/connect_replica_retention.sql) — the bounded `ConnectRetention` deletes, each after `configure_batch`, of expired codes, replaced or ended links and stale replicas that no link names.
+- [connect_retention_tests.rs](./tests/maintenance/connect_retention_tests.rs) — Postgres checks of the inclusive cutoff, used and unused codes, replaced and ended links, the replica that a link names and oldest-first batches.
 - [organization.rs](./src/organization.rs) — organization rows and `claim_slug`, which claims the registry row before the write; a claim is current when it equals the stored slug, so no current flag exists. `seat_counts` is the one statement that counts distinct active users by their strongest role.
 - [project.rs](./src/project.rs), [member.rs](./src/member.rs), [grant.rs](./src/grant.rs) and [token.rs](./src/token.rs) — the project rows with their slug claims, the membership, direct-grant and publishing-token queries.
 - [integration.rs](./src/integration.rs) — reads and writes the one GitHub integration row per user or organization; the migration defines the generated parent columns and the cascade.
