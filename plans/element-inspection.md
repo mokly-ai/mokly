@@ -2724,6 +2724,15 @@ the implementors are in `.context/element-inspection/m20/`.
   page sentence that limits the order to one update at a time, because it
   narrows the order that Cal approved, and a call of a later update that keeps
   its own place, because it breaks the takeover rule.
+- The fix of a finding of review round 1 added the rule that a page of an
+  earlier release keeps the probe rules of its release, with the listeners of
+  version 5 and 4 probes. The wire page `docs/protocol/mokly-frame-probe-wire.md`
+  then passed the 250-line cap, so its section "Earlier Probes" moved to the
+  new page `docs/protocol/mokly-frame-probe-wire-earlier.md`. The heading stays
+  on the wire page with a pointer, so each link to it stays. Reason: the
+  `documentation` skill splits a page that passes the cap, and the earlier
+  splits of this plan kept each linked heading. Rejected: a reviewed cap above
+  250 lines, and a rule without the version facts that hosts meet now.
 
 ### Size and cost
 
@@ -4398,6 +4407,9 @@ Evidence: `.context/element-inspection/m20/` holds the briefs under
 proof of the press and click stops in `pointerdown-proof.log` with its
 control run, `fixtures-check.log`, and the orchestrator's checks in
 `orchestrator-build.log` and `orchestrator-node.log`.
+The review folder
+`.context/reviews/calummoore/element-inspection-frame-inspect-state-jjan/`
+holds the findings file and the reports and checks of review rounds 1 and 2.
 
 ## Milestone 21: The Layers model in the viewer
 
