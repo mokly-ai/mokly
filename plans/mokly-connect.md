@@ -6,7 +6,8 @@ plan, as the `plans` skill says. Cal approved the plan on 2026-12-04 ("plan
 is approved"). The same day, agents-panel decision 180 narrowed it to v1:
 Mokly's own E2B sandboxes only, with Claude only. The parts that only
 members' own machines need are under "Later work". Cal answered decision
-202 on 2026-12-04. Decisions 200, 201 and 203 are open.
+202 on 2026-12-04. Decisions 200, 201, 203
+and 204 are open.
 
 Mokly Cloud adds an agents panel beside its viewer, in the
 [agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md)
@@ -474,6 +475,94 @@ code still keeps its row.
 - **Action:** ask the user, because B, C and D add a refusal that the
   upgrade table does not list, and the always-on rules give a new rejection
   to the user.
+
+### 204. License notices of the embedded runner (open)
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Review, item 296 of the Milestone 6 review.
+- **Category:** Repository rule.
+- **Location:** `crates/mokly-cli/Cargo.toml` (the agent-runner dependencies),
+  `packages/native-*/LICENSE`, and `scripts/release/package_reports.mjs:5`,
+  which allows only `package.json`, `LICENSE` and `README.md` beside the
+  binary.
+- **Terms:**
+  - **Native package:** the npm package `@mokly/native-{target}` that holds
+    the `mokly` binary of one platform.
+- **Background:**
+  - Milestone 6 embeds agent-runner in the `mokly` binary on Linux and macOS.
+    agent-runner is MIT, and its `LICENSE` names "Futex". Mokly's `LICENSE`
+    names "Firna".
+  - Through its crate `git2`, the runner links the bundled libgit2. libgit2
+    is GPL-2.0 with a linking exception. It bundles PCRE code (PCRE or PCRE2, to check in
+    `libgit2/deps/`), whose license asks for its notice in binary packages, and xdiff code under LGPL-2.1
+    or later headers.
+  - Each native package ships only Mokly's `LICENSE`. The base binary already
+    ships no notices of its other crates either, such as the MPL-2.0
+    `lightningcss`.
+- **Problem:** The next Linux and macOS releases with `connect` would ship
+  the runner's code and libgit2's code without their license terms.
+- **Impact if no action:** The npm release breaks the terms of the runner's
+  MIT notice and of libgit2's licenses.
+- **Root question:** Which license and notice texts must each published copy
+  of the `mokly` binary carry, where do they live, and what keeps them
+  complete when a dependency adds bundled C code? The options check of
+  2026-12-04 rewrote this question.
+- **Options:**
+  - **A.** One release staging step puts one committed notice text into each
+    native package's `LICENSE`: the runner's MIT notice, libgit2's
+    `COPYING` with its linking exception, PCRE2's notice, and the xdiff LGPL
+    line with its source location, with a pack test. Someone keeps the list
+    by hand. Effort: Medium.
+  - **B.** A, and you confirm whether Futex and Firna are one owner. If they
+    are, the runner's notice can name that owner at the next pin, and
+    Mokly's own `LICENSE` covers the runner. libgit2 still needs A. Effort:
+    Medium.
+  - **C.** Generate the notices of every linked dependency for each target,
+    the C code of the `-sys` crates included, in the release step. It also
+    covers the gap of the base binary. Its generation step can fail a
+    release. A generator that reads only crate metadata misses libgit2's
+    `COPYING`, so C also needs a hand-kept list of bundled C code. Effort:
+    Large.
+  - **D.** A's text in a separate committed notices file, such as
+    `THIRD-PARTY-NOTICES`, in the four Unix native packages only. `LICENSE`
+    stays the MIT text, so license scanners keep reading the packages as MIT.
+    The package check accepts the file for the Unix targets, with a pack
+    test. The runner's MIT notice goes in whatever the owner answer is.
+    Added by the options check. Effort: Medium.
+  - **E.** agent-runner replaces `git2` with the `git` command, as Mokly's
+    `mokly-git` does, or with the pure-Rust `gix`. The binary then holds no
+    GPL, LGPL or PCRE code, and only the runner's MIT notice stays. It
+    rewrites the Git module of `runner-files` with parity tests. Added by the
+    options check. Effort: Large.
+  - **F.** D or G, plus the notice text inside the binary and a
+    `mokly licenses` command, so every copy carries its notices. A new public
+    command. Added by the options check. Effort: Medium.
+  - **G.** Generate the notices file at commit time from the crate graph of
+    each release target and a reviewed list of bundled C code, with a drift
+    check in the repository suite. A release never runs the generator. The
+    drift check is a new gate. Added by the options check. Effort: Large.
+- **Left out:** A link to a repository in place of the text, because the
+  archive must hold the text.
+- **Assumptions:**
+  - A to D, F and G keep libgit2 in the binary. E drops it.
+  - A to C put the notices into `LICENSE`. D, F and G drop that.
+  - The public sources of Mokly and agent-runner at their tags meet the
+    source terms of the statically linked LGPL code. Both repositories are
+    public. This is a reviewer view, not legal advice.
+- **Wider fix:** G. It still covers the next dependency that bundles C code
+  under a license that its crate metadata does not name, and no release runs
+  it. The plan first named C. The options check changed it to G.
+- **Previous examples:** The viewer ships the font license
+  `dist/assets/fonts/Geist-OFL.txt` in its own file, and
+  `scripts/release/archive.mjs` requires it.
+- **Recommendation:** D now, and G as a follow-up item. D covers the code that
+  this plan adds and keeps the packages' MIT identity. The plan first
+  recommended B. The options check changed it to D, because the runner's
+  notice is correct to ship whatever the owner answer is. The owner question
+  stays open as a fact for you to confirm: the repository suggests that
+  Futex is an earlier name of the same owner.
+- **Action:** ask the user, because only the user knows the owner of the
+  runner, D and G change the release packages, and G adds a gate.
 
 ## Design
 
