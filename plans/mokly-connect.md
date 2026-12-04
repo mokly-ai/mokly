@@ -650,6 +650,13 @@ where it says so.
   runs and its project still exists. The agents panel checks the sender of
   each message. Changed on 2026-12-04: the role check of the member who ran
   `connect` returns with own machines.
+- **Replaced links and pruned heartbeats.** My calls of 2026-12-04, from the
+  Milestone 7 work on decision 202 D. The upgrade refuses the token of a
+  replaced link, with the refusal of any token that the API does not accept.
+  Reason: a replaced link is closed with 4409, and the prune step deletes its
+  record. Each heartbeat write creates its replica's row when the prune step
+  has deleted it. Reason: a live replica that no link names can lose its row
+  when the retention window is short.
 - **Offline alone never ends a link.** A paused sandbox has no link, and its
   resume brings the same link back. A link that does not come back online
   after a resume counts as a lost sandbox (decision 151 A). The agents panel
