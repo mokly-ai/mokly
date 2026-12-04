@@ -67,8 +67,8 @@ is a build error; give the file a `path`.
 
 A declared `path`, on an entry or in document front matter, replaces the
 derived path completely. It is validated as a path and participates in every
-collision rule. File and directory names are not validated for that entry; this
-allows a file that cannot be renamed to declare its path. Any explicitly supplied
+collision rule. The [segment grammar](#segment-grammar) says which name checks
+a declared path skips and which still apply. Any explicitly supplied
 slug still follows the segment grammar, and variants still require a slug.
 A declared path is always complete. Index-ness comes from the `index` slug or an
 index document's `README.md`/`index.md` name; the declared path says where that
@@ -104,7 +104,7 @@ A file or directory name used in derivation, an explicitly supplied slug, a
 declared path, root prefix, or transparent name outside this grammar fails the
 build under [diagnostics](#diagnostics). A declared path bypasses file and directory
 grammar only for that entry; other entries using derivation in the same module
-still validate their names. Mokly does not
+still validate their names. This lets a file whose file or directory name breaks this grammar, and that cannot be renamed, declare its path. The source path rule of [diagnostics](#diagnostics) still applies to that file. Mokly does not
 rewrite names, so `Getting Started.md` is rejected rather than normalised, and
 no segment is percent-encoded when written. `@mokly/viewer/data` exports
 `isPathSegment`, `isEntryPath`, and `isWindowsDeviceName` as the shared

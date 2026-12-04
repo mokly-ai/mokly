@@ -220,10 +220,12 @@ fn rejects_authored_colon_paths_including_excluded_files_in_utf16_order() {
         json!([
             {"code":"invalid-source-path",
                 "message":"specs/𝒜/ignored:2026.screen.html: the path has a backslash or a colon; rename the file or its directory",
-                "location":{"path":"specs/𝒜/ignored:2026.screen.html","line":0,"column":0}},
+                "location":{"path":"specs/𝒜/ignored:2026.screen.html","line":0,"column":0},
+                "message_has_location":true},
             {"code":"invalid-source-path",
                 "message":"specs/Ｚ/report:2026.screen.html: the path has a backslash or a colon; rename the file or its directory",
-                "location":{"path":"specs/Ｚ/report:2026.screen.html","line":0,"column":0}}
+                "location":{"path":"specs/Ｚ/report:2026.screen.html","line":0,"column":0},
+                "message_has_location":true}
         ]),
     );
 }
@@ -243,7 +245,8 @@ fn rejects_authored_backslash_paths_with_the_real_file_name() {
         json!([
             {"code":"invalid-source-path",
                 "message":r"specs/report\2026.screen.html: the path has a backslash or a colon; rename the file or its directory",
-                "location":{"path":r"specs/report\2026.screen.html","line":0,"column":0}}
+                "location":{"path":r"specs/report\2026.screen.html","line":0,"column":0},
+                "message_has_location":true}
         ]),
     );
 }
@@ -262,7 +265,12 @@ fn assert_invalid_source_paths(directory: &Path, expected: Value) {
     let actual = issues
         .iter()
         .map(|issue| {
-            json!({"code":issue.code.as_str(),"message":issue.message,"location":issue.location})
+            json!({
+                "code": issue.code.as_str(),
+                "message": issue.message,
+                "location": issue.location,
+                "message_has_location": issue.message_has_location,
+            })
         })
         .collect::<Vec<_>>();
     assert_eq!(json!(actual), expected);

@@ -25,5 +25,11 @@
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: the same
     class, and the same kind of fix, a default body removed with the user's
     approval.
+  - `plans/follow-ups/windows-base-names-skip-the-path-rule.md`: the same
+    class, a `SourceTree` method that each wrapper must forward to `GitTree`,
+    in the same files. Its option C adds a method that lists the base paths
+    that the host cannot hold, and it must settle the question of C here: a
+    required method, or a default body with a test of each wrapper. No option
+    of either item depends on the other.
 - **Recommendation:** A and B (estimate), without a new build error.
 - **Action:** fix after merge, with options A and B. Ask the user before C.

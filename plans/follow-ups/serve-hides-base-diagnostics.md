@@ -1,0 +1,61 @@
+# Serve hides base diagnostics
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from pull request #712, branch `calummoore/element-inspection-path-rules-m28-l0ie`, round 1 of its review, finding 2, with the check of that finding.
+- **Location:**
+  - `crates/mokly-cli/src/changes_diagnostics.rs`: `details` at lines 18-64, with its fallback `_ => error.to_string()` at lines 56-60 and the scripts hint at line 62. `unavailable` at lines 81-106, with the list of a comparison limit at lines 85-98. `failure` at lines 139-149. `failure_detail` at lines 152-188, with the join of graph diagnostics at lines 175-179 and the fallback `_ => error.to_string()` at line 181.
+  - `crates/mokly-cli/src/changes_policy.rs:14-30` (`unavailable`, the kinds that make Changes unavailable).
+  - The Serve calls: `crates/mokly-cli/src/serve_changes.rs:223-228` (the error block) and lines 229-235 (the reason line), `crates/mokly-cli/src/serve_errors.rs:63-65` and lines 89-95 (`changes_reason`).
+  - `crates/mokly-cli/src/changes_output.rs:117-121` (the base lines of `build` and `publish`).
+  - `docs/protocol/mokly-terminal-errors.md:144-146` and lines 159-167.
+- **Reason:** The bug is Medium and Rare, and the fix spans Serve's comparison output outside the diff of the branch that found it.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Serve:** the Mokly command that serves the current catalogue and computes its comparison in the background.
+  - **Changes:** the comparison of the catalogue with an earlier commit, the base commit.
+  - **Base line:** a line that `build` and `publish` print for each diagnostic of a base that makes Changes unavailable, such as `base <commit>: [mokly/build-invalid] <detail>`.
+- **Background:**
+  - `docs/protocol/mokly-terminal-errors.md:144-146` says: "A base commit whose sources fail validation makes Changes unavailable with those diagnostics in every command".
+  - Discovery keeps one `invalid-source-path` issue for each matched file whose repository path breaks the source path rule. Each other catalogue failure of a base keeps its issues in the same way.
+  - `build` and `publish` print one base line for each diagnostic of the list that `changes_diagnostics::unavailable` gives (`crates/mokly-cli/src/changes_output.rs:117-121`). They keep a location list on its following lines.
+  - For a comparison limit, `unavailable` builds that list from `limit_detail` (`crates/mokly-cli/src/changes_diagnostics.rs:85-98`). For each other kind that `changes_policy::unavailable` accepts, it takes the list of `details` (line 104).
+  - `details` keeps its own fallback `_ => error.to_string()` at lines 56-60. It catches a base `ConfigMissing` and a Git conversion failure, which `changes_policy::unavailable` accepts (`crates/mokly-cli/src/changes_policy.rs:17-25`), and a comparison limit. Their text keeps internal tags, such as `[mokly-compare/catalogue]`.
+  - `details` adds the scripts hint as its last diagnostic (line 62). In Serve, the scripts hint is the recovery action of the error (`docs/protocol/mokly-terminal-errors.md:159-167`).
+  - Serve prints a failed comparison as an error block through `serve_errors::failure` and `changes_diagnostics::failure` (`crates/mokly-cli/src/serve_changes.rs:223-228` and `crates/mokly-cli/src/serve_errors.rs:63-65`). Its detail comes from `failure_detail`, whose fallback `_ => error.to_string()` at line 181 gives the text of the error type, not its issues. For a base graph failure, it joins several diagnostics with line feeds at lines 175-179, and the one-line error escapes them.
+  - Rich Serve also prints a `Changes unavailable · {reason}` line, whose reason comes from the same `failure_detail` (`crates/mokly-cli/src/serve_errors.rs:89-95`, called at `crates/mokly-cli/src/serve_changes.rs:229-235`).
+- **Problem:**
+  - In scratch runs on Linux on 2026-12-04, the base commit held `specs/a b.screen.html`, whose name breaks the segment grammar, and the working tree did not.
+  - `node packages/mokly/bin/mokly.mjs build --out out` exited 0 and printed `base 2b54541e845be628af53b7a4b62fdb3aa18dc19b: [mokly/build-invalid] specs/a b.screen.html:1:1: [mokly/invalid-segment] specs/a b.screen.html: file name "a b" is not a valid path segment; use letters, digits, hyphens and underscores` and `Changes unavailable · base validation failed`.
+  - `node packages/mokly/bin/mokly.mjs serve` on the same repository printed only `[mokly/review-invalid] base 2b54541e845be628af53b7a4b62fdb3aa18dc19b: [mokly-compare/catalogue] [mokly-catalogue/build-invalid] catalogue validation failed`. It drops each issue and shows the internal tags `[mokly-compare/catalogue] [mokly-catalogue/build-invalid]`.
+  - So a base file whose name breaks the source path rule, such as `specs/report:2026.screen.html`, never appears in Serve.
+  - From reading the code: Serve prints several base graph diagnostics as one line, with escaped line feeds, and the base lines of `build` and `publish` show internal tags for a base `ConfigMissing` or a Git conversion failure.
+- **Impact if no action:** Serve users learn that the comparison failed, but they need a separate `build` to learn which files of the base caused it.
+- **Root question:** How does Serve show every diagnostic of a base that fails validation, with the content that `build` and `publish` show?
+- **Options:**
+  - **A.** Add a Serve case that prints each `invalid-source-path` issue with its base commit. Other catalogue errors keep the current formatter. Effort: Small.
+  - **B.** Reuse the structured base diagnostics for Serve catalogue failures. Keep Serve's error presentation, and render each issue through the shared line formatter. Graph and limit failures keep Serve's own strings. Effort: Medium.
+  - **C.** For every failure that `changes_diagnostics::unavailable` accepts, Serve takes the list that `build` and `publish` print: the list of `limit_detail` for a comparison limit, and the list of `details` for each other kind. Effort: Medium.
+    - The `error.to_string()` fallback of `failure_detail` goes for these kinds.
+    - The fallback of `details` at lines 56-60 also goes for these kinds, such as a base `ConfigMissing` and a Git conversion failure. Each of them gets a text without internal tags, so the base lines of `build` and `publish` change too.
+    - Serve prints one `[mokly/review-invalid] base <commit>: <diagnostic>` line for each diagnostic, and keeps location lists on following lines.
+    - Serve does not print the scripts hint, the last diagnostic of `details`, as a base line. It stays the recovery action of the error.
+    - The rich `Changes unavailable · {reason}` line takes its reason from the same `failure_detail`, so C changes that line too, and it then holds no internal tags.
+    - C removes the internal tags and the escaped line feeds from these lines. No protocol changes. Add regression tests in plain and rich Serve.
+  - **D.** Serve prints a recoverable base failure as `build` and `publish` do, with no error block. It changes the Serve hint rule of `docs/protocol/mokly-terminal-errors.md:159-167`, so it needs the user. Effort: Medium.
+- **Left out:**
+  - Every issue in the error string of the library, because it loses the structure that the terminal uses for codes and line breaks.
+  - Change nothing, because Serve then keeps hiding the files that make Changes unavailable, against the terminal contract.
+- **Wider fix:** C. Serve, `build`, and `publish` then take one list of base diagnostics for each failure that makes Changes unavailable, so Serve cannot show other content than `build`. D is the fullest fix, but it changes a protocol rule.
+- **Previous examples:** Commit `162b7974a` kept the location lines of base diagnostics in `build` and `publish`.
+- **Related:**
+  - `plans/follow-ups/rich-base-diagnostics-width.md`: the same lines, work that interacts. Rich Serve cuts each detail line and the reason line at the terminal width, which that item covers. C here makes rich Serve show each diagnostic of a failed base, as `build` does, so the width rule of that item then reaches each of those lines.
+  - `plans/follow-ups/catalogue-diagnostics-print-location-twice.md`: the same printer. B, C, and D here print through `issue_text`, which reads `message_has_location`, and the base lines print the location twice for the older codes of that item. No option of either item depends on the other.
+  - `plans/follow-ups/windows-base-names-skip-the-path-rule.md`: work that interacts. A fix there adds Windows base failures with the same code, which Serve shows only after C here. Neither fix changes the options of the other.
+  - `plans/follow-ups/serve-diagnostic-location-lines.md`: the same class, Serve escapes line feeds that `build` keeps. That item covers the watched catalogue printer, and C here covers the line of a failed base. No option of either item depends on the other.
+  - `plans/follow-ups/defining-module-paths-break-the-index.md`: work that interacts. Its option A says that Serve prints a base `invalid-source-path` failure as a `review-invalid` block, which drops each issue. C here makes Serve print each issue, so that sentence then changes.
+  - `plans/follow-ups/base-read-cause-unknown.md`: the same code. Its lines 77-86 describe the same Serve block and say that only `crates/mokly-cli/src/build_changes.rs:59` reaches `changes_policy::unavailable`. C here changes both facts, because Serve then takes its list from `changes_diagnostics::unavailable`. No option of either item depends on the other.
+- **Recommendation:** C. It shows in Serve the diagnostics that `build` and `publish` print, for every failure that makes Changes unavailable, with the effort of B and no protocol change. B keeps Serve's own strings for graph and limit failures.
+- **Action:** fix after merge, apply C, because the bug is Medium and Rare, and the fix spans Serve's comparison output outside the diff.

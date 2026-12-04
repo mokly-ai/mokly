@@ -173,6 +173,13 @@
 - **Wider fix:** C. A typed source error keeps its cause across the catalogue
   boundary, so no caller can drop it.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/serve-hides-base-diagnostics.md`: the same code. The
+    Background here says that Serve prints a failed base as a `review-invalid`
+    error block, and that only `crates/mokly-cli/src/build_changes.rs:59`
+    reaches `changes_policy::unavailable`. Option C of that item makes Serve
+    take its base diagnostics from `changes_diagnostics::unavailable`, so both
+    facts then change. No option of either item depends on the other.
 - **Recommendation:** C. It keeps the cause for users and tests, and it
   reports a failed conversion as the base preparation page asks.
 - **Action:** ask the user, because C changes the code and the reason that a

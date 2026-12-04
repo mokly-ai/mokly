@@ -55,9 +55,13 @@
     in the rich error table of `docs/protocol/mokly-terminal-errors.md`.
   - Other rich lines go through `bounded` in `crates/mokly-cli/src/output.rs`.
     One is the `! Changes unavailable · {reason}` line on stdout.
-  - Rich Serve shows the same base diagnostics in an error block and in a
-    reason line. It cuts the detail line of the block and the reason line.
-    The reason line leaves the scripts hint out.
+  - Rich Serve shows a failed base in an error block and in a reason line.
+    Both take their text from `failure_detail` in
+    `crates/mokly-cli/src/changes_diagnostics.rs`. For a base catalogue
+    failure, both show only `catalogue validation failed` with internal tags,
+    not the base diagnostics of `build`, because of the fallback at line 181.
+    Rich Serve cuts the detail line of the block and the reason line. The
+    reason line leaves the scripts hint out.
   - The test
     `base_validation_failure_keeps_the_head_catalogue_and_prints_each_source_diagnostic`
     runs a rich `build` with an unknown width. It expects the full message
@@ -151,6 +155,11 @@
   deletes the wrapper `changes_output::summary` at
   `crates/mokly-cli/src/changes_output.rs:62` to `:65`. That moves the lines
   of `changes_output.rs` that this item cites, so check them again after it.
+  `plans/follow-ups/serve-hides-base-diagnostics.md` is work that interacts
+  on the same lines: Serve prints one line with internal tags for a failed
+  base catalogue, and its option C makes rich Serve show each base diagnostic,
+  as `build` does. The width rule here then reaches each of those lines. No
+  option of either item depends on the other.
 - **Recommendation:** A. It is the smallest option that makes the contract
   match the full diagnostics on `origin/main`. E best protects the codebase.
 - **Action:** ask the user, because A changes the width rule for each base
